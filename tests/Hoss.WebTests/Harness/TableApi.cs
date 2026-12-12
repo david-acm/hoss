@@ -3,6 +3,7 @@ using Hoss.Domain;
 using Hoss.Features.DealHand;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlaceBid;
+using Hoss.Features.PlayCard;
 using Hoss.Features.SelectTrump;
 
 namespace Hoss.WebTests.Harness;
@@ -48,6 +49,9 @@ public static class TableApi
     await host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
     return table;
   }
+
+  public static Task PlayCardAsync(this IAlbaHost host, int gameId, int playerId, Card card) =>
+    host.SucceedAsync(s => s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{gameId}/players/{playerId}/cards"));
 
   private static Task SucceedAsync(this IAlbaHost host, Action<Scenario> configure) =>
     host.ExecuteAndWaitAsync(() => host.Scenario(s =>
