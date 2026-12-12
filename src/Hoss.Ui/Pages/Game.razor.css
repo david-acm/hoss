@@ -300,7 +300,9 @@
     max-width: 100%;
   }
 
+  /* The trick spreads over the felt: the top card's tag clears the rim, the bottom card the tricks line. */
   .felt {
+    --trick-inset: 24px 20px 48px;
     grid-area: felt;
     margin: 10px 0;
   }

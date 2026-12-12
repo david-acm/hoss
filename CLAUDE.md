@@ -29,7 +29,7 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot)
+                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
@@ -105,6 +105,10 @@ scheduled delivery is not used: from a transactional handler it waits for the in
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
+The landing page's **PLAY WITH BOTS** (Easy / Medium) is one `GameSession.PlayWithBotsAsync(level)`: it composes
+the existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up)
+and opens the table; the opposing bot on seat 1 deals. Mixed tables use the lobby's ADD BOT. The E2E host runs bots
+with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)
 A slice never touches the hub: it **returns** `GameChanged`, Wolverine publishes it through the Polecat
@@ -180,7 +184,9 @@ scored hand, open until NEXT HAND; the dealer deals from it) and the game-won sc
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
 `Game.razor.css`): the felt in the middle, the other seats around it with their card backs (`CardBacks`, by
-count from `GameView`), and a side panel (`TableInfo`) keeping the game info in view; below that the
+count from `GameView`), the trick spread over the felt with each card by its player's seat (`TrickArea
+Fill`; each slot's `data-place` is its side seen from the viewer), and a side panel (`TableInfo`) keeping the
+game info in view; below that the
 phone's single column is unchanged. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.

@@ -40,7 +40,7 @@
       @if (view.Stage == GameStage.Playing)
       {
         <div class="pills"><TablePills Trump="view.Trump" Asked="view.Led" /></div>
-        <TrickArea Slots="view.TrickSlots" Trump="view.Trump" Dimmed="view.ShowingLastTrick"
+        <TrickArea Slots="view.TrickSlots" Trump="view.Trump" Dimmed="view.ShowingLastTrick" Fill="true"
                    Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
       }

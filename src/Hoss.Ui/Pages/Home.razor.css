@@ -115,3 +115,21 @@
   height: auto;
   background: var(--hoss-raised);
 }
+
+.bots-row {
+  display: flex;
+  gap: 10px;
+}
+
+.bots-row ::deep .bots {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  background: var(--hoss-raised);
+}
+
+.bots-row ::deep .bots .bot-marker {
+  margin-right: 8px;
+  color: var(--hoss-primary);
+  font-size: 20px;
+}
