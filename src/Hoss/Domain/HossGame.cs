@@ -21,22 +21,35 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public long Version { get; set; }
 
   /// <summary>Four seated: two per team.</summary>
-  public bool IsFull => throw new NotImplementedException();
+  [JsonIgnore]
+  public bool IsFull => Players.Count == Seat.Count;
 
   /// <summary>Four seated and every one of them ready.</summary>
-  public bool EveryoneReady => throw new NotImplementedException();
+  [JsonIgnore]
+  public bool EveryoneReady => IsFull && Players.All(p => p.Ready);
 
-  public SeatedPlayer? Player(PlayerId id) => throw new NotImplementedException();
+  public SeatedPlayer? Player(PlayerId id) => Players.FirstOrDefault(p => p.Id == id);
 
   /// <summary>The team's empty seats, lowest first.</summary>
-  public IEnumerable<Seat> FreeSeats(Team team) => throw new NotImplementedException();
+  public IEnumerable<Seat> FreeSeats(Team team) =>
+    Seat.Of(team).Where(seat => Players.All(p => p.Seat != seat));
 
-  public static HossGame Create(V1.GameCreated e) => throw new NotImplementedException();
+  public static HossGame Create(V1.GameCreated e) => new(e.GameId.StreamKey, e.GameId, []);
 
-  public HossGame Apply(V1.PlayerJoined e) => throw new NotImplementedException();
+  public HossGame Apply(V1.PlayerJoined e) =>
+    this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: false)] };
 
-  public HossGame Apply(V1.PlayerReady e) => throw new NotImplementedException();
+  public HossGame Apply(V1.PlayerReady e) =>
+    this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
-  public static HossGame Fold(HossGame? state, IEnumerable<object> events) => throw new NotImplementedException();
+  public static HossGame Fold(HossGame? state, IEnumerable<object> events) =>
+    events.Aggregate(state, (s, e) => (s, e) switch
+    {
+      (null, V1.GameCreated created) => Create(created),
+      (null, _) => throw new InvalidOperationException($"A game stream must start with {nameof(V1.GameCreated)}, not {e.GetType().Name}."),
+      (_, V1.PlayerJoined joined) => s.Apply(joined),
+      (_, V1.PlayerReady ready) => s.Apply(ready),
+      _ => s,
+    })!;
 }
