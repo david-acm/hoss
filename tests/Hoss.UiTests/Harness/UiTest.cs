@@ -2,6 +2,7 @@ using Bunit.TestDoubles;
 using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui;
+using Hoss.Ui.Theme;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor.Services;
@@ -23,6 +24,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddMudServices();
     Services.AddScoped(_ => new GameSession(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
     Services.AddScoped<GameHubClient>(_ => Hub);
+    Services.AddScoped(_ => new ThemeService(HossThemes.All));
   }
 
   protected FakeApi Api { get; } = new();
