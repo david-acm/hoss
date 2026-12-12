@@ -62,7 +62,7 @@ public sealed class GameShould : UiTest
 
     cut.Find("[data-testid=deal]").Click();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=stage-placeholder]").GetAttribute("data-stage").Should().Be("Bidding"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=bidding]"));
     Api.BodyOf<DealHand>(HttpMethod.Post, $"/api/games/{Code}/hands").Should().Be(new DealHand(new PlayerId(Ana)));
     cut.FindAll("[data-testid=hand] [data-testid^=card-]").Should().HaveCount(2, "the hand shows while bidding");
   }
@@ -74,16 +74,6 @@ public sealed class GameShould : UiTest
 
     cut.FindAll("[data-testid=deal]").Should().BeEmpty();
     cut.Find("[data-testid=status]").TextContent.Should().Be("WAITING FOR DEE TO DEAL");
-  }
-
-  [Theory]
-  [InlineData(GameStage.Bidding, "Bidding")]
-  public void HoldAPlaceForTheScreensStillToCome(GameStage stage, string placeholder)
-  {
-    var cut = Open(Dealt(stage, current: 1, hand: ["JH"]));
-
-    cut.Find("[data-testid=stage-placeholder]").GetAttribute("data-stage").Should().Be(placeholder);
-    cut.FindAll("[data-testid=trick-area]").Should().BeEmpty();
   }
 
   [Fact]

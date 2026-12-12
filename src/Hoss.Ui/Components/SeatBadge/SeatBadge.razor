@@ -6,6 +6,7 @@
      aria-label="@Label">
   <TeamMarker Us="Us" />
   <span class="name">@Name</span>
+  @ChildContent
   @if (Out)
   {
     <span class="out-tag">OUT</span>
@@ -28,6 +29,10 @@
 
   [Parameter]
   public bool Out { get; set; }
+
+  /// <summary>A short tag after the name for the stage at hand (the seat's bid while bidding).</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
 
   private string Label => $"{Name}, {(Us ? "your team" : "other team")}{(Turn ? ", their turn" : "")}{(Out ? ", sitting out" : "")}";
 }
