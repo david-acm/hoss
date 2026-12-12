@@ -1,0 +1,17 @@
+/* The layer the shouts are drawn on: the whole game screen, never in the way of a tap. Above the table and the
+   hand summary (a set bursts out over its modal), under nothing else that lasts. */
+.reactions {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Desktop: the table columns only (the side panel keeps its own space). */
+@media (min-width: 1024px) {
+  .reactions {
+    grid-column: 1 / 4;
+    grid-row: 1 / -1;
+  }
+}
