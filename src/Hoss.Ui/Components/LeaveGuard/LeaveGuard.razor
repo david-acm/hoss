@@ -1,0 +1,64 @@
+@namespace Hoss.Ui.Components
+@* While a game is in progress for this player: closing the tab or leaving the site gets the browser's own
+   prompt (beforeunload; browsers word it themselves), and leaving the game inside the app (back button, a link
+   home) asks first. Moving within the same game (lobby to table) is never stopped. *@
+@inject NavigationManager Navigation
+
+@if (Active)
+{
+  <NavigationLock ConfirmExternalNavigation="true" OnBeforeInternalNavigation="OnBeforeNavigation" />
+}
+
+@if (_pending is not null)
+{
+  <div class="leave-scrim">
+    <div class="leave" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-line" data-testid="leave-guard">
+      <h2 class="leave-title" id="leave-title">Leave the game?</h2>
+      <p class="leave-line" id="leave-line">You can come back from the home page.</p>
+      <div class="leave-actions">
+        <button type="button" class="stay" data-testid="leave-stay" @onclick="Stay">STAY</button>
+        <button type="button" class="go" data-testid="leave-confirm" @onclick="Leave">LEAVE</button>
+      </div>
+    </div>
+  </div>
+}
+
+@code {
+  private string? _pending;
+  private bool _leaving;
+
+  /// <summary>The game is in progress for this player: ask before they leave it.</summary>
+  [Parameter]
+  public bool Active { get; set; }
+
+  /// <summary>The game whose pages (lobby, table) may be moved between freely.</summary>
+  [Parameter, EditorRequired]
+  public int GameId { get; set; }
+
+  private void OnBeforeNavigation(LocationChangingContext context)
+  {
+    if (_leaving || !Active || WithinTheGame(context.TargetLocation))
+      return;
+
+    context.PreventNavigation();
+    _pending = context.TargetLocation;
+  }
+
+  private bool WithinTheGame(string target)
+  {
+    var path = Navigation.ToAbsoluteUri(target).AbsolutePath.TrimEnd('/');
+    var game = $"/games/{GameId}";
+    return path == game || path.StartsWith(game + "/", StringComparison.Ordinal);
+  }
+
+  private void Stay() => _pending = null;
+
+  private void Leave()
+  {
+    if (_pending is not { } target)
+      return;
+    _pending = null;
+    _leaving = true;
+    Navigation.NavigateTo(target);
+  }
+}
