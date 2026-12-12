@@ -1,0 +1,9 @@
+@page "/games/{GameId:int}"
+
+@code {
+  [Parameter]
+  public int GameId { get; set; }
+
+  [SupplyParameterFromQuery]
+  public int? PlayerId { get; set; }
+}

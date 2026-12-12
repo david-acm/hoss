@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- The game UI: pages, layout, theme and the two client services. Hosted Interactive Server by
+       Hoss.Web today; an RCL so a MAUI Blazor Hybrid shell can host the same components later
+       (docs/decisions/0001-ui-stack.md). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The request/response records are the slices' own (no generated client). -->
+    <ProjectReference Include="../Hoss/Hoss.csproj" />
+  </ItemGroup>
+</Project>

@@ -7,7 +7,8 @@ Guidance for Claude Code (and humans) working in this repository.
 **Hoss** is a four-player, two-team trick-taking card game (24-card deck, right/left bars, bidding and
 "going Hoss") built as an event-sourced .NET 10 backend on the **Critter Stack**: **Polecat** (the SQL
 Server event store) + **Wolverine 7** (HTTP endpoints, message bus, outbox). Vertical slices, pure
-deciders, validation-as-events. A Blazor UI comes later.
+deciders, validation-as-events. The UI is Blazor Interactive Server + MudBlazor in the same host
+([ADR 0001](docs/decisions/0001-ui-stack.md)).
 
 **Game rules: [`docs/rules.md`](docs/rules.md) is the source of truth**, including the owner's rule
 decisions. Implement rules from there, not from the legacy code; if a rule is unclear or missing, ask —
@@ -27,9 +28,14 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
                               <Command>Response.cs
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
-src/Hoss.Web/                 ASP.NET host: Program.cs, appsettings, Internal/Generated (committed codegen)
+src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel), Layout/ (MainLayout,
+                              HossTheme), GameSession (scoped state + HTTP calls), GameHubClient (SignalR)
+src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
+                              Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
+tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
+tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; not in CI yet)
 docs/rules.md                 the game rules
 docker-compose.yml            SQL Server 2025 for local dev
 ```
@@ -94,6 +100,12 @@ A slice may use `Domain/` and `Features/Rejection.cs`, never another slice. Cros
 |---|---|---|
 | Unit / decider | `Hoss.Tests` | every game rule: deciders `(command, state) → events`, `Trumps`, `HossGame.Fold`, value types. Arrange state by folding events (`Lobby.Given(...)`). |
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
+| Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
+| E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
+
+**UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
+reaches MudBlazor children only through `::deep` from an element the component renders itself; select
+elements in tests by `data-testid`.
 
 The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
 collection** and `ResetAllData` before each test. Docker must be running.
@@ -109,7 +121,9 @@ docker compose up -d                              # local SQL Server 2025 (sa / 
 dotnet build Hoss.sln
 dotnet test tests/Hoss.Tests                      # fast, no Docker
 dotnet test tests/Hoss.WebTests                   # needs Docker (Testcontainers)
-dotnet run --project src/Hoss.Web                 # http://localhost:5080 (Development, dynamic codegen)
+dotnet test tests/Hoss.UiTests                    # bUnit, fast
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/microsoft-edge dotnet test tests/Hoss.E2eTests   # Docker + a browser
+dotnet run --project src/Hoss.Web                 # http://localhost:5080: the UI + API (Development, dynamic codegen)
 
 # JasperFx CLI (no database needed for codegen)
 dotnet run --project src/Hoss.Web --no-launch-profile -- codegen write   # regenerate Internal/Generated
@@ -121,7 +135,7 @@ Local dev uses the `master` database of the compose container (Polecat won't cre
 in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `ConnectionStrings:Hoss` from
 the environment — any string works, it never connects.
 
-CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, integration tests, and a
+CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, and a
 codegen drift check (`codegen write` then `git diff --exit-code`).
 
 ## Standards

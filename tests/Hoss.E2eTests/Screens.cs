@@ -1,0 +1,55 @@
+using System.Buffers.Binary;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// Full-page screenshots at the three supported viewports, written to <c>test-results/screenshots</c>
+/// at the repository root. A full-page PNG taller than its viewport means the screen scrolls.
+/// </summary>
+public static class Screens
+{
+  public static readonly (string Name, int Width, int Height)[] Viewports =
+  [
+    ("mobile", 390, 844),
+    ("medium", 1280, 800),
+    ("large", 1920, 1080),
+  ];
+
+  public static string Directory { get; } = Path.Combine(RepositoryRoot(), "test-results", "screenshots");
+
+  /// <summary>Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame.</summary>
+  public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare)
+  {
+    System.IO.Directory.CreateDirectory(Directory);
+    foreach (var (name, width, height) in Viewports)
+    {
+      await using var context = await browser.NewContextAsync(new()
+      {
+        BaseURL = baseUrl,
+        ViewportSize = new() { Width = width, Height = height },
+      });
+      var page = await context.NewPageAsync();
+      await page.GotoAsync(path);
+      await prepare(page);
+
+      var file = Path.Combine(Directory, $"{step}-{name}.png");
+      var png = await page.ScreenshotAsync(new() { Path = file, FullPage = true, Animations = ScreenshotAnimations.Disabled });
+
+      var (pngWidth, pngHeight) = SizeOf(png);
+      pngHeight.Should().Be(height, $"{step} must not scroll vertically at {name} {width}x{height}");
+      pngWidth.Should().Be(width, $"{step} must not scroll horizontally at {name} {width}x{height}");
+    }
+  }
+
+  /// <summary>Width and height from the PNG IHDR chunk.</summary>
+  private static (int Width, int Height) SizeOf(byte[] png) =>
+    (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)));
+
+  private static string RepositoryRoot()
+  {
+    for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+        return dir.FullName;
+    return AppContext.BaseDirectory;
+  }
+}
