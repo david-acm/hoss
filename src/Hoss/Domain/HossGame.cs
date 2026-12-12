@@ -133,7 +133,11 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
   }
 
-  public HossGame Apply(V1.TrumpSelected e) => throw new NotImplementedException();
+  public HossGame Apply(V1.TrumpSelected e)
+  {
+    var leader = ActiveSeats.FirstLead(Dealer!.Value);
+    return this with { Stage = GameStage.Playing, Trump = e.Trump, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
+  }
 
   public HossGame Apply(V1.CardPlayed e) => throw new NotImplementedException();
 
