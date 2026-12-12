@@ -4,6 +4,23 @@ This is the list of things only the repository owner can do to get Hoss running 
 every step yourself. Each one is safe to repeat. How the deploy works and why it is built this way is
 in [`deploy.md`](deploy.md).
 
+## Quick path: one script
+
+`infra/scripts/owner-setup.sh` runs steps 0-6 below from the terminal. It checks each step first and
+only changes what is missing, so it is safe to re-run, and it stops with instructions wherever only the
+browser works (an older pay-as-you-go billing account, or several billing profiles to choose from).
+
+```bash
+az login                      # farkle's tenant
+gh auth login                 # an admin of david-acm/hoss and david-acm/farkle
+infra/scripts/owner-setup.sh --budget-email you@example.com
+```
+
+Useful options: `--subscription-id <ID>` to use a subscription you already have, `--role owner`
+instead of the default least-privilege roles, `--no-deploy` to stop before turning deploys on, and
+`--yes` to skip the two confirmations (creating the subscription, starting the deploy). `--help` lists
+them all. The steps below explain what it does, and are the manual route if you'd rather click.
+
 ## What's missing and why
 
 **Done in code (on `main`):**
