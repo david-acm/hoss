@@ -98,6 +98,31 @@ public static class Tables
     };
   }
 
+  /// <summary>
+  /// The ten hands of the North-South win, as the mock-up shows them: Ana (seat 0), Cy (2) for North-South,
+  /// Ben (1), Dee (3) for East-West; the deal moves one seat a hand from Ben. It ends 35 to 24 with Ana's Hoss.
+  /// </summary>
+  public static IReadOnlyList<HandHistoryView> NorthSouthWinHistory { get; } =
+  [
+    Hand(1, bidder: 2, Bid.Two, tricks: 4, points: 4, 4, 0),
+    Hand(2, bidder: 1, Bid.Three, tricks: 4, points: 4, 4, 4),
+    Hand(3, bidder: 0, Bid.Three, tricks: 2, points: -3, 1, 4),
+    Hand(4, bidder: 3, Bid.Four, tricks: 4, points: 4, 1, 8),
+    Hand(5, bidder: 0, Bid.Hoss, tricks: 6, points: 12, 13, 8),
+    Hand(6, bidder: 1, Bid.Hoss, tricks: 6, points: 12, 13, 20),
+    Hand(7, bidder: 2, Bid.Five, tricks: 5, points: 5, 18, 20),
+    Hand(8, bidder: 3, Bid.Four, tricks: 4, points: 4, 18, 24),
+    Hand(9, bidder: 0, Bid.Four, tricks: 5, points: 5, 23, 24),
+    Hand(10, bidder: 0, Bid.Hoss, tricks: 6, points: 12, 35, 24),
+  ];
+
+  public static HandHistoryView Hand(int number, int bidder, Bid bid, int tricks, int points, int northSouth, int eastWest)
+  {
+    var team = new Seat(bidder).Team;
+    return new(number, Dealer: number % 4, bidder, team, bid, tricks,
+      team == Team.NorthSouth ? points : 0, team == Team.EastWest ? points : 0, new ScoresView(northSouth, eastWest));
+  }
+
   /// <summary>The game is over after hand 10: the winner's Hoss (Ana's, or Ben's for East-West) took all six for +12.</summary>
   public static GameResponse Won(Team winner = Team.NorthSouth)
   {
@@ -111,6 +136,7 @@ public static class Tables
       CurrentSeat = null,
       Winner = winner,
       LastHand = game.LastHand! with { HandNumber = 10 },
+      History = winner == Team.NorthSouth ? NorthSouthWinHistory : [],
     };
   }
 }

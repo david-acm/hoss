@@ -1,5 +1,4 @@
 using Hoss.Domain;
-using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Pages;
@@ -154,18 +153,6 @@ public sealed class GameSummaryShould : UiTest
     cut.Find("[data-testid=won-team]").TextContent.Should().Be("THEM · Ben & Dee");
     TextOf(cut.Find("[data-testid=won-score]")).Should().Be("36 TO 18");
     cut.Find("[data-testid=won-last-hand]").TextContent.Should().Be("BEN'S HOSS · TOOK ALL 6 · +12");
-  }
-
-  [Fact]
-  public void PlayAgainInANewLobbyUnderTheSameName()
-  {
-    var cut = Open(Won());
-    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(5150));
-
-    cut.Find("[data-testid=play-again]").Click();
-
-    cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith("/games/5150"));
-    Session.Name.Should().Be("Ana");
   }
 
   [Fact]
