@@ -68,6 +68,33 @@ public sealed class ReactionsShould(HossAppFixture app)
     });
   }
 
+  /// <summary>
+  /// A Hoss hand always ends in a centre burst (set, or a clean sweep). It bursts high, clear of the hand summary,
+  /// and must also clear the top seat's badge at every size.
+  /// </summary>
+  [Fact]
+  public async Task BurstAtTheEndOfAHandClearOfTheTopSeat()
+  {
+    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "12-reaction-hoss-end", "/", async page =>
+    {
+      var (code, ids) = await DealtGameAsync(api);
+      await OpenAsAliceAsync(page, code, ids);
+      await PlayAHossHandAsync(api, code, ids);
+
+      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
+      var burst = page.Locator("[data-testid=reaction][data-spot=centre]");
+      await Assertions.Expect(burst).ToBeVisibleAsync();
+
+      var shout = (await burst.BoundingBoxAsync())!;
+      var badge = (await page.Locator("[data-testid=seat-badge-2]").BoundingBoxAsync())!;
+      var overlaps = shout.X < badge.X + badge.Width && badge.X < shout.X + shout.Width
+        && shout.Y < badge.Y + badge.Height && badge.Y < shout.Y + shout.Height;
+      overlaps.Should().BeFalse($"the burst ({shout.X},{shout.Y} {shout.Width}x{shout.Height}) must not cover the top seat's badge ({badge.X},{badge.Y} {badge.Width}x{badge.Height})");
+    });
+  }
+
   [Fact]
   public async Task OnlyFadeUnderReducedMotion()
   {
@@ -139,6 +166,28 @@ public sealed class ReactionsShould(HossAppFixture app)
     }
 
     throw new InvalidOperationException("The hand did not get to its last card.");
+  }
+
+  /// <summary>
+  /// Alice (seat 0) goes Hoss with spades and takes no partner card; then everyone plays the first card the server
+  /// takes until the hand ends (at the first trick Alice loses, or after all six).
+  /// </summary>
+  private static async Task PlayAHossHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
+  {
+    foreach (var (seat, bid) in new[] { (2, "Pass"), (3, "Pass"), (0, "Hoss"), (1, "Pass") })
+      await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid });
+    await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
+    await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/partner-card", new { request = "Skip" });
+
+    for (var step = 0; step < 30; step++)
+    {
+      var game = await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}"));
+      if (game.Stage != GameStage.Playing)
+        return;
+      await PlayAnyCardAsync(api, code, ids[game.CurrentSeat!.Value]);
+    }
+
+    throw new InvalidOperationException("The Hoss hand did not end.");
   }
 
   /// <summary>Plays the first card of the player's hand that the server accepts (a 400 changes nothing).</summary>
