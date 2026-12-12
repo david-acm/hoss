@@ -363,7 +363,7 @@
     border-top: 3px double var(--hoss-primary);
     border-bottom: 3px double var(--hoss-primary);
     font-family: var(--hoss-font-display);
-    font-size: calc(26px * var(--hoss-display-scale));
+    font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
     line-height: 1;
     letter-spacing: .12em;
     color: var(--hoss-primary);
