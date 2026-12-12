@@ -47,8 +47,17 @@ docker-compose.yml            SQL Server 2025 for local dev
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
 `{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
-`PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; Hoss not built yet), `GetGame`
-(`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count per seat; no `playerId`, no cards).
+`PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
+(`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner; play opens after the dealer),
+`PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
+after the sixth trick `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
+or the next deal), `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
+per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
+cards).
+
+Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
+as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place that says who plays.
 
 ## Slice anatomy
 
@@ -125,6 +134,10 @@ reaches MudBlazor children only through `::deep` from an element the component r
 elements in tests by `data-testid`. **No hard-coded colours, fonts, radii or shadows** outside
 `src/Hoss.Ui/Theme`: use MudBlazor colours or `var(--hoss-*)` (a test enforces it). The visual style is
 pending the arcade-palette decision; `default` is a neutral placeholder.
+
+The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
+`Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
+Wolverine's codegen rejects a factory-registered service (service location is not allowed).
 
 The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
 collection** and `ResetAllData` before each test. Docker must be running.

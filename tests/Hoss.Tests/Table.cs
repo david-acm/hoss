@@ -41,4 +41,40 @@ public static class Table
   public static V1.BidPlaced Placed(PlayerId player, Bid bid) => new(player, bid);
 
   public static HossGame After(params object[] events) => Given([.. Bidding, .. events]);
+
+  /// <summary>
+  /// The bidding of the first hand: <paramref name="winner"/> bids <paramref name="bid"/>, everyone else
+  /// passes (Cid, Dee, Ann, Bob order), and the winner names trump next.
+  /// </summary>
+  public static object[] BiddingWonBy(PlayerId winner, Bid bid) =>
+  [
+    .. new[] { Cid, Dee, Ann, Bob }.Select(p => Placed(p, p == winner ? bid : Bid.Pass)),
+    new V1.BiddingWon(winner, bid),
+  ];
+
+  /// <summary>Cid (NS, seat 2) won the bidding at One and names trump.</summary>
+  public static object[] SelectingTrump { get; } = [.. Bidding, .. BiddingWonBy(Cid, Bid.One)];
+
+  /// <summary>Cid named Spades: JS (Cid) is the right bar, JC (Ann) the left bar. Cid leads (after the dealer, Bob).</summary>
+  public static object[] PlayingSpades { get; } = [.. SelectingTrump, new V1.TrumpSelected(Cid, Suit.Spades)];
+
+  public static V1.CardPlayed Played(PlayerId player, string card) => new(player, Card.Parse(card));
+
+  /// <summary>
+  /// A whole hand of <see cref="FirstHands"/> with Spades trump and Cid leading, trick by trick. NorthSouth
+  /// takes tricks 1, 3 and 4 (Cid, Ann, Ann); EastWest takes 2, 5 and 6 (Dee, Bob, Bob).
+  /// </summary>
+  public static IReadOnlyList<(V1.CardPlayed[] Plays, Seat Winner)> SpadesHand { get; } =
+  [
+    ([Played(Cid, "JS"), Played(Dee, "QS"), Played(Ann, "9S"), Played(Bob, "10S")], new Seat(2)),
+    ([Played(Cid, "KH"), Played(Dee, "AH"), Played(Ann, "JH"), Played(Bob, "QH")], new Seat(3)),
+    ([Played(Dee, "AC"), Played(Ann, "KS"), Played(Bob, "QC"), Played(Cid, "9C")], new Seat(0)),
+    ([Played(Ann, "JC"), Played(Bob, "AS"), Played(Cid, "KC"), Played(Dee, "QD")], new Seat(0)),
+    ([Played(Ann, "KD"), Played(Bob, "AD"), Played(Cid, "JD"), Played(Dee, "10C")], new Seat(1)),
+    ([Played(Bob, "10D"), Played(Cid, "9H"), Played(Dee, "10H"), Played(Ann, "9D")], new Seat(1)),
+  ];
+
+  /// <summary>The first <paramref name="tricks"/> tricks of <see cref="SpadesHand"/> as events (plays and TrickWon).</summary>
+  public static object[] SpadesTricks(int tricks) =>
+    [.. SpadesHand.Take(tricks).SelectMany(t => t.Plays.Cast<object>().Append(new V1.TrickWon(t.Winner)))];
 }

@@ -1,4 +1,5 @@
 using Alba;
+using Hoss.Features.DealHand;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,11 @@ public sealed class AppFixture : IAsyncLifetime
 {
   // Polecat uses the native json column type, which needs SQL Server 2025.
   private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+
+  /// <summary>Every deal in the tests shuffles with this seed, so a dealt hand is the same on every run.</summary>
+  public const int ShuffleSeed = 2026;
+
+  private readonly SeededRandom _shuffle = new(ShuffleSeed);
 
   public IAlbaHost Host { get; private set; } = null!;
 
@@ -29,12 +35,14 @@ public sealed class AppFixture : IAsyncLifetime
       services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();
       services.AddSingleton<IHubContext<GameHub>>(Hub);                       // last registration wins
+      services.AddSingleton(new Shuffler(_shuffle));                           // seeded, reseeded per test
     }));
   }
 
   public Task ResetAsync()
   {
     Hub.Clear();
+    _shuffle.Reseed();
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }
 
