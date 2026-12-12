@@ -1,0 +1,65 @@
+@* One partnership and its two seats. The join button seats you at the team's lowest free seat. *@
+
+<MudPaper Class="team-panel pa-3" Elevation="2" data-testid="@($"team-{Team}")">
+  <MudText Typo="Typo.h6" Color="@(Team == Team.NorthSouth ? Color.Primary : Color.Secondary)">@TeamName(Team)</MudText>
+
+  @foreach (var seat in Seat.Of(Team))
+  {
+    var player = Players.FirstOrDefault(p => p.Seat == seat.Number);
+    <div class="seat @(player is not null && player.PlayerId == MyPlayerId ? "mine" : "")" data-testid="seat-@seat.Number">
+      <MudText Typo="Typo.caption" Class="seat-name">@SeatName(seat.Number)</MudText>
+      @if (player is null)
+      {
+        <MudText Typo="Typo.body1" Class="mud-text-disabled flex-grow-1">Empty seat</MudText>
+      }
+      else
+      {
+        <MudText Typo="Typo.body1" Class="flex-grow-1 player-name">@player.Name@(player.PlayerId == MyPlayerId ? " (you)" : "")</MudText>
+        <MudChip T="string"
+                 Size="Size.Small"
+                 Color="@(player.Ready ? Color.Success : Color.Default)"
+                 Variant="Variant.Outlined"
+                 Icon="@(player.Ready ? Icons.Material.Filled.Check : Icons.Material.Filled.HourglassEmpty)"
+                 data-testid="ready-chip">@(player.Ready ? "Ready" : "Not ready")</MudChip>
+      }
+    </div>
+  }
+
+  @if (ShowJoin && Players.Count < 2)
+  {
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               FullWidth="true"
+               Disabled="JoinDisabled"
+               StartIcon="@Icons.Material.Filled.EventSeat"
+               data-testid="@($"join-{Team}")"
+               OnClick="() => OnJoin.InvokeAsync(Team)">Join @TeamName(Team)</MudButton>
+  }
+</MudPaper>
+
+@code {
+  [Parameter, EditorRequired]
+  public Team Team { get; set; }
+
+  [Parameter, EditorRequired]
+  public IReadOnlyList<PlayerView> Players { get; set; } = [];
+
+  [Parameter]
+  public int? MyPlayerId { get; set; }
+
+  /// <summary>Offer the join button (when the viewer isn't seated and the team has a free seat).</summary>
+  [Parameter]
+  public bool ShowJoin { get; set; }
+
+  /// <summary>Shown but not clickable yet, e.g. until a name is entered.</summary>
+  [Parameter]
+  public bool JoinDisabled { get; set; }
+
+  [Parameter]
+  public EventCallback<Team> OnJoin { get; set; }
+
+  public static string TeamName(Team team) => team == Team.NorthSouth ? "North–South" : "East–West";
+
+  /// <summary>Seats 0–3 clockwise from North.</summary>
+  public static string SeatName(int seat) => seat switch { 0 => "North", 1 => "East", 2 => "South", _ => "West" };
+}

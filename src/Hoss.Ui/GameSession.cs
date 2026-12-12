@@ -1,8 +1,144 @@
+using System.Net;
+using System.Net.Http.Json;
+using Hoss.Domain;
+using Hoss.Features.CreateGame;
+using Hoss.Features.GetGame;
+using Hoss.Features.JoinGame;
+
 namespace Hoss.Ui;
 
+/// <summary>
+/// The UI's state and its calls to the API, one per circuit (scoped). Pages read the properties and
+/// re-render on <see cref="Changed"/>; every call ends by re-reading the game, so the view always shows
+/// the server's snapshot. The HTTP calls use the slices' own request/response records.
+/// </summary>
 public sealed class GameSession(HttpClient http)
 {
+  /// <summary>The name typed on the landing page, carried to the lobby.</summary>
   public string Name { get; set; } = "";
 
-  public HttpClient Http => http;
+  public int? GameId { get; private set; }
+
+  /// <summary>This browser's player, once seated.</summary>
+  public int? PlayerId { get; private set; }
+
+  public GameResponse? Game { get; private set; }
+
+  /// <summary>The last failure, worded for the player; cleared when the next command (or load) starts.</summary>
+  public string? Error { get; private set; }
+
+  public PlayerView? Me => Game?.Players.FirstOrDefault(p => p.PlayerId == PlayerId);
+
+  public event Action? Changed;
+
+  /// <summary>Opens a lobby and returns its code. A code collision is a 409; try a fresh code.</summary>
+  public async Task<int?> CreateGameAsync(CancellationToken ct = default)
+  {
+    Error = null;
+    for (var attempt = 0; attempt < 3; attempt++)
+    {
+      using var response = await http.PostAsync("api/games", content: null, ct);
+      if (response.StatusCode == HttpStatusCode.Conflict)
+        continue;
+      if (!await Succeeded(response, ct))
+        return null;
+      return (await response.Content.ReadFromJsonAsync<CreateGameResponse>(ct))!.GameId;
+    }
+
+    return Fail("Couldn't create a game. Try again.");
+  }
+
+  /// <summary>Shows the game, as <paramref name="playerId"/> when this browser already sits there.</summary>
+  public Task LoadAsync(int gameId, int? playerId, CancellationToken ct = default)
+  {
+    if (gameId != GameId)
+      Game = null;
+    GameId = gameId;
+    PlayerId = playerId;
+    Error = null;
+    return RefreshAsync(ct);
+  }
+
+  /// <summary>
+  /// Re-reads the game: after our own commands, and when the hub says it changed. Leaves a command's
+  /// error showing.
+  /// </summary>
+  public async Task RefreshAsync(CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId)
+      return;
+
+    var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}" : $"api/games/{gameId}";
+    using var response = await http.GetAsync(url, ct);
+    if (response.StatusCode == HttpStatusCode.NotFound)
+    {
+      Game = null;
+      Fail($"There's no game {gameId}.");
+      return;
+    }
+
+    if (await Succeeded(response, ct))
+      Game = await response.Content.ReadFromJsonAsync<GameResponse>(ct);
+    Notify();
+  }
+
+  /// <summary>Sits down on <paramref name="team"/> under <see cref="Name"/>. Returns the new player id.</summary>
+  public async Task<int?> JoinAsync(Team team, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId)
+      return null;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct);
+    if (await Succeeded(response, ct))
+      PlayerId = (await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct))!.PlayerId;
+
+    await RefreshAsync(ct);
+    return Error is null ? PlayerId : null;
+  }
+
+  public async Task ReadyAsync(CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return;
+
+    Error = null;
+    using var response = await http.PostAsync($"api/games/{gameId}/players/{me}/ready", content: null, ct);
+    await Succeeded(response, ct);
+    await RefreshAsync(ct);
+  }
+
+  private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
+  {
+    if (response.IsSuccessStatusCode)
+      return true;
+
+    var problem = response.Content.Headers.ContentType?.MediaType == "application/problem+json"
+      ? await response.Content.ReadFromJsonAsync<Problem>(ct)
+      : null;
+    Fail(Describe(problem?.Title) ?? $"Something went wrong ({(int)response.StatusCode}).");
+    return false;
+  }
+
+  /// <summary>The decider's error event names (ProblemDetails titles), in the player's words.</summary>
+  private static string? Describe(string? title) => title switch
+  {
+    nameof(PlayerNameRequired) => "Enter your name first.",
+    nameof(PlayerNameTaken) => "Someone at this table already has that name.",
+    nameof(TeamFull) => "That team is full.",
+    nameof(PlayerNotInGame) => "You're not seated in this game.",
+    nameof(PlayerAlreadyReady) => "You're already ready.",
+    _ => null,
+  };
+
+  private int? Fail(string message)
+  {
+    Error = message;
+    Notify();
+    return null;
+  }
+
+  private void Notify() => Changed?.Invoke();
+
+  private sealed record Problem(string? Title);
 }

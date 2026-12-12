@@ -1,1 +1,77 @@
 @page "/"
+@inject GameSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Hoss</PageTitle>
+
+<div class="landing">
+  <div class="hero">
+    <MudText Typo="Typo.h3" Color="Color.Primary" Class="font-weight-bold">♠ ♥ Hoss ♣ ♦</MudText>
+    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Four players, two teams, twenty-four cards.</MudText>
+  </div>
+
+  <MudPaper Class="pa-4 landing-card" Elevation="3">
+    <MudTextField @bind-Value="Session.Name"
+                  Placeholder="Your name"
+                  Variant="Variant.Outlined"
+                  Immediate="true"
+                  MaxLength="30"
+                  Class="mb-4" />
+
+    <MudButton FullWidth="true"
+               Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               StartIcon="@Icons.Material.Filled.AddCircle"
+               data-testid="create-game"
+               Disabled="@(NoName || _busy)"
+               OnClick="CreateAsync">Create game</MudButton>
+
+    <MudDivider Class="my-4" />
+
+    <div class="join-row">
+      <MudNumericField T="int?"
+                       @bind-Value="_code"
+                       Placeholder="Game code"
+                       Variant="Variant.Outlined"
+                       Immediate="true"
+                       HideSpinButtons="true"
+                       Min="0" />
+      <MudButton Variant="Variant.Outlined"
+                 Color="Color.Primary"
+                 Size="Size.Large"
+                 StartIcon="@Icons.Material.Filled.Login"
+                 data-testid="join-by-code"
+                 Disabled="@(NoName || _code is not > 0)"
+                 OnClick="Join">Join</MudButton>
+    </div>
+
+    @if (Session.Error is { } error)
+    {
+      <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4" data-testid="error">@error</MudAlert>
+    }
+  </MudPaper>
+</div>
+
+@code {
+  private int? _code;
+  private bool _busy;
+
+  private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
+
+  private async Task CreateAsync()
+  {
+    _busy = true;
+    try
+    {
+      if (await Session.CreateGameAsync() is { } gameId)
+        Navigation.NavigateTo($"/games/{gameId}");
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void Join() => Navigation.NavigateTo($"/games/{_code}");
+}
