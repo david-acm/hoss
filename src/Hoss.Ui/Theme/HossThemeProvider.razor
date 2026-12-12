@@ -1,47 +1,66 @@
 @* The current theme on the page: MudBlazor's palette, the --hoss-* variables for scoped CSS, the
-   self-hosted font faces, and the page ground. The choice is kept per browser (localStorage). *@
+   self-hosted font faces, and the page ground. The choice is kept per browser (localStorage).
+   Nothing is painted, the page included, until the stored choice is read: rendering the default first
+   flashed the wooden table at players who picked neon. *@
 @implements IDisposable
 @inject ThemeService Themes
 @inject IJSRuntime JS
 
-<MudThemeProvider Theme="Themes.Current.MudTheme" />
-<style id="hoss-fonts">@HossFonts.Css</style>
-<style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; }</style>
+@if (_known)
+{
+  <MudThemeProvider Theme="Themes.Current.MudTheme" />
+  <style id="hoss-fonts">@HossFonts.Css</style>
+  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; }</style>
+  @ChildContent
+}
 
 @code {
   public const string StorageKey = "hoss-theme";
 
-  protected override void OnInitialized() => Themes.Changed += OnChanged;
+  private bool _known;
 
-  protected override async Task OnAfterRenderAsync(bool firstRender)
+  /// <summary>The page, rendered once its theme is known.</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+
+  protected override async Task OnInitializedAsync()
   {
-    if (!firstRender)
-      return;
+    Themes.Changed += OnChanged;
 
+    // Interactive Server without prerender: JS is reachable before the first paint, so the stored theme is
+    // applied before anything is drawn.
     try
     {
       var stored = await JS.InvokeAsync<string?>("localStorage.getItem", StorageKey);
       if (stored is not null && stored != Themes.Current.Name && Themes.Themes.Any(t => t.Name == stored))
         Themes.Select(stored);
     }
-    catch (JSException)
+    catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
-      // No storage (private mode, a host without it): keep the default.
+      // No storage (private mode, a host without it, a prerender): keep the default.
     }
+
+    _known = true;
   }
 
-  private void OnChanged() => _ = InvokeAsync(async () =>
+  private void OnChanged()
   {
-    StateHasChanged();
-    try
+    if (!_known)
+      return;   // the stored choice being applied: nothing to remember, the first paint follows.
+
+    _ = InvokeAsync(async () =>
     {
-      await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, Themes.Current.Name);
-    }
-    catch (Exception ex) when (ex is JSException or JSDisconnectedException)
-    {
-      // Remembering the choice is best effort.
-    }
-  });
+      StateHasChanged();
+      try
+      {
+        await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, Themes.Current.Name);
+      }
+      catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+      {
+        // Remembering the choice is best effort.
+      }
+    });
+  }
 
   public void Dispose() => Themes.Changed -= OnChanged;
 }

@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Hoss.Ui.Layout;
 using Hoss.Ui.Theme;
+using Microsoft.JSInterop;
 using Microsoft.Extensions.DependencyInjection;
 using Hoss.UiTests.Harness;
 using MudBlazor.Utilities;
@@ -218,6 +220,49 @@ public sealed class ThemeShould : UiTest
     Render<HossThemeProvider>();
 
     themes.Current.Should().BeSameAs(HossThemes.Default);
+  }
+
+  /// <summary>
+  /// The neon flash: the stored theme was read after the first render, so a neon player saw the wooden
+  /// table first. Nothing of the theme is painted until the stored choice is known.
+  /// </summary>
+  [Fact]
+  public void PaintNoThemeUntilTheStoredOneIsKnown()
+  {
+    var stored = JSInterop.Setup<string?>("localStorage.getItem", "hoss-theme");
+
+    var cut = Render<HossThemeProvider>();
+
+    cut.FindAll("style#hoss-theme").Should().BeEmpty("the default theme must not paint before the stored one is read");
+
+    stored.SetResult("neon");
+
+    cut.WaitForAssertion(() => cut.Find("style#hoss-theme").TextContent.Should().Contain($"--hoss-primary: {HossThemes.Neon.Palette.Primary};"));
+  }
+
+  [Fact]
+  public void HoldThePageUntilTheThemeIsKnown()
+  {
+    var stored = JSInterop.Setup<string?>("localStorage.getItem", "hoss-theme");
+
+    var cut = Render<MainLayout>(p => p.Add(l => l.Body, b => b.AddMarkupContent(0, "<p id=\"page\">table</p>")));
+
+    cut.FindAll("#page").Should().BeEmpty("the page waits for its theme");
+
+    stored.SetResult("neon");
+
+    cut.WaitForAssertion(() => cut.Find("#page").TextContent.Should().Be("table"));
+    cut.Find("style#hoss-theme").TextContent.Should().Contain($"--hoss-primary: {HossThemes.Neon.Palette.Primary};");
+  }
+
+  [Fact]
+  public void FallBackToTheDefaultWhenStorageFails()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", "hoss-theme").SetException(new JSException("no storage"));
+
+    var cut = Render<HossThemeProvider>();
+
+    cut.WaitForAssertion(() => cut.Find("style#hoss-theme").TextContent.Should().Contain($"--hoss-primary: {HossThemes.Wood.Palette.Primary};"));
   }
 
   private static string RepositoryRoot()

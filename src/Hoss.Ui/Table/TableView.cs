@@ -136,6 +136,25 @@ public sealed class TableView
     ? string.Join(" → ", Enumerable.Range(1, Seat.Count).Select(i => NameOf((dealer + i) % Seat.Count).ToUpperInvariant()))
     : null;
 
+  /// <summary>It is the viewer's turn to bid.</summary>
+  public bool IsMyBid => Stage == GameStage.Bidding && IsTurnOfMe;
+
+  /// <summary>The bids the viewer may make now (from <see cref="BidRules"/>); empty when it isn't their bid.</summary>
+  public IReadOnlyList<Bid> LegalBids => IsMyBid ? BidRules.Legal(IsDealer, Game.Bids.Select(b => b.Bid)) : [];
+
+  /// <summary>The highest bid so far, or null while everyone has passed.</summary>
+  public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
+
+  /// <summary>A seat's bid for its badge while bidding: "BID 2", "PASS", "HOSS!", the high one starred; "—" before it bids.</summary>
+  public string BidTag(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is not { } bid ? "—"
+    : bid.Bid switch
+    {
+      Bid.Pass => "PASS",
+      Bid.Hoss => "HOSS!",
+      Bid.DoubleHoss => "DOUBLE HOSS!",
+      _ => $"BID {(int)bid.Bid}",
+    } + (bid == HighBid && bid.Bid is not (Bid.Hoss or Bid.DoubleHoss) ? " ★" : "");
+
   /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
   public IReadOnlyList<TrickSlot> TrickSlots
   {
@@ -157,6 +176,16 @@ public sealed class TableView
     }
   }
 
+  /// <summary>The last trick taken, laid out around the viewer like the table, the card that took it tagged WON.</summary>
+  public IReadOnlyList<TrickSlot> LastTrickSlots => Game.LastTrick is { } last
+    ? [.. last.Plays.Select(p => Slot(p, last.Leader, p.Seat == last.WonBy ? "WON" : null))]
+    : [];
+
+  /// <summary>Who took the last trick, and with what: "Ben won with A♣"; null before the first is taken.</summary>
+  public string? LastTrickWinner => Game.LastTrick is { WonBy: { } seat } last && last.Plays.FirstOrDefault(p => p.Seat == seat) is { } play
+    ? $"{NameOf(seat)} won with {CardText.Short(play.Card)}"
+    : null;
+
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
 
@@ -165,7 +194,9 @@ public sealed class TableView
   {
     GameStage.Lobby => "WAITING FOR PLAYERS",
     GameStage.ReadyToDeal => IsDealer ? "YOUR DEAL" : $"WAITING FOR {Upper(Game.Dealer)} TO DEAL",
-    GameStage.Bidding => IsTurnOfMe ? "YOUR BID" : $"{Upper(Game.CurrentSeat)} IS BIDDING",
+    GameStage.Bidding when !IsTurnOfMe => $"{Upper(Game.CurrentSeat)} IS BIDDING",
+    GameStage.Bidding when HighBid is { Bid: Bid.Hoss } => "OVERCALL OR PASS",
+    GameStage.Bidding => HighBid is { } high ? $"YOUR BID · BEAT {(int)high.Bid}" : "YOUR BID",
     GameStage.SelectingTrump => IsTurnOfMe ? "PICK TRUMP" : $"{Upper(Game.CurrentSeat)} IS NAMING TRUMP",
     GameStage.Exchanging when IsAskingPartner => "ASK + GIVE UP 1 CARD",
     GameStage.Exchanging when IsGivingCard => "PICK ANY CARD TO GIVE",

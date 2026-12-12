@@ -1,0 +1,48 @@
+@namespace Hoss.Ui.Components
+@* The bids as one grid: PASS 1 2 3 / 4 5 6 HOSS. Only the legal ones can be tapped; the rest stay in place,
+   dashed. A tap places the bid. The dealer's Double Hoss overcall gets its own full-width button. *@
+
+<div class="bid-pad" data-testid="bid-pad" role="group" aria-label="Your bid">
+  @foreach (var bid in Grid)
+  {
+    var legal = Legal.Contains(bid);
+    <button type="button" class="bid @(bid is Bid.Pass or Bid.Hoss ? "word" : "") @(bid == Bid.Hoss && legal ? "hoss" : "")"
+            data-testid="bid-@bid" disabled="@(!legal || Busy)" aria-label="@Label(bid)"
+            @onclick="() => OnBid.InvokeAsync(bid)">@Text(bid)</button>
+  }
+  @if (Legal.Contains(Bid.DoubleHoss))
+  {
+    <button type="button" class="bid double" data-testid="bid-DoubleHoss" disabled="@Busy" aria-label="@Label(Bid.DoubleHoss)"
+            @onclick="() => OnBid.InvokeAsync(Bid.DoubleHoss)">DOUBLE HOSS ±24</button>
+  }
+</div>
+
+@code {
+  private static readonly Bid[] Grid = [Bid.Pass, Bid.One, Bid.Two, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss];
+
+  /// <summary>The bids that may be made now (from the domain's bid rules).</summary>
+  [Parameter, EditorRequired]
+  public IReadOnlyList<Bid> Legal { get; set; } = [];
+
+  /// <summary>A bid is on its way: nothing can be tapped.</summary>
+  [Parameter]
+  public bool Busy { get; set; }
+
+  [Parameter]
+  public EventCallback<Bid> OnBid { get; set; }
+
+  private static string Text(Bid bid) => bid switch
+  {
+    Bid.Pass => "PASS",
+    Bid.Hoss => "HOSS",
+    _ => ((int)bid).ToString(),
+  };
+
+  private static string Label(Bid bid) => bid switch
+  {
+    Bid.Pass => "Pass",
+    Bid.Hoss => "Hoss: play alone, 12",
+    Bid.DoubleHoss => "Double Hoss: play alone, 24",
+    _ => $"Bid {(int)bid}",
+  };
+}

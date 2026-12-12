@@ -34,7 +34,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
-                              TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles),
+                              TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
+                              CardBacks, TableInfo),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
@@ -148,14 +149,19 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
-`GameStage`. Trick play, trump selection (`Components/TrumpChoice`: the bid winner picks a suit on the
-felt and confirms with the main button; others see who is naming trump), the Hoss swap (Exchanging:
-`SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it), the hand
-summary (a modal over the table after each scored hand, open until NEXT HAND; the dealer deals from it) and
-the game-won screen (in place of the table at `Finished`, with the hand-by-hand table from
-`HossGame.History` — the most recent six hands after one row for the earlier ones; PLAY AGAIN starts the
-rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME goes to `/`) are built; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
-component. Reuse the shared components
+`GameStage`. Every stage has its screen: bidding (`BidBoard` on the felt with the high bid and each seat's bid,
+`BidPad` of the legal bids for the player whose turn it is; legality from `Domain/BidRules`), trump selection
+(`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
+see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
+up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
+scored hand, open until NEXT HAND; the dealer deals from it) and the game-won screen (in place of the table at
+`Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
+the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
+goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
+`Game.razor.css`): the felt in the middle, the other seats around it with their card backs (`CardBacks`, by
+count from `GameView`), and a side panel (`TableInfo`) keeping the game info in view; below that the
+phone's single column is unchanged. `HossThemeProvider` reads the stored theme before it paints anything
+(the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through

@@ -19,8 +19,7 @@ public static class Screens
 
   /// <summary>
   /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
-  /// <paramref name="theme"/> (e.g. "neon") is stored in the browser before the page loads, as the theme
-  /// provider keeps it.
+  /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before.
   /// </summary>
   public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
     string? theme = null)
@@ -34,7 +33,7 @@ public static class Screens
         ViewportSize = new() { Width = width, Height = height },
       });
       if (theme is not null)
-        await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}')");
+        await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
       var page = await context.NewPageAsync();
       await page.GotoAsync(path);
       await prepare(page);

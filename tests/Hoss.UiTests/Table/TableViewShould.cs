@@ -149,4 +149,33 @@ public sealed class TableViewShould
 
     TableView.For(game, Ana).Status.Should().Be("YOU SIT OUT THIS HAND");
   }
+
+  [Fact]
+  public void LayTheLastTrickOutAroundTheViewerWithWhoTookIt()
+  {
+    var view = TableView.For(AnasTurnToFollowSpades(), Ana);
+
+    view.LastTrickSlots.Select(s => (s.Position, s.Card!.ToString(), s.Tag)).Should().Equal(
+      (SeatPosition.Left, "AC", "WON"), (SeatPosition.Top, "10C", null), (SeatPosition.Right, "KC", null), (SeatPosition.Bottom, "9C", null));
+    view.LastTrickSlots.Select(s => s.Label).Should().Equal("BEN · LED", "CY", "DEE", "YOU");
+    view.LastTrickWinner.Should().Be("Ben won with A♣︎");
+  }
+
+  [Fact]
+  public void SayYouWonTheLastTrickWhenYouDid()
+  {
+    var game = Playing(["KS"], current: 0, leader: 0, plays: [],
+      last: new TrickView(1, [new(1, Card.Parse("9C")), new(2, Card.Parse("10C")), new(3, Card.Parse("KC")), new(0, Card.Parse("AC"))], WonBy: 0));
+
+    TableView.For(game, Ana).LastTrickWinner.Should().Be("You won with A♣︎");
+  }
+
+  [Fact]
+  public void HaveNoLastTrickBeforeTheFirstIsTaken()
+  {
+    var view = TableView.For(Dealt(GameStage.Bidding, current: 0), Ana);
+
+    view.LastTrickSlots.Should().BeEmpty();
+    view.LastTrickWinner.Should().BeNull();
+  }
 }
