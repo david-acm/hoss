@@ -3,8 +3,11 @@
 @inject GameSession Session
 @inject GameHubClient Hub
 @inject NavigationManager Navigation
+@inject SeatMemory Memory
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
+
+<LeaveGuard Active="Seated" GameId="GameId" />
 
 <div class="lobby" data-testid="lobby">
   <div class="lobby-header">
@@ -94,6 +97,9 @@
 
   private bool Full => Session.Game?.Players.Count == 4;
 
+  /// <summary>This browser sits in this lobby: the game is under way for them.</summary>
+  private bool Seated => Session.GameId == GameId && Session.Game is { Stage: GameStage.Lobby } && Session.Me is not null;
+
   private string Status => Session.Game switch
   {
     null => "",
@@ -117,6 +123,7 @@
     await Session.LoadAsync(GameId, PlayerId);
     if (GoToTableIfStarted())
       return;
+    await RememberSeatAsync();
 
     // The hub group is per game: sitting down (a new ?playerId) needs no new connection.
     if (_listening != GameId)
@@ -132,7 +139,10 @@
     try
     {
       if (await Session.JoinAsync(team) is { } playerId)
+      {
+        await RememberSeatAsync();
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("playerId", playerId), replace: true);
+      }
     }
     finally
     {
@@ -165,6 +175,10 @@
       _busy = false;
     }
   }
+
+  /// <summary>The way back from the landing page, once this browser sits here.</summary>
+  private Task RememberSeatAsync() =>
+    Seated && Session.Me is { } me ? Memory.RememberAsync(GameId, me.PlayerId, me.Name) : Task.CompletedTask;
 
   /// <summary>Once the four are ready (or a hand is dealt) the game moves on: take everyone to the table.</summary>
   private bool GoToTableIfStarted()

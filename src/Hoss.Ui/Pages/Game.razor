@@ -6,8 +6,11 @@
 @inject NavigationManager Navigation
 @inject ThemeService Themes
 @inject TimeProvider Clock
+@inject SeatMemory Memory
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
+
+<LeaveGuard Active="InProgress" GameId="GameId" />
 
 <div class="game" data-testid="game" data-stage="@View?.Stage">
   @if (View is { Stage: GameStage.Finished } won)
@@ -205,6 +208,9 @@
 
   private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId) : null;
 
+  /// <summary>This browser sits at this table and the game is not over: leaving it asks first, and it is remembered.</summary>
+  private bool InProgress => View is { Stage: not (GameStage.Finished or GameStage.Lobby) } && Session.Me is not null;
+
   /// <summary>The selection, while it is still a card you may play now.</summary>
   private Card? Selected => _selected is { } card && View is { IsMyTurn: true } v && v.Playable.Contains(card) ? card : null;
 
@@ -223,6 +229,8 @@
 
     await Session.LoadAsync(GameId, PlayerId);
     BackToLobbyIfNotStarted();
+    if (InProgress && Session.Me is { } me)
+      await Memory.RememberAsync(GameId, me.PlayerId, me.Name);
     TrackMotion();
     CatchSummary();
 
@@ -383,7 +391,11 @@
     {
       var rematch = Session.PlayerId is null ? View?.Game.RematchGameId : await Session.RematchAsync();
       if (rematch is { } gameId)
+      {
+        if (Session.Me is { } seated)
+          await Memory.RememberAsync(gameId, seated.PlayerId, seated.Name);   // the old game is over: the new one is the way back
         Navigation.NavigateTo(Session.PlayerId is { } me ? $"/games/{gameId}?playerId={me}" : $"/games/{gameId}");
+      }
     }
     finally
     {

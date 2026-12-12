@@ -111,6 +111,19 @@ public sealed class GameSession(HttpClient http)
     Notify();
   }
 
+  /// <summary>
+  /// Looks at a game as <paramref name="playerId"/> without showing it (nothing here changes): null when there is no
+  /// such game. Any other failure throws <see cref="HttpRequestException"/>, since the game may still be going.
+  /// </summary>
+  public async Task<GameResponse?> PeekAsync(int gameId, int playerId, CancellationToken ct = default)
+  {
+    using var response = await http.GetAsync($"api/games/{gameId}?playerId={playerId}", ct);
+    if (response.StatusCode == HttpStatusCode.NotFound)
+      return null;
+    response.EnsureSuccessStatusCode();
+    return await response.Content.ReadFromJsonAsync<GameResponse>(ct);
+  }
+
   /// <summary>Sits down on <paramref name="team"/> under <see cref="Name"/>. Returns the new player id.</summary>
   public async Task<int?> JoinAsync(Team team, CancellationToken ct = default)
   {
