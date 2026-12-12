@@ -1,0 +1,15 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  [Parameter]
+  public int Us { get; set; }
+
+  [Parameter]
+  public int Them { get; set; }
+
+  /// <summary>"NEED 4", "NEED ALL 6", "THEY NEED 3", or null before bidding is won.</summary>
+  [Parameter]
+  public string? Need { get; set; }
+
+  private string Label => $"Tricks this hand: us {Us}, them {Them}" + (Need is null ? "" : $". {Need}");
+}

@@ -63,6 +63,8 @@ public static class HossThemes
     Radius = "10px",
     RadiusLarge = "18px",
     RadiusCard = "8px",
+    RadiusPill = "999px",
+    Clear = "transparent",
   })
   { Title = "Wooden table" };
 
@@ -117,6 +119,8 @@ public static class HossThemes
     Radius = "8px",
     RadiusLarge = "16px",
     RadiusCard = "7px",
+    RadiusPill = "999px",
+    Clear = "transparent",
   })
   { Title = "Neon" };
 

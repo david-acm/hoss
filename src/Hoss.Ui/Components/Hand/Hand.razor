@@ -1,0 +1,64 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  private Card? _hinted;
+
+  [Parameter, EditorRequired]
+  public IReadOnlyList<Card> Cards { get; set; } = [];
+
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>The cards that may be played now; null while it isn't your turn (no taps).</summary>
+  [Parameter]
+  public IReadOnlySet<Card>? Playable { get; set; }
+
+  [Parameter]
+  public bool Guided { get; set; }
+
+  [Parameter]
+  public Card? Selected { get; set; }
+
+  [Parameter]
+  public EventCallback<Card?> SelectedChanged { get; set; }
+
+  /// <summary>A playable card tapped while selected: play it.</summary>
+  [Parameter]
+  public EventCallback<Card> OnPlay { get; set; }
+
+  /// <summary>Shown on an unplayable card when tapped (standard mode): "Follow ♠".</summary>
+  [Parameter]
+  public string? Hint { get; set; }
+
+  protected override void OnParametersSet()
+  {
+    if (Playable is null)
+      _hinted = null;
+  }
+
+  private CardState StateOf(Card card) => Playable switch
+  {
+    null => CardState.Normal,
+    _ when !Playable.Contains(card) => Guided ? CardState.Locked : CardState.Unplayable,
+    _ when card == Selected => CardState.Selected,
+    _ => CardState.Normal,
+  };
+
+  private async Task TapAsync(Card card)
+  {
+    if (Playable is null)
+      return;
+
+    if (!Playable.Contains(card))
+    {
+      _hinted = Guided || card == _hinted ? null : card;
+      return;
+    }
+
+    _hinted = null;
+    if (card == Selected)
+      await OnPlay.InvokeAsync(card);
+    else
+      await SelectedChanged.InvokeAsync(card);
+  }
+}

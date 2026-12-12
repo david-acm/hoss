@@ -1,0 +1,21 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  [Parameter, EditorRequired]
+  public int Seat { get; set; }
+
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = "";
+
+  /// <summary>On the viewer's team.</summary>
+  [Parameter]
+  public bool Us { get; set; }
+
+  [Parameter]
+  public bool Turn { get; set; }
+
+  [Parameter]
+  public bool Out { get; set; }
+
+  private string Label => $"{Name}, {(Us ? "your team" : "other team")}{(Turn ? ", their turn" : "")}{(Out ? ", sitting out" : "")}";
+}

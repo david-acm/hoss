@@ -1,0 +1,10 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>The suit led this trick (effective: the left bar asks for trump), or null before the first card.</summary>
+  [Parameter]
+  public Suit? Asked { get; set; }
+}

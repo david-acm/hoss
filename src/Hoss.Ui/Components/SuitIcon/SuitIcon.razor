@@ -1,0 +1,10 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  [Parameter, EditorRequired]
+  public Suit Suit { get; set; }
+
+  /// <summary>Pixels, or any CSS length the attribute accepts ("1em").</summary>
+  [Parameter]
+  public string Size { get; set; } = "1em";
+}

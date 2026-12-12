@@ -1,0 +1,16 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  [Parameter, EditorRequired]
+  public IReadOnlyList<TrickSlot> Slots { get; set; } = [];
+
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>The cards shown are the trick just taken, not one in progress.</summary>
+  [Parameter]
+  public bool Dimmed { get; set; }
+
+  [Parameter]
+  public string? Caption { get; set; }
+}

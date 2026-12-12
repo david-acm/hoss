@@ -1,0 +1,116 @@
+@page "/games/{GameId:int}/play"
+@implements IAsyncDisposable
+@inject GameSession Session
+@inject GameHubClient Hub
+@inject GameSettings Settings
+@inject NavigationManager Navigation
+
+@code {
+#pragma warning disable CS0169, CS0414 // red stub: the markup that uses these comes with the implementation
+  private (int GameId, int? PlayerId)? _loaded;
+  private int? _listening;
+  private bool _sheetOpen;
+  private bool _busy;
+  private Card? _selected;
+
+  [Parameter]
+  public int GameId { get; set; }
+
+  [SupplyParameterFromQuery]
+  public int? PlayerId { get; set; }
+
+  private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId) : null;
+
+  /// <summary>The selection, while it is still a card you may play now.</summary>
+  private Card? Selected => _selected is { } card && View is { IsMyTurn: true } v && v.Playable.Contains(card) ? card : null;
+
+  protected override void OnInitialized()
+  {
+    Session.Changed += OnSessionChanged;
+    Settings.Changed += OnSessionChanged;
+    Hub.GameChanged += OnGameChangedAsync;
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    if (_loaded == (GameId, PlayerId))
+      return;
+    _loaded = (GameId, PlayerId);
+
+    await Session.LoadAsync(GameId, PlayerId);
+    BackToLobbyIfNotStarted();
+
+    if (_listening != GameId)
+    {
+      _listening = GameId;
+      await Hub.ConnectAsync(GameId);
+    }
+  }
+
+  private void BackToLobbyIfNotStarted()
+  {
+    if (Session.Game is { Stage: GameStage.Lobby } && Session.GameId == GameId)
+      Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}?playerId={id}" : $"/games/{GameId}", replace: true);
+  }
+
+  private void Select(Card? card) => _selected = card;
+
+  private Task PlaySelectedAsync() => Selected is { } card ? PlayAsync(card) : Task.CompletedTask;
+
+  private async Task PlayAsync(Card card)
+  {
+    _busy = true;
+    try
+    {
+      await Session.PlayCardAsync(card);
+      _selected = null;
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task DealAsync()
+  {
+    _busy = true;
+    try
+    {
+      await Session.DealAsync();
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void ToggleSheet() => _sheetOpen = !_sheetOpen;
+
+  private void CloseSheet() => _sheetOpen = false;
+
+  private static string PlaceholderStage(TableView view) =>
+    view.Stage == GameStage.ReadyToDeal && view.Game.LastHand is not null ? "Summary" : view.Stage.ToString();
+
+  private static string PlaceholderTitle(TableView view) => PlaceholderStage(view) switch
+  {
+    "Summary" => "HAND SUMMARY",
+    nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
+    nameof(GameStage.Bidding) => "BIDDING",
+    nameof(GameStage.SelectingTrump) => "NAMING TRUMP",
+    nameof(GameStage.Exchanging) => "HOSS SWAP",
+    nameof(GameStage.Finished) => view.Status,
+    _ => "",
+  };
+
+  private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+  private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
+
+  public async ValueTask DisposeAsync()
+  {
+    Session.Changed -= OnSessionChanged;
+    Settings.Changed -= OnSessionChanged;
+    Hub.GameChanged -= OnGameChangedAsync;
+    await Hub.DisconnectAsync();
+  }
+}

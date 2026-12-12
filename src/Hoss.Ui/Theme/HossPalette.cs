@@ -96,4 +96,10 @@ public sealed record HossPalette
   public required string Radius { get; init; }
   public required string RadiusLarge { get; init; }
   public required string RadiusCard { get; init; }
+
+  /// <summary>Fully round: pills, round icon buttons, the ● team marker.</summary>
+  public required string RadiusPill { get; init; }
+
+  /// <summary>No fill (a transparent background for buttons drawn as text).</summary>
+  public required string Clear { get; init; }
 }

@@ -1,0 +1,17 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  public const int Target = 31;
+
+  [Parameter]
+  public int Us { get; set; }
+
+  [Parameter]
+  public int Them { get; set; }
+
+  [Parameter]
+  public bool SheetOpen { get; set; }
+
+  [Parameter]
+  public EventCallback OnToggle { get; set; }
+}

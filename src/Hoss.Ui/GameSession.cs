@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
 using Hoss.Features.CreateGame;
+using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
+using Hoss.Features.PlayCard;
 
 namespace Hoss.Ui;
 
@@ -107,6 +109,12 @@ public sealed class GameSession(HttpClient http)
     await Succeeded(response, ct);
     await RefreshAsync(ct);
   }
+
+  /// <summary>The dealer deals the next hand.</summary>
+  public Task DealAsync(CancellationToken ct = default) => throw new NotImplementedException();
+
+  /// <summary>Plays <paramref name="card"/> to the trick. Returns whether the server took it.</summary>
+  public Task<bool> PlayCardAsync(Card card, CancellationToken ct = default) => throw new NotImplementedException();
 
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {

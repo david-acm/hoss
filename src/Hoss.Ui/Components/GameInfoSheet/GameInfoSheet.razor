@@ -1,0 +1,44 @@
+@namespace Hoss.Ui.Components
+@implements IDisposable
+@inject GameSettings Settings
+@inject ThemeService Themes
+@inject NavigationManager Navigation
+
+@code {
+#pragma warning disable CS0169, CS0414 // red stub: the markup that uses these comes with the implementation
+  private bool _rules;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  protected override void OnInitialized()
+  {
+    Settings.Changed += OnChanged;
+    Themes.Changed += OnChanged;
+  }
+
+  private string Partners(Team team) =>
+    string.Join(" & ", View.Game.Players.Where(p => p.Team == team).OrderBy(p => p.Seat != View.MySeat).Select(p => p.Name));
+
+  private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
+
+  private Task Close() => OnClose.InvokeAsync();
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  private void Leave() => Navigation.NavigateTo("/");
+
+  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    Settings.Changed -= OnChanged;
+    Themes.Changed -= OnChanged;
+  }
+}
