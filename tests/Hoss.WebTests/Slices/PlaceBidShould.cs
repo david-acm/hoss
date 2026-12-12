@@ -38,6 +38,33 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Send_the_dealer_alone_with_a_Double_Hoss_over_the_other_teams_Hoss()
+  {
+    var table = await Host.ReadyTableAsync();
+    await Host.DealAsync(table.GameId, table.Bob.PlayerId);
+    await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Hoss);
+
+    var (result, tracked) = await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new BidRequest(Bid.DoubleHoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Bob.PlayerId}/bids");
+      s.StatusCodeShouldBeOk();
+    });
+
+    (await result.ReadAsJsonAsync<PlaceBidResponse>()).Should().Be(new PlaceBidResponse(
+      table.GameId, table.Bob.PlayerId, Bid.DoubleHoss, GameStage.SelectingTrump, CurrentSeat: 1,
+      WinnerPlayerId: table.Bob.PlayerId, WinningBid: Bid.DoubleHoss));
+    (await EventsOf(table.GameId)).TakeLast(3).Should().Equal(
+      new V1.BidPlaced(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
+      new V1.BiddingWon(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
+      new V1.PlayingAlone(new PlayerId(table.Bob.PlayerId), new Seat(3)));
+
+    var snapshot = (await SnapshotOf(table.GameId))!;
+    snapshot.LoneSeat.Should().Be(new Seat(1));
+    snapshot.SittingOut.Should().Be(new Seat(3));
+    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+  }
+
+  [Fact]
   public async Task Answer_400_problem_details_and_append_nothing_for_a_bid_out_of_turn()
   {
     var table = await Host.ReadyTableAsync();

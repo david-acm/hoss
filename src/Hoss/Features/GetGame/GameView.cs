@@ -22,6 +22,8 @@ public static class GameView
     Bids = [.. game.Bids.Select(ToView)],
     WinningBid = game.WinningBid is { } won ? ToView(won) : null,
     Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),
+    LoneSeat = game.LoneSeat?.Number,
+    SittingOut = game.SittingOut?.Number,
     Trump = game.Trump,
     CurrentTrick = game.TrickLeader is { } leader ? new TrickView(leader.Number, [.. game.TrickPlays.Select(ToView)], WonBy: null) : null,
     LastTrick = game.TricksTaken.Count > 0 ? ToView(game.TricksTaken[^1]) : null,

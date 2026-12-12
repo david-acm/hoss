@@ -22,6 +22,12 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
 
   public ScoresView Scores { get; init; } = new(0, 0);
 
+  /// <summary>The seat playing alone this hand (Hoss or Double Hoss), or null.</summary>
+  public int? LoneSeat { get; init; }
+
+  /// <summary>The lone player's partner, who sits out this hand, or null.</summary>
+  public int? SittingOut { get; init; }
+
   /// <summary>The trump this hand, once named.</summary>
   public Suit? Trump { get; init; }
 

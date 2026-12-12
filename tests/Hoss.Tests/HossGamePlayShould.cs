@@ -34,12 +34,17 @@ public class HossGamePlayShould
     game.CurrentTrick!.Active.Count.Should().Be(4);
   }
 
-  [Theory]
-  [InlineData(Bid.Hoss)]
-  [InlineData(Bid.DoubleHoss)]
-  public void Sit_the_partner_of_a_lone_player_out(Bid bid) =>
-    (Given(SelectingTrump) with { WinningBid = new PlacedBid(Cid, new Seat(2), bid) })
-      .ActiveSeats.Should().Be(ActiveSeats.ForLonePlayer(new Seat(2)));
+  [Fact]
+  public void Play_three_card_tricks_and_skip_a_partner_who_sits_out_for_the_first_lead()
+  {
+    // Ann (seat 0) hosses, so Cid (seat 2, after the dealer) sits out and Dee leads (rule 11).
+    var game = Given([.. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Hoss),
+      new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, Suit.Spades)]);
+
+    game.CurrentSeat.Should().Be(new Seat(3));
+    game.CurrentTrick!.Active.Should().Be(ActiveSeats.ForLonePlayer(new Seat(0)));
+    game.CurrentTrick.Active.Count.Should().Be(3);
+  }
 
   [Fact]
   public void Have_no_trick_before_trump_is_named() =>

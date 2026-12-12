@@ -45,6 +45,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
   public PlacedBid? WinningBid { get; init; }
 
+  /// <summary>The seat playing alone this hand (Hoss or Double Hoss), or null.</summary>
+  public Seat? LoneSeat { get; init; }
+
+  /// <summary>The lone player's partner, who sits out this hand, or null.</summary>
+  public Seat? SittingOut { get; init; }
+
+  /// <summary>The seats that play this hand: everyone, or everyone but <see cref="SittingOut"/>.</summary>
+  [JsonIgnore]
+  public ActiveSeats ActiveSeats => LoneSeat is { } lone ? ActiveSeats.ForLonePlayer(lone) : ActiveSeats.Everyone;
+
   /// <summary>Game totals; they start at 0 and may go negative.</summary>
   public GameScore Scores { get; init; } = GameScore.Zero;
 
@@ -62,16 +72,6 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
   public Team? Winner { get; init; }
-
-  /// <summary>
-  /// The seats that play this hand — the one place this is decided (trick size, turn order and the first
-  /// lead all follow from it). A lone player (Hoss or Double Hoss: the winning bid's seat) plays without
-  /// their partner; otherwise everyone plays.
-  /// </summary>
-  [JsonIgnore]
-  public ActiveSeats ActiveSeats => WinningBid is { Bid: Bid.Hoss or Bid.DoubleHoss } lone
-    ? ActiveSeats.ForLonePlayer(lone.Seat)
-    : ActiveSeats.Everyone;
 
   /// <summary>The trick in progress, rebuilt with the engine's <see cref="Trick"/>; null outside play.</summary>
   [JsonIgnore]
@@ -119,12 +119,17 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     Hands = e.Hands,
     Bids = [],
     WinningBid = null,
+    LoneSeat = null,
+    SittingOut = null,
   };
 
   public HossGame Apply(V1.BidPlaced e)
   {
+    // A Hoss hands the turn to the dealer: either the dealer may still overcall it (rule 5), or bidding
+    // ended and BiddingWon moves the turn on to the winner anyway.
     var seat = Player(e.PlayerId)!.Seat;
-    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = seat.Next() };
+    var next = e.Bid == Bid.Hoss ? Dealer!.Value : seat.Next();
+    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = next };
   }
 
   public HossGame Apply(V1.BiddingWon e)
@@ -133,6 +138,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
   }
 
+  public HossGame Apply(V1.PlayingAlone e) => this with { LoneSeat = Player(e.PlayerId)!.Seat, SittingOut = e.SittingOut };
+
+  /// <summary>Play opens with the player after the dealer, skipping a seat that sits out (rule 11).</summary>
   public HossGame Apply(V1.TrumpSelected e)
   {
     var leader = ActiveSeats.FirstLead(Dealer!.Value);
@@ -171,8 +179,12 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame NextHand()
   {
     var dealer = (Dealer ?? FirstDealer).Next();
-    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null,
-      Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [] };
+    return this with
+    {
+      Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(),
+      Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null,
+      Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [],
+    };
   }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
@@ -186,6 +198,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.HandDealt dealt) => s.Apply(dealt),
       (_, V1.BidPlaced bid) => s.Apply(bid),
       (_, V1.BiddingWon won) => s.Apply(won),
+      (_, V1.PlayingAlone alone) => s.Apply(alone),
       (_, V1.TrumpSelected trump) => s.Apply(trump),
       (_, V1.CardPlayed played) => s.Apply(played),
       (_, V1.TrickWon trick) => s.Apply(trick),
