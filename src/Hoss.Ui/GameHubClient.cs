@@ -19,7 +19,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
   public event Func<Task>? GameChanged;
 
-  public virtual async Task ConnectAsync(int gameId, int? playerId, CancellationToken ct = default)
+  public virtual async Task ConnectAsync(int gameId, CancellationToken ct = default)
   {
     await DisconnectAsync();
 
@@ -32,14 +32,14 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile.
     connection.Reconnected += async _ =>
     {
-      await connection.InvokeAsync("JoinGame", gameId, playerId);
+      await connection.InvokeAsync("JoinGame", gameId, (int?)null);
       await RaiseGameChangedAsync();
     };
 
     try
     {
       await connection.StartAsync(ct);
-      await connection.InvokeAsync("JoinGame", gameId, playerId, ct);
+      await connection.InvokeAsync("JoinGame", gameId, (int?)null, ct);
       _connection = connection;
     }
     catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException)

@@ -126,14 +126,30 @@ public sealed class LobbyShould : UiTest
   }
 
   [Fact]
-  public void ListenForChangesToThisGameAsThisPlayer()
+  public void ListenForChangesToThisGameAndReadItAsThisPlayer()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0));
 
     var cut = Open(playerId: 1);
 
-    cut.WaitForAssertion(() => Hub.Connections.Should().Equal((Code, 1)));
+    cut.WaitForAssertion(() => Hub.Connections.Should().Equal(Code));
     Api.Requests.Should().Contain(r => r.PathAndQuery == $"/api/games/{Code}?playerId=1");
+  }
+
+  [Fact]
+  public void KeepListeningAfterSittingDown()
+  {
+    Api.Game = Game(Code);
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, 1, Team.NorthSouth, 0));
+    Session.Name = "Alice";
+    var cut = Open();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=join-NorthSouth]"));
+
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    cut.Find("[data-testid=join-NorthSouth]").Click();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith("?playerId=1"));
+    Hub.Connections.Should().Equal([Code], "the group is per game; sitting down needs no new connection");
   }
 
   [Fact]

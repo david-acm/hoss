@@ -2,9 +2,10 @@ namespace Hoss.E2eTests;
 
 /// <summary>
 /// The smoke path through the real host in a real browser: landing → create → four players join by
-/// code → everyone readies up. Each player is a separate browser context (its own circuit). Until the
-/// realtime hub lands, each page refreshes after its own actions only, so the assertions read each
-/// player's view right after that player acts.
+/// code → everyone readies up. Each player is a separate browser context (its own circuit). The
+/// assertions read each
+/// player's view right after that player acts, and Alice's page (which never refreshes itself after
+/// joining) proves the SignalR push reaches everyone else.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -29,6 +30,7 @@ public sealed class LobbySmokeShould(HossAppFixture app)
 
     var bob = await EnterByCodeAsync("Bob", code);
     await JoinAsync(bob, "Bob", "EastWest", seat: 1);
+    await Assertions.Expect(alice.Locator("[data-testid=seat-1]")).ToContainTextAsync("Bob");
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "02-lobby-joining", $"/games/{code}", async page =>
     {
@@ -50,6 +52,7 @@ public sealed class LobbySmokeShould(HossAppFixture app)
 
     await Assertions.Expect(dave.Locator("[data-testid=status]")).ToHaveTextAsync("Everyone's ready!");
     await Assertions.Expect(dave.Locator("[data-testid=ready-chip]", new() { HasText = "Not ready" })).ToHaveCountAsync(0);
+    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("Everyone's ready!");
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "03-lobby-ready", $"/games/{code}?playerId=4", page =>
       Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("Everyone's ready!"));

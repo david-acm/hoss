@@ -95,7 +95,7 @@
     _loaded = (GameId, PlayerId);
 
     await Session.LoadAsync(GameId, PlayerId);
-    await Hub.ConnectAsync(GameId, PlayerId);
+    await Hub.ConnectAsync(GameId);
   }
 
   private async Task JoinAsync(Team team)
