@@ -1,0 +1,33 @@
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  fill: var(--hoss-sparkle);
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+/* Spread around the edge, never over the text in the middle. */
+.s1 { left: 7%; top: 12%; width: 18px; height: 18px; }
+.s2 { left: 87%; top: 16%; animation-delay: .6s; }
+.s3 { left: 4%; top: 48%; width: 10px; height: 10px; animation-delay: 1.2s; }
+.s4 { left: 92%; top: 50%; width: 12px; height: 12px; animation-delay: .3s; }
+.s5 { left: 10%; top: 80%; width: 10px; height: 10px; animation-delay: .9s; }
+.s6 { left: 85%; top: 78%; width: 16px; height: 16px; animation-delay: 1.5s; }
+.s7 { left: 48%; top: 4%; width: 12px; height: 12px; animation-delay: 1.8s; }
+.s8 { left: 28%; top: 20%; width: 10px; height: 10px; animation-delay: .45s; }
+.s9 { left: 68%; top: 24%; width: 10px; height: 10px; animation-delay: 1.05s; }
+
+@keyframes twinkle {
+  0%, 100% { opacity: .9; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star { animation: none; }
+}

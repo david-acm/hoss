@@ -76,32 +76,6 @@ public sealed class GameShould : UiTest
     cut.Find("[data-testid=status]").TextContent.Should().Be("WAITING FOR DEE TO DEAL");
   }
 
-  [Theory]
-  [InlineData(GameStage.SelectingTrump, "SelectingTrump")]
-  [InlineData(GameStage.Exchanging, "Exchanging")]
-  [InlineData(GameStage.Finished, "Finished")]
-  public void HoldAPlaceForTheScreensStillToCome(GameStage stage, string placeholder)
-  {
-    var cut = Open(Dealt(stage, current: 1, hand: ["JH"]));
-
-    cut.Find("[data-testid=stage-placeholder]").GetAttribute("data-stage").Should().Be(placeholder);
-    cut.FindAll("[data-testid=trick-area]").Should().BeEmpty();
-  }
-
-  [Fact]
-  public void HoldAPlaceForTheHandSummary()
-  {
-    var game = Dealt(GameStage.ReadyToDeal, dealer: 0) with
-    {
-      LastHand = new HandResultView(1, new BidView(1, 0, Bid.Four), Team.NorthSouth, Suit.Hearts, null, 5, new TricksView(5, 1)),
-    };
-
-    var cut = Open(game);
-
-    cut.Find("[data-testid=stage-placeholder]").GetAttribute("data-stage").Should().Be("Summary");
-    cut.Find("[data-testid=deal]").Should().NotBeNull("the dealer deals the next hand from there");
-  }
-
   [Fact]
   public void LayOutTheTrickWithTrumpAndTheSuitAsked()
   {

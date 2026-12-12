@@ -1,0 +1,95 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// The Hoss swap in a real browser: the lobby, the deal, the bids and trump go through the API (their
+/// screens are elsewhere). Ana (seat 0) calls Hoss and names spades; she asks Cy (seat 2, sitting out) for
+/// his best spade while giving up a card, Cy gives a card, and Ana sees it in her hand tagged FROM CY.
+/// </summary>
+[Collection(nameof(E2eCollection))]
+[Trait("Category", "E2E")]
+public sealed class HossSwapShould(HossAppFixture app)
+{
+  [Fact]
+  public async Task AskAndGiveUpACardInOneMoveThenReceiveThePartnersCard()
+  {
+    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    var (code, ids) = await HossDeclaredAsync(api);
+
+    var waitingAt = $"/games/{code}/play?playerId={ids["Ben"]}";
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-hoss-swap-waiting", waitingAt, page =>
+      Assertions.Expect(page.Locator("[data-testid=exchange-waiting]")).ToContainTextAsync("ANA PLAYS ALONE"));
+
+    var askAt = $"/games/{code}/play?playerId={ids["Ana"]}";
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-hoss-swap-ask", askAt, async page =>
+    {
+      await page.ClickAsync("[data-testid=ask-Spades]");
+      await page.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync();
+      await Assertions.Expect(page.Locator("[data-testid=swap]")).ToContainTextAsync("SWAP: GIVE UP");
+    });
+
+    var ana = await OpenAsync(askAt);
+    var cy = await OpenAsync($"/games/{code}/play?playerId={ids["Cy"]}");
+    await Assertions.Expect(cy.Locator("[data-testid=exchange-waiting]")).ToContainTextAsync("Deciding on a swap with you");
+
+    await ana.ClickAsync("[data-testid=ask-Spades]");
+    var discard = ana.Locator("[data-testid=hand] button[data-testid^=card-]").Last;
+    var discarded = (await discard.GetAttributeAsync("data-testid"))!;
+    await discard.ClickAsync();
+    await ana.ClickAsync("[data-testid=swap]");
+
+    // Cy's page moves on through the push alone.
+    await Assertions.Expect(cy.Locator("[data-testid=exchange-give]")).ToContainTextAsync("ANA ASKS FOR");
+    await Assertions.Expect(ana.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(5);
+    await Assertions.Expect(ana.Locator($"[data-testid=hand] [data-testid={discarded}]")).ToHaveCountAsync(0);
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-partner-gives", $"/games/{code}/play?playerId={ids["Cy"]}", page =>
+      Assertions.Expect(page.Locator("[data-testid=give]")).ToBeEnabledAsync());
+
+    var gift = cy.Locator("[data-testid=hand] button[data-testid^=card-]").First;
+    var given = (await gift.GetAttributeAsync("data-testid"))!;
+    await gift.ClickAsync();
+    await cy.ClickAsync("[data-testid=give]");
+
+    await Assertions.Expect(ana.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(6);
+    await Assertions.Expect(ana.Locator($"[data-testid=hand] [data-testid={given}] [data-testid=card-tag]")).ToHaveTextAsync("FROM CY");
+    await Assertions.Expect(cy.Locator("[data-testid=status]")).ToHaveTextAsync("YOU SIT OUT THIS HAND");
+  }
+
+  private async Task<IPage> OpenAsync(string path)
+  {
+    var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync(path);
+    await page.Locator("[data-testid=status]").WaitForAsync();
+    return page;
+  }
+
+  /// <summary>Four players sit down and ready up; Ben (seat 1) deals; Cy and Dee pass, Ana calls Hoss, Ben passes; Ana names spades.</summary>
+  private static async Task<(int Code, Dictionary<string, int> Ids)> HossDeclaredAsync(HttpClient api)
+  {
+    var code = (await PostAsync(api, "/api/games", null)).GetProperty("gameId").GetInt32();
+
+    var ids = new Dictionary<string, int>();
+    foreach (var (name, team) in new[] { ("Ana", "NorthSouth"), ("Ben", "EastWest"), ("Cy", "NorthSouth"), ("Dee", "EastWest") })
+      ids[name] = (await PostAsync(api, $"/api/games/{code}/players", new { name, team })).GetProperty("playerId").GetInt32();
+    foreach (var id in ids.Values)
+      await PostAsync(api, $"/api/games/{code}/players/{id}/ready", null);
+
+    await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids["Ben"] });
+    foreach (var (name, bid) in new[] { ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"), ("Ben", "Pass") })
+      await PostAsync(api, $"/api/games/{code}/players/{ids[name]}/bids", new { bid });
+    await PostAsync(api, $"/api/games/{code}/players/{ids["Ana"]}/trump", new { suit = "Spades" });
+
+    return (code, ids);
+  }
+
+  private static async Task<JsonElement> PostAsync(HttpClient api, string path, object? body)
+  {
+    using var response = body is null ? await api.PostAsync(path, null) : await api.PostAsJsonAsync(path, body);
+    response.EnsureSuccessStatusCode();
+    return await response.Content.ReadFromJsonAsync<JsonElement>();
+  }
+}

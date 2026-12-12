@@ -9,6 +9,7 @@
     <PlayingCard Card="card"
                  Trump="Trump"
                  State="StateOf(card)"
+                 Tag="@TagOf?.Invoke(card)"
                  Hint="@(card == _hinted && !Guided ? Hint : null)"
                  OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
   }
@@ -36,7 +37,15 @@
   [Parameter]
   public EventCallback<Card?> SelectedChanged { get; set; }
 
-  /// <summary>A playable card tapped while selected: play it.</summary>
+  /// <summary>How the selected card shows: <see cref="CardState.Selected"/>, or <see cref="CardState.Discard"/> in a Hoss swap.</summary>
+  [Parameter]
+  public CardState SelectedAs { get; set; } = CardState.Selected;
+
+  /// <summary>A tag above a card ("FROM CY", "BEST ♠", "GIVE UP"), or null.</summary>
+  [Parameter]
+  public Func<Card, string?>? TagOf { get; set; }
+
+  /// <summary>A playable card tapped while selected: play it. Without a handler that tap deselects it.</summary>
   [Parameter]
   public EventCallback<Card> OnPlay { get; set; }
 
@@ -54,7 +63,7 @@
   {
     null => CardState.Normal,
     _ when !Playable.Contains(card) => Guided ? CardState.Locked : CardState.Unplayable,
-    _ when card == Selected => CardState.Selected,
+    _ when card == Selected => SelectedAs,
     _ => CardState.Normal,
   };
 
@@ -70,8 +79,10 @@
     }
 
     _hinted = null;
-    if (card == Selected)
+    if (card == Selected && OnPlay.HasDelegate)
       await OnPlay.InvokeAsync(card);
+    else if (card == Selected)
+      await SelectedChanged.InvokeAsync(null);
     else
       await SelectedChanged.InvokeAsync(card);
   }

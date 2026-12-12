@@ -41,7 +41,7 @@ public sealed class BiddingShould(HossAppFixture app)
     // The dealer's 4 wins: every page leaves bidding for naming trump.
     foreach (var page in pages.Values)
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "SelectingTrump");
-    await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("NAME TRUMP");
+    await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("PICK TRUMP");
   }
 
   private async Task<(string Code, Dictionary<string, IPage> Pages, Dictionary<string, int> Ids)> SeatFourAndDealAsync()

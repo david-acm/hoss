@@ -1,0 +1,142 @@
+.modal-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--hoss-scrim);
+}
+
+.summary {
+  width: min(380px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  animation: rise var(--hoss-dur, 320ms) ease-out;
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 34px 20px 26px;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  text-align: center;
+}
+
+.hand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 2px;
+  color: var(--hoss-banner-muted);
+}
+
+.headline,
+.points {
+  font-family: var(--hoss-font-display);
+  letter-spacing: .05em;
+  text-shadow: var(--hoss-headline-glow);
+}
+
+.headline {
+  font-size: calc(26px * var(--hoss-display-scale));
+  line-height: 1.2;
+}
+
+.points {
+  font-size: calc(54px * var(--hoss-display-scale));
+  line-height: 1;
+}
+
+.made .headline,
+.made .points { color: var(--hoss-made); }
+.set .headline,
+.set .points { color: var(--hoss-set); }
+
+/* Their hand: the same facts, quieter and neutral (their good news is not ours). */
+.theirs .headline,
+.theirs .points {
+  color: var(--hoss-banner-text);
+  text-shadow: none;
+}
+
+.theirs .points {
+  font-size: calc(40px * var(--hoss-display-scale));
+}
+
+.line {
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.main {
+  height: 56px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-card-shadow);
+  font-family: var(--hoss-font-display);
+  font-size: calc(16px * var(--hoss-display-scale));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.main:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* A set lands with a short shake; a made hand rises in. Neither under reduced motion. */
+.set .banner {
+  animation: shake 420ms ease-in-out 120ms;
+}
+
+@keyframes rise {
+  from { transform: translateY(16px) scale(.97); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary,
+  .set .banner { animation: none; }
+}
+
+/* Short screens: tighter banner so nothing scrolls. */
+@media (max-height: 700px) {
+  .banner { padding: 20px 16px 16px; gap: 8px; }
+  .points { font-size: calc(42px * var(--hoss-display-scale)); }
+}

@@ -10,7 +10,7 @@
 else if (OnClick.HasDelegate)
 {
   <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()"
-          aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State == CardState.Selected ? "true" : "false")"
+          aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State is CardState.Selected or CardState.Discard ? "true" : "false")"
           @onclick="() => OnClick.InvokeAsync(Card)">
     @Face(Card)
   </button>
@@ -38,7 +38,7 @@ else
   [Parameter]
   public bool Winning { get; set; }
 
-  /// <summary>A small tag above the card: "HIGH", "WON", "FROM CY".</summary>
+  /// <summary>A small tag above the card: "HIGH", "WON", "FROM CY", "BEST ♠", "GIVE UP".</summary>
   [Parameter]
   public string? Tag { get; set; }
 
@@ -61,6 +61,7 @@ else
   private string Label => CardText.Describe(Card!, Trump) + State switch
   {
     CardState.Selected => ", selected",
+    CardState.Discard => ", to give up",
     CardState.Unplayable => ", not playable now",
     CardState.Locked => ", not playable",
     _ when OnClick.HasDelegate => ", playable",

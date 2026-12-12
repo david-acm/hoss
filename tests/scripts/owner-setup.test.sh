@@ -10,7 +10,7 @@ setup() {
   WORK="$(mktemp -d)"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state" OWNER_SETUP_POLL_SECONDS=0
   export FAKE_SIGNED_TENANT=11111111-1111-4111-8111-111111111111 FAKE_AGREEMENT=MicrosoftCustomerAgreement
-  unset FAKE_SUB_TENANT FAKE_EXISTING_SUB FAKE_FED_SUBJECTS FAKE_ROLES FAKE_PROVIDER_STATE
+  unset FAKE_SUB_TENANT FAKE_EXISTING_SUB FAKE_FED_SUBJECTS FAKE_ROLES FAKE_PROVIDER_STATE FAKE_APPS
   : > "$FAKE_LOG"
   mkdir -p "$FAKE_STATE/vars/david-acm_farkle"
   printf 22222222-2222-4222-8222-222222222222 > "$FAKE_STATE/vars/david-acm_farkle/AZURE_CLIENT_ID"
@@ -106,14 +106,47 @@ t_failed_deploy_exits_non_zero() {
   [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'the deploy failed' "$WORK/out.txt"
 }
 
-t_client_id_that_is_not_a_guid_stops_and_names_its_source() {
-  setup
+GOOD=22222222-2222-4222-8222-222222222222
+RELEASE=77777777-7777-4777-8777-777777777777
+farkle_var() { cat "$FAKE_STATE/vars/david-acm_farkle/$1" 2>/dev/null; }
+break_farkle_client_id() {
   # shellcheck disable=SC2016 # the literal script text is the point
   printf 'set_var AZURE_TENANT_ID "$TENANT_ID"' > "$FAKE_STATE/vars/david-acm_farkle/AZURE_CLIENT_ID"
+}
+
+t_bad_client_id_is_taken_from_the_production_environment_and_repaired() {
+  setup; break_farkle_client_id
+  mkdir -p "$FAKE_STATE/vars/david-acm_farkle_production"
+  printf '%s' "$GOOD" > "$FAKE_STATE/vars/david-acm_farkle_production/AZURE_CLIENT_ID"
   run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
-  [ "$(cat "$WORK/exit")" != 0 ] &&
-  grep -q 'AZURE_CLIENT_ID on david-acm/farkle is not a GUID' "$WORK/out.txt" &&
-  [ "$(calls 'ad sp show')" = 0 ] && [ "$(calls 'variable set')" = 0 ]
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(hoss_var AZURE_CLIENT_ID)" = "$GOOD" ] &&
+  [ "$(farkle_var AZURE_CLIENT_ID)" = "$GOOD" ] && [ "$(calls 'ad app list')" = 0 ]
+}
+
+t_bad_client_id_is_found_by_farkles_federated_credential_and_repaired() {
+  setup; break_farkle_client_id
+  printf '%s' "$RELEASE" > "$FAKE_STATE/vars/david-acm_farkle/AZURE_APP_RELEASE_CLIENT_ID"
+  export FAKE_APPS="$RELEASE=repo:david-acm/farkle:ref:refs/heads/main 88888888-8888-4888-8888-888888888888=repo:someone/else:environment:production $GOOD=repo:david-acm/farkle:environment:production"
+  run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(hoss_var AZURE_CLIENT_ID)" = "$GOOD" ] &&
+  [ "$(farkle_var AZURE_CLIENT_ID)" = "$GOOD" ] &&
+  grep -q "found $GOOD" "$WORK/out.txt"
+}
+
+t_bad_client_id_with_no_matching_app_stops_before_changes() {
+  setup; break_farkle_client_id
+  export FAKE_APPS="$RELEASE=repo:david-acm/farkle:ref:refs/heads/main"
+  run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'repo:david-acm/farkle:environment:production' "$WORK/out.txt" &&
+  [ "$(calls 'variable set')" = 0 ]
+}
+
+t_bad_tenant_id_uses_the_signed_in_tenant_and_is_repaired() {
+  setup; printf 'oops' > "$FAKE_STATE/vars/david-acm_farkle/AZURE_TENANT_ID"
+  run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(hoss_var AZURE_TENANT_ID)" = 11111111-1111-4111-8111-111111111111 ] &&
+  [ "$(farkle_var AZURE_TENANT_ID)" = 11111111-1111-4111-8111-111111111111 ]
 }
 
 t_subscription_id_option_that_is_not_a_guid_stops() {

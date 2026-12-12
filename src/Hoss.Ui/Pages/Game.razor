@@ -8,6 +8,12 @@
 <PageTitle>Hoss · Game @GameId</PageTitle>
 
 <div class="game" data-testid="game" data-stage="@View?.Stage">
+  @if (View is { Stage: GameStage.Finished } won)
+  {
+    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" />
+  }
+  else
+  {
   <header class="top">
     <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
   </header>
@@ -39,11 +45,20 @@
       {
         <BidBoard View="view" />
       }
+      else if (view.Stage == GameStage.SelectingTrump)
+      {
+        <TrumpChoice View="view" Selected="_trump" SelectedChanged="PickTrump" Busy="_busy" />
+      }
+      else if (view.Stage == GameStage.Exchanging)
+      {
+        <div class="pills"><TablePills Trump="view.Trump" TrumpOnly="true" /></div>
+        <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
+      }
       else
       {
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
           <span class="stage-title">@PlaceholderTitle(view)</span>
-          @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby) || view.Game.LastHand is not null)
+          @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
           {
             <span class="stage-note">This screen comes next.</span>
           }
@@ -55,11 +70,19 @@
                 Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
 
     <div class="hand-row">
-      @if (view.Hand.Count > 0)
+      @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
+      {
+        <Hand Cards="view.Hand" Trump="view.Trump"
+              Playable="@(SwapCardsOpen(view) && !_busy ? view.Hand.ToHashSet() : null)"
+              Selected="SwapCard(view)" SelectedChanged="ChooseSwapCard"
+              SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
+              TagOf="card => SwapTag(view, card)" />
+      }
+      else if (view.Hand.Count > 0)
       {
         <Hand Cards="view.Hand" Trump="view.Trump" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
-              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" />
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" />
       }
     </div>
 
@@ -79,6 +102,29 @@
       {
         <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" />
       }
+      else if (view.NamesTrump)
+      {
+        <button type="button" class="main" data-testid="confirm-trump" disabled="@(_trump is null || _busy)" @onclick="ConfirmTrumpAsync">
+          CONFIRM
+          @if (_trump is { } suit)
+          {
+            <span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="16" /></span>
+            @suit.ToString().ToUpperInvariant()
+          }
+        </button>
+      }
+      else if (view.IsAskingPartner)
+      {
+        <button type="button" class="main swap" data-testid="swap" disabled="@(!SwapReady(view) || _busy)" @onclick="() => SwapAsync(view)">
+          @SwapLabel(view)
+        </button>
+      }
+      else if (view.IsGivingCard)
+      {
+        <button type="button" class="main" data-testid="give" disabled="@(SwapCard(view) is null || _busy)" @onclick="() => GiveAsync(view)">
+          @(SwapCard(view) is { } gift ? $"GIVE {CardText.Short(gift)} TO {view.LoneName}" : $"GIVE A CARD TO {view.LoneName}")
+        </button>
+      }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
         <button type="button" class="main" data-testid="deal" disabled="@_busy" @onclick="DealAsync">DEAL</button>
@@ -86,6 +132,12 @@
     </div>
 
     <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+
+    @if (_summary is { } summary)
+    {
+      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" />
+    }
+  }
   }
 </div>
 
@@ -95,6 +147,11 @@
   private bool _sheetOpen;
   private bool _busy;
   private Card? _selected;
+  private Suit? _trump;
+
+  /// <summary>The scored hand on screen; it stays up (even over the next deal) until NEXT HAND.</summary>
+  private HandSummary? _summary;
+  private int? _summaryHand;
 
   [Parameter]
   public int GameId { get; set; }
@@ -122,6 +179,7 @@
 
     await Session.LoadAsync(GameId, PlayerId);
     BackToLobbyIfNotStarted();
+    CatchSummary();
 
     if (_listening != GameId)
     {
@@ -167,6 +225,25 @@
     }
   }
 
+  private void PickTrump(Suit suit) => _trump = suit;
+
+  private async Task ConfirmTrumpAsync()
+  {
+    if (_trump is not { } suit)
+      return;
+
+    _busy = true;
+    try
+    {
+      if (await Session.SelectTrumpAsync(suit))
+        _trump = null;
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
   private async Task DealAsync()
   {
     _busy = true;
@@ -180,24 +257,131 @@
     }
   }
 
+  /// <summary>Opens the summary once per scored hand, for every player, between scoring and the next deal.</summary>
+  private void CatchSummary()
+  {
+    if (View is { Stage: GameStage.ReadyToDeal } view && view.Game.LastHand is { } hand && hand.HandNumber != _summaryHand)
+    {
+      _summaryHand = hand.HandNumber;
+      _summary = HandSummary.For(view);
+    }
+  }
+
+  /// <summary>Closes the summary; the dealer deals the next hand from it.</summary>
+  private async Task NextHandAsync()
+  {
+    _summary = null;
+    if (View is { Stage: GameStage.ReadyToDeal, IsDealer: true })
+      await DealAsync();
+  }
+
+  /// <summary>
+  /// A new lobby under the same name: the server has no rematch, so this opens a fresh game whose code
+  /// the players share again, exactly as at the start.
+  /// </summary>
+  private async Task PlayAgainAsync()
+  {
+    _busy = true;
+    try
+    {
+      if (View?.Me?.Name is { } name)
+        Session.Name = name;
+      if (await Session.CreateGameAsync() is { } gameId)
+        Navigation.NavigateTo($"/games/{gameId}");
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  // The Hoss swap: the ask and the card (given up by the lone player, or given by the partner) stay local until sent.
+  private PartnerAsk? _swapAsk;
+  private Card? _swapCard;
+
+  private void ChooseAsk(PartnerAsk? ask) => _swapAsk = ask;
+
+  private void ChooseSwapCard(Card? card) => _swapCard = card;
+
+  private bool Skipping => _swapAsk is { Request: PartnerCardRequest.Skip };
+
+  /// <summary>The hand takes taps while the lone player may give up a card (not when skipping) or the partner gives one.</summary>
+  private bool SwapCardsOpen(TableView view) => (view.IsAskingPartner && !Skipping) || view.IsGivingCard;
+
+  /// <summary>The card chosen: for the partner, the suggested best match until they tap another.</summary>
+  private Card? SwapCard(TableView view) => view.IsAskingPartner && Skipping ? null
+    : _swapCard is { } card && view.Hand.Contains(card) ? card
+    : view.IsGivingCard ? view.SuggestedGift
+    : null;
+
+  private string? SwapTag(TableView view, Card card) =>
+    view.IsAskingPartner ? (card == SwapCard(view) ? "GIVE UP" : null)
+    : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
+    : null;
+
+  private bool SwapReady(TableView view) => Skipping || (_swapAsk is not null && SwapCard(view) is not null);
+
+  private string SwapLabel(TableView view) => _swapAsk switch
+  {
+    { Request: PartnerCardRequest.Skip } => "NO SWAP · PLAY MY 6",
+    { } ask when SwapCard(view) is { } card =>
+      $"SWAP: GIVE UP {CardText.Short(card)}, ASK BEST {(ask.Suit is { } suit ? CardText.Symbol(suit) : "CARD")}",
+    _ => "SWAP",
+  };
+
+  private async Task SwapAsync(TableView view)
+  {
+    if (_swapAsk is not { } ask || !SwapReady(view))
+      return;
+
+    _busy = true;
+    try
+    {
+      if (await Session.AskPartnerCardAsync(ask, Skipping ? null : SwapCard(view)))
+        (_swapAsk, _swapCard) = (null, null);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void GoHome() => Navigation.NavigateTo("/");
+
+  private async Task GiveAsync(TableView view)
+  {
+    if (SwapCard(view) is not { } card)
+      return;
+
+    _busy = true;
+    try
+    {
+      if (await Session.GivePartnerCardAsync(card))
+        _swapCard = null;
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
   private void ToggleSheet() => _sheetOpen = !_sheetOpen;
 
   private void CloseSheet() => _sheetOpen = false;
 
-  private static string PlaceholderStage(TableView view) =>
-    view.Stage == GameStage.ReadyToDeal && view.Game.LastHand is not null ? "Summary" : view.Stage.ToString();
+  private static string PlaceholderStage(TableView view) => view.Stage.ToString();
 
   private static string PlaceholderTitle(TableView view) => PlaceholderStage(view) switch
   {
-    "Summary" => "HAND SUMMARY",
     nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
-    nameof(GameStage.SelectingTrump) => "NAMING TRUMP",
-    nameof(GameStage.Exchanging) => "HOSS SWAP",
-    nameof(GameStage.Finished) => view.Status,
     _ => "",
   };
 
-  private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+  private void OnSessionChanged() => _ = InvokeAsync(() =>
+  {
+    CatchSummary();
+    StateHasChanged();
+  });
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 

@@ -1,0 +1,44 @@
+@namespace Hoss.Ui.Components
+@* After each scored hand, for every player: the result first and big ("WE MADE IT! +5", "SET! −4"),
+   one short line ("You bid 4 · took 5"), then the game score with this hand's change, and NEXT HAND.
+   A hand we made gets the calm sparkle; a set or their hand does not. *@
+
+<div class="modal-scrim">
+  <div class="summary @(Summary.Made ? "made" : "set") @(Summary.Ours ? "ours" : "theirs")" role="dialog" aria-modal="true"
+       aria-label="Hand result: @Summary.Headline @Summary.Points" data-testid="hand-summary">
+    <div class="banner">
+      @if (Summary.Ours && Summary.Made)
+      {
+        <Sparkles />
+      }
+      <div class="hand" data-testid="summary-hand">HAND @Summary.HandNumber</div>
+      <div class="headline" data-testid="summary-headline">@Summary.Headline</div>
+      <div class="points" data-testid="summary-points">@Summary.Points</div>
+      <div class="line" data-testid="summary-line">@Summary.Line</div>
+    </div>
+
+    <ScoreChange Us="Summary.ScoreUs" Them="Summary.ScoreThem" ChangeUs="Summary.ChangeUs" ChangeThem="Summary.ChangeThem" TestId="summary-score" />
+
+    <button type="button" class="main" data-testid="next-hand" disabled="@Busy" @ref="_next" @onclick="OnNext">NEXT HAND</button>
+  </div>
+</div>
+
+@code {
+  private ElementReference _next;
+
+  [Parameter, EditorRequired]
+  public HandSummary Summary { get; set; } = null!;
+
+  /// <summary>Closes the summary (and, for the dealer, deals the next hand).</summary>
+  [Parameter]
+  public EventCallback OnNext { get; set; }
+
+  [Parameter]
+  public bool Busy { get; set; }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+      await _next.FocusAsync();
+  }
+}
