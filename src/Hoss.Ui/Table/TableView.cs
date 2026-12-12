@@ -157,6 +157,10 @@ public sealed class TableView
     }
   }
 
+  public IReadOnlyList<TrickSlot> LastTrickSlots => throw new NotImplementedException();
+
+  public string? LastTrickWinner => throw new NotImplementedException();
+
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
 
