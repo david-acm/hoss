@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../Hoss/Hoss.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Wolverine 7 ships no runtime compiler: Dynamic codegen (Development, tests) needs this. -->
+    <PackageReference Include="WolverineFx.RuntimeCompilation" />
+  </ItemGroup>
+</Project>

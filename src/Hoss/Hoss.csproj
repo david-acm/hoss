@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Polecat" />
+    <PackageReference Include="WolverineFx.Polecat" />
+    <PackageReference Include="WolverineFx.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hoss.Tests" />
+  </ItemGroup>
+</Project>
