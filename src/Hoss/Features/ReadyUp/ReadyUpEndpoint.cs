@@ -1,0 +1,26 @@
+using Hoss.Domain;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Wolverine.Http;
+using Wolverine.Polecat;
+
+namespace Hoss.Features.ReadyUp;
+
+public static class ReadyUpEndpoint
+{
+  public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
+
+  [WolverinePost("/api/games/{gameId:int}/players/{playerId:int}/ready")]
+  public static (Results<Ok<ReadyUpResponse>, ProblemHttpResult>, Events) Post(
+    int gameId,
+    int playerId,
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+  {
+    var events = ReadyUpDecider.Decide(new ReadyUp(new PlayerId(playerId)), game);
+    if (Rejection.From(events) is { } problem)
+      return (problem, new Events());
+
+    var after = HossGame.Fold(game, events);
+    return (TypedResults.Ok(new ReadyUpResponse(gameId, playerId, after.EveryoneReady)), new Events(events));
+  }
+}

@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup Label="Critter Stack (keep the Wolverine family on one version)">
+    <PackageVersion Include="Polecat" Version="6.0.0" />
+    <PackageVersion Include="WolverineFx.Polecat" Version="7.0.1" />
+    <PackageVersion Include="WolverineFx.Http" Version="7.0.1" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.0.1" />
+  </ItemGroup>
+  <ItemGroup Label="Testing">
+    <PackageVersion Include="Alba" Version="9.0.0" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="FluentAssertions" Version="8.10.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,142 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and humans) working in this repository.
+
+## Overview
+
+**Hoss** is a four-player, two-team trick-taking card game (24-card deck, right/left bars, bidding and
+"going Hoss") built as an event-sourced .NET 10 backend on the **Critter Stack**: **Polecat** (the SQL
+Server event store) + **Wolverine 7** (HTTP endpoints, message bus, outbox). Vertical slices, pure
+deciders, validation-as-events. A Blazor UI comes later.
+
+**Game rules: [`docs/rules.md`](docs/rules.md) is the source of truth**, including the owner's rule
+decisions. Implement rules from there, not from the legacy code; if a rule is unclear or missing, ask —
+don't invent one.
+
+Lean by design: lean on the framework. No repositories, ports, MediatR, Kiota, auth, or interfaces with a
+single implementation. Plain records and enums.
+
+## Structure
+
+```
+src/Hoss/                     core: domain + slices (references Polecat/Wolverine, ASP.NET shared framework)
+  Domain/                     shared kernel: Card, Suit, Rank, Deck, Trumps (pure bar/trick/follow-suit
+                              functions), Team, Seat, PlayerId, GameId, HossGame (snapshot), HossEvents (V1),
+                              HossErrors (IHossError + error records)
+  Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
+                              <Command>Response.cs
+  Features/Rejection.cs       first IHossError -> 400 ProblemDetails
+  CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
+src/Hoss.Web/                 ASP.NET host: Program.cs, appsettings, Internal/Generated (committed codegen)
+tests/Hoss.Tests/             pure unit + decider tests (no I/O)
+tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
+docs/rules.md                 the game rules
+docker-compose.yml            SQL Server 2025 for local dev
+```
+
+Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
+`{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `GetGame`
+(`GET /api/games/{id}`).
+
+## Slice anatomy
+
+1. **Command** — a record. Body-carrying commands double as the HTTP body (`JoinGame`).
+2. **Decider** — `public static IReadOnlyList<object> Decide(command, HossGame state)`. Pure: no Polecat,
+   Wolverine, ASP.NET, clock or randomness. Randomness/ids are chosen at the endpoint and passed in.
+3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
+   loads the stream (`StreamId(int gameId) => "hoss-{gameId}"`; a missing stream is a 404 for free).
+   Returns `(Results<Ok<TResponse>, ProblemHttpResult>, Events)`. On an `IHossError` return
+   `Rejection.From(events)` and an **empty** `new Events()`; otherwise `new Events(events)`. Build the
+   response from `HossGame.Fold(state, events)` — no re-read. New streams use `PolecatOps.StartStream<HossGame>`.
+4. **Response** — a record of primitives/enums in the slice folder.
+5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
+   (happy path + one representative 400) in `tests/Hoss.WebTests/Slices/`.
+6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
+
+A slice may use `Domain/` and `Features/Rejection.cs`, never another slice. Cross-slice needs go in `Domain/`.
+
+### Domain rules of thumb
+- **Validation-as-events:** a rule violation is a record implementing `IHossError`, returned (never
+  thrown, never appended). `HossGame` has no `Apply` for it, so it is inert on replay.
+- **`HossGame`** is both aggregate and read model: Polecat Inline snapshot via `static Create(V1.GameCreated)`
+  + `Apply(event)`; the pure `Fold(state, events)` runs the same methods for deciders/tests/responses.
+  Adding state = property + `Apply` + a `Fold` case.
+- **Event versioning:** never change a stored `V1` record; add a `V2` and fold both. **Gotcha:** Polecat's
+  event alias is the snake_cased *type name* (`HossEvents.V1.GameCreated` is stored as `game_created`), so a
+  `V2` record needs a distinct type name (e.g. `PlayerJoinedV2`) or it collides with V1.
+- Suits are compared by **effective suit** (`Trumps.EffectiveSuit`): the left bar is trump.
+- Value types (`GameId`, `PlayerId`, `Seat`) serialize as bare numbers, enums as names, `Card` as `"JS"`.
+
+## Polecat + Wolverine 7 gotchas (from the spike)
+
+1. **`WolverineFx.RuntimeCompilation` is required** for Dynamic codegen (Development, tests); Wolverine 7
+   core has no Roslyn. It is referenced by `Hoss.Web`.
+2. **Production defaults to `TypeLoadMode.Static` + `AssertAllPreGeneratedTypesExist`.** The generated code
+   is committed in `src/Hoss.Web/Internal/Generated`; `Program.cs` points `ApplicationAssembly` at the host
+   and keeps Development `Dynamic`. Forgetting `codegen write` after changing an endpoint breaks
+   Production startup (and CI's drift check).
+3. **`ApplyAllDatabaseChangesOnStartup()` is required:** Polecat does not create `pc_streams`/`pc_events`
+   lazily on `FetchForWriting` (unlike Marten). Polecat creates schemas/tables but **not the database**.
+4. **SQL Server 2025** (native `json` type). On 2022 you'd need `opts.UseNativeJsonType = false`.
+5. **Concurrency → 409:** Wolverine.HTTP 7 maps `ConcurrencyException`/stream collisions to a 409
+   ProblemDetails. Don't add a retry middleware that catches the exception — it never sees it.
+6. Namespaces: `Polecat` (`IDocumentStore`, `IQuerySession`, `ConfigurePolecat`), `Wolverine.Polecat`
+   (`[WriteAggregate]`, `Events`, `PolecatOps`, `IStartStream`); `IEvent<T>`, `StreamIdentity`,
+   `SnapshotLifecycle` from `JasperFx.Events`.
+7. Wolverine's envelope tables live in the same `hoss` schema as Polecat's `pc_*` tables.
+8. **TrackedSession:** track arrange requests too (the `Api` helpers do), or a cascaded message from an
+   untracked request can land in the next tracked session.
+9. `describe` dumps every config value — don't paste its output anywhere.
+
+## Testing layers
+
+| Layer | Project | Owns |
+|---|---|---|
+| Unit / decider | `Hoss.Tests` | every game rule: deciders `(command, state) → events`, `Trumps`, `HossGame.Fold`, value types. Arrange state by folding events (`Lobby.Given(...)`). |
+| Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
+
+The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
+collection** and `ResetAllData` before each test. Docker must be running.
+
+**Test hygiene:** deterministic only (no `DateTime.Now`, `Random`, `Thread.Sleep` in tests — poll/track,
+inject seams); one behaviour per test, `…Should` classes with sentence-named methods; builders over inline
+setup; no shared mutable state; pick the lowest layer that can catch the bug.
+
+## Commands
+
+```bash
+docker compose up -d                              # local SQL Server 2025 (sa / Hoss_Dev_Passw0rd!)
+dotnet build Hoss.sln
+dotnet test tests/Hoss.Tests                      # fast, no Docker
+dotnet test tests/Hoss.WebTests                   # needs Docker (Testcontainers)
+dotnet run --project src/Hoss.Web                 # http://localhost:5080 (Development, dynamic codegen)
+
+# JasperFx CLI (no database needed for codegen)
+dotnet run --project src/Hoss.Web --no-launch-profile -- codegen write   # regenerate Internal/Generated
+dotnet run --project src/Hoss.Web --no-launch-profile -- codegen test
+dotnet run --project src/Hoss.Web -- db-apply | resources list | describe
+```
+
+Local dev uses the `master` database of the compose container (Polecat won't create a database; tables go
+in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `ConnectionStrings:Hoss` from
+the environment — any string works, it never connects.
+
+CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, integration tests, and a
+codegen drift check (`codegen write` then `git diff --exit-code`).
+
+## Standards
+
+- **Warnings are errors**, nullable on, central package versions in `Directory.Packages.props` (keep the
+  Wolverine family on one version).
+- **TDD, red/green commits:** commit 1 = failing tests only (stubs that throw are fine so it compiles);
+  commit 2+ = the implementation. Never mix both in one commit. Before changing existing code, first add
+  tests that pin its current behaviour.
+- **Bugs:** reproduce with a failing test through a real entry point first; keep it as a regression test.
+- **Report faithfully:** a PR states what was actually run, with real test counts.
+- PRs that resolve an issue say `Closes #N`.
+
+### Autonomy boundaries (AI agents)
+Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or
+the schema; adding/changing a public HTTP endpoint or contract beyond the task; adding or upgrading a
+dependency; implementing a game rule not settled in `docs/rules.md`; anything destructive (force-push,
+history rewrite, data deletion); anything touching auth or secrets.

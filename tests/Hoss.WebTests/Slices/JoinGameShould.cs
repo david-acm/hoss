@@ -1,0 +1,54 @@
+using Hoss.Domain;
+using Hoss.Features.JoinGame;
+using Hoss.WebTests.Harness;
+using Microsoft.AspNetCore.Mvc;
+using static Hoss.Domain.HossEvents;
+
+namespace Hoss.WebTests.Slices;
+
+public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
+{
+  [Fact]
+  public async Task Seat_the_player_and_append_PlayerJoined()
+  {
+    var gameId = await Host.CreateGameAsync();
+    await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+
+    var (result, _) = await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new JoinGame("Bob", Team.NorthSouth)).ToUrl($"/api/games/{gameId}/players");
+      s.StatusCodeShouldBeOk();
+    });
+
+    (await result.ReadAsJsonAsync<JoinGameResponse>()).Should()
+      .Be(new JoinGameResponse(gameId, PlayerId: 2, Team.NorthSouth, Seat: 2));
+    (await EventsOf(gameId)).Last().Should().Be(new V1.PlayerJoined(new PlayerId(2), "Bob", Team.NorthSouth, new Seat(2)));
+    (await SnapshotOf(gameId))!.Version.Should().Be(3);
+  }
+
+  [Fact]
+  public async Task Answer_400_problem_details_and_append_nothing_when_the_team_is_full()
+  {
+    var gameId = await Host.CreateGameAsync();
+    await Host.JoinAsync(gameId, "Ann", Team.EastWest);
+    await Host.JoinAsync(gameId, "Bob", Team.EastWest);
+
+    var (result, _) = await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new JoinGame("Cid", Team.EastWest)).ToUrl($"/api/games/{gameId}/players");
+      s.StatusCodeShouldBe(400);
+      s.ContentTypeShouldBe("application/problem+json");
+    });
+
+    (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(TeamFull));
+    (await EventsOf(gameId)).Should().HaveCount(3);
+  }
+
+  [Fact]
+  public async Task Answer_404_for_an_unknown_game() =>
+    await Host.Scenario(s =>
+    {
+      s.Post.Json(new JoinGame("Ann", Team.EastWest)).ToUrl("/api/games/1/players");
+      s.StatusCodeShouldBe(404);
+    });
+}

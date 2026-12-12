@@ -1,0 +1,32 @@
+using Alba;
+using Hoss.Domain;
+using Hoss.Features.CreateGame;
+using Hoss.Features.JoinGame;
+
+namespace Hoss.WebTests.Harness;
+
+/// <summary>Arrange helpers that drive the real endpoints (tracked, so nothing leaks into the next session).</summary>
+public static class Api
+{
+  public static async Task<int> CreateGameAsync(this IAlbaHost host)
+  {
+    IScenarioResult? result = null;
+    await host.ExecuteAndWaitAsync(async () => result = await host.Scenario(s =>
+    {
+      s.Post.Url("/api/games");
+      s.StatusCodeShouldBeOk();
+    }));
+    return (await result!.ReadAsJsonAsync<CreateGameResponse>())!.GameId;
+  }
+
+  public static async Task<JoinGameResponse> JoinAsync(this IAlbaHost host, int gameId, string name, Team team)
+  {
+    IScenarioResult? result = null;
+    await host.ExecuteAndWaitAsync(async () => result = await host.Scenario(s =>
+    {
+      s.Post.Json(new JoinGame(name, team)).ToUrl($"/api/games/{gameId}/players");
+      s.StatusCodeShouldBeOk();
+    }));
+    return (await result!.ReadAsJsonAsync<JoinGameResponse>())!;
+  }
+}
