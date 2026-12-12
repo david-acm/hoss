@@ -1,0 +1,25 @@
+.bot-marker {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  color: var(--hoss-text-muted);
+  vertical-align: middle;
+}
+
+.bot-marker svg {
+  width: 1em;
+  height: 1em;
+}
+
+.bot-marker.with-level {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .04em;
+}
+
+.bot-marker.with-level svg {
+  width: 16px;
+  height: 16px;
+}

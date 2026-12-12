@@ -1,11 +1,15 @@
 @namespace Hoss.Ui.Components
-@* A seat at the table, kept minimal: team marker and name. Whose turn: the accent ring. Sitting out (the
+@* A seat at the table, kept minimal: team marker and name (and the bot marker for a bot). Whose turn: the accent ring. Sitting out (the
    partner of a lone player): dimmed, dashed, OUT. *@
 
 <div class="seat-badge @(Turn ? "turn" : "") @(Out ? "out" : "")" data-testid="seat-badge-@Seat"
      aria-label="@Label">
   <TeamMarker Us="Us" />
   <span class="name">@Name</span>
+  @if (Bot is { } level)
+  {
+    <BotMarker Level="level" />
+  }
   @ChildContent
   @if (Out)
   {
@@ -38,5 +42,5 @@
   [Parameter]
   public RenderFragment? ChildContent { get; set; }
 
-  private string Label => $"{Name}, {(Us ? "your team" : "other team")}{(Turn ? ", their turn" : "")}{(Out ? ", sitting out" : "")}";
+  private string Label => $"{Name}, {(Us ? "your team" : "other team")}{(Bot is { } level ? $", {level} bot" : "")}{(Turn ? ", their turn" : "")}{(Out ? ", sitting out" : "")}";
 }

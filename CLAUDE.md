@@ -35,7 +35,7 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, TableInfo),
+                              CardBacks, TableInfo, BotMarker, TeamNames),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
