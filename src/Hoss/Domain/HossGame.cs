@@ -139,13 +139,30 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.Playing, Trump = e.Trump, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
   }
 
-  public HossGame Apply(V1.CardPlayed e) => throw new NotImplementedException();
+  public HossGame Apply(V1.CardPlayed e)
+  {
+    var seat = Player(e.PlayerId)!.Seat;
+    var trick = CurrentTrick!.With(seat, e.Card);
+    return this with
+    {
+      Hands = Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) => h.Key == seat ? [.. h.Value.Where(c => c != e.Card)] : h.Value),
+      TrickPlays = trick.Plays,
+      CurrentSeat = trick.NextToPlay,
+    };
+  }
 
-  public HossGame Apply(V1.TrickWon e) => throw new NotImplementedException();
+  public HossGame Apply(V1.TrickWon e) => this with
+  {
+    TricksTaken = [.. TricksTaken, new TakenTrick(TrickLeader!.Value, TrickPlays, e.Seat)],
+    TrickLeader = e.Seat,
+    TrickPlays = [],
+    CurrentSeat = e.Seat,
+  };
 
-  public HossGame Apply(V1.HandScored e) => throw new NotImplementedException();
+  /// <summary>The hand is over: the totals move on and so does the deal (rule 10).</summary>
+  public HossGame Apply(V1.HandScored e) => (this with { Scores = e.Totals }).NextHand();
 
-  public HossGame Apply(V1.GameWon e) => throw new NotImplementedException();
+  public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
@@ -154,7 +171,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame NextHand()
   {
     var dealer = (Dealer ?? FirstDealer).Next();
-    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null };
+    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null,
+      Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [] };
   }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>

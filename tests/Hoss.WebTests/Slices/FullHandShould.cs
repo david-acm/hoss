@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.GetGame;
+using Hoss.Features.PlayCard;
 using Hoss.WebTests.Harness;
 using static Hoss.Domain.HossEvents;
 
@@ -25,7 +26,14 @@ public class FullHandShould(AppFixture fixture) : IntegrationTest(fixture)
       var seat = game.CurrentSeat!.Value;
       var card = game.CurrentTrick!.LegalPlays(game.Hands[seat])[0];
       var player = game.Players.Single(p => p.Seat == seat).Id.Value;
-      lastPlay = await TrackAsync(() => Host.PlayCardAsync(table.GameId, player, card));
+      if (i < Deck.Size - 1)
+        await Host.PlayCardAsync(table.GameId, player, card);
+      else
+        (_, lastPlay) = await TrackScenarioAsync(s =>
+        {
+          s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{table.GameId}/players/{player}/cards");
+          s.StatusCodeShouldBeOk();
+        });
     }
 
     var events = await EventsOf(table.GameId);

@@ -11,7 +11,7 @@ public static class GameView
 {
   public static GameResponse For(HossGame game, PlayerId? viewer) => new(
     game.GameId.Value,
-    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count))],
+    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count) { Tricks = game.TricksWonBy(p.Seat) })],
     game.EveryoneReady,
     viewer is { } id && game.Player(id) is { } player ? HandOf(game, player.Seat) : [])
   {
@@ -22,7 +22,16 @@ public static class GameView
     Bids = [.. game.Bids.Select(ToView)],
     WinningBid = game.WinningBid is { } won ? ToView(won) : null,
     Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),
+    Trump = game.Trump,
+    CurrentTrick = game.TrickLeader is { } leader ? new TrickView(leader.Number, [.. game.TrickPlays.Select(ToView)], WonBy: null) : null,
+    LastTrick = game.TricksTaken.Count > 0 ? ToView(game.TricksTaken[^1]) : null,
+    TricksTaken = new TricksView(game.TricksWonBy(Team.NorthSouth), game.TricksWonBy(Team.EastWest)),
+    Winner = game.Winner,
   };
+
+  private static PlayView ToView(Play play) => new(play.Seat.Number, play.Card);
+
+  private static TrickView ToView(TakenTrick trick) => new(trick.Leader.Number, [.. trick.Plays.Select(ToView)], trick.Winner.Number);
 
   private static BidView ToView(PlacedBid bid) => new(bid.PlayerId.Value, bid.Seat.Number, bid.Bid);
 
