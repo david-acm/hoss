@@ -10,7 +10,7 @@
 {
   <MudThemeProvider Theme="Themes.Current.MudTheme" />
   <style id="hoss-fonts">@HossFonts.Css</style>
-  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; }</style>
+  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } }</style>
   @ChildContent
 }
 

@@ -17,13 +17,13 @@
   background: var(--hoss-raised);
   color: var(--hoss-text);
   font-family: var(--hoss-font-display);
-  font-size: calc(18px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
   letter-spacing: .07em;
   cursor: pointer;
 }
 
 .bid.word {
-  font-size: calc(14px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
 }
 
 .bid.hoss:enabled {
@@ -36,7 +36,7 @@
 .bid.double {
   grid-column: 1 / 5;
   height: 56px;
-  font-size: calc(14px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
 }
 
 .bid.double:enabled {

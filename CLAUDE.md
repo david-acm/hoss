@@ -167,7 +167,10 @@ elements in tests by `data-testid`. **No hard-coded colours, fonts, radii or sha
 `src/Hoss.Ui/Theme`: use MudBlazor colours or `var(--hoss-*)` (a test enforces it). Themes: `wood`
 ("Wooden table", default) and `neon` ([ADR 0002](docs/decisions/0002-ui-themes.md)); a new look is a token
 change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… class names in CSS: MudBlazor
-defines them globally (a test guards it). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+defines them globally (a test guards it). Display-face sizes are written
+`max(var(--hoss-display-min), calc(Npx * var(--hoss-display-scale)))` so a pixel face never drops below 14px
+(`TypographyShould` checks every CSS file); suit glyphs inside a display-face label go through `SuitText` (body
+face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Every stage has its screen: bidding (`BidBoard` on the felt with the high bid and each seat's bid,

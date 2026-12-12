@@ -1,4 +1,5 @@
 .table-info {
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -13,7 +14,7 @@ h2 {
   margin: 0;
   font-family: var(--hoss-font-display);
   font-weight: 400;
-  font-size: calc(14px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
   letter-spacing: .05em;
   color: var(--hoss-primary);
 }
@@ -59,7 +60,7 @@ h2 {
 
 .points {
   font-family: var(--hoss-font-display);
-  font-size: calc(18px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
 }
 
 .track {
@@ -67,7 +68,7 @@ h2 {
   height: 8px;
   overflow: hidden;
   border-radius: var(--hoss-radius-pill);
-  background: var(--hoss-lines);
+  background: var(--hoss-track);
 }
 
 .fill {

@@ -12,7 +12,7 @@
 
 .title {
   font-family: var(--hoss-font-display);
-  font-size: calc(16px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   letter-spacing: .05em;
   color: var(--hoss-primary);
 }

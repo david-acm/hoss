@@ -53,7 +53,7 @@
   gap: 12px;
   font-family: var(--hoss-font-display);
   font-weight: 400;
-  font-size: calc(30px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
   line-height: 1.2;
   letter-spacing: .05em;
   text-shadow: var(--hoss-headline-glow);
@@ -78,7 +78,7 @@
   align-items: center;
   gap: 14px;
   font-family: var(--hoss-font-display);
-  font-size: calc(34px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(34px * var(--hoss-display-scale)));
   letter-spacing: .05em;
 }
 
@@ -121,7 +121,7 @@
   border-style: solid;
   border-radius: var(--hoss-radius);
   font-family: var(--hoss-font-display);
-  font-size: calc(16px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   letter-spacing: .07em;
   cursor: pointer;
 }
@@ -147,7 +147,7 @@
   border-color: var(--hoss-lines);
   background: var(--hoss-raised);
   color: var(--hoss-text);
-  font-size: calc(14px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
 }
 
 .actions button:focus-visible {
