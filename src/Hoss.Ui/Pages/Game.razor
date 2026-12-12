@@ -8,6 +8,12 @@
 <PageTitle>Hoss · Game @GameId</PageTitle>
 
 <div class="game" data-testid="game" data-stage="@View?.Stage">
+  @if (View is { Stage: GameStage.Finished } won)
+  {
+    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" />
+  }
+  else
+  {
   <header class="top">
     <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
   </header>
@@ -34,7 +40,7 @@
       {
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
           <span class="stage-title">@PlaceholderTitle(view)</span>
-          @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby) || view.Game.LastHand is not null)
+          @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
           {
             <span class="stage-note">This screen comes next.</span>
           }
@@ -73,6 +79,12 @@
     </div>
 
     <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+
+    @if (_summary is { } summary)
+    {
+      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" />
+    }
+  }
   }
 </div>
 
@@ -82,6 +94,10 @@
   private bool _sheetOpen;
   private bool _busy;
   private Card? _selected;
+
+  /// <summary>The scored hand on screen; it stays up (even over the next deal) until NEXT HAND.</summary>
+  private HandSummary? _summary;
+  private int? _summaryHand;
 
   [Parameter]
   public int GameId { get; set; }
@@ -109,6 +125,7 @@
 
     await Session.LoadAsync(GameId, PlayerId);
     BackToLobbyIfNotStarted();
+    CatchSummary();
 
     if (_listening != GameId)
     {
@@ -154,25 +171,66 @@
     }
   }
 
+  /// <summary>Opens the summary once per scored hand, for every player, between scoring and the next deal.</summary>
+  private void CatchSummary()
+  {
+    if (View is { Stage: GameStage.ReadyToDeal } view && view.Game.LastHand is { } hand && hand.HandNumber != _summaryHand)
+    {
+      _summaryHand = hand.HandNumber;
+      _summary = HandSummary.For(view);
+    }
+  }
+
+  /// <summary>Closes the summary; the dealer deals the next hand from it.</summary>
+  private async Task NextHandAsync()
+  {
+    _summary = null;
+    if (View is { Stage: GameStage.ReadyToDeal, IsDealer: true })
+      await DealAsync();
+  }
+
+  /// <summary>
+  /// A new lobby under the same name: the server has no rematch, so this opens a fresh game whose code
+  /// the players share again, exactly as at the start.
+  /// </summary>
+  private async Task PlayAgainAsync()
+  {
+    _busy = true;
+    try
+    {
+      if (View?.Me?.Name is { } name)
+        Session.Name = name;
+      if (await Session.CreateGameAsync() is { } gameId)
+        Navigation.NavigateTo($"/games/{gameId}");
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void GoHome() => Navigation.NavigateTo("/");
+
   private void ToggleSheet() => _sheetOpen = !_sheetOpen;
 
   private void CloseSheet() => _sheetOpen = false;
 
-  private static string PlaceholderStage(TableView view) =>
-    view.Stage == GameStage.ReadyToDeal && view.Game.LastHand is not null ? "Summary" : view.Stage.ToString();
+  private static string PlaceholderStage(TableView view) => view.Stage.ToString();
 
   private static string PlaceholderTitle(TableView view) => PlaceholderStage(view) switch
   {
-    "Summary" => "HAND SUMMARY",
     nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
     nameof(GameStage.Bidding) => "BIDDING",
     nameof(GameStage.SelectingTrump) => "NAMING TRUMP",
     nameof(GameStage.Exchanging) => "HOSS SWAP",
-    nameof(GameStage.Finished) => view.Status,
     _ => "",
   };
 
-  private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+  private void OnSessionChanged() => _ = InvokeAsync(() =>
+  {
+    CatchSummary();
+    StateHasChanged();
+  });
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 

@@ -1,0 +1,63 @@
+@namespace Hoss.Ui.Components
+@* The end of the game, in place of the table: who won (your side first in the words), the final score,
+   the hand that ended it, the score panel, and two ways on — PLAY AGAIN and HOME. No dead end.
+   A win gets the calm sparkle; a loss stays plain. *@
+
+<section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won">
+  <div class="hero">
+  @if (Ours)
+  {
+    <Sparkles Count="7" />
+  }
+  <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
+  <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
+  </svg>
+  <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? "WE WIN!" : "THEY WIN")</h1>
+  <div class="team" data-testid="won-team">@(Ours ? "US" : "THEM") · @Partners(Ours ? View.Us : View.Them)</div>
+  <div class="final" data-testid="won-score">
+    <span class="@(Ours ? "us" : "them")">@(Ours ? View.ScoreUs : View.ScoreThem)</span>
+    <span class="to">TO</span>
+    <span class="@(Ours ? "them" : "us")">@(Ours ? View.ScoreThem : View.ScoreUs)</span>
+  </div>
+  @if (Summary is { } last)
+  {
+    <div class="last @(last.Made ? "made" : "set")" data-testid="won-last-hand">@last.Line.ToUpperInvariant() · @last.Points</div>
+  }
+  </div>
+
+  <div class="panel">
+    <ScoreChange Us="View.ScoreUs" Them="View.ScoreThem" ChangeUs="Summary?.ChangeUs ?? 0" ChangeThem="Summary?.ChangeThem ?? 0"
+                 UsLabel="@($"US · {Partners(View.Us)}")" ThemLabel="@($"THEM · {Partners(View.Them)}")" TestId="won-score-row" />
+  </div>
+
+  <div class="actions">
+    <button type="button" class="main" data-testid="play-again" disabled="@Busy" @onclick="OnPlayAgain">PLAY AGAIN</button>
+    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">HOME</button>
+  </div>
+</section>
+
+@code {
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  /// <summary>Opens a new lobby for the next game.</summary>
+  [Parameter]
+  public EventCallback OnPlayAgain { get; set; }
+
+  [Parameter]
+  public EventCallback OnHome { get; set; }
+
+  [Parameter]
+  public bool Busy { get; set; }
+
+  private bool Ours => View.Game.Winner == View.Us;
+
+  private HandSummary? Summary => HandSummary.For(View);
+
+  private int HandNumber => View.Game.LastHand?.HandNumber ?? View.Game.HandNumber;
+
+  /// <summary>"Ana &amp; Cy": the viewer first, then by seat.</summary>
+  private string Partners(Team team) => string.Join(" & ",
+    View.Game.Players.Where(p => p.Team == team).OrderBy(p => p.Seat != View.MySeat).ThenBy(p => p.Seat).Select(p => p.Name));
+}
