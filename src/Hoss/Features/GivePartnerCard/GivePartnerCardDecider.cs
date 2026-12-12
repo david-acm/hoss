@@ -6,7 +6,8 @@ namespace Hoss.Features.GivePartnerCard;
 public static class GivePartnerCardDecider
 {
   /// <summary>
-  /// After the lone player asks, the partner who sits out gives one card it holds (rule 8). Asked for
+  /// After the lone player asks (and discards), the partner who sits out gives one card it holds (rule 8),
+  /// which brings the lone player back to six and opens play. Asked for
   /// "your best &lt;suit&gt;", it must be the highest card of that effective suit with the named trump (the
   /// left bar counts as trump); holding none of it, or asked for "your best card", it is the partner's choice.
   /// </summary>

@@ -39,15 +39,22 @@ public static class HossEvents
 
     /// <summary>
     /// The lone player answered the exchange (rules 7, 8): <see cref="PartnerCardRequest.Skip"/> opens play
-    /// at once; otherwise the partner who sits out gives a card next. <paramref name="Suit"/> is set only
-    /// for <see cref="PartnerCardRequest.BestOf"/>.
+    /// at once; otherwise <see cref="CardDiscarded"/> follows in the same move and the partner who sits out
+    /// gives a card next. <paramref name="Suit"/> is set only for <see cref="PartnerCardRequest.BestOf"/>.
     /// </summary>
     public record PartnerCardAsked(PlayerId PlayerId, PartnerCardRequest Request, Suit? Suit);
 
-    /// <summary>The partner who sits out (<paramref name="PlayerId"/>) handed <paramref name="Card"/> to the lone player.</summary>
+    /// <summary>
+    /// The partner who sits out (<paramref name="PlayerId"/>) handed <paramref name="Card"/> to the lone player,
+    /// back to six cards. Play opens (rule 11).
+    /// </summary>
     public record PartnerCardGiven(PlayerId PlayerId, Card Card);
 
-    /// <summary>The lone player discarded <paramref name="Card"/> face down, back to six cards. Play opens (rule 11).</summary>
+    /// <summary>
+    /// The lone player discarded <paramref name="Card"/> face down, in the same move as asking for the
+    /// partner's card (rule 7). Streams stored before that rule hold it after <see cref="PartnerCardGiven"/>,
+    /// where it brought the lone player back to six and opened play.
+    /// </summary>
     public record CardDiscarded(PlayerId PlayerId, Card Card);
 
     /// <summary>A player played a card to the current trick.</summary>
