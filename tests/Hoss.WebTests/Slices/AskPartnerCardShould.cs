@@ -32,7 +32,7 @@ public class AskPartnerCardShould(AppFixture fixture) : IntegrationTest(fixture)
     snapshot.Hands[new Seat(2)].Should().HaveCount(5).And.NotContain(discard);
     snapshot.PartnerAsk.Should().Be(new PartnerAsk(PartnerCardRequest.BestOf, Suit.Hearts));
     snapshot.CurrentSeat.Should().Be(new Seat(0));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]

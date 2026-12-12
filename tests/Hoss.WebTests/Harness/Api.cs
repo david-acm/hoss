@@ -1,5 +1,6 @@
 using Alba;
 using Hoss.Domain;
+using Hoss.Features.AddBot;
 using Hoss.Features.CreateGame;
 using Hoss.Features.JoinGame;
 
@@ -28,5 +29,16 @@ public static class Api
       s.StatusCodeShouldBeOk();
     }));
     return (await result!.ReadAsJsonAsync<JoinGameResponse>())!;
+  }
+
+  public static async Task<AddBotResponse> AddBotAsync(this IAlbaHost host, int gameId, Team team, BotLevel level)
+  {
+    IScenarioResult? result = null;
+    await host.ExecuteAndWaitAsync(async () => result = await host.Scenario(s =>
+    {
+      s.Post.Json(new AddBot(team, level)).ToUrl($"/api/games/{gameId}/bots");
+      s.StatusCodeShouldBeOk();
+    }));
+    return (await result!.ReadAsJsonAsync<AddBotResponse>())!;
   }
 }

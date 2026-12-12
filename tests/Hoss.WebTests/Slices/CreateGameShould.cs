@@ -29,6 +29,6 @@ public class CreateGameShould(AppFixture fixture) : IntegrationTest(fixture)
     var (result, tracked) = await TrackScenarioAsync(s => s.Post.Url("/api/games"));
 
     var gameId = (await result.ReadAsJsonAsync<CreateGameResponse>())!.GameId;
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(gameId));
   }
 }

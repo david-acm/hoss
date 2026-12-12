@@ -32,7 +32,7 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
     snapshot.Stage.Should().Be(GameStage.Bidding);
     snapshot.CurrentSeat.Should().Be(new Seat(2));
     snapshot.Hands.Should().BeEquivalentTo(dealt.Hands);
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]

@@ -34,7 +34,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     var snapshot = (await SnapshotOf(table.GameId))!;
     snapshot.Stage.Should().Be(GameStage.SelectingTrump);
     snapshot.WinningBid.Should().Be(new PlacedBid(new PlayerId(table.Dee.PlayerId), new Seat(3), Bid.Three));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]
@@ -61,7 +61,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     var snapshot = (await SnapshotOf(table.GameId))!;
     snapshot.LoneSeat.Should().Be(new Seat(1));
     snapshot.SittingOut.Should().Be(new Seat(3));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]

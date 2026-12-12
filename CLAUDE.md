@@ -28,6 +28,10 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
                               <Command>Response.cs
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
+  Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
+                              (one strategy per BotLevel: EasyBot, MediumBot)
+  Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
+                              (plays the move through the human slices' deciders, BotMoves), BotSettings
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -55,7 +59,8 @@ docker-compose.yml            SQL Server 2025 for local dev
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
 `{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
-`PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+`AddBot` (`POST /api/games/{id}/bots` `{team, level}`; `BotSeated`, ready at once; a bot may not take
+the last free seat unless a human is seated: `BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner; play opens after the dealer),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
@@ -87,7 +92,19 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
 
 A slice may use `Domain/`, `Features/Rejection.cs` and `Features/GameChanged.cs`, never another slice.
-Cross-slice needs go in `Domain/`.
+Cross-slice needs go in `Domain/`. **The one exception is `Features/Bots`**, which plays bot moves through the
+other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/decisions/0003-bots.md)).
+
+### Bots ([ADR 0003](docs/decisions/0003-bots.md))
+A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
+`BotDriverHandler` checks `BotTurn.Due(game)`, waits `Bots:MoveDelay` (default 800 ms; `Bots:DealDelay`,
+default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
+scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
+`BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
+(`BotMoves`). Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
+cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
+four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
+each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 
 ### Realtime (SignalR through the outbox)
 A slice never touches the hub: it **returns** `GameChanged`, Wolverine publishes it through the Polecat
@@ -171,6 +188,9 @@ and `TableView` (rules come from `Trumps`, never a copy) rather than restating t
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
 `Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
 Wolverine's codegen rejects a factory-registered service (service location is not allowed).
+
+The test host sets `Bots:MoveDelay` and `Bots:DealDelay` to 0, so a tracked request runs every bot move
+it triggers before it returns.
 
 The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
 collection** and `ResetAllData` before each test. Docker must be running.

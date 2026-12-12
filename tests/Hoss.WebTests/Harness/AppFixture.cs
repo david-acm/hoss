@@ -1,4 +1,5 @@
 using Alba;
+using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.SignalR;
@@ -36,6 +37,11 @@ public sealed class AppFixture : IAsyncLifetime
       services.DisableAllExternalWolverineTransports();
       services.AddSingleton<IHubContext<GameHub>>(Hub);                       // last registration wins
       services.AddSingleton(new Shuffler(_shuffle));                           // seeded, reseeded per test
+      services.Configure<BotSettings>(bots =>                                  // bots move at once
+      {
+        bots.MoveDelay = TimeSpan.Zero;
+        bots.DealDelay = TimeSpan.Zero;
+      });
     }));
   }
 

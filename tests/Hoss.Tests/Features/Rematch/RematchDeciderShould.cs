@@ -63,4 +63,22 @@ public class RematchDeciderShould
     next.History.Should().BeEmpty();
     next.Dealer.Should().BeNull();
   }
+
+  [Fact]
+  public void Seat_the_bots_again_as_bots_at_the_same_level()
+  {
+    var withBots = Given(
+      Created,
+      Joined(1, "Ann", Team.NorthSouth, 0),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
+      Joined(3, "Cid", Team.NorthSouth, 2),
+      new V1.BotSeated(new PlayerId(4), "Bix", Team.EastWest, new Seat(3), BotLevel.Medium));
+
+    Hoss.Features.Rematch.RematchDecider.NewGame(withBots, NextGame).Should().Equal(
+      new V1.GameCreated(NextGame),
+      Joined(1, "Ann", Team.NorthSouth, 0),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
+      Joined(3, "Cid", Team.NorthSouth, 2),
+      new V1.BotSeated(new PlayerId(4), "Bix", Team.EastWest, new Seat(3), BotLevel.Medium));
+  }
 }

@@ -5,14 +5,14 @@ using Wolverine.Polecat.Publishing;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: GameChangedHandler393137934
+    // START: GameChangedHandlerHandler353983768
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class GameChangedHandler393137934 : Wolverine.Runtime.Handlers.MessageHandler
+    public sealed class GameChangedHandlerHandler353983768 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Microsoft.AspNetCore.SignalR.IHubContext<Hoss.Realtime.GameHub> _hubContextOfGameHub;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
 
-        public GameChangedHandler393137934(Microsoft.AspNetCore.SignalR.IHubContext<Hoss.Realtime.GameHub> hubContextOfGameHub, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
+        public GameChangedHandlerHandler353983768(Microsoft.AspNetCore.SignalR.IHubContext<Hoss.Realtime.GameHub> hubContextOfGameHub, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
         {
             _hubContextOfGameHub = hubContextOfGameHub;
             _outboxedSessionFactory = outboxedSessionFactory;
@@ -33,7 +33,7 @@ namespace Internal.Generated.WolverineHandlers
         }
     }
 
-    // END: GameChangedHandler393137934
+    // END: GameChangedHandlerHandler353983768
     
     
 }
