@@ -58,6 +58,31 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>Game totals; they start at 0 and may go negative.</summary>
   public GameScore Scores { get; init; } = GameScore.Zero;
 
+  /// <summary>The trump the bid winner named this hand; null until then.</summary>
+  public Suit? Trump { get; init; }
+
+  /// <summary>Who leads the trick in progress; null outside play.</summary>
+  public Seat? TrickLeader { get; init; }
+
+  /// <summary>The cards played to the trick in progress, in play order.</summary>
+  public IReadOnlyList<Play> TrickPlays { get; init; } = [];
+
+  /// <summary>This hand's completed tricks, in order. Tricks won per seat and team are counted from here.</summary>
+  public IReadOnlyList<TakenTrick> TricksTaken { get; init; } = [];
+
+  /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
+  public Team? Winner { get; init; }
+
+  /// <summary>The trick in progress, rebuilt with the engine's <see cref="Trick"/>; null outside play.</summary>
+  [JsonIgnore]
+  public Trick? CurrentTrick => Trump is { } trump && TrickLeader is { } leader
+    ? TrickPlays.Aggregate(Trick.Start(leader, trump, ActiveSeats), (trick, play) => trick.With(play.Seat, play.Card))
+    : null;
+
+  public int TricksWonBy(Team team) => TricksTaken.Count(t => t.Winner.Team == team);
+
+  public int TricksWonBy(Seat seat) => TricksTaken.Count(t => t.Winner == seat);
+
   /// <summary>Four seated: two per team.</summary>
   [JsonIgnore]
   public bool IsFull => Players.Count == Seat.Count;
@@ -115,6 +140,38 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.PlayingAlone e) => this with { LoneSeat = Player(e.PlayerId)!.Seat, SittingOut = e.SittingOut };
 
+  /// <summary>Play opens with the player after the dealer, skipping a seat that sits out (rule 11).</summary>
+  public HossGame Apply(V1.TrumpSelected e)
+  {
+    var leader = ActiveSeats.FirstLead(Dealer!.Value);
+    return this with { Stage = GameStage.Playing, Trump = e.Trump, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
+  }
+
+  public HossGame Apply(V1.CardPlayed e)
+  {
+    var seat = Player(e.PlayerId)!.Seat;
+    var trick = CurrentTrick!.With(seat, e.Card);
+    return this with
+    {
+      Hands = Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) => h.Key == seat ? [.. h.Value.Where(c => c != e.Card)] : h.Value),
+      TrickPlays = trick.Plays,
+      CurrentSeat = trick.NextToPlay,
+    };
+  }
+
+  public HossGame Apply(V1.TrickWon e) => this with
+  {
+    TricksTaken = [.. TricksTaken, new TakenTrick(TrickLeader!.Value, TrickPlays, e.Seat)],
+    TrickLeader = e.Seat,
+    TrickPlays = [],
+    CurrentSeat = e.Seat,
+  };
+
+  /// <summary>The hand is over: the totals move on and so does the deal (rule 10).</summary>
+  public HossGame Apply(V1.HandScored e) => (this with { Scores = e.Totals }).NextHand();
+
+  public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
+
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
   /// event that ends a hand (scoring) applies this.
@@ -122,7 +179,12 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame NextHand()
   {
     var dealer = (Dealer ?? FirstDealer).Next();
-    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null };
+    return this with
+    {
+      Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(),
+      Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null,
+      Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [],
+    };
   }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
@@ -137,6 +199,11 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.BidPlaced bid) => s.Apply(bid),
       (_, V1.BiddingWon won) => s.Apply(won),
       (_, V1.PlayingAlone alone) => s.Apply(alone),
+      (_, V1.TrumpSelected trump) => s.Apply(trump),
+      (_, V1.CardPlayed played) => s.Apply(played),
+      (_, V1.TrickWon trick) => s.Apply(trick),
+      (_, V1.HandScored scored) => s.Apply(scored),
+      (_, V1.GameWon won) => s.Apply(won),
       _ => s,
     })!;
 }

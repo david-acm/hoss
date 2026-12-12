@@ -7,8 +7,9 @@ the owner's decisions (the last section) differ from the legacy behaviour, the d
 
 **Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
 the lobby (create, join, ready up), the deal and bidding including Hoss / Double Hoss (who goes alone
-and who sits out is recorded). The slices from trump selection onwards — including the Hoss partner
-card exchange — are specified here but not built.
+and who sits out is recorded), naming trump, playing tricks (follow suit, the winner leads, three-card
+tricks while a partner sits out), scoring each hand and the game end at 31 — a whole game can be
+played. Not built yet: the Hoss partner card exchange (rules 7, 8).
 
 ## 1. Deck
 - 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.

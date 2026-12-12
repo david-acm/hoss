@@ -33,5 +33,23 @@ public static class HossEvents
     /// in <paramref name="SittingOut"/>, sits out the hand (rules 5 and 7).
     /// </summary>
     public record PlayingAlone(PlayerId PlayerId, Seat SittingOut);
+
+    /// <summary>The bid winner named trump. Play opens with the player after the dealer (rule 11).</summary>
+    public record TrumpSelected(PlayerId PlayerId, Suit Trump);
+
+    /// <summary>A player played a card to the current trick.</summary>
+    public record CardPlayed(PlayerId PlayerId, Card Card);
+
+    /// <summary>The trick is complete and <paramref name="Seat"/> took it; that seat leads the next trick.</summary>
+    public record TrickWon(Seat Seat);
+
+    /// <summary>
+    /// The sixth trick is in: the bidding team scored <paramref name="Points"/> (rules 1–3, 5; defenders
+    /// score 0) and the game totals are now <paramref name="Totals"/>. The deal moves one seat clockwise.
+    /// </summary>
+    public record HandScored(Team Team, int Points, GameScore Totals);
+
+    /// <summary>The team reached 31 or more (rule 9). The game is over.</summary>
+    public record GameWon(Team Team);
   }
 }

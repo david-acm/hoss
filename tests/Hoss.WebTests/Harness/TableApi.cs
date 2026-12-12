@@ -3,6 +3,8 @@ using Hoss.Domain;
 using Hoss.Features.DealHand;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlaceBid;
+using Hoss.Features.PlayCard;
+using Hoss.Features.SelectTrump;
 
 namespace Hoss.WebTests.Harness;
 
@@ -31,6 +33,25 @@ public static class TableApi
 
   public static Task BidAsync(this IAlbaHost host, int gameId, int playerId, Bid bid) =>
     host.SucceedAsync(s => s.Post.Json(new BidRequest(bid)).ToUrl($"/api/games/{gameId}/players/{playerId}/bids"));
+
+  public static Task SelectTrumpAsync(this IAlbaHost host, int gameId, int playerId, Suit trump) =>
+    host.SucceedAsync(s => s.Post.Json(new TrumpRequest(trump)).ToUrl($"/api/games/{gameId}/players/{playerId}/trump"));
+
+  /// <summary>Ready table, Bob deals, Cid bids One and the others pass: Cid (seat 2) names trump next.</summary>
+  public static async Task<(int GameId, JoinGameResponse Ann, JoinGameResponse Bob, JoinGameResponse Cid, JoinGameResponse Dee)>
+    BiddingWonByCidAsync(this IAlbaHost host)
+  {
+    var table = await host.ReadyTableAsync();
+    await host.DealAsync(table.GameId, table.Bob.PlayerId);
+    await host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.One);
+    await host.BidAsync(table.GameId, table.Dee.PlayerId, Bid.Pass);
+    await host.BidAsync(table.GameId, table.Ann.PlayerId, Bid.Pass);
+    await host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
+    return table;
+  }
+
+  public static Task PlayCardAsync(this IAlbaHost host, int gameId, int playerId, Card card) =>
+    host.SucceedAsync(s => s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{gameId}/players/{playerId}/cards"));
 
   private static Task SucceedAsync(this IAlbaHost host, Action<Scenario> configure) =>
     host.ExecuteAndWaitAsync(() => host.Scenario(s =>
