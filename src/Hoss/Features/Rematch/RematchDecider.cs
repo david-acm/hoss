@@ -17,11 +17,14 @@ public static class RematchDecider
 
   /// <summary>
   /// The new game's stream: a lobby with the same four players in the same seats (and so teams), joined in
-  /// id order so each keeps their id. Nobody is ready; the deal starts from the usual first dealer.
+  /// id order so each keeps their id. A bot sits down again as the same bot (ready, as bots are); no human
+  /// is ready. The deal starts from the usual first dealer.
   /// </summary>
   public static IReadOnlyList<object> NewGame(HossGame finished, GameId newGameId) =>
   [
     new V1.GameCreated(newGameId),
-    .. finished.Players.OrderBy(p => p.Id.Value).Select(p => new V1.PlayerJoined(p.Id, p.Name, p.Team, p.Seat)),
+    .. finished.Players.OrderBy(p => p.Id.Value).Select(object (p) => p.Bot is { } level
+      ? new V1.BotSeated(p.Id, p.Name, p.Team, p.Seat, level)
+      : new V1.PlayerJoined(p.Id, p.Name, p.Team, p.Seat)),
   ];
 }

@@ -12,7 +12,7 @@ public static class GameView
 {
   public static GameResponse For(HossGame game, PlayerId? viewer) => new(
     game.GameId.Value,
-    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count) { Tricks = game.TricksWonBy(p.Seat) })],
+    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count) { Tricks = game.TricksWonBy(p.Seat), Bot = p.Bot })],
     game.EveryoneReady,
     viewer is { } id && game.Player(id) is { } player ? HandOf(game, player.Seat) : [])
   {
