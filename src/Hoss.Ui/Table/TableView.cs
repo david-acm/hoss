@@ -172,6 +172,16 @@ public sealed class TableView
     _ => "",
   };
 
+  public bool IsAskingPartner => throw new NotImplementedException();
+
+  public bool IsGivingCard => throw new NotImplementedException();
+
+  public Card? SuggestedGift => throw new NotImplementedException();
+
+  public string? AskTag => throw new NotImplementedException();
+
+  public string? TagOf(Card card) => throw new NotImplementedException();
+
   public static string BidText(Bid bid) => bid switch
   {
     Bid.Pass => "pass",
