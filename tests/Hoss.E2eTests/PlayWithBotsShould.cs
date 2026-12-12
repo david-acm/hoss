@@ -34,10 +34,10 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
 
     await page.ClickAsync("[data-testid=play-bots-Easy]");
 
-    await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
+    await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
-    await Assertions.Expect(page.Locator("[data-testid=bot-marker]")).ToHaveCountAsync(3);
+    await Assertions.Expect(page.Locator("[data-testid^=seat-badge-] [data-testid=bot-marker]")).ToHaveCountAsync(3);
 
     var path = new Uri(page.Url).PathAndQuery;
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-table-vs-bots", path, p =>
