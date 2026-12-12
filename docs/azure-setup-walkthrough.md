@@ -27,16 +27,6 @@ subscription, and the pipeline has no rights there until you grant them:
 Until step 6, the deploy job is skipped (`DEPLOY_ENABLED` is not `true`), so nothing reaches Azure.
 Every push to `main` so far has only run the credential-free Bicep check.
 
-> **Fix this before the first deploy: the image build fails.** The `Dockerfile` restores before it
-> copies the source, and the restore step copies only `src/Hoss/Hoss.csproj` and
-> `src/Hoss.Web/Hoss.Web.csproj`. `Hoss.Web` now also references `src/Hoss.Ui` (added after the
-> Dockerfile was written). Restore skips the missing project, and `dotnet publish --no-restore` then
-> fails with `NETSDK1004: Assets file '.../src/Hoss.Ui/obj/project.assets.json' not found`. The fix is
-> one more line next to the other two `COPY` lines:
-> `COPY ["src/Hoss.Ui/Hoss.Ui.csproj", "src/Hoss.Ui/"]`. Without it, the first deploy creates all
-> the infrastructure and then fails at **Build image in ACR**. That run can be repeated once the fix
-> is merged (see [Troubleshooting](#the-image-build-fails-netsdk1004)).
-
 ## Names used below
 
 | Placeholder | What it is | Where to find it |
@@ -315,9 +305,6 @@ gh workflow run deploy.yml -R david-acm/hoss --ref main
 gh run watch -R david-acm/hoss "$(gh run list -R david-acm/hoss --workflow deploy.yml -L 1 --json databaseId -q '.[0].databaseId')"
 ```
 
-If the Dockerfile fix (see the top of this page) is merged **after** `DEPLOY_ENABLED` is set, its push
-to `main` touches the `Dockerfile` and starts the deploy for you.
-
 ### What the first run does
 
 The times below are estimates; no deploy of Hoss has run yet. Expect about 15-25 minutes in total for
@@ -333,7 +320,7 @@ the first run and 4-6 minutes for later ones. The job's timeout is 40 minutes.
 | 6 | **Open the SQL firewall to this runner** | Temporary rule `gha-<run id>`. | < 1 min |
 | 7 | **Grant the app identity its database user** | Downloads go-sqlcmd and runs `grant-app-identity.sql` as the SQL Entra admin (this identity). Up to 6 tries, 20 s apart, while a paused database resumes. | 1-3 min |
 | 8 | **Close the SQL firewall** | Always runs. | seconds |
-| 9 | **Build image in ACR** | `az acr build` → `hoss-web:<sha>` and `hoss-web:latest`. **Fails until the Dockerfile fix is in.** | 3-6 min |
+| 9 | **Build image in ACR** | `az acr build` → `hoss-web:<sha>` and `hoss-web:latest`. | 3-6 min |
 | 10 | **Roll the app to the new image** | First run: the same Bicep again, now with the image, which creates `ca-hoss-web-prod`. Later runs: `az containerapp update --image`. | 2-4 min (first), < 1 min (later) |
 | 11 | **Smoke test** | `GET https://<fqdn>/` up to 20 times, 15 s apart. Anything below 500 counts as a pass, because the app creates its schema at startup and only answers if it reached SQL. | 1-5 min |
 
@@ -411,9 +398,10 @@ re-run.
   Re-run.
 
 ### The image build fails: `NETSDK1004`
-*Step:* **Build image in ACR**. This is the Dockerfile bug described at the top of this page. Merge the
-one-line fix, then re-run (or let the push run it). Because the app did not exist yet, the next run
-creates it with the Bicep path again. Nothing has to be cleaned up.
+*Step:* **Build image in ACR**. A project that `Hoss.Web` references is missing from the `Dockerfile`'s
+restore step (each `src/*/…csproj` it depends on needs its own `COPY` line before `dotnet restore`).
+Add the line, merge, and re-run. If the app did not exist yet, the next run creates it with the Bicep
+path again. Nothing has to be cleaned up.
 
 ### Smoke test: `did not answer below 500`
 *Step:* **Smoke test**. It gives up after 20 tries (about 5 minutes when connections fail fast). Look at
