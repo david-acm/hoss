@@ -98,91 +98,9 @@ build props or the workflow, or by a manual **Run workflow**.
 **Rolling back:** Actions → CD - Deploy → Run workflow → `image_tag = <older sha>`.
 This skips the build and rolls to that tag.
 
-## OWNER CHECKLIST
+## Owner setup
 
-Everything below is configuration in GitHub and Entra. The deploy job stays a no-op until the
-last step.
-
-### 1. Repository variables on `david-acm/hoss`
-
-Set these under Settings → Secrets and variables → Actions → **Variables**. **No secrets are
-needed.**
-
-| Variable | Value | Where it comes from |
-|---|---|---|
-| `AZURE_CLIENT_ID` | client ID of the app registration | farkle's **`AZURE_CLIENT_ID`** (the subscription-Owner identity used by farkle's `CD - Infra Deploy`). Do **not** use `AZURE_APP_RELEASE_CLIENT_ID`: it has only AcrPush plus container-app update, and Hoss needs to run ARM and create role assignments. |
-| `AZURE_TENANT_ID` | tenant ID | farkle's `AZURE_TENANT_ID` |
-| `AZURE_SUBSCRIPTION_ID` | subscription ID | farkle's `AZURE_SUBSCRIPTION_ID` |
-| `DEPLOY_ENABLED` | `true` | Set this **last**, after steps 2-4. |
-
-Optional, with their defaults:
-
-| Variable | Default | Notes |
-|---|---|---|
-| `AZURE_LOCATION` | `eastus2` | Farkle moved to eastus2 because the subscription is offer-restricted in eastus. |
-| `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | |
-| `BUDGET_ALERT_EMAIL` | *(empty: no budget)* | One address. |
-| `DATABASE_SKU` | `FreeServerless` | `FreeServerless`, `Serverless` or `Basic`; see above. |
-| `MIN_REPLICAS` | `0` | `0` or `1`; see above. |
-
-### 2. Federated credential on the existing app registration
-
-On the app registration whose client ID is farkle's `AZURE_CLIENT_ID`, go to Certificates &
-secrets → Federated credentials → Add credential → GitHub Actions:
-
-- Organization `david-acm`, repository `hoss`, entity **Branch**, branch `main`
-- That gives subject **`repo:david-acm/hoss:ref:refs/heads/main`**, issuer
-  `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`
-
-The same thing from the CLI:
-
-```bash
-az ad app federated-credential create --id <AZURE_CLIENT_ID> --parameters '{
-  "name": "hoss-main",
-  "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:david-acm/hoss:ref:refs/heads/main",
-  "audiences": ["api://AzureADTokenExchange"]
-}'
-```
-
-The deploy job uses **no GitHub environment**, so the token subject is the branch, not
-`environment:production`. A manual Run workflow on `main` uses the same subject.
-
-### 3. Azure role assignments for that identity
-
-The identity has to do three things. It creates the resource group and runs a
-subscription-scope deployment, which needs Contributor (or more) **on the subscription**. It
-creates the AcrPull role assignment, which needs Owner, User Access Administrator or
-Role Based Access Control Administrator. It runs `az acr build` and edits the SQL firewall,
-which Contributor covers.
-
-Farkle's operations notes describe this identity as the **subscription Owner**. If that is
-still true, **nothing needs adding**. To check:
-
-```bash
-az role assignment list --assignee <AZURE_CLIENT_ID> --all \
-  --query "[].{role:roleDefinitionName, scope:scope}" -o table
-```
-
-If it is only Contributor, add **Role Based Access Control Administrator**, constrained to the
-AcrPull role, on the subscription (or on `rg-hoss-prod` after creating that group by hand).
-
-No Entra (directory) role is needed: the SQL user is created by SID, with no Graph lookup.
-
-### 4. Resource providers (one time; skip any that are already registered)
-
-```bash
-for p in Microsoft.App Microsoft.ContainerRegistry Microsoft.Sql Microsoft.OperationalInsights \
-         Microsoft.ManagedIdentity Microsoft.Consumption; do az provider register -n "$p"; done
-```
-
-Farkle already uses all of these except, most likely, **`Microsoft.Sql`**.
-
-### 5. Turn it on
-
-Set `DEPLOY_ENABLED=true`, then Actions → **CD - Deploy** → Run workflow (or push to `main`).
-The first run takes about 10-15 minutes, because the SQL server and the Container Apps
-environment are created. Later runs take about 4-6 minutes. The run summary shows the URL.
+The one-time GitHub, Entra and Azure steps are in [azure-setup-walkthrough.md](azure-setup-walkthrough.md).
 
 ## What the app has to provide
 

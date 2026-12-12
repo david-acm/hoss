@@ -1,0 +1,482 @@
+# Azure setup walkthrough (owner steps)
+
+This is the list of things only the repository owner can do to get Hoss running on Azure. You run
+every step yourself. Each one is safe to repeat. How the deploy works and why it is built this way is
+in [`deploy.md`](deploy.md).
+
+## What's missing and why
+
+**Done in code (on `main`):**
+- `.github/workflows/deploy.yml` (**CD - Deploy**): Bicep check, then deploy infrastructure, create the
+  database user, build the image in the registry, roll the app, smoke test.
+- `infra/main.bicep` + `infra/modules/workload.bicep` + `infra/env/prod.bicepparam`: one resource group
+  (`rg-hoss-prod`) holding an identity, Log Analytics, a container registry, an Entra-only Azure SQL
+  server and database, a Container Apps environment and the app, plus an optional budget.
+- `infra/sql/grant-app-identity.sql`: makes the app's managed identity a database user.
+- `Dockerfile`: the `Hoss.Web` image.
+
+**Only the owner can do these**, because they live in GitHub settings, Entra ID and the Azure
+subscription, and the pipeline has no rights there until you grant them:
+1. Give the Hoss repository the IDs of the identity that deploys it (farkle's).
+2. Let that identity accept GitHub tokens from the Hoss repository (a federated credential).
+3. Check that the identity has enough Azure rights.
+4. Register the Azure resource providers Hoss uses.
+5. Optionally, set the budget email and sizing variables.
+6. Turn the deploy on and run it.
+
+Until step 6, the deploy job is skipped (`DEPLOY_ENABLED` is not `true`), so nothing reaches Azure.
+Every push to `main` so far has only run the credential-free Bicep check.
+
+> **Fix this before the first deploy: the image build fails.** The `Dockerfile` restores before it
+> copies the source, and the restore step copies only `src/Hoss/Hoss.csproj` and
+> `src/Hoss.Web/Hoss.Web.csproj`. `Hoss.Web` now also references `src/Hoss.Ui` (added after the
+> Dockerfile was written). Restore skips the missing project, and `dotnet publish --no-restore` then
+> fails with `NETSDK1004: Assets file '.../src/Hoss.Ui/obj/project.assets.json' not found`. The fix is
+> one more line next to the other two `COPY` lines:
+> `COPY ["src/Hoss.Ui/Hoss.Ui.csproj", "src/Hoss.Ui/"]`. Without it, the first deploy creates all
+> the infrastructure and then fails at **Build image in ACR**. That run can be repeated once the fix
+> is merged (see [Troubleshooting](#the-image-build-fails-netsdk1004)).
+
+## Names used below
+
+| Placeholder | What it is | Where to find it |
+|---|---|---|
+| `<AZURE_CLIENT_ID>` | Application (client) ID of farkle's deploy app registration | farkle's `AZURE_CLIENT_ID` variable (step 1) |
+| `<AZURE_TENANT_ID>` | Directory (tenant) ID | farkle's `AZURE_TENANT_ID` variable |
+| `<AZURE_SUBSCRIPTION_ID>` | The subscription farkle deploys to | farkle's `AZURE_SUBSCRIPTION_ID` variable |
+| `<SP_OBJECT_ID>` | Object ID of that app's **service principal** (enterprise application) | `az ad sp show --id <AZURE_CLIENT_ID> --query id -o tsv` |
+
+The app registration and the service principal have **different** object IDs. Role assignments use
+the service principal's ID. The federated-credential commands accept the client ID.
+
+For the CLI commands, sign in first as yourself, with an account that can manage the app registration
+and the subscription:
+
+```bash
+az login
+az account set --subscription <AZURE_SUBSCRIPTION_ID>
+gh auth status        # gh must be signed in as an admin of david-acm/hoss and david-acm/farkle
+```
+
+---
+
+## Step 1. Copy farkle's three Azure IDs into Hoss as repository variables
+
+**Goal:** the Hoss workflow can name the identity, tenant and subscription to log in to.
+
+Hoss reads `vars.AZURE_CLIENT_ID`, `vars.AZURE_TENANT_ID` and `vars.AZURE_SUBSCRIPTION_ID`. They must be
+**variables, not secrets**: the workflow reads `vars.*`, and a secret with the same name is ignored. They
+must be **repository** variables: the deploy job uses no GitHub environment, so it cannot see
+environment-scoped variables. These are plain IDs, not credentials. OIDC needs no client secret.
+
+Use farkle's `AZURE_CLIENT_ID`, the identity used by farkle's **CD - Infra Deploy (workload)**. Do
+**not** use farkle's `AZURE_APP_RELEASE_CLIENT_ID`. That identity only has AcrPush and container-app
+update rights, and Hoss has to run a subscription-scope ARM deployment and create a role assignment.
+
+**Where farkle keeps them.** `infra/OPERATIONS.md` in farkle says they are repository variables, and
+its `production` environment also has copies. Look in both places; the values are the same.
+
+**Portal (GitHub):**
+1. In `david-acm/farkle`: Settings → Secrets and variables → Actions → **Variables** tab. Read
+   `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` under *Repository variables*. If they
+   are not there, use Settings → Environments → `production` → *Environment variables*.
+2. In `david-acm/hoss`: Settings → Secrets and variables → Actions → **Variables** tab → **New
+   repository variable**. Add the three, with the same names and values.
+
+If you prefer to read them from Azure: Entra admin center → App registrations → All applications →
+the app → **Overview** shows "Application (client) ID" and "Directory (tenant) ID". Portal →
+Subscriptions shows the "Subscription ID".
+
+**CLI:**
+```bash
+for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
+  gh variable set "$v" -R david-acm/hoss --body "$(gh variable get "$v" -R david-acm/farkle)"
+done
+# If farkle only has them in the production environment, add: gh variable get "$v" -R david-acm/farkle --env production
+```
+
+**Verify:**
+```bash
+gh variable list -R david-acm/hoss           # the three names, with non-empty values
+az ad sp show --id "$(gh variable get AZURE_CLIENT_ID -R david-acm/hoss)" --query displayName -o tsv
+```
+The second command should print the display name of farkle's deploy app.
+
+**If you skip it:** the **Azure login (OIDC)** step fails straight away. The azure/login action
+reports that `client-id` and `tenant-id` are required, or that it found no credentials.
+
+---
+
+## Step 2. Add a federated credential for the Hoss repository
+
+**Goal:** Entra ID accepts GitHub's OIDC token from Hoss's deploy job and swaps it for an Azure token
+for farkle's app registration.
+
+**Which subject.** The subject in the token has to match a federated credential exactly. Patterns are
+not supported. From `deploy.yml`:
+
+| Trigger | Does it log in to Azure? | Token subject |
+|---|---|---|
+| `push` to `main` | yes (job `deploy`) | `repo:david-acm/hoss:ref:refs/heads/main` |
+| `workflow_dispatch` run from `main` | yes (job `deploy`) | `repo:david-acm/hoss:ref:refs/heads/main` (the same) |
+| `workflow_dispatch` run from another branch | yes | `repo:david-acm/hoss:ref:refs/heads/<branch>`: **no match**, so it fails |
+| `pull_request` | no: only `validate`, which has no credentials | not needed |
+
+The `deploy` job has no `environment:`, so the subject is the branch, not
+`environment:production` (that is farkle's subject). **One credential, for branch `main`, covers
+everything.** Always choose `main` under "Use workflow from" when you run it by hand.
+
+Farkle's existing credential (`repo:david-acm/farkle:environment:production`) stays as it is.
+
+**Portal (Entra admin center or Azure portal → Microsoft Entra ID):**
+1. App registrations → **All applications** → open the app whose Application (client) ID is
+   `<AZURE_CLIENT_ID>`.
+2. **Certificates & secrets** → **Federated credentials** tab → **Add credential**.
+3. Federated credential scenario: **GitHub Actions deploying Azure resources**.
+4. Organization `david-acm`, Repository `hoss`, Entity type **Branch**, GitHub branch name `main`.
+5. Name: `hoss-main`. Check that the fields filled in for you read: issuer
+   `https://token.actions.githubusercontent.com`, subject `repo:david-acm/hoss:ref:refs/heads/main`,
+   audience `api://AzureADTokenExchange`.
+6. **Add**.
+
+**CLI:**
+```bash
+az ad app federated-credential create --id <AZURE_CLIENT_ID> --parameters '{
+  "name": "hoss-main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:david-acm/hoss:ref:refs/heads/main",
+  "audiences": ["api://AzureADTokenExchange"]
+}'
+```
+(`--id` accepts the client ID or the app's object ID.)
+
+**Verify:**
+```bash
+az ad app federated-credential list --id <AZURE_CLIENT_ID> --query "[].{name:name, subject:subject}" -o table
+```
+`hoss-main` should be listed with the exact subject above: no trailing space, and `refs/heads/main`
+rather than `main`. An app registration holds at most 20 federated credentials.
+
+**If you skip it (or the subject is wrong):** the **Azure login (OIDC)** step fails with
+`AADSTS700213: No matching federated identity record found for presented assertion subject` (older
+messages say `AADSTS70021: No matching federated identity record found for presented assertion`).
+The message shows the subject GitHub sent, so compare it with the credential.
+
+---
+
+## Step 3. Check the identity's Azure rights
+
+**Goal:** the identity can create the resource group, deploy into it, and create one role
+assignment (the app identity's AcrPull on the new registry).
+
+| The pipeline does | Rights needed |
+|---|---|
+| `az deployment sub create` (creates `rg-hoss-prod` and everything in it, including the budget) | Contributor on the subscription |
+| Bicep's `identityAcrPull` role assignment | `Microsoft.Authorization/roleAssignments/write`: Owner, User Access Administrator, or Role Based Access Control Administrator |
+| `az acr build`, SQL firewall rules, `az containerapp update` | Contributor |
+| Registers providers that are missing during deployment | `*/register/action`, which Contributor has |
+
+No Entra (directory) role is needed. The SQL server's admin is set from the client ID, and the
+database user is created by SID, so nothing looks the identity up in Microsoft Graph.
+
+**What farkle already granted.** Farkle's `infra/README.md` offers two setups for this identity.
+**Either one is enough for Hoss:**
+- **Owner** on the subscription, or
+- **Contributor + Role Based Access Control Administrator**, with an ABAC condition that allows only
+  Key Vault Secrets User and **AcrPull** (`7f951dda-4ed3-4680-a7ca-43fe172d538d`). AcrPull is the only
+  role Hoss assigns.
+
+**Portal:** Subscriptions → the subscription → **Access control (IAM)** → **Role assignments**, then
+search for the app's display name. Or use **Check access** → pick the service principal.
+
+**CLI:**
+```bash
+az role assignment list --assignee <AZURE_CLIENT_ID> --all \
+  --query "[].{role:roleDefinitionName, scope:scope, condition:condition}" -o table
+```
+
+**Expected:** `Owner` at `/subscriptions/<AZURE_SUBSCRIPTION_ID>`, or `Contributor` plus
+`Role Based Access Control Administrator` at that scope, with a condition that names
+`7f951dda-4ed3-4680-a7ca-43fe172d538d`.
+
+**Only if it has Contributor alone,** add a constrained RBAC Administrator that may only assign AcrPull:
+```bash
+az role assignment create \
+  --assignee-object-id <SP_OBJECT_ID> --assignee-principal-type ServicePrincipal \
+  --role "Role Based Access Control Administrator" \
+  --scope /subscriptions/<AZURE_SUBSCRIPTION_ID> \
+  --condition-version 2.0 \
+  --condition "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d}))"
+```
+In the portal: IAM → Add → Add role assignment → *Privileged administrator roles* → **Role Based Access
+Control Administrator** → Members: the app → Conditions: "Allow user to only assign selected roles" →
+**AcrPull**.
+
+**If you skip it (and the rights are missing):** the **Deploy infrastructure (Bicep)** step fails.
+`AuthorizationFailed ... does not have authorization to perform action
+'Microsoft.Authorization/roleAssignments/write'` means the role-assignment right is missing.
+`... 'Microsoft.Resources/subscriptions/resourcegroups/write'` (or `.../deployments/write`) means
+Contributor is missing. A login that works but then reports "No subscriptions found" also means the
+identity has no role on the subscription.
+
+---
+
+## Step 4. Register the resource providers
+
+**Goal:** the subscription may create every resource type in the Bicep.
+
+When Bicep deploys a resource type, ARM usually registers its provider by itself, since the identity
+has `register/action`. Registering them up front removes the occasional first-deploy
+`MissingSubscriptionRegistration`, and doing it yourself is quicker than waiting for a failed run.
+
+| Provider | Used for | Farkle already uses it? |
+|---|---|---|
+| `Microsoft.Sql` | SQL server, database, firewall rules | **No** (farkle uses PostgreSQL). Most likely the one missing. |
+| `Microsoft.App` | Container Apps environment and app | yes |
+| `Microsoft.ContainerRegistry` | Registry and `az acr build` | yes |
+| `Microsoft.OperationalInsights` | Log Analytics workspace | yes |
+| `Microsoft.ManagedIdentity` | User-assigned identity | yes |
+| `Microsoft.Consumption` | Budget (only if `BUDGET_ALERT_EMAIL` is set) | yes |
+
+(`Microsoft.Resources` and `Microsoft.Authorization` are always registered.)
+
+**Portal:** Subscriptions → the subscription → Settings → **Resource providers** → search for each
+one → select it → **Register**. The status goes from *Registering* to *Registered* within a few
+minutes.
+
+**CLI:**
+```bash
+for p in Microsoft.Sql Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights \
+         Microsoft.ManagedIdentity Microsoft.Consumption; do
+  az provider register --namespace "$p" --wait
+done
+```
+
+**Verify:**
+```bash
+for p in Microsoft.Sql Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights \
+         Microsoft.ManagedIdentity Microsoft.Consumption; do
+  printf '%-32s %s\n' "$p" "$(az provider show -n "$p" --query registrationState -o tsv)"
+done
+```
+All six should say `Registered`.
+
+**If you skip it:** **Deploy infrastructure (Bicep)** may fail with
+`MissingSubscriptionRegistration: The subscription is not registered to use namespace 'Microsoft.Sql'`
+(or `NoRegisteredProviderFound`). Register the provider, then re-run the workflow.
+
+---
+
+## Step 5. Optional variables
+
+**Goal:** adjust region, names, cost alerts and sizing. Set these **before the first deploy**. Region
+and resource group are hard to change afterwards.
+
+All are repository variables (Settings → Secrets and variables → Actions → Variables), set the same way
+as in step 1.
+
+| Variable | Default | When to set it |
+|---|---|---|
+| `BUDGET_ALERT_EMAIL` | empty, so **no budget is created** | Recommended. One address; it gets an email at 80% and 100% of $20/month for `rg-hoss-prod`. |
+| `AZURE_LOCATION` | `eastus2` | Leave it. The subscription is offer-restricted in `eastus` for some services (farkle moved for that reason). Changing it after the first deploy fails, because the resource group already exists in the old region. |
+| `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
+| `DATABASE_SKU` | `FreeServerless` | `Serverless` or `Basic`. See the table in `deploy.md`. The free offer only applies to a database when it is first created. |
+| `MIN_REPLICAS` | `0` | `1` keeps the app warm. Pair it with `DATABASE_SKU=Basic`: a running app keeps a serverless database online, which uses up the free allowance in about two days. |
+
+```bash
+gh variable set BUDGET_ALERT_EMAIL -R david-acm/hoss --body "you@example.com"
+# gh variable set DATABASE_SKU -R david-acm/hoss --body Basic
+# gh variable set MIN_REPLICAS -R david-acm/hoss --body 1
+```
+
+**Verify:** `gh variable list -R david-acm/hoss`.
+
+**If you skip it:** nothing fails. You get the defaults and no budget email.
+
+---
+
+## Step 6. Turn it on and run the first deploy
+
+**Goal:** `DEPLOY_ENABLED=true`, then one manual run that provisions everything and starts the app.
+
+Set it **last**. From then on, every push to `main` that touches `src/**`, `infra/**`, the
+`Dockerfile`, the build props or the workflow deploys automatically. It must be a **repository**
+variable: the job's `if:` is evaluated before any environment, so an environment-scoped
+`DEPLOY_ENABLED` silently skips the job.
+
+**Portal:** Settings → Secrets and variables → Actions → Variables → New repository variable →
+`DEPLOY_ENABLED` = `true`. Then Actions → **CD - Deploy** → **Run workflow** → Use workflow from
+**`main`** → leave `image_tag` empty → **Run workflow**.
+
+**CLI:**
+```bash
+gh variable set DEPLOY_ENABLED -R david-acm/hoss --body true
+gh workflow run deploy.yml -R david-acm/hoss --ref main
+gh run watch -R david-acm/hoss "$(gh run list -R david-acm/hoss --workflow deploy.yml -L 1 --json databaseId -q '.[0].databaseId')"
+```
+
+If the Dockerfile fix (see the top of this page) is merged **after** `DEPLOY_ENABLED` is set, its push
+to `main` touches the `Dockerfile` and starts the deploy for you.
+
+### What the first run does
+
+The times below are estimates; no deploy of Hoss has run yet. Expect about 15-25 minutes in total for
+the first run and 4-6 minutes for later ones. The job's timeout is 40 minutes.
+
+| # | Step | What happens | Roughly |
+|---|---|---|---|
+| 1 | **Bicep build + lint** (job `validate`) | Compiles the template and parameter file. No credentials. | < 1 min |
+| 2 | **Azure login (OIDC)** | Token exchange via the federated credential (steps 1-2). | seconds |
+| 3 | **Read current state** | `rg-hoss-prod` doesn't exist yet, so it logs `Current image: <none, first deploy>`. | seconds |
+| 4 | **Deploy infrastructure (Bicep)** | Creates the resource group, identity, Log Analytics, registry, SQL server + database, Container Apps environment and the AcrPull assignment. The **container app is skipped** because there is no image yet. The SQL server and the Container Apps environment take the longest. | 5-10 min |
+| 5 | **Azure login (refresh for SQL)** | Fresh token for the SQL step. | seconds |
+| 6 | **Open the SQL firewall to this runner** | Temporary rule `gha-<run id>`. | < 1 min |
+| 7 | **Grant the app identity its database user** | Downloads go-sqlcmd and runs `grant-app-identity.sql` as the SQL Entra admin (this identity). Up to 6 tries, 20 s apart, while a paused database resumes. | 1-3 min |
+| 8 | **Close the SQL firewall** | Always runs. | seconds |
+| 9 | **Build image in ACR** | `az acr build` → `hoss-web:<sha>` and `hoss-web:latest`. **Fails until the Dockerfile fix is in.** | 3-6 min |
+| 10 | **Roll the app to the new image** | First run: the same Bicep again, now with the image, which creates `ca-hoss-web-prod`. Later runs: `az containerapp update --image`. | 2-4 min (first), < 1 min (later) |
+| 11 | **Smoke test** | `GET https://<fqdn>/` up to 20 times, 15 s apart. Anything below 500 counts as a pass, because the app creates its schema at startup and only answers if it reached SQL. | 1-5 min |
+
+### What to watch for
+
+- The step summary for step 4 shows nothing until ARM finishes. To follow it live: portal → Resource
+  groups → `rg-hoss-prod` → **Deployments** (or Subscriptions → Deployments for `hoss-<run id>-1`).
+- Step 7 should print `Created database user id-hoss-prod.` the first time, and `... already exists`
+  on later runs. A `::warning::sqlcmd attempt N failed` followed by success is normal while the
+  database resumes.
+- Step 11 prints `attempt N: HTTP 000` while the container starts, then a 200 (or another 2xx-4xx).
+
+### Finding the URL
+
+The URL looks like `https://ca-hoss-web-prod.<random-name>.eastus2.azurecontainerapps.io`. The middle
+part is the Container Apps environment's generated default domain. It is fixed for as long as the
+environment exists, and it changes if you delete and recreate the resource group.
+
+- **Run summary:** the run's Summary page shows `Hoss deployed: https://...` with the image tag.
+- **Portal:** Resource groups → `rg-hoss-prod` → `ca-hoss-web-prod` → Overview → **Application Url**.
+- **CLI:**
+  ```bash
+  az containerapp show -g rg-hoss-prod -n ca-hoss-web-prod --query properties.configuration.ingress.fqdn -o tsv
+  ```
+
+With the defaults (`MIN_REPLICAS=0`, free serverless database), the first request after an idle spell
+can take up to a minute or two: the container starts, and the database may need to resume.
+
+---
+
+## Troubleshooting
+
+Find the failing step in the run log, then look up the message here.
+
+### `AADSTS700213` / `AADSTS70021`: no matching federated identity record
+*Step:* **Azure login (OIDC)**. The subject GitHub sent has no matching credential on the app. Check:
+the credential is on the app registration whose client ID is in `AZURE_CLIENT_ID` (step 1 and step 2
+must name the same app); its subject is exactly `repo:david-acm/hoss:ref:refs/heads/main`; and the run
+was started from `main`. `AADSTS700211` means the issuer is wrong (it must be
+`https://token.actions.githubusercontent.com`). `AADSTS70025` means the app has no federated
+credentials at all.
+
+### `AuthorizationFailed` on `Microsoft.Authorization/roleAssignments/write`
+*Step:* **Deploy infrastructure (Bicep)**, resource `identityAcrPull`. The identity can create
+resources but not role assignments. Grant it as in step 3, wait a couple of minutes for the assignment
+to take effect, then re-run. The rest of the deployment is idempotent, so a re-run carries on from
+where it stopped.
+
+### `MissingSubscriptionRegistration` / `NoRegisteredProviderFound`
+*Step:* **Deploy infrastructure (Bicep)**. Register the namespace the message names (step 4), then
+re-run.
+
+### `LocationIsOfferRestricted` or a SKU or region refusal
+*Step:* **Deploy infrastructure (Bicep)**. The subscription can't create that resource in that region.
+If it happens on the first deploy, delete `rg-hoss-prod`, set `AZURE_LOCATION` to another region, and
+re-run.
+
+### The free database can't be created
+*Step:* **Deploy infrastructure (Bicep)**, resource `database`. A subscription can have at most 10
+free-offer databases. If the subscription has run out, set `DATABASE_SKU=Basic` (about $5/month) and
+re-run.
+
+### SQL firewall or login failures in "Grant the app identity its database user"
+- `Client with IP address '...' is not allowed to access the server` (error 40615): the firewall rule
+  from the step before is missing. Check that **Open the SQL firewall to this runner** succeeded.
+- `Database '...' on server '...' is not currently available` (40613): the database is resuming, and
+  the retry loop normally rides it out. If all 6 tries fail, check the database in the portal. On
+  `FreeServerless`, if the monthly free allowance is used up, the database stays **paused until the
+  1st of next month** (Overview → "Free amount remaining"). Wait, or move to a paid SKU.
+- `Login failed for user '<token-identified principal>'` (18456): the token is not the SQL server's
+  Entra admin. The admin is set from `AZURE_CLIENT_ID` at Bicep time. Check portal → the SQL server →
+  **Microsoft Entra ID**: the admin should be `hoss-deployer`, the deploying app. If someone changed it
+  by hand, re-run the workflow; the Bicep step puts it back.
+- `sqlcmd: command not found`, or a download failure: the step fetches go-sqlcmd from GitHub releases.
+  Re-run.
+
+### The image build fails: `NETSDK1004`
+*Step:* **Build image in ACR**. This is the Dockerfile bug described at the top of this page. Merge the
+one-line fix, then re-run (or let the push run it). Because the app did not exist yet, the next run
+creates it with the Bicep path again. Nothing has to be cleaned up.
+
+### Smoke test: `did not answer below 500`
+*Step:* **Smoke test**. It gives up after 20 tries (about 5 minutes when connections fail fast). Look at
+the app:
+```bash
+az containerapp logs show -g rg-hoss-prod -n ca-hoss-web-prod --type console --tail 200
+az containerapp revision list -g rg-hoss-prod -n ca-hoss-web-prod -o table
+az sql db show -g rg-hoss-prod -s "$(az sql server list -g rg-hoss-prod --query '[0].name' -o tsv)" -n sqldb-hoss --query status -o tsv
+```
+- **Database `Paused` or `Resuming`, logs show connection timeouts:** a free database resuming from
+  pause, or one paused for the rest of the month (above). The startup probe allows 3 minutes, and
+  Container Apps restarts the container. Re-run the workflow once the database is `Online`. Only the
+  roll and smoke test repeat; the image is rebuilt with the same tag.
+- **`Login failed for user '<token-identified principal>'` in the app logs:** the database user is
+  missing. Check that step 7 succeeded in this run.
+- **`AssertAllPreGeneratedTypesExist` / missing generated type:** `src/Hoss.Web/Internal/Generated`
+  is out of date. Run `codegen write` and commit; CI's drift check should catch this first.
+- **Revision stuck `Activating` with image pull errors:** the AcrPull assignment had not taken effect
+  yet. Re-run.
+
+### The run never starts the `deploy` job
+`DEPLOY_ENABLED` is missing, isn't exactly `true`, or is an environment variable instead of a
+repository variable. Pull requests never deploy; that is by design.
+
+---
+
+## Rollback and teardown
+
+**Roll back the app** to an earlier image: Actions → CD - Deploy → Run workflow (from `main`) →
+`image_tag` = the git SHA of an earlier deploy. Or use
+`gh workflow run deploy.yml -R david-acm/hoss --ref main -f image_tag=<sha>`. To list the tags that
+exist: `az acr repository show-tags -n <registry> --repository hoss-web -o table`.
+
+**Remove Hoss from Azure completely:**
+1. Set `DEPLOY_ENABLED` to `false` (or delete it), so the next push doesn't recreate everything.
+2. `az group delete -n rg-hoss-prod --yes`, or in the portal: Resource groups → `rg-hoss-prod` →
+   **Delete resource group**. This deletes the database and every game in it. There is no Key Vault,
+   so there is nothing soft-deleted to purge.
+3. Optional: remove the `hoss-main` federated credential
+   (`az ad app federated-credential delete --id <AZURE_CLIENT_ID> --federated-credential-id hoss-main`)
+   and the Hoss repository variables. Farkle is not affected either way.
+
+Re-enabling later reruns the first-deploy path. The registry and SQL server get the same names,
+because the suffix comes from the resource group ID, and the new database can take the free offer
+again.
+
+## What it costs
+
+From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`FreeServerless`,
+`MIN_REPLICAS=0`): **about $5 a month**, almost all of it the Basic container registry. The app scales
+to zero, and the database is free within 100,000 vCore-seconds a month and then pauses rather than
+bills. `Basic` + `MIN_REPLICAS=1` (always warm) comes to about $10-15 a month. Don't combine a
+serverless database with `MIN_REPLICAS=1`: on `Serverless` that is about $190 a month. Set
+`BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16 (80% of $20).
+
+## Microsoft Learn references
+
+- Federated credential on an app registration (portal + `az ad app federated-credential create`, subject formats): https://learn.microsoft.com/entra/workload-id/workload-identity-federation-create-trust
+- Azure Login action with OpenID Connect: https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect
+- GitHub subject formats (environment / ref / pull_request): https://learn.microsoft.com/azure/app-service/deploy-github-actions#manually-set-up-a-github-actions-workflow
+- `AADSTS700211` / `700213` / `70021` / `70025` meanings: https://learn.microsoft.com/azure/devops/pipelines/release/troubleshoot-workload-identity#error-messages
+- Registering resource providers, auto-registration, `register/action` in Contributor: https://learn.microsoft.com/azure/azure-resource-manager/management/resource-providers-and-types#register-resource-provider
+- `MissingSubscriptionRegistration` and the portal / CLI fix: https://learn.microsoft.com/azure/azure-resource-manager/troubleshooting/error-register-resource-provider
+- `az provider register --wait`: https://learn.microsoft.com/cli/azure/provider
+- Azure SQL free offer (100,000 vCore-s, 10 per subscription, pause until next month, new databases only): https://learn.microsoft.com/azure/azure-sql/database/free-tier and https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq
+- Budget resource (`Microsoft.Consumption/budgets@2026-06-01`, start date rules): https://learn.microsoft.com/azure/templates/microsoft.consumption/budgets
