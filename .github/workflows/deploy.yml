@@ -63,6 +63,9 @@ jobs:
     concurrency:
       group: hoss-deploy
       cancel-in-progress: false
+    outputs:
+      # Set once the app has rolled; the live-smoke job runs only when it is.
+      fqdn: ${{ steps.roll.outputs.fqdn }}
     env:
       AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-hoss-prod' }}
@@ -220,7 +223,8 @@ jobs:
           echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
 
       # The app applies its schema at startup, so any answer below 500 means it started and
-      # logged in to SQL. Allow for scale-from-zero plus a database resume.
+      # logged in to SQL. Allow for scale-from-zero plus a database resume. This is also the
+      # warm-up for the API smoke test below.
       - name: Smoke test
         env:
           FQDN: ${{ steps.roll.outputs.fqdn }}
@@ -238,3 +242,80 @@ jobs:
           done
           echo "::error::https://${FQDN} did not answer below 500. Logs: az containerapp logs show -g $AZURE_RESOURCE_GROUP -n <app> --type console"
           exit 1
+
+      # Drives the real API (create, four join, ready, deal, read the hands) and the SignalR
+      # negotiate endpoint. Leaves one smoke game (players smoke-<run id>-1..4) in the database.
+      # Tested against a local host by tests/scripts/smoke-api.test.sh (CI job `e2e`).
+      - name: API smoke test
+        env:
+          FQDN: ${{ steps.roll.outputs.fqdn }}
+        run: bash infra/scripts/smoke-api.sh "https://${FQDN}"
+
+  # The browser smoke path (tests/Hoss.E2eTests SmokeShould) against the live site. Runs after a
+  # deploy that got as far as rolling the app; a failure here marks the run red but never stops
+  # or undoes the deploy, which has already finished.
+  live-smoke:
+    name: Browser smoke test (live site)
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result != 'skipped' && needs.deploy.outputs.fqdn != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      HOSS_BASE_URL: https://${{ needs.deploy.outputs.fqdn }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build E2E tests
+        run: dotnet build tests/Hoss.E2eTests -c Release
+
+      # Same browser install and cache key as the `e2e` job in ci.yml.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
+
+      - name: Playwright browser cache
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Install Chromium OS dependencies
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install-deps chromium
+
+      # HOSS_BASE_URL (job env) makes the fixture use the live site: no local host, no SQL container.
+      - name: SmokeShould against the live site
+        run: >
+          dotnet test tests/Hoss.E2eTests --no-build -c Release
+          --filter "FullyQualifiedName~Hoss.E2eTests.SmokeShould"
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=live-smoke.trx"
+          --results-directory test-results/trx
+
+      - name: Upload screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-smoke-${{ github.run_id }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: warn

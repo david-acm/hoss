@@ -123,6 +123,13 @@ jobs:
           --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx"
           --results-directory test-results/trx
 
+      # The deploy job's API smoke script against this build's host on a local SQL Server 2025
+      # (the E2E build above already built src/Hoss.Web in Release).
+      - name: Deploy API smoke script (smoke-api.sh against a local host)
+        run: |
+          shellcheck infra/scripts/smoke-api.sh tests/scripts/smoke-api.test.sh
+          bash tests/scripts/smoke-api.test.sh
+
       - name: Upload screenshots and test results
         if: always()
         uses: actions/upload-artifact@v4
