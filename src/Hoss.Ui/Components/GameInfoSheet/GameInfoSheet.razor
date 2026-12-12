@@ -138,6 +138,10 @@
   [Parameter]
   public EventCallback OnClose { get; set; }
 
+  /// <summary>The seated player confirmed leaving the game.</summary>
+  [Parameter]
+  public EventCallback OnLeave { get; set; }
+
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
 
