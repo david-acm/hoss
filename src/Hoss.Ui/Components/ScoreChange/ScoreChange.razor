@@ -17,7 +17,7 @@
           <span class="delta @(change > 0 ? "gain" : "loss")" style="width: @(Percent(Math.Max(before, score)) - Percent(Math.Min(before, score)))%"></span>
         }
       </span>
-      <span class="points @(us ? "us" : "them")">@score</span>
+      <span class="points @(us ? "us" : "them")"><CountUp Value="score" From="@(Count ? before : null)" Big="Big" /></span>
       <span class="chip @(change > 0 ? "gain" : change < 0 ? "loss" : "even")">@HandSummary.Signed(change)</span>
     </div>
   }
@@ -35,6 +35,14 @@
 
   [Parameter]
   public int ChangeThem { get; set; }
+
+  /// <summary>Count each total up from before this hand (the summary as it opens).</summary>
+  [Parameter]
+  public bool Count { get; set; }
+
+  /// <summary>A Hoss swing: the big pop.</summary>
+  [Parameter]
+  public bool Big { get; set; }
 
   [Parameter]
   public string UsLabel { get; set; } = "US";

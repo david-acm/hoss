@@ -1,16 +1,16 @@
 @namespace Hoss.Ui.Components
 @* The felt while bids go round: the high bid and who holds it, or what the bidder faces — a Hoss to
-   overcall, or a stuck dealer. The bid order runs along the bottom. *@
+   overcall, or a stuck dealer. The bid order runs along the bottom. A new high bid lands with a pop. *@
 
 <div class="bid-board" data-testid="bidding">
   @if (StandingHoss is { } hoss)
   {
-    <span class="headline hoss">@View.NameOf(hoss.Seat).ToUpperInvariant() WENT HOSS!</span>
+    <span class="headline hoss" data-emphasis="@(Raised ? "true" : null)">@View.NameOf(hoss.Seat).ToUpperInvariant() WENT HOSS!</span>
   }
   else if (View.HighBid is { } high)
   {
     <span class="caption">BIDDING</span>
-    <div class="high-bid" data-testid="high-bid">
+    <div class="high-bid" data-testid="high-bid" data-emphasis="@(Raised ? "true" : null)" @key="high">
       <span class="label">HIGH BID</span>
       <span class="value @(View.IsUs(high.Seat) ? "us" : "them")"><TeamMarker Us="View.IsUs(high.Seat)" />@BidValue(high.Bid)</span>
       <span class="label">@View.NameOf(high.Seat).ToUpperInvariant() · @(View.IsUs(high.Seat) ? "US" : "THEM")</span>
@@ -36,6 +36,10 @@
 @code {
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
+
+  /// <summary>The high bid just changed: it lands with a short emphasis.</summary>
+  [Parameter]
+  public bool Raised { get; set; }
 
   private GameResponse Game => View.Game;
 

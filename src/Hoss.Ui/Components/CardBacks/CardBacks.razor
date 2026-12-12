@@ -5,7 +5,7 @@
 <div class="card-backs @(Out ? "out" : "")" data-testid="card-backs-@Seat" role="img" aria-label="@Name holds @Count card@(Count == 1 ? "" : "s")">
   @for (var i = 0; i < Count; i++)
   {
-    <PlayingCard />
+    <PlayingCard Motion="@(Dealt ? "dealt" : null)" MotionIndex="@(Dealt ? i * Hoss.Domain.Seat.Count + DealOrder : null)" />
   }
 </div>
 
@@ -22,4 +22,12 @@
   /// <summary>The seat sits this hand out.</summary>
   [Parameter]
   public bool Out { get; set; }
+
+  /// <summary>The hand was just dealt: the backs fly in from the dealer, one a round.</summary>
+  [Parameter]
+  public bool Dealt { get; set; }
+
+  /// <summary>This seat's place in each round of the deal (0 = left of the dealer).</summary>
+  [Parameter]
+  public int DealOrder { get; set; }
 }

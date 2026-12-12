@@ -87,3 +87,31 @@
   letter-spacing: .06em;
   color: var(--hoss-text-muted);
 }
+
+/* A new high bid: the value stamps down and the block settles. */
+.high-bid[data-emphasis] .value,
+.headline[data-emphasis] {
+  animation: stamp var(--hoss-motion-pop) var(--hoss-motion-ease-spring) backwards;
+}
+
+.high-bid[data-emphasis] .label {
+  animation: settle var(--hoss-motion-pop) var(--hoss-motion-ease-out) backwards;
+}
+
+@keyframes stamp {
+  from { transform: scale(1.9); opacity: 0; }
+  60% { transform: scale(.94); opacity: 1; text-shadow: var(--hoss-motion-flare); }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes settle {
+  from { transform: translateY(6px); opacity: .3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .high-bid[data-emphasis] .value,
+  .headline[data-emphasis],
+  .high-bid[data-emphasis] .label {
+    animation: none;
+  }
+}

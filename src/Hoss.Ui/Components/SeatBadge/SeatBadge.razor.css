@@ -1,4 +1,5 @@
 .seat-badge {
+  position: relative;
   zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   align-items: center;
@@ -25,6 +26,30 @@
 .seat-badge.turn {
   border-color: var(--hoss-primary);
   box-shadow: var(--hoss-ring);
+}
+
+/* The turn arriving: a ring closes in from wide onto the badge and fades, leaving the steady ring. */
+.seat-badge.arrived::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--hoss-radius-pill);
+  box-shadow: var(--hoss-ring);
+  pointer-events: none;
+  animation: ring-in calc(var(--hoss-motion-pop) * 1.6) var(--hoss-motion-ease-out) forwards;
+}
+
+@keyframes ring-in {
+  from { transform: scale(1.5, 2.2); opacity: 0; }
+  45% { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.12, 1.3); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat-badge.arrived::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .seat-badge.out {

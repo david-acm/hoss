@@ -88,7 +88,7 @@ public static class HossThemes
     MotionTrickTick = "360ms",
     MotionHandClose = "280ms",
   })
-  { Title = "Wooden table" };
+  { Title = "Wooden table", Motion = HossMotion.Calm };
 
   /// <summary>
   /// "Neon": synthwave CRT night (the HotDice family) — indigo, electric yellow, hot pink and cyan glow,
@@ -166,7 +166,7 @@ public static class HossThemes
     MotionTrickTick = "240ms",
     MotionHandClose = "200ms",
   })
-  { Title = "Neon" };
+  { Title = "Neon", Motion = HossMotion.Snappy };
 
   public static HossTheme Default => Wood;
 

@@ -41,9 +41,10 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, TableInfo, BotMarker, TeamNames),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
-                              last scored hand from the viewer's side; HandOrder; CardText),
+                              last scored hand from the viewer's side; TableMotion: what to animate between the view on
+                              screen and the next one; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
-                              HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
+                              HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
                               state + HTTP calls), GameSettings (sound, guided), GameHubClient (SignalR)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
@@ -196,7 +197,10 @@ never from new server events: `TrickArea` (with `Moving`) marks a card new on th
 then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
 collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The hand
 summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
-and slides your hand together (FLIP). Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
+and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
+beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
+with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`).
+Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 

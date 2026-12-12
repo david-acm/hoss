@@ -16,7 +16,7 @@
   font-size: calc(var(--w) * .34);
   line-height: 1;
   cursor: default;
-  transition: transform var(--hoss-dur, 150ms) ease, opacity var(--hoss-dur, 150ms) ease;
+  transition: transform var(--hoss-motion-quick) var(--hoss-motion-ease-out), opacity var(--hoss-motion-quick) var(--hoss-motion-ease-out);
 }
 
 button.playing-card {
@@ -156,8 +156,90 @@ button.playing-card:focus-visible {
   outline-offset: 2px;
 }
 
+/* Table motions (TableMotion → data-motion). Entrances fill backwards only, so the card's own state
+   (lifted, lowered) holds once it lands. */
+
+/* The deal: from the dealer's side (--deal-x/--deal-y on the seat, in table units), one card a step. */
+.playing-card[data-motion="dealt"] {
+  animation: card-deal var(--hoss-motion-deal) var(--hoss-motion-ease-out) calc(var(--motion-i, 0) * var(--hoss-motion-deal-step)) backwards;
+}
+
+@keyframes card-deal {
+  from {
+    transform: translate(calc(var(--deal-x, 0) * min(34vw, 320px)), calc(var(--deal-y, -1) * min(32vh, 280px)))
+      rotate(calc(var(--deal-x, 0) * 28deg - 12deg)) scale(.7);
+    opacity: 0;
+  }
+  30% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The partner's card in a Hoss swap: it travels down from across the table and lands, then its tag pops. */
+.playing-card[data-motion="received"] {
+  z-index: 2;
+  animation: card-receive calc(var(--hoss-motion-move) * 1.4) var(--hoss-motion-ease-out) var(--hoss-motion-quick) backwards;
+}
+
+.playing-card[data-motion="received"] .tag {
+  animation: tag-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) calc(var(--hoss-motion-quick) + var(--hoss-motion-move) * 1.4) backwards;
+}
+
+@keyframes card-receive {
+  from { transform: translateY(-46vh) rotate(-16deg) scale(.8); opacity: 0; }
+  20% { opacity: 1; }
+  78% { transform: translateY(5px) rotate(2deg) scale(1.03); }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes tag-pop {
+  from { transform: translateX(-50%) scale(.2); opacity: 0; }
+  to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+/* The card the lone player gave up: face down, it slides off the table. */
+.playing-card[data-motion="discarded"] {
+  animation: card-discard var(--hoss-motion-move) var(--hoss-motion-ease-in) forwards;
+}
+
+@keyframes card-discard {
+  from { transform: translateY(-14px); opacity: 1; }
+  to { transform: translate(44vw, 10px) rotate(28deg); opacity: 0; }
+}
+
+/* Everyone else sees a face-down card cross from the partner to the lone player (--from-*/--to-* on its wrapper). */
+.playing-card[data-motion="handover"] {
+  animation: card-handover calc(var(--hoss-motion-move) * 1.4) var(--hoss-motion-ease-out) forwards;
+}
+
+@keyframes card-handover {
+  from { transform: translate(var(--from-x), var(--from-y)) rotate(-10deg); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translate(var(--to-x), var(--to-y)) rotate(8deg); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .playing-card {
     transition: none;
   }
+
+  /* Arrivals simply fade in; departures are not shown. */
+  .playing-card[data-motion="dealt"],
+  .playing-card[data-motion="received"] {
+    animation: card-fade var(--hoss-motion-quick) linear backwards;
+  }
+
+  .playing-card[data-motion="received"] .tag {
+    animation: none;
+  }
+
+  .playing-card[data-motion="discarded"],
+  .playing-card[data-motion="handover"] {
+    animation: none;
+    visibility: hidden;
+  }
+}
+
+@keyframes card-fade {
+  from { opacity: 0; }
 }

@@ -192,3 +192,47 @@
     margin-top: 12px;
   }
 }
+
+/* The entrance: the hero's lines rise in one after another, the crown drops onto the headline, the
+   history and the buttons follow. Reduced motion: one short fade. */
+.hero > *:not(.sparkles),
+.panel,
+.actions {
+  animation: won-rise var(--hoss-motion-enter) var(--hoss-motion-ease-out) calc(var(--hoss-motion-deal-step) * 2 * var(--enter-i, 0)) backwards;
+}
+
+.hero > .over { --enter-i: 0; }
+.hero > .crown { --enter-i: 2; animation-name: crown-drop; animation-timing-function: var(--hoss-motion-ease-spring); }
+.hero > .headline { --enter-i: 3; animation-name: headline-pop; animation-timing-function: var(--hoss-motion-ease-spring); }
+.hero > .team { --enter-i: 5; }
+.hero > .final { --enter-i: 6; }
+.hero > .last { --enter-i: 7; }
+.panel { --enter-i: 8; }
+.actions { --enter-i: 10; }
+
+@keyframes won-rise {
+  from { transform: translateY(18px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes crown-drop {
+  from { transform: translateY(-60px) rotate(-25deg) scale(.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes headline-pop {
+  from { transform: scale(.4); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes won-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero > *:not(.sparkles),
+  .panel,
+  .actions {
+    animation: won-fade var(--hoss-motion-quick) linear backwards;
+  }
+}
