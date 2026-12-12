@@ -128,8 +128,8 @@ public sealed class TrumpShould : UiTest
   {
     var cut = Open(NamingTrump(winnerSeat: 1, bid: Bid.Two));
 
-    cut.Find("[data-testid=trump-title]").TextContent.Should().Be("NAMING TRUMP");
-    cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("BEN WON THE BID AT 2");
+    cut.FindAll("[data-testid=trump-title]").Should().BeEmpty("the status line already says who is naming trump");
+    cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("BEN · BID 2");
     cut.Find("[data-testid=status]").TextContent.Should().Be("BEN IS NAMING TRUMP");
     cut.FindAll("[data-testid^=trump-suit-]").Should().BeEmpty();
     cut.FindAll("[data-testid=confirm-trump]").Should().BeEmpty();
@@ -141,7 +141,7 @@ public sealed class TrumpShould : UiTest
   {
     var cut = Open(NamingTrump(winnerSeat: 2, bid: Bid.DoubleHoss));
 
-    cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("CY WON THE BID AT DOUBLE HOSS");
+    cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("CY · DOUBLE HOSS");
   }
 
   [Fact]
@@ -152,7 +152,7 @@ public sealed class TrumpShould : UiTest
     var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
     cut.WaitForAssertion(() => cut.Find("[data-testid=status]"));
 
-    cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("ANA WON THE BID AT 4");
+    cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("ANA · BID 4");
     cut.FindAll("[data-testid^=trump-suit-]").Should().BeEmpty();
   }
 }
