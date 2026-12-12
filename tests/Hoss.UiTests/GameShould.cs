@@ -78,7 +78,6 @@ public sealed class GameShould : UiTest
 
   [Theory]
   [InlineData(GameStage.Bidding, "Bidding")]
-  [InlineData(GameStage.Exchanging, "Exchanging")]
   public void HoldAPlaceForTheScreensStillToCome(GameStage stage, string placeholder)
   {
     var cut = Open(Dealt(stage, current: 1, hand: ["JH"]));

@@ -98,6 +98,9 @@ public sealed record HossPalette
   /// <summary>The headline's glow (text-shadow): none on wood, a neon bloom on neon.</summary>
   public required string HeadlineGlow { get; init; }
 
+  /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
+  public required string RingDiscard { get; init; }
+
   // Type
   /// <summary>Body text and controls.</summary>
   public required string Font { get; init; }
