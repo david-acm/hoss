@@ -7,7 +7,7 @@ the owner's decisions (the last section) differ from the legacy behaviour, the d
 
 **Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
 the lobby (create, join, ready up), the deal and bidding without Hoss / Double Hoss (a Hoss bid is
-rejected as not supported yet). Everything from trump selection onwards is specified here but not built.
+rejected as not supported yet). The slices from trump selection onwards are specified here but not built.
 
 ## 1. Deck
 - 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.
