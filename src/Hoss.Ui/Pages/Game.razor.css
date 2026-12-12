@@ -83,8 +83,16 @@
 
 .seat-bid {
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--hoss-text);
+}
+
+/* Phones: the bid tags share the row with three names, so the badges sit a little tighter. */
+@media (max-width: 420px) {
+  .seats.bidding ::deep .seat-badge {
+    padding: 0 7px;
+    gap: 5px;
+  }
 }
 
 .seat-bid.high {

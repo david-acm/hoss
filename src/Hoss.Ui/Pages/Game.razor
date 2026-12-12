@@ -14,7 +14,7 @@
 
   @if (View is { } view)
   {
-    <div class="seats">
+    <div class="seats @(view.Stage == GameStage.Bidding ? "bidding" : "")">
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
         var seat = view.SeatAt(position);
