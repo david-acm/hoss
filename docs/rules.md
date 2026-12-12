@@ -66,15 +66,12 @@ the game end at 31 — a whole game can be played.
 - **The exchange is one move** (decision 7): asking for a card, the lone player picks the card to get rid
   of in the same move, before receiving the new one — so the discard can never be the received card.
   Asking without a discard, discarding a card not held, or discarding with a skip is rejected.
-- The partner who sits out then gives one card. For "your best <suit>" it must be their highest card of
-  that **effective** suit with the named trump (with trump asked: right bar, left bar, A, K, Q, 10, 9;
-  the left bar never counts as its printed suit). Holding none of it, or for "your best card", the
-  partner gives any card they choose. The lone player is back to six and play opens (decision 11). A
-  skip opens play at once.
+- The partner who sits out then gives one card. **The ask is only a request:** the partner gives any
+  card they hold, whatever was asked (decision 8). The lone player is back to six and play opens
+  (decision 11). A skip opens play at once.
 - *Assumptions (not owner decisions):* the lone player may discard any card they were dealt; the discard
   is face down and never shown to anyone; the request is said out loud (everyone sees it), but the given
-  card is known only to the lone player and their partner; "your best card" is not checked — whatever
-  the partner picks is their best.
+  card is known only to the lone player and their partner.
 - *Implementation choice:* after a hand is scored, its last trick and its result (bid, trump, lone
   player, points, tricks per team) stay on the table until the next deal.
 
@@ -106,10 +103,7 @@ These replace the "Open rule decisions" list. Legacy behaviour differs where not
 6. **Overcalling a Hoss:** only via rule 5 (the dealer's Double Hoss). Otherwise a Hoss ends bidding immediately.
 7. **Regular Hoss:** taking a card from the partner is **optional** (if taken, the hosser discards one); the partner sits out either way. (Legacy: always takes one.) *Clarified:* "The card exchange happens in the same move. The hoss caller needs to select a card to get rid of before accepting the new card."
 8. **Partner's card (updated):** the hosser asks for either **"your best ♥/♦/♠/♣"** (a named suit) or **"your best card"**.
-   - Best of a suit = the partner's highest card in that suit by rank.
-   - If the partner has no card of the asked suit, they give their best card instead.
-   - "Best card" is the partner's own choice.
-   - *Assumption:* the exchange happens after the hosser names trump, so the bars rank by their trump position (the left bar counts as the trump suit).
+   - *Updated:* "The player giving the card can choose any card." The ask is a request, recorded and visible to everyone; it is not enforced. The partner gives any card they hold.
 9. **Game end:** first team to 31 or more wins. A tie can't happen because only the bidding team scores. Scores may go negative; no losing floor.
 10. **Rotation:** the deal moves one seat clockwise each hand; the player after the dealer bids first, so the dealer always bids last.
 11. **First lead:** the player after the dealer leads the first trick, whoever won the bid. *Assumption:* if that player is sitting out (partner of a lone player), the next active seat leads.

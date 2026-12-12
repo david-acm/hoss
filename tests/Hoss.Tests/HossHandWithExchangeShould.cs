@@ -12,8 +12,8 @@ namespace Hoss.Tests;
 
 /// <summary>
 /// A whole Hoss hand through the deciders, exchange included (rules 1, 7, 8, 11): Ann (seat 0) hosses with
-/// Spades trump, asks Cid for his best diamond while discarding the 9D in the same move, gets the AD and
-/// takes all six tricks.
+/// Spades trump, asks Cid for his best diamond while discarding the 9D in the same move, gets the KD (the ask is
+/// only a request, so Cid keeps his AD) and takes all six tricks.
 /// </summary>
 public class HossHandWithExchangeShould
 {
@@ -55,12 +55,11 @@ public class HossHandWithExchangeShould
 
     Step(g => AskPartnerCardDecider.Decide(new AskPartnerCard(Ann, PartnerCardRequest.BestOf, Suit.Diamonds, Card.Parse("9D")), g))
       .Should().Equal(Asked(Ann, PartnerCardRequest.BestOf, Suit.Diamonds), Discarded(Ann, "9D"));
-    GivePartnerCardDecider.Decide(new GivePartnerCard(Cid, Card.Parse("KD")), _game)
-      .Should().Equal(new MustGiveBest(Cid, Card.Parse("KD"), Card.Parse("AD")));
-    Step(g => GivePartnerCardDecider.Decide(new GivePartnerCard(Cid, Card.Parse("AD")), g));
+    Step(g => GivePartnerCardDecider.Decide(new GivePartnerCard(Cid, Card.Parse("KD")), g))   // not his best: his choice
+      .Should().Equal(Gave(Cid, "KD"));
 
     _game.Stage.Should().Be(GameStage.Playing);
-    _game.Hands[new Seat(0)].Should().BeEquivalentTo(Cards("JS JC AS KS QS AD"));
+    _game.Hands[new Seat(0)].Should().BeEquivalentTo(Cards("JS JC AS KS QS KD"));
     _game.CurrentSeat.Should().Be(new Seat(3));                  // after the dealer, skipping Cid (rule 11)
 
     Play(Dee, "AH"); Play(Ann, "QS"); Play(Bob, "9C");           // Ann trumps the lead
@@ -68,12 +67,12 @@ public class HossHandWithExchangeShould
     Play(Ann, "JC"); Play(Bob, "QC"); Play(Dee, "QH");           // the left bar
     Play(Ann, "AS"); Play(Bob, "KC"); Play(Dee, "JH");
     Play(Ann, "KS"); Play(Bob, "AC"); Play(Dee, "10H");
-    Play(Ann, "AD"); Play(Bob, "JD"); Play(Dee, "9H");           // the partner's card takes the last trick
+    Play(Ann, "KD"); Play(Bob, "JD"); Play(Dee, "9H");           // the partner's card takes the last trick
 
     _events.OfType<V1.TrickWon>().Should().HaveCount(6).And.OnlyContain(t => t.Seat == new Seat(0));
     _events.Last().Should().Be(new V1.HandScored(Team.NorthSouth, 12, new GameScore(12, 0)));
     _game.LastHand.Should().Be(new HandResult(1, new PlacedBid(Ann, new Seat(0), Bid.Hoss), Suit.Spades, new Seat(0),
       Points: 12, NorthSouthTricks: 6, EastWestTricks: 0));
-    _game.LastTrick!.Plays.Select(p => p.Card).Should().Equal(Cards("AD JD 9H"));
+    _game.LastTrick!.Plays.Select(p => p.Card).Should().Equal(Cards("KD JD 9H"));
   }
 }
