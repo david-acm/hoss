@@ -16,6 +16,9 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>The name players see in the theme switch.</summary>
   public string Title { get; init; } = Name;
 
+  /// <summary>How this theme moves (durations and easings).</summary>
+  public HossMotion Motion { get; init; } = null!;
+
   public MudTheme MudTheme => Built().Mud;
 
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
