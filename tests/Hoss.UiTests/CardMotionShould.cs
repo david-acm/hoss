@@ -1,0 +1,242 @@
+using System.Text.RegularExpressions;
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+using Hoss.Ui.Components;
+using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
+using Hoss.Ui.Theme;
+using Hoss.UiTests.Harness;
+using static Hoss.UiTests.Harness.Tables;
+
+namespace Hoss.UiTests;
+
+/// <summary>
+/// The card motion is CSS (and a small measuring script) driven by what the table renders, worked out by
+/// comparing the view before a change with the view after it: a card new on the felt carries
+/// <c>data-arrive-from</c> (its player's side), a trick just taken is kept on the felt as a layer carrying
+/// <c>data-collect-to</c> (the winner's side). Nothing animates on first load.
+/// </summary>
+public sealed partial class CardMotionShould : UiTest
+{
+  private const int Ana = 1;
+
+  private IRenderedComponent<Game> Open(GameResponse game, int playerId = Ana)
+  {
+    Api.Game = game;
+    Navigation.NavigateTo($"/games/{Code}/play?playerId={playerId}");
+    var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be(game.Stage.ToString()));
+    return cut;
+  }
+
+  private async Task PushAsync(IRenderedComponent<Game> cut, GameResponse next)
+  {
+    Api.Game = next;
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+  }
+
+  /// <summary>Ben led Q♠; Cy, Dee and Ana are still to play (hearts trump).</summary>
+  private static GameResponse BenLed() => Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 2, leader: 1, plays: [(1, "QS")]);
+
+  /// <summary>The mock-up trick completed by Ana's K♠: Dee's A♠ took it, Dee leads the next one.</summary>
+  private static GameResponse DeeTookTheTrick(params (int Seat, string Card)[] nextPlays) =>
+    Playing(hand: ["JH", "JD", "AH", "10S"], current: nextPlays.Length == 0 ? 3 : 0, leader: 3, plays: nextPlays,
+      last: new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("KS"))], WonBy: 3))
+    with { TricksTaken = new TricksView(NorthSouth: 0, EastWest: 2) };
+
+  private static int Ms(string? style, string variable) =>
+    style is not null && Regex.Match(style, $@"{variable}:\s*(\d+)ms") is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
+
+  [Fact]
+  public void PlaceTheTableAsItIsWhenTheGameOpens()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    cut.FindAll("[data-arrive-from]").Should().BeEmpty();
+    cut.FindAll("[data-collect-to]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task SendANewCardInFromTheSeatThatPlayedIt()
+  {
+    var cut = Open(BenLed());
+
+    await PushAsync(cut, Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "9S")]));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=trick-top] [data-arrive-from]").GetAttribute("data-arrive-from").Should().Be("top"));
+    cut.Find("[data-testid=trick-top] [data-arrive-from] [data-testid=card-9S]").Should().NotBeNull();
+    cut.FindAll("[data-testid=trick-left] [data-arrive-from]").Should().BeEmpty("Ben's Q♠ was already on the felt");
+  }
+
+  [Fact]
+  public async Task SendYourCardFromYourHandAndTakeItOutOfTheHand()
+  {
+    var cut = Open(Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S")]));
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Ana}/cards", new { });
+    Api.Game = Playing(hand: ["JH", "JD", "AH", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "9S"), (0, "KS")]);
+
+    cut.Find("[data-testid=hand] [data-testid=card-KS]").Click();
+    await cut.InvokeAsync(() => cut.Find("[data-testid=play]").Click());
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-testid=card-KS]").Should().BeEmpty());
+    cut.Find("[data-testid=trick-bottom] [data-arrive-from=bottom] [data-testid=card-KS]").Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task StaggerCardsThatLandTogether()
+  {
+    var cut = Open(BenLed());
+
+    await PushAsync(cut, Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "AS")]));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=trick-right] [data-arrive-from=right]"));
+    var cy = Ms(cut.Find("[data-testid=trick-top] [data-arrive-from]").GetAttribute("style"), "--arrive-delay");
+    var dee = Ms(cut.Find("[data-testid=trick-right] [data-arrive-from]").GetAttribute("style"), "--arrive-delay");
+    dee.Should().BeGreaterThan(cy, "Dee played after Cy, so her card follows his");
+  }
+
+  [Fact]
+  public async Task HoldTheTakenTrickThenCollectItToTheWinner()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, DeeTookTheTrick());
+
+    var collect = cut.WaitForElement("[data-testid=trick-collect]");
+    collect.GetAttribute("data-collect-to").Should().Be("right", "Dee, on Ana's right, took it");
+    collect.QuerySelector("[data-arrive-from=bottom] [data-testid=card-KS]").Should().NotBeNull("Ana's card lands before the trick goes");
+    collect.QuerySelector(".won [data-testid=card-AS]")!.ClassList.Should().Contain("winning");
+    Ms(collect.GetAttribute("style"), "--collect-delay").Should().BeGreaterThanOrEqualTo(
+      (int)CardMotion.For(HossThemes.Default.Palette).Hold.TotalMilliseconds, "the trick stays readable before it goes");
+    cut.FindAll("[data-testid=trick-caption]").Should().BeEmpty();
+    cut.Find("[data-testid=trick-area]").ClassList.Should().NotContain("dimmed");
+  }
+
+  [Fact]
+  public void ShowALastTrickFoundOnOpeningAsBefore()
+  {
+    var cut = Open(DeeTookTheTrick());
+
+    cut.FindAll("[data-testid=trick-collect]").Should().BeEmpty();
+    cut.Find("[data-testid=trick-caption]").TextContent.Should().Be("LAST TRICK");
+    cut.Find("[data-testid=trick-right] [data-testid=card-AS]").Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task QueueTheNextLeadBehindTheTrickBeingCollected()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, DeeTookTheTrick());
+    cut.WaitForElement("[data-testid=trick-collect]");
+
+    await PushAsync(cut, DeeTookTheTrick((3, "10H")));
+
+    var lead = cut.WaitForElement("[data-testid=trick-right] [data-arrive-from=right]");
+    Ms(lead.GetAttribute("style"), "--arrive-delay").Should().BeGreaterThan(0, "a bot's lead waits for the last trick to clear");
+    cut.FindAll("[data-testid=trick-collect] [data-testid^=card-]").Should().HaveCount(4, "the taken trick finishes its way to Dee");
+  }
+
+  [Fact]
+  public async Task LeadStraightAwayOnceTheTrickHasGone()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, DeeTookTheTrick());
+    cut.WaitForElement("[data-testid=trick-collect]");
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    await PushAsync(cut, DeeTookTheTrick((3, "10H")));
+
+    var lead = cut.WaitForElement("[data-testid=trick-right] [data-arrive-from=right]");
+    Ms(lead.GetAttribute("style"), "--arrive-delay").Should().Be(0);
+    cut.FindAll("[data-testid=trick-collect]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task NotBringBackATrickAlreadyCollected()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, DeeTookTheTrick());
+    cut.WaitForElement("[data-testid=trick-collect]");
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    await PushAsync(cut, DeeTookTheTrick());
+
+    cut.FindAll("[data-testid=trick-caption]").Should().BeEmpty("the trick went to Dee; the felt waits for her lead");
+    cut.FindAll("[data-testid=trick-area] [data-testid^=card-]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task CollectTheLastTrickOfTheHandBeforeTheSummaryOpens()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, Scored() with
+    {
+      LastTrick = new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("KS"))], WonBy: 3),
+    });
+
+    cut.WaitForElement("[data-testid=trick-collect][data-collect-to=right]");
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the last trick goes to Dee first");
+
+    await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(3)));
+
+    cut.WaitForElement("[data-testid=hand-summary]");
+  }
+
+  [Fact]
+  public async Task TickTheTeamsTrickCountWhenTheTrickLands()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, DeeTookTheTrick());
+
+    var them = cut.WaitForElement("[data-testid=table] [data-testid=tricks-them][data-ticked]");
+    them.QuerySelector(".was")!.TextContent.Should().Be("1");
+    them.QuerySelector(".now")!.TextContent.Should().Be("2");
+    cut.FindAll("[data-testid=table] [data-testid=tricks-us][data-ticked]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void CountTricksWithoutATickWhenOpened()
+  {
+    var cut = Render<TricksLine>(p => p.Add(t => t.Us, 0).Add(t => t.Them, 1));
+
+    cut.FindAll("[data-ticked]").Should().BeEmpty();
+    cut.Find("[data-testid=tricks-them]").TextContent.Should().Be("1");
+  }
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public void MoveACardQuicklyInEveryTheme(string name)
+  {
+    var motion = CardMotion.For(HossThemes.All.Single(t => t.Name == name).Palette);
+
+    motion.Play.TotalMilliseconds.Should().BeInRange(250, 450, "a single card move is quick, never slowing the game");
+    motion.Collect.TotalMilliseconds.Should().BeInRange(250, 450);
+    motion.Hold.TotalMilliseconds.Should().BeInRange(600, 800, "the taken trick stays readable for about 700 ms");
+    motion.Stagger.Should().BeLessThan(motion.Play);
+  }
+
+  [Theory]
+  [InlineData("Components/TrickArea/TrickArea.razor.css")]
+  [InlineData("Components/TricksLine/TricksLine.razor.css")]
+  public void GiveEveryCardAnimationAReducedMotionVersion(string file)
+  {
+    var css = File.ReadAllText(Path.Combine(UiSource(), file));
+
+    var animated = Regex.Matches(css, @"@keyframes\s+([\w-]+)").Select(m => m.Groups[1].Value).ToList();
+    animated.Should().NotBeEmpty();
+    css.Should().Contain("@media (prefers-reduced-motion: reduce)");
+    var reduced = css[css.IndexOf("@media (prefers-reduced-motion: reduce)", StringComparison.Ordinal)..];
+    reduced.Should().Contain("animation", "each moving animation has an instant or fade version");
+  }
+
+  private static string UiSource()
+  {
+    for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+        return Path.Combine(dir.FullName, "src", "Hoss.Ui");
+    throw new InvalidOperationException("Hoss.sln not found above the test output.");
+  }
+}
