@@ -76,6 +76,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The card the partner gave the lone player this hand; null until given.</summary>
   public Card? ReceivedCard { get; init; }
 
+  /// <summary>Whether the lone player got rid of a card this hand. Which card is never kept here or shown.</summary>
+  public bool Discarded { get; init; }
+
   /// <summary>The last completed trick. Kept after the hand ends, until the next deal.</summary>
   public TakenTrick? LastTrick { get; init; }
 
@@ -135,6 +138,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     SittingOut = null,
     PartnerAsk = null,
     ReceivedCard = null,
+    Discarded = false,
     LastTrick = null,
     LastHand = null,
   };
@@ -168,21 +172,33 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return e.Request == PartnerCardRequest.Skip ? game.OpenPlay() : game with { CurrentSeat = SittingOut };
   }
 
-  /// <summary>The card moves from the partner's hand to the lone player's, who discards next.</summary>
+  /// <summary>
+  /// The card moves from the partner's hand to the lone player's, back to six after the discard made with
+  /// the ask, and play opens. A stream stored before the one-move exchange discards after this instead,
+  /// so there the lone player still has to discard.
+  /// </summary>
   public HossGame Apply(V1.PartnerCardGiven e)
   {
     var from = Player(e.PlayerId)!.Seat;
     var to = LoneSeat!.Value;
-    return this with
+    var game = this with
     {
       Hands = Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) =>
         h.Key == from ? [.. h.Value.Where(c => c != e.Card)] : h.Key == to ? [.. h.Value, e.Card] : h.Value),
       ReceivedCard = e.Card,
-      CurrentSeat = to,
     };
+    return Discarded ? game.OpenPlay() : game with { CurrentSeat = to };
   }
 
-  public HossGame Apply(V1.CardDiscarded e) => (this with { Hands = Without(Player(e.PlayerId)!.Seat, e.Card) }).OpenPlay();
+  /// <summary>
+  /// The lone player gets rid of a card together with the ask; the partner gives next. In a stream stored
+  /// before the one-move exchange the discard follows the given card and opens play.
+  /// </summary>
+  public HossGame Apply(V1.CardDiscarded e)
+  {
+    var game = this with { Hands = Without(Player(e.PlayerId)!.Seat, e.Card), Discarded = true };
+    return ReceivedCard is null ? game : game.OpenPlay();
+  }
 
   /// <summary>Play opens with the player after the dealer, skipping a seat that sits out (rule 11).</summary>
   private HossGame OpenPlay()
@@ -246,7 +262,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     {
       Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(),
       Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null, PartnerAsk = null, ReceivedCard = null,
-      Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [],
+      Discarded = false, Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [],
     };
   }
 

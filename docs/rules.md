@@ -61,18 +61,20 @@ the game end at 31 — a whole game can be played.
 
 ### Partner card exchange (Hoss and Double Hoss)
 - After a lone player (Hoss or Double Hoss) names trump, and before the first lead, they answer the
-  exchange once: **skip** (play the six dealt cards), ask for **"your best card"**, or ask for
+  exchange once: **skip** (play the six dealt cards), or ask for **"your best card"** or
   **"your best ♥/♦/♠/♣"** (decisions 5, 7, 8).
+- **The exchange is one move** (decision 7): asking for a card, the lone player picks the card to get rid
+  of in the same move, before receiving the new one — so the discard can never be the received card.
+  Asking without a discard, discarding a card not held, or discarding with a skip is rejected.
 - The partner who sits out then gives one card. For "your best <suit>" it must be their highest card of
   that **effective** suit with the named trump (with trump asked: right bar, left bar, A, K, Q, 10, 9;
   the left bar never counts as its printed suit). Holding none of it, or for "your best card", the
-  partner gives any card they choose.
-- The lone player then discards one card, back to six, and play opens (decision 11). A skip opens play
-  at once.
-- *Assumptions (not owner decisions):* the lone player may discard any card they hold, including the
-  card just received; the discard is face down and never shown to anyone; the request is said out loud
-  (everyone sees it), but the given card is known only to the lone player and their partner; "your best
-  card" is not checked — whatever the partner picks is their best.
+  partner gives any card they choose. The lone player is back to six and play opens (decision 11). A
+  skip opens play at once.
+- *Assumptions (not owner decisions):* the lone player may discard any card they were dealt; the discard
+  is face down and never shown to anyone; the request is said out loud (everyone sees it), but the given
+  card is known only to the lone player and their partner; "your best card" is not checked — whatever
+  the partner picks is their best.
 - *Implementation choice:* after a hand is scored, its last trick and its result (bid, trump, lone
   player, points, tricks per team) stay on the table until the next deal.
 
@@ -102,7 +104,7 @@ These replace the "Open rule decisions" list. Legacy behaviour differs where not
 4. **All pass → "stick the dealer":** the dealer bids last and may not pass if the three before passed; must bid at least 1. (Legacy: first bidder "won" with a Pass.)
 5. **Double Hoss (24) is kept, as an overcall:** only the **dealer**, only **after a player on the other team called Hoss**. The overcalled Hoss is cancelled; that team defends and scores 0. The dealer plays alone; taking one card from their partner is **optional** (partner sits out either way). +24 for all 6 tricks, otherwise −24.
 6. **Overcalling a Hoss:** only via rule 5 (the dealer's Double Hoss). Otherwise a Hoss ends bidding immediately.
-7. **Regular Hoss:** taking a card from the partner is **optional** (if taken, the hosser discards one); the partner sits out either way. (Legacy: always takes one.)
+7. **Regular Hoss:** taking a card from the partner is **optional** (if taken, the hosser discards one); the partner sits out either way. (Legacy: always takes one.) *Clarified:* "The card exchange happens in the same move. The hoss caller needs to select a card to get rid of before accepting the new card."
 8. **Partner's card (updated):** the hosser asks for either **"your best ♥/♦/♠/♣"** (a named suit) or **"your best card"**.
    - Best of a suit = the partner's highest card in that suit by rank.
    - If the partner has no card of the asked suit, they give their best card instead.

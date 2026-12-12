@@ -67,8 +67,8 @@ public static class TableApi
     return table;
   }
 
-  public static Task AskPartnerCardAsync(this IAlbaHost host, int gameId, int playerId, PartnerCardRequest request, Suit? suit = null) =>
-    host.SucceedAsync(s => s.Post.Json(new PartnerCardBody(request, suit)).ToUrl($"/api/games/{gameId}/players/{playerId}/partner-card"));
+  public static Task AskPartnerCardAsync(this IAlbaHost host, int gameId, int playerId, PartnerCardRequest request, Suit? suit = null, Card? discard = null) =>
+    host.SucceedAsync(s => s.Post.Json(new PartnerCardBody(request, suit, discard)).ToUrl($"/api/games/{gameId}/players/{playerId}/partner-card"));
 
   public static Task GivePartnerCardAsync(this IAlbaHost host, int gameId, int playerId, Card card) =>
     host.SucceedAsync(s => s.Post.Json(new GiveCardBody(card)).ToUrl($"/api/games/{gameId}/players/{playerId}/given-card"));

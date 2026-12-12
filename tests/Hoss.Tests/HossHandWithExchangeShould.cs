@@ -1,6 +1,5 @@
 using Hoss.Domain;
 using Hoss.Features.AskPartnerCard;
-using Hoss.Features.Discard;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
@@ -13,7 +12,8 @@ namespace Hoss.Tests;
 
 /// <summary>
 /// A whole Hoss hand through the deciders, exchange included (rules 1, 7, 8, 11): Ann (seat 0) hosses with
-/// Spades trump, asks Cid for his best diamond, gets the AD, discards the 9D and takes all six tricks.
+/// Spades trump, asks Cid for his best diamond while discarding the 9D in the same move, gets the AD and
+/// takes all six tricks.
 /// </summary>
 public class HossHandWithExchangeShould
 {
@@ -53,11 +53,11 @@ public class HossHandWithExchangeShould
     Step(g => SelectTrumpDecider.Decide(new SelectTrump(Ann, Suit.Spades), g));
     _game.Stage.Should().Be(GameStage.Exchanging);
 
-    Step(g => AskPartnerCardDecider.Decide(new AskPartnerCard(Ann, PartnerCardRequest.BestOf, Suit.Diamonds), g));
+    Step(g => AskPartnerCardDecider.Decide(new AskPartnerCard(Ann, PartnerCardRequest.BestOf, Suit.Diamonds, Card.Parse("9D")), g))
+      .Should().Equal(Asked(Ann, PartnerCardRequest.BestOf, Suit.Diamonds), Discarded(Ann, "9D"));
     GivePartnerCardDecider.Decide(new GivePartnerCard(Cid, Card.Parse("KD")), _game)
       .Should().Equal(new MustGiveBest(Cid, Card.Parse("KD"), Card.Parse("AD")));
     Step(g => GivePartnerCardDecider.Decide(new GivePartnerCard(Cid, Card.Parse("AD")), g));
-    Step(g => DiscardDecider.Decide(new Discard(Ann, Card.Parse("9D")), g));
 
     _game.Stage.Should().Be(GameStage.Playing);
     _game.Hands[new Seat(0)].Should().BeEquivalentTo(Cards("JS JC AS KS QS AD"));
