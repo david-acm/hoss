@@ -145,13 +145,13 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
-`GameStage`. Trick play, trump selection (`Components/TrumpChoice`: the bid winner picks a suit on the
-felt and confirms with the main button; others see who is naming trump), the Hoss swap (Exchanging:
-`SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it), the hand
-summary (a modal over the table after each scored hand, open until NEXT HAND; the dealer deals from it) and
-the game-won screen (in place of the table at `Finished`; PLAY AGAIN opens a new lobby under the same name,
-HOME goes to `/`) are built; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
-component. Reuse the shared components
+`GameStage`. Every stage has its screen: bidding (`BidBoard` on the felt with the high bid and each seat's bid,
+`BidPad` of the legal bids for the player whose turn it is; legality from `Domain/BidRules`), trump selection
+(`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
+see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
+up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
+scored hand, open until NEXT HAND; the dealer deals from it) and the game-won screen (in place of the table at
+`Finished`; PLAY AGAIN opens a new lobby under the same name, HOME goes to `/`). Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through

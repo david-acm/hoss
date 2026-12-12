@@ -24,19 +24,9 @@ public static class PlaceBidDecider
     if (player.Seat != state.CurrentSeat)
       return [new NotYourTurn(command.PlayerId, state.CurrentSeat!.Value)];
 
-    if (!Enum.IsDefined(command.Bid))
-      return [new UnknownBid(command.Bid)];
-
     var isDealer = player.Seat == state.Dealer;
-    if (command.Bid == Bid.DoubleHoss && !(isDealer && state.Bids.Any(b => b.Bid == Bid.Hoss)))
-      return [new DoubleHossNotAllowed(command.PlayerId)];
-
-    var highest = state.Bids.Select(b => b.Bid).DefaultIfEmpty(Bid.Pass).Max();
-    if (command.Bid != Bid.Pass && command.Bid <= highest)
-      return [new BidTooLow(command.Bid, highest)];
-
-    if (command.Bid == Bid.Pass && isDealer && highest == Bid.Pass)
-      return [new DealerMustBid(command.PlayerId)];
+    if (BidRules.Reject(command.PlayerId, command.Bid, isDealer, state.Bids.Select(b => b.Bid)) is { } refused)
+      return [refused];
 
     // The dealer bids last, so their bid always ends bidding. A Hoss ends it at once too (rule 6) unless
     // the dealer is on the other team: then the turn jumps to the dealer for the overcall (rule 5).

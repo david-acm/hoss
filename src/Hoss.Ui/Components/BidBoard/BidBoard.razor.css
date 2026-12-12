@@ -1,0 +1,89 @@
+.bid-board {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 18px;
+  text-align: center;
+}
+
+.caption {
+  font-family: var(--hoss-font-display);
+  font-size: calc(18px * var(--hoss-display-scale));
+  letter-spacing: .05em;
+  color: var(--hoss-text-muted);
+}
+
+.headline {
+  font-family: var(--hoss-font-display);
+  font-size: calc(24px * var(--hoss-display-scale));
+  letter-spacing: .05em;
+  color: var(--hoss-text);
+}
+
+.headline.hoss {
+  font-size: calc(30px * var(--hoss-display-scale));
+  color: var(--hoss-error);
+}
+
+.high-bid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.label {
+  font-family: var(--hoss-font);
+  font-weight: 500;
+  font-size: 24px;
+  color: var(--hoss-text);
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--hoss-font-display);
+  font-size: calc(39px * var(--hoss-display-scale));
+  letter-spacing: .05em;
+  line-height: 1;
+}
+
+.value.us {
+  color: var(--hoss-team-us);
+}
+
+.value.them {
+  color: var(--hoss-team-them);
+}
+
+.value ::deep .team-marker {
+  width: 18px;
+  height: 18px;
+}
+
+.note {
+  margin: 0;
+  font-family: var(--hoss-font);
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--hoss-text);
+}
+
+.order {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  color: var(--hoss-text-muted);
+}

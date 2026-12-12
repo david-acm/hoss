@@ -20,11 +20,16 @@
 
   @if (View is { } view)
   {
-    <div class="seats">
+    <div class="seats @(view.Stage == GameStage.Bidding ? "bidding" : "")">
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
         var seat = view.SeatAt(position);
-        <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)" />
+        <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)">
+          @if (view.Stage == GameStage.Bidding)
+          {
+            <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "")" data-testid="seat-bid">@view.BidTag(seat)</span>
+          }
+        </SeatBadge>
       }
     </div>
 
@@ -35,6 +40,10 @@
         <TrickArea Slots="view.TrickSlots" Trump="view.Trump" Dimmed="view.ShowingLastTrick"
                    Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
+      }
+      else if (view.Stage == GameStage.Bidding)
+      {
+        <BidBoard View="view" />
       }
       else if (view.Stage == GameStage.SelectingTrump)
       {
@@ -88,6 +97,10 @@
         <button type="button" class="main" data-testid="play" disabled="@(Selected is null || _busy)" @onclick="PlaySelectedAsync">
           PLAY@(Selected is { } card ? $" {CardText.Short(card)}" : "")
         </button>
+      }
+      else if (view.IsMyBid)
+      {
+        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" />
       }
       else if (view.NamesTrump)
       {
@@ -192,6 +205,19 @@
     {
       await Session.PlayCardAsync(card);
       _selected = null;
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task BidAsync(Bid bid)
+  {
+    _busy = true;
+    try
+    {
+      await Session.PlaceBidAsync(bid);
     }
     finally
     {
@@ -348,7 +374,6 @@
   private static string PlaceholderTitle(TableView view) => PlaceholderStage(view) switch
   {
     nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
-    nameof(GameStage.Bidding) => "BIDDING",
     _ => "",
   };
 
