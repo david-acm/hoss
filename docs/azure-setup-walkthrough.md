@@ -4,6 +4,23 @@ This is the list of things only the repository owner can do to get Hoss running 
 every step yourself. Each one is safe to repeat. How the deploy works and why it is built this way is
 in [`deploy.md`](deploy.md).
 
+## Quick path: one script
+
+`infra/scripts/owner-setup.sh` runs steps 0-6 below from the terminal. It checks each step first and
+only changes what is missing, so it is safe to re-run, and it stops with instructions wherever only the
+browser works (an older pay-as-you-go billing account, or several billing profiles to choose from).
+
+```bash
+az login                      # farkle's tenant
+gh auth login                 # an admin of david-acm/hoss and david-acm/farkle
+infra/scripts/owner-setup.sh --budget-email you@example.com
+```
+
+Useful options: `--subscription-id <ID>` to use a subscription you already have, `--role owner`
+instead of the default least-privilege roles, `--no-deploy` to stop before turning deploys on, and
+`--yes` to skip the two confirmations (creating the subscription, starting the deploy). `--help` lists
+them all. The steps below explain what it does, and are the manual route if you'd rather click.
+
 ## What's missing and why
 
 **Done in code (on `main`):**
@@ -17,12 +34,19 @@ in [`deploy.md`](deploy.md).
 
 **Only the owner can do these**, because they live in GitHub settings, Entra ID and the Azure
 subscription, and the pipeline has no rights there until you grant them:
-1. Give the Hoss repository the IDs of the identity that deploys it (farkle's).
+0. Create a separate Azure subscription for Hoss, in the same tenant as farkle.
+1. Give the Hoss repository the IDs of the identity that deploys it (farkle's) and of the new
+   subscription.
 2. Let that identity accept GitHub tokens from the Hoss repository (a federated credential).
-3. Check that the identity has enough Azure rights.
-4. Register the Azure resource providers Hoss uses.
+3. Give that identity rights on the new subscription.
+4. Register the Azure resource providers Hoss uses on the new subscription.
 5. Optionally, set the budget email and sizing variables.
 6. Turn the deploy on and run it.
+
+**Why a separate subscription.** Hoss gets its own line on the bill, its own budget and its own
+free-database allowance, and nothing it does can touch farkle's resources. It still reuses farkle's
+deploy identity (an app registration works in every subscription of its tenant), so there is no new
+identity to create or secrets to manage.
 
 Until step 6, the deploy job is skipped (`DEPLOY_ENABLED` is not `true`), so nothing reaches Azure.
 Every push to `main` so far has only run the credential-free Bicep check.
@@ -33,7 +57,7 @@ Every push to `main` so far has only run the credential-free Bicep check.
 |---|---|---|
 | `<AZURE_CLIENT_ID>` | Application (client) ID of farkle's deploy app registration | farkle's `AZURE_CLIENT_ID` variable (step 1) |
 | `<AZURE_TENANT_ID>` | Directory (tenant) ID | farkle's `AZURE_TENANT_ID` variable |
-| `<AZURE_SUBSCRIPTION_ID>` | The subscription farkle deploys to | farkle's `AZURE_SUBSCRIPTION_ID` variable |
+| `<AZURE_SUBSCRIPTION_ID>` | The **new Hoss subscription** (not farkle's) | created in step 0 |
 | `<SP_OBJECT_ID>` | Object ID of that app's **service principal** (enterprise application) | `az ad sp show --id <AZURE_CLIENT_ID> --query id -o tsv` |
 
 The app registration and the service principal have **different** object IDs. Role assignments use
@@ -44,15 +68,102 @@ and the subscription:
 
 ```bash
 az login
-az account set --subscription <AZURE_SUBSCRIPTION_ID>
+az account set --subscription <AZURE_SUBSCRIPTION_ID>   # after step 0; skip this line until then
 gh auth status        # gh must be signed in as an admin of david-acm/hoss and david-acm/farkle
 ```
 
 ---
 
-## Step 1. Copy farkle's three Azure IDs into Hoss as repository variables
+## Step 0. Create a separate subscription for Hoss
 
-**Goal:** the Hoss workflow can name the identity, tenant and subscription to log in to.
+**Goal:** an empty subscription, in the **same tenant (directory) as farkle**, that only Hoss uses.
+
+The tenant matters: farkle's deploy identity lives in farkle's tenant and can only be given rights on
+subscriptions in that tenant. If the new subscription ends up in another directory, steps 1-3 won't
+work (see the note at the end of this step).
+
+**First, find out which kind of billing account you have.** How you create a subscription depends on it.
+
+**Portal:** Cost Management + Billing → **Billing scopes**. The account's *Type* column shows one of:
+- **Microsoft Customer Agreement** (most accounts opened on azure.com since 2020; the plan is called
+  *Microsoft Azure Plan*, which is pay-as-you-go),
+- **Microsoft Online Services Program** (older pay-as-you-go accounts, often shown as MOSP), or
+- **Enterprise Agreement**.
+
+**CLI:**
+```bash
+az billing account list --query "[].{name:name, displayName:displayName, type:agreementType}" -o table
+```
+
+### If it's a Microsoft Customer Agreement (most likely)
+
+**Portal:**
+1. Make sure the directory picker (top right) shows the **same directory as farkle's subscription**.
+2. **Subscriptions** → **+ Add**.
+3. *Basics*: subscription name `Hoss`; pick the billing account, billing profile and invoice section
+   (the defaults are fine for a personal account); *Plan*: **Microsoft Azure Plan**.
+4. *Advanced*: **Subscription directory** = farkle's directory. Leave the management group as the default.
+5. **Review + create** → **Create**. It shows up under Subscriptions within a few minutes.
+
+You need Owner or Contributor on the invoice section, billing profile or billing account (or the
+Azure subscription creator role on the invoice section). The account owner already has that.
+
+**CLI:**
+```bash
+az extension add --name account
+# Find the invoice section's full ID (the billing scope):
+az billing profile list --account-name <BILLING_ACCOUNT_NAME> --query "[].{name:name, displayName:displayName}" -o table
+az billing invoice section list --account-name <BILLING_ACCOUNT_NAME> --profile-name <BILLING_PROFILE_NAME> \
+  --query "[].{id:id, displayName:displayName}" -o table
+
+az account alias create --name hoss \
+  --billing-scope "<INVOICE_SECTION_ID>" \
+  --display-name "Hoss" --workload Production
+```
+`<INVOICE_SECTION_ID>` looks like
+`/providers/Microsoft.Billing/billingAccounts/<…>/billingProfiles/<…>/invoiceSections/<…>`. The command
+prints the new `subscriptionId`. The subscription is created in the tenant you are signed in to, so
+run `az login --tenant <AZURE_TENANT_ID>` first if you have more than one.
+
+### If it's an older pay-as-you-go account (MOSP)
+
+**Subscriptions** → **+ Add** starts the process and finishes it at https://signup.azure.com. Some
+MOSP accounts can no longer add a second subscription this way: the portal keeps sending you back to
+the same page. In that case, open a billing support request (free) and ask for a second pay-as-you-go
+subscription, or ask to move the account to a Microsoft Customer Agreement. While you wait, you could
+fall back to farkle's subscription: use farkle's `AZURE_SUBSCRIPTION_ID` in step 1 and skip the
+"new subscription" parts of steps 3 and 4.
+
+### If it's an Enterprise Agreement
+
+Cost Management + Billing → **Billing scopes** → the enrollment → **Accounts** → your enrollment
+account → **+ New Subscription**, or the CLI above with
+`--billing-scope "/providers/Microsoft.Billing/billingAccounts/<ENROLLMENT>/enrollmentAccounts/<ACCOUNT>"`.
+EA subscriptions can take up to 24 hours to appear.
+
+**Verify:**
+```bash
+az account list --query "[?name=='Hoss'].{id:id, tenant:tenantId, state:state}" -o table
+gh variable get AZURE_TENANT_ID -R david-acm/farkle
+```
+`state` should be `Enabled`, and `tenant` must equal farkle's `AZURE_TENANT_ID`. Note the `id`: it is
+`<AZURE_SUBSCRIPTION_ID>` from here on.
+
+**If the tenants differ:** don't reuse farkle's identity. Either move the subscription into farkle's
+directory (Subscriptions → the subscription → **Change directory**; do it now, while it is empty), or
+create a new app registration in the subscription's tenant and use its client ID and tenant ID in
+step 1 and step 2 instead of farkle's.
+
+**If you skip it:** nothing fails on its own; Hoss simply deploys into whichever subscription step 1
+names.
+
+---
+
+## Step 1. Set the Azure IDs in Hoss as repository variables
+
+**Goal:** the Hoss workflow can name the identity, tenant and subscription to log in to. The
+client ID and tenant ID come from farkle; the subscription ID is the **new Hoss subscription** from
+step 0, not farkle's.
 
 Hoss reads `vars.AZURE_CLIENT_ID`, `vars.AZURE_TENANT_ID` and `vars.AZURE_SUBSCRIPTION_ID`. They must be
 **variables, not secrets**: the workflow reads `vars.*`, and a secret with the same name is ignored. They
@@ -68,10 +179,11 @@ its `production` environment also has copies. Look in both places; the values ar
 
 **Portal (GitHub):**
 1. In `david-acm/farkle`: Settings → Secrets and variables → Actions → **Variables** tab. Read
-   `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` under *Repository variables*. If they
+   `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` under *Repository variables*. If they
    are not there, use Settings → Environments → `production` → *Environment variables*.
 2. In `david-acm/hoss`: Settings → Secrets and variables → Actions → **Variables** tab → **New
-   repository variable**. Add the three, with the same names and values.
+   repository variable**. Add `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` with farkle's values, and
+   `AZURE_SUBSCRIPTION_ID` with the **new subscription's ID** from step 0.
 
 If you prefer to read them from Azure: Entra admin center → App registrations → All applications →
 the app → **Overview** shows "Application (client) ID" and "Directory (tenant) ID". Portal →
@@ -79,9 +191,10 @@ Subscriptions shows the "Subscription ID".
 
 **CLI:**
 ```bash
-for v in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
+for v in AZURE_CLIENT_ID AZURE_TENANT_ID; do
   gh variable set "$v" -R david-acm/hoss --body "$(gh variable get "$v" -R david-acm/farkle)"
 done
+gh variable set AZURE_SUBSCRIPTION_ID -R david-acm/hoss --body "<AZURE_SUBSCRIPTION_ID>"   # the new one
 # If farkle only has them in the production environment, add: gh variable get "$v" -R david-acm/farkle --env production
 ```
 
@@ -90,7 +203,8 @@ done
 gh variable list -R david-acm/hoss           # the three names, with non-empty values
 az ad sp show --id "$(gh variable get AZURE_CLIENT_ID -R david-acm/hoss)" --query displayName -o tsv
 ```
-The second command should print the display name of farkle's deploy app.
+The second command should print the display name of farkle's deploy app. Check that
+`AZURE_SUBSCRIPTION_ID` in hoss is **different** from farkle's.
 
 **If you skip it:** the **Azure login (OIDC)** step fails straight away. The azure/login action
 reports that `client-id` and `tenant-id` are required, or that it found no credentials.
@@ -154,7 +268,7 @@ The message shows the subject GitHub sent, so compare it with the credential.
 
 ---
 
-## Step 3. Check the identity's Azure rights
+## Step 3. Give the identity rights on the new subscription
 
 **Goal:** the identity can create the resource group, deploy into it, and create one role
 assignment (the app identity's AcrPull on the new registry).
@@ -169,38 +283,54 @@ assignment (the app identity's AcrPull on the new registry).
 No Entra (directory) role is needed. The SQL server's admin is set from the client ID, and the
 database user is created by SID, so nothing looks the identity up in Microsoft Graph.
 
-**What farkle already granted.** Farkle's `infra/README.md` offers two setups for this identity.
-**Either one is enough for Hoss:**
-- **Owner** on the subscription, or
-- **Contributor + Role Based Access Control Administrator**, with an ABAC condition that allows only
-  Key Vault Secrets User and **AcrPull** (`7f951dda-4ed3-4680-a7ca-43fe172d538d`). AcrPull is the only
-  role Hoss assigns.
+**This step is required for a new subscription.** Farkle's identity has rights on farkle's
+subscription only; on the new one it has none until you add them. Pick one of these two setups
+(farkle's `infra/README.md` describes the same two):
 
-**Portal:** Subscriptions → the subscription → **Access control (IAM)** → **Role assignments**, then
-search for the app's display name. Or use **Check access** → pick the service principal.
+- **Simple: Owner** on the new subscription. Fine for a subscription that only holds Hoss.
+- **Least privilege: Contributor + Role Based Access Control Administrator**, with a condition that
+  lets it assign only **AcrPull** (`7f951dda-4ed3-4680-a7ca-43fe172d538d`), the one role Hoss assigns.
 
-**CLI:**
+First get the service principal's object ID:
 ```bash
-az role assignment list --assignee <AZURE_CLIENT_ID> --all \
-  --query "[].{role:roleDefinitionName, scope:scope, condition:condition}" -o table
+SP=$(az ad sp show --id <AZURE_CLIENT_ID> --query id -o tsv)
+SUB=/subscriptions/<AZURE_SUBSCRIPTION_ID>
 ```
 
-**Expected:** `Owner` at `/subscriptions/<AZURE_SUBSCRIPTION_ID>`, or `Contributor` plus
-`Role Based Access Control Administrator` at that scope, with a condition that names
-`7f951dda-4ed3-4680-a7ca-43fe172d538d`.
-
-**Only if it has Contributor alone,** add a constrained RBAC Administrator that may only assign AcrPull:
+**Simple (Owner):**
 ```bash
-az role assignment create \
-  --assignee-object-id <SP_OBJECT_ID> --assignee-principal-type ServicePrincipal \
-  --role "Role Based Access Control Administrator" \
-  --scope /subscriptions/<AZURE_SUBSCRIPTION_ID> \
+az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal \
+  --role Owner --scope "$SUB"
+```
+
+**Least privilege:**
+```bash
+az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal \
+  --role Contributor --scope "$SUB"
+
+az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal \
+  --role "Role Based Access Control Administrator" --scope "$SUB" \
   --condition-version 2.0 \
   --condition "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d}))"
 ```
-In the portal: IAM → Add → Add role assignment → *Privileged administrator roles* → **Role Based Access
-Control Administrator** → Members: the app → Conditions: "Allow user to only assign selected roles" →
-**AcrPull**.
+
+**Portal:** Subscriptions → **Hoss** → **Access control (IAM)** → **Add** → **Add role assignment**.
+- Owner: *Privileged administrator roles* → **Owner** → Members: *User, group, or service principal* →
+  select farkle's deploy app → *Conditions*: keep the recommended "Allow user to assign all roles
+  except privileged administrator roles" (AcrPull is not one of those).
+- Least privilege: add **Contributor** the same way, then **Role Based Access Control Administrator** →
+  Conditions: "Allow user to only assign selected roles" → **AcrPull**.
+
+You need Owner (or User Access Administrator) on the new subscription to do this. As its creator you
+have it.
+
+**Verify:**
+```bash
+az role assignment list --assignee <AZURE_CLIENT_ID> --scope /subscriptions/<AZURE_SUBSCRIPTION_ID> \
+  --query "[].{role:roleDefinitionName, scope:scope}" -o table
+```
+**Expected:** `Owner`, or `Contributor` plus `Role Based Access Control Administrator`, at
+`/subscriptions/<AZURE_SUBSCRIPTION_ID>`. Role assignments can take a few minutes to take effect.
 
 **If you skip it (and the rights are missing):** the **Deploy infrastructure (Bicep)** step fails.
 `AuthorizationFailed ... does not have authorization to perform action
@@ -213,24 +343,26 @@ identity has no role on the subscription.
 
 ## Step 4. Register the resource providers
 
-**Goal:** the subscription may create every resource type in the Bicep.
+**Goal:** the new subscription may create every resource type in the Bicep. A new subscription has
+almost nothing registered, so register all six. Run the commands with the new subscription selected
+(`az account set --subscription <AZURE_SUBSCRIPTION_ID>`), or pick it in the portal.
 
 When Bicep deploys a resource type, ARM usually registers its provider by itself, since the identity
 has `register/action`. Registering them up front removes the occasional first-deploy
 `MissingSubscriptionRegistration`, and doing it yourself is quicker than waiting for a failed run.
 
-| Provider | Used for | Farkle already uses it? |
-|---|---|---|
-| `Microsoft.Sql` | SQL server, database, firewall rules | **No** (farkle uses PostgreSQL). Most likely the one missing. |
-| `Microsoft.App` | Container Apps environment and app | yes |
-| `Microsoft.ContainerRegistry` | Registry and `az acr build` | yes |
-| `Microsoft.OperationalInsights` | Log Analytics workspace | yes |
-| `Microsoft.ManagedIdentity` | User-assigned identity | yes |
-| `Microsoft.Consumption` | Budget (only if `BUDGET_ALERT_EMAIL` is set) | yes |
+| Provider | Used for |
+|---|---|
+| `Microsoft.Sql` | SQL server, database, firewall rules |
+| `Microsoft.App` | Container Apps environment and app |
+| `Microsoft.ContainerRegistry` | Registry and `az acr build` |
+| `Microsoft.OperationalInsights` | Log Analytics workspace |
+| `Microsoft.ManagedIdentity` | User-assigned identity |
+| `Microsoft.Consumption` | Budget (only if `BUDGET_ALERT_EMAIL` is set) |
 
 (`Microsoft.Resources` and `Microsoft.Authorization` are always registered.)
 
-**Portal:** Subscriptions → the subscription → Settings → **Resource providers** → search for each
+**Portal:** Subscriptions → **Hoss** → Settings → **Resource providers** → search for each
 one → select it → **Register**. The status goes from *Registering* to *Registered* within a few
 minutes.
 
@@ -268,7 +400,7 @@ as in step 1.
 | Variable | Default | When to set it |
 |---|---|---|
 | `BUDGET_ALERT_EMAIL` | empty, so **no budget is created** | Recommended. One address; it gets an email at 80% and 100% of $20/month for `rg-hoss-prod`. |
-| `AZURE_LOCATION` | `eastus2` | Leave it. The subscription is offer-restricted in `eastus` for some services (farkle moved for that reason). Changing it after the first deploy fails, because the resource group already exists in the old region. |
+| `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
 | `DATABASE_SKU` | `FreeServerless` | `Serverless` or `Basic`. See the table in `deploy.md`. The free offer only applies to a database when it is first created. |
 | `MIN_REPLICAS` | `0` | `1` keeps the app warm. Pair it with `DATABASE_SKU=Basic`: a running app keeps a serverless database online, which uses up the free allowance in about two days. |
@@ -443,6 +575,9 @@ exist: `az acr repository show-tags -n <registry> --repository hoss-web -o table
 3. Optional: remove the `hoss-main` federated credential
    (`az ad app federated-credential delete --id <AZURE_CLIENT_ID> --federated-credential-id hoss-main`)
    and the Hoss repository variables. Farkle is not affected either way.
+4. Optional: cancel the Hoss subscription (Subscriptions → **Hoss** → **Cancel subscription**) once the
+   resource group is gone. Cancelling stops all billing on it; Azure deletes it after 90 days, and you
+   can reactivate it until then.
 
 Re-enabling later reruns the first-deploy path. The registry and SQL server get the same names,
 because the suffix comes from the resource group ID, and the new database can take the free offer
@@ -455,7 +590,8 @@ From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`Fre
 to zero, and the database is free within 100,000 vCore-seconds a month and then pauses rather than
 bills. `Basic` + `MIN_REPLICAS=1` (always warm) comes to about $10-15 a month. Don't combine a
 serverless database with `MIN_REPLICAS=1`: on `Serverless` that is about $190 a month. Set
-`BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16 (80% of $20).
+`BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16 (80% of $20). Because Hoss has its
+own subscription, its costs show up separately from farkle's in Cost Management and on the invoice.
 
 ## Microsoft Learn references
 
@@ -468,3 +604,7 @@ serverless database with `MIN_REPLICAS=1`: on `Serverless` that is about $190 a 
 - `az provider register --wait`: https://learn.microsoft.com/cli/azure/provider
 - Azure SQL free offer (100,000 vCore-s, 10 per subscription, pause until next month, new databases only): https://learn.microsoft.com/azure/azure-sql/database/free-tier and https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq
 - Budget resource (`Microsoft.Consumption/budgets@2026-06-01`, start date rules): https://learn.microsoft.com/azure/templates/microsoft.consumption/budgets
+- Create a Microsoft Customer Agreement subscription (portal): https://learn.microsoft.com/azure/cost-management-billing/manage/create-subscription
+- Create a subscription with `az account alias create` (MCA billing scope): https://learn.microsoft.com/azure/cost-management-billing/manage/programmatically-create-subscription-microsoft-customer-agreement
+- EA subscriptions: https://learn.microsoft.com/azure/cost-management-billing/manage/direct-ea-administration#add-a-subscription
+- Identify your billing account type: https://learn.microsoft.com/azure/cost-management-billing/manage/view-all-accounts

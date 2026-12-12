@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Fake gh for owner-setup.test.sh: variables live in files under $FAKE_STATE/vars/<owner_repo>[_env]/NAME.
+echo "gh $*" >> "$FAKE_LOG"
+var_dir() { local d="$FAKE_STATE/vars/${1//\//_}"; [ -n "$2" ] && d="${d}_$2"; echo "$d"; }
+case "$1 $2" in
+  "auth status") exit 0 ;;
+  "variable get")
+    name="$3"; repo=""; env=""; shift 3
+    while [ $# -gt 0 ]; do case "$1" in -R) repo="$2"; shift 2 ;; --env) env="$2"; shift 2 ;; *) shift ;; esac; done
+    f="$(var_dir "$repo" "$env")/$name"; [ -f "$f" ] && cat "$f" && exit 0; exit 1 ;;
+  "variable set")
+    name="$3"; repo=""; body=""; shift 3
+    while [ $# -gt 0 ]; do case "$1" in -R) repo="$2"; shift 2 ;; --body) body="$2"; shift 2 ;; *) shift ;; esac; done
+    mkdir -p "$(var_dir "$repo")"; printf '%s' "$body" > "$(var_dir "$repo")/$name" ;;
+  "workflow run") exit 0 ;;
+  "run list") echo 4242 ;;
+  "run watch") exit "${FAKE_RUN_EXIT:-0}" ;;
+  *) echo "fake gh: unexpected: $*" >&2; exit 99 ;;
+esac
