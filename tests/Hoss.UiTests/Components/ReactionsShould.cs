@@ -1,0 +1,134 @@
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+using Hoss.Ui.Components;
+using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
+using Hoss.UiTests.Harness;
+using static Hoss.UiTests.Harness.Tables;
+
+namespace Hoss.UiTests.Components;
+
+/// <summary>The bubbles on the table: one by a seat, or a burst in the centre; read out once; switched in the sheet.</summary>
+public sealed class ReactionsShould : UiTest
+{
+  private const int Ana = 1;
+
+  private static GameResponse BeforeHoss => Dealt(GameStage.Bidding, dealer: 3, current: 0);
+
+  /// <summary>Ana goes Hoss: Ben (on her left) answers it.</summary>
+  private static GameResponse AfterHoss => BeforeHoss with { CurrentSeat = 3, Bids = [new(Ana, 0, Bid.Hoss)] };
+
+  private IRenderedComponent<ReactionBubble> Bubble(Reaction reaction, SeatPosition? spot, string? speaker = null, bool leaving = false) =>
+    Render<ReactionBubble>(p => p
+      .Add(b => b.Reaction, reaction)
+      .Add(b => b.Spot, spot)
+      .Add(b => b.Speaker, speaker)
+      .Add(b => b.Leaving, leaving));
+
+  private IRenderedComponent<TableReactions> Layer(GameResponse game) =>
+    Render<TableReactions>(p => p.Add(r => r.View, TableView.For(game, Ana)));
+
+  [Fact]
+  public void SpeakFromTheSeatInItsMood()
+  {
+    var bubble = Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left, "Ben")
+      .Find("[data-testid=reaction]");
+
+    bubble.ClassList.Should().Contain(["reaction", "seat", "left", "cheer"]);
+    bubble.GetAttribute("data-spot").Should().Be("left");
+    bubble.GetAttribute("data-kind").Should().Be("TrickWon");
+    bubble.QuerySelector(".words")!.TextContent.Should().Be("Aha!");
+    TextOf(bubble).Should().Be("Ben: Aha!", "a screen reader hears who said it");
+  }
+
+  [Fact]
+  public void BurstOutInTheCentreForBigMoments()
+  {
+    var bubble = Bubble(new(ReactionKind.Set, null, ReactionMood.Groan, "Ouch!"), spot: null).Find("[data-testid=reaction]");
+
+    bubble.ClassList.Should().Contain(["reaction", "burst", "groan"]);
+    bubble.ClassList.Should().NotContain("seat");
+    bubble.GetAttribute("data-spot").Should().Be("centre");
+    TextOf(bubble).Should().Be("Ouch!");
+  }
+
+  [Fact]
+  public void MarkABubbleThatIsFadingOut()
+  {
+    Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left, leaving: true)
+      .Find("[data-testid=reaction]").ClassList.Should().Contain("leaving");
+  }
+
+  [Fact]
+  public void StayQuietOnTheFirstLook()
+  {
+    var layer = Layer(AfterHoss);
+
+    layer.FindAll("[data-testid=reaction]").Should().BeEmpty();
+    layer.Find("[data-testid=reactions]").GetAttribute("aria-live").Should().Be("polite");
+  }
+
+  [Fact]
+  public void PopABubbleBySeatWhenTheTableChanges()
+  {
+    var layer = Layer(BeforeHoss);
+
+    layer.Render(p => p.Add(r => r.View, TableView.For(AfterHoss, Ana)));
+
+    var bubble = layer.Find("[data-testid=reaction]");
+    (bubble.GetAttribute("data-spot"), bubble.GetAttribute("data-kind")).Should().Be(("left", "HossCalled"));
+    HossWords.Opponent.Words.Should().Contain(bubble.QuerySelector(".words")!.TextContent);
+    TextOf(bubble).Should().StartWith("Ben:");
+  }
+
+  [Fact]
+  public void SayNothingNewWhenTheSameGameIsDrawnAgain()
+  {
+    var layer = Layer(BeforeHoss);
+    layer.Render(p => p.Add(r => r.View, TableView.For(AfterHoss, Ana)));
+    var first = layer.Find("[data-testid=reaction]").GetAttribute("data-id");
+
+    layer.Render(p => p.Add(r => r.View, TableView.For(AfterHoss, Ana)));
+
+    layer.FindAll("[data-testid=reaction]").Should().ContainSingle().Which.GetAttribute("data-id").Should().Be(first);
+  }
+
+  [Fact]
+  public void StayQuietWhenSwitchedOff()
+  {
+    Settings.SetReactions(false);
+    var layer = Layer(BeforeHoss);
+
+    layer.Render(p => p.Add(r => r.View, TableView.For(AfterHoss, Ana)));
+
+    layer.FindAll("[data-testid=reaction]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void HaveReactionsOnUntilSwitchedOffInTheSheet()
+  {
+    var sheet = Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), Ana)));
+    var toggle = sheet.Find("[data-testid=switch-reactions]");
+    toggle.GetAttribute("role").Should().Be("switch");
+    toggle.GetAttribute("aria-checked").Should().Be("true");
+
+    toggle.Click();
+
+    Settings.Reactions.Should().BeFalse();
+    sheet.Find("[data-testid=switch-reactions]").GetAttribute("aria-checked").Should().Be("false");
+  }
+
+  [Fact]
+  public async Task HearTheTableTalkOnTheGamePage()
+  {
+    Api.Game = BeforeHoss;
+    Navigation.NavigateTo($"/games/{Code}/play?playerId={Ana}");
+    var page = Render<Game>(p => p.Add(g => g.GameId, Code));
+    page.WaitForAssertion(() => page.Find("[data-testid=status]"));
+
+    Api.Game = AfterHoss;
+    await page.InvokeAsync(Hub.PushGameChangedAsync);
+
+    page.WaitForAssertion(() => page.Find("[data-testid=reactions] [data-testid=reaction]").GetAttribute("data-spot").Should().Be("left"));
+  }
+}

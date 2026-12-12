@@ -1,0 +1,17 @@
+@namespace Hoss.Ui.Components
+
+@code {
+  [Parameter, EditorRequired]
+  public Reaction Reaction { get; set; } = null!;
+
+  /// <summary>The speaker's seat as the viewer sees it; null for a centre-stage burst.</summary>
+  [Parameter]
+  public SeatPosition? Spot { get; set; }
+
+  /// <summary>Who says it, for screen readers ("Ben"); null for the table.</summary>
+  [Parameter]
+  public string? Speaker { get; set; }
+
+  [Parameter]
+  public bool Leaving { get; set; }
+}
