@@ -1,0 +1,23 @@
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  margin: 6px 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-seat);
+}
+
+.seat.mine {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--hoss-seat-mine);
+}
+
+.seat ::deep .seat-name {
+  width: 44px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}

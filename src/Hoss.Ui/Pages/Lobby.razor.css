@@ -1,0 +1,43 @@
+.lobby {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.lobby-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lobby-status {
+  text-align: right;
+}
+
+/* The card table: the two partnerships facing each other. Its look comes from the theme. */
+.table {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 16px;
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-table);
+  box-shadow: var(--hoss-table-shadow);
+}
+
+@media (max-width: 600px) {
+  .lobby {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .table {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px;
+  }
+}

@@ -1,0 +1,14 @@
+@* The current theme on the page: MudBlazor's palette, plus the --hoss-* variables for scoped CSS. *@
+@implements IDisposable
+@inject ThemeService Themes
+
+<MudThemeProvider Theme="Themes.Current.MudTheme" />
+<style id="hoss-theme">:root { @Themes.Current.CssVariables } body { font-family: var(--hoss-font); }</style>
+
+@code {
+  protected override void OnInitialized() => Themes.Changed += OnChanged;
+
+  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose() => Themes.Changed -= OnChanged;
+}

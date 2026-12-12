@@ -1,0 +1,33 @@
+.landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 16px;
+}
+
+.hero {
+  text-align: center;
+}
+
+.landing ::deep .landing-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.join-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.join-row ::deep .mud-input-control {
+  flex: 1;
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .landing ::deep .mud-typography-h3 {
+    font-size: 2rem;
+  }
+}

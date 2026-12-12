@@ -1,0 +1,43 @@
+using Bunit.TestDoubles;
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+using Hoss.Ui;
+using Hoss.Ui.Theme;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
+
+namespace Hoss.UiTests.Harness;
+
+/// <summary>A bUnit context with MudBlazor, a scripted API and a socket-free hub client.</summary>
+public abstract class UiTest : BunitContext, IAsyncLifetime
+{
+  // MudBlazor registers services that are only IAsyncDisposable, so the container must be disposed
+  // asynchronously; xunit 2 awaits this before its synchronous Dispose (then a no-op).
+  Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
+
+  async Task IAsyncLifetime.DisposeAsync() => await ((IAsyncDisposable)this).DisposeAsync();
+
+  protected UiTest()
+  {
+    JSInterop.Mode = JSRuntimeMode.Loose;
+    Services.AddMudServices();
+    Services.AddScoped(_ => new GameSession(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
+    Services.AddScoped<GameHubClient>(_ => Hub);
+    Services.AddScoped(_ => new ThemeService(HossThemes.All));
+  }
+
+  protected FakeApi Api { get; } = new();
+
+  protected FakeHub Hub { get; } = new();
+
+  protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
+
+  protected GameSession Session => Services.GetRequiredService<GameSession>();
+
+  protected static PlayerView Player(int id, string name, int seat, bool ready = false) =>
+    new(id, name, new Seat(seat).Team, seat, ready, Cards: 0);
+
+  protected static GameResponse Game(int gameId, params PlayerView[] players) =>
+    new(gameId, players, players.Length == 4 && players.All(p => p.Ready), Hand: []);
+}

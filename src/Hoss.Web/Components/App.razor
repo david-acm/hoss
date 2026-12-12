@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <base href="/" />
+  <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+  <link href="Hoss.Web.styles.css" rel="stylesheet" />
+  <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+  @* The whole router runs Interactive Server (ADR 0001): one circuit per tab, no WASM. No prerender, so
+     a page's first load and its scoped GameSession happen once, inside the circuit. *@
+  <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+  <script src="_framework/blazor.web.js"></script>
+  <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+</body>
+</html>

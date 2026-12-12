@@ -1,5 +1,7 @@
 using Hoss;
 using Hoss.Realtime;
+using Hoss.Ui;
+using Hoss.Web.Components;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Wolverine.Http;
@@ -23,10 +25,20 @@ builder.Services.CritterStackDefaults(opts =>
 
 builder.Services.AddWolverineHttp();
 
+// The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddHossUi();
+
 var app = builder.Build();
 
 app.MapWolverineEndpoints();
 app.MapHub<GameHub>("/hubs/game");
+
+app.UseAntiforgery();
+app.MapStaticAssets();
+app.MapRazorComponents<App>()
+  .AddInteractiveServerRenderMode()
+  .AddAdditionalAssemblies(typeof(Routes).Assembly);
 
 // No args runs the host; otherwise the JasperFx CLI (describe, codegen, db-apply, resources, ...).
 return await app.RunJasperFxCommands(args);

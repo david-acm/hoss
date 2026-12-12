@@ -44,6 +44,12 @@ jobs:
       - name: Unit tests
         run: dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
 
+      - name: UI component tests (bUnit)
+        run: dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+
+      # tests/Hoss.E2eTests (Playwright, Category=E2E) is deliberately not run here yet: it needs a browser.
+      # Its CI job is a separate task.
+
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         run: dotnet test tests/Hoss.WebTests --no-build -c Release --logger "console;verbosity=normal"
 

@@ -1,0 +1,145 @@
+@page "/games/{GameId:int}"
+@implements IAsyncDisposable
+@inject GameSession Session
+@inject GameHubClient Hub
+@inject NavigationManager Navigation
+
+<PageTitle>Hoss · Game @GameId</PageTitle>
+
+<div class="lobby" data-testid="lobby">
+  <div class="lobby-header">
+    <div>
+      <MudText Typo="Typo.caption" Color="Color.Secondary">Game code</MudText>
+      <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold" data-testid="game-code">@GameId</MudText>
+    </div>
+    <MudText Typo="Typo.subtitle1" Class="lobby-status" data-testid="status">@Status</MudText>
+  </div>
+
+  @if (Session.Game is { } game)
+  {
+    @if (Session.Me is null && !Full)
+    {
+      <MudTextField @bind-Value="Session.Name"
+                    Placeholder="Your name"
+                    Variant="Variant.Outlined"
+                    Immediate="true"
+                    MaxLength="30"
+                    Margin="Margin.Dense"
+                    HelperText="Pick a team to sit down." />
+    }
+
+    <div class="table">
+      @foreach (var team in Teams)
+      {
+        <TeamPanel Team="team"
+                   Players="@game.Players.Where(p => p.Team == team).ToList()"
+                   MyPlayerId="Session.Me?.PlayerId"
+                   ShowJoin="@(Session.Me is null)"
+                   JoinDisabled="@(string.IsNullOrWhiteSpace(Session.Name) || _busy)"
+                   OnJoin="JoinAsync" />
+      }
+    </div>
+
+    @if (Session.Me is { } me)
+    {
+      <MudButton Variant="Variant.Filled"
+                 Color="Color.Primary"
+                 Size="Size.Large"
+                 FullWidth="true"
+                 StartIcon="@(me.Ready ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.ThumbUp)"
+                 data-testid="ready"
+                 Disabled="@(me.Ready || _busy)"
+                 OnClick="ReadyAsync">@(me.Ready ? "You're ready" : "I'm ready")</MudButton>
+    }
+  }
+
+  @if (Session.Error is { } error)
+  {
+    <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
+  }
+</div>
+
+@code {
+  private static readonly Team[] Teams = [Team.NorthSouth, Team.EastWest];
+
+  private (int GameId, int? PlayerId)? _loaded;
+  private int? _listening;
+  private bool _busy;
+
+  [Parameter]
+  public int GameId { get; set; }
+
+  /// <summary>Who this browser is, kept in the URL so a refresh keeps the seat (there is no sign-in).</summary>
+  [SupplyParameterFromQuery]
+  public int? PlayerId { get; set; }
+
+  private bool Full => Session.Game?.Players.Count == 4;
+
+  private string Status => Session.Game switch
+  {
+    null => "",
+    { EveryoneReady: true } => "Everyone's ready!",
+    { Players.Count: < 4 } g => $"Waiting for players · {g.Players.Count}/4",
+    var g => $"Waiting for everyone to ready up · {g.Players.Count(p => p.Ready)}/4",
+  };
+
+  protected override void OnInitialized()
+  {
+    Session.Changed += OnSessionChanged;
+    Hub.GameChanged += OnGameChangedAsync;
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    if (_loaded == (GameId, PlayerId))
+      return;
+    _loaded = (GameId, PlayerId);
+
+    await Session.LoadAsync(GameId, PlayerId);
+
+    // The hub group is per game: sitting down (a new ?playerId) needs no new connection.
+    if (_listening != GameId)
+    {
+      _listening = GameId;
+      await Hub.ConnectAsync(GameId);
+    }
+  }
+
+  private async Task JoinAsync(Team team)
+  {
+    _busy = true;
+    try
+    {
+      if (await Session.JoinAsync(team) is { } playerId)
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("playerId", playerId), replace: true);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task ReadyAsync()
+  {
+    _busy = true;
+    try
+    {
+      await Session.ReadyAsync();
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+  private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
+
+  public async ValueTask DisposeAsync()
+  {
+    Session.Changed -= OnSessionChanged;
+    Hub.GameChanged -= OnGameChangedAsync;
+    await Hub.DisconnectAsync();
+  }
+}
