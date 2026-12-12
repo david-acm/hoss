@@ -6,5 +6,6 @@ public static class Deck
   public const int Size = 24;
 
   /// <summary>Every card once, in a fixed order (suit, then rank). Shuffling is the dealer's seam, not the deck's.</summary>
-  public static IReadOnlyList<Card> All { get; } = [];
+  public static IReadOnlyList<Card> All { get; } =
+    [.. from suit in Enum.GetValues<Suit>() from rank in Enum.GetValues<Rank>() select new Card(rank, suit)];
 }
