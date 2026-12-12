@@ -17,8 +17,33 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
 /// </summary>
 public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlayer> Players)
 {
+  /// <summary>The first hand's dealer (an implementation choice); the deal then moves clockwise (rule 10).</summary>
+  public static readonly Seat FirstDealer = new(1);
+
   /// <summary>Polecat stamps the stream version here.</summary>
   public long Version { get; set; }
+
+  public GameStage Stage { get; init; } = GameStage.Lobby;
+
+  /// <summary>The hand being (or last) played: 0 before the first deal, then 1, 2, ...</summary>
+  public int HandNumber { get; init; }
+
+  /// <summary>Who deals the current (or next) hand. Null in the lobby.</summary>
+  public Seat? Dealer { get; init; }
+
+  /// <summary>Whose move it is: the dealer while ReadyToDeal, the bidder, then the bid winner.</summary>
+  public Seat? CurrentSeat { get; init; }
+
+  /// <summary>Every seat's cards this hand, by seat. Empty between hands.</summary>
+  public IReadOnlyList<SeatHand> Hands { get; init; } = [];
+
+  /// <summary>This hand's bids in bidding order.</summary>
+  public IReadOnlyList<PlacedBid> Bids { get; init; } = [];
+
+  /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
+  public PlacedBid? WinningBid { get; init; }
+
+  public Scores Scores { get; init; } = Scores.Zero;
 
   /// <summary>Four seated: two per team.</summary>
   [JsonIgnore]
@@ -29,6 +54,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public bool EveryoneReady => IsFull && Players.All(p => p.Ready);
 
   public SeatedPlayer? Player(PlayerId id) => Players.FirstOrDefault(p => p.Id == id);
+
+  public SeatedPlayer PlayerAt(Seat seat) => Players.Single(p => p.Seat == seat);
 
   /// <summary>The team's empty seats, lowest first.</summary>
   public IEnumerable<Seat> FreeSeats(Team team) =>
@@ -42,6 +69,18 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame Apply(V1.PlayerReady e) =>
     this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
 
+  public HossGame Apply(V1.HandDealt e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.BidPlaced e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.BiddingWon e) => throw new NotImplementedException();
+
+  /// <summary>
+  /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
+  /// event that ends a hand (scoring) applies this.
+  /// </summary>
+  public HossGame NextHand() => throw new NotImplementedException();
+
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
   public static HossGame Fold(HossGame? state, IEnumerable<object> events) =>
     events.Aggregate(state, (s, e) => (s, e) switch
@@ -50,6 +89,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (null, _) => throw new InvalidOperationException($"A game stream must start with {nameof(V1.GameCreated)}, not {e.GetType().Name}."),
       (_, V1.PlayerJoined joined) => s.Apply(joined),
       (_, V1.PlayerReady ready) => s.Apply(ready),
+      (_, V1.HandDealt dealt) => s.Apply(dealt),
+      (_, V1.BidPlaced bid) => s.Apply(bid),
+      (_, V1.BiddingWon won) => s.Apply(won),
       _ => s,
     })!;
 }
