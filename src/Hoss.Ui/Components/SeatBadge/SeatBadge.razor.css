@@ -1,5 +1,6 @@
 .seat-badge {
   position: relative;
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   align-items: center;
   gap: 6px;

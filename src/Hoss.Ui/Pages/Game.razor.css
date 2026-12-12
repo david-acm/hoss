@@ -95,7 +95,7 @@
 
 .stage-title {
   font-family: var(--hoss-font-display);
-  font-size: calc(18px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
   letter-spacing: .07em;
   color: var(--hoss-primary);
 }
@@ -156,18 +156,24 @@
   border-style: solid;
   border-radius: var(--hoss-radius);
   font-family: var(--hoss-font-display);
-  font-size: calc(16px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  line-height: 1.35;
   letter-spacing: .07em;
+  text-align: center;
   cursor: pointer;
 }
 
 .actions .quiet {
-  width: 110px;
+  width: 120px;
   flex: none;
   border-color: var(--hoss-lines);
   background: var(--hoss-raised);
   color: var(--hoss-text);
-  font-size: calc(14px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+}
+
+.actions button svg {
+  flex: none;
 }
 
 .actions .main {
@@ -367,7 +373,7 @@
     border-top: 3px double var(--hoss-primary);
     border-bottom: 3px double var(--hoss-primary);
     font-family: var(--hoss-font-display);
-    font-size: calc(26px * var(--hoss-display-scale));
+    font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
     line-height: 1;
     letter-spacing: .12em;
     color: var(--hoss-primary);

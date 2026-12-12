@@ -1,0 +1,10 @@
+.suit-glyph {
+  font-family: var(--hoss-font);
+  font-size: max(20px, 1.4em);   /* the fallback faces draw suits small for their size */
+  line-height: 1;
+}
+
+/* One inline run, so a flex button lays the label out as one piece of text. */
+.suit-text {
+  min-width: 0;
+}

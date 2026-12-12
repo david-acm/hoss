@@ -53,12 +53,12 @@
 }
 
 .headline {
-  font-size: calc(26px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
   line-height: 1.2;
 }
 
 .points {
-  font-size: calc(54px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(54px * var(--hoss-display-scale)));
   line-height: 1;
 }
 
@@ -75,7 +75,7 @@
 }
 
 .theirs .points {
-  font-size: calc(40px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(40px * var(--hoss-display-scale)));
 }
 
 .line {
@@ -94,7 +94,7 @@
   color: var(--hoss-primary-contrast);
   box-shadow: var(--hoss-card-shadow);
   font-family: var(--hoss-font-display);
-  font-size: calc(16px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   letter-spacing: .07em;
   cursor: pointer;
 }
@@ -164,5 +164,5 @@
 /* Short screens: tighter banner so nothing scrolls. */
 @media (max-height: 700px) {
   .banner { padding: 20px 16px 16px; gap: 8px; }
-  .points { font-size: calc(42px * var(--hoss-display-scale)); }
+  .points { font-size: max(var(--hoss-display-min), calc(42px * var(--hoss-display-scale))); }
 }

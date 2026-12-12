@@ -57,6 +57,18 @@ public sealed class ExchangeShould : UiTest
     cut.Find("[data-testid=swap]").HasAttribute("disabled").Should().BeFalse();
   }
 
+  /// <summary>The pixel display face has no suit glyphs: they fell back to a ~5px glyph, so they are drawn in the body face.</summary>
+  [Fact]
+  public void DrawTheSuitsOnTheSwapButtonInTheBodyFace()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=ask-Spades]").Click();
+    cut.Find("[data-testid=card-9D]").Click();
+
+    cut.FindAll("[data-testid=swap] .suit-glyph").Select(g => g.TextContent).Should().Equal("♦︎", "♠︎");
+  }
+
   [Fact]
   public void SwapInOneMoveAskingTheBestOfASuitAndGivingUpACard()
   {

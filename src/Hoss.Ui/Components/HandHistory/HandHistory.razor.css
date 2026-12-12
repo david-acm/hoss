@@ -100,7 +100,7 @@ tr.us, tr.them { color: var(--hoss-text); }
     clip-path: none;
     font-family: var(--hoss-font-display);
     font-weight: 400;
-    font-size: calc(14px * var(--hoss-display-scale));
+    font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
     letter-spacing: .05em;
     color: var(--hoss-primary);
   }

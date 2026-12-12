@@ -127,7 +127,7 @@
           </svg>LAST
         </button>
         <button type="button" class="main" data-testid="play" disabled="@(Selected is null || _busy)" @onclick="PlaySelectedAsync">
-          PLAY@(Selected is { } card ? $" {CardText.Short(card)}" : "")
+          <SuitText Text="@("PLAY" + (Selected is { } card ? $" {CardText.Short(card)}" : ""))" />
         </button>
       }
       else if (view.IsMyBid)
@@ -148,13 +148,13 @@
       else if (view.IsAskingPartner)
       {
         <button type="button" class="main swap" data-testid="swap" disabled="@(!SwapReady(view) || _busy)" @onclick="() => SwapAsync(view)">
-          @SwapLabel(view)
+          <SuitText Text="@SwapLabel(view)" />
         </button>
       }
       else if (view.IsGivingCard)
       {
         <button type="button" class="main" data-testid="give" disabled="@(SwapCard(view) is null || _busy)" @onclick="() => GiveAsync(view)">
-          @(SwapCard(view) is { } gift ? $"GIVE {CardText.Short(gift)} TO {view.LoneName}" : $"GIVE A CARD TO {view.LoneName}")
+          <SuitText Text="@(SwapCard(view) is { } gift ? $"GIVE {CardText.Short(gift)} TO {view.LoneName}" : $"GIVE A CARD TO {view.LoneName}")" />
         </button>
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)

@@ -21,6 +21,12 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
 
   public MudTheme MudTheme => Built().Mud;
 
+  /// <summary>A large desktop (1920×1080): the chrome (seat badges, score, side panel, status) is zoomed up.</summary>
+  public const string LargeDesktop = "(min-width: 1600px) and (min-height: 1000px)";
+
+  /// <summary>How much the chrome is zoomed on a <see cref="LargeDesktop"/>, as <c>--hoss-zoom</c> (1 elsewhere).</summary>
+  public const string LargeZoom = "1.2";
+
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
   public string CssVariables => Built().Css;
 
@@ -51,7 +57,10 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
     LayoutProperties = new LayoutProperties { DefaultBorderRadius = p.Radius },
   };
 
-  private static string[] Stack(string fonts) => fonts.Split(',', StringSplitOptions.TrimEntries);
+  // MudBlazor quotes every family with a space itself, so the stack goes over unquoted ('Alfa Slab One'
+  // would become ''Alfa Slab One'', an invalid value that silently dropped buttons to the body face).
+  private static string[] Stack(string fonts) =>
+    [.. fonts.Split(',', StringSplitOptions.TrimEntries).Select(f => f.Trim('\'', '"'))];
 
   private static T Fill<T>(T palette, HossPalette p) where T : Palette
   {
