@@ -58,7 +58,7 @@ public sealed class DesktopTableShould : UiTest
 
     var cut = Open(game, viewer);
 
-    var trick = cut.Find("[data-testid=trick-area]");
+    var trick = cut.Find("[data-testid=table] [data-testid=trick-area]");
     trick.QuerySelector($"[data-place={ben}] [data-testid=card-QS]").Should().NotBeNull($"Ben's card sits {ben} for player {viewer}");
     trick.QuerySelector($"[data-place={cy}] [data-testid=card-9S]").Should().NotBeNull($"Cy's card sits {cy} for player {viewer}");
     trick.QuerySelector($"[data-place={dee}] [data-testid=card-AS]").Should().NotBeNull($"Dee's card sits {dee} for player {viewer}");
@@ -70,9 +70,9 @@ public sealed class DesktopTableShould : UiTest
   {
     var cut = Open(AnasTurnToFollowSpades());
 
-    cut.Find("[data-place=left]").TextContent.Should().Contain("BEN · LED");
-    cut.Find("[data-place=right] [data-testid=card-tag]").TextContent.Should().Be("HIGH");
-    cut.Find("[data-place=bottom]").TextContent.Should().Contain("YOURCARD");
+    cut.Find("[data-testid=table] [data-place=left]").TextContent.Should().Contain("BEN · LED");
+    cut.Find("[data-testid=table] [data-place=right] [data-testid=card-tag]").TextContent.Should().Be("HIGH");
+    cut.Find("[data-testid=table] [data-place=bottom]").TextContent.Should().Contain("YOURCARD");
   }
 
   [Fact]
@@ -87,7 +87,7 @@ public sealed class DesktopTableShould : UiTest
 
     var cut = Open(game);
 
-    cut.FindAll("[data-testid=trick-area] [data-place]").Select(s => s.GetAttribute("data-place"))
+    cut.FindAll("[data-testid=table] [data-testid=trick-area] [data-place]").Select(s => s.GetAttribute("data-place"))
       .Should().BeEquivalentTo(["left", "right", "bottom"]);
   }
 
