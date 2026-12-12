@@ -12,6 +12,13 @@ public static class PartnerCard
   /// partner holds none of it, or with <paramref name="askedSuit"/> null ("your best card"), it is the
   /// partner's choice: any card in the hand.
   /// </summary>
-  public static IReadOnlyList<Card> Allowed(IReadOnlyList<Card> hand, Suit trump, Suit? askedSuit) =>
-    throw new NotImplementedException();
+  public static IReadOnlyList<Card> Allowed(IReadOnlyList<Card> hand, Suit trump, Suit? askedSuit)
+  {
+    if (askedSuit is not { } suit)
+      return hand;
+
+    var best = hand.Where(c => Trumps.EffectiveSuit(c, trump) == suit)
+      .MaxBy(c => Trumps.Strength(c, trump));
+    return best is null ? hand : [best];
+  }
 }

@@ -26,27 +26,41 @@ public sealed record Trick
 
   public IReadOnlyList<Play> Plays { get; }
 
-  public static Trick Start(Seat leader, Suit trump, ActiveSeats active) => throw new NotImplementedException();
+  public static Trick Start(Seat leader, Suit trump, ActiveSeats active)
+  {
+    if (!active.Contains(leader))
+      throw new ArgumentException($"Seat {leader} sits out this hand and cannot lead.", nameof(leader));
+    return new(leader, trump, active, []);
+  }
 
   /// <summary>The card led, or null before the first play.</summary>
-  public Card? Led => throw new NotImplementedException();
+  public Card? Led => Plays.Count > 0 ? Plays[0].Card : null;
 
-  public bool IsComplete => throw new NotImplementedException();
+  public bool IsComplete => Plays.Count == Active.Count;
 
   /// <summary>The seat to play next, or null once the trick is complete.</summary>
-  public Seat? NextToPlay => throw new NotImplementedException();
+  public Seat? NextToPlay => IsComplete ? null : Plays.Count == 0 ? Leader : Active.After(Plays[^1].Seat);
 
   /// <summary>This trick with <paramref name="card"/> played by <paramref name="seat"/>.</summary>
-  public Trick With(Seat seat, Card card) => throw new NotImplementedException();
+  public Trick With(Seat seat, Card card)
+  {
+    if (NextToPlay is not { } next)
+      throw new InvalidOperationException("The trick is complete.");
+    if (seat != next)
+      throw new ArgumentException($"Seat {next} plays next, not seat {seat}.", nameof(seat));
+    return new(Leader, Trump, Active, [.. Plays, new Play(seat, card)]);
+  }
 
   /// <summary>The cards of <paramref name="hand"/> that may be played to this trick (follow the led effective suit if you can).</summary>
-  public IReadOnlyList<Card> LegalPlays(IReadOnlyList<Card> hand) => throw new NotImplementedException();
+  public IReadOnlyList<Card> LegalPlays(IReadOnlyList<Card> hand) => Trumps.LegalPlays(hand, Led, Trump);
 
-  public bool IsLegal(Card card, IReadOnlyList<Card> hand) => throw new NotImplementedException();
+  public bool IsLegal(Card card, IReadOnlyList<Card> hand) => LegalPlays(hand).Contains(card);
 
   /// <summary>The winning play of a complete trick.</summary>
-  public Play Winner => throw new NotImplementedException();
+  public Play Winner => IsComplete
+    ? Plays[Trumps.WinningPlay([.. Plays.Select(p => p.Card)], Trump)]
+    : throw new InvalidOperationException("The trick is not complete.");
 
   /// <summary>Who leads the next trick: the winner of this one.</summary>
-  public Seat NextLeader => throw new NotImplementedException();
+  public Seat NextLeader => Winner.Seat;
 }
