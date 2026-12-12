@@ -63,6 +63,7 @@
   private static readonly Team[] Teams = [Team.NorthSouth, Team.EastWest];
 
   private (int GameId, int? PlayerId)? _loaded;
+  private int? _listening;
   private bool _busy;
 
   [Parameter]
@@ -95,7 +96,13 @@
     _loaded = (GameId, PlayerId);
 
     await Session.LoadAsync(GameId, PlayerId);
-    await Hub.ConnectAsync(GameId);
+
+    // The hub group is per game: sitting down (a new ?playerId) needs no new connection.
+    if (_listening != GameId)
+    {
+      _listening = GameId;
+      await Hub.ConnectAsync(GameId);
+    }
   }
 
   private async Task JoinAsync(Team team)

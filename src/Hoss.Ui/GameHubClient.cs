@@ -1,3 +1,4 @@
+using Hoss.Features.GetGame;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -6,9 +7,10 @@ using Microsoft.Extensions.Logging;
 namespace Hoss.Ui;
 
 /// <summary>
-/// The realtime contract, in one place: connect to <c>/hubs/game</c>, call <c>JoinGame(gameId, playerId?)</c>,
-/// and raise <see cref="GameChanged"/> on each <c>GameChanged</c> push (the page then re-reads the game).
-/// Until the hub exists the connection simply fails and the UI refreshes after its own commands only.
+/// The realtime contract (<c>Hoss.Realtime.GameHub</c>), in one place: connect to <c>/hubs/game</c>, call
+/// <c>JoinGame(gameId)</c>, and raise <see cref="GameChanged"/> on each <c>GameChanged</c> push. The push
+/// carries the public view (no cards); the page re-reads the game as its player to get their own view.
+/// If the hub can't be reached the UI still refreshes after its own commands.
 /// Methods are virtual so component tests can stand in for the socket.
 /// </summary>
 public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger) : IAsyncDisposable
@@ -28,18 +30,18 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       .WithAutomaticReconnect()
       .Build();
 
-    connection.On("GameChanged", RaiseGameChangedAsync);
+    connection.On<GameResponse>("GameChanged", _ => RaiseGameChangedAsync());
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile.
     connection.Reconnected += async _ =>
     {
-      await connection.InvokeAsync("JoinGame", gameId, (int?)null);
+      await connection.InvokeAsync("JoinGame", gameId);
       await RaiseGameChangedAsync();
     };
 
     try
     {
       await connection.StartAsync(ct);
-      await connection.InvokeAsync("JoinGame", gameId, (int?)null, ct);
+      await connection.InvokeAsync("JoinGame", gameId, ct);
       _connection = connection;
     }
     catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException)
