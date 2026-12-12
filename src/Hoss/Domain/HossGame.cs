@@ -248,7 +248,11 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     var result = WinningBid is { } bid && Trump is { } trump
       ? new HandResult(HandNumber, bid, trump, LoneSeat, e.Points, TricksWonBy(Team.NorthSouth), TricksWonBy(Team.EastWest))
       : null;
-    return (this with { Scores = e.Totals, LastHand = result }).NextHand();
+    var history = WinningBid is { } won
+      ? [.. History, new ScoredHand(HandNumber, Dealer ?? FirstDealer, won, TricksWonBy(won.Seat.Team),
+          e.Team == Team.NorthSouth ? e.Points : 0, e.Team == Team.EastWest ? e.Points : 0, e.Totals)]
+      : History;
+    return (this with { Scores = e.Totals, LastHand = result, History = history }).NextHand();
   }
 
   public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
