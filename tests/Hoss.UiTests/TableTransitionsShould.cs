@@ -122,6 +122,33 @@ public sealed class TableTransitionsShould : UiTest
   }
 
   [Fact]
+  public async Task HoldTheScoresCountUntilTheLastTrickHasGoneToItsWinner()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, Scored(points: 5, northSouth: 23, eastWest: 24) with
+    {
+      LastTrick = new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("KS"))], WonBy: 3),
+    });
+
+    cut.Find("[data-testid=score-us] .count").ClassList.Should().Contain(["counting", "after-trick"]);
+    cut.Find("[data-testid=panel-score] .points.us .count").ClassList.Should().Contain("after-trick");
+    await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(3)));
+    cut.WaitForElement("[data-testid=hand-summary]");
+    cut.Find("[data-testid=score-us] .count").ClassList.Should().Contain("after-trick", "the count keeps the timing it started with");
+  }
+
+  [Fact]
+  public async Task CountAScoreAtOnceWhenNoTrickIsBeingCollected()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, Scored(points: 5, northSouth: 23, eastWest: 24));
+
+    cut.Find("[data-testid=score-us] .count").ClassList.Should().Contain("counting").And.NotContain("after-trick");
+  }
+
+  [Fact]
   public async Task CountTheHandsChangeUpInTheSummary()
   {
     var cut = Open(AnasTurnToFollowSpades());
