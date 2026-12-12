@@ -83,10 +83,10 @@ public static class Tables
   /// <paramref name="northSouth"/> / <paramref name="eastWest"/>. Dee (seat 3) deals next unless a test says otherwise.
   /// </summary>
   public static GameResponse Scored(int bidder = 0, Bid bid = Bid.Four, int taken = 5, int points = 5,
-    int northSouth = 23, int eastWest = 24, int dealer = 3, int? lone = null)
+    int northSouth = 23, int eastWest = 24, int dealer = 3, int? lone = null, int played = 6)
   {
     var team = new Seat(bidder).Team;
-    var tricks = team == Team.NorthSouth ? new TricksView(taken, 6 - taken) : new TricksView(6 - taken, taken);
+    var tricks = team == Team.NorthSouth ? new TricksView(taken, played - taken) : new TricksView(played - taken, taken);
     return new(Code, Four, EveryoneReady: true, Hand: [])
     {
       Stage = GameStage.ReadyToDeal,
