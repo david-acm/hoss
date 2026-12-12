@@ -91,6 +91,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
   public Team? Winner { get; init; }
 
+  /// <summary>The next game, once a player started the rematch of this finished one; null until then.</summary>
+  public GameId? RematchGameId { get; init; }
+
   /// <summary>The trick in progress, rebuilt with the engine's <see cref="Trick"/>; null outside play.</summary>
   [JsonIgnore]
   public Trick? CurrentTrick => Trump is { } trump && TrickLeader is { } leader
@@ -256,6 +259,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   }
 
   public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
+
+  public HossGame Apply(V1.RematchStarted e) => this;
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The

@@ -71,5 +71,11 @@ public static class HossEvents
 
     /// <summary>The team reached 31 or more (rule 9). The game is over.</summary>
     public record GameWon(Team Team);
+
+    /// <summary>
+    /// The game is over and a seated player started the next one: <paramref name="NewGameId"/> is a new
+    /// stream with the same four players in the same seats, back in the lobby. Recorded once per game.
+    /// </summary>
+    public record RematchStarted(GameId NewGameId);
   }
 }

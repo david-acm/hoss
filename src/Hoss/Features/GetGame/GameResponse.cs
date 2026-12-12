@@ -52,6 +52,9 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   /// <summary>The team that won the game, once it is over.</summary>
   public Team? Winner { get; init; }
 
+  /// <summary>The next game's code, once a player started the rematch of this finished game.</summary>
+  public int? RematchGameId { get; init; }
+
   /// <summary>Every scored hand so far, in order: the same for every viewer (nothing in it is hidden).</summary>
   public IReadOnlyList<HandHistoryView> History { get; init; } = [];
 }
