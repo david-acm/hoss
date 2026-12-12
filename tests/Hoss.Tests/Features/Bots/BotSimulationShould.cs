@@ -42,6 +42,25 @@ public class BotSimulationShould
     lone.Should().BePositive("the bots also play Hoss hands, exchange included");
   }
 
+  /// <summary>
+  /// Medium against Easy, from both sides of the table: the Medium team must win clearly more often.
+  /// Measured over these 300 seeds: see the PR / ADR 0003 for the rates; the threshold is conservative.
+  /// </summary>
+  [Theory]
+  [InlineData(BotLevel.Medium, BotLevel.Easy)]
+  [InlineData(BotLevel.Easy, BotLevel.Medium)]
+  public void Let_the_Medium_team_win_most_games_against_Easy(BotLevel northSouth, BotLevel eastWest)
+  {
+    var medium = northSouth == BotLevel.Medium ? Team.NorthSouth : Team.EastWest;
+
+    var wins = Enumerable.Range(0, Games)
+      .Count(seed => Play(Given(FourBots(northSouth, eastWest, northSouth, eastWest)), seed).Winner == medium);
+
+    ((double)wins / Games).Should().BeGreaterThan(MediumBeatsEasy, $"Medium won {wins} of {Games}");
+  }
+
+  private const double MediumBeatsEasy = 0.6;
+
   private static HossGame Play(HossGame game, int seed)
   {
     var rng = new Random(seed);
