@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features.DealHand;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,8 @@ public static class CritterStack
 
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();
+
+    services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 
     services.AddWolverine(opts =>
     {

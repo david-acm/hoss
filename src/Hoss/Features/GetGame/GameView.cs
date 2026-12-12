@@ -13,7 +13,18 @@ public static class GameView
     game.GameId.Value,
     [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count))],
     game.EveryoneReady,
-    viewer is { } id && game.Player(id) is { } player ? HandOf(game, player.Seat) : []);
+    viewer is { } id && game.Player(id) is { } player ? HandOf(game, player.Seat) : [])
+  {
+    Stage = game.Stage,
+    HandNumber = game.HandNumber,
+    Dealer = game.Dealer?.Number,
+    CurrentSeat = game.CurrentSeat?.Number,
+    Bids = [.. game.Bids.Select(ToView)],
+    WinningBid = game.WinningBid is { } won ? ToView(won) : null,
+    Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),
+  };
+
+  private static BidView ToView(PlacedBid bid) => new(bid.PlayerId.Value, bid.Seat.Number, bid.Bid);
 
   private static IReadOnlyList<Card> HandOf(HossGame game, Seat seat) =>
     game.Hands.TryGetValue(seat, out var cards) ? cards : [];

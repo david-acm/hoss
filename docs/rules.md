@@ -6,7 +6,8 @@ code (`david-acm/thehossgame`, branch `feature/3-game-aggregating-round`) with i
 the owner's decisions (the last section) differ from the legacy behaviour, the decision wins.
 
 **Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
-and the lobby (create, join, ready up). Everything from the deal onwards is specified here but not built.
+the lobby (create, join, ready up), the deal and bidding without Hoss / Double Hoss (a Hoss bid is
+rejected as not supported yet). The slices from trump selection onwards are specified here but not built.
 
 ## 1. Deck
 - 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.
@@ -30,6 +31,7 @@ and the lobby (create, join, ready up). Everything from the deal onwards is spec
 ## 4. Deal
 - Shuffle and deal all 24 cards one at a time round-robin starting left of the dealer: 6 cards each,
   no kitty. Every hand dealt is recorded, so replay is deterministic.
+- Only the dealer deals. *Implementation choice (not an owner decision):* seat 1 deals the first hand.
 - The deal moves one seat clockwise each hand (decision 10).
 
 ## 5. Bidding

@@ -36,6 +36,28 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Show_a_player_only_their_own_dealt_cards_and_the_bidding()
+  {
+    var table = await Host.ReadyTableAsync();
+    await Host.DealAsync(table.GameId, table.Bob.PlayerId);
+    await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Two);
+    var hands = (await SnapshotOf(table.GameId))!.Hands;
+
+    var result = await Host.Scenario(s => s.Get.Url($"/api/games/{table.GameId}?playerId={table.Dee.PlayerId}"));
+
+    var game = (await result.ReadAsJsonAsync<GameResponse>())!;
+    game.Hand.Should().HaveCount(6).And.Equal(hands[new Seat(3)]);
+    game.Players.Select(p => p.Cards).Should().Equal(6, 6, 6, 6);
+    game.Stage.Should().Be(GameStage.Bidding);
+    game.HandNumber.Should().Be(1);
+    game.Dealer.Should().Be(1);
+    game.CurrentSeat.Should().Be(3);
+    game.Bids.Should().Equal(new BidView(table.Cid.PlayerId, 2, Bid.Two));
+    game.WinningBid.Should().BeNull();
+    game.Scores.Should().Be(new ScoresView(0, 0));
+  }
+
+  [Fact]
   public async Task Answer_404_for_an_unknown_game() =>
     await Host.Scenario(s =>
     {
