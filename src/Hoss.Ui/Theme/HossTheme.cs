@@ -29,37 +29,53 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   }
 
   // MudThemeProvider renders PaletteLight by default; the palette itself decides light or dark.
+  // Both palettes come from the same tokens, so an OS light/dark switch never repaints the game.
   private static MudTheme BuildMudTheme(HossPalette p) => new()
   {
-    PaletteLight = new PaletteLight
-    {
-      Primary = p.Primary,
-      PrimaryContrastText = p.PrimaryContrast,
-      Secondary = p.Secondary,
-      SecondaryContrastText = p.SecondaryContrast,
-      Success = p.Success,
-      Error = p.Error,
-      Background = p.Background,
-      Surface = p.Surface,
-      AppbarBackground = p.AppBar,
-      AppbarText = p.AppBarText,
-      TextPrimary = p.Text,
-      TextSecondary = p.TextMuted,
-      TextDisabled = p.TextDisabled,
-      ActionDefault = p.TextMuted,
-      ActionDisabled = p.ActionDisabled,
-      ActionDisabledBackground = p.ActionDisabledBackground,
-      LinesDefault = p.Lines,
-      LinesInputs = p.TextMuted,
-      TableLines = p.Lines,
-      Divider = p.Lines,
-    },
+    PaletteLight = Fill(new PaletteLight(), p),
+    PaletteDark = Fill(new PaletteDark(), p),
     Typography = new Typography
     {
-      Default = new DefaultTypography { FontFamily = p.Font.Split(',', StringSplitOptions.TrimEntries) },
+      Default = new DefaultTypography { FontFamily = Stack(p.Font) },
+      H1 = new H1Typography { FontFamily = Stack(p.FontDisplay) },
+      H2 = new H2Typography { FontFamily = Stack(p.FontDisplay) },
+      H3 = new H3Typography { FontFamily = Stack(p.FontDisplay) },
+      H4 = new H4Typography { FontFamily = Stack(p.FontDisplay) },
+      H5 = new H5Typography { FontFamily = Stack(p.FontDisplay) },
+      H6 = new H6Typography { FontFamily = Stack(p.FontDisplay) },
+      Button = new ButtonTypography { FontFamily = Stack(p.FontDisplay), LetterSpacing = ".07em", FontWeight = "400" },
     },
     LayoutProperties = new LayoutProperties { DefaultBorderRadius = p.Radius },
   };
+
+  private static string[] Stack(string fonts) => fonts.Split(',', StringSplitOptions.TrimEntries);
+
+  private static T Fill<T>(T palette, HossPalette p) where T : Palette
+  {
+    palette.Primary = p.Primary;
+    palette.PrimaryContrastText = p.PrimaryContrast;
+    palette.Secondary = p.Secondary;
+    palette.SecondaryContrastText = p.SecondaryContrast;
+    palette.Success = p.Success;
+    palette.Error = p.Error;
+    palette.Background = p.Background;
+    palette.Surface = p.Surface;
+    palette.AppbarBackground = p.AppBar;
+    palette.AppbarText = p.AppBarText;
+    palette.TextPrimary = p.Text;
+    palette.TextSecondary = p.TextMuted;
+    palette.TextDisabled = p.TextDisabled;
+    palette.ActionDefault = p.TextMuted;
+    palette.ActionDisabled = p.ActionDisabled;
+    palette.ActionDisabledBackground = p.ActionDisabledBackground;
+    palette.LinesDefault = p.Lines;
+    palette.LinesInputs = p.TextMuted;
+    palette.TableLines = p.Lines;
+    palette.Divider = p.Lines;
+    palette.DrawerBackground = p.Surface;
+    palette.DrawerText = p.Text;
+    return palette;
+  }
 
   private static string BuildCss(HossPalette p)
   {

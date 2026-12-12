@@ -1,14 +1,47 @@
-@* The current theme on the page: MudBlazor's palette, plus the --hoss-* variables for scoped CSS. *@
+@* The current theme on the page: MudBlazor's palette, the --hoss-* variables for scoped CSS, the
+   self-hosted font faces, and the page ground. The choice is kept per browser (localStorage). *@
 @implements IDisposable
 @inject ThemeService Themes
+@inject IJSRuntime JS
 
 <MudThemeProvider Theme="Themes.Current.MudTheme" />
-<style id="hoss-theme">:root { @Themes.Current.CssVariables } body { font-family: var(--hoss-font); }</style>
+<style id="hoss-fonts">@HossFonts.Css</style>
+<style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; }</style>
 
 @code {
+  public const string StorageKey = "hoss-theme";
+
   protected override void OnInitialized() => Themes.Changed += OnChanged;
 
-  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender)
+      return;
+
+    try
+    {
+      var stored = await JS.InvokeAsync<string?>("localStorage.getItem", StorageKey);
+      if (stored is not null && stored != Themes.Current.Name && Themes.Themes.Any(t => t.Name == stored))
+        Themes.Select(stored);
+    }
+    catch (JSException)
+    {
+      // No storage (private mode, a host without it): keep the default.
+    }
+  }
+
+  private void OnChanged() => _ = InvokeAsync(async () =>
+  {
+    StateHasChanged();
+    try
+    {
+      await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, Themes.Current.Name);
+    }
+    catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+    {
+      // Remembering the choice is best effort.
+    }
+  });
 
   public void Dispose() => Themes.Changed -= OnChanged;
 }
