@@ -104,4 +104,8 @@
   min-width: 0;
   min-height: 44px;
   padding: 4px 6px;
+  /* Small chips, not main buttons: the body face (MEDIUM does not fit in the display face). */
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  letter-spacing: .04em;
 }

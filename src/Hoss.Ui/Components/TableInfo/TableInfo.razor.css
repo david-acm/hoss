@@ -20,6 +20,7 @@ h2 {
 }
 
 .sub {
+  white-space: nowrap;   /* "· FIRST TO 31" wraps as one piece */
   font-family: var(--hoss-font-label);
   font-weight: 600;
   font-size: calc(13px * var(--hoss-label-scale));
