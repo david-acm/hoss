@@ -69,6 +69,61 @@ public sealed class GameSummaryShould : UiTest
     cut.FindAll("[data-testid=sparkles]").Should().BeEmpty();
   }
 
+  // Owner decision 12: Ana's Hoss is set the moment the defenders take trick 2; the other four cards are never played.
+  [Fact]
+  public void SummariseAHossThatEndedAfterTheSecondTrick()
+  {
+    var game = Scored(bidder: 0, bid: Bid.Hoss, taken: 1, played: 2, points: -12, lone: 0, northSouth: 11, eastWest: 24) with
+    {
+      LastTrick = new TrickView(0, [new PlayView(0, Card.Parse("9H")), new PlayView(1, Card.Parse("AH")), new PlayView(3, Card.Parse("KH"))], WonBy: 1),
+    };
+
+    var cut = Open(game);
+
+    cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("SET!");
+    cut.Find("[data-testid=summary-points]").TextContent.Should().Be("−12");
+    cut.Find("[data-testid=summary-line]").TextContent.Should().Be("Your Hoss · took 1 of 2");
+    TextOf(cut.Find("[data-testid=summary-score-us]")).Should().Be("US 11 −12");
+    cut.FindAll("[data-testid=hand] .playing-card").Should().BeEmpty("the cards left in a hand that stopped early are not played or shown");
+  }
+
+  [Fact]
+  public void OfferToContinueToPlayersWhoWaitForTheDeal()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    cut.Find("[data-testid=next-hand]").TextContent.Trim().Should().Be("CONTINUE", "a player who doesn't deal can't start the next hand");
+  }
+
+  [Fact]
+  public void OfferTheNextHandToTheDealer()
+  {
+    var cut = Open(Scored(dealer: 3), Dee);
+
+    cut.Find("[data-testid=next-hand]").TextContent.Trim().Should().Be("NEXT HAND");
+  }
+
+  [Fact]
+  public void OfferTheNextHandOnceItIsDealt()
+  {
+    var cut = Open(Scored(dealer: 3));
+    Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
+
+    cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=next-hand]").TextContent.Trim().Should().Be("NEXT HAND"));
+  }
+
+  [Fact]
+  public void KeepTheReadyToDealChipOffTheFeltWhileTheSummaryIsUp()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    cut.FindAll("[data-testid=stage-placeholder]").Should().BeEmpty("it would peek out from behind the summary");
+    cut.Find("[data-testid=next-hand]").Click();
+    cut.Find("[data-testid=stage-placeholder]").TextContent.Should().Contain("READY TO DEAL");
+  }
+
   [Fact]
   public void CloseOnNextHandForPlayersWhoDontDeal()
   {
@@ -151,7 +206,8 @@ public sealed class GameSummaryShould : UiTest
     cut.Find("[data-testid=game-won]").ClassList.Should().Contain("theirs");
     cut.Find("[data-testid=won-headline]").TextContent.Trim().Should().Be("THEY WIN");
     cut.Find("[data-testid=won-team]").TextContent.Should().Be("THEM · Ben & Dee");
-    TextOf(cut.Find("[data-testid=won-score]")).Should().Be("36 TO 18");
+    TextOf(cut.Find("[data-testid=won-score]")).Should().Be("18 TO 36", "your team's score comes first, win or lose");
+    cut.Find("[data-testid=won-score]").GetAttribute("aria-label").Should().Be("Final score: us 18, them 36");
     cut.Find("[data-testid=won-last-hand]").TextContent.Should().Be("BEN'S HOSS · TOOK ALL 6 · +12");
   }
 

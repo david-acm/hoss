@@ -20,6 +20,11 @@
   padding: 8px 0 0 4px;
 }
 
+/* The painted HOSS sign from the home page, smaller; desktop only (the phone's top bar is the score). */
+.top-logo {
+  display: none;
+}
+
 .seats {
   flex: none;
   display: flex;
@@ -324,6 +329,45 @@
 
   .actions .main {
     flex: 0 1 380px;
+  }
+
+  /* The bid pad as wide as the hand above it (six cards and their gaps), centred like the PLAY row. */
+  .actions ::deep .bid-pad {
+    flex: 0 1 calc(var(--hand-card-w) * 6 + 30px);
+  }
+
+  /* The side panel owns the game score here: the top bar keeps only the ⓘ button. */
+  .game:not([data-stage="Finished"]) .top ::deep .score {
+    display: none;
+  }
+
+  .game:not([data-stage="Finished"]) .top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .game:not([data-stage="Finished"]) .top ::deep .score-bar {
+    flex: 1;
+  }
+
+  .top-logo {
+    display: block;
+    padding: 6px 14px 4px 18px;
+    border-top: 3px double var(--hoss-primary);
+    border-bottom: 3px double var(--hoss-primary);
+    font-family: var(--hoss-font-display);
+    font-size: calc(26px * var(--hoss-display-scale));
+    line-height: 1;
+    letter-spacing: .12em;
+    color: var(--hoss-primary);
+  }
+
+  /* The hand summary sits over the felt (with the seat above it), not the whole window: centred on the
+     felt, clear of the side panel, the top bar and the status line under the felt. */
+  .game ::deep .modal-scrim {
+    grid-row: 2 / 4;
+    grid-column: 1 / 4;
   }
 
   /* The last trick is always in the side panel here. */

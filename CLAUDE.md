@@ -65,7 +65,7 @@ the last free seat unless a human is seated: `BotsNeedAHuman`), `PlaceBid` (`POS
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner; play opens after the dealer),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
-after the sixth trick `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
+after the sixth trick (or a lone hand's first lost trick, `HandScore.IsOver`) `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
 or the next deal), `Rematch` (`POST /api/games/{id}/players/{playerId}/rematch`; a seated player on a
 finished game: the first press starts a new stream with the same four players in the same seats, back in
 the lobby, and records `RematchStarted` on the old game (`RematchGameId`); later presses return the same
@@ -180,7 +180,7 @@ defines them globally (a test guards it). The owner's UX decisions are in [`docs
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
 up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND; the dealer deals from it) and the game-won screen (in place of the table at
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
@@ -188,7 +188,13 @@ goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
 count from `GameView`), the trick spread over the felt with each card by its player's seat (`TrickArea
 Fill`; each slot's `data-place` is its side seen from the viewer), and a side panel (`TableInfo`) keeping the
 game info in view; below that the
-phone's single column is unchanged. `HossThemeProvider` reads the stored theme before it paints anything
+phone's single column is unchanged. **Card motion** comes from comparing the previous view with the new one,
+never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
+(its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
+then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
+collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The hand
+summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
+and slides your hand together (FLIP). Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 

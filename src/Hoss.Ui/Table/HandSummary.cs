@@ -41,7 +41,10 @@ public sealed record HandSummary(
     _ => "\u00B10",
   };
 
-  /// <summary>"You bid 4 · took 5", "Cy bid 3 · took 4", "Your Hoss · took all 6", "Ben's Hoss · took 4 of 6".</summary>
+  /// <summary>
+  /// "You bid 4 · took 5", "Cy bid 3 · took 4", "Your Hoss · took all 6", "Ben's Hoss · took 1 of 2" (a lone
+  /// hand stops at the first trick the defenders take, so a set counts only the tricks played).
+  /// </summary>
   private static string LineFor(TableView view, HandResultView hand)
   {
     var bidder = hand.WinningBid.Seat;
@@ -50,7 +53,8 @@ public sealed record HandSummary(
       return $"{view.NameOf(bidder)} bid {(int)hand.WinningBid.Bid} · took {taken}";
 
     var whose = view.Me is not null && bidder == view.MySeat ? "Your" : $"{view.NameOf(bidder)}'s";
-    var took = taken == TableView.TricksPerHand ? $"all {TableView.TricksPerHand}" : $"{taken} of {TableView.TricksPerHand}";
+    var played = hand.Tricks.NorthSouth + hand.Tricks.EastWest;
+    var took = taken == TableView.TricksPerHand ? $"all {TableView.TricksPerHand}" : $"{taken} of {played}";
     return $"{whose} {TableView.BidText(hand.WinningBid.Bid)} · took {took}";
   }
 }

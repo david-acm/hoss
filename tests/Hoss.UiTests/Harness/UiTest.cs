@@ -26,11 +26,15 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(_ => new ThemeService(HossThemes.All));
     Services.AddScoped<GameSettings>();
+    Services.AddSingleton<TimeProvider>(Clock);
   }
 
   protected FakeApi Api { get; } = new();
 
   protected FakeHub Hub { get; } = new();
+
+  /// <summary>The clock the card motion times its queue with; it only moves when a test advances it.</summary>
+  protected FakeClock Clock { get; } = new();
 
   protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 

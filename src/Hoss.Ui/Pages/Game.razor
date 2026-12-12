@@ -4,6 +4,8 @@
 @inject GameHubClient Hub
 @inject GameSettings Settings
 @inject NavigationManager Navigation
+@inject ThemeService Themes
+@inject TimeProvider Clock
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
 
@@ -15,6 +17,7 @@
   else
   {
   <header class="top">
+    <span class="top-logo" data-testid="top-logo" aria-hidden="true">HOSS</span>
     <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
   </header>
 
@@ -31,17 +34,22 @@
               <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "")" data-testid="seat-bid">@view.BidTag(seat)</span>
             }
           </SeatBadge>
-          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" />
+          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)" />
         </div>
       }
     </div>
 
     <div class="felt" data-testid="table">
+      @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner. *@
+      @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
+      {
+        <TrickArea Slots="view.TrickSlots" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="view.Trump"
+                   Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing"
+                   Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
+      }
       @if (view.Stage == GameStage.Playing)
       {
         <div class="pills"><TablePills Trump="view.Trump" Asked="view.Led" /></div>
-        <TrickArea Slots="view.TrickSlots" Trump="view.Trump" Dimmed="view.ShowingLastTrick" Fill="true"
-                   Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
       }
       else if (view.Stage == GameStage.Bidding)
@@ -57,8 +65,9 @@
         <div class="pills"><TablePills Trump="view.Trump" TrumpOnly="true" /></div>
         <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
       }
-      else
+      else if (_summary is null)
       {
+        @* Not while the summary is up: the chip would peek out from behind it. *@
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
           <span class="stage-title">@PlaceholderTitle(view)</span>
           @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
@@ -70,6 +79,7 @@
     </div>
 
     <StatusLine Name="@view.Me?.Name" Turn="view.Me is not null && view.IsTurn(view.MySeat)"
+                Out="view.Me is not null && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
 
     <div class="hand-row">
@@ -138,9 +148,10 @@
 
     <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
 
-    @if (_summary is { } summary)
+    @if (_summary is { } summary && !_summaryWaits)
     {
-      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" />
+      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync"
+                        Continue="@(view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
     }
   }
   }
@@ -159,6 +170,8 @@
   /// <summary>The scored hand on screen; it stays up (even over the next deal) until NEXT HAND.</summary>
   private HandSummary? _summary;
   private int? _summaryHand;
+  private bool _summaryWaits;
+  private GameStage? _stageSeen;
 
   [Parameter]
   public int GameId { get; set; }
@@ -264,13 +277,40 @@
     }
   }
 
-  /// <summary>Opens the summary once per scored hand, for every player, between scoring and the next deal.</summary>
+  /// <summary>
+  /// Opens the summary once per scored hand, for every player, between scoring and the next deal. When the
+  /// hand ended in front of the player, it opens once the last trick has gone to its winner.
+  /// </summary>
   private void CatchSummary()
   {
+    var stage = View?.Stage;
     if (View is { Stage: GameStage.ReadyToDeal } view && view.Game.LastHand is { } hand && hand.HandNumber != _summaryHand)
     {
       _summaryHand = hand.HandNumber;
       _summary = HandSummary.For(view);
+      _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
+      if (_summaryWaits)
+        _ = OpenSummaryAfterTheLastTrickAsync(hand.HandNumber);
+    }
+    _stageSeen = stage;
+  }
+
+  private async Task OpenSummaryAfterTheLastTrickAsync(int hand)
+  {
+    await Task.Delay(CardMotion.For(Themes.Current.Palette).TakenTrick, Clock);
+    try
+    {
+      await InvokeAsync(() =>
+      {
+        if (_summaryHand != hand)
+          return;
+        _summaryWaits = false;
+        StateHasChanged();
+      });
+    }
+    catch (ObjectDisposedException)
+    {
+      // The player left the table meanwhile.
     }
   }
 

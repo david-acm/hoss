@@ -24,7 +24,10 @@
   {
     @if (Session.Me is null && !Full)
     {
+      <div class="name">
+      <label class="field-label" for="lobby-name">YOUR NAME</label>
       <MudTextField @bind-Value="Session.Name"
+                    InputId="lobby-name"
                     Placeholder="Your name"
                     Variant="Variant.Outlined"
                     Immediate="true"
@@ -32,6 +35,7 @@
                     Margin="Margin.Dense"
                     Class="name-field"
                     HelperText="Pick a team to sit down." />
+      </div>
     }
 
     <div class="table">
@@ -39,6 +43,7 @@
       {
         <TeamPanel Team="team"
                    Us="@(team == (Session.Me?.Team ?? Team.NorthSouth))"
+                   Seated="@(Session.Me is not null)"
                    Players="@game.Players.Where(p => p.Team == team).ToList()"
                    MyPlayerId="Session.Me?.PlayerId"
                    ShowJoin="@(Session.Me is null)"
@@ -72,7 +77,8 @@
 </div>
 
 @code {
-  private static readonly Team[] Teams = [Team.NorthSouth, Team.EastWest];
+  /// <summary>Your team first once you sit; before that the seating order.</summary>
+  private Team[] Teams => Session.Me?.Team == Team.EastWest ? [Team.EastWest, Team.NorthSouth] : [Team.NorthSouth, Team.EastWest];
 
   private (int GameId, int? PlayerId)? _loaded;
   private bool _toTable;
