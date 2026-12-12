@@ -39,6 +39,27 @@ public static class Tables
     hand: ["JH", "JD", "AH", "KS", "10S"],
     current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "AS")]);
 
+  /// <summary>
+  /// The Hoss swap: Ana (seat 0) went Hoss with spades trump, Cy (seat 2) sits out. Before the ask it is
+  /// Ana's move; once she asked (and discarded, so she holds five) it is Cy's. The hand is the viewer's.
+  /// </summary>
+  public static GameResponse HossSwap(string[] hand, PartnerAsk? ask = null, Bid bid = Bid.Hoss) =>
+    new(Code, [.. Four.Select(p => p with { Cards = p.Seat == 0 && ask is { Request: not PartnerCardRequest.Skip } ? 5 : 6 })],
+      EveryoneReady: true, Cards(hand))
+    {
+      Stage = GameStage.Exchanging,
+      HandNumber = 4,
+      Dealer = 3,
+      CurrentSeat = ask is null ? 0 : 2,
+      Trump = Suit.Spades,
+      Scores = new ScoresView(NorthSouth: 18, EastWest: 24),
+      Bids = [new(1, 0, bid)],
+      WinningBid = new BidView(1, 0, bid),
+      LoneSeat = 0,
+      SittingOut = 2,
+      PartnerAsk = ask,
+    };
+
   public static GameResponse Playing(string[] hand, int current, int leader, (int Seat, string Card)[] plays,
     Suit trump = Suit.Hearts, TrickView? last = null) =>
     new(Code, Four, EveryoneReady: true, Cards(hand))

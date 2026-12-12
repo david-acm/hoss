@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
+using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
+using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlayCard;
 using Hoss.Features.SelectTrump;
@@ -149,6 +151,36 @@ public sealed class GameSession(HttpClient http)
     return named;
   }
 
+  /// <summary>
+  /// The lone player's swap, in one move: <paramref name="ask"/> (best of a suit, best card, or skip) and, unless
+  /// skipping, the card they give up. Returns whether the server took it.
+  /// </summary>
+  public async Task<bool> AskPartnerCardAsync(PartnerAsk ask, Card? discard, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/partner-card",
+      new PartnerCardBody(ask.Request, ask.Suit, discard), ct);
+    var asked = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return asked;
+  }
+
+  /// <summary>The partner sitting out gives <paramref name="card"/> to the lone player. Returns whether the server took it.</summary>
+  public async Task<bool> GivePartnerCardAsync(Card card, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/given-card", new GiveCardBody(card), ct);
+    var given = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return given;
+  }
+
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
@@ -174,6 +206,10 @@ public sealed class GameSession(HttpClient http)
     nameof(MustFollowSuit) => "Follow the suit that was asked.",
     nameof(CardNotInHand) => "That card isn't in your hand.",
     nameof(WrongStage) => "That can't be done right now.",
+    nameof(PartnerCardAlreadyAsked) => "The swap was already asked for.",
+    nameof(InvalidPartnerRequest) => "Pick what to ask for.",
+    nameof(DiscardRequired) => "Pick a card to give up.",
+    nameof(NoDiscardOnSkip) => "No card is given up without a swap.",
     _ => null,
   };
 
