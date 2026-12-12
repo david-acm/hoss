@@ -59,7 +59,7 @@
   width: 38px;
   text-align: right;
   font-family: var(--hoss-font-display);
-  font-size: calc(16px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   letter-spacing: .05em;
 }
 

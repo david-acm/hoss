@@ -1,4 +1,5 @@
 .table-pills {
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   justify-content: space-between;
   gap: 8px;

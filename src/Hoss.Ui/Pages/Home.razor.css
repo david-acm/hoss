@@ -15,7 +15,7 @@
   border-bottom: 4px double var(--hoss-primary);
   font-family: var(--hoss-font-display);
   font-weight: 400;
-  font-size: calc(46px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(46px * var(--hoss-display-scale)));
   line-height: 1;
   letter-spacing: .12em;
   color: var(--hoss-primary);
@@ -28,6 +28,7 @@
   font-size: calc(16px * var(--hoss-label-scale));
   letter-spacing: .14em;
   text-align: center;
+  text-wrap: balance;
   color: var(--hoss-text-muted);
 }
 

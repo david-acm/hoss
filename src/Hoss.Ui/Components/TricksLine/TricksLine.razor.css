@@ -1,4 +1,5 @@
 .tricks-line {
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -24,6 +25,11 @@
 
 .need {
   color: var(--hoss-primary);
+}
+
+/* "· NEED 4" wraps as one piece, never leaving the dot at the end of a line. */
+.keep {
+  white-space: nowrap;
 }
 
 /* A trick just taken: the old count until the cards reach the winner's seat, then the new one pops in. */

@@ -19,6 +19,9 @@ public sealed record HossPalette
   /// <summary>Quiet (secondary-action) buttons and empty tracks; <see cref="Text"/> sits on it.</summary>
   public required string Raised { get; init; }
 
+  /// <summary>An empty track (a switch that is off, a score bar): visible (3:1) on the surface and the page.</summary>
+  public required string Track { get; init; }
+
   // Surfaces and text
   /// <summary>The page ground as one colour: MudBlazor's background and the contrast reference.</summary>
   public required string Background { get; init; }
@@ -134,6 +137,9 @@ public sealed record HossPalette
 
   /// <summary>Size multiplier for <see cref="FontDisplay"/> (a wide pixel face needs less).</summary>
   public required string DisplayScale { get; init; }
+
+  /// <summary>The smallest size <see cref="FontDisplay"/> is drawn at, whatever <see cref="DisplayScale"/> makes of it.</summary>
+  public required string DisplayMin { get; init; }
 
   // Shape
   public required string Radius { get; init; }
