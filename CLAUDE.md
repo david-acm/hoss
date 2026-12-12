@@ -29,7 +29,7 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot)
+                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
