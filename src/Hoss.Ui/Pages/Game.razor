@@ -25,7 +25,7 @@
       {
         var seat = view.SeatAt(position);
         <div class="seat seat-@position.ToString().ToLowerInvariant()" data-testid="table-seat-@position.ToString().ToLowerInvariant()">
-          <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)">
+          <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)" Bot="view.At(seat)?.Bot">
             @if (view.Stage == GameStage.Bidding)
             {
               <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "")" data-testid="seat-bid">@view.BidTag(seat)</span>

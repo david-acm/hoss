@@ -43,7 +43,10 @@
                    MyPlayerId="Session.Me?.PlayerId"
                    ShowJoin="@(Session.Me is null)"
                    JoinDisabled="@(string.IsNullOrWhiteSpace(Session.Name) || _busy)"
-                   OnJoin="JoinAsync" />
+                   OnJoin="JoinAsync"
+                   ShowAddBot="true"
+                   AddBotDisabled="_busy"
+                   OnAddBot="level => AddBotAsync(team, level)" />
       }
     </div>
   }
@@ -124,6 +127,19 @@
     {
       if (await Session.JoinAsync(team) is { } playerId)
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("playerId", playerId), replace: true);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task AddBotAsync(Team team, BotLevel level)
+  {
+    _busy = true;
+    try
+    {
+      await Session.AddBotAsync(team, level);
     }
     finally
     {

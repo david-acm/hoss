@@ -64,7 +64,7 @@ public record PlayerView(int PlayerId, string Name, Team Team, int Seat, bool Re
   /// <summary>Tricks this seat has taken this hand.</summary>
   public int Tricks { get; init; }
 
-  /// <summary>The bot's level when a bot holds this seat; null for a human. A bot is always ready.</summary>
+  /// <summary>The bot's level when a bot sits here; null for a person.</summary>
   public BotLevel? Bot { get; init; }
 }
 

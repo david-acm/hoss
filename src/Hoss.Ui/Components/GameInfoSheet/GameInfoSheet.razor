@@ -26,7 +26,7 @@
       {
         <div class="score-row">
           <TeamMarker Us="us" />
-          <span class="who @(us ? "us" : "them")">@(us ? "US" : "THEM") · @Partners(team)</span>
+          <span class="who @(us ? "us" : "them")">@(us ? "US" : "THEM") · <TeamNames View="View" Team="team" /></span>
           <span class="track"><span class="fill @(us ? "us" : "them")" style="width: @Percent(score)%"></span></span>
           <span class="points @(us ? "us" : "them")">@score</span>
         </div>
@@ -146,9 +146,6 @@
     Settings.Changed += OnChanged;
     Themes.Changed += OnChanged;
   }
-
-  private string Partners(Team team) =>
-    string.Join(" & ", View.Game.Players.Where(p => p.Team == team).OrderBy(p => p.Seat != View.MySeat).Select(p => p.Name));
 
   private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
 
