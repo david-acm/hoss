@@ -39,7 +39,7 @@ src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, ap
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
-tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; not in CI yet)
+tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
 docker-compose.yml            SQL Server 2025 for local dev
 ```
@@ -169,6 +169,16 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, and a
 codegen drift check (`codegen write` then `git diff --exit-code`).
+
+The separate **`e2e`** job in the same workflow runs `tests/Hoss.E2eTests` (`--filter Category=E2E`) in
+parallel with build/test, so it never lengthens that loop. It installs Chromium with the Playwright
+package's own `playwright.ps1` (cached per Playwright version, alongside NuGet), leaves
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` unset so the fixture uses that download, and on every run uploads
+`test-results/` (the viewport screenshots + TRX) as the `e2e-results-<run id>` artifact, kept 7 days.
+Reproduce locally: `dotnet build tests/Hoss.E2eTests -c Release && pwsh
+tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotnet test tests/Hoss.E2eTests
+--no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
 
 ## Standards
 
