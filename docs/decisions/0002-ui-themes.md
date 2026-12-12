@@ -1,0 +1,62 @@
+# ADR 0002: UI themes (wooden table by default, Neon second)
+
+**Status:** accepted · 2026-12-12 · Refs #12
+
+## Context
+The owner reviewed two visual directions in the mockups: a wooden card table with green felt, and the neon
+synthwave CRT look the research recommended ([ux-research.md](../ux-research.md) §3). They chose the wooden
+table as the default and kept Neon as a second theme a player can switch to. ADR 0001 already set the
+mechanism: the theme tokens in `src/Hoss.Ui/Theme`, and a test that forbids hard-coded styles anywhere else.
+
+## Decisions
+
+**Two themes in the `HossThemes` registry.**
+- `wood` (title "Wooden table") is `HossThemes.Default`.
+- `neon` (title "Neon") is the second.
+- Each is a `HossPalette`: a flat record of tokens. `HossTheme` turns the palette into a MudTheme (both
+  palettes are filled, so MudBlazor's own components follow it) and into `--hoss-*` CSS variables on `:root`.
+
+**Tokens, not stylesheets per theme.**
+- Components style themselves only with `var(--hoss-*)`, and `NoHardCodedStylesShould` enforces it.
+- So a theme is data:
+  - colours: page, wood, felt, raised surfaces, the US / THEM team colours, card face, edge and back, the
+    black and red suit colours, the focus ring;
+  - fonts: display, label, rank, and the base family;
+  - radii: including the pill and the card;
+  - shadows.
+- Wood grain, planks and felt are CSS gradients plus an inline SVG noise data URI. There are no image files.
+- A second test (`KeepClearOfMudBlazorsGlobalColourClasses`) keeps component CSS from using class names such
+  as `.black` or `.red`. MudBlazor defines those globally as background utilities, and one of them once
+  painted every spade black.
+
+**Contrast is tested per theme.**
+- `ThemeShould` checks every theme for AA contrast:
+  - text and muted text on every ground they sit on;
+  - both suit colours on the card face;
+  - the primary button text on the primary colour.
+- A new theme fails the build until it reads well.
+
+**Fonts are self-hosted, in the RCL.**
+- The faces:
+  - wood: Alfa Slab One + Zilla Slab 500/600/700;
+  - neon: Press Start 2P + VT323 + Inter 400/600/700/800.
+- The woff2 files come from the `@fontsource/*` npm packages and live in `src/Hoss.Ui/wwwroot/fonts`
+  (served at `_content/Hoss.Ui/fonts/`), with their OFL licences.
+- `HossFonts` writes the `@font-face` rules and `HossThemeProvider` renders them.
+- No third party sees a request, and a MAUI shell that hosts the same RCL gets the same fonts.
+- They live in the RCL, not in `Hoss.Web/wwwroot` as first suggested, for exactly that reuse.
+
+**The choice is per browser.**
+- The theme switch is in the game info sheet.
+- `HossThemeProvider` stores the theme name in `localStorage["hoss-theme"]` and restores it on the first
+  interactive render. An unknown stored name falls back to the default.
+- Nothing is stored server-side.
+
+## Consequences
+- A third theme is one more `HossPalette` in the registry, with no component changes. The contrast test
+  covers it automatically.
+- Visual changes are token changes. A component that needs a new kind of value (say, a new surface) adds a
+  token to `HossPalette` and to every theme.
+- The first render uses the default theme, because the stored choice is read over JS interop once the
+  circuit is interactive. A Neon player briefly sees wood on load. That is acceptable for now; reading a
+  cookie on the server would remove it if it ever matters.

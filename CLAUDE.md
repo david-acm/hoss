@@ -30,10 +30,15 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
-src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel), Layout/MainLayout,
+src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
+                              /games/{id}/play?playerId=N), Layout/MainLayout,
+                              Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
+                              TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker),
+                              Table/ (TableView: a GameResponse as one viewer sees it; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
-                              HossThemes registry, ThemeService, HossThemeProvider), GameSession (scoped
-                              state + HTTP calls), GameHubClient (SignalR)
+                              HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
+                              HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
+                              state + HTTP calls), GameSettings (sound, guided), GameHubClient (SignalR)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
@@ -132,8 +137,15 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select
 elements in tests by `data-testid`. **No hard-coded colours, fonts, radii or shadows** outside
-`src/Hoss.Ui/Theme`: use MudBlazor colours or `var(--hoss-*)` (a test enforces it). The visual style is
-pending the arcade-palette decision; `default` is a neutral placeholder.
+`src/Hoss.Ui/Theme`: use MudBlazor colours or `var(--hoss-*)` (a test enforces it). Themes: `wood`
+("Wooden table", default) and `neon` ([ADR 0002](docs/decisions/0002-ui-themes.md)); a new look is a token
+change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… class names in CSS: MudBlazor
+defines them globally (a test guards it). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+
+**Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
+`GameStage`. Trick play is built; Bidding, SelectingTrump, Exchanging and the hand summary render a
+`stage-placeholder` (`data-stage`) to be replaced by their own components. Reuse the shared components
+and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
 `Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
