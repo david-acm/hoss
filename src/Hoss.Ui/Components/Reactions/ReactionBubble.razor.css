@@ -106,9 +106,16 @@
   transform-origin: center;
 }
 
-/* A hand-end burst rises above the hand summary (or the game-won screen) coming up in the middle. */
+/* A hand-end burst stays clear of the hand summary coming up in the middle and of the seat badges. On a phone it
+   hangs just under the badge row, in the strip of felt above the summary. */
 .burst.high {
-  top: 13%;
+  --shift: translateX(-50%);
+  top: 114px;
+}
+
+/* Over the game-won screen (no table, no badges) it rises to the top. */
+.game[data-stage="Finished"] .burst.high {
+  top: 4%;
 }
 
 .sr {
@@ -199,8 +206,16 @@
     font-size: max(var(--hoss-display-min), calc(48px * var(--hoss-display-scale)));
   }
 
+  /* Desktop: under the felt, where the hand was (empty once the hand is over), clear of the top seat and the
+     summary on the felt. */
   .burst.high {
-    top: 12%;
+    top: auto;
+    bottom: 5%;
+  }
+
+  .game[data-stage="Finished"] .burst.high {
+    top: 4%;
+    bottom: auto;
   }
 }
 
