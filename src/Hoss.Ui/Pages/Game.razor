@@ -233,6 +233,9 @@
     {
       _listening = GameId;
       await Hub.ConnectAsync(GameId);
+      // A change committed between the read above and joining the group was pushed before this page
+      // listened (e.g. the dealer dealing as everyone arrives at the table): read once more to catch up.
+      await Session.RefreshAsync();
     }
   }
 
