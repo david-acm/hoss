@@ -1,9 +1,10 @@
 namespace Hoss.Ui.Theme;
 
 /// <summary>
-/// Every visual token the UI uses: colours (#RRGGBB, or #RRGGBBAA for translucent fills), the font stack,
-/// corner radii and shadows. Components never hard-code these. Each token reaches the page twice: through
-/// the MudTheme built from it and as a CSS custom property, <c>--hoss-{kebab-name}</c>, for scoped CSS.
+/// Every visual token the UI uses: colours (#RRGGBB, or #RRGGBBAA for translucent fills), CSS backgrounds
+/// (gradients for wood, felt and card backs — no image files), the font stacks, corner radii and shadows.
+/// Components never hard-code these. Each token reaches the page twice: through the MudTheme built from it
+/// and as a CSS custom property, <c>--hoss-{kebab-name}</c>, for scoped CSS.
 /// </summary>
 public sealed record HossPalette
 {
@@ -15,8 +16,17 @@ public sealed record HossPalette
   public required string Success { get; init; }
   public required string Error { get; init; }
 
+  /// <summary>Quiet (secondary-action) buttons and empty tracks; <see cref="Text"/> sits on it.</summary>
+  public required string Raised { get; init; }
+
   // Surfaces and text
+  /// <summary>The page ground as one colour: MudBlazor's background and the contrast reference.</summary>
   public required string Background { get; init; }
+
+  /// <summary>The page ground as drawn: a CSS background (wood grain and planks, or a flat colour).</summary>
+  public required string Page { get; init; }
+
+  /// <summary>Panels, seat badges, the game info sheet.</summary>
   public required string Surface { get; init; }
   public required string AppBar { get; init; }
   public required string AppBarText { get; init; }
@@ -27,14 +37,63 @@ public sealed record HossPalette
   public required string ActionDisabled { get; init; }
   public required string ActionDisabledBackground { get; init; }
 
+  /// <summary>Behind a sheet or modal (#RRGGBBAA).</summary>
+  public required string Scrim { get; init; }
+
   // The card table
+  /// <summary>The play area as drawn (felt with its nap, or a neon grid): a CSS background.</summary>
   public required string Table { get; init; }
+
+  /// <summary>The play area as one colour, for contrast checks of what is drawn on it.</summary>
+  public required string TableBase { get; init; }
+
+  public required string TableRim { get; init; }
+  public required string TableShadow { get; init; }
   public required string Seat { get; init; }
   public required string SeatMine { get; init; }
 
-  // Type, shape, depth
+  // Teams: told apart by word and glyph too (◆ us, ● them), never by colour alone.
+  public required string TeamUs { get; init; }
+  public required string TeamThem { get; init; }
+
+  // Cards
+  public required string CardFace { get; init; }
+  public required string CardEdge { get; init; }
+  public required string CardShadow { get; init; }
+
+  /// <summary>The face-down pattern: a CSS background.</summary>
+  public required string CardBack { get; init; }
+
+  public required string CardBackEdge { get; init; }
+  public required string SuitBlack { get; init; }
+  public required string SuitRed { get; init; }
+
+  /// <summary>The ring for the selected card, whose turn it is, and the winning card (box-shadow).</summary>
+  public required string Ring { get; init; }
+
+  // Type
+  /// <summary>Body text and controls.</summary>
   public required string Font { get; init; }
+
+  /// <summary>Logo, headings, score numbers and main buttons.</summary>
+  public required string FontDisplay { get; init; }
+
+  /// <summary>The status line, labels, tags and table captions.</summary>
+  public required string FontLabel { get; init; }
+
+  /// <summary>Card ranks.</summary>
+  public required string FontRank { get; init; }
+
+  public required string RankWeight { get; init; }
+
+  /// <summary>Size multiplier for <see cref="FontLabel"/> (a pixel terminal face needs more size to read the same).</summary>
+  public required string LabelScale { get; init; }
+
+  /// <summary>Size multiplier for <see cref="FontDisplay"/> (a wide pixel face needs less).</summary>
+  public required string DisplayScale { get; init; }
+
+  // Shape
   public required string Radius { get; init; }
   public required string RadiusLarge { get; init; }
-  public required string TableShadow { get; init; }
+  public required string RadiusCard { get; init; }
 }

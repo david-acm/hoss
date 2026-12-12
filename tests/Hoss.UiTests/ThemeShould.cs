@@ -11,13 +11,27 @@ public sealed class ThemeShould : UiTest
 {
   private static readonly HossTheme Other = HossThemes.Default with { Name = "other" };
 
+  private const double Text = 4.5;   // WCAG 1.4.3 normal text
+
   public static TheoryData<string> Themes() => [.. HossThemes.All.Select(t => t.Name)];
 
   [Fact]
-  public void ShipOnePlaceholderThemeNamedDefault()
+  public void ShipTheWoodenTableFirstAndNeonSecond()
   {
-    HossThemes.All.Should().ContainSingle().Which.Should().BeSameAs(HossThemes.Default);
-    HossThemes.Default.Name.Should().Be("default");
+    HossThemes.All.Select(t => t.Name).Should().Equal("wood", "neon");
+    HossThemes.Default.Should().BeSameAs(HossThemes.Wood);
+    HossThemes.Wood.Title.Should().Be("Wooden table");
+    HossThemes.Neon.Title.Should().Be("Neon");
+  }
+
+  [Fact]
+  public void GiveEachThemeItsOwnFaces()
+  {
+    HossThemes.Wood.Palette.FontDisplay.Should().StartWith("'Alfa Slab One'");
+    HossThemes.Wood.Palette.Font.Should().StartWith("'Zilla Slab'");
+    HossThemes.Neon.Palette.FontDisplay.Should().StartWith("'Press Start 2P'");
+    HossThemes.Neon.Palette.FontLabel.Should().StartWith("VT323");
+    HossThemes.Neon.Palette.Font.Should().StartWith("Inter");
   }
 
   [Fact]
@@ -74,14 +88,64 @@ public sealed class ThemeShould : UiTest
 
   [Theory]
   [MemberData(nameof(Themes))]
-  public void KeepTextReadable(string name)
+  public void KeepTextOnFilledButtonsReadable(string name)
   {
     var p = HossThemes.All.Single(t => t.Name == name).Palette;
 
-    Contrast(p.PrimaryContrast, p.Primary).Should().BeGreaterThanOrEqualTo(4.5, "text on filled primary buttons");
-    Contrast(p.SecondaryContrast, p.Secondary).Should().BeGreaterThanOrEqualTo(4.5, "text on filled secondary buttons");
-    Contrast(p.Text, p.Background).Should().BeGreaterThanOrEqualTo(4.5, "body text");
-    Contrast(p.Text, p.Surface).Should().BeGreaterThanOrEqualTo(4.5, "text on cards");
+    Contrast(p.PrimaryContrast, p.Primary).Should().BeGreaterThanOrEqualTo(Text, "text on filled primary buttons");
+    Contrast(p.SecondaryContrast, p.Secondary).Should().BeGreaterThanOrEqualTo(Text, "text on filled secondary buttons");
+    Contrast(p.Text, p.Raised).Should().BeGreaterThanOrEqualTo(Text, "text on quiet buttons");
+  }
+
+  /// <summary>Every colour that carries text, a team or a state, on every ground it is drawn on (AA, 4.5:1).</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepEveryForegroundReadableOnEveryGround(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+    var grounds = new Dictionary<string, string> { ["page"] = p.Background, ["surface"] = p.Surface, ["table"] = p.TableBase };
+    var foregrounds = new Dictionary<string, string>
+    {
+      ["text"] = p.Text, ["muted text"] = p.TextMuted, ["primary"] = p.Primary, ["error"] = p.Error,
+      ["team us"] = p.TeamUs, ["team them"] = p.TeamThem,
+    };
+
+    foreach (var (ground, back) in grounds)
+      foreach (var (fore, colour) in foregrounds)
+        Contrast(colour, back).Should().BeGreaterThanOrEqualTo(Text, $"{fore} on the {ground} in {name}");
+  }
+
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepSuitsAndRanksReadableOnTheCardFace(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.SuitBlack, p.CardFace).Should().BeGreaterThanOrEqualTo(Text, "black ranks");
+    Contrast(p.SuitRed, p.CardFace).Should().BeGreaterThanOrEqualTo(Text, "red ranks");
+    Contrast(p.PrimaryContrast, p.Primary).Should().BeGreaterThanOrEqualTo(Text, "the R/L bar badge");
+  }
+
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void LoadEveryFaceItUsesFromThisLibrary(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+    var families = new[] { p.Font, p.FontDisplay, p.FontLabel, p.FontRank }.Select(f => f.Split(',')[0].Trim(' ', '\''));
+
+    foreach (var family in families)
+      HossFonts.Faces.Should().Contain(f => f.Family == family, $"{name} uses {family}");
+  }
+
+  [Fact]
+  public void SelfHostEveryFace()
+  {
+    var wwwroot = Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
+
+    foreach (var face in HossFonts.Faces)
+      File.Exists(Path.Combine(wwwroot, "fonts", face.File)).Should().BeTrue($"{face.File} is served from _content/Hoss.Ui/fonts");
+    HossFonts.Css.Should().Contain("src: url('_content/Hoss.Ui/fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2')");
+    HossFonts.Css.Should().NotContain("googleapis", "fonts are self-hosted (no third-party request)");
   }
 
   [Fact]
@@ -96,6 +160,56 @@ public sealed class ThemeShould : UiTest
     cut.InvokeAsync(() => themes.Select("other"));
 
     cut.WaitForAssertion(() => cut.Find("style#hoss-theme").TextContent.Should().Contain("--hoss-primary: #123456;"));
+  }
+
+  [Fact]
+  public void PutTheFontFacesOnThePage()
+  {
+    var cut = Render<HossThemeProvider>();
+
+    cut.Find("style#hoss-fonts").TextContent.Should().Contain("@font-face").And.Contain("'Zilla Slab'");
+  }
+
+  [Fact]
+  public void RememberTheChosenThemeInThisBrowser()
+  {
+    var themes = Services.GetRequiredService<ThemeService>();
+    var cut = Render<HossThemeProvider>();
+
+    cut.InvokeAsync(() => themes.Select("neon"));
+
+    cut.WaitForAssertion(() =>
+      JSInterop.VerifyInvoke("localStorage.setItem").Arguments.Should().Equal("hoss-theme", "neon"));
+  }
+
+  [Fact]
+  public void RestoreTheThemeThisBrowserChoseBefore()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", "hoss-theme").SetResult("neon");
+    var themes = Services.GetRequiredService<ThemeService>();
+
+    var cut = Render<HossThemeProvider>();
+
+    cut.WaitForAssertion(() => themes.Current.Should().BeSameAs(HossThemes.Neon));
+  }
+
+  [Fact]
+  public void IgnoreAStoredThemeItNoLongerHas()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", "hoss-theme").SetResult("disco");
+    var themes = Services.GetRequiredService<ThemeService>();
+
+    Render<HossThemeProvider>();
+
+    themes.Current.Should().BeSameAs(HossThemes.Default);
+  }
+
+  private static string RepositoryRoot()
+  {
+    for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+        return dir.FullName;
+    throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }
 
   /// <summary>WCAG contrast ratio of two #RRGGBB colours.</summary>

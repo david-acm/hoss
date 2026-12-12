@@ -13,6 +13,9 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
 {
   private (HossPalette Palette, MudTheme Mud, string Css)? _built;
 
+  /// <summary>The name players see in the theme switch.</summary>
+  public string Title { get; init; } = Name;
+
   public MudTheme MudTheme => Built().Mud;
 
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
