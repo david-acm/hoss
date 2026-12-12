@@ -1,14 +1,14 @@
 @namespace Hoss.Ui.Components
 @* The end of the game, in place of the table: who won (your side first in the words), the final score,
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
-   table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle; a loss
-   stays plain. On a wide screen the table sits to the right of the rest. *@
+   table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle (bursting out
+   as the screen enters); a loss stays plain. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
 
-<section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won">
+<section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won" data-enter="won">
   <div class="hero">
   @if (Ours)
   {
-    <Sparkles Count="7" />
+    <Sparkles Count="7" Burst="true" />
   }
   <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
   <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -17,9 +17,9 @@
   <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? "WE WIN!" : "THEY WIN")</h1>
   <div class="team" data-testid="won-team">@(Ours ? "US" : "THEM") · @Partners(Ours ? View.Us : View.Them)</div>
   <div class="final" data-testid="won-score">
-    <span class="@(Ours ? "us" : "them")">@(Ours ? View.ScoreUs : View.ScoreThem)</span>
+    <span class="@(Ours ? "us" : "them")"><CountUp Value="@(Ours ? View.ScoreUs : View.ScoreThem)" From="@Before(Ours)" Big="@(Summary?.Big ?? false)" /></span>
     <span class="to">TO</span>
-    <span class="@(Ours ? "them" : "us")">@(Ours ? View.ScoreThem : View.ScoreUs)</span>
+    <span class="@(Ours ? "them" : "us")"><CountUp Value="@(Ours ? View.ScoreThem : View.ScoreUs)" From="@Before(!Ours)" Big="@(Summary?.Big ?? false)" /></span>
   </div>
   @if (Summary is { } last)
   {
@@ -60,6 +60,11 @@
   private bool CanPlayAgain => Rematched || View.Me is not null;
 
   private HandSummary? Summary => HandSummary.For(View);
+
+  /// <summary>A team's total before the winning hand (it counts up to the final), or null if it did not change.</summary>
+  private int? Before(bool us) => Summary is { } last && (us ? last.ChangeUs : last.ChangeThem) is var change and not 0
+    ? (us ? last.ScoreUs : last.ScoreThem) - change
+    : null;
 
   private int HandNumber => View.Game.LastHand?.HandNumber ?? View.Game.HandNumber;
 

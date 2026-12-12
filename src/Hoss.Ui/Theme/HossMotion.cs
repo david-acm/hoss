@@ -7,6 +7,52 @@ namespace Hoss.Ui.Theme;
 /// </summary>
 public sealed record HossMotion
 {
+  /// <summary>
+  /// Custom properties that animate as numbers (registered once, globally): <c>--hoss-count</c> carries a
+  /// score counting up (CountUp draws it with a CSS counter).
+  /// </summary>
+  public const string Registrations = "@property --hoss-count { syntax: '<integer>'; inherits: true; initial-value: 0; }";
+
+  /// <summary>Wood: calm and weighty — longer, softer landings, a small overshoot, no glow.</summary>
+  public static HossMotion Calm { get; } = new()
+  {
+    Quick = "160ms",
+    Move = "360ms",
+    Deal = "320ms",
+    DealStep = "38ms",
+    Scene = "380ms",
+    Enter = "440ms",
+    Pop = "380ms",
+    PopBig = "760ms",
+    Count = "720ms",
+    Breathe = "2400ms",
+    Twinkle = "2400ms",
+    EaseOut = "cubic-bezier(.2, .75, .25, 1)",
+    EaseIn = "cubic-bezier(.5, 0, .75, .25)",
+    EaseSpring = "cubic-bezier(.3, 1.35, .55, 1)",
+    Flare = "0 2px 0 #00000059",
+  };
+
+  /// <summary>Neon: snappier — shorter, a bigger overshoot and a glow at the peak of a pop.</summary>
+  public static HossMotion Snappy { get; } = new()
+  {
+    Quick = "110ms",
+    Move = "270ms",
+    Deal = "240ms",
+    DealStep = "30ms",
+    Scene = "280ms",
+    Enter = "320ms",
+    Pop = "300ms",
+    PopBig = "600ms",
+    Count = "540ms",
+    Breathe = "1500ms",
+    Twinkle = "1600ms",
+    EaseOut = "cubic-bezier(.16, 1, .3, 1)",
+    EaseIn = "cubic-bezier(.6, 0, .9, .3)",
+    EaseSpring = "cubic-bezier(.34, 1.7, .5, 1)",
+    Flare = "0 0 10px currentColor, 0 0 26px currentColor",
+  };
+
   /// <summary>Small state changes: a selected card lifting, a ring settling.</summary>
   public required string Quick { get; init; }
 

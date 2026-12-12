@@ -8,6 +8,7 @@
   padding: 12px;
   box-sizing: border-box;
   background: var(--hoss-scrim);
+  animation: scrim-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
 }
 
 .summary {
@@ -18,7 +19,7 @@
   gap: 14px;
   color: var(--hoss-text);
   font-family: var(--hoss-font);
-  animation: rise var(--hoss-dur, 320ms) ease-out;
+  animation: rise var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
 }
 
 .banner {
@@ -112,13 +113,36 @@
   outline-offset: 2px;
 }
 
-/* A set lands with a short shake; a made hand rises in. Neither under reduced motion. */
+/* The result rises in; then its points pop (bigger for a Hoss swing) and a set lands with a short shake. */
+.points {
+  animation: points-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) var(--hoss-motion-enter) backwards;
+}
+
+.big .points {
+  animation: points-pop-big var(--hoss-motion-pop-big) var(--hoss-motion-ease-spring) var(--hoss-motion-enter) backwards;
+}
+
 .set .banner {
-  animation: shake 420ms ease-in-out 120ms;
+  animation: shake var(--hoss-motion-move) ease-in-out var(--hoss-motion-enter);
+}
+
+@keyframes scrim-in {
+  from { opacity: 0; }
 }
 
 @keyframes rise {
-  from { transform: translateY(16px) scale(.97); opacity: 0; }
+  from { transform: translateY(40px) scale(.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes points-pop {
+  from { transform: scale(.3); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes points-pop-big {
+  from { transform: scale(.2) rotate(-12deg); opacity: 0; }
+  55% { transform: scale(1.45) rotate(4deg); opacity: 1; text-shadow: var(--hoss-motion-flare); }
   to { transform: none; opacity: 1; }
 }
 
@@ -131,7 +155,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .summary,
+  .summary { animation: scrim-in var(--hoss-motion-quick) linear; }
+  .points,
+  .big .points,
   .set .banner { animation: none; }
 }
 

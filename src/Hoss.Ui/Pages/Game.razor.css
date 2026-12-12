@@ -52,6 +52,15 @@
   box-shadow: var(--hoss-table-shadow);
 }
 
+/* The felt's content for the stage; positioned like the felt itself, so it lays out as before. */
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .pills {
   position: absolute;
   left: 8px;
@@ -115,6 +124,7 @@
 
 .hand-row {
   --card-w: var(--hand-card-w);
+  position: relative;
   flex: none;
   min-height: calc(var(--hand-card-w) * 1.4 + 32px);
   display: flex;
@@ -361,4 +371,86 @@
     border-left: 2px solid var(--hoss-primary);
     border-bottom-left-radius: var(--hoss-radius-large);
   }
+}
+
+/* ---- Table transitions (TableMotion). Every one has its reduced-motion version at the end. ---- */
+
+/* A new stage slides onto the felt (one table, not a page swap), and the action area rises with it. */
+.scene[data-enter] {
+  animation: scene-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+}
+
+.actions[data-enter] {
+  animation: actions-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) calc(var(--hoss-motion-quick) * .5) backwards;
+}
+
+@keyframes scene-in {
+  from { transform: translateX(7%) scale(.98); opacity: 0; filter: blur(2px); }
+  to { transform: none; opacity: 1; filter: none; }
+}
+
+@keyframes actions-in {
+  from { transform: translateY(22px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* A bid pops in at its seat. */
+.seat-bid {
+  display: inline-block;
+}
+
+.seat-bid.pop {
+  animation: bid-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) backwards;
+}
+
+@keyframes bid-pop {
+  from { transform: scale(.2) translateY(6px); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; text-shadow: var(--hoss-motion-flare); }
+  to { transform: none; opacity: 1; }
+}
+
+/* The lone player's discard leaves from the middle of the hand. */
+.discard-ghost {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* The partner's card crossing the felt, for everyone but the lone player. */
+.handover {
+  --reach-x: min(30vw, 300px);
+  --reach-y: min(22vh, 220px);
+  --card-w: var(--trick-card-w);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  margin: calc(var(--trick-card-w) * -.7) 0 0 calc(var(--trick-card-w) * -.5);
+  pointer-events: none;
+}
+
+.handover[data-from="left"] { --from-x: calc(var(--reach-x) * -1); --from-y: 0px; }
+.handover[data-from="right"] { --from-x: var(--reach-x); --from-y: 0px; }
+.handover[data-from="top"] { --from-x: 0px; --from-y: calc(var(--reach-y) * -1); }
+.handover[data-from="bottom"] { --from-x: 0px; --from-y: var(--reach-y); }
+.handover[data-to="left"] { --to-x: calc(var(--reach-x) * -1); --to-y: 0px; }
+.handover[data-to="right"] { --to-x: var(--reach-x); --to-y: 0px; }
+.handover[data-to="top"] { --to-x: 0px; --to-y: calc(var(--reach-y) * -1); }
+.handover[data-to="bottom"] { --to-x: 0px; --to-y: var(--reach-y); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-enter],
+  .actions[data-enter] {
+    animation: fade-in var(--hoss-motion-quick) linear backwards;
+  }
+
+  .seat-bid.pop {
+    animation: none;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
 }

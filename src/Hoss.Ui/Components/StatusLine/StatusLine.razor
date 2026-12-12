@@ -4,9 +4,9 @@
 <div class="status-line">
   @if (Name is not null)
   {
-    <span class="me @(Turn ? "turn" : "")" data-testid="my-badge"><TeamMarker Us="true" />@Name.ToUpperInvariant()</span>
+    <span class="me @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"><TeamMarker Us="true" />@Name.ToUpperInvariant()</span>
   }
-  <span class="text @(Error ? "error" : "")" role="status" aria-live="polite" data-testid="status">@Text</span>
+  <span class="text @(Error ? "error" : "") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status">@Text</span>
 </div>
 
 @code {
@@ -16,6 +16,10 @@
 
   [Parameter]
   public bool Turn { get; set; }
+
+  /// <summary>The turn just came to you: a short attention cue on your badge and the line.</summary>
+  [Parameter]
+  public bool Arrived { get; set; }
 
   [Parameter, EditorRequired]
   public string Text { get; set; } = "";

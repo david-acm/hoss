@@ -15,7 +15,8 @@
   else
   {
   <header class="top">
-    <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
+    <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" UsFrom="_motion.ScoreUsFrom" ThemFrom="_motion.ScoreThemFrom" Big="_motion.BigSwing"
+              SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
   </header>
 
   @if (View is { } view)
@@ -24,19 +25,24 @@
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
         var seat = view.SeatAt(position);
-        <div class="seat seat-@position.ToString().ToLowerInvariant()" data-testid="table-seat-@position.ToString().ToLowerInvariant()">
-          <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)" Bot="view.At(seat)?.Bot">
+        <div class="seat seat-@position.ToString().ToLowerInvariant()" data-testid="table-seat-@position.ToString().ToLowerInvariant()" style="@DealFrom(view, seat)">
+          <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Arrived="_motion.TurnArrived == seat"
+                     Out="view.IsSittingOut(seat)" Bot="view.At(seat)?.Bot">
             @if (view.Stage == GameStage.Bidding)
             {
-              <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "")" data-testid="seat-bid">@view.BidTag(seat)</span>
+              <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "") @(_motion.BidsPlaced.Contains(seat) ? "pop" : "")" data-testid="seat-bid"
+                    @key="view.BidTag(seat)">@view.BidTag(seat)</span>
             }
           </SeatBadge>
-          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" />
+          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)"
+                     Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, seat, 0)" />
         </div>
       }
     </div>
 
     <div class="felt" data-testid="table">
+      @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in. *@
+      <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)">
       @if (view.Stage == GameStage.Playing)
       {
         <div class="pills"><TablePills Trump="view.Trump" Asked="view.Led" /></div>
@@ -46,7 +52,7 @@
       }
       else if (view.Stage == GameStage.Bidding)
       {
-        <BidBoard View="view" />
+        <BidBoard View="view" Raised="_motion.HighBidRaised" />
       }
       else if (view.Stage == GameStage.SelectingTrump)
       {
@@ -67,12 +73,19 @@
           }
         </div>
       }
+      </div>
+      @if (_motion.HandedOver is { } handover)
+      {
+        <div class="handover" data-testid="handover" data-from="@Place(handover.From)" data-to="@Place(handover.To)" @key="handover">
+          <PlayingCard Motion="handover" />
+        </div>
+      }
     </div>
 
-    <StatusLine Name="@view.Me?.Name" Turn="view.Me is not null && view.IsTurn(view.MySeat)"
+    <StatusLine Name="@view.Me?.Name" Turn="view.Me is not null && view.IsTurn(view.MySeat)" Arrived="_motion.TurnArrived == view.MySeat"
                 Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
 
-    <div class="hand-row">
+    <div class="hand-row" style="@(view.Me is not null ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
       {
         <Hand Cards="view.Hand" Trump="view.Trump"
@@ -80,16 +93,21 @@
               Selected="SwapCard(view)" SelectedChanged="ChooseSwapCard"
               SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
               TagOf="card => SwapTag(view, card)" />
+        @if (_motion.Discarded is { } discarded)
+        {
+          <div class="discard-ghost" data-testid="discard-ghost" @key="discarded"><PlayingCard Motion="discarded" /></div>
+        }
       }
       else if (view.Hand.Count > 0)
       {
         <Hand Cards="view.Hand" Trump="view.Trump" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
-              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" />
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf"
+              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="_motion.Received" />
       }
     </div>
 
-    <div class="actions">
+    <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)">
       @if (view.Stage == GameStage.Playing)
       {
         <button type="button" class="quiet" aria-label="Review last trick" data-testid="last-trick" @onclick="ToggleSheet">
@@ -134,7 +152,7 @@
       }
     </div>
 
-    <aside class="side" aria-label="Game info"><TableInfo View="view" /></aside>
+    <aside class="side" aria-label="Game info"><TableInfo View="view" Motion="_motion" /></aside>
 
     <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
 
@@ -148,6 +166,11 @@
 
 @code {
   private (int GameId, int? PlayerId)? _loaded;
+
+  /// <summary>What the table animates now, from the last two views shown (see <see cref="TableMotion"/>).</summary>
+  private TableMotion _motion = TableMotion.None;
+  private GameResponse? _motionGame;
+  private TableView? _motionView;
   private int? _listening;
   private bool _sheetOpen;
   private bool _busy;
@@ -184,6 +207,7 @@
 
     await Session.LoadAsync(GameId, PlayerId);
     BackToLobbyIfNotStarted();
+    TrackMotion();
     CatchSummary();
 
     if (_listening != GameId)
@@ -198,6 +222,30 @@
     if (Session.Game is { Stage: GameStage.Lobby } && Session.GameId == GameId)
       Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}?playerId={id}" : $"/games/{GameId}", replace: true);
   }
+
+  /// <summary>Compares each newly read table with the one on screen; a new game (or player) starts still.</summary>
+  private void TrackMotion()
+  {
+    if (ReferenceEquals(Session.Game, _motionGame))
+      return;
+
+    _motionGame = Session.Game;
+    var view = View;
+    _motion = view is null ? TableMotion.None
+      : TableMotion.Next(_motion, _motionView is { } before && before.Game.GameId == view.Game.GameId && before.MySeat == view.MySeat ? before : null, view);
+    _motionView = view;
+  }
+
+  /// <summary>Where a seat's dealt cards fly in from (CSS variables), while the deal runs.</summary>
+  private string? DealFrom(TableView view, int seat)
+  {
+    if (!_motion.Dealt)
+      return null;
+    var (x, y) = TableMotion.DealFrom(view, seat);
+    return FormattableString.Invariant($"--deal-x: {x:0.##}; --deal-y: {y:0.##}");
+  }
+
+  private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
 
   private void Select(Card? card) => _selected = card;
 
@@ -383,6 +431,7 @@
 
   private void OnSessionChanged() => _ = InvokeAsync(() =>
   {
+    TrackMotion();
     CatchSummary();
     StateHasChanged();
   });

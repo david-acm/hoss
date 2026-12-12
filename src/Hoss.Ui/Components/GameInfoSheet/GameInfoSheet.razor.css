@@ -3,6 +3,7 @@
   inset: 0;
   z-index: 20;
   background: var(--hoss-scrim);
+  animation: scrim-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
 }
 
 .sheet {
@@ -25,16 +26,31 @@
   background: var(--hoss-surface);
   color: var(--hoss-text);
   font-family: var(--hoss-font);
-  animation: pull-down var(--hoss-dur, 200ms) ease-out;
+  animation: pull-down var(--hoss-motion-enter) var(--hoss-motion-ease-out);
+}
+
+/* The sheet drops from under the score bar and its blocks follow a beat behind. */
+.sheet > * {
+  animation: settle var(--hoss-motion-enter) var(--hoss-motion-ease-out) calc(var(--hoss-motion-quick) * .5) backwards;
+}
+
+@keyframes scrim-in {
+  from { opacity: 0; }
 }
 
 @keyframes pull-down {
-  from { transform: translateY(-24px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+@keyframes settle {
+  from { transform: translateY(-10px); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet { animation: none; }
+  .sheet { animation: scrim-in var(--hoss-motion-quick) linear; }
+  .sheet > *,
+  .scrim { animation: none; }
 }
 
 .head {

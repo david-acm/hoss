@@ -13,6 +13,9 @@ public sealed record HandSummary(
   int HandNumber, bool Ours, bool Made, string Headline, string Points, string Line,
   int ScoreUs, int ScoreThem, int ChangeUs, int ChangeThem)
 {
+  /// <summary>A Hoss or Double Hoss hand: the big swing gets the bigger pop.</summary>
+  public bool Big { get; init; }
+
   /// <summary>The summary of the last hand, or null when no hand has been scored since the last deal.</summary>
   public static HandSummary? For(TableView view)
   {
@@ -30,7 +33,8 @@ public sealed record HandSummary(
     };
     var change = (Us: ours ? hand.Points : 0, Them: ours ? 0 : hand.Points);
     return new(hand.HandNumber, ours, made, headline, Signed(hand.Points), LineFor(view, hand),
-      view.ScoreUs, view.ScoreThem, change.Us, change.Them);
+      view.ScoreUs, view.ScoreThem, change.Us, change.Them)
+    { Big = hand.WinningBid.Bid is Bid.Hoss or Bid.DoubleHoss };
   }
 
   /// <summary>"+5", "−4" (a real minus sign) or "±0".</summary>

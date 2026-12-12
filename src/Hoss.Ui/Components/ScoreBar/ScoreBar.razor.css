@@ -79,3 +79,8 @@
   outline-color: var(--hoss-text);
   outline-offset: 2px;
 }
+
+/* A changing score pops away from its label, not over it. */
+.points ::deep .count {
+  transform-origin: left center;
+}
