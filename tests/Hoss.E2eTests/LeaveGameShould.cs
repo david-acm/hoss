@@ -19,6 +19,13 @@ public sealed class LeaveGameShould(HossAppFixture app)
 
     // Bob dealt, so Carol bids first. She leaves instead.
     await Assertions.Expect(carol.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
+    foreach (var theme in new[] { "wood", "neon" })
+      await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"19-leave-confirm-{theme}", $"/games/{code}/play?playerId={ids["Carol"]}", async page =>
+      {
+        await page.ClickAsync("[data-testid=game-info]");
+        await page.ClickAsync("[data-testid=leave-game]");
+        await Assertions.Expect(page.Locator("[data-testid=leave-confirm]")).ToBeVisibleAsync();
+      }, theme);
     await carol.ClickAsync("[data-testid=game-info]");
     await carol.ClickAsync("[data-testid=leave-game]");
     await Assertions.Expect(carol.Locator("[data-testid=leave-confirm-text]")).ToContainTextAsync("Leave the game?");
@@ -82,8 +89,13 @@ public sealed class LeaveGameShould(HossAppFixture app)
       await JoinAsync(pages[name], name, team, seat);
     }
 
-    foreach (var page in pages.Values)
+    // One at a time: two ready-ups landing together on the stream make one of them a 409.
+    foreach (var page in pages.Values.SkipLast(1))
+    {
       await page.ClickAsync("[data-testid=ready]");
+      await Assertions.Expect(page.Locator("[data-testid=ready]")).ToHaveTextAsync(new Regex("You're ready", RegexOptions.IgnoreCase));
+    }
+    await pages.Values.Last().ClickAsync("[data-testid=ready]");
 
     var ids = new Dictionary<string, int>();
     foreach (var (name, page) in pages)

@@ -28,15 +28,19 @@
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
         var seat = view.SeatAt(position);
-        <div class="seat seat-@position.ToString().ToLowerInvariant()" data-testid="table-seat-@position.ToString().ToLowerInvariant()" style="@DealFrom(view, seat)">
+        <div class="seat seat-@position.ToString().ToLowerInvariant() @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@position.ToString().ToLowerInvariant()" style="@DealFrom(view, seat)">
           <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Arrived="_motion.TurnArrived == seat"
-                     Out="view.IsSittingOut(seat)" Bot="view.At(seat)?.Bot">
+                     Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot">
             @if (view.Stage == GameStage.Bidding)
             {
               <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "") @(_motion.BidsPlaced.Contains(seat) ? "pop" : "")" data-testid="seat-bid"
                     @key="view.BidTag(seat)">@view.BidTag(seat)</span>
             }
           </SeatBadge>
+          @if (view.CanReplace(seat))
+          {
+            <ReplaceSeat Seat="seat" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
+          }
           <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
                      Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, seat, 0)" />
         </div>
@@ -92,11 +96,11 @@
       }
     </div>
 
-    <StatusLine Name="@view.Me?.Name" Turn="view.Me is not null && view.IsTurn(view.MySeat)" Arrived="_motion.TurnArrived == view.MySeat"
-                Out="view.Me is not null && view.IsSittingOut(view.MySeat)"
+    <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.Seated && view.IsTurn(view.MySeat)" Arrived="view.Seated && _motion.TurnArrived == view.MySeat"
+                Out="view.Seated && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
 
-    <div class="hand-row" style="@(view.Me is not null ? DealFrom(view, view.MySeat) : null)">
+    <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
       {
         <Hand Cards="view.Hand" Trump="view.Trump"
@@ -119,7 +123,11 @@
     </div>
 
     <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)">
-      @if (view.Stage == GameStage.Playing)
+      @if (view.IsAway)
+      {
+        <button type="button" class="main" data-testid="come-back" disabled="@_busy" @onclick="ComeBackAsync">COME BACK TO YOUR SEAT</button>
+      }
+      else if (view.Stage == GameStage.Playing)
       {
         <button type="button" class="quiet" aria-label="Review last trick" data-testid="last-trick" @onclick="ToggleSheet">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -165,7 +173,7 @@
 
     <aside class="side" aria-label="Game info"><TableInfo View="view" Motion="_motion" AfterTrick="_countAfterTrick" /></aside>
 
-    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" OnLeave="LeaveAsync" View="view" />
 
     @if (_summary is { } summary && !_summaryWaits)
     {
@@ -313,6 +321,51 @@
     }
   }
 
+  /// <summary>Leaves the game (the seat waits for a bot or for this player) and goes home; on a refusal the error shows at the table.</summary>
+  private async Task LeaveAsync()
+  {
+    _busy = true;
+    try
+    {
+      if (await Session.LeaveAsync())
+        Navigation.NavigateTo("/");
+      else
+        _sheetOpen = false;
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>Gives the seat of a player who left to a bot.</summary>
+  private async Task ReplaceAsync(int seat, BotLevel level)
+  {
+    _busy = true;
+    try
+    {
+      await Session.ReplaceWithBotAsync(seat, level);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>The player who left takes their seat back.</summary>
+  private async Task ComeBackAsync()
+  {
+    _busy = true;
+    try
+    {
+      await Session.ReturnToSeatAsync();
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
   private async Task DealAsync()
   {
     _busy = true;
@@ -381,9 +434,11 @@
     _busy = true;
     try
     {
-      var rematch = Session.PlayerId is null ? View?.Game.RematchGameId : await Session.RematchAsync();
+      // Someone who left the game follows a rematch the others started, as a watcher would.
+      var watching = Session.PlayerId is null || View is { IsAway: true };
+      var rematch = watching ? View?.Game.RematchGameId : await Session.RematchAsync();
       if (rematch is { } gameId)
-        Navigation.NavigateTo(Session.PlayerId is { } me ? $"/games/{gameId}?playerId={me}" : $"/games/{gameId}");
+        Navigation.NavigateTo(!watching && Session.PlayerId is { } me ? $"/games/{gameId}?playerId={me}" : $"/games/{gameId}");
     }
     finally
     {

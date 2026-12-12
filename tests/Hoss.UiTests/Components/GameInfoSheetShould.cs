@@ -146,6 +146,7 @@ public sealed class GameInfoSheetShould : UiTest
   [Fact]
   public void AskBeforeAPlayerLeavesTheGame()
   {
+    Navigation.NavigateTo($"/games/{Code}/play?playerId=1");
     var left = 0;
     var cut = Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), 1))
       .Add(s => s.OnLeave, () => left++));
@@ -155,7 +156,7 @@ public sealed class GameInfoSheetShould : UiTest
     TextOf(cut.Find("[data-testid=leave-confirm-text]")).Should()
       .Be("Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.");
     left.Should().Be(0);
-    Navigation.Uri.Should().NotBe("http://localhost/");
+    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
   }
 
   [Fact]

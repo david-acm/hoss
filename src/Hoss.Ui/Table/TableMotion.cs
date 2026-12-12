@@ -168,7 +168,7 @@ public sealed record TableMotion
 
   /// <summary>The lone player's view right after the partner gave: the card now in their hand.</summary>
   private static Card? Receive(TableView before, TableView after) =>
-    after.Game.ReceivedCard is { } card && after.Me is not null && after.Game.LoneSeat == after.MySeat
+    after.Game.ReceivedCard is { } card && after.Seated && after.Game.LoneSeat == after.MySeat
     && before.Game.ReceivedCard != card && after.Hand.Contains(card)
       ? card
       : null;
@@ -178,7 +178,7 @@ public sealed record TableMotion
     before.Stage == GameStage.Exchanging && after.Stage == GameStage.Playing
     && before.Game.PartnerAsk is { Request: not PartnerCardRequest.Skip }
     && after.Game.SittingOut is { } partner && after.Game.LoneSeat is { } lone
-    && !(after.Me is not null && after.MySeat == lone)
+    && !(after.Seated && after.MySeat == lone)
       ? (after.PositionOf(partner), after.PositionOf(lone))
       : null;
 }
