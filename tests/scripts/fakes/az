@@ -6,7 +6,7 @@ case "$args" in
   "account show --query id -o tsv") echo "current-sub" ;;
   "account show --query tenantId -o tsv") echo "$FAKE_SIGNED_TENANT" ;;
   "account show --subscription "*) echo "${FAKE_SUB_TENANT:-$FAKE_SIGNED_TENANT}" ;;
-  "account list"*"?id=="*) echo "new-sub-id" ;;
+  "account list"*"?id=="*) echo "44444444-4444-4444-8444-444444444444" ;;
   "account list"*"?name=="*) [ -n "${FAKE_EXISTING_SUB:-}" ] && echo "$FAKE_EXISTING_SUB"; exit 0 ;;
   "ad sp show"*"displayName"*) echo "farkle-deploy" ;;
   "ad sp show"*"--query id"*) echo "sp-object-id" ;;
@@ -15,8 +15,15 @@ case "$args" in
   "billing invoice section list"*) echo "/providers/Microsoft.Billing/billingAccounts/acct1/billingProfiles/prof1/invoiceSections/sec1" ;;
   "extension show"*) exit 0 ;;
   "account alias create"*) exit 0 ;;
-  "account alias show"*) echo "new-sub-id" ;;
-  "ad app federated-credential list"*) [ -n "${FAKE_FED_SUBJECTS:-}" ] && echo "$FAKE_FED_SUBJECTS"; exit 0 ;;
+  "account alias show"*) echo "44444444-4444-4444-8444-444444444444" ;;
+  "ad app list --all"*) for e in ${FAKE_APPS:-}; do echo "${e%%=*}"; done ;;
+  "ad app federated-credential list"*)
+    # FAKE_APPS="appId=subject1,subject2 appId2=..." describes the tenant's apps; otherwise FAKE_FED_SUBJECTS.
+    id="$(printf '%s\n' "$@" | grep -A1 -x -- --id | tail -1)"
+    for e in ${FAKE_APPS:-}; do
+      if [ "${e%%=*}" = "$id" ]; then printf '%s\n' "${e#*=}" | tr ',' '\n'; exit 0; fi
+    done
+    [ -n "${FAKE_FED_SUBJECTS:-}" ] && echo "$FAKE_FED_SUBJECTS"; exit 0 ;;
   "ad app federated-credential create"*) exit 0 ;;
   "role assignment list"*) [ -n "${FAKE_ROLES:-}" ] && printf '%b\n' "$FAKE_ROLES"; exit 0 ;;
   "role assignment create"*) exit 0 ;;

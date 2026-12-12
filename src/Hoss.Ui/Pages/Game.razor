@@ -36,6 +36,10 @@
                    Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
       }
+      else if (view.Stage == GameStage.SelectingTrump)
+      {
+        <TrumpChoice View="view" Selected="_trump" SelectedChanged="PickTrump" Busy="_busy" />
+      }
       else
       {
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
@@ -72,6 +76,17 @@
           PLAY@(Selected is { } card ? $" {CardText.Short(card)}" : "")
         </button>
       }
+      else if (view.NamesTrump)
+      {
+        <button type="button" class="main" data-testid="confirm-trump" disabled="@(_trump is null || _busy)" @onclick="ConfirmTrumpAsync">
+          CONFIRM
+          @if (_trump is { } suit)
+          {
+            <span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="16" /></span>
+            @suit.ToString().ToUpperInvariant()
+          }
+        </button>
+      }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
         <button type="button" class="main" data-testid="deal" disabled="@_busy" @onclick="DealAsync">DEAL</button>
@@ -94,6 +109,7 @@
   private bool _sheetOpen;
   private bool _busy;
   private Card? _selected;
+  private Suit? _trump;
 
   /// <summary>The scored hand on screen; it stays up (even over the next deal) until NEXT HAND.</summary>
   private HandSummary? _summary;
@@ -151,6 +167,25 @@
     {
       await Session.PlayCardAsync(card);
       _selected = null;
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void PickTrump(Suit suit) => _trump = suit;
+
+  private async Task ConfirmTrumpAsync()
+  {
+    if (_trump is not { } suit)
+      return;
+
+    _busy = true;
+    try
+    {
+      if (await Session.SelectTrumpAsync(suit))
+        _trump = null;
     }
     finally
     {
@@ -221,7 +256,6 @@
   {
     nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
     nameof(GameStage.Bidding) => "BIDDING",
-    nameof(GameStage.SelectingTrump) => "NAMING TRUMP",
     nameof(GameStage.Exchanging) => "HOSS SWAP",
     _ => "",
   };
