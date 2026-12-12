@@ -49,12 +49,18 @@ public class FullHandShould(AppFixture fixture) : IntegrationTest(fixture)
     view.Dealer.Should().Be(2);
     view.Scores.Should().Be(new ScoresView(ExpectedPoints, 0));
     view.Players.Should().OnlyContain(p => p.Cards == 0);
+    view.LastTrick!.Plays.Should().HaveCount(4);                         // the hand's summary stays up until the next deal
+    view.LastHand.Should().BeEquivalentTo(new HandResultView(1, new BidView(table.Cid.PlayerId, 2, Bid.One), Team.NorthSouth,
+      Suit.Hearts, LoneSeat: null, ExpectedPoints, new TricksView(events.OfType<V1.TrickWon>().Count(t => t.Seat.Team == Team.NorthSouth),
+        events.OfType<V1.TrickWon>().Count(t => t.Seat.Team == Team.EastWest))));
 
     await Host.DealAsync(table.GameId, table.Cid.PlayerId);              // the new dealer deals hand 2
     var second = (await SnapshotOf(table.GameId))!;
     second.HandNumber.Should().Be(2);
     second.Stage.Should().Be(GameStage.Bidding);
     second.CurrentSeat.Should().Be(new Seat(3));
+    second.LastTrick.Should().BeNull();
+    second.LastHand.Should().BeNull();
   }
 
   // What NorthSouth (bid One) makes from the seeded deal with Hearts trump: pinned from a run, it only

@@ -70,6 +70,18 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>This hand's completed tricks, in order. Tricks won per seat and team are counted from here.</summary>
   public IReadOnlyList<TakenTrick> TricksTaken { get; init; } = [];
 
+  /// <summary>The lone player's answer to the exchange this hand (rules 7, 8); null until asked.</summary>
+  public PartnerAsk? PartnerAsk { get; init; }
+
+  /// <summary>The card the partner gave the lone player this hand; null until given.</summary>
+  public Card? ReceivedCard { get; init; }
+
+  /// <summary>The last completed trick. Kept after the hand ends, until the next deal.</summary>
+  public TakenTrick? LastTrick { get; init; }
+
+  /// <summary>How the last hand went. Set when a hand is scored, kept until the next deal.</summary>
+  public HandResult? LastHand { get; init; }
+
   /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
   public Team? Winner { get; init; }
 
@@ -147,6 +159,12 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.Playing, Trump = e.Trump, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
   }
 
+  public HossGame Apply(V1.PartnerCardAsked e) => this;
+
+  public HossGame Apply(V1.PartnerCardGiven e) => this;
+
+  public HossGame Apply(V1.CardDiscarded e) => this;
+
   public HossGame Apply(V1.CardPlayed e)
   {
     var seat = Player(e.PlayerId)!.Seat;
@@ -200,6 +218,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.BiddingWon won) => s.Apply(won),
       (_, V1.PlayingAlone alone) => s.Apply(alone),
       (_, V1.TrumpSelected trump) => s.Apply(trump),
+      (_, V1.PartnerCardAsked asked) => s.Apply(asked),
+      (_, V1.PartnerCardGiven given) => s.Apply(given),
+      (_, V1.CardDiscarded discarded) => s.Apply(discarded),
       (_, V1.CardPlayed played) => s.Apply(played),
       (_, V1.TrickWon trick) => s.Apply(trick),
       (_, V1.HandScored scored) => s.Apply(scored),

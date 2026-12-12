@@ -37,6 +37,19 @@ public static class HossEvents
     /// <summary>The bid winner named trump. Play opens with the player after the dealer (rule 11).</summary>
     public record TrumpSelected(PlayerId PlayerId, Suit Trump);
 
+    /// <summary>
+    /// The lone player answered the exchange (rules 7, 8): <see cref="PartnerCardRequest.Skip"/> opens play
+    /// at once; otherwise the partner who sits out gives a card next. <paramref name="Suit"/> is set only
+    /// for <see cref="PartnerCardRequest.BestOf"/>.
+    /// </summary>
+    public record PartnerCardAsked(PlayerId PlayerId, PartnerCardRequest Request, Suit? Suit);
+
+    /// <summary>The partner who sits out (<paramref name="PlayerId"/>) handed <paramref name="Card"/> to the lone player.</summary>
+    public record PartnerCardGiven(PlayerId PlayerId, Card Card);
+
+    /// <summary>The lone player discarded <paramref name="Card"/> face down, back to six cards. Play opens (rule 11).</summary>
+    public record CardDiscarded(PlayerId PlayerId, Card Card);
+
     /// <summary>A player played a card to the current trick.</summary>
     public record CardPlayed(PlayerId PlayerId, Card Card);
 
