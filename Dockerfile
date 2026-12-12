@@ -13,8 +13,13 @@ COPY ["src/Hoss.Ui/Hoss.Ui.csproj", "src/Hoss.Ui/"]
 RUN dotnet restore "src/Hoss.Web/Hoss.Web.csproj"
 
 COPY src/ src/
+# No --no-restore here: in .NET 10, _framework/blazor.web.js ships in the
+# Microsoft.AspNetCore.App.Internal.Assets package, which restore only adds once it can
+# see the Razor sources. Restoring from the .csproj files alone misses it, and the image
+# then serves blank pages. This restore is incremental, so the layer above still caches
+# every other package.
 RUN dotnet publish "src/Hoss.Web/Hoss.Web.csproj" -c Release -o /app/publish \
-    --no-restore /p:UseAppHost=false
+    /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
