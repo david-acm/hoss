@@ -1,4 +1,6 @@
 using Alba;
+using Hoss.Realtime;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Polecat;
 using Testcontainers.MsSql;
@@ -14,6 +16,9 @@ public sealed class AppFixture : IAsyncLifetime
 
   public IAlbaHost Host { get; private set; } = null!;
 
+  /// <summary>What the realtime handler pushed, in place of the real hub context.</summary>
+  public RecordingHubContext Hub { get; } = new();
+
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
@@ -23,10 +28,15 @@ public sealed class AppFixture : IAsyncLifetime
     {
       services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();
+      services.AddSingleton<IHubContext<GameHub>>(Hub);                       // last registration wins
     }));
   }
 
-  public Task ResetAsync() => Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
+  public Task ResetAsync()
+  {
+    Hub.Clear();
+    return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
+  }
 
   public async Task DisposeAsync()
   {
