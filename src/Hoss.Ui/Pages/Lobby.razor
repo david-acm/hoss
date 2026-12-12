@@ -130,6 +130,8 @@
     {
       _listening = GameId;
       await Hub.ConnectAsync(GameId);
+      // A join committed between the read above and joining the group was pushed before this page listened.
+      await Session.RefreshAsync();
     }
   }
 

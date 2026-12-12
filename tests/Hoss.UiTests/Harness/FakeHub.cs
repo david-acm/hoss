@@ -10,9 +10,16 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
 
   public bool Disconnected { get; private set; }
 
+  /// <summary>
+  /// Runs while the socket is still joining the game's group: a change made here is one the hub never
+  /// pushes to this page (it wasn't listening yet).
+  /// </summary>
+  public Action? WhileJoining { get; set; }
+
   public override Task ConnectAsync(int gameId, CancellationToken ct = default)
   {
     Connections.Add(gameId);
+    WhileJoining?.Invoke();
     return Task.CompletedTask;
   }
 
