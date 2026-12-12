@@ -219,6 +219,30 @@ public sealed class ReactionsShould
   }
 
   [Fact]
+  public void LetTheHandOutshoutItsLastTrick()
+  {
+    // Ana trumps Ben's ace on the last trick and makes her bid: only the bid made is said.
+    var after = Scored(bidder: 0, bid: Bid.Four, taken: 4, points: 4, northSouth: 22) with { LastTrick = TrumpedTheAce().LastTrick };
+
+    var reaction = Detect(BeforeTrick(), after).Should().ContainSingle().Subject;
+
+    (reaction.Kind, reaction.Seat).Should().Be((ReactionKind.HandMade, 0));
+  }
+
+  [Theory]
+  [InlineData(ReactionKind.Set, true)]
+  [InlineData(ReactionKind.CleanSweep, true)]
+  [InlineData(ReactionKind.BigSwing, true)]
+  [InlineData(ReactionKind.GameWon, true)]
+  [InlineData(ReactionKind.GameLost, true)]
+  [InlineData(ReactionKind.DoubleHoss, false)]
+  [InlineData(ReactionKind.HandMade, false)]
+  public void KnowWhichMomentsEndAHand(ReactionKind kind, bool ends)
+  {
+    new Reaction(kind, null, ReactionMood.Wow, "Wow").EndsHand.Should().Be(ends);
+  }
+
+  [Fact]
   public void HushTheSeatsWhenTheCentreBurstsOut()
   {
     // The last trick (Ana trumps Ben's ace) also sets East-West's Hoss: only the burst is said.

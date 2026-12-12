@@ -53,6 +53,15 @@ public sealed class ReactionsShould : UiTest
   }
 
   [Fact]
+  public void LiftAHandEndBurstClearOfTheSummary()
+  {
+    Bubble(new(ReactionKind.Set, null, ReactionMood.Groan, "Ouch!"), spot: null)
+      .Find("[data-testid=reaction]").ClassList.Should().Contain("high");
+    Bubble(new(ReactionKind.DoubleHoss, null, ReactionMood.Wow, "Showdown!"), spot: null)
+      .Find("[data-testid=reaction]").ClassList.Should().NotContain("high");
+  }
+
+  [Fact]
   public void MarkABubbleThatIsFadingOut()
   {
     Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left, leaving: true)

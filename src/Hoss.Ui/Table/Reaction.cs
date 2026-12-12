@@ -60,6 +60,9 @@ public sealed record Reaction(ReactionKind Kind, int? Seat, ReactionMood Mood, s
 {
   public bool Centre => Seat is null;
 
+  /// <summary>Said as a hand is scored or the game ends, while the hand summary (or the game-won screen) comes up.</summary>
+  public bool EndsHand => throw new NotImplementedException();
+
   /// <summary>Bigger moments win: one bubble per seat, one burst in the centre, and a burst hushes the seats.</summary>
   public int Priority => Kind switch
   {

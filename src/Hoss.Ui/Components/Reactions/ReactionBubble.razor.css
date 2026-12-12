@@ -92,13 +92,16 @@
   --shift: translate(-50%, -50%);
   left: 50%;
   top: 40%;
-  max-width: 92%;
-  padding: 14px 24px 12px;
+  width: max-content;
+  max-width: 86%;
+  padding: 14px 20px 12px;
+  white-space: normal;
+  text-wrap: balance;
   border-width: 3px;
   border-radius: var(--hoss-radius-large);
   box-shadow: var(--hoss-banner-shadow);
-  font-size: calc(34px * var(--hoss-display-scale));
-  letter-spacing: .07em;
+  font-size: calc(30px * var(--hoss-display-scale));
+  letter-spacing: .06em;
   transform-origin: center;
 }
 
@@ -168,12 +171,12 @@
 
   .left {
     left: 2%;
-    top: 58%;
+    top: 50%;
   }
 
   .right {
     right: 2%;
-    top: 58%;
+    top: 50%;
   }
 
   .top {
