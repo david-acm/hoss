@@ -1,0 +1,293 @@
+// Everything in the Hoss resource group. Raw resources rather than AVM modules: the set is
+// small, and farkle's history shows AVM defaults (HA on, public access off, ...) are the
+// usual source of first-deploy failures.
+
+@description('Azure region for every resource.')
+param location string
+
+@description('Short environment name used in resource names, e.g. prod.')
+param environmentName string
+
+@description('Naming prefix for every resource.')
+param namePrefix string
+
+@description('Image the web app runs. Empty skips the container app (first deploy, before the image exists).')
+param containerImage string
+
+@description('Application (client) ID of the deploying identity: the SQL server\'s Microsoft Entra admin.')
+param sqlAdminClientId string
+
+@description('Display name recorded for the SQL Entra admin.')
+param sqlAdminLogin string
+
+@description('Minimum replicas of the web app (0 = scale to zero).')
+param minReplicas int
+
+@description('Database SKU: FreeServerless, Serverless or Basic (see main.bicep).')
+param databaseSku string
+
+@description('Monthly cost budget for the resource group.')
+param monthlyBudgetAmount int
+
+@description('Email notified at 80% and 100% of the budget. Empty skips the budget.')
+param budgetAlertEmail string
+
+@description('Budget start date (first of a month), fixed once the budget exists.')
+param budgetStartDate string
+
+// ---------------------------------------------------------------------------
+// Naming: CAF abbreviations, "<abbr>-<prefix>-<env>". Globally unique names (registry,
+// SQL server) get a short suffix derived from the resource group.
+// ---------------------------------------------------------------------------
+var suffix = take(uniqueString(resourceGroup().id), 6)
+var identityName = 'id-${namePrefix}-${environmentName}'
+var registryName = take('cr${namePrefix}${environmentName}${suffix}', 50)
+var sqlServerName = 'sql-${namePrefix}-${environmentName}-${suffix}'
+var databaseName = 'sqldb-${namePrefix}'
+var webAppName = 'ca-${namePrefix}-web-${environmentName}'
+var deployApp = !empty(containerImage)
+
+// Built-in role: AcrPull.
+var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+
+// ---------------------------------------------------------------------------
+// Identity: the app's single credential. Pulls the image, and logs in to SQL as a
+// contained database user created by the pipeline (docs/deploy.md).
+// ---------------------------------------------------------------------------
+resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
+  name: identityName
+  location: location
+}
+
+// ---------------------------------------------------------------------------
+// Logs. Capped at 0.5 GB a day so a log storm cannot run up the bill.
+// ---------------------------------------------------------------------------
+resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
+  name: 'log-${namePrefix}-${environmentName}'
+  location: location
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+    workspaceCapping: { dailyQuotaGb: json('0.5') }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Registry: Basic, admin user off. The app pulls with its identity (AcrPull); the
+// pipeline builds with `az acr build` (no docker login, no runner Docker daemon).
+// ---------------------------------------------------------------------------
+resource registry 'Microsoft.ContainerRegistry/registries@2025-04-01' = {
+  name: registryName
+  location: location
+  sku: { name: 'Basic' }
+  properties: {
+    adminUserEnabled: false
+    anonymousPullEnabled: false
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
+resource identityAcrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(registry.id, identity.id, acrPullRoleId)
+  scope: registry
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRoleId)
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Azure SQL: Entra-only auth (no SQL logins, no password anywhere). The deploying
+// identity is the Entra admin, so the pipeline can create the app's database user.
+// ---------------------------------------------------------------------------
+resource sqlServer 'Microsoft.Sql/servers@2025-01-01' = {
+  name: sqlServerName
+  location: location
+  properties: {
+    minimalTlsVersion: '1.2'
+    publicNetworkAccess: 'Enabled'
+    administrators: {
+      administratorType: 'ActiveDirectory'
+      azureADOnlyAuthentication: true
+      principalType: 'Application'
+      login: sqlAdminLogin
+      // For an application, SQL keys the principal on its application (client) ID.
+      sid: sqlAdminClientId
+      tenantId: tenant().tenantId
+    }
+  }
+}
+
+// The special 0.0.0.0 rule: "allow Azure services", which covers the Container Apps egress.
+// The pipeline adds (and removes) its own runner IP while it creates the database user.
+resource sqlAllowAzure 'Microsoft.Sql/servers/firewallRules@2025-01-01' = {
+  parent: sqlServer
+  name: 'AllowAllWindowsAzureIps'
+  properties: {
+    startIpAddress: '0.0.0.0'
+    endIpAddress: '0.0.0.0'
+  }
+}
+
+// FreeServerless / Serverless: General Purpose serverless, 0.5-1 vCore, auto-pause after
+// 15 idle minutes (the minimum, and fixed for the free offer). Basic: 5 DTU, always on.
+var isServerless = databaseSku != 'Basic'
+var isFree = databaseSku == 'FreeServerless'
+
+resource database 'Microsoft.Sql/servers/databases@2025-01-01' = {
+  parent: sqlServer
+  name: databaseName
+  location: location
+  sku: isServerless
+    ? { name: 'GP_S_Gen5_1', tier: 'GeneralPurpose', family: 'Gen5', capacity: 1 }
+    : { name: 'Basic', tier: 'Basic', capacity: 5 }
+  properties: union(
+    {
+      zoneRedundant: false
+      requestedBackupStorageRedundancy: 'Local'
+      maxSizeBytes: isServerless ? 34359738368 : 2147483648 // 32 GB (free-offer ceiling) / 2 GB (Basic max)
+    },
+    isServerless
+      ? {
+          autoPauseDelay: 15
+          minCapacity: json('0.5')
+          useFreeLimit: isFree
+        }
+      : {},
+    // At the monthly free limit, pause until next month rather than start billing.
+    isFree ? { freeLimitExhaustionBehavior: 'AutoPause' } : {}
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Container Apps environment (consumption only).
+// ---------------------------------------------------------------------------
+resource containerEnv 'Microsoft.App/managedEnvironments@2025-01-01' = {
+  name: 'cae-${namePrefix}-${environmentName}'
+  location: location
+  properties: {
+    zoneRedundant: false
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logAnalytics.properties.customerId
+        sharedKey: logAnalytics.listKeys().primarySharedKey
+      }
+    }
+  }
+}
+
+// Passwordless: SqlClient fetches a token for the user-assigned identity (needs the
+// Microsoft.Data.SqlClient.Extensions.Azure package in SqlClient 7). The long connect
+// timeout rides out a serverless resume (up to about a minute after auto-pause).
+var connectionString = 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${databaseName};Authentication=Active Directory Managed Identity;User Id=${identity.properties.clientId};Encrypt=True;TrustServerCertificate=False;Connect Timeout=90'
+
+resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
+  name: webAppName
+  location: location
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: { '${identity.id}': {} }
+  }
+  properties: {
+    managedEnvironmentId: containerEnv.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        targetPort: 8080
+        // 'auto' negotiates HTTP/1.1 upgrades, so SignalR WebSockets work.
+        transport: 'auto'
+        // SignalR state is in memory: keep a client on the replica that holds its connection.
+        stickySessions: { affinity: 'sticky' }
+      }
+      registries: [
+        {
+          server: registry.properties.loginServer
+          identity: identity.id
+        }
+      ]
+    }
+    template: {
+      containers: [
+        {
+          name: 'web'
+          image: containerImage
+          resources: { cpu: json('0.5'), memory: '1Gi' }
+          env: [
+            { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
+            { name: 'ASPNETCORE_HTTP_PORTS', value: '8080' }
+            // Not a secret: it names the server and the identity, and holds no credential.
+            { name: 'ConnectionStrings__Hoss', value: connectionString }
+            // DefaultAzureCredential (if the app ever uses it) picks this identity.
+            { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
+          ]
+          // TCP probes: the app has no health endpoint yet, and an HTTP probe would
+          // also wake a paused database on every check.
+          probes: [
+            {
+              type: 'Startup'
+              tcpSocket: { port: 8080 }
+              periodSeconds: 5
+              failureThreshold: 36 // 3 minutes: schema creation on a resuming database
+            }
+            {
+              type: 'Liveness'
+              tcpSocket: { port: 8080 }
+              periodSeconds: 30
+              failureThreshold: 3
+            }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: minReplicas
+        // One replica: SignalR has no backplane, so every player of a game must share it.
+        maxReplicas: 1
+      }
+    }
+  }
+  dependsOn: [
+    identityAcrPull // the first revision pulls the image straight away
+  ]
+}
+
+// ---------------------------------------------------------------------------
+// Cost guard: email at 80% and 100% of the monthly budget.
+// ---------------------------------------------------------------------------
+resource budget 'Microsoft.Consumption/budgets@2026-06-01' = if (!empty(budgetAlertEmail)) {
+  name: '${namePrefix}-budget-${environmentName}'
+  properties: {
+    category: 'Cost'
+    amount: monthlyBudgetAmount
+    timeGrain: 'Monthly'
+    timePeriod: { startDate: budgetStartDate }
+    notifications: {
+      actual80: {
+        enabled: true
+        operator: 'GreaterThanOrEqualTo'
+        threshold: 80
+        thresholdType: 'Actual'
+        contactEmails: [ budgetAlertEmail ]
+      }
+      actual100: {
+        enabled: true
+        operator: 'GreaterThanOrEqualTo'
+        threshold: 100
+        thresholdType: 'Actual'
+        contactEmails: [ budgetAlertEmail ]
+      }
+    }
+  }
+}
+
+output registryName string = registry.name
+output registryLoginServer string = registry.properties.loginServer
+output sqlServerName string = sqlServer.name
+output sqlServerFqdn string = sqlServer.properties.fullyQualifiedDomainName
+output databaseName string = database.name
+output identityName string = identity.name
+output identityClientId string = identity.properties.clientId
+output webAppName string = webAppName
+output webAppFqdn string = deployApp ? webApp!.properties.configuration.ingress.fqdn : ''
