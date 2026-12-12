@@ -1,0 +1,40 @@
+using Hoss.Domain;
+using Hoss.Features;
+using Hoss.Features.Bots;
+using Hoss.WebTests.Harness;
+using Wolverine;
+using Wolverine.Tracking;
+using static Hoss.Domain.HossEvents;
+
+namespace Hoss.WebTests.Bots;
+
+public class BotsShould(AppFixture fixture) : IntegrationTest(fixture)
+{
+  [Fact]
+  public async Task Deal_and_play_through_to_the_human_once_the_human_readies()
+  {
+    var gameId = await Host.CreateGameAsync();
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+    foreach (var team in new[] { Team.EastWest, Team.NorthSouth, Team.EastWest })
+      await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+
+    // Readying up cascades GameChanged -> BotTurn -> GameChanged ... until it is Ann's move.
+    var tracked = await Host.TrackActivity(TimeSpan.FromSeconds(60)).ExecuteAndWaitAsync((IMessageContext _) =>
+      Host.Scenario(s =>
+      {
+        s.Post.Url($"/api/games/{gameId}/players/{ann.PlayerId}/ready");
+        s.StatusCodeShouldBeOk();
+      }));
+
+    var game = (await SnapshotOf(gameId))!;
+    game.CurrentSeat.Should().Be(new Seat(ann.Seat), "the bots move until it is the human's turn");
+    game.Stage.Should().NotBe(GameStage.ReadyToDeal);
+
+    var events = await EventsOf(gameId);
+    var sinceReady = events.SkipWhile(e => e is not V1.PlayerReady).Skip(1).ToList();
+    sinceReady.Should().Contain(e => e is V1.HandDealt);
+    sinceReady.OfType<V1.BidPlaced>().Should().NotBeEmpty().And.OnlyContain(b => b.PlayerId.Value != ann.PlayerId);
+    tracked.Executed.MessagesOf<BotTurn>().Should().NotBeEmpty();
+    tracked.Executed.MessagesOf<GameChanged>().Should().HaveCountGreaterThan(1);
+  }
+}

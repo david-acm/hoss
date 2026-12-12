@@ -1,0 +1,56 @@
+using Hoss.Domain;
+using Hoss.Domain.Bots;
+using Hoss.Features.Bots;
+using Hoss.Features.DealHand;
+using static Hoss.Tests.BotTable;
+using static Hoss.Tests.Lobby;
+
+namespace Hoss.Tests.Features.Bots;
+
+/// <summary>
+/// Whole games of four bots, played purely through <see cref="HossGame.Fold"/> and the slice deciders —
+/// the same path the BotTurn handler takes, minus the store. Every game must end with a winner, and no
+/// bot move may ever be rejected.
+/// </summary>
+public class BotSimulationShould
+{
+  private const int Games = 300;
+  private const int MoveLimit = 20_000;
+
+  public static TheoryData<BotLevel, BotLevel> Pairings => new()
+  {
+    { BotLevel.Easy, BotLevel.Easy },
+    { BotLevel.Easy, BotLevel.Medium },
+    { BotLevel.Medium, BotLevel.Medium },
+  };
+
+  [Theory]
+  [MemberData(nameof(Pairings))]
+  public void Finish_every_seeded_game_with_a_winner_and_no_rejected_move(BotLevel northSouth, BotLevel eastWest)
+  {
+    for (var seed = 0; seed < Games; seed++)
+    {
+      var game = Play(Given(FourBots(northSouth, eastWest, northSouth, eastWest)), seed);
+
+      game.Stage.Should().Be(GameStage.Finished, $"game {seed} ends");
+      game.Winner.Should().NotBeNull();
+      game.Scores.Winner.Should().Be(game.Winner);
+    }
+  }
+
+  private static HossGame Play(HossGame game, int seed)
+  {
+    var rng = new Random(seed);
+    var shuffler = new Shuffler(new Random(seed));
+    for (var moves = 0; moves < MoveLimit && BotTurn.Due(game) is { } turn; moves++)
+    {
+      var bot = game.Players.Single(p => p.Seat == turn.Seat);
+      var move = BotBrain.Decide(BotView.For(game, turn.Seat)!, bot.Bot!.Value, rng);
+      var events = BotMoves.Run(move, bot.Id, game, shuffler);
+
+      events.OfType<IHossError>().Should().BeEmpty($"game {seed}, move {moves}: {move} by seat {turn.Seat} is legal");
+      game = HossGame.Fold(game, events);
+    }
+    return game;
+  }
+}
