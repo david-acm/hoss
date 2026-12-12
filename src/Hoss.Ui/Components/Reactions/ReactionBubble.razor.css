@@ -74,10 +74,11 @@
   transform-origin: top right;
 }
 
+/* Below the side bubbles, so three shouts at once don't collide on a narrow screen. */
 .top {
   --shift: translateX(-50%);
   left: 50%;
-  top: 116px;
+  top: 152px;
 }
 
 .bottom {
@@ -103,6 +104,11 @@
   font-size: calc(30px * var(--hoss-display-scale));
   letter-spacing: .06em;
   transform-origin: center;
+}
+
+/* A hand-end burst rises above the hand summary (or the game-won screen) coming up in the middle. */
+.burst.high {
+  top: 13%;
 }
 
 .sr {
@@ -191,6 +197,10 @@
     top: 42%;
     max-width: 80%;
     font-size: calc(48px * var(--hoss-display-scale));
+  }
+
+  .burst.high {
+    top: 12%;
   }
 }
 

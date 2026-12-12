@@ -30,5 +30,5 @@
   [Parameter]
   public bool Leaving { get; set; }
 
-  private string Where => Spot is { } spot ? $"seat {spot.ToString().ToLowerInvariant()}" : "burst";
+  private string Where => Spot is { } spot ? $"seat {spot.ToString().ToLowerInvariant()}" : Reaction.EndsHand ? "burst high" : "burst";
 }

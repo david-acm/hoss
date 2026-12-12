@@ -32,9 +32,10 @@ public static class Reactions
     };
 
     Bids(before.Game, after.Game, say);
-    Trick(before.Game, after.Game, say);
     Hand(before, after, say);
     GameOver(before, after, say);
+    if (said.Count == 0 || !Scored(before, after))
+      Trick(before.Game, after.Game, say);   // a scored hand outshouts its last trick
 
     // A centre burst hushes the seats; otherwise each seat keeps its biggest moment.
     var centre = said.Where(r => r.Centre).MaxBy(r => r.Priority);
@@ -132,9 +133,10 @@ public static class Reactions
   /// <summary>A hand just scored: set, a lone clean sweep, a turnaround in the lead, or the bidder made it.</summary>
   private static void Hand(TableView before, TableView after, Action<ReactionKind, int?, WordList, int> say)
   {
-    if (after.Game.LastHand is not { } hand || hand.HandNumber == before.Game.LastHand?.HandNumber)
+    if (!Scored(before, after))
       return;
 
+    var hand = after.Game.LastHand!;
     var ours = hand.BiddingTeam == after.Us;
     if (hand.Points < 0)
       say(ReactionKind.Set, null, ours ? SetWords.Ours : SetWords.Theirs, HandMoment);
@@ -148,6 +150,9 @@ public static class Reactions
     if (lead != 0 && now != 0 && lead != now)
       say(ReactionKind.BigSwing, null, now > 0 ? SwingWords.Ours : SwingWords.Theirs, HandMoment);
   }
+
+  private static bool Scored(TableView before, TableView after) =>
+    after.Game.LastHand is { } hand && hand.HandNumber != before.Game.LastHand?.HandNumber;
 
   /// <summary>The game just ended: the viewer's team won or lost.</summary>
   private static void GameOver(TableView before, TableView after, Action<ReactionKind, int?, WordList, int> say)
