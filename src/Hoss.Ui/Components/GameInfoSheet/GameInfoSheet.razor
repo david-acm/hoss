@@ -1,7 +1,7 @@
 @namespace Hoss.Ui.Components
 @* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
    trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
-   Guided / Theme switches, how Hoss works, and leaving the game. Rules live only here. *@
+   Guided / Reactions / Theme switches, how Hoss works, and leaving the game. Rules live only here. *@
 @implements IDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
@@ -97,6 +97,11 @@
               @onclick="() => Settings.SetGuided(!Settings.Guided)">
         <span class="row-text"><span class="row-title">Guided</span><span class="muted small">Fade and lock cards you can't play (for new players)</span></span>
         <span class="toggle @(Settings.Guided ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Reactions ? "true" : "false")" data-testid="switch-reactions"
+              @onclick="() => Settings.SetReactions(!Settings.Reactions)">
+        <span class="row-text"><span class="row-title">Reactions</span><span class="muted small">Short shouts from the table when something happens</span></span>
+        <span class="toggle @(Settings.Reactions ? "on" : "")"><span class="knob"></span></span>
       </button>
       <div class="row theme-row" role="radiogroup" aria-label="Theme" data-testid="switch-theme">
         <span class="row-title">Theme</span>
