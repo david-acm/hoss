@@ -105,6 +105,10 @@ scheduled delivery is not used: from a transactional handler it waits for the in
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
+The landing page's **PLAY WITH BOTS** (Easy / Medium) is one `GameSession.PlayWithBotsAsync(level)`: it composes
+the existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up)
+and opens the table; the opposing bot on seat 1 deals. Mixed tables use the lobby's ADD BOT. The E2E host runs bots
+with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)
 A slice never touches the hub: it **returns** `GameChanged`, Wolverine publishes it through the Polecat
