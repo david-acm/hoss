@@ -8,6 +8,7 @@ using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlayCard;
+using Hoss.Features.SelectTrump;
 
 namespace Hoss.Ui;
 
@@ -135,6 +136,19 @@ public sealed class GameSession(HttpClient http)
     var played = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return played;
+  }
+
+  /// <summary>The bid winner names <paramref name="suit"/> trump. Returns whether the server took it.</summary>
+  public async Task<bool> SelectTrumpAsync(Suit suit, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/trump", new TrumpRequest(suit), ct);
+    var named = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return named;
   }
 
   /// <summary>

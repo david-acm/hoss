@@ -171,3 +171,23 @@
     max-width: 900px;
   }
 }
+
+/* The suit on the CONFIRM button, on a card-face tile like the table pills. */
+.suit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.suit-chip.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.suit-chip.suit-black {
+  color: var(--hoss-suit-black);
+}

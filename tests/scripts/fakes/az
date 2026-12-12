@@ -16,7 +16,14 @@ case "$args" in
   "extension show"*) exit 0 ;;
   "account alias create"*) exit 0 ;;
   "account alias show"*) echo "44444444-4444-4444-8444-444444444444" ;;
-  "ad app federated-credential list"*) [ -n "${FAKE_FED_SUBJECTS:-}" ] && echo "$FAKE_FED_SUBJECTS"; exit 0 ;;
+  "ad app list --all"*) for e in ${FAKE_APPS:-}; do echo "${e%%=*}"; done ;;
+  "ad app federated-credential list"*)
+    # FAKE_APPS="appId=subject1,subject2 appId2=..." describes the tenant's apps; otherwise FAKE_FED_SUBJECTS.
+    id="$(printf '%s\n' "$@" | grep -A1 -x -- --id | tail -1)"
+    for e in ${FAKE_APPS:-}; do
+      if [ "${e%%=*}" = "$id" ]; then printf '%s\n' "${e#*=}" | tr ',' '\n'; exit 0; fi
+    done
+    [ -n "${FAKE_FED_SUBJECTS:-}" ] && echo "$FAKE_FED_SUBJECTS"; exit 0 ;;
   "ad app federated-credential create"*) exit 0 ;;
   "role assignment list"*) [ -n "${FAKE_ROLES:-}" ] && printf '%b\n' "$FAKE_ROLES"; exit 0 ;;
   "role assignment create"*) exit 0 ;;

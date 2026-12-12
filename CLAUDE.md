@@ -34,7 +34,7 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
-                              SwapPanel),
+                              TrumpChoice, SwapPanel),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
@@ -144,9 +144,10 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
-`GameStage`. Trick play and the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card
-to give up or to give, one main button sends it) are built; Bidding, SelectingTrump and the hand summary
-render a `stage-placeholder` (`data-stage`) to be replaced by their own components. Reuse the shared components
+`GameStage`. Trick play, trump selection (`Components/TrumpChoice`: the bid winner picks a suit on the
+felt and confirms with the main button; others see who is naming trump) and the Hoss swap (Exchanging:
+`SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it) are built;
+Bidding and the hand summary render a `stage-placeholder` (`data-stage`) to be replaced by their own components. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
