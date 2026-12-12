@@ -3,7 +3,7 @@ namespace Hoss.Domain;
 /// <summary>
 /// What a finished hand is worth (rules 1, 2, 3 and 5). Only the bidding team scores: a made bid scores
 /// the tricks taken, a set scores −bid; a Hoss (12) or Double Hoss (24) scores +bid for all six tricks,
-/// otherwise −bid. Defenders score 0.
+/// otherwise −bid — and is over at the first trick the defenders take (decision 12). Defenders score 0.
 /// </summary>
 public sealed record HandScore(Team BiddingTeam, int Points)
 {
@@ -26,6 +26,14 @@ public sealed record HandScore(Team BiddingTeam, int Points)
       : (tricksTaken >= bid ? tricksTaken : -bid);
     return new(biddingTeam, points);
   }
+
+  /// <summary>
+  /// Whether the hand ends after <paramref name="tricksPlayed"/> tricks, of which the bidding side took
+  /// <paramref name="tricksTaken"/>: after the sixth, or — for a hand played alone — at the first trick the
+  /// defenders take (decision 12).
+  /// </summary>
+  public static bool IsOver(int bid, int tricksPlayed, int tricksTaken) =>
+    tricksPlayed >= TricksPerHand || (bid > TricksPerHand && tricksTaken < tricksPlayed);
 
   /// <summary>The points <paramref name="team"/> gets from this hand: <see cref="Points"/> for the bidders, 0 for the defenders.</summary>
   public int PointsFor(Team team) => team == BiddingTeam ? Points : 0;

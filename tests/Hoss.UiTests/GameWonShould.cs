@@ -51,6 +51,17 @@ public sealed class GameWonShould : UiTest
     cut.FindAll("[data-testid=history-row]").Last().ClassList.Should().Contain("them");
   }
 
+  // Owner decision 12: a set Hoss stops at the first lost trick, so its row says what the lone player took, not "of 6".
+  [Fact]
+  public void SayHowManyTricksASetHossTook()
+  {
+    var cut = Open(Won() with { History = [Hand(1, bidder: 0, Bid.Hoss, tricks: 1, points: -12, -12, 0), Hand(2, bidder: 1, Bid.DoubleHoss, tricks: 0, points: -24, -12, -24)] });
+
+    Rows(cut).Should().Equal(
+      "1 Our Hoss, took 1 Ana −12 -12 0",
+      "2 Their Double Hoss, took 0 Ben −24 -12 -24");
+  }
+
   [Fact]
   public void MarkASetHandAsALoss()
   {

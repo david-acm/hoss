@@ -7,9 +7,10 @@ public static class PlayCardDecider
 {
   /// <summary>
   /// The seat to play next plays a card it holds, following the led effective suit if it can (rule 7).
-  /// A complete trick goes to its highest card, whose seat leads next. After the sixth trick only the
-  /// bidding team scores (rules 1–3, 5) and the game ends at 31 or more (rule 9); otherwise the deal
-  /// moves on (HandScored applies <see cref="HossGame.NextHand"/>).
+  /// A complete trick goes to its highest card, whose seat leads next. After the sixth trick — or, for a
+  /// hand played alone, the first trick the defenders take (decision 12) — only the bidding team scores
+  /// (rules 1–3, 5) and the game ends at 31 or more (rule 9); otherwise the deal moves on (HandScored
+  /// applies <see cref="HossGame.NextHand"/>).
   /// </summary>
   public static IReadOnlyList<object> Decide(PlayCard command, HossGame state)
   {
@@ -39,11 +40,12 @@ public static class PlayCardDecider
 
     events.Add(new V1.TrickWon(trick.Winner.Seat));
     var after = HossGame.Fold(state, events);
-    if (after.TricksTaken.Count < HandScore.TricksPerHand)
+    var bid = after.WinningBid!;
+    var taken = after.TricksWonBy(bid.Seat.Team);
+    if (!HandScore.IsOver((int)bid.Bid, after.TricksTaken.Count, taken))
       return events;
 
-    var bid = after.WinningBid!;
-    var score = HandScore.For(bid.Seat.Team, (int)bid.Bid, after.TricksWonBy(bid.Seat.Team));
+    var score = HandScore.For(bid.Seat.Team, (int)bid.Bid, taken);
     var totals = after.Scores.Add(score);
     events.Add(new V1.HandScored(score.BiddingTeam, score.Points, totals));
     if (totals.Winner is { } winner)
