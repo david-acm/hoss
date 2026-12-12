@@ -1,0 +1,240 @@
+name: CD - Deploy
+
+# One workflow, one job, one resource group (docs/deploy.md):
+#   Bicep (idempotent) -> database user for the app identity -> image built in ACR -> roll the app.
+# Pull requests that touch the infrastructure only run the credential-free Bicep check.
+# Everything Azure is a no-op until the repository variable DEPLOY_ENABLED is 'true'.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'infra/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'global.json'
+      - 'NuGet.config'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - '.github/workflows/deploy.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Roll back: deploy this existing image tag (a git SHA) instead of building one'
+        required: false
+        default: ''
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  validate:
+    name: Bicep build + lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # `bicep build` runs the linter; infra/bicepconfig.json turns the security rules into errors.
+      - name: Build and lint
+        env:
+          SQL_ADMIN_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+        run: |
+          set -euo pipefail
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep build-params --file infra/env/prod.bicepparam --stdout > /dev/null
+
+  deploy:
+    name: Deploy to Azure
+    needs: validate
+    if: ${{ github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Deploys queue rather than race, and a running deploy is never cancelled half way.
+    concurrency:
+      group: hoss-deploy
+      cancel-in-progress: false
+    env:
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-hoss-prod' }}
+      BUDGET_ALERT_EMAIL: ${{ vars.BUDGET_ALERT_EMAIL }}
+      MIN_REPLICAS: ${{ vars.MIN_REPLICAS || '0' }}
+      DATABASE_SKU: ${{ vars.DATABASE_SKU || 'FreeServerless' }}
+      SQL_ADMIN_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      IMAGE_REPO: hoss-web
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # What already exists: the image the app runs now (so the Bicep step does not roll it
+      # back) and the budget's start date (Azure refuses to change it).
+      - name: Read current state
+        id: state
+        run: |
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
+          image=""
+          budget_start=""
+          if [ "$(az group exists --name "$AZURE_RESOURCE_GROUP")" = "true" ]; then
+            image=$(az containerapp list -g "$AZURE_RESOURCE_GROUP" \
+              --query '[0].properties.template.containers[0].image' -o tsv)
+            budget_start=$(az rest --method get \
+              --url "/subscriptions/{subscriptionId}/resourceGroups/${AZURE_RESOURCE_GROUP}/providers/Microsoft.Consumption/budgets?api-version=2024-08-01" \
+              --query 'value[0].properties.timePeriod.startDate' -o tsv 2>/dev/null || true)
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "budget_start=$budget_start" >> "$GITHUB_OUTPUT"
+          echo "Current image: ${image:-<none, first deploy>}"
+
+      - name: Deploy infrastructure (Bicep)
+        id: infra
+        env:
+          CONTAINER_IMAGE: ${{ steps.state.outputs.image }}
+          BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+        run: |
+          set -euo pipefail
+          az deployment sub create \
+            --name "hoss-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --location "$AZURE_LOCATION" \
+            --template-file infra/main.bicep \
+            --parameters infra/env/prod.bicepparam \
+            --query properties.outputs -o json > "$RUNNER_TEMP/outputs.json"
+          for key in registryName registryLoginServer sqlServerName sqlServerFqdn databaseName \
+                     identityName identityClientId webAppName; do
+            echo "$key=$(jq -r ".${key}.value" "$RUNNER_TEMP/outputs.json")" >> "$GITHUB_OUTPUT"
+          done
+
+      # Logging in again mints a fresh federated assertion: the SQL token is a new audience,
+      # and the first one may have expired during a long first-time provisioning.
+      - name: Azure login (refresh for SQL)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Open the SQL firewall to this runner
+        env:
+          SQL_SERVER: ${{ steps.infra.outputs.sqlServerName }}
+        run: |
+          set -euo pipefail
+          ip=$(curl -fsS https://api.ipify.org)
+          az sql server firewall-rule create -g "$AZURE_RESOURCE_GROUP" -s "$SQL_SERVER" \
+            -n "gha-${GITHUB_RUN_ID}" --start-ip-address "$ip" --end-ip-address "$ip" -o none
+
+      # The deploying identity is the server's Entra admin; it creates the app identity's
+      # database user. go-sqlcmd's ActiveDirectoryDefault picks up the az CLI login.
+      - name: Grant the app identity its database user
+        env:
+          SQL_FQDN: ${{ steps.infra.outputs.sqlServerFqdn }}
+          SQL_DATABASE: ${{ steps.infra.outputs.databaseName }}
+          IDENTITY_NAME: ${{ steps.infra.outputs.identityName }}
+          IDENTITY_CLIENT_ID: ${{ steps.infra.outputs.identityClientId }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sqlcmd"
+          curl -fsSL https://github.com/microsoft/go-sqlcmd/releases/latest/download/sqlcmd-linux-amd64.tar.bz2 \
+            | tar -xj -C "$RUNNER_TEMP/sqlcmd"
+          sqlcmd=$(find "$RUNNER_TEMP/sqlcmd" -type f -name sqlcmd | head -n 1)
+          "$sqlcmd" --version
+          # A paused serverless database answers the first login with error 40613 while it resumes.
+          for attempt in 1 2 3 4 5 6; do
+            if "$sqlcmd" -S "tcp:${SQL_FQDN},1433" -d "$SQL_DATABASE" \
+                --authentication-method ActiveDirectoryDefault -l 60 -b \
+                -i infra/sql/grant-app-identity.sql \
+                -v IdentityName="$IDENTITY_NAME" -v IdentityClientId="$IDENTITY_CLIENT_ID"; then
+              exit 0
+            fi
+            echo "::warning::sqlcmd attempt $attempt failed; retrying in 20s (database resuming?)"
+            sleep 20
+          done
+          echo "::error::Could not create the database user for $IDENTITY_NAME"
+          exit 1
+
+      - name: Close the SQL firewall
+        if: ${{ always() && steps.infra.outputs.sqlServerName != '' }}
+        env:
+          SQL_SERVER: ${{ steps.infra.outputs.sqlServerName }}
+        run: |
+          az sql server firewall-rule delete -g "$AZURE_RESOURCE_GROUP" -s "$SQL_SERVER" \
+            -n "gha-${GITHUB_RUN_ID}" -o none || true
+
+      # Built inside ACR: no docker login, no Docker daemon on the runner.
+      - name: Build image in ACR
+        id: image
+        env:
+          REGISTRY: ${{ steps.infra.outputs.registryName }}
+          LOGIN_SERVER: ${{ steps.infra.outputs.registryLoginServer }}
+          ROLLBACK_TAG: ${{ inputs.image_tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "$ROLLBACK_TAG" ]; then
+            az acr repository show -n "$REGISTRY" --image "${IMAGE_REPO}:${ROLLBACK_TAG}" -o none
+            tag="$ROLLBACK_TAG"
+          else
+            tag="$GITHUB_SHA"
+            az acr build --registry "$REGISTRY" \
+              --image "${IMAGE_REPO}:${tag}" --image "${IMAGE_REPO}:latest" \
+              --file Dockerfile .
+          fi
+          echo "ref=${LOGIN_SERVER}/${IMAGE_REPO}:${tag}" >> "$GITHUB_OUTPUT"
+
+      # Existing app: a fast image swap, no ARM. First deploy: the app does not exist yet,
+      # so the same Bicep runs again, this time with the image.
+      - name: Roll the app to the new image
+        id: roll
+        env:
+          CONTAINER_IMAGE: ${{ steps.image.outputs.ref }}
+          APP_EXISTED: ${{ steps.state.outputs.image != '' }}
+          WEB_APP: ${{ steps.infra.outputs.webAppName }}
+          BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+        run: |
+          set -euo pipefail
+          if [ "$APP_EXISTED" = "true" ]; then
+            az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" --image "$CONTAINER_IMAGE" -o none
+          else
+            az deployment sub create \
+              --name "hoss-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-app" \
+              --location "$AZURE_LOCATION" \
+              --template-file infra/main.bicep \
+              --parameters infra/env/prod.bicepparam -o none
+          fi
+          fqdn=$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
+
+      # The app applies its schema at startup, so any answer below 500 means it started and
+      # logged in to SQL. Allow for scale-from-zero plus a database resume.
+      - name: Smoke test
+        env:
+          FQDN: ${{ steps.roll.outputs.fqdn }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          set -uo pipefail
+          for attempt in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "https://${FQDN}/")
+            echo "attempt $attempt: HTTP $code"
+            if [ "$code" != "000" ] && [ "$code" -lt 500 ]; then
+              echo "### Hoss deployed: https://${FQDN} (\`${IMAGE}\`)" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::https://${FQDN} did not answer below 500. Logs: az containerapp logs show -g $AZURE_RESOURCE_GROUP -n <app> --type console"
+          exit 1

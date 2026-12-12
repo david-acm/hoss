@@ -1,0 +1,26 @@
+# Hoss.Web container image: .NET 10 SDK build, ASP.NET runtime. Build context = repo root.
+# Built in Azure by `az acr build` (see .github/workflows/deploy.yml); locally:
+#   docker build -t hoss-web .
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Restore first, from the build config + project files only, so the restore layer is
+# reused until a package or project reference changes.
+COPY ["global.json", "NuGet.config", "Directory.Build.props", "Directory.Packages.props", "./"]
+COPY ["src/Hoss/Hoss.csproj", "src/Hoss/"]
+COPY ["src/Hoss.Web/Hoss.Web.csproj", "src/Hoss.Web/"]
+RUN dotnet restore "src/Hoss.Web/Hoss.Web.csproj"
+
+COPY src/ src/
+RUN dotnet publish "src/Hoss.Web/Hoss.Web.csproj" -c Release -o /app/publish \
+    --no-restore /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+COPY --from=build /app/publish .
+# Non-root user shipped with the .NET images.
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Hoss.Web.dll"]

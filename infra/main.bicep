@@ -1,0 +1,104 @@
+targetScope = 'subscription'
+
+// Hoss on Azure: one resource group holding everything the app needs.
+// Container Apps (the Hoss.Web image) + Azure SQL (Polecat event store + Wolverine outbox),
+// a private registry, and a user-assigned identity the app uses for both the registry
+// pull and the database login. No passwords and no Key Vault: every credential is Entra.
+// Deployed by .github/workflows/deploy.yml; see docs/deploy.md.
+
+@description('Azure region for every resource.')
+param location string
+
+@description('Resource group to create (or reuse) for this environment.')
+param resourceGroupName string
+
+@description('Short environment name used in resource names, e.g. prod.')
+@maxLength(8)
+param environmentName string
+
+@description('Naming prefix for every resource.')
+@maxLength(10)
+param namePrefix string = 'hoss'
+
+@description('Image the web app runs, e.g. <registry>/hoss-web:<sha>. Empty skips the container app: the first deploy has no image yet, so the pipeline provisions everything else, builds the image into the new registry, then deploys again with it.')
+param containerImage string = ''
+
+@description('Application (client) ID of the identity that deploys this template. It becomes the Microsoft Entra admin of the SQL server so the pipeline can create the app\'s database user.')
+param sqlAdminClientId string
+
+@description('Display name recorded for the SQL Entra admin.')
+param sqlAdminLogin string = 'hoss-deployer'
+
+@description('Minimum replicas. 0 scales to zero when idle (the cheapest option, and the only one that lets the serverless database auto-pause), at the price of a cold start of the app and possibly the database on the first request. 1 keeps the app warm and, through Wolverine\'s polling, the database awake: pair it with databaseSku Basic.')
+@minValue(0)
+@maxValue(1)
+param minReplicas int = 0
+
+@description('''Database SKU.
+FreeServerless: the Azure SQL free offer, 100,000 vCore seconds + 32 GB a month, then paused until next month. Costs nothing; fits scale-to-zero (minReplicas 0), because the database is only online while the app runs plus 15 minutes. Only a NEW database can take the free offer.
+Serverless: the same, billed per vCore second with no monthly cap. About $190/month if it never pauses, so only with minReplicas 0.
+Basic: 5 DTU / 2 GB, always on, about $5/month flat. The choice for minReplicas 1.''')
+@allowed([ 'FreeServerless', 'Serverless', 'Basic' ])
+param databaseSku string = 'FreeServerless'
+
+@description('Monthly cost budget for the resource group, in the billing currency.')
+param monthlyBudgetAmount int = 20
+
+@description('Email notified when spend crosses 80% and 100% of the budget. Empty skips the budget.')
+param budgetAlertEmail string = ''
+
+@description('Start date of an existing budget. Azure rejects any change to it after creation, so the pipeline reads it back and passes it in; empty (no budget yet) uses the first of the current month.')
+param budgetStartDate string = ''
+
+@description('Current month (yyyy-MM). Only a default: utcNow() is allowed nowhere else.')
+param currentMonth string = utcNow('yyyy-MM')
+
+resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
+  name: resourceGroupName
+  location: location
+}
+
+module workload 'modules/workload.bicep' = {
+  scope: rg
+  name: 'hoss-workload-${environmentName}'
+  params: {
+    location: location
+    environmentName: environmentName
+    namePrefix: namePrefix
+    containerImage: containerImage
+    sqlAdminClientId: sqlAdminClientId
+    sqlAdminLogin: sqlAdminLogin
+    minReplicas: minReplicas
+    databaseSku: databaseSku
+    monthlyBudgetAmount: monthlyBudgetAmount
+    budgetAlertEmail: budgetAlertEmail
+    budgetStartDate: empty(budgetStartDate) ? '${currentMonth}-01T00:00:00Z' : budgetStartDate
+  }
+}
+
+@description('Name of the container registry (az acr build target).')
+output registryName string = workload.outputs.registryName
+
+@description('Login server of the container registry.')
+output registryLoginServer string = workload.outputs.registryLoginServer
+
+@description('Name of the SQL logical server.')
+output sqlServerName string = workload.outputs.sqlServerName
+
+@description('Fully qualified domain name of the SQL logical server.')
+output sqlServerFqdn string = workload.outputs.sqlServerFqdn
+
+@description('Name of the database.')
+output databaseName string = workload.outputs.databaseName
+
+@description('Name of the app identity, which is also its database user name.')
+output identityName string = workload.outputs.identityName
+
+@description('Client ID of the app identity (its SQL SID).')
+output identityClientId string = workload.outputs.identityClientId
+
+@description('Name of the container app.')
+output webAppName string = workload.outputs.webAppName
+
+@description('Public FQDN of the web app (empty until the app exists).')
+output webAppFqdn string = workload.outputs.webAppFqdn
