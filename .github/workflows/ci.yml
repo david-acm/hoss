@@ -47,8 +47,7 @@ jobs:
       - name: UI component tests (bUnit)
         run: dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
 
-      # tests/Hoss.E2eTests (Playwright, Category=E2E) is deliberately not run here yet: it needs a browser.
-      # Its CI job is a separate task.
+      # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
 
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         run: dotnet test tests/Hoss.WebTests --no-build -c Release --logger "console;verbosity=normal"
@@ -64,3 +63,65 @@ jobs:
             echo "::error::src/Hoss.Web/Internal/Generated is stale. Run 'dotnet run --project src/Hoss.Web --no-launch-profile -- codegen write' and commit."
             exit 1
           }
+
+  e2e:
+    name: E2E (Playwright)
+    # Parallel to build-test (no `needs`), so the browser tests never lengthen the main loop.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build E2E tests
+        run: dotnet build tests/Hoss.E2eTests -c Release
+
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
+
+      - name: Playwright browser cache
+        id: browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # Uses the Playwright package's own script, so the browser always matches the package version.
+      # A cache hit skips the download; the OS dependencies are installed either way.
+      - name: Install Chromium
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Install Chromium OS dependencies
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install-deps chromium
+
+      # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
+      - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
+        run: >
+          dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=E2E
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx"
+          --results-directory test-results/trx
+
+      - name: Upload screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-${{ github.run_id }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: warn
