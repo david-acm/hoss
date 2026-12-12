@@ -90,7 +90,7 @@ public class MediumBotShould
 
   [Fact]
   public void Count_the_left_bar_when_naming_trump() =>
-    Decide(new BotView(Me, BotDecision.NameTrump, Cards("JC JS AS 9D 10H AC"))).Should().Be(new BotMove.NameTrump(Suit.Spades));
+    Decide(new BotView(Me, BotDecision.NameTrump, Cards("JC 9S 10S AH KH 9D"))).Should().Be(new BotMove.NameTrump(Suit.Spades));
 
   // ── Hoss exchange ───────────────────────────────────────────────────────────────────────────────────
 

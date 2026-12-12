@@ -44,7 +44,8 @@ public class BotSimulationShould
 
   /// <summary>
   /// Medium against Easy, from both sides of the table: the Medium team must win clearly more often.
-  /// Measured over these 300 seeds: see the PR / ADR 0003 for the rates; the threshold is conservative.
+  /// Measured: Medium won all 300 games from either side, and all 300 again for seeds 1000, 5000 and 20000
+  /// onwards (Medium against Medium splits about evenly), so the 90% bar is conservative.
   /// </summary>
   [Theory]
   [InlineData(BotLevel.Medium, BotLevel.Easy)]
@@ -59,7 +60,7 @@ public class BotSimulationShould
     ((double)wins / Games).Should().BeGreaterThan(MediumBeatsEasy, $"Medium won {wins} of {Games}");
   }
 
-  private const double MediumBeatsEasy = 0.6;
+  private const double MediumBeatsEasy = 0.9;
 
   private static HossGame Play(HossGame game, int seed)
   {
