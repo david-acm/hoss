@@ -50,9 +50,6 @@ public record PartnerCardAlreadyAsked(PlayerId PlayerId) : IHossError;
 /// </summary>
 public record InvalidPartnerRequest(PartnerCardRequest Request, Suit? Suit) : IHossError;
 
-/// <summary>Asked for "your best &lt;suit&gt;" while holding that suit, the partner must give <paramref name="Best"/> (rule 8).</summary>
-public record MustGiveBest(PlayerId PlayerId, Card Card, Card Best) : IHossError;
-
 /// <summary>Asking the partner for a card, the lone player names the card they get rid of in the same move (rule 7).</summary>
 public record DiscardRequired(PlayerId PlayerId) : IHossError;
 

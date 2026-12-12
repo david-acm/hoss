@@ -9,10 +9,10 @@ public enum PartnerCardRequest
   /// <summary>No card: the lone player plays the six they were dealt.</summary>
   Skip,
 
-  /// <summary>"Your best card": the partner's own choice.</summary>
+  /// <summary>"Your best card": a request; the partner gives any card they choose.</summary>
   BestCard,
 
-  /// <summary>"Your best &lt;suit&gt;": the partner's highest card of that effective suit, or their choice if they hold none.</summary>
+  /// <summary>"Your best &lt;suit&gt;": a request, recorded and shown to all; the partner still gives any card they choose.</summary>
   BestOf,
 }
 
