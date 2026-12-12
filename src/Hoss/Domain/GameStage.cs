@@ -17,4 +17,10 @@ public enum GameStage
 
   /// <summary>Bidding is won; the winner names trump.</summary>
   SelectingTrump,
+
+  /// <summary>Trump is named; the active seats play six tricks.</summary>
+  Playing,
+
+  /// <summary>A team reached 31 or more (rule 9). Nothing more happens.</summary>
+  Finished,
 }

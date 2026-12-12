@@ -33,3 +33,11 @@ public record DealerMustBid(PlayerId PlayerId) : IHossError;
 
 /// <summary>Hoss and Double Hoss (rules 1, 5–8) are not built yet.</summary>
 public record HossNotSupportedYet(Bid Bid) : IHossError;
+
+public record UnknownSuit(Suit Suit) : IHossError;
+
+/// <summary>The card is not in the player's hand.</summary>
+public record CardNotInHand(PlayerId PlayerId, Card Card) : IHossError;
+
+/// <summary>The player holds a card of the led effective suit, so they must play one (rule 7).</summary>
+public record MustFollowSuit(PlayerId PlayerId, Card Card, Suit Led) : IHossError;

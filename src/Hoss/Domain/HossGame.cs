@@ -48,6 +48,41 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>Game totals; they start at 0 and may go negative.</summary>
   public GameScore Scores { get; init; } = GameScore.Zero;
 
+  /// <summary>The trump the bid winner named this hand; null until then.</summary>
+  public Suit? Trump { get; init; }
+
+  /// <summary>Who leads the trick in progress; null outside play.</summary>
+  public Seat? TrickLeader { get; init; }
+
+  /// <summary>The cards played to the trick in progress, in play order.</summary>
+  public IReadOnlyList<Play> TrickPlays { get; init; } = [];
+
+  /// <summary>This hand's completed tricks, in order. Tricks won per seat and team are counted from here.</summary>
+  public IReadOnlyList<TakenTrick> TricksTaken { get; init; } = [];
+
+  /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
+  public Team? Winner { get; init; }
+
+  /// <summary>
+  /// The seats that play this hand — the one place this is decided (trick size, turn order and the first
+  /// lead all follow from it). A lone player (Hoss or Double Hoss: the winning bid's seat) plays without
+  /// their partner; otherwise everyone plays.
+  /// </summary>
+  [JsonIgnore]
+  public ActiveSeats ActiveSeats => WinningBid is { Bid: Bid.Hoss or Bid.DoubleHoss } lone
+    ? ActiveSeats.ForLonePlayer(lone.Seat)
+    : ActiveSeats.Everyone;
+
+  /// <summary>The trick in progress, rebuilt with the engine's <see cref="Trick"/>; null outside play.</summary>
+  [JsonIgnore]
+  public Trick? CurrentTrick => Trump is { } trump && TrickLeader is { } leader
+    ? TrickPlays.Aggregate(Trick.Start(leader, trump, ActiveSeats), (trick, play) => trick.With(play.Seat, play.Card))
+    : null;
+
+  public int TricksWonBy(Team team) => TricksTaken.Count(t => t.Winner.Team == team);
+
+  public int TricksWonBy(Seat seat) => TricksTaken.Count(t => t.Winner == seat);
+
   /// <summary>Four seated: two per team.</summary>
   [JsonIgnore]
   public bool IsFull => Players.Count == Seat.Count;
@@ -98,6 +133,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
   }
 
+  public HossGame Apply(V1.TrumpSelected e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.CardPlayed e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.TrickWon e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.HandScored e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.GameWon e) => throw new NotImplementedException();
+
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
   /// event that ends a hand (scoring) applies this.
@@ -119,6 +164,11 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.HandDealt dealt) => s.Apply(dealt),
       (_, V1.BidPlaced bid) => s.Apply(bid),
       (_, V1.BiddingWon won) => s.Apply(won),
+      (_, V1.TrumpSelected trump) => s.Apply(trump),
+      (_, V1.CardPlayed played) => s.Apply(played),
+      (_, V1.TrickWon trick) => s.Apply(trick),
+      (_, V1.HandScored scored) => s.Apply(scored),
+      (_, V1.GameWon won) => s.Apply(won),
       _ => s,
     })!;
 }
