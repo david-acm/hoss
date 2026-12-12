@@ -3,9 +3,9 @@
 **Status:** accepted · 2026-12-12 · Refs #11
 
 ## Context
-Hoss needs a browser UI now and a mobile app later (MAUI Blazor Hybrid, as farkle's ADR 0008). It should
-look like a sibling of HotDice (MudBlazor, dark theme, yellow primary) and stay lean: no generated client,
-no extra layers.
+Hoss needs a browser UI now and a mobile app later (MAUI Blazor Hybrid, as farkle's ADR 0008). It uses
+HotDice's building blocks (MudBlazor, a dark theme, the no-scroll rule) and stays lean: no generated
+client, no extra layers.
 
 ## Decisions
 
@@ -31,10 +31,18 @@ and HTTP is what the mobile app will use anyway. `Hoss.Ui` references `src/Hoss`
 now. When the MAUI shell arrives, move the request/response records and `Team` into a dependency-free
 contracts project so the shell doesn't pull in Polecat or Wolverine.
 
-**Realtime: `GameHubClient`**, a small class wrapping the SignalR client (`/hubs/game`,
-`JoinGame(gameId, playerId?)`, a no-argument `GameChanged` push → re-GET `GET /api/games/{id}?playerId=N`).
-Until the hub exists the connection fails quietly and pages refresh after their own commands. Its methods
-are virtual so bUnit tests substitute it without an interface.
+**Realtime: `GameHubClient`**, a small class wrapping the SignalR client for `Hoss.Realtime.GameHub`
+(`/hubs/game`, `JoinGame(gameId)`, a `GameChanged` push carrying the public view → the page re-GETs
+`GET /api/games/{id}?playerId=N` for its own view). If the hub can't be reached, pages still refresh after
+their own commands. Its methods are virtual so bUnit tests substitute it without an interface.
+
+**Theme: one swappable definition; the visual style isn't decided yet.** The default look will come from
+the arcade-palette work that is still running, so this PR ships a neutral placeholder. Every colour,
+font, radius and shadow is a token on `HossPalette`. `HossTheme` builds the MudTheme and the `--hoss-*`
+CSS custom properties from it. `HossThemes` is the registry (one theme, `default`), and a scoped
+`ThemeService` holds the current theme; `HossThemeProvider` puts it on the page. Components use
+MudBlazor colours or `var(--hoss-*)` only, which `NoHardCodedStylesShould` enforces. A new theme is one
+palette added to the registry; a picker can call `ThemeService.Select` later.
 
 **Identity:** no sign-in. The seated player's id lives in the lobby URL (`?playerId=N`), so a refresh
 keeps the seat.

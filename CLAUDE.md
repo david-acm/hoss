@@ -30,8 +30,10 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
-src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel), Layout/ (MainLayout,
-                              HossTheme), GameSession (scoped state + HTTP calls), GameHubClient (SignalR)
+src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel), Layout/MainLayout,
+                              Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
+                              HossThemes registry, ThemeService, HossThemeProvider), GameSession (scoped
+                              state + HTTP calls), GameHubClient (SignalR)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
@@ -120,7 +122,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select
-elements in tests by `data-testid`.
+elements in tests by `data-testid`. **No hard-coded colours, fonts, radii or shadows** outside
+`src/Hoss.Ui/Theme`: use MudBlazor colours or `var(--hoss-*)` (a test enforces it). The visual style is
+pending the arcade-palette decision; `default` is a neutral placeholder.
 
 The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
 collection** and `ResetAllData` before each test. Docker must be running.
