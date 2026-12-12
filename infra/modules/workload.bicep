@@ -150,11 +150,12 @@ resource database 'Microsoft.Sql/servers/databases@2025-01-01' = {
     },
     isServerless
       ? {
-          autoPauseDelay: 15
           minCapacity: json('0.5')
           useFreeLimit: isFree
         }
       : {},
+    // The free offer rejects any auto-pause delay but its default (60 min); paid serverless pauses after 15.
+    isServerless && !isFree ? { autoPauseDelay: 15 } : {},
     // At the monthly free limit, pause until next month rather than start billing.
     isFree ? { freeLimitExhaustionBehavior: 'AutoPause' } : {}
   )
