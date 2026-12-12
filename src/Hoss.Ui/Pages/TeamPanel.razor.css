@@ -75,3 +75,33 @@
 .team-panel ::deep .join {
   min-height: 44px;
 }
+
+/* A seated player's tags on one line: the bot marker (icon + level) and the ready chip. */
+.seat-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+/* ADD BOT on the team's first free seat: one tap per level, each a 44px target, wrapping on a phone. */
+.add-bot-caption {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  color: var(--hoss-text-muted);
+}
+
+.add-bot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.add-bot ::deep .add-bot-level {
+  flex: 1 1 64px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+}
