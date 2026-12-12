@@ -28,8 +28,9 @@ public sealed partial class NoHardCodedStylesShould
     offences.Should().BeEmpty();
   }
 
-  // A hex or rgb()/hsl() colour, or a font, radius or shadow declared with a literal value.
-  [GeneratedRegex(@"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|(?:font-family|border-radius|box-shadow|(?<!-)background|(?<![-\w])color|outline)\s*:\s*(?!var\()", RegexOptions.IgnoreCase)]
+  // A hex or rgb()/hsl() colour, or a colour, background, font, radius, outline or shadow declared with a
+  // literal value instead of var(--hoss-*).
+  [GeneratedRegex(@"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(|(?<![\w-])(?:font-family|border-radius|box-shadow|outline|background|[\w-]*color)\s*:(?>\s*)(?!var\()", RegexOptions.IgnoreCase)]
   private static partial Regex HardCoded();
 
   private static string RepositoryRoot()

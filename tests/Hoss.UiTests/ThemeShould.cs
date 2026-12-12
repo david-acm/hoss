@@ -91,11 +91,11 @@ public sealed class ThemeShould : UiTest
     Services.AddSingleton(themes);
 
     var cut = Render<HossThemeProvider>();
-    cut.Find("style").TextContent.Should().Contain($"--hoss-primary: {HossThemes.Default.Palette.Primary};");
+    cut.Find("style#hoss-theme").TextContent.Should().Contain($"--hoss-primary: {HossThemes.Default.Palette.Primary};");
 
     cut.InvokeAsync(() => themes.Select("other"));
 
-    cut.WaitForAssertion(() => cut.Find("style").TextContent.Should().Contain("--hoss-primary: #123456;"));
+    cut.WaitForAssertion(() => cut.Find("style#hoss-theme").TextContent.Should().Contain("--hoss-primary: #123456;"));
   }
 
   /// <summary>WCAG contrast ratio of two #RRGGBB colours.</summary>
