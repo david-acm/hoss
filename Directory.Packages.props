@@ -5,6 +5,7 @@
   <ItemGroup Label="Critter Stack (keep the Wolverine family on one version)">
     <PackageVersion Include="Polecat" Version="6.0.0" />
     <PackageVersion Include="WolverineFx.Polecat" Version="7.0.1" />
+    <PackageVersion Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.2" />
     <PackageVersion Include="WolverineFx.Http" Version="7.0.1" />
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.0.1" />
   </ItemGroup>

@@ -1,0 +1,21 @@
+# Keep the build context (uploaded by `az acr build`) to what the Dockerfile copies.
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+**/node_modules
+**/TestResults
+.git
+.github
+infra
+docs
+tests
+Bookings*
+deploy
+grafana
+prometheus
+**/docker-compose*
+**/.env
+**/secrets*.json
