@@ -28,6 +28,12 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Fast, and needs no .NET: the owner setup script against fake az/gh (tests/scripts/fakes).
+      - name: Script tests (owner-setup.sh)
+        run: |
+          shellcheck infra/scripts/owner-setup.sh tests/scripts/owner-setup.test.sh tests/scripts/fakes/*
+          bash tests/scripts/owner-setup.test.sh
+
       - name: NuGet cache
         uses: actions/cache@v4
         with:

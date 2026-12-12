@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Tests for infra/scripts/owner-setup.sh against fake az/gh (tests/scripts/fakes). No Azure, no GitHub.
+# Run: bash tests/scripts/owner-setup.test.sh
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT="$HERE/../../infra/scripts/owner-setup.sh"
+PASS=0; FAILED=0
+
+setup() {
+  WORK="$(mktemp -d)"
+  export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state" OWNER_SETUP_POLL_SECONDS=0
+  export FAKE_SIGNED_TENANT=tenant-1 FAKE_AGREEMENT=MicrosoftCustomerAgreement
+  unset FAKE_SUB_TENANT FAKE_EXISTING_SUB FAKE_FED_SUBJECTS FAKE_ROLES FAKE_PROVIDER_STATE
+  : > "$FAKE_LOG"
+  mkdir -p "$FAKE_STATE/vars/david-acm_farkle"
+  printf client-1 > "$FAKE_STATE/vars/david-acm_farkle/AZURE_CLIENT_ID"
+  printf tenant-1 > "$FAKE_STATE/vars/david-acm_farkle/AZURE_TENANT_ID"
+  printf farkle-sub > "$FAKE_STATE/vars/david-acm_farkle/AZURE_SUBSCRIPTION_ID"
+}
+run() { PATH="$HERE/fakes:$PATH" bash "$SCRIPT" "$@" > "$WORK/out.txt" 2>&1; echo $? > "$WORK/exit"; }
+hoss_var() { cat "$FAKE_STATE/vars/david-acm_hoss/$1" 2>/dev/null; }
+calls() { grep -c -- "$1" "$FAKE_LOG"; }
+
+check() {
+  local name="$1"; shift
+  if "$@"; then PASS=$((PASS+1)); else FAILED=$((FAILED+1)); echo "FAIL: $name"; sed 's/^/    | /' "$WORK/out.txt"; fi
+}
+
+t_existing_subscription_least_privilege() {
+  setup; run --subscription-id sub-9 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(hoss_var AZURE_CLIENT_ID)" = client-1 ] && [ "$(hoss_var AZURE_TENANT_ID)" = tenant-1 ] &&
+  [ "$(hoss_var AZURE_SUBSCRIPTION_ID)" = sub-9 ] &&
+  [ "$(calls 'federated-credential create')" = 1 ] &&
+  grep -q 'repo:david-acm/hoss:ref:refs/heads/main' "$FAKE_LOG" &&
+  [ "$(calls 'role assignment create.*--role Contributor')" = 1 ] &&
+  [ "$(calls 'role assignment create.*Role Based Access Control Administrator.*7f951dda')" = 1 ] &&
+  [ "$(calls 'role assignment create.*--role Owner')" = 0 ] &&
+  [ "$(calls 'provider register')" = 6 ] &&
+  [ "$(calls 'account alias create')" = 0 ] &&
+  [ "$(calls 'workflow run')" = 0 ] && [ -z "$(hoss_var DEPLOY_ENABLED)" ]
+}
+
+t_rerun_changes_nothing() {
+  setup
+  mkdir -p "$FAKE_STATE/vars/david-acm_hoss"
+  printf client-1 > "$FAKE_STATE/vars/david-acm_hoss/AZURE_CLIENT_ID"
+  printf tenant-1 > "$FAKE_STATE/vars/david-acm_hoss/AZURE_TENANT_ID"
+  printf sub-9 > "$FAKE_STATE/vars/david-acm_hoss/AZURE_SUBSCRIPTION_ID"
+  export FAKE_FED_SUBJECTS='repo:david-acm/hoss:ref:refs/heads/main'
+  export FAKE_ROLES='Contributor\nRole Based Access Control Administrator' FAKE_PROVIDER_STATE=Registered
+  run --subscription-id sub-9 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'variable set')" = 0 ] && [ "$(calls 'federated-credential create')" = 0 ] &&
+  [ "$(calls 'role assignment create')" = 0 ] && [ "$(calls 'provider register')" = 0 ]
+}
+
+t_owner_role() {
+  setup; run --subscription-id sub-9 --role owner --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'role assignment create.*--role Owner')" = 1 ] &&
+  [ "$(calls 'role assignment create.*--role Contributor')" = 0 ]
+}
+
+t_creates_mca_subscription() {
+  setup; run --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'account alias create --name hoss --billing-scope /providers/Microsoft.Billing/billingAccounts/acct1/billingProfiles/prof1/invoiceSections/sec1 --display-name Hoss')" = 1 ] &&
+  [ "$(hoss_var AZURE_SUBSCRIPTION_ID)" = new-sub-id ]
+}
+
+t_reuses_subscription_found_by_name() {
+  setup; export FAKE_EXISTING_SUB=found-sub; run --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(calls 'account alias create')" = 0 ] &&
+  [ "$(hoss_var AZURE_SUBSCRIPTION_ID)" = found-sub ]
+}
+
+t_legacy_payg_stops_with_portal_instructions() {
+  setup; export FAKE_AGREEMENT=MicrosoftOnlineServicesProgram; run --no-deploy --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'only creates its subscriptions in the browser' "$WORK/out.txt" &&
+  [ "$(calls 'account alias create')" = 0 ] && [ "$(calls 'variable set')" = 0 ]
+}
+
+t_wrong_tenant_stops_before_changes() {
+  setup; export FAKE_SIGNED_TENANT=tenant-other; run --subscription-id sub-9 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'az login --tenant tenant-1' "$WORK/out.txt" &&
+  [ "$(calls 'variable set')" = 0 ]
+}
+
+t_subscription_in_other_tenant_stops() {
+  setup; export FAKE_SUB_TENANT=tenant-other; run --subscription-id sub-9 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'Change directory' "$WORK/out.txt" && [ "$(calls 'variable set')" = 0 ]
+}
+
+t_deploys_and_prints_url() {
+  setup; run --subscription-id sub-9 --budget-email ops@example.com --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(hoss_var DEPLOY_ENABLED)" = true ] && [ "$(hoss_var BUDGET_ALERT_EMAIL)" = ops@example.com ] &&
+  [ "$(calls 'gh workflow run deploy.yml -R david-acm/hoss --ref main')" = 1 ] &&
+  [ "$(calls 'gh run watch -R david-acm/hoss 4242 --exit-status')" = 1 ] &&
+  grep -q 'https://ca-hoss-web-prod.example.eastus2.azurecontainerapps.io' "$WORK/out.txt"
+}
+
+t_failed_deploy_exits_non_zero() {
+  setup; export FAKE_RUN_EXIT=1; run --subscription-id sub-9 --yes; unset FAKE_RUN_EXIT
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'the deploy failed' "$WORK/out.txt"
+}
+
+for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
+echo "owner-setup: $PASS passed, $FAILED failed"
+[ "$FAILED" = 0 ]
