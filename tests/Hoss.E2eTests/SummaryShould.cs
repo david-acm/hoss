@@ -41,7 +41,7 @@ public sealed class SummaryShould(HossAppFixture app)
     var game = await GameAsync(api, code);
     game.Stage.Should().Be(GameStage.ReadyToDeal);
     var alice = ids[0];
-    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-hand-summary", $"/games/{code}/play?playerId={alice}", async page =>
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "07-hand-summary", $"/games/{code}/play?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=summary-line]")).ToContainTextAsync("bid 1 · took");
@@ -63,7 +63,7 @@ public sealed class SummaryShould(HossAppFixture app)
     }
 
     (await GameAsync(api, code)).Winner.Should().Be(Team.NorthSouth);
-    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-game-won", $"/games/{code}/play?playerId={alice}", async page =>
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "08-game-won", $"/games/{code}/play?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=won-headline]")).ToHaveTextAsync("WE WIN!");
       await Assertions.Expect(page.Locator("[data-testid=play-again]")).ToBeVisibleAsync();
