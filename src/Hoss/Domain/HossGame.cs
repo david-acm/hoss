@@ -6,6 +6,9 @@ namespace Hoss.Domain;
 /// <summary>A player at the table. Their team follows from the seat.</summary>
 public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Ready)
 {
+  /// <summary>The bot's level, or null for a human.</summary>
+  public BotLevel? Bot { get; init; }
+
   [JsonIgnore]
   public Team Team => Seat.Team;
 }
@@ -123,13 +126,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame Apply(V1.PlayerJoined e) =>
     this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: false)] };
 
-  public HossGame Apply(V1.PlayerReady e)
-  {
-    var game = this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
-    return game.EveryoneReady
-      ? game with { Stage = GameStage.ReadyToDeal, Dealer = FirstDealer, CurrentSeat = FirstDealer }
-      : game;
-  }
+  /// <summary>A bot is ready as it sits down, so a bot taking the last seat next to three ready players starts the game.</summary>
+  public HossGame Apply(V1.BotSeated e) =>
+    (this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: true) { Bot = e.Level }] }).StartWhenEveryoneReady();
+
+  public HossGame Apply(V1.PlayerReady e) =>
+    (this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] }).StartWhenEveryoneReady();
+
+  private HossGame StartWhenEveryoneReady() => EveryoneReady
+    ? this with { Stage = GameStage.ReadyToDeal, Dealer = FirstDealer, CurrentSeat = FirstDealer }
+    : this;
 
   public HossGame Apply(V1.HandDealt e) => this with
   {
@@ -285,6 +291,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (null, V1.GameCreated created) => Create(created),
       (null, _) => throw new InvalidOperationException($"A game stream must start with {nameof(V1.GameCreated)}, not {e.GetType().Name}."),
       (_, V1.PlayerJoined joined) => s.Apply(joined),
+      (_, V1.BotSeated bot) => s.Apply(bot),
       (_, V1.PlayerReady ready) => s.Apply(ready),
       (_, V1.HandDealt dealt) => s.Apply(dealt),
       (_, V1.BidPlaced bid) => s.Apply(bid),

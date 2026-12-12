@@ -30,7 +30,7 @@ public class PlayCardShould(AppFixture fixture) : IntegrationTest(fixture)
     var snapshot = (await SnapshotOf(table.GameId))!;
     snapshot.Hands[new Seat(2)].Should().HaveCount(5).And.NotContain(card);
     snapshot.TrickPlays.Should().Equal(new Play(new Seat(2), card));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]

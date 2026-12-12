@@ -1,0 +1,44 @@
+using Hoss.Domain;
+using Hoss.Domain.Bots;
+using Hoss.Features.DealHand;
+using JasperFx;
+using Microsoft.Extensions.Logging;
+using Wolverine.ErrorHandling;
+using Wolverine.Polecat;
+using Wolverine.Runtime.Handlers;
+
+namespace Hoss.Features.Bots;
+
+/// <summary>
+/// Plays a scheduled <see cref="BotTurn"/>: reloads the game, drops the turn if anything happened since it
+/// was scheduled, lets <see cref="BotBrain"/> pick the move from the bot's own <see cref="BotView"/>, and
+/// runs it through the same decider a human's request runs (<see cref="BotMoves"/>). The events append like
+/// any slice's and cascade <see cref="GameChanged"/>, which pushes the table and schedules the next bot.
+/// </summary>
+public static class BotTurnHandler
+{
+  /// <summary>A human (or another turn) wrote to the stream first: drop the turn, the next GameChanged reschedules.</summary>
+  public static void Configure(HandlerChain chain) => chain.OnException<ConcurrencyException>().Discard();
+
+  public static (Events, GameChanged?) Handle(
+    BotTurn turn,
+    [WriteAggregate(nameof(BotTurn.StreamKey))] HossGame game,
+    Shuffler shuffler,
+    ILogger<BotTurn> logger)
+  {
+    if (game.Version != turn.Version || BotTurn.Due(game) is not { } due || due.Seat != turn.Seat)
+      return (new Events(), null);
+
+    var bot = game.Players.Single(p => p.Seat == turn.Seat);
+    var move = BotBrain.Decide(BotView.For(game, turn.Seat)!, bot.Bot!.Value, turn.Dice());
+    var events = BotMoves.Run(move, bot.Id, game, shuffler);
+    if (events.OfType<IHossError>().FirstOrDefault() is { } error)
+    {
+      // A strategy bug, never a player's doing: log it and leave the table as it is.
+      logger.LogWarning("Bot {PlayerId} in game {GameId} made a move the rules reject: {Move} -> {Error}", bot.Id.Value, turn.GameId, move, error);
+      return (new Events(), null);
+    }
+
+    return (new Events(events), new GameChanged(turn.GameId));
+  }
+}

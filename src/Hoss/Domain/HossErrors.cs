@@ -55,3 +55,9 @@ public record DiscardRequired(PlayerId PlayerId) : IHossError;
 
 /// <summary>A skip keeps the six dealt cards, so it takes no discard (rule 7).</summary>
 public record NoDiscardOnSkip(PlayerId PlayerId) : IHossError;
+
+/// <summary>The level is not one of <see cref="BotLevel"/>.</summary>
+public record UnknownBotLevel(BotLevel Level) : IHossError;
+
+/// <summary>A bot may take the last free seat only when a human is seated: no all-bot games run unattended.</summary>
+public record BotsNeedAHuman : IHossError;

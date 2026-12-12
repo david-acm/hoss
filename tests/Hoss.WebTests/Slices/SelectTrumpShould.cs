@@ -28,7 +28,7 @@ public class SelectTrumpShould(AppFixture fixture) : IntegrationTest(fixture)
     snapshot.Stage.Should().Be(GameStage.Playing);
     snapshot.Trump.Should().Be(Suit.Hearts);
     snapshot.TrickLeader.Should().Be(new Seat(2));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]
