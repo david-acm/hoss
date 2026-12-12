@@ -24,6 +24,7 @@ public static class HossUi
     });
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
+    services.AddScoped<SeatMemory>();
     services.AddScoped(_ => new ThemeService(HossThemes.All));
     services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue
     return services;

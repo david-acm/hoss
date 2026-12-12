@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text.Json;
 
 namespace Hoss.E2eTests;
 
@@ -19,10 +20,11 @@ public static class Screens
 
   /// <summary>
   /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
-  /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before.
+  /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before; so is each
+  /// <paramref name="storage"/> entry (localStorage key and value).
   /// </summary>
   public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
-    string? theme = null)
+    string? theme = null, IReadOnlyDictionary<string, string>? storage = null)
   {
     System.IO.Directory.CreateDirectory(Directory);
     foreach (var (name, width, height) in Viewports)
@@ -34,6 +36,8 @@ public static class Screens
       });
       if (theme is not null)
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+      foreach (var (key, value) in storage ?? new Dictionary<string, string>())
+        await context.AddInitScriptAsync($"localStorage.setItem({JsonSerializer.Serialize(key)}, {JsonSerializer.Serialize(value)});");
       var page = await context.NewPageAsync();
       await page.GotoAsync(path);
       await prepare(page);

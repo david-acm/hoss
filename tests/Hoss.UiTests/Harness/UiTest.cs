@@ -26,6 +26,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(_ => new ThemeService(HossThemes.All));
     Services.AddScoped<GameSettings>();
+    Services.AddScoped<SeatMemory>();
     Services.AddSingleton<TimeProvider>(Clock);
   }
 
