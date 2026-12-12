@@ -8,5 +8,11 @@ namespace Hoss.Features.DealHand;
 /// </summary>
 public sealed class Shuffler(Random random)
 {
-  public IReadOnlyList<Card> Shuffle(IReadOnlyList<Card> cards) => random is null ? cards : throw new NotImplementedException();
+  /// <summary>A shuffled copy (Fisher–Yates); the input is left as it was.</summary>
+  public IReadOnlyList<Card> Shuffle(IReadOnlyList<Card> cards)
+  {
+    var shuffled = cards.ToArray();
+    random.Shuffle(shuffled);
+    return shuffled;
+  }
 }

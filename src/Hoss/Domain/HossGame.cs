@@ -66,20 +66,46 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame Apply(V1.PlayerJoined e) =>
     this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: false)] };
 
-  public HossGame Apply(V1.PlayerReady e) =>
-    this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
+  public HossGame Apply(V1.PlayerReady e)
+  {
+    var game = this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
+    return game.EveryoneReady
+      ? game with { Stage = GameStage.ReadyToDeal, Dealer = FirstDealer, CurrentSeat = FirstDealer }
+      : game;
+  }
 
-  public HossGame Apply(V1.HandDealt e) => throw new NotImplementedException();
+  public HossGame Apply(V1.HandDealt e) => this with
+  {
+    Stage = GameStage.Bidding,
+    HandNumber = e.HandNumber,
+    Dealer = e.Dealer,
+    CurrentSeat = e.Dealer.Next(),
+    Hands = e.Hands,
+    Bids = [],
+    WinningBid = null,
+  };
 
-  public HossGame Apply(V1.BidPlaced e) => throw new NotImplementedException();
+  public HossGame Apply(V1.BidPlaced e)
+  {
+    var seat = Player(e.PlayerId)!.Seat;
+    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = seat.Next() };
+  }
 
-  public HossGame Apply(V1.BiddingWon e) => throw new NotImplementedException();
+  public HossGame Apply(V1.BiddingWon e)
+  {
+    var seat = Player(e.PlayerId)!.Seat;
+    return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
+  }
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
   /// event that ends a hand (scoring) applies this.
   /// </summary>
-  public HossGame NextHand() => throw new NotImplementedException();
+  public HossGame NextHand()
+  {
+    var dealer = (Dealer ?? FirstDealer).Next();
+    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = [], Bids = [], WinningBid = null };
+  }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
   public static HossGame Fold(HossGame? state, IEnumerable<object> events) =>

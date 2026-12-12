@@ -19,5 +19,17 @@ public static class GetGameEndpoint
   public static GameResponse ToResponse(HossGame game) => new(
     game.GameId.Value,
     [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready))],
-    game.EveryoneReady);
+    game.EveryoneReady)
+  {
+    Stage = game.Stage,
+    HandNumber = game.HandNumber,
+    Dealer = game.Dealer?.Number,
+    CurrentSeat = game.CurrentSeat?.Number,
+    Hands = [.. game.Hands.Select(h => new HandView(game.PlayerAt(h.Seat).Id.Value, h.Seat.Number, h.Cards))],
+    Bids = [.. game.Bids.Select(ToView)],
+    WinningBid = game.WinningBid is { } won ? ToView(won) : null,
+    Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),
+  };
+
+  private static BidView ToView(PlacedBid bid) => new(bid.PlayerId.Value, bid.Seat.Number, bid.Bid);
 }

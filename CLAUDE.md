@@ -35,7 +35,9 @@ docker-compose.yml            SQL Server 2025 for local dev
 ```
 
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
-`{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `GetGame`
+`{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
+(`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
+`PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; Hoss not built yet), `GetGame`
 (`GET /api/games/{id}`).
 
 ## Slice anatomy

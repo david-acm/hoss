@@ -28,7 +28,7 @@ public readonly record struct Seat
   public static IEnumerable<Seat> Of(Team team) => All.Where(s => s.Team == team);
 
   /// <summary>The seat to the left: one clockwise, wrapping 3 → 0.</summary>
-  public Seat Next() => throw new NotImplementedException();
+  public Seat Next() => new((Number + 1) % Count);
 
   public override string ToString() => Number.ToString();
 }
