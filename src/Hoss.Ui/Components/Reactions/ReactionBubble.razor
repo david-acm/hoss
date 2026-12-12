@@ -1,8 +1,23 @@
 @namespace Hoss.Ui.Components
+@* One shout from the table: a speech bubble by the seat that says it, or a burst in the centre for a big moment.
+   It pops in (CSS), holds, and fades when TableReactions marks it leaving. A screen reader hears who said it. *@
+
+<div class="reaction @Where @Reaction.Mood.ToString().ToLowerInvariant() @(Leaving ? "leaving" : "")" data-testid="reaction"
+     data-spot="@(Spot?.ToString().ToLowerInvariant() ?? "centre")" data-kind="@Reaction.Kind" data-id="@Id">
+  @if (Speaker is not null)
+  {
+    <span class="sr">@Speaker: </span>
+  }
+  <span class="words">@Reaction.Text</span>
+</div>
 
 @code {
   [Parameter, EditorRequired]
   public Reaction Reaction { get; set; } = null!;
+
+  /// <summary>Keys the element, so a new shout from the same seat pops in afresh.</summary>
+  [Parameter]
+  public long Id { get; set; }
 
   /// <summary>The speaker's seat as the viewer sees it; null for a centre-stage burst.</summary>
   [Parameter]
@@ -14,4 +29,6 @@
 
   [Parameter]
   public bool Leaving { get; set; }
+
+  private string Where => Spot is { } spot ? $"seat {spot.ToString().ToLowerInvariant()}" : "burst";
 }

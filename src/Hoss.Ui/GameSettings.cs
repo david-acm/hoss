@@ -23,7 +23,11 @@ public sealed class GameSettings
     Changed?.Invoke();
   }
 
-  public void SetReactions(bool on) => throw new NotImplementedException();
+  public void SetReactions(bool on)
+  {
+    Reactions = on;
+    Changed?.Invoke();
+  }
 
   public void SetGuided(bool on)
   {

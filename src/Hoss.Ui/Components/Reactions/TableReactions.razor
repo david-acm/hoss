@@ -1,6 +1,87 @@
 @namespace Hoss.Ui.Components
+@* The table talking: an overlay over the game screen (pointer-events none) that compares each new view with the
+   one before (Reactions.Detect) and shows the shouts by seat or centre stage, throttled by ReactionStage.
+   Read out once (aria-live polite). Off with the Reactions switch in the game info sheet. *@
+@implements IDisposable
+@inject GameSettings Settings
+
+<div class="reactions" aria-live="polite" data-testid="reactions">
+  @foreach (var shown in _shown)
+  {
+    var seat = shown.Reaction.Seat;
+    <ReactionBubble @key="shown.Id" Id="shown.Id" Reaction="shown.Reaction" Leaving="shown.Leaving(Clock.GetUtcNow())"
+                    Spot="@(seat is { } s && View is { } v ? v.PositionOf(s) : null)"
+                    Speaker="@(seat is { } t && View is { } w ? w.NameOf(t) : null)" />
+  }
+</div>
 
 @code {
+  private readonly ReactionStage _stage = new();
+  private IReadOnlyList<ShownReaction> _shown = [];
+  private TableView? _before;
+  private CancellationTokenSource? _timer;
+
+  /// <summary>The table as the viewer sees it now; each new game reply is compared with the last.</summary>
   [Parameter]
   public TableView? View { get; set; }
+
+  /// <summary>The clock for the hold and fade (the system clock unless a test says otherwise).</summary>
+  [Parameter]
+  public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+  protected override void OnInitialized() => Settings.Changed += OnSettingsChanged;
+
+  protected override void OnParametersSet()
+  {
+    if (View is not { } view || ReferenceEquals(_before?.Game, view.Game))
+      return;
+
+    var reactions = Settings.Reactions ? Reactions.Detect(_before, view, _stage.LastSaid) : [];
+    _before = view;
+    if (reactions.Count == 0)
+      return;
+
+    _shown = _stage.Add(reactions, Clock.GetUtcNow());
+    Schedule();
+  }
+
+  /// <summary>Wakes when the stage next changes by itself (a bubble starts to fade, or goes).</summary>
+  private void Schedule()
+  {
+    _timer?.Cancel();
+    var now = Clock.GetUtcNow();
+    if (_stage.NextChange(now) is not { } next)
+      return;
+
+    var timer = _timer = new CancellationTokenSource();
+    _ = Task.Delay(next - now, Clock, timer.Token).ContinueWith(t =>
+    {
+      if (!t.IsCanceled)
+        _ = InvokeAsync(() =>
+        {
+          _shown = _stage.At(Clock.GetUtcNow());
+          StateHasChanged();
+          Schedule();
+        });
+    }, TaskScheduler.Default);
+  }
+
+  private void OnSettingsChanged()
+  {
+    if (Settings.Reactions)
+      return;
+
+    _ = InvokeAsync(() =>
+    {
+      _timer?.Cancel();
+      _shown = [];
+      StateHasChanged();
+    });
+  }
+
+  public void Dispose()
+  {
+    Settings.Changed -= OnSettingsChanged;
+    _timer?.Cancel();
+  }
 }

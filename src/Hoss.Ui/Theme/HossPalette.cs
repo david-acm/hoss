@@ -101,6 +101,19 @@ public sealed record HossPalette
   /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
   public required string RingDiscard { get; init; }
 
+  // Reactions (the table's shouts) and their motion
+  /// <summary>The bubble's slant: a hand-painted sign leans a little on wood; neon stands straight.</summary>
+  public required string ReactionTilt { get; init; }
+
+  /// <summary>How long a bubble takes to pop in (a CSS time).</summary>
+  public required string MotionReactionIn { get; init; }
+
+  /// <summary>How long a bubble takes to fade out (a CSS time; at most ReactionStage.Fade).</summary>
+  public required string MotionReactionOut { get; init; }
+
+  /// <summary>The pop's easing: a weighty settle on wood, a snappier overshoot on neon.</summary>
+  public required string MotionReactionEase { get; init; }
+
   // Type
   /// <summary>Body text and controls.</summary>
   public required string Font { get; init; }
