@@ -81,12 +81,16 @@ the game end at 31 — a whole game can be played — and a rematch.
   trump lead and does not follow its printed suit (legacy got this wrong).
 - A trick has one card per active player (3 when a player sits out for a Hoss). The highest card by the
   ordering above wins; the winner leads the next trick.
-- A hand is 6 tricks.
+- A hand is 6 tricks, except that a hand played alone (Hoss or Double Hoss) ends at the first trick the
+  defenders take (decision 12).
 
 ## 8. Scoring and game end
 - Only the bidding team scores in a hand; defenders score 0 (decision 2).
 - Made bid: score the tricks taken. Set: score −bid (decision 3).
 - Hoss: +12 for all 6 tricks, otherwise −12; Double Hoss ±24 the same way (decisions 1, 5).
+- A Hoss or Double Hoss is set the moment the defenders take a trick: −12 / −24 at once, the remaining
+  cards are not played, and the deal moves on as after any scored hand (or the game ends, as above). A lone
+  player who keeps winning plays all six tricks for +12 / +24 (decision 12).
 - Points go to the team that earned them; totals may go negative (legacy credited NorthSouth and
   crashed when EastWest bid — bugs).
 - The first team to 31 or more wins (decision 9).
@@ -110,3 +114,4 @@ These replace the "Open rule decisions" list. Legacy behaviour differs where not
 9. **Game end:** first team to 31 or more wins. A tie can't happen because only the bidding team scores. Scores may go negative; no losing floor.
 10. **Rotation:** the deal moves one seat clockwise each hand; the player after the dealer bids first, so the dealer always bids last.
 11. **First lead:** the player after the dealer leads the first trick, whoever won the bid. *Assumption:* if that player is sitting out (partner of a lone player), the next active seat leads.
+12. **A Hoss ends at the first lost trick:** "Losing any trick when hossing should end up in an immediate set." When a player is playing alone, the moment the defenders take any trick the hand ends: the lone player's team is set (−12 Hoss, −24 Double Hoss), the remaining cards are not played, and the deal moves one seat as after any scored hand (or the game ends if a total reaches 31, as in decision 9). A lone player who keeps winning still plays all six tricks for +12 / +24. *Confirmed:* a Double Hoss works the same way (immediate −24 at the first lost trick).
