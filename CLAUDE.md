@@ -187,7 +187,13 @@ goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
 count from `GameView`), the trick spread over the felt with each card by its player's seat (`TrickArea
 Fill`; each slot's `data-place` is its side seen from the viewer), and a side panel (`TableInfo`) keeping the
 game info in view; below that the
-phone's single column is unchanged. `HossThemeProvider` reads the stored theme before it paints anything
+phone's single column is unchanged. **Card motion** comes from comparing the previous view with the new one,
+never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
+(its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
+then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
+collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The hand
+summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
+and slides your hand together (FLIP). Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 

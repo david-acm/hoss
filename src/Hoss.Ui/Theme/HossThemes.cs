@@ -76,6 +76,15 @@ public static class HossThemes
     RadiusCard = "8px",
     RadiusPill = "999px",
     Clear = "transparent",
+    MotionCardPlay = "420ms",
+    MotionCardStagger = "240ms",
+    MotionCardEase = "cubic-bezier(.2, .75, .3, 1)",
+    MotionCardLand = "none",
+    MotionCardFade = "140ms",
+    MotionTrickHold = "700ms",
+    MotionTrickCollect = "440ms",
+    MotionTrickTick = "360ms",
+    MotionHandClose = "280ms",
   })
   { Title = "Wooden table" };
 
@@ -143,6 +152,15 @@ public static class HossThemes
     RadiusCard = "7px",
     RadiusPill = "999px",
     Clear = "transparent",
+    MotionCardPlay = "300ms",
+    MotionCardStagger = "170ms",
+    MotionCardEase = "cubic-bezier(.25, .9, .25, 1.06)",
+    MotionCardLand = "brightness(1.35) drop-shadow(0 0 6px #FF2D6B)",
+    MotionCardFade = "110ms",
+    MotionTrickHold = "650ms",
+    MotionTrickCollect = "340ms",
+    MotionTrickTick = "240ms",
+    MotionHandClose = "200ms",
   })
   { Title = "Neon" };
 

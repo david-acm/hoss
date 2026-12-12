@@ -1,0 +1,64 @@
+namespace Hoss.UiTests.Harness;
+
+/// <summary>
+/// A clock that only moves when a test says so. Timers (and so <c>Task.Delay(…, clock)</c>) fire once
+/// <see cref="Advance"/> passes their due time.
+/// </summary>
+public sealed class FakeClock : TimeProvider
+{
+  private readonly List<Timer> _timers = [];
+  private DateTimeOffset _now = new(2026, 12, 12, 20, 0, 0, TimeSpan.Zero);
+
+  public override DateTimeOffset GetUtcNow() => _now;
+
+  public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+  {
+    var timer = new Timer(this, callback, state);
+    timer.Change(dueTime, period);
+    return timer;
+  }
+
+  public void Advance(TimeSpan by)
+  {
+    _now += by;
+    List<Timer> due;
+    lock (_timers)
+      due = [.. _timers.Where(t => t.Due is { } at && at <= _now)];
+    foreach (var timer in due)
+      timer.Fire();
+  }
+
+  private sealed class Timer(FakeClock clock, TimerCallback callback, object? state) : ITimer
+  {
+    public DateTimeOffset? Due { get; private set; }
+
+    public bool Change(TimeSpan dueTime, TimeSpan period)
+    {
+      lock (clock._timers)
+      {
+        Due = dueTime == Timeout.InfiniteTimeSpan ? null : clock._now + dueTime;
+        if (!clock._timers.Contains(this))
+          clock._timers.Add(this);
+      }
+      return true;
+    }
+
+    public void Fire()
+    {
+      Due = null;
+      callback(state);
+    }
+
+    public void Dispose()
+    {
+      lock (clock._timers)
+        clock._timers.Remove(this);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+      Dispose();
+      return ValueTask.CompletedTask;
+    }
+  }
+}

@@ -132,4 +132,33 @@ public sealed record HossPalette
 
   /// <summary>No fill (a transparent background for buttons drawn as text).</summary>
   public required string Clear { get; init; }
+
+  // Card motion (durations in ms, read by CardMotion too): a played card flying to the felt, the taken trick
+  // held then gathered to its winner, your hand closing the gap. Wood is calm and weighty, neon snappier.
+  /// <summary>A card's flight from its player to the felt (250–450 ms).</summary>
+  public required string MotionCardPlay { get; init; }
+
+  /// <summary>Between cards that land in the same update, so they arrive one after another.</summary>
+  public required string MotionCardStagger { get; init; }
+
+  /// <summary>The easing of a card's flight: quick out, soft landing.</summary>
+  public required string MotionCardEase { get; init; }
+
+  /// <summary>A filter at the moment a card lands (none on wood; a short neon flicker).</summary>
+  public required string MotionCardLand { get; init; }
+
+  /// <summary>Reduced motion: the short fade that replaces every card move.</summary>
+  public required string MotionCardFade { get; init; }
+
+  /// <summary>How long a taken trick stays readable, the winning card raised, before it is gathered.</summary>
+  public required string MotionTrickHold { get; init; }
+
+  /// <summary>The taken trick gathering and sliding to its winner's seat.</summary>
+  public required string MotionTrickCollect { get; init; }
+
+  /// <summary>The trick count's pop when the trick lands.</summary>
+  public required string MotionTrickTick { get; init; }
+
+  /// <summary>Your hand closing the gap a played card left.</summary>
+  public required string MotionHandClose { get; init; }
 }
