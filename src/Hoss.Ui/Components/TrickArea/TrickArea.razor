@@ -1,11 +1,13 @@
 @namespace Hoss.Ui.Components
 @* The cards on the table, each on the side of the player who played it (you at the bottom), with who led,
-   the card winning so far (HIGH) or the one that took the trick (WON), and your empty spot on your turn. *@
+   the card winning so far (HIGH) or the one that took the trick (WON), and your empty spot on your turn.
+   data-place is that side, seen from the viewer. *@
 
-<div class="trick-area @(Dimmed ? "dimmed" : "")" data-testid="trick-area">
+<div class="trick-area @(Dimmed ? "dimmed" : "") @(Fill ? "fill" : "")" data-testid="trick-area">
   @foreach (var slot in Slots)
   {
-    <div class="slot @slot.Position.ToString().ToLowerInvariant()" data-testid="trick-@slot.Position.ToString().ToLowerInvariant()">
+    var place = slot.Position.ToString().ToLowerInvariant();
+    <div class="slot @place" data-place="@place" data-testid="trick-@place">
       @if (slot.Placeholder)
       {
         <span class="placeholder">YOUR<br />CARD</span>
@@ -36,4 +38,11 @@
 
   [Parameter]
   public string? Caption { get; set; }
+
+  /// <summary>
+  /// On a wide screen (from 1024px) spread the cards out to the edges of the container, each next to its
+  /// player's seat, instead of the compact cross the phone uses.
+  /// </summary>
+  [Parameter]
+  public bool Fill { get; set; }
 }

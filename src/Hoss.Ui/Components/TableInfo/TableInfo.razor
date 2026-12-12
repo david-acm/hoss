@@ -50,7 +50,7 @@
     @if (View.LastTrickSlots.Count > 0)
     {
       <div class="last-table">
-        <TrickArea Slots="View.LastTrickSlots" Trump="View.Trump" />
+        <TrickArea Slots="View.LastTrickSlots" Trump="View.Trump" Fill="true" />
       </div>
       <span class="muted winner" data-testid="panel-last-winner">@View.LastTrickWinner</span>
     }

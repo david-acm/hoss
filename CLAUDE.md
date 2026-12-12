@@ -184,7 +184,9 @@ scored hand, open until NEXT HAND; the dealer deals from it) and the game-won sc
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
 `Game.razor.css`): the felt in the middle, the other seats around it with their card backs (`CardBacks`, by
-count from `GameView`), and a side panel (`TableInfo`) keeping the game info in view; below that the
+count from `GameView`), the trick spread over the felt with each card by its player's seat (`TrickArea
+Fill`; each slot's `data-place` is its side seen from the viewer), and a side panel (`TableInfo`) keeping the
+game info in view; below that the
 phone's single column is unchanged. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
