@@ -94,6 +94,16 @@ build props or the workflow, or by a manual **Run workflow**.
    7. Smoke test: `GET https://<fqdn>/` must answer below 500 within about 5 minutes. The
       app applies its schema at startup, so an answer means it started and its managed
       identity reached SQL.
+   8. API smoke test (`infra/scripts/smoke-api.sh`): creates a game, four players join and ready
+      up, the dealer deals, and every player sees stage Bidding with six cards; then the SignalR
+      hub negotiates. Blocking: a failure fails the deploy job (the new image is already live).
+3. **Browser smoke test (live site)** (job `live-smoke`, after `deploy` once it rolled the app):
+   `SmokeShould` from `tests/Hoss.E2eTests` in headless Chromium against `https://<fqdn>`
+   (`HOSS_BASE_URL`). It turns the run red but cannot stop or undo the deploy. Screenshots + TRX:
+   artifact `live-smoke-<run id>`, 7 days.
+
+Every deploy leaves one smoke game from step 8 (players `smoke-<run id>-1..4`) and one from the
+browser smoke test (Alice, Bob, Carol, Dave) in the production database.
 
 **Rolling back:** Actions → CD - Deploy → Run workflow → `image_tag = <older sha>`.
 This skips the build and rolls to that tag.

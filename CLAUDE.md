@@ -209,6 +209,15 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
 
+**Deploy smoke tests** (`.github/workflows/deploy.yml`): after the reachability check, the deploy job
+runs `infra/scripts/smoke-api.sh https://<fqdn>` (curl + jq: create, four `smoke-<run id>-N` players
+join and ready, the dealer deals, each sees Bidding with 6 cards, the SignalR hub negotiates; blocking).
+Then the `live-smoke` job runs `SmokeShould` against the live site: with `HOSS_BASE_URL` set the E2E
+fixture starts no host or SQL container and uses that URL. Each deploy leaves those smoke games in the
+production database. When a route or body the script uses changes, update the script:
+`tests/scripts/smoke-api.test.sh` (CI job `e2e`) runs it against a local host. How to read a failure:
+[`docs/azure-setup-walkthrough.md`](docs/azure-setup-walkthrough.md).
+
 ## Standards
 
 - **Warnings are errors**, nullable on, central package versions in `Directory.Packages.props` (keep the

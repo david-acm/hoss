@@ -25,7 +25,10 @@ them all. The steps below explain what it does, and are the manual route if you'
 
 **Done in code (on `main`):**
 - `.github/workflows/deploy.yml` (**CD - Deploy**): Bicep check, then deploy infrastructure, create the
-  database user, build the image in the registry, roll the app, smoke test.
+  database user, build the image in the registry, roll the app, smoke tests (reachability, then the
+  API), and a separate browser smoke test against the live site.
+- `infra/scripts/smoke-api.sh`: the API smoke test (tested against a local host by
+  `tests/scripts/smoke-api.test.sh` in CI).
 - `infra/main.bicep` + `infra/modules/workload.bicep` + `infra/env/prod.bicepparam`: one resource group
   (`rg-hoss-prod`) holding an identity, Log Analytics, a container registry, an Entra-only Azure SQL
   server and database, a Container Apps environment and the app, plus an optional budget.
@@ -455,6 +458,8 @@ the first run and 4-6 minutes for later ones. The job's timeout is 40 minutes.
 | 9 | **Build image in ACR** | `az acr build` → `hoss-web:<sha>` and `hoss-web:latest`. | 3-6 min |
 | 10 | **Roll the app to the new image** | First run: the same Bicep again, now with the image, which creates `ca-hoss-web-prod`. Later runs: `az containerapp update --image`. | 2-4 min (first), < 1 min (later) |
 | 11 | **Smoke test** | `GET https://<fqdn>/` up to 20 times, 15 s apart. Anything below 500 counts as a pass, because the app creates its schema at startup and only answers if it reached SQL. | 1-5 min |
+| 12 | **API smoke test** | `infra/scripts/smoke-api.sh https://<fqdn>`: creates a game, four players `smoke-<run id>-1..4` join (two per team) and ready up, the dealer (read from `GET /api/games/{id}`) deals, and each player's `GET /api/games/{id}?playerId=N` must show stage `Bidding` and 6 cards. Then `POST /hubs/game/negotiate?negotiateVersion=1` must return a `connectionId` and `connectionToken`. Creating the game and the reads retry up to 8 times, 15 s apart, on no answer, a 5xx or a 409. The game id goes to the run summary. | < 1 min (up to 2 if the database resumes) |
+| 13 | **Browser smoke test (live site)** (job `live-smoke`) | Runs after `deploy` once the app rolled: builds `tests/Hoss.E2eTests`, installs Chromium as CI does, and runs `SmokeShould` (create → join → ready → deal → bid → play a card, with screenshots at three viewports) against `https://<fqdn>` via `HOSS_BASE_URL`. Uploads `live-smoke-<run id>` (screenshots + TRX, 7 days). It can fail the run but not the deploy, which is already done. | 3-5 min |
 
 ### What to watch for
 
@@ -464,6 +469,11 @@ the first run and 4-6 minutes for later ones. The job's timeout is 40 minutes.
   on later runs. A `::warning::sqlcmd attempt N failed` followed by success is normal while the
   database resumes.
 - Step 11 prints `attempt N: HTTP 000` while the container starts, then a 200 (or another 2xx-4xx).
+- Step 12 prints one line per stage (`game 123456 created`, `four players joined`, …) and ends with
+  `API smoke test passed (game 123456)`.
+- Each deploy leaves two small games in the production database: the API smoke game (players
+  `smoke-<run id>-1..4`, dealt, waiting for bids) and the browser smoke game (Alice, Bob, Carol, Dave,
+  one card played).
 
 ### Finding the URL
 
@@ -553,6 +563,35 @@ az sql db show -g rg-hoss-prod -s "$(az sql server list -g rg-hoss-prod --query 
   is out of date. Run `codegen write` and commit; CI's drift check should catch this first.
 - **Revision stuck `Activating` with image pull errors:** the AcrPull assignment had not taken effect
   yet. Re-run.
+
+### API smoke test fails
+*Step:* **API smoke test**. The new image is already live; this says it does not work end to end. The
+error names the stage that failed, the URL, the HTTP status and the response body, for example:
+```
+::error::Deal: POST https://<fqdn>/api/games/350166/hands answered HTTP 400: {"title":"NotDealer",...}
+```
+- **`Create game: ... HTTP 000` or `5xx` after 8 tries:** the app or the database is not answering.
+  Same checks as the reachability smoke test below (logs, revision, database status).
+- **`HTTP 404` / `405` on a route:** a route changed and `infra/scripts/smoke-api.sh` was not updated
+  (or the reverse). CI's `e2e` job runs the script against the PR's host, so this should be caught
+  before merge.
+- **`HTTP 400` with a ProblemDetails title** (`NotDealer`, `TeamFull`, …): a game rule changed what the
+  smoke path may do. Fix the script or the rule, whichever is wrong.
+- **`After the deal: expected stage Bidding`** or **`6 cards`:** the deal itself is wrong. Reproduce
+  locally: `bash tests/scripts/smoke-api.test.sh` (Docker running; builds nothing, so
+  `dotnet build src/Hoss.Web -c Release` first).
+- **`SignalR negotiate`:** the hub is not mapped or the ingress blocks it; the UI will not update live.
+
+To rerun just the check against the live site from your machine:
+`bash infra/scripts/smoke-api.sh https://<fqdn>` (needs curl and jq).
+
+### Browser smoke test (live site) fails
+*Job:* **Browser smoke test (live site)**. The deploy already finished. Download the
+`live-smoke-<run id>` artifact: `screenshots/` shows how far the path got, `trx/live-smoke.trx` has the
+failing assertion. If the API smoke test passed and this did not, the break is in the UI or SignalR.
+A `TimeoutException` waiting for a selector right after a resume can be a cold start: re-run the job.
+To run it yourself: `HOSS_BASE_URL=https://<fqdn> dotnet test tests/Hoss.E2eTests --filter
+"FullyQualifiedName~Hoss.E2eTests.SmokeShould"` (with a Chromium installed, see CLAUDE.md).
 
 ### The run never starts the `deploy` job
 `DEPLOY_ENABLED` is missing, isn't exactly `true`, or is an environment variable instead of a
