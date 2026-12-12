@@ -16,6 +16,9 @@ public static class SelectTrumpDecider
     if (player is null)
       return [new PlayerNotInGame(command.PlayerId)];
 
+    if (Seating.Refuse(player) is { } waiting)
+      return [waiting];
+
     if (state.Stage != GameStage.SelectingTrump)
       return [new WrongStage(GameStage.SelectingTrump, state.Stage)];
 

@@ -18,6 +18,9 @@ public static class PlayCardDecider
     if (player is null)
       return [new PlayerNotInGame(command.PlayerId)];
 
+    if (Seating.Refuse(player) is { } waiting)
+      return [waiting];
+
     if (state.Stage != GameStage.Playing)
       return [new WrongStage(GameStage.Playing, state.Stage)];
 

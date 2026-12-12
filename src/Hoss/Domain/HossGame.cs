@@ -18,6 +18,18 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
   /// <summary>The stand-in bot's name while one plays the seat of a player who left; null otherwise.</summary>
   public string? StandIn { get; init; }
 
+  /// <summary>The player left and no bot took the seat: it waits, and nobody moves for it.</summary>
+  [JsonIgnore]
+  public bool Waiting => Left && Bot is null;
+
+  /// <summary>A person sitting at the table: neither a bot nor someone who left.</summary>
+  [JsonIgnore]
+  public bool IsPerson => Bot is null && !Left;
+
+  /// <summary>Who the table sees in the seat: the stand-in bot's name while one plays it, else the player's.</summary>
+  [JsonIgnore]
+  public string DisplayName => StandIn ?? Name;
+
   [JsonIgnore]
   public Team Team => Seat.Team;
 }
@@ -277,11 +289,17 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.RematchStarted e) => this with { RematchGameId = e.NewGameId };
 
-  public HossGame Apply(V1.PlayerLeft e) => throw new NotImplementedException();
+  /// <summary>The seat keeps its cards and its place in the turn; it waits for a stand-in bot or its player.</summary>
+  public HossGame Apply(V1.PlayerLeft e) => WithSeat(e.Seat, p => p with { Left = true });
 
-  public HossGame Apply(V1.BotTookSeat e) => throw new NotImplementedException();
+  /// <summary>The bot plays the seat under the seat's own id (so every bid and card stays the seat's), with its own name.</summary>
+  public HossGame Apply(V1.BotTookSeat e) => WithSeat(e.Seat, p => p with { Bot = e.Level, StandIn = e.Name });
 
-  public HossGame Apply(V1.PlayerReturned e) => throw new NotImplementedException();
+  /// <summary>The player has the seat back, with whatever cards it holds now.</summary>
+  public HossGame Apply(V1.PlayerReturned e) => WithSeat(e.Seat, p => p with { Left = false, Bot = null, StandIn = null });
+
+  private HossGame WithSeat(Seat seat, Func<SeatedPlayer, SeatedPlayer> change) =>
+    this with { Players = [.. Players.Select(p => p.Seat == seat ? change(p) : p)] };
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
