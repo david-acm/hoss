@@ -48,6 +48,11 @@ usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 step() { printf '\n==> %s\n' "$*"; }
 info() { printf '    %s\n' "$*"; }
 fail() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
+GUID_RE='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+# require_guid VALUE WHAT: stop unless VALUE is a GUID; WHAT says where it came from.
+require_guid() {
+  [[ "$1" =~ $GUID_RE ]] || fail "$2 is not a GUID: '$1'. Fix it (for a repository variable: Settings -> Secrets and variables -> Actions -> Variables) and re-run."
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -65,6 +70,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$ROLE_MODE" in least-privilege|owner) ;; *) fail "--role must be least-privilege or owner" ;; esac
+[ -z "$SUB_ID" ] || require_guid "$SUB_ID" "--subscription-id"
 
 confirm() {
   [ "$ASSUME_YES" = 1 ] && return 0
@@ -92,6 +98,8 @@ CLIENT_ID="$(read_source_var AZURE_CLIENT_ID)"
 TENANT_ID="$(read_source_var AZURE_TENANT_ID)"
 [ -n "$CLIENT_ID" ] || fail "AZURE_CLIENT_ID is not set on $SOURCE_REPO (repository or production environment)"
 [ -n "$TENANT_ID" ] || fail "AZURE_TENANT_ID is not set on $SOURCE_REPO (repository or production environment)"
+require_guid "$CLIENT_ID" "AZURE_CLIENT_ID on $SOURCE_REPO"
+require_guid "$TENANT_ID" "AZURE_TENANT_ID on $SOURCE_REPO"
 SP_NAME="$(az ad sp show --id "$CLIENT_ID" --query displayName -o tsv 2>/dev/null)" \
   || fail "no service principal found for client ID $CLIENT_ID in the signed-in tenant"
 info "identity: $SP_NAME ($CLIENT_ID)"
@@ -142,7 +150,7 @@ $SECTIONS"
   az account alias create --name "$ALIAS" --billing-scope "$BILLING_SCOPE" \
     --display-name "$SUB_NAME" --workload Production --only-show-errors >/dev/null
   SUB_ID="$(az account alias show --name "$ALIAS" --query properties.subscriptionId -o tsv)"
-  [ -n "$SUB_ID" ] || fail "the subscription alias was created but returned no subscription ID"
+  require_guid "$SUB_ID" "the subscription ID returned for alias '$ALIAS'"
   info "created subscription $SUB_ID; waiting for it to appear"
   for _ in $(seq 1 30); do
     az account list --refresh --query "[?id=='$SUB_ID'].id" -o tsv | grep -q . && break
