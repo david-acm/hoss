@@ -97,6 +97,16 @@ public sealed class GameSummaryShould : UiTest
   }
 
   [Fact]
+  public void KeepTheReadyToDealChipOffTheFeltWhileTheSummaryIsUp()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    cut.FindAll("[data-testid=stage-placeholder]").Should().BeEmpty("it would peek out from behind the summary");
+    cut.Find("[data-testid=next-hand]").Click();
+    cut.Find("[data-testid=stage-placeholder]").TextContent.Should().Contain("READY TO DEAL");
+  }
+
+  [Fact]
   public void CloseOnNextHandForPlayersWhoDontDeal()
   {
     var cut = Open(Scored(dealer: 3));
