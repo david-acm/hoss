@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Hoss.Ui.Theme;
 using MudBlazor.Services;
 
 namespace Hoss.Ui;
@@ -7,7 +8,7 @@ namespace Hoss.Ui;
 public static class HossUi
 {
   /// <summary>
-  /// MudBlazor plus the two per-circuit services. The API is called over HTTP at the page's own base
+  /// MudBlazor plus the per-circuit services (session, hub client, theme). The API is called over HTTP at the page's own base
   /// address, so the same components work from a host that isn't the API server (a MAUI shell).
   /// </summary>
   public static IServiceCollection AddHossUi(this IServiceCollection services)
@@ -21,6 +22,7 @@ public static class HossUi
       return new GameSession(http);
     });
     services.AddScoped<GameHubClient>();
+    services.AddScoped(_ => new ThemeService(HossThemes.All));
     return services;
   }
 }

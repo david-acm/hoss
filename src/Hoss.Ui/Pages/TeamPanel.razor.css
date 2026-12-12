@@ -5,12 +5,14 @@
   min-height: 44px;
   padding: 4px 8px;
   margin: 6px 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-seat);
 }
 
 .seat.mine {
-  outline: 2px solid var(--mud-palette-primary);
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--hoss-seat-mine);
 }
 
 .seat ::deep .seat-name {
