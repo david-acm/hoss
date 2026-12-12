@@ -4,7 +4,7 @@ Hoss runs as one container app on Azure Container Apps, with Azure SQL as its on
 (Polecat events and documents, plus the Wolverine outbox). Everything lives in one resource
 group. One workflow deploys it: `.github/workflows/deploy.yml` (**CD - Deploy**).
 
-The setup follows farkle's (same subscription, same OIDC app registration, Container Apps,
+The setup follows farkle's (same OIDC app registration, its own subscription, Container Apps,
 Bicep, `DEPLOY_ENABLED` gate), but it is smaller. Hoss has no persistent/disposable split,
 no Key Vault, no passwords, no AVM modules, no approval gate, and one workflow instead of four.
 
