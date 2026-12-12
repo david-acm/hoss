@@ -1,4 +1,5 @@
 using Hoss;
+using Hoss.Realtime;
 using JasperFx;
 using JasperFx.CodeGeneration;
 using Wolverine.Http;
@@ -25,6 +26,7 @@ builder.Services.AddWolverineHttp();
 var app = builder.Build();
 
 app.MapWolverineEndpoints();
+app.MapHub<GameHub>("/hubs/game");
 
 // No args runs the host; otherwise the JasperFx CLI (describe, codegen, db-apply, resources, ...).
 return await app.RunJasperFxCommands(args);
