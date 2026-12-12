@@ -4,7 +4,10 @@
    reached the winner's seat, then the new one pops in (data-ticked). *@
 
 <div class="tricks-line" data-testid="tricks-line" aria-label="@Label">
-  <span class="muted">TRICKS</span>
+  @if (ShowLabel)
+  {
+    <span class="muted">TRICKS</span>
+  }
   <TeamMarker Us="true" /><span class="us">US @Count(Us, _wasUs, "tricks-us")</span>
   <span class="muted">·</span>
   <TeamMarker Us="false" /><span class="them">THEM @Count(Them, _wasThem, "tricks-them")</span>
@@ -27,6 +30,10 @@
   /// <summary>"NEED 4", "NEED ALL 6", "THEY NEED 3", or null before bidding is won.</summary>
   [Parameter]
   public string? Need { get; set; }
+
+  /// <summary>Lead with "TRICKS" (off under a TRICKS caption, as in the info sheet).</summary>
+  [Parameter]
+  public bool ShowLabel { get; set; } = true;
 
   private string Label => $"Tricks this hand: us {Us}, them {Them}" + (Need is null ? "" : $". {Need}");
 

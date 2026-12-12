@@ -26,7 +26,7 @@ public sealed class TrumpShould(HossAppFixture app)
     });
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-trump-waiting", $"/games/{code}/play?playerId={other}", page =>
-      Assertions.Expect(page.Locator("[data-testid=trump-title]")).ToHaveTextAsync("NAMING TRUMP"));
+      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("IS NAMING TRUMP$")));
 
     var chooser = await OpenAsync(code, winner);
     var watcher = await OpenAsync(code, other);

@@ -1,7 +1,8 @@
+/* A column of the lobby's 2×2 seat grid: its four parts take the table's shared rows. */
 .team-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-row: 1 / span 4;
+  grid-template-rows: subgrid;
   min-width: 0;
 }
 
@@ -99,9 +100,12 @@
   gap: 6px;
 }
 
+/* Each level keeps at least its label's width plus some padding (the spare width of the row is shared out
+   on top); when the two don't fit side by side they stack rather than squeeze the label against the border. */
 .add-bot ::deep .add-bot-level {
-  flex: 1 1 64px;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: fit-content;
   min-height: 44px;
-  padding: 4px 6px;
+  padding: 4px 5px;
+  letter-spacing: .03em;
 }
