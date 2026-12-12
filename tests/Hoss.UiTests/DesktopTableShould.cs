@@ -22,6 +22,16 @@ public sealed class DesktopTableShould : UiTest
   }
 
   [Fact]
+  public void ShowTheHossSignInTheTopBar()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    var sign = cut.Find(".top [data-testid=top-logo]");
+    sign.TextContent.Trim().Should().Be("HOSS");
+    sign.GetAttribute("aria-hidden").Should().Be("true");
+  }
+
+  [Fact]
   public void PutEachOtherSeatInItsOwnSpotAroundTheTable()
   {
     var cut = Open(AnasTurnToFollowSpades());
