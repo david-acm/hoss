@@ -13,6 +13,12 @@ public static class HossEvents
     /// <summary>A player sat down at the lowest free seat of the team they chose.</summary>
     public record PlayerJoined(PlayerId PlayerId, string Name, Team Team, Seat Seat);
 
+    /// <summary>
+    /// A bot sat down at the lowest free seat of <paramref name="Team"/>, playing at <paramref name="Level"/>.
+    /// A bot is ready the moment it is seated: no <see cref="PlayerReady"/> follows.
+    /// </summary>
+    public record BotSeated(PlayerId PlayerId, string Name, Team Team, Seat Seat, BotLevel Level);
+
     /// <summary>A seated player declared themselves ready to play.</summary>
     public record PlayerReady(PlayerId PlayerId);
 

@@ -6,6 +6,9 @@ namespace Hoss.Domain;
 /// <summary>A player at the table. Their team follows from the seat.</summary>
 public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Ready)
 {
+  /// <summary>The bot's level, or null for a human.</summary>
+  public BotLevel? Bot { get; init; }
+
   [JsonIgnore]
   public Team Team => Seat.Team;
 }
