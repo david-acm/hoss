@@ -19,7 +19,7 @@ public class HossGameDealAndBidShould
     game.Hands.Should().BeEmpty();
     game.Bids.Should().BeEmpty();
     game.WinningBid.Should().BeNull();
-    game.Scores.Should().Be(new Scores(0, 0));
+    game.Scores.Should().Be(new GameScore(0, 0));
   }
 
   [Fact]
@@ -87,7 +87,7 @@ public class HossGameDealAndBidShould
   {
     var ended = After(
       Placed(Cid, Bid.Pass), Placed(Dee, Bid.Three), Placed(Ann, Bid.Pass), Placed(Bob, Bid.Pass),
-      new V1.BiddingWon(Dee, Bid.Three)) with { Scores = new Scores(0, 3) };
+      new V1.BiddingWon(Dee, Bid.Three)) with { Scores = new GameScore(0, 3) };
 
     var next = ended.NextHand();
 
@@ -98,7 +98,7 @@ public class HossGameDealAndBidShould
     next.Hands.Should().BeEmpty();
     next.Bids.Should().BeEmpty();
     next.WinningBid.Should().BeNull();
-    next.Scores.Should().Be(new Scores(0, 3));
+    next.Scores.Should().Be(new GameScore(0, 3));
   }
 
   [Fact]

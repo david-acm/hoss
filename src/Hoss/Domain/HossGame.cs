@@ -43,7 +43,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
   public PlacedBid? WinningBid { get; init; }
 
-  public Scores Scores { get; init; } = Scores.Zero;
+  /// <summary>Game totals; they start at 0 and may go negative.</summary>
+  public GameScore Scores { get; init; } = GameScore.Zero;
 
   /// <summary>Four seated: two per team.</summary>
   [JsonIgnore]
