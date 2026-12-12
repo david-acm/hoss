@@ -228,6 +228,31 @@ public sealed class ExchangeShould : UiTest
   }
 
   [Fact]
+  public void DimTheCardBacksOfThePartnerWhoSitsOut()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=card-backs-2]").ClassList.Should().Contain("out");
+    cut.Find("[data-testid=card-backs-1]").ClassList.Should().NotContain("out");
+  }
+
+  [Fact]
+  public void TellThePartnerOnTheirOwnBadgeThatTheySitOut()
+  {
+    var cut = Open(HossSwap(CysHand, new PartnerAsk(PartnerCardRequest.BestOf, Suit.Spades)), Cy);
+
+    TextOf(cut.Find("[data-testid=my-badge]")).Should().Be("CY SITS OUT");
+  }
+
+  [Fact]
+  public void NotTagTheLonePlayersOwnBadge()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    TextOf(cut.Find("[data-testid=my-badge]")).Should().Be("ANA");
+  }
+
+  [Fact]
   public void TagTheReceivedCardInTheLonePlayersHand()
   {
     var game = Playing(["JS", "KS", "AH", "AS"], current: 1, leader: 1, plays: [], trump: Suit.Spades)

@@ -6,3 +6,9 @@
 .card-backs ::deep .back + .back {
   margin-left: calc(var(--card-w) * -.55);
 }
+
+/* The same dimming as a sitting-out seat badge. */
+.card-backs.out {
+  opacity: .55;
+  filter: grayscale(.6);
+}

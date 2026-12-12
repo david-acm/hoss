@@ -143,10 +143,14 @@ h2 {
   min-height: 0;
 }
 
+/* The last trick spread across the panel's width, so a tag (WON) on a side card never sits under the top
+   card's name. The top inset leaves room for the top card's tag. */
 .last-table {
   --trick-card-w: var(--panel-card-w, 40px);
-  display: flex;
-  justify-content: center;
+  --trick-inset: 14px 0 0;
+  position: relative;
+  flex: none;
+  height: calc(var(--trick-card-w) * 4.4 + 14px);
 }
 
 .winner {

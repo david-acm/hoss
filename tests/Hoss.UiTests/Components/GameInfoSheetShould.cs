@@ -18,6 +18,12 @@ public sealed class GameInfoSheetShould : UiTest
     .Add(s => s.OnClose, () => _closed++));
 
   [Fact]
+  public void NotRepeatTheTricksCaptionInTheTricksLine()
+  {
+    TextOf(Sheet().Find("[data-testid=tricks-line]")).Replace(" ", "").Should().Be("US0·THEM1·NEED4");
+  }
+
+  [Fact]
   public void StayOutOfTheWayWhileClosed()
   {
     Sheet(open: false).Markup.Trim().Should().BeEmpty();

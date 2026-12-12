@@ -60,15 +60,42 @@ h1 {
   color: var(--hoss-primary);
 }
 
+/* The name field, labelled like the landing page's (the placeholder goes once you type). */
+.name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .5px;
+  color: var(--hoss-text-muted);
+}
+
+.lobby ::deep .name-field {
+  margin-top: 0;
+}
+
 .lobby ::deep .name-field .mud-input {
   background: var(--hoss-surface);
 }
 
-/* The card table: the two partnerships facing each other, on the felt. */
+.lobby ::deep .name-field .mud-input-helper-text {
+  font-size: 14px;
+}
+
+/* The card table: the two partnerships facing each other, on the felt. One 2×2 grid of seats: each team
+   panel is a subgrid column (name, seat, seat, join), and the two seat rows share one height, so the four
+   seats line up whatever each one holds. */
 .table {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr 1fr auto;
+  column-gap: 12px;
+  row-gap: 8px;
   padding: 12px;
   border: 2px solid var(--hoss-table-rim);
   border-radius: var(--hoss-radius-large);
@@ -85,13 +112,14 @@ h1 {
   color: var(--hoss-text-muted);
 }
 
-.lobby ::deep .ready {
+/* The I'M READY button (button.: the seats' ready chips share the class name and must keep their own height). */
+.lobby ::deep button.ready {
   height: 56px;
 }
 
 @media (max-width: 600px) {
   .table {
-    gap: 8px;
+    column-gap: 8px;
     padding: 8px;
   }
 }
