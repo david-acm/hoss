@@ -1,4 +1,5 @@
 using Hoss;
+using Hoss.Realtime;
 using Hoss.Ui;
 using Hoss.Web.Components;
 using JasperFx;
@@ -31,6 +32,7 @@ builder.Services.AddHossUi();
 var app = builder.Build();
 
 app.MapWolverineEndpoints();
+app.MapHub<GameHub>("/hubs/game");
 
 app.UseAntiforgery();
 app.MapStaticAssets();

@@ -16,3 +16,20 @@ public record TeamFull(Team Team) : IHossError;
 public record PlayerNotInGame(PlayerId PlayerId) : IHossError;
 
 public record PlayerAlreadyReady(PlayerId PlayerId) : IHossError;
+
+public record WrongStage(GameStage Expected, GameStage Actual) : IHossError;
+
+public record NotDealer(PlayerId PlayerId, Seat Dealer) : IHossError;
+
+public record NotYourTurn(PlayerId PlayerId, Seat CurrentSeat) : IHossError;
+
+public record UnknownBid(Bid Bid) : IHossError;
+
+/// <summary>A non-pass bid must be strictly higher than every earlier bid.</summary>
+public record BidTooLow(Bid Bid, Bid Highest) : IHossError;
+
+/// <summary>Stick the dealer (rule 4): the first three passed, so the dealer must bid at least One.</summary>
+public record DealerMustBid(PlayerId PlayerId) : IHossError;
+
+/// <summary>Hoss and Double Hoss (rules 1, 5–8) are not built yet.</summary>
+public record HossNotSupportedYet(Bid Bid) : IHossError;

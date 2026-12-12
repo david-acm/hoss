@@ -12,17 +12,17 @@ public static class JoinGameEndpoint
   public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
 
   [WolverinePost("/api/games/{gameId:int}/players")]
-  public static (Results<Ok<JoinGameResponse>, ProblemHttpResult>, Events) Post(
+  public static (Results<Ok<JoinGameResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
     int gameId,
     JoinGame command,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
   {
     var events = JoinGameDecider.Decide(command, game);
     if (Rejection.From(events) is { } problem)
-      return (problem, new Events());
+      return (problem, new Events(), null);
 
     var joined = events.OfType<V1.PlayerJoined>().Single();
     return (TypedResults.Ok(new JoinGameResponse(gameId, joined.PlayerId.Value, joined.Team, joined.Seat.Number)),
-      new Events(events));
+      new Events(events), new GameChanged(gameId));
   }
 }

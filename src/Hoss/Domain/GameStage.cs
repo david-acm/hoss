@@ -1,0 +1,20 @@
+using System.Text.Json.Serialization;
+
+namespace Hoss.Domain;
+
+/// <summary>Where the game is. Stored by name; later stages (playing, finished, ...) are appended.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<GameStage>))]
+public enum GameStage
+{
+  /// <summary>Players are joining and readying up.</summary>
+  Lobby,
+
+  /// <summary>Four seated and ready (or a hand just ended): waiting for the dealer to deal.</summary>
+  ReadyToDeal,
+
+  /// <summary>Cards are dealt; each seat bids once, starting left of the dealer.</summary>
+  Bidding,
+
+  /// <summary>Bidding is won; the winner names trump.</summary>
+  SelectingTrump,
+}

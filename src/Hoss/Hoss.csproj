@@ -5,6 +5,7 @@
   <ItemGroup>
     <PackageReference Include="Polecat" />
     <PackageReference Include="WolverineFx.Polecat" />
+    <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" />
     <PackageReference Include="WolverineFx.Http" />
   </ItemGroup>
   <ItemGroup>

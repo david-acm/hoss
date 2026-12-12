@@ -34,8 +34,8 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
   protected GameSession Session => Services.GetRequiredService<GameSession>();
 
   protected static PlayerView Player(int id, string name, int seat, bool ready = false) =>
-    new(id, name, new Seat(seat).Team, seat, ready);
+    new(id, name, new Seat(seat).Team, seat, ready, Cards: 0);
 
   protected static GameResponse Game(int gameId, params PlayerView[] players) =>
-    new(gameId, players, players.Length == 4 && players.All(p => p.Ready));
+    new(gameId, players, players.Length == 4 && players.All(p => p.Ready), Hand: []);
 }

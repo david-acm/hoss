@@ -17,8 +17,36 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
 /// </summary>
 public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlayer> Players)
 {
+  /// <summary>The first hand's dealer (an implementation choice); the deal then moves clockwise (rule 10).</summary>
+  public static readonly Seat FirstDealer = new(1);
+
   /// <summary>Polecat stamps the stream version here.</summary>
   public long Version { get; set; }
+
+  public GameStage Stage { get; init; } = GameStage.Lobby;
+
+  /// <summary>The hand being (or last) played: 0 before the first deal, then 1, 2, ...</summary>
+  public int HandNumber { get; init; }
+
+  /// <summary>Who deals the current (or next) hand. Null in the lobby.</summary>
+  public Seat? Dealer { get; init; }
+
+  /// <summary>Whose move it is: the dealer while ReadyToDeal, the bidder, then the bid winner.</summary>
+  public Seat? CurrentSeat { get; init; }
+
+  /// <summary>
+  /// Each seat's cards. Empty until the deal and between hands; never sent to a client as is — <c>GameView</c> redacts it.
+  /// </summary>
+  public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
+
+  /// <summary>This hand's bids in bidding order.</summary>
+  public IReadOnlyList<PlacedBid> Bids { get; init; } = [];
+
+  /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
+  public PlacedBid? WinningBid { get; init; }
+
+  /// <summary>Game totals; they start at 0 and may go negative.</summary>
+  public GameScore Scores { get; init; } = GameScore.Zero;
 
   /// <summary>Four seated: two per team.</summary>
   [JsonIgnore]
@@ -39,8 +67,46 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame Apply(V1.PlayerJoined e) =>
     this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: false)] };
 
-  public HossGame Apply(V1.PlayerReady e) =>
-    this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
+  public HossGame Apply(V1.PlayerReady e)
+  {
+    var game = this with { Players = [.. Players.Select(p => p.Id == e.PlayerId ? p with { Ready = true } : p)] };
+    return game.EveryoneReady
+      ? game with { Stage = GameStage.ReadyToDeal, Dealer = FirstDealer, CurrentSeat = FirstDealer }
+      : game;
+  }
+
+  public HossGame Apply(V1.HandDealt e) => this with
+  {
+    Stage = GameStage.Bidding,
+    HandNumber = e.HandNumber,
+    Dealer = e.Dealer,
+    CurrentSeat = e.Dealer.Next(),
+    Hands = e.Hands,
+    Bids = [],
+    WinningBid = null,
+  };
+
+  public HossGame Apply(V1.BidPlaced e)
+  {
+    var seat = Player(e.PlayerId)!.Seat;
+    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = seat.Next() };
+  }
+
+  public HossGame Apply(V1.BiddingWon e)
+  {
+    var seat = Player(e.PlayerId)!.Seat;
+    return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
+  }
+
+  /// <summary>
+  /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
+  /// event that ends a hand (scoring) applies this.
+  /// </summary>
+  public HossGame NextHand()
+  {
+    var dealer = (Dealer ?? FirstDealer).Next();
+    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null };
+  }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
   public static HossGame Fold(HossGame? state, IEnumerable<object> events) =>
@@ -50,6 +116,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (null, _) => throw new InvalidOperationException($"A game stream must start with {nameof(V1.GameCreated)}, not {e.GetType().Name}."),
       (_, V1.PlayerJoined joined) => s.Apply(joined),
       (_, V1.PlayerReady ready) => s.Apply(ready),
+      (_, V1.HandDealt dealt) => s.Apply(dealt),
+      (_, V1.BidPlaced bid) => s.Apply(bid),
+      (_, V1.BiddingWon won) => s.Apply(won),
       _ => s,
     })!;
 }

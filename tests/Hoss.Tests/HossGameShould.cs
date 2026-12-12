@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hoss.Domain;
 using static Hoss.Tests.Lobby;
 
@@ -15,6 +16,7 @@ public class HossGameShould
     game.Players.Should().BeEmpty();
     game.IsFull.Should().BeFalse();
     game.EveryoneReady.Should().BeFalse();
+    game.Hands.Should().BeEmpty();
   }
 
   [Fact]
@@ -62,4 +64,21 @@ public class HossGameShould
   [Fact]
   public void Refuse_to_fold_a_stream_that_does_not_start_with_GameCreated() =>
     FluentActions.Invoking(() => Given(Ready(1))).Should().Throw<InvalidOperationException>();
+
+  [Fact]
+  public void Round_trip_hands_through_json_keyed_by_seat_number()
+  {
+    var game = Given(Created) with
+    {
+      Hands = new Dictionary<Seat, IReadOnlyList<Card>> { [new Seat(2)] = [Card.Parse("JS"), Card.Parse("10H")] },
+    };
+
+    var json = JsonSerializer.Serialize(game);
+    var back = JsonSerializer.Deserialize<HossGame>(json)!;
+
+    json.Should().Contain("""
+      "Hands":{"2":["JS","10H"]}
+      """);
+    back.Hands.Should().ContainKey(new Seat(2)).WhoseValue.Should().Equal(Card.Parse("JS"), Card.Parse("10H"));
+  }
 }

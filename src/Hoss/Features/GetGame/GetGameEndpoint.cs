@@ -8,16 +8,14 @@ namespace Hoss.Features.GetGame;
 
 public static class GetGameEndpoint
 {
-  // Reads the Inline snapshot document: no decider, no replay.
+  // Reads the Inline snapshot document: no decider, no replay. ?playerId=N is the viewer: it sees its own
+  // cards and a count for every other seat; without it no cards are shown at all (see GameView).
   [WolverineGet("/api/games/{gameId:int}")]
-  public static async Task<Results<Ok<GameResponse>, NotFound>> Get(int gameId, IQuerySession session, CancellationToken ct)
+  public static async Task<Results<Ok<GameResponse>, NotFound>> Get(int gameId, int? playerId, IQuerySession session, CancellationToken ct)
   {
     var game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(gameId), ct);
-    return game is null ? TypedResults.NotFound() : TypedResults.Ok(ToResponse(game));
+    return game is null
+      ? TypedResults.NotFound()
+      : TypedResults.Ok(GameView.For(game, playerId is { } id ? new PlayerId(id) : null));
   }
-
-  public static GameResponse ToResponse(HossGame game) => new(
-    game.GameId.Value,
-    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready))],
-    game.EveryoneReady);
 }
