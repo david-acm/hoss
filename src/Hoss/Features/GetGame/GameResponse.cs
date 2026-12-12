@@ -34,8 +34,17 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   /// <summary>The trick in progress (null outside play).</summary>
   public TrickView? CurrentTrick { get; init; }
 
-  /// <summary>The last completed trick of this hand, with who took it.</summary>
+  /// <summary>The last completed trick, with who took it. Still shown after the hand ends, until the next deal.</summary>
   public TrickView? LastTrick { get; init; }
+
+  /// <summary>How the last hand went, shown from its scoring until the next deal.</summary>
+  public HandResultView? LastHand { get; init; }
+
+  /// <summary>What the lone player asked their partner for this hand (everyone hears it), or null.</summary>
+  public PartnerAsk? PartnerAsk { get; init; }
+
+  /// <summary>The card the partner gave the lone player: shown only to those two, null for everyone else.</summary>
+  public Card? ReceivedCard { get; init; }
 
   /// <summary>Tricks each team has taken this hand (each seat's count is on <see cref="PlayerView.Tricks"/>).</summary>
   public TricksView TricksTaken { get; init; } = new(0, 0);
@@ -59,3 +68,7 @@ public record TricksView(int NorthSouth, int EastWest);
 public record BidView(int PlayerId, int Seat, Bid Bid);
 
 public record ScoresView(int NorthSouth, int EastWest);
+
+/// <param name="BiddingTeam">The only team whose score changed (rule 2).</param>
+/// <param name="Tricks">Tricks each team took in that hand.</param>
+public record HandResultView(int HandNumber, BidView WinningBid, Team BiddingTeam, Suit Trump, int? LoneSeat, int Points, TricksView Tricks);

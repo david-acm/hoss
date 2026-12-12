@@ -23,4 +23,10 @@ public enum GameStage
 
   /// <summary>A team reached 31 or more (rule 9). Nothing more happens.</summary>
   Finished,
+
+  /// <summary>
+  /// A lone player (Hoss or Double Hoss) named trump: they skip, or ask their partner for a card and then
+  /// discard one (rules 5, 7, 8). Play opens afterwards.
+  /// </summary>
+  Exchanging,
 }

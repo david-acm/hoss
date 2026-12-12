@@ -5,18 +5,13 @@ using static Hoss.Tests.Table;
 
 namespace Hoss.Tests.Features.PlayCard;
 
-// Ann (NS, seat 0) goes alone with Spades trump; her partner Cid (seat 2) sits out, so tricks have three
+// Ann (NS, seat 0) goes alone with Spades trump and skips the exchange; her partner Cid (seat 2) sits out, so tricks have three
 // cards and Dee (seat 3) leads — the seat after the dealer (Bob) is Cid's (rule 11).
 public class PlayCardHossDeciderShould
 {
   private static IReadOnlyList<object> PlayCard(HossGame state, PlayerId player, string card) =>
     Hoss.Features.PlayCard.PlayCardDecider.Decide(new Hoss.Features.PlayCard.PlayCard(player, Card.Parse(card)), state);
 
-  private static readonly object[] AnnHosses =
-  [
-    .. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Hoss),
-    new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, Suit.Spades),
-  ];
 
   // Ann takes tricks 2 and 3 only, so the Hoss is set.
   private static readonly V1.CardPlayed[][] Tricks =
@@ -33,7 +28,7 @@ public class PlayCardHossDeciderShould
 
   private static HossGame Playing(int tricks, int cards) => Given(
   [
-    .. AnnHosses,
+    .. AnnPlaysAloneSpades,
     .. Tricks.Take(tricks).SelectMany((t, i) => t.Cast<object>().Append(new V1.TrickWon(Winners[i]))),
     .. Tricks[tricks].Take(cards),
   ]);

@@ -77,4 +77,19 @@ public static class Table
   /// <summary>The first <paramref name="tricks"/> tricks of <see cref="SpadesHand"/> as events (plays and TrickWon).</summary>
   public static object[] SpadesTricks(int tricks) =>
     [.. SpadesHand.Take(tricks).SelectMany(t => t.Plays.Cast<object>().Append(new V1.TrickWon(t.Winner)))];
+
+  /// <summary>
+  /// Ann (NS, seat 0) hosses over two passes, Bob (the dealer) does not overcall, and Ann names
+  /// <paramref name="trump"/>: her partner Cid (seat 2) sits out and Ann answers the exchange next.
+  /// </summary>
+  public static object[] AnnHosses(Suit trump) =>
+  [
+    .. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Hoss), Placed(Bob, Bid.Pass),
+    new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, trump),
+  ];
+
+  /// <summary>Ann hosses with Spades trump and skips the exchange: Dee (seat 3) leads, Cid sits out.</summary>
+  public static object[] AnnPlaysAloneSpades { get; } = [.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.Skip)];
+
+  public static V1.PartnerCardAsked Asked(PlayerId player, PartnerCardRequest request, Suit? suit = null) => new(player, request, suit);
 }

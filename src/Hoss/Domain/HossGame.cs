@@ -70,6 +70,18 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>This hand's completed tricks, in order. Tricks won per seat and team are counted from here.</summary>
   public IReadOnlyList<TakenTrick> TricksTaken { get; init; } = [];
 
+  /// <summary>The lone player's answer to the exchange this hand (rules 7, 8); null until asked.</summary>
+  public PartnerAsk? PartnerAsk { get; init; }
+
+  /// <summary>The card the partner gave the lone player this hand; null until given.</summary>
+  public Card? ReceivedCard { get; init; }
+
+  /// <summary>The last completed trick. Kept after the hand ends, until the next deal.</summary>
+  public TakenTrick? LastTrick { get; init; }
+
+  /// <summary>How the last hand went. Set when a hand is scored, kept until the next deal.</summary>
+  public HandResult? LastHand { get; init; }
+
   /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
   public Team? Winner { get; init; }
 
@@ -121,6 +133,10 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     WinningBid = null,
     LoneSeat = null,
     SittingOut = null,
+    PartnerAsk = null,
+    ReceivedCard = null,
+    LastTrick = null,
+    LastHand = null,
   };
 
   public HossGame Apply(V1.BidPlaced e)
@@ -140,12 +156,43 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.PlayingAlone e) => this with { LoneSeat = Player(e.PlayerId)!.Seat, SittingOut = e.SittingOut };
 
+  /// <summary>A lone player answers the exchange next (rules 5, 7); otherwise play opens.</summary>
+  public HossGame Apply(V1.TrumpSelected e) => LoneSeat is { } lone
+    ? this with { Stage = GameStage.Exchanging, Trump = e.Trump, CurrentSeat = lone }
+    : (this with { Trump = e.Trump }).OpenPlay();
+
+  /// <summary>A skip opens play; any other request hands the turn to the partner who sits out.</summary>
+  public HossGame Apply(V1.PartnerCardAsked e)
+  {
+    var game = this with { PartnerAsk = new PartnerAsk(e.Request, e.Suit) };
+    return e.Request == PartnerCardRequest.Skip ? game.OpenPlay() : game with { CurrentSeat = SittingOut };
+  }
+
+  /// <summary>The card moves from the partner's hand to the lone player's, who discards next.</summary>
+  public HossGame Apply(V1.PartnerCardGiven e)
+  {
+    var from = Player(e.PlayerId)!.Seat;
+    var to = LoneSeat!.Value;
+    return this with
+    {
+      Hands = Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) =>
+        h.Key == from ? [.. h.Value.Where(c => c != e.Card)] : h.Key == to ? [.. h.Value, e.Card] : h.Value),
+      ReceivedCard = e.Card,
+      CurrentSeat = to,
+    };
+  }
+
+  public HossGame Apply(V1.CardDiscarded e) => (this with { Hands = Without(Player(e.PlayerId)!.Seat, e.Card) }).OpenPlay();
+
   /// <summary>Play opens with the player after the dealer, skipping a seat that sits out (rule 11).</summary>
-  public HossGame Apply(V1.TrumpSelected e)
+  private HossGame OpenPlay()
   {
     var leader = ActiveSeats.FirstLead(Dealer!.Value);
-    return this with { Stage = GameStage.Playing, Trump = e.Trump, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
+    return this with { Stage = GameStage.Playing, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
   }
+
+  private IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Without(Seat seat, Card card) =>
+    Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) => h.Key == seat ? [.. h.Value.Where(c => c != card)] : h.Value);
 
   public HossGame Apply(V1.CardPlayed e)
   {
@@ -153,28 +200,44 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     var trick = CurrentTrick!.With(seat, e.Card);
     return this with
     {
-      Hands = Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) => h.Key == seat ? [.. h.Value.Where(c => c != e.Card)] : h.Value),
+      Hands = Without(seat, e.Card),
       TrickPlays = trick.Plays,
       CurrentSeat = trick.NextToPlay,
     };
   }
 
-  public HossGame Apply(V1.TrickWon e) => this with
+  public HossGame Apply(V1.TrickWon e)
   {
-    TricksTaken = [.. TricksTaken, new TakenTrick(TrickLeader!.Value, TrickPlays, e.Seat)],
-    TrickLeader = e.Seat,
-    TrickPlays = [],
-    CurrentSeat = e.Seat,
-  };
+    var trick = new TakenTrick(TrickLeader!.Value, TrickPlays, e.Seat);
+    return this with
+    {
+      TricksTaken = [.. TricksTaken, trick],
+      LastTrick = trick,
+      TrickLeader = e.Seat,
+      TrickPlays = [],
+      CurrentSeat = e.Seat,
+    };
+  }
 
-  /// <summary>The hand is over: the totals move on and so does the deal (rule 10).</summary>
-  public HossGame Apply(V1.HandScored e) => (this with { Scores = e.Totals }).NextHand();
+  /// <summary>
+  /// The hand is over: the totals move on and so does the deal (rule 10). The hand's result and its last
+  /// trick stay on the table until the next deal.
+  /// </summary>
+  public HossGame Apply(V1.HandScored e)
+  {
+    // A hand is always bid and trumped before it is scored; the guard only keeps a fold of arranged events total.
+    var result = WinningBid is { } bid && Trump is { } trump
+      ? new HandResult(HandNumber, bid, trump, LoneSeat, e.Points, TricksWonBy(Team.NorthSouth), TricksWonBy(Team.EastWest))
+      : null;
+    return (this with { Scores = e.Totals, LastHand = result }).NextHand();
+  }
 
   public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
-  /// event that ends a hand (scoring) applies this.
+  /// event that ends a hand (scoring) applies this. <see cref="LastTrick"/> and <see cref="LastHand"/>
+  /// survive until the next deal.
   /// </summary>
   public HossGame NextHand()
   {
@@ -182,7 +245,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with
     {
       Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(),
-      Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null,
+      Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null, PartnerAsk = null, ReceivedCard = null,
       Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [],
     };
   }
@@ -200,6 +263,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.BiddingWon won) => s.Apply(won),
       (_, V1.PlayingAlone alone) => s.Apply(alone),
       (_, V1.TrumpSelected trump) => s.Apply(trump),
+      (_, V1.PartnerCardAsked asked) => s.Apply(asked),
+      (_, V1.PartnerCardGiven given) => s.Apply(given),
+      (_, V1.CardDiscarded discarded) => s.Apply(discarded),
       (_, V1.CardPlayed played) => s.Apply(played),
       (_, V1.TrickWon trick) => s.Apply(trick),
       (_, V1.HandScored scored) => s.Apply(scored),

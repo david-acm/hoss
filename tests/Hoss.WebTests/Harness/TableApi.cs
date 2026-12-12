@@ -1,6 +1,8 @@
 using Alba;
 using Hoss.Domain;
+using Hoss.Features.AskPartnerCard;
 using Hoss.Features.DealHand;
+using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
@@ -49,6 +51,27 @@ public static class TableApi
     await host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
     return table;
   }
+
+  /// <summary>
+  /// Ready table, Bob deals, Cid (NS, seat 2) calls Hoss, Bob passes and Cid names Hearts: Cid plays alone,
+  /// Ann (seat 0) sits out, and Cid answers the exchange next.
+  /// </summary>
+  public static async Task<(int GameId, JoinGameResponse Ann, JoinGameResponse Bob, JoinGameResponse Cid, JoinGameResponse Dee)>
+    CidHossesHeartsAsync(this IAlbaHost host)
+  {
+    var table = await host.ReadyTableAsync();
+    await host.DealAsync(table.GameId, table.Bob.PlayerId);
+    await host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Hoss);
+    await host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
+    await host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
+    return table;
+  }
+
+  public static Task AskPartnerCardAsync(this IAlbaHost host, int gameId, int playerId, PartnerCardRequest request, Suit? suit = null) =>
+    host.SucceedAsync(s => s.Post.Json(new PartnerCardBody(request, suit)).ToUrl($"/api/games/{gameId}/players/{playerId}/partner-card"));
+
+  public static Task GivePartnerCardAsync(this IAlbaHost host, int gameId, int playerId, Card card) =>
+    host.SucceedAsync(s => s.Post.Json(new GiveCardBody(card)).ToUrl($"/api/games/{gameId}/players/{playerId}/given-card"));
 
   public static Task PlayCardAsync(this IAlbaHost host, int gameId, int playerId, Card card) =>
     host.SucceedAsync(s => s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{gameId}/players/{playerId}/cards"));

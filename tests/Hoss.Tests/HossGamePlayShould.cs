@@ -38,8 +38,7 @@ public class HossGamePlayShould
   public void Play_three_card_tricks_and_skip_a_partner_who_sits_out_for_the_first_lead()
   {
     // Ann (seat 0) hosses, so Cid (seat 2, after the dealer) sits out and Dee leads (rule 11).
-    var game = Given([.. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Hoss),
-      new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, Suit.Spades)]);
+    var game = Given(AnnPlaysAloneSpades);
 
     game.CurrentSeat.Should().Be(new Seat(3));
     game.CurrentTrick!.Active.Should().Be(ActiveSeats.ForLonePlayer(new Seat(0)));
