@@ -89,22 +89,62 @@ info "az and gh are signed in"
 
 # --- Step 1a: the identity, from farkle ---------------------------------------------------------
 step "Reading the deploy identity from $SOURCE_REPO"
-read_source_var() {
-  gh variable get "$1" -R "$SOURCE_REPO" 2>/dev/null \
-    || gh variable get "$1" -R "$SOURCE_REPO" --env production 2>/dev/null \
-    || true
+read_repo_var() { gh variable get "$1" -R "$SOURCE_REPO" 2>/dev/null || true; }
+read_env_var() { gh variable get "$1" -R "$SOURCE_REPO" --env production 2>/dev/null || true; }
+# read_source_var NAME: the repository variable, else the production environment's copy.
+read_source_var() { local v; v="$(read_repo_var "$1")"; [ -n "$v" ] || v="$(read_env_var "$1")"; printf '%s' "$v"; }
+is_guid() { [[ "$1" =~ $GUID_RE ]]; }
+
+# repair_source_var NAME VALUE BAD: offer to put VALUE back into the source repository's variable.
+repair_source_var() {
+  if confirm "Fix $1 on $SOURCE_REPO (it holds '$3') with $2? Its own deploys read it too."; then
+    gh variable set "$1" -R "$SOURCE_REPO" --body "$2"
+    info "repaired $1 on $SOURCE_REPO"
+  else
+    info "left $1 on $SOURCE_REPO as it is; $SOURCE_REPO's own deploys will keep failing until it's fixed"
+  fi
 }
+
+# find_deploy_app: the app registration whose federated credential is the source repo's production one.
+find_deploy_app() {
+  local subject="repo:$SOURCE_REPO:environment:production" release found=() id
+  release="$(read_repo_var AZURE_APP_RELEASE_CLIENT_ID)"
+  for id in $(az ad app list --all --query "[].appId" -o tsv); do
+    [ "$id" = "$release" ] && continue
+    az ad app federated-credential list --id "$id" --query "[].subject" -o tsv 2>/dev/null \
+      | grep -qxF "$subject" && found+=("$id")
+  done
+  [ "${#found[@]}" -eq 1 ] \
+    || fail "couldn't find exactly one app registration with the federated credential $subject (found ${#found[@]}: ${found[*]:-none}). Set AZURE_CLIENT_ID on $SOURCE_REPO to its Application (client) ID and re-run."
+  printf '%s' "${found[0]}"
+}
+
 CLIENT_ID="$(read_source_var AZURE_CLIENT_ID)"
+if ! is_guid "$CLIENT_ID"; then
+  BAD_CLIENT_ID="$CLIENT_ID"
+  info "AZURE_CLIENT_ID on $SOURCE_REPO is not a GUID: '$BAD_CLIENT_ID'. Looking for the right one."
+  CLIENT_ID="$(read_env_var AZURE_CLIENT_ID)"
+  if is_guid "$CLIENT_ID"; then
+    info "found $CLIENT_ID in $SOURCE_REPO's production environment"
+  else
+    CLIENT_ID="$(find_deploy_app)"
+    info "found $CLIENT_ID (the app with $SOURCE_REPO's production federated credential)"
+  fi
+  repair_source_var AZURE_CLIENT_ID "$CLIENT_ID" "$BAD_CLIENT_ID"
+fi
+
+SIGNED_IN_TENANT="$(az account show --query tenantId -o tsv)"
 TENANT_ID="$(read_source_var AZURE_TENANT_ID)"
-[ -n "$CLIENT_ID" ] || fail "AZURE_CLIENT_ID is not set on $SOURCE_REPO (repository or production environment)"
-[ -n "$TENANT_ID" ] || fail "AZURE_TENANT_ID is not set on $SOURCE_REPO (repository or production environment)"
-require_guid "$CLIENT_ID" "AZURE_CLIENT_ID on $SOURCE_REPO"
-require_guid "$TENANT_ID" "AZURE_TENANT_ID on $SOURCE_REPO"
+if ! is_guid "$TENANT_ID"; then
+  BAD_TENANT_ID="$TENANT_ID"
+  info "AZURE_TENANT_ID on $SOURCE_REPO is not a GUID: '$BAD_TENANT_ID'. Using the signed-in tenant $SIGNED_IN_TENANT."
+  TENANT_ID="$SIGNED_IN_TENANT"
+  repair_source_var AZURE_TENANT_ID "$TENANT_ID" "$BAD_TENANT_ID"
+fi
 SP_NAME="$(az ad sp show --id "$CLIENT_ID" --query displayName -o tsv 2>/dev/null)" \
   || fail "no service principal found for client ID $CLIENT_ID in the signed-in tenant"
 info "identity: $SP_NAME ($CLIENT_ID)"
 
-SIGNED_IN_TENANT="$(az account show --query tenantId -o tsv)"
 [ "$SIGNED_IN_TENANT" = "$TENANT_ID" ] \
   || fail "az is signed in to tenant $SIGNED_IN_TENANT, but $SOURCE_REPO deploys with tenant $TENANT_ID. Run: az login --tenant $TENANT_ID"
 
