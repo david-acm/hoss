@@ -11,11 +11,15 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The real host on Kestrel (a random port) over a SQL Server 2025 container, plus one headless
 /// Chromium. <c>PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH</c> points Playwright at an installed browser
-/// (e.g. /usr/bin/microsoft-edge) where its own download is unavailable.
+/// (e.g. /usr/bin/microsoft-edge) where its own download is unavailable. <c>HOSS_BASE_URL</c> points the
+/// tests at a Hoss that is already running (the deployed site, for CD's live smoke job): then no host and
+/// no SQL container are started.
 /// </summary>
 public sealed class HossAppFixture : IAsyncLifetime
 {
-  private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+  public const string BaseUrlVariable = "HOSS_BASE_URL";
+
+  private MsSqlContainer? _sql;
   private HostFactory? _factory;
   private IPlaywright? _playwright;
 
@@ -25,13 +29,8 @@ public sealed class HossAppFixture : IAsyncLifetime
 
   public async Task InitializeAsync()
   {
-    await _sql.StartAsync();
-
-    _factory = new HostFactory(_sql.GetConnectionString());
-    _factory.UseKestrel(0);
-    _factory.StartServer();
-    BaseUrl = _factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!
-      .Addresses.First().Replace("[::]", "localhost").TrimEnd('/');
+    var external = Environment.GetEnvironmentVariable(BaseUrlVariable);
+    BaseUrl = string.IsNullOrWhiteSpace(external) ? await StartHostAsync() : external.Trim().TrimEnd('/');
 
     _playwright = await Playwright.CreateAsync();
     var executable = Environment.GetEnvironmentVariable("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH");
@@ -49,7 +48,20 @@ public sealed class HossAppFixture : IAsyncLifetime
     _playwright?.Dispose();
     if (_factory is not null)
       await _factory.DisposeAsync();
-    await _sql.DisposeAsync();
+    if (_sql is not null)
+      await _sql.DisposeAsync();
+  }
+
+  private async Task<string> StartHostAsync()
+  {
+    _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+    await _sql.StartAsync();
+
+    _factory = new HostFactory(_sql.GetConnectionString());
+    _factory.UseKestrel(0);
+    _factory.StartServer();
+    return _factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!
+      .Addresses.First().Replace("[::]", "localhost").TrimEnd('/');
   }
 
   private sealed class HostFactory(string connectionString) : WebApplicationFactory<Program>
