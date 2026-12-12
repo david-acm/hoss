@@ -92,6 +92,9 @@ public sealed class TableView
 
   public bool IsMyTurn => Me is not null && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
 
+  /// <summary>The viewer won the bid and names trump now.</summary>
+  public bool NamesTrump => Me is not null && Stage == GameStage.SelectingTrump && Game.WinningBid?.Seat == MySeat;
+
   /// <summary>Trick n of 6 while playing.</summary>
   public int TrickNumber => Math.Min(TricksPerHand, Game.TricksTaken.NorthSouth + Game.TricksTaken.EastWest + 1);
 
@@ -163,7 +166,7 @@ public sealed class TableView
     GameStage.Lobby => "WAITING FOR PLAYERS",
     GameStage.ReadyToDeal => IsDealer ? "YOUR DEAL" : $"WAITING FOR {Upper(Game.Dealer)} TO DEAL",
     GameStage.Bidding => IsTurnOfMe ? "YOUR BID" : $"{Upper(Game.CurrentSeat)} IS BIDDING",
-    GameStage.SelectingTrump => IsTurnOfMe ? "NAME TRUMP" : $"{Upper(Game.CurrentSeat)} IS NAMING TRUMP",
+    GameStage.SelectingTrump => IsTurnOfMe ? "PICK TRUMP" : $"{Upper(Game.CurrentSeat)} IS NAMING TRUMP",
     GameStage.Exchanging => $"{Upper(Game.LoneSeat ?? Game.CurrentSeat)} PLAYS ALONE",
     GameStage.Playing when Me is not null && IsSittingOut(MySeat) => "YOU SIT OUT THIS HAND",
     GameStage.Playing when IsMyTurn => Led is null ? "YOUR TURN · LEAD" : MustFollow ? $"YOUR TURN · FOLLOW {CardText.Symbol(Led.Value)}" : "YOUR TURN",

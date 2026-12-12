@@ -33,7 +33,8 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
 src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
-                              TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker),
+                              TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
+                              TrumpChoice),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
@@ -143,8 +144,9 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
-`GameStage`. Trick play is built; Bidding, SelectingTrump, Exchanging and the hand summary render a
-`stage-placeholder` (`data-stage`) to be replaced by their own components. Reuse the shared components
+`GameStage`. Trick play and trump selection (`Components/TrumpChoice`: the bid winner picks a suit on the
+felt and confirms with the main button; others see who is naming trump) are built; Bidding, Exchanging and
+the hand summary render a `stage-placeholder` (`data-stage`) to be replaced by their own components. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
