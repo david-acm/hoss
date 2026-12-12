@@ -64,7 +64,7 @@ the last free seat unless a human is seated: `BotsNeedAHuman`), `PlaceBid` (`POS
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner; play opens after the dealer),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
-after the sixth trick `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
+after the sixth trick (or a lone hand's first lost trick, `HandScore.IsOver`) `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
 or the next deal), `Rematch` (`POST /api/games/{id}/players/{playerId}/rematch`; a seated player on a
 finished game: the first press starts a new stream with the same four players in the same seats, back in
 the lobby, and records `RematchStarted` on the old game (`RematchGameId`); later presses return the same
