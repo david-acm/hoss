@@ -133,6 +133,18 @@ public sealed class TableView
     ? string.Join(" → ", Enumerable.Range(1, Seat.Count).Select(i => NameOf((dealer + i) % Seat.Count).ToUpperInvariant()))
     : null;
 
+  /// <summary>It is the viewer's turn to bid.</summary>
+  public bool IsMyBid => throw new NotImplementedException();
+
+  /// <summary>The bids the viewer may make now (from <see cref="BidRules"/>); empty when it isn't their bid.</summary>
+  public IReadOnlyList<Bid> LegalBids => throw new NotImplementedException();
+
+  /// <summary>The highest bid so far, or null while everyone has passed.</summary>
+  public BidView? HighBid => throw new NotImplementedException();
+
+  /// <summary>A seat's bid for its badge while bidding: "BID 2", "PASS", "HOSS!", the high one starred; "—" before it bids.</summary>
+  public string? BidTag(int seat) => throw new NotImplementedException();
+
   /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
   public IReadOnlyList<TrickSlot> TrickSlots
   {
