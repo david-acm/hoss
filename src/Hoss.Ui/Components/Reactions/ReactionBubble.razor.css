@@ -12,7 +12,7 @@
   box-shadow: var(--hoss-card-shadow);
   color: var(--hoss-banner-text);
   font-family: var(--hoss-font-display);
-  font-size: calc(17px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
   line-height: 1.25;
   letter-spacing: .05em;
   text-transform: uppercase;
@@ -101,7 +101,7 @@
   border-width: 3px;
   border-radius: var(--hoss-radius-large);
   box-shadow: var(--hoss-banner-shadow);
-  font-size: calc(30px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
   letter-spacing: .06em;
   transform-origin: center;
 }
@@ -171,7 +171,7 @@
 /* Desktop: by the seats around the felt. */
 @media (min-width: 1024px) {
   .reaction {
-    font-size: calc(20px * var(--hoss-display-scale));
+    font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
     max-width: 30%;
   }
 
@@ -196,7 +196,7 @@
   .burst {
     top: 42%;
     max-width: 80%;
-    font-size: calc(48px * var(--hoss-display-scale));
+    font-size: max(var(--hoss-display-min), calc(48px * var(--hoss-display-scale)));
   }
 
   .burst.high {
@@ -207,10 +207,10 @@
 /* Reduced motion: no pop, no bounce, a short fade in and out. */
 @media (prefers-reduced-motion: reduce) {
   .reaction {
-    animation: reaction-fade 160ms linear both;
+    animation: reaction-fade var(--hoss-motion-quick) linear both;
   }
 
   .leaving {
-    animation: reaction-fade-out 160ms linear forwards;
+    animation: reaction-fade-out var(--hoss-motion-quick) linear forwards;
   }
 }
