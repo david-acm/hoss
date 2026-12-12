@@ -68,6 +68,17 @@ public sealed class GameShould : UiTest
   }
 
   [Fact]
+  public void ShowADealMadeWhileThePageWasStillJoiningTheLiveUpdates()
+  {
+    // The page reads the table, then joins the hub; a deal committed in between is never pushed to it.
+    Hub.WhileJoining = () => Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
+
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Bidding"));
+  }
+
+  [Fact]
   public void ShowEveryoneElseWhoIsDealing()
   {
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));

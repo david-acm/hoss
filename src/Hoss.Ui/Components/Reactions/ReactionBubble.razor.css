@@ -1,0 +1,231 @@
+/* A shout: a sign-painted speech bubble by its seat (wood: parchment, slab caps, a slight lean) or glowing
+   arcade text on a dark panel (neon), all from theme tokens. Pops in, holds, fades; reduced motion only fades. */
+.reaction {
+  --shift: translateX(0);
+  position: absolute;
+  max-width: 46%;
+  padding: 7px 12px 6px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-card-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
+  line-height: 1.25;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: var(--hoss-headline-glow);
+  transform: var(--shift) rotate(var(--hoss-reaction-tilt));
+  transform-origin: top center;
+  animation: reaction-pop var(--hoss-motion-reaction-in) var(--hoss-motion-reaction-ease) both;
+}
+
+.cheer {
+  color: var(--hoss-made);
+}
+
+.groan {
+  color: var(--hoss-set);
+}
+
+/* The tail points at the seat: up to the badges above, down to you. */
+.reaction.seat::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--hoss-banner-edge);
+  border-left: 2px solid var(--hoss-banner-edge);
+  background: var(--hoss-banner-base);
+  transform: rotate(45deg);
+}
+
+.reaction.left::after {
+  left: 18px;
+}
+
+.reaction.right::after {
+  left: auto;
+  right: 18px;
+}
+
+.reaction.bottom::after {
+  top: auto;
+  bottom: -7px;
+  transform: rotate(225deg);
+}
+
+/* Phone: under each seat badge, and above your hand for you. */
+.left {
+  left: 4px;
+  top: 116px;
+  transform-origin: top left;
+}
+
+.right {
+  right: 4px;
+  top: 116px;
+  transform-origin: top right;
+}
+
+/* Below the side bubbles, so three shouts at once don't collide on a narrow screen. */
+.top {
+  --shift: translateX(-50%);
+  left: 50%;
+  top: 152px;
+}
+
+.bottom {
+  --shift: translateX(-50%);
+  left: 50%;
+  bottom: 236px;
+  transform-origin: bottom center;
+}
+
+/* Centre stage: big, on the felt. */
+.burst {
+  --shift: translate(-50%, -50%);
+  left: 50%;
+  top: 40%;
+  width: max-content;
+  max-width: 86%;
+  padding: 14px 20px 12px;
+  white-space: normal;
+  text-wrap: balance;
+  border-width: 3px;
+  border-radius: var(--hoss-radius-large);
+  box-shadow: var(--hoss-banner-shadow);
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  transform-origin: center;
+}
+
+/* A hand-end burst stays clear of the hand summary coming up in the middle and of the seat badges. On a phone it
+   hangs just under the badge row, in the strip of felt above the summary. */
+.burst.high {
+  --shift: translateX(-50%);
+  top: 114px;
+}
+
+/* Over the game-won screen (no table, no badges) it rises to the top. */
+.game[data-stage="Finished"] .burst.high {
+  top: 4%;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.leaving {
+  animation: reaction-out var(--hoss-motion-reaction-out) ease-in forwards;
+}
+
+@keyframes reaction-pop {
+  0% {
+    opacity: 0;
+    transform: var(--shift) scale(.3) rotate(0deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: var(--shift) scale(1) rotate(var(--hoss-reaction-tilt));
+  }
+}
+
+@keyframes reaction-out {
+  from {
+    opacity: 1;
+    transform: var(--shift) scale(1) rotate(var(--hoss-reaction-tilt));
+  }
+
+  to {
+    opacity: 0;
+    transform: var(--shift) scale(.92) rotate(var(--hoss-reaction-tilt));
+  }
+}
+
+@keyframes reaction-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reaction-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Desktop: by the seats around the felt. */
+@media (min-width: 1024px) {
+  .reaction {
+    font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+    max-width: 30%;
+  }
+
+  .left {
+    left: 2%;
+    top: 50%;
+  }
+
+  .right {
+    right: 2%;
+    top: 50%;
+  }
+
+  .top {
+    top: 118px;
+  }
+
+  .bottom {
+    bottom: 250px;
+  }
+
+  .burst {
+    top: 42%;
+    max-width: 80%;
+    font-size: max(var(--hoss-display-min), calc(48px * var(--hoss-display-scale)));
+  }
+
+  /* Desktop: under the felt, where the hand was (empty once the hand is over), clear of the top seat and the
+     summary on the felt. */
+  .burst.high {
+    top: auto;
+    bottom: 5%;
+  }
+
+  .game[data-stage="Finished"] .burst.high {
+    top: 4%;
+    bottom: auto;
+  }
+}
+
+/* Reduced motion: no pop, no bounce, a short fade in and out. */
+@media (prefers-reduced-motion: reduce) {
+  .reaction {
+    animation: reaction-fade var(--hoss-motion-quick) linear both;
+  }
+
+  .leaving {
+    animation: reaction-fade-out var(--hoss-motion-quick) linear forwards;
+  }
+}

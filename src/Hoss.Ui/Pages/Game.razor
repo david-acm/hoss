@@ -182,6 +182,9 @@
     }
   }
   }
+
+  @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
+  <TableReactions View="View" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -238,6 +241,9 @@
     {
       _listening = GameId;
       await Hub.ConnectAsync(GameId);
+      // A change committed between the read above and joining the group was pushed before this page
+      // listened (e.g. the dealer dealing as everyone arrives at the table): read once more to catch up.
+      await Session.RefreshAsync();
     }
   }
 

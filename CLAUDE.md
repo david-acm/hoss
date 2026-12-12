@@ -39,14 +39,16 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, TableInfo, BotMarker, TeamNames, ReplaceSeat),
+                              CardBacks, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
+                              ReplaceSeat),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
-                              screen and the next one; HandOrder; CardText),
+                              screen and the next one; HandOrder; CardText; Reactions: the table's
+                              shouts found by comparing the view before/after, ReactionWords, ReactionStage),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, guided), GameHubClient (SignalR)
+                              state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
@@ -204,7 +206,8 @@ collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider
 summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
-with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`).
+with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
+hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens.
 Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
