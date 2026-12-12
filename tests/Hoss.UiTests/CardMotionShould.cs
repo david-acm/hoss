@@ -105,11 +105,26 @@ public sealed partial class CardMotionShould : UiTest
     var collect = cut.WaitForElement("[data-testid=trick-collect]");
     collect.GetAttribute("data-collect-to").Should().Be("right", "Dee, on Ana's right, took it");
     collect.QuerySelector("[data-arrive-from=bottom] [data-testid=card-KS]").Should().NotBeNull("Ana's card lands before the trick goes");
+    collect.QuerySelectorAll("[data-arrive-from]").Should().ContainSingle("the other three were already on the felt");
     collect.QuerySelector(".won [data-testid=card-AS]")!.ClassList.Should().Contain("winning");
     Ms(collect.GetAttribute("style"), "--collect-delay").Should().BeGreaterThanOrEqualTo(
       (int)CardMotion.For(HossThemes.Default.Palette).Hold.TotalMilliseconds, "the trick stays readable before it goes");
     cut.FindAll("[data-testid=trick-caption]").Should().BeEmpty();
     cut.Find("[data-testid=trick-area]").ClassList.Should().NotContain("dimmed");
+  }
+
+  [Fact]
+  public async Task FlyEachCardInOnceEvenWhenItsTrickIsTaken()
+  {
+    var cut = Open(Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "9S")]));
+    await PushAsync(cut, AnasTurnToFollowSpades());
+    cut.WaitForElement("[data-testid=trick-right] [data-arrive-from=right]");
+
+    await PushAsync(cut, DeeTookTheTrick());
+
+    var collect = cut.WaitForElement("[data-testid=trick-collect]");
+    collect.QuerySelectorAll("[data-arrive-from]").Select(e => e.QuerySelector("[data-testid^=card-]")!.GetAttribute("data-testid"))
+      .Should().Equal(["card-KS"], "Dee's A♠ landed before; only Ana's K♠ is new");
   }
 
   [Fact]
@@ -133,7 +148,7 @@ public sealed partial class CardMotionShould : UiTest
 
     var lead = cut.WaitForElement("[data-testid=trick-right] [data-arrive-from=right]");
     Ms(lead.GetAttribute("style"), "--arrive-delay").Should().BeGreaterThan(0, "a bot's lead waits for the last trick to clear");
-    cut.FindAll("[data-testid=trick-collect] [data-testid^=card-]").Should().HaveCount(4, "the taken trick finishes its way to Dee");
+    cut.FindAll("[data-testid=trick-collect] [data-testid^=card-]:not([data-testid=card-tag])").Should().HaveCount(4, "the taken trick finishes its way to Dee");
   }
 
   [Fact]
@@ -162,7 +177,7 @@ public sealed partial class CardMotionShould : UiTest
     await PushAsync(cut, DeeTookTheTrick());
 
     cut.FindAll("[data-testid=trick-caption]").Should().BeEmpty("the trick went to Dee; the felt waits for her lead");
-    cut.FindAll("[data-testid=trick-area] [data-testid^=card-]").Should().BeEmpty();
+    cut.FindAll("[data-testid=table] [data-testid=trick-area] [data-testid^=card-]").Should().BeEmpty();
   }
 
   [Fact]
@@ -177,6 +192,7 @@ public sealed partial class CardMotionShould : UiTest
 
     cut.WaitForElement("[data-testid=trick-collect][data-collect-to=right]");
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the last trick goes to Dee first");
+    cut.FindAll("[data-testid=stage-placeholder]").Should().BeEmpty("the felt shows only the trick being taken");
 
     await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(3)));
 

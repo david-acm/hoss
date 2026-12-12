@@ -1,33 +1,88 @@
 @namespace Hoss.Ui.Components
+@inject ThemeService Themes
+@inject TimeProvider Clock
 @* The cards on the table, each on the side of the player who played it (you at the bottom), with who led,
    the card winning so far (HIGH) or the one that took the trick (WON), and your empty spot on your turn.
-   data-place is that side, seen from the viewer. *@
+   data-place is that side, seen from the viewer.
 
-<div class="trick-area @(Dimmed ? "dimmed" : "") @(Fill ? "fill" : "")" data-testid="trick-area">
-  @foreach (var slot in Slots)
-  {
-    var place = slot.Position.ToString().ToLowerInvariant();
-    <div class="slot @place" data-place="@place" data-testid="trick-@place">
-      @if (slot.Placeholder)
+   Motion comes from comparing what was on the felt before with what is there now (never from the server):
+   a card new on the felt carries data-arrive-from (its player's side) and flies in from there; a trick
+   taken while the table was open stays as a layer carrying data-collect-to (the winner's side), held for a
+   moment with the winning card raised, then gathered and slid to the winner. Cards that land in one update
+   are staggered, and a lead waits for the trick being collected (--arrive-delay). hoss-card-motion.js
+   measures the real seats for the CSS and arms it (data-armed). Nothing moves on first load. *@
+
+@if (!Overlay || _collecting.Count > 0)
+{
+  <div class="trick-area @(ShowMain && Dimmed ? "dimmed" : "") @(Fill ? "fill" : "") @(Overlay ? "overlay" : "")" data-testid="trick-area">
+    @if (_collecting.Count > 0)
+    {
+      var to = Place(_collectTo);
+      <div class="collect" @key="_collectKey" data-testid="trick-collect" data-collect-to="@to"
+           style="--collect-delay: @(Ms(_collectDelay))ms" aria-hidden="@(Overlay || NextTrickStarted ? "true" : null)">
+        @foreach (var slot in _collecting)
+        {
+          var place = Place(slot.Position);
+          <div class="slot @place" @key="slot.Card" data-testid="collect-@place">
+            @CardIn(slot, _layerArrivals, slot.Tag is not null ? "won" : null)
+            @if (!NextTrickStarted)
+            {
+              <span class="label">@slot.Label</span>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (ShowMain)
+    {
+      @foreach (var slot in Slots)
       {
-        <span class="placeholder">YOUR<br />CARD</span>
+        var place = Place(slot.Position);
+        <div class="slot @place" @key="@($"{place}:{slot.Card}")" data-place="@place" data-testid="trick-@place">
+          @if (slot.Placeholder)
+          {
+            <span class="placeholder">YOUR<br />CARD</span>
+          }
+          else
+          {
+            @CardIn(slot, _arrivals, null)
+          }
+          <span class="label">@slot.Label</span>
+        </div>
       }
-      else
+      @if (Caption is not null)
       {
-        <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" />
+        <span class="caption" data-testid="trick-caption">@Caption</span>
       }
-      <span class="label">@slot.Label</span>
-    </div>
-  }
-  @if (Caption is not null)
-  {
-    <span class="caption" data-testid="trick-caption">@Caption</span>
-  }
-</div>
+    }
+  </div>
+}
 
 @code {
+  private bool _mounted;
+  private string? _seenTaken;
+  private string? _collectedKey;
+  private string? _collectKey;
+  private IReadOnlyList<TrickSlot> _collecting = [];
+  private SeatPosition _collectTo;
+  private TimeSpan _collectDelay;
+  private DateTimeOffset _collectEnds;
+  private HashSet<Card> _shown = [];
+  // Cards flying in to the trick in progress, and those of the taken trick still landing. The layer is drawn
+  // afresh, so a card that already landed on the felt must not fly in again there.
+  private readonly Dictionary<Card, (SeatPosition From, TimeSpan Delay)> _arrivals = [];
+  private readonly Dictionary<Card, (SeatPosition From, TimeSpan Delay)> _layerArrivals = [];
+
   [Parameter, EditorRequired]
   public IReadOnlyList<TrickSlot> Slots { get; set; } = [];
+
+  /// <summary>The last trick taken (<see cref="TableView.LastTrickSlots"/>), WON on the card that took it.</summary>
+  [Parameter]
+  public IReadOnlyList<TrickSlot> Taken { get; set; } = [];
+
+  /// <summary>The hand number, so a taken trick is never mistaken for one from another hand.</summary>
+  [Parameter]
+  public int Hand { get; set; }
 
   [Parameter]
   public Suit? Trump { get; set; }
@@ -45,4 +100,103 @@
   /// </summary>
   [Parameter]
   public bool Fill { get; set; }
+
+  /// <summary>Animate the cards (the table's trick); off for a still copy such as the side panel's last trick.</summary>
+  [Parameter]
+  public bool Moving { get; set; }
+
+  /// <summary>
+  /// Over another screen (the hand just ended): draws only a trick being collected, out of the layout,
+  /// and nothing otherwise.
+  /// </summary>
+  [Parameter]
+  public bool Overlay { get; set; }
+
+  /// <summary>The trick on the table is shown, unless it is the taken trick already gathered to its winner.</summary>
+  private bool ShowMain => !Overlay && !(Dimmed && _collectedKey is not null && _collectedKey == TakenKey);
+
+  /// <summary>The next trick has its first card: the taken one is only on its way out (no labels, not read out).</summary>
+  private bool NextTrickStarted => ShowMain && !Dimmed && Slots.Count > 0;
+
+  private string? TakenKey => Taken.Count > 0 ? $"{Hand}:{string.Join(' ', Taken.Select(s => s.Card))}" : null;
+
+  protected override void OnParametersSet()
+  {
+    if (!Moving)
+      return;
+
+    var motion = CardMotion.For(Themes.Current.Palette);
+    var now = Clock.GetUtcNow();
+    var taken = TakenKey;
+
+    if (!_mounted)
+    {
+      _mounted = true;
+      _seenTaken = taken;
+      _shown = [.. Visible()];
+      return;
+    }
+
+    // A collected trick's layer is dropped once it is long gone (it ends hidden anyway).
+    if (_collecting.Count > 0 && now > _collectEnds + motion.Play)
+      _collecting = [];
+
+    var started = false;
+    if (taken != _seenTaken)
+    {
+      _seenTaken = taken;
+      if (taken is not null && Taken.FirstOrDefault(s => s.Tag is not null) is { } won)
+      {
+        (_collecting, _collectKey, _collectedKey, _collectTo) = (Taken, taken, taken, won.Position);
+        started = true;
+      }
+    }
+
+    var visible = Visible().ToList();
+    var fresh = visible.Where(c => !_shown.Contains(c)).ToList();
+    var inLayer = _collecting.Select(s => s.Card!).ToHashSet();
+
+    // The taken trick's cards not seen yet land one after another; it is held once the last has landed.
+    var landed = TimeSpan.Zero;
+    if (started)
+      _layerArrivals.Clear();
+    foreach (var (card, i) in fresh.Where(inLayer.Contains).Select((c, i) => (c, i)))
+    {
+      _layerArrivals[card] = (_collecting.First(s => s.Card == card).Position, motion.Stagger * i);
+      landed = motion.Stagger * i + motion.Play;
+    }
+
+    if (started)
+    {
+      _collectDelay = landed + motion.Hold;
+      _collectEnds = now + _collectDelay + motion.Collect;
+    }
+
+    // A card of the next trick (a bot's lead) waits until the trick being collected is on its way out.
+    var wait = _collecting.Count > 0 ? Max(TimeSpan.Zero, _collectEnds - motion.Collect / 2 - now) : TimeSpan.Zero;
+    foreach (var (card, i) in fresh.Where(c => !inLayer.Contains(c)).Select((c, i) => (c, i)))
+      _arrivals[card] = (Slots.First(s => s.Card == card).Position, wait + motion.Stagger * i);
+
+    _shown = [.. visible];
+    foreach (var gone in _arrivals.Keys.Where(c => !_shown.Contains(c)).ToList())
+      _arrivals.Remove(gone);
+  }
+
+  private IEnumerable<Card> Visible() =>
+    _collecting.Select(s => s.Card!).Concat(ShowMain ? Slots.Where(s => s.Card is not null).Select(s => s.Card!) : []).Distinct();
+
+  private RenderFragment CardIn(TrickSlot slot, Dictionary<Card, (SeatPosition From, TimeSpan Delay)> arrivals, string? css) => __builder =>
+  {
+    var arriving = arrivals.TryGetValue(slot.Card!, out var arrival);
+    <div class="card-motion @css" data-arrive-from="@(arriving ? Place(arrival.From) : null)"
+         style="@(arriving && arrival.Delay > TimeSpan.Zero ? $"--arrive-delay: {Ms(arrival.Delay)}ms" : null)">
+      <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" />
+    </div>
+  };
+
+  private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
+
+  private static long Ms(TimeSpan span) => (long)span.TotalMilliseconds;
+
+  private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 }
