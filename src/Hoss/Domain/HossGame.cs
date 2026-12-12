@@ -260,7 +260,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
 
-  public HossGame Apply(V1.RematchStarted e) => this;
+  public HossGame Apply(V1.RematchStarted e) => this with { RematchGameId = e.NewGameId };
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
@@ -298,6 +298,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.TrickWon trick) => s.Apply(trick),
       (_, V1.HandScored scored) => s.Apply(scored),
       (_, V1.GameWon won) => s.Apply(won),
+      (_, V1.RematchStarted rematch) => s.Apply(rematch),
       _ => s,
     })!;
 }

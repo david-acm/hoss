@@ -35,6 +35,7 @@ public static class GameView
       : null,
     TricksTaken = new TricksView(game.TricksWonBy(Team.NorthSouth), game.TricksWonBy(Team.EastWest)),
     Winner = game.Winner,
+    RematchGameId = game.RematchGameId?.Value,
     History = [.. game.History.Select(ToView)],
   };
 
