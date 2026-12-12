@@ -32,6 +32,18 @@ public sealed class LobbyShould : UiTest
   }
 
   [Fact]
+  public void ShowAPlayerWhoSatDownWhileThePageWasStillJoiningTheLiveUpdates()
+  {
+    // The page reads the lobby, then joins the hub; a join committed in between is never pushed to it.
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Hub.WhileJoining = () => Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Bob", 1));
+
+    var cut = Open();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=team-EastWest]").TextContent.Should().Contain("Bob"));
+  }
+
+  [Fact]
   public void NameEachTeamByItsPlayersBeforeTheViewerSits()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Carol", 2));
