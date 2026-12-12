@@ -41,3 +41,17 @@ public record CardNotInHand(PlayerId PlayerId, Card Card) : IHossError;
 
 /// <summary>The player holds a card of the led effective suit, so they must play one (rule 7).</summary>
 public record MustFollowSuit(PlayerId PlayerId, Card Card, Suit Led) : IHossError;
+
+/// <summary>The lone player already answered the exchange this hand (rules 7, 8).</summary>
+public record PartnerCardAlreadyAsked(PlayerId PlayerId) : IHossError;
+
+/// <summary>
+/// Skip and BestCard take no suit; BestOf needs one (rule 8). Also an unknown request or suit.
+/// </summary>
+public record InvalidPartnerRequest(PartnerCardRequest Request, Suit? Suit) : IHossError;
+
+/// <summary>Asked for "your best &lt;suit&gt;" while holding that suit, the partner must give <paramref name="Best"/> (rule 8).</summary>
+public record MustGiveBest(PlayerId PlayerId, Card Card, Card Best) : IHossError;
+
+/// <summary>The lone player discards only after receiving the partner's card (rule 7).</summary>
+public record NoCardToDiscard(PlayerId PlayerId) : IHossError;

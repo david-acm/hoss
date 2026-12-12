@@ -5,7 +5,8 @@ namespace Hoss.Features.GetGame;
 /// <summary>
 /// The redaction: the only way a <see cref="HossGame"/> leaves the server. The viewer sees their own cards
 /// and, for every seat, only how many cards it holds. No viewer (a spectator, or the SignalR push) or a
-/// viewer who is not seated sees no cards at all.
+/// viewer who is not seated sees no cards at all. The card a partner gives in a Hoss exchange is shown
+/// only to the lone player (in their hand) and to the partner who gave it; a discard is never shown.
 /// </summary>
 public static class GameView
 {
@@ -26,7 +27,12 @@ public static class GameView
     SittingOut = game.SittingOut?.Number,
     Trump = game.Trump,
     CurrentTrick = game.TrickLeader is { } leader ? new TrickView(leader.Number, [.. game.TrickPlays.Select(ToView)], WonBy: null) : null,
-    LastTrick = game.TricksTaken.Count > 0 ? ToView(game.TricksTaken[^1]) : null,
+    LastTrick = game.LastTrick is { } last ? ToView(last) : null,
+    LastHand = game.LastHand is { } hand ? ToView(hand) : null,
+    PartnerAsk = game.PartnerAsk,
+    ReceivedCard = viewer is { } v && game.Player(v)?.Seat is { } seat && (seat == game.LoneSeat || seat == game.SittingOut)
+      ? game.ReceivedCard
+      : null,
     TricksTaken = new TricksView(game.TricksWonBy(Team.NorthSouth), game.TricksWonBy(Team.EastWest)),
     Winner = game.Winner,
   };
@@ -34,6 +40,9 @@ public static class GameView
   private static PlayView ToView(Play play) => new(play.Seat.Number, play.Card);
 
   private static TrickView ToView(TakenTrick trick) => new(trick.Leader.Number, [.. trick.Plays.Select(ToView)], trick.Winner.Number);
+
+  private static HandResultView ToView(HandResult hand) => new(hand.HandNumber, ToView(hand.WinningBid), hand.BiddingTeam, hand.Trump,
+    hand.LoneSeat?.Number, hand.Points, new TricksView(hand.NorthSouthTricks, hand.EastWestTricks));
 
   private static BidView ToView(PlacedBid bid) => new(bid.PlayerId.Value, bid.Seat.Number, bid.Bid);
 
