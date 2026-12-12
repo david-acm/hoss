@@ -22,6 +22,8 @@ public static class GameView
     Bids = [.. game.Bids.Select(ToView)],
     WinningBid = game.WinningBid is { } won ? ToView(won) : null,
     Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),
+    LoneSeat = game.LoneSeat?.Number,
+    SittingOut = game.SittingOut?.Number,
   };
 
   private static BidView ToView(PlacedBid bid) => new(bid.PlayerId.Value, bid.Seat.Number, bid.Bid);

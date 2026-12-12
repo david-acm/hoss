@@ -14,9 +14,9 @@ public enum Bid
   Five = 5,
   Six = 6,
 
-  /// <summary>Going alone (rules 1, 6, 7, 8). Not built yet: PlaceBid answers <see cref="HossNotSupportedYet"/>.</summary>
+  /// <summary>Going alone (rules 1, 6, 7, 8): the partner sits out.</summary>
   Hoss = 12,
 
-  /// <summary>The dealer's overcall of the other team's Hoss (rule 5). Not built yet.</summary>
+  /// <summary>The dealer's overcall of the other team's Hoss (rule 5): the dealer goes alone instead.</summary>
   DoubleHoss = 24,
 }

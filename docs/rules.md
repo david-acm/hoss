@@ -6,8 +6,9 @@ code (`david-acm/thehossgame`, branch `feature/3-game-aggregating-round`) with i
 the owner's decisions (the last section) differ from the legacy behaviour, the decision wins.
 
 **Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
-the lobby (create, join, ready up), the deal and bidding without Hoss / Double Hoss (a Hoss bid is
-rejected as not supported yet). The slices from trump selection onwards are specified here but not built.
+the lobby (create, join, ready up), the deal and bidding including Hoss / Double Hoss (who goes alone
+and who sits out is recorded). The slices from trump selection onwards — including the Hoss partner
+card exchange — are specified here but not built.
 
 ## 1. Deck
 - 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.
@@ -42,6 +43,10 @@ rejected as not supported yet). The slices from trump selection onwards are spec
 - If the first three pass, the dealer may not pass and must bid at least 1 (decision 4).
 - **Hoss** (going alone): see decisions 1, 6, 7 and 8. A Hoss ends bidding at once, except for the
   dealer's Double Hoss overcall (decision 5).
+  - Turn order: when a player on the dealer's opposing team calls Hoss, the seats between them and the
+    dealer are skipped and the dealer bids next, with Pass or Double Hoss as the only choices (any other
+    bid is not higher than the Hoss). When the dealer's partner or the dealer calls Hoss, bidding ends.
+  - The Hoss or Double Hoss winner goes alone; their partner sits out the hand.
 - The highest bid wins; ties are impossible because bids strictly increase.
 
 ## 6. Trump
