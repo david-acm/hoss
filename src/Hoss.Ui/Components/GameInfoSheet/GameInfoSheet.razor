@@ -10,7 +10,7 @@
 @if (Open)
 {
   <div class="scrim" data-testid="sheet-scrim" @onclick="Close"></div>
-  <section class="sheet" role="dialog" aria-modal="true" aria-label="Game info" data-testid="game-info-sheet" @onkeydown="OnKeyDown">
+  <section class="sheet" data-enter="pull-down" role="dialog" aria-modal="true" aria-label="Game info" data-testid="game-info-sheet" @onkeydown="OnKeyDown">
     <div class="head">
       <h2>GAME INFO</h2>
       <button type="button" class="close" aria-label="Close game info" aria-expanded="true" data-testid="close-game-info" @onclick="Close">

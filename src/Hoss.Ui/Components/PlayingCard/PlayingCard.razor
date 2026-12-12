@@ -5,11 +5,11 @@
 
 @if (Card is null)
 {
-  <span class="playing-card back" data-testid="card-back" aria-hidden="true"></span>
+  <span class="playing-card back" data-testid="card-back" data-motion="@Motion" style="@MotionStyle" aria-hidden="true"></span>
 }
 else if (OnClick.HasDelegate)
 {
-  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()"
+  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-motion="@Motion" style="@MotionStyle"
           aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State is CardState.Selected or CardState.Discard ? "true" : "false")"
           @onclick="() => OnClick.InvokeAsync(Card)">
     @Face(Card)
@@ -17,7 +17,7 @@ else if (OnClick.HasDelegate)
 }
 else
 {
-  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" aria-label="@Label">
+  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-motion="@Motion" style="@MotionStyle" aria-label="@Label">
     @Face(Card)
   </span>
 }
@@ -45,6 +45,19 @@ else
   /// <summary>An inline hint above the card, announced politely: "Follow ♠".</summary>
   [Parameter]
   public string? Hint { get; set; }
+
+  /// <summary>
+  /// A one-off table motion for this card (<c>dealt</c>, <c>received</c>, <c>discarded</c>, <c>handover</c>),
+  /// rendered as <c>data-motion</c>; null when it just sits there.
+  /// </summary>
+  [Parameter]
+  public string? Motion { get; set; }
+
+  /// <summary>Its place in a staggered motion (the deal): the delay is this many motion steps.</summary>
+  [Parameter]
+  public int? MotionIndex { get; set; }
+
+  private string? MotionStyle => Motion is not null && MotionIndex is { } i ? $"--motion-i: {i}" : null;
 
   /// <summary>Tapped (the card is rendered as a button only when this is set).</summary>
   [Parameter]

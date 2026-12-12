@@ -156,3 +156,8 @@ h2 {
 .winner {
   text-align: center;
 }
+
+/* The panel's scores sit against its right edge: they pop inwards. */
+.points ::deep .count {
+  transform-origin: right center;
+}

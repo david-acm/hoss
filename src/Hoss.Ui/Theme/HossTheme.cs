@@ -11,10 +11,13 @@ namespace Hoss.Ui.Theme;
 /// </summary>
 public sealed partial record HossTheme(string Name, HossPalette Palette)
 {
-  private (HossPalette Palette, MudTheme Mud, string Css)? _built;
+  private (HossPalette Palette, HossMotion Motion, MudTheme Mud, string Css)? _built;
 
   /// <summary>The name players see in the theme switch.</summary>
   public string Title { get; init; } = Name;
+
+  /// <summary>How this theme moves (durations and easings): <c>--hoss-motion-{kebab-name}</c> beside the palette's variables.</summary>
+  public HossMotion Motion { get; init; } = HossMotion.Calm;
 
   public MudTheme MudTheme => Built().Mud;
 
@@ -27,10 +30,10 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
   public string CssVariables => Built().Css;
 
-  private (HossPalette Palette, MudTheme Mud, string Css) Built()
+  private (HossPalette Palette, HossMotion Motion, MudTheme Mud, string Css) Built()
   {
-    if (_built is not { } built || !ReferenceEquals(built.Palette, Palette))
-      _built = built = (Palette, BuildMudTheme(Palette), BuildCss(Palette));
+    if (_built is not { } built || !ReferenceEquals(built.Palette, Palette) || !ReferenceEquals(built.Motion, Motion))
+      _built = built = (Palette, Motion, BuildMudTheme(Palette), $"{BuildCss("--hoss-", Palette)} {BuildCss("--hoss-motion-", Motion)}");
     return built;
   }
 
@@ -86,12 +89,12 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
     return palette;
   }
 
-  private static string BuildCss(HossPalette p)
+  private static string BuildCss<T>(string prefix, T tokens)
   {
     var css = new StringBuilder();
-    foreach (var token in typeof(HossPalette).GetProperties().Where(t => t.PropertyType == typeof(string)))
-      css.Append("--hoss-").Append(Kebab().Replace(token.Name, "-$1").ToLowerInvariant())
-        .Append(": ").Append(token.GetValue(p)).Append("; ");
+    foreach (var token in typeof(T).GetProperties().Where(t => t.PropertyType == typeof(string)))
+      css.Append(prefix).Append(Kebab().Replace(token.Name, "-$1").ToLowerInvariant())
+        .Append(": ").Append(token.GetValue(tokens)).Append("; ");
     return css.ToString().TrimEnd();
   }
 

@@ -5,9 +5,9 @@
   <div class="score" role="group" aria-label="Game score: us @Us, them @Them, first to @Target" data-testid="game-score">
     <span class="caption">GAME SCORE · FIRST TO @Target</span>
     <span class="teams">
-      <TeamMarker Us="true" /><span class="team us">US</span><span class="points us" data-testid="score-us">@Us</span>
+      <TeamMarker Us="true" /><span class="team us">US</span><span class="points us" data-testid="score-us"><CountUp Value="Us" From="UsFrom" Big="Big" AfterTrick="AfterTrick" /></span>
       <span class="gap"></span>
-      <TeamMarker Us="false" /><span class="team them">THEM</span><span class="points them" data-testid="score-them">@Them</span>
+      <TeamMarker Us="false" /><span class="team them">THEM</span><span class="points them" data-testid="score-them"><CountUp Value="Them" From="ThemFrom" Big="Big" AfterTrick="AfterTrick" /></span>
     </span>
   </div>
   <button type="button" class="info @(SheetOpen ? "open" : "")" data-testid="game-info"
@@ -27,6 +27,21 @@
 
   [Parameter]
   public int Them { get; set; }
+
+  /// <summary>Our score before it just changed (it counts up), or null.</summary>
+  [Parameter]
+  public int? UsFrom { get; set; }
+
+  [Parameter]
+  public int? ThemFrom { get; set; }
+
+  /// <summary>The change was a Hoss swing: the big pop.</summary>
+  [Parameter]
+  public bool Big { get; set; }
+
+  /// <summary>The hand's last trick is still being collected: the count waits for it.</summary>
+  [Parameter]
+  public bool AfterTrick { get; set; }
 
   [Parameter]
   public bool SheetOpen { get; set; }

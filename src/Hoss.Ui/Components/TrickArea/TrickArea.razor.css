@@ -94,6 +94,7 @@
    hoss-card-motion.js measures the real seat a card comes from (--from-x/-y) or a trick goes to
    (--gather-x/-y, --to-x/-y) and sets data-armed; the per-side values below are the fallback. */
 .card-motion {
+  --arrive-delay: 0ms; /* none unless this card waits its turn (set inline) */
   --from-x: 0px;
   --from-y: calc(var(--card-w) * 2.6);
   --from-rot: -8deg;
@@ -124,7 +125,7 @@
 .card-motion[data-arrive-from][data-armed] {
   position: relative;
   z-index: 2;
-  animation: hoss-card-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay, 0ms) both;
+  animation: hoss-card-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay) both;
 }
 
 /* The taken trick: a layer over the felt in the same coordinates as the slots. */
@@ -140,7 +141,7 @@
 
 .collect[data-armed] .card-motion[data-arrive-from][data-armed] {
   animation:
-    hoss-card-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay, 0ms) both,
+    hoss-card-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay) both,
     hoss-trick-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
 }
 
@@ -246,13 +247,13 @@
    readable for the same hold, then fades where it lies. */
 @media (prefers-reduced-motion: reduce) {
   .card-motion[data-arrive-from][data-armed] {
-    animation: hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay, 0ms) both;
+    animation: hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) both;
   }
 
   .collect[data-armed] .card-motion,
   .collect[data-armed] .card-motion[data-arrive-from][data-armed] {
     animation:
-      hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay, 0ms) backwards,
+      hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) backwards,
       hoss-trick-fade-out var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
   }
 

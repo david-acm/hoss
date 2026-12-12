@@ -4,9 +4,11 @@
    (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
 
 <div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="Your hand">
-  @foreach (var card in HandOrder.Sort(Cards, Trump))
+  @foreach (var (card, i) in HandOrder.Sort(Cards, Trump).Select((c, i) => (c, i)))
   {
     <PlayingCard Card="card"
+                 Motion="@MotionOf(card)"
+                 MotionIndex="@(Dealt ? i * Seat.Count + DealOrder : null)"
                  Trump="Trump"
                  State="StateOf(card)"
                  Tag="@TagOf?.Invoke(card)"
@@ -52,6 +54,20 @@
   /// <summary>Shown on an unplayable card when tapped (standard mode): "Follow ♠".</summary>
   [Parameter]
   public string? Hint { get; set; }
+
+  /// <summary>The hand was just dealt: the cards fly in one by one (see <see cref="DealOrder"/>).</summary>
+  [Parameter]
+  public bool Dealt { get; set; }
+
+  /// <summary>Your place in each round of the deal (0 = first, left of the dealer).</summary>
+  [Parameter]
+  public int DealOrder { get; set; }
+
+  /// <summary>The partner's card that just arrived in a Hoss swap: it lands in the hand.</summary>
+  [Parameter]
+  public Card? Received { get; set; }
+
+  private string? MotionOf(Card card) => card == Received ? "received" : Dealt ? "dealt" : null;
 
   protected override void OnParametersSet()
   {

@@ -46,7 +46,7 @@
 }
 
 .ticking .was {
-  animation: hoss-tick-was 1ms linear var(--tick-delay) forwards;
+  animation: hoss-tick-was var(--hoss-motion-trick-tick) step-start var(--tick-delay) forwards;
 }
 
 .ticking .now {
@@ -71,6 +71,6 @@
 /* Reduced motion: the number changes in place when the trick lands, without the pop. */
 @media (prefers-reduced-motion: reduce) {
   .ticking .now {
-    animation: hoss-tick-swap 1ms linear var(--tick-delay) both;
+    animation: hoss-tick-swap var(--hoss-motion-trick-tick) step-start var(--tick-delay) both;
   }
 }

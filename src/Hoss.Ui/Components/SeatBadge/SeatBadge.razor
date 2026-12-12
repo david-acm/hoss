@@ -1,8 +1,8 @@
 @namespace Hoss.Ui.Components
-@* A seat at the table, kept minimal: team marker and name (and the bot marker for a bot). Whose turn: the accent ring. Sitting out (the
+@* A seat at the table, kept minimal: team marker and name (and the bot marker for a bot). Whose turn: the accent ring (it closes in when the turn arrives). Sitting out (the
    partner of a lone player): dimmed, dashed, OUT. *@
 
-<div class="seat-badge @(Turn ? "turn" : "") @(Out ? "out" : "")" data-testid="seat-badge-@Seat"
+<div class="seat-badge @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "") @(Out ? "out" : "")" data-testid="seat-badge-@Seat"
      aria-label="@Label">
   <TeamMarker Us="Us" />
   <span class="name">@Name</span>
@@ -30,6 +30,10 @@
 
   [Parameter]
   public bool Turn { get; set; }
+
+  /// <summary>The turn just came to this seat: the ring closes in on it.</summary>
+  [Parameter]
+  public bool Arrived { get; set; }
 
   [Parameter]
   public bool Out { get; set; }

@@ -1,0 +1,67 @@
+.count {
+  --count-wait: 0ms;
+  position: relative;
+  display: inline-block;
+}
+
+/* The hand ended in front of you: the count starts once the last trick has gone to its winner (the same
+   timings as TrickArea's collect and CardMotion.TakenTrick). */
+.counting.after-trick {
+  --count-wait: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + var(--hoss-motion-trick-collect));
+}
+
+/* The count is drawn by the ::after over the real number, which keeps its place (and its width). */
+.counting .final {
+  visibility: hidden;
+}
+
+.counting::after {
+  content: counter(hoss-count);
+  counter-reset: hoss-count var(--hoss-count);
+  position: absolute;
+  inset: 0;
+  animation: count-up var(--hoss-motion-count) var(--hoss-motion-ease-out) var(--count-wait) both;
+}
+
+.counting {
+  animation: score-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) calc(var(--count-wait) + var(--hoss-motion-count));
+}
+
+.counting.big {
+  animation: score-pop-big var(--hoss-motion-pop-big) var(--hoss-motion-ease-spring) calc(var(--count-wait) + var(--hoss-motion-count));
+}
+
+@keyframes count-up {
+  from { --hoss-count: var(--count-from); }
+  to { --hoss-count: var(--count-to); }
+}
+
+@keyframes score-pop {
+  from { transform: none; }
+  45% { transform: scale(1.4); text-shadow: var(--hoss-motion-flare); }
+  to { transform: none; }
+}
+
+@keyframes score-pop-big {
+  from { transform: none; }
+  25% { transform: scale(1.7) rotate(-6deg); text-shadow: var(--hoss-motion-flare); }
+  50% { transform: scale(1.4) rotate(4deg); text-shadow: var(--hoss-motion-flare); }
+  75% { transform: scale(1.55) rotate(-2deg); text-shadow: var(--hoss-motion-flare); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counting .final {
+    visibility: visible;
+  }
+
+  .counting::after {
+    content: none;
+    animation: none;
+  }
+
+  .counting,
+  .counting.big {
+    animation: none;
+  }
+}
