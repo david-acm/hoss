@@ -157,9 +157,15 @@ public sealed class TableView
     }
   }
 
-  public IReadOnlyList<TrickSlot> LastTrickSlots => throw new NotImplementedException();
+  /// <summary>The last trick taken, laid out around the viewer like the table, the card that took it tagged WON.</summary>
+  public IReadOnlyList<TrickSlot> LastTrickSlots => Game.LastTrick is { } last
+    ? [.. last.Plays.Select(p => Slot(p, last.Leader, p.Seat == last.WonBy ? "WON" : null))]
+    : [];
 
-  public string? LastTrickWinner => throw new NotImplementedException();
+  /// <summary>Who took the last trick, and with what: "Ben won with A♣"; null before the first is taken.</summary>
+  public string? LastTrickWinner => Game.LastTrick is { WonBy: { } seat } last && last.Plays.FirstOrDefault(p => p.Seat == seat) is { } play
+    ? $"{NameOf(seat)} won with {CardText.Short(play.Card)}"
+    : null;
 
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;

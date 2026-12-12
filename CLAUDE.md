@@ -34,7 +34,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
-                              TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles),
+                              TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
+                              CardBacks, TableInfo),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
@@ -150,7 +151,11 @@ felt and confirms with the main button; others see who is naming trump), the Hos
 `SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it), the hand
 summary (a modal over the table after each scored hand, open until NEXT HAND; the dealer deals from it) and
 the game-won screen (in place of the table at `Finished`; PLAY AGAIN opens a new lobby under the same name,
-HOME goes to `/`) are built; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
+HOME goes to `/`) are built. From 1024px wide the table is a desktop layout (CSS grid in
+`Game.razor.css`): the felt in the middle, the other seats around it with their card backs (`CardBacks`, by
+count from `GameView`), and a side panel (`TableInfo`) keeping the game info in view; below that the
+phone's single column is unchanged. `HossThemeProvider` reads the stored theme before it paints anything
+(the layout waits for it), so a neon player never sees the wooden table first; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
 component. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 

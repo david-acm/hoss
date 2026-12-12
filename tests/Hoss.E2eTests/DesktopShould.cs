@@ -28,7 +28,7 @@ public sealed class DesktopShould(HossAppFixture app)
       if (page.ViewportSize!.Width >= 1024)
       {
         await Assertions.Expect(page.Locator("[data-testid=side-panel]")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("[data-testid=panel-last-trick] [data-testid^=card-]")).ToHaveCountAsync(4);
+        await Assertions.Expect(page.Locator("[data-testid=panel-last-trick] [data-testid^=card-]:not([data-testid=card-tag])")).ToHaveCountAsync(4);
       }
       else
       {
