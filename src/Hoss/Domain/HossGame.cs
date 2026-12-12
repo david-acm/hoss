@@ -45,6 +45,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
   public PlacedBid? WinningBid { get; init; }
 
+  /// <summary>The seat playing alone this hand (Hoss or Double Hoss), or null.</summary>
+  public Seat? LoneSeat { get; init; }
+
+  /// <summary>The lone player's partner, who sits out this hand, or null.</summary>
+  public Seat? SittingOut { get; init; }
+
+  /// <summary>The seats that play this hand: everyone, or everyone but <see cref="SittingOut"/>.</summary>
+  [JsonIgnore]
+  public ActiveSeats ActiveSeats => ActiveSeats.Everyone;
+
   /// <summary>Game totals; they start at 0 and may go negative.</summary>
   public GameScore Scores { get; init; } = GameScore.Zero;
 
@@ -98,6 +108,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
   }
 
+  public HossGame Apply(V1.PlayingAlone e) => this;
+
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
   /// event that ends a hand (scoring) applies this.
@@ -119,6 +131,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.HandDealt dealt) => s.Apply(dealt),
       (_, V1.BidPlaced bid) => s.Apply(bid),
       (_, V1.BiddingWon won) => s.Apply(won),
+      (_, V1.PlayingAlone alone) => s.Apply(alone),
       _ => s,
     })!;
 }

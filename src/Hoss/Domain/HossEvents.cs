@@ -27,5 +27,11 @@ public static class HossEvents
 
     /// <summary>All four have bid; the highest bidder won and names trump next.</summary>
     public record BiddingWon(PlayerId PlayerId, Bid Bid);
+
+    /// <summary>
+    /// Follows a <see cref="BiddingWon"/> with Hoss or Double Hoss: the winner goes alone and their partner,
+    /// in <paramref name="SittingOut"/>, sits out the hand (rules 5 and 7).
+    /// </summary>
+    public record PlayingAlone(PlayerId PlayerId, Seat SittingOut);
   }
 }

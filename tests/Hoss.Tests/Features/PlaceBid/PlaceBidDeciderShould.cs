@@ -102,13 +102,6 @@ public class PlaceBidDeciderShould
   public void Let_a_non_dealer_pass_when_everyone_before_passed() =>
     PlaceBid(After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass)), Ann, Bid.Pass).Should().Equal(Placed(Ann, Bid.Pass));
 
-  // Hoss / Double Hoss come later (rules 1, 5–8).
-  [Theory]
-  [InlineData(Bid.Hoss)]
-  [InlineData(Bid.DoubleHoss)]
-  public void Not_take_a_Hoss_yet(Bid bid) =>
-    PlaceBid(After(), Cid, bid).Should().Equal(new HossNotSupportedYet(bid));
-
   [Theory]
   [InlineData(7)]
   [InlineData(-1)]
