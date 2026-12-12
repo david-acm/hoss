@@ -34,8 +34,10 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>Whose move it is: the dealer while ReadyToDeal, the bidder, then the bid winner.</summary>
   public Seat? CurrentSeat { get; init; }
 
-  /// <summary>Every seat's cards this hand, by seat. Empty between hands.</summary>
-  public IReadOnlyList<SeatHand> Hands { get; init; } = [];
+  /// <summary>
+  /// Each seat's cards. Empty until the deal and between hands; never sent to a client as is — <c>GameView</c> redacts it.
+  /// </summary>
+  public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
 
   /// <summary>This hand's bids in bidding order.</summary>
   public IReadOnlyList<PlacedBid> Bids { get; init; } = [];
@@ -55,8 +57,6 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public bool EveryoneReady => IsFull && Players.All(p => p.Ready);
 
   public SeatedPlayer? Player(PlayerId id) => Players.FirstOrDefault(p => p.Id == id);
-
-  public SeatedPlayer PlayerAt(Seat seat) => Players.Single(p => p.Seat == seat);
 
   /// <summary>The team's empty seats, lowest first.</summary>
   public IEnumerable<Seat> FreeSeats(Team team) =>
@@ -105,7 +105,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame NextHand()
   {
     var dealer = (Dealer ?? FirstDealer).Next();
-    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = [], Bids = [], WinningBid = null };
+    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null };
   }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>

@@ -75,7 +75,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfDealHandResponseAndProblemHttpResult, var events) = Hoss.Features.DealHand.DealHandEndpoint.Post(gameId, command, _shuffler, stream_game.Aggregate);
+                (var resultsOfOkOfDealHandResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.DealHand.DealHandEndpoint.Post(gameId, command, _shuffler, stream_game.Aggregate);
 
                 if (events != null)
                 {
@@ -83,6 +83,10 @@ namespace Internal.Generated.WolverineHandlers
                     // Capturing any possible events returned from the command handlers
                     stream_game.AppendMany(events);
                 }
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(gameChanged).ConfigureAwait(false);
 
                 
                 // Save all pending changes to this Polecat session

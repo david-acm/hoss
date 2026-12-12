@@ -11,7 +11,7 @@ public static class PlaceBidEndpoint
   public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
 
   [WolverinePost("/api/games/{gameId:int}/players/{playerId:int}/bids")]
-  public static (Results<Ok<PlaceBidResponse>, ProblemHttpResult>, Events) Post(
+  public static (Results<Ok<PlaceBidResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
     int gameId,
     int playerId,
     BidRequest request,
@@ -19,12 +19,12 @@ public static class PlaceBidEndpoint
   {
     var events = PlaceBidDecider.Decide(new PlaceBid(new PlayerId(playerId), request.Bid), game);
     if (Rejection.From(events) is { } problem)
-      return (problem, new Events());
+      return (problem, new Events(), null);
 
     var after = HossGame.Fold(game, events);
     return (TypedResults.Ok(new PlaceBidResponse(
         gameId, playerId, request.Bid, after.Stage, after.CurrentSeat!.Value.Number,
         after.WinningBid?.PlayerId.Value, after.WinningBid?.Bid)),
-      new Events(events));
+      new Events(events), new GameChanged(gameId));
   }
 }

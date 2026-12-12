@@ -15,8 +15,7 @@ public class DealHandDeciderShould
   [Fact]
   public void Deal_six_cards_a_seat_one_at_a_time_starting_left_of_the_dealer() =>
     Deal(Given(ReadyToDeal), Bob).Should().BeEquivalentTo(
-      [new V1.HandDealt(1, new Seat(1), FirstHands)],
-      o => o.WithStrictOrdering());
+      [new V1.HandDealt(1, new Seat(1), FirstHands)]);
 
   [Fact]
   public void Deal_every_card_of_the_shuffled_deck_exactly_once()
@@ -25,10 +24,10 @@ public class DealHandDeciderShould
 
     var dealt = Deal(Given(ReadyToDeal), Bob, shuffled).OfType<V1.HandDealt>().Single();
 
-    dealt.Hands.Select(h => h.Seat).Should().Equal(Seat.All);
-    dealt.Hands.Should().AllSatisfy(h => h.Cards.Should().HaveCount(6));
-    dealt.Hands.SelectMany(h => h.Cards).Should().BeEquivalentTo(Deck.All);
-    dealt.Hands.Single(h => h.Seat == new Seat(2)).Cards[0].Should().Be(shuffled[0]);
+    dealt.Hands.Keys.Should().BeEquivalentTo(Seat.All);
+    dealt.Hands.Values.Should().AllSatisfy(cards => cards.Should().HaveCount(6));
+    dealt.Hands.Values.SelectMany(cards => cards).Should().BeEquivalentTo(Deck.All);
+    dealt.Hands[new Seat(2)][0].Should().Be(shuffled[0]);
   }
 
   [Fact]
@@ -40,7 +39,7 @@ public class DealHandDeciderShould
 
     dealt.HandNumber.Should().Be(2);
     dealt.Dealer.Should().Be(new Seat(2));
-    dealt.Hands.Single(h => h.Seat == new Seat(3)).Cards[0].Should().Be(Deck.All[0]);
+    dealt.Hands[new Seat(3)][0].Should().Be(Deck.All[0]);
   }
 
   [Fact]

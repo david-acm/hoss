@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.PlaceBid;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     await Host.BidAsync(table.GameId, table.Dee.PlayerId, Bid.Three);
     await Host.BidAsync(table.GameId, table.Ann.PlayerId, Bid.Pass);
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new { bid = "Pass" }).ToUrl($"/api/games/{table.GameId}/players/{table.Bob.PlayerId}/bids");
       s.StatusCodeShouldBeOk();
@@ -33,6 +34,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     var snapshot = (await SnapshotOf(table.GameId))!;
     snapshot.Stage.Should().Be(GameStage.SelectingTrump);
     snapshot.WinningBid.Should().Be(new PlacedBid(new PlayerId(table.Dee.PlayerId), new Seat(3), Bid.Three));
+    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]
@@ -42,7 +44,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     await Host.DealAsync(table.GameId, table.Bob.PlayerId);
     var before = (await EventsOf(table.GameId)).Count;
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new BidRequest(Bid.Two)).ToUrl($"/api/games/{table.GameId}/players/{table.Ann.PlayerId}/bids");
       s.StatusCodeShouldBe(400);
@@ -51,5 +53,6 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(NotYourTurn));
     (await EventsOf(table.GameId)).Should().HaveCount(before);
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 }

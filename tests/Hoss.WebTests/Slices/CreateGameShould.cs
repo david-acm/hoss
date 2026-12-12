@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.CreateGame;
 using Hoss.WebTests.Harness;
 using static Hoss.Domain.HossEvents;
@@ -20,5 +21,14 @@ public class CreateGameShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await EventsOf(gameId)).Should().Equal(new V1.GameCreated(new GameId(gameId)));
     (await SnapshotOf(gameId))!.Players.Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task Cascade_GameChanged_through_the_outbox()
+  {
+    var (result, tracked) = await TrackScenarioAsync(s => s.Post.Url("/api/games"));
+
+    var gameId = (await result.ReadAsJsonAsync<CreateGameResponse>())!.GameId;
+    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
   }
 }

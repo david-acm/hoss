@@ -25,13 +25,13 @@ public static class Table
   /// <see cref="Deck.All"/> dealt one at a time from seat 2 (left of the dealer, seat 1): the hands
   /// <see cref="DealHand"/> produces from the unshuffled deck.
   /// </summary>
-  public static IReadOnlyList<SeatHand> FirstHands { get; } =
-  [
-    new(new Seat(0), Cards("JC 9D KD JH 9S KS")),
-    new(new Seat(1), Cards("QC 10D AD QH 10S AS")),
-    new(new Seat(2), Cards("9C KC JD 9H KH JS")),
-    new(new Seat(3), Cards("10C AC QD 10H AH QS")),
-  ];
+  public static IReadOnlyDictionary<Seat, IReadOnlyList<Card>> FirstHands { get; } = new Dictionary<Seat, IReadOnlyList<Card>>
+  {
+    [new Seat(0)] = Cards("JC 9D KD JH 9S KS"),
+    [new Seat(1)] = Cards("QC 10D AD QH 10S AS"),
+    [new Seat(2)] = Cards("9C KC JD 9H KH JS"),
+    [new Seat(3)] = Cards("10C AC QD 10H AH QS"),
+  };
 
   public static V1.HandDealt Dealt { get; } = new(1, new Seat(1), FirstHands);
 

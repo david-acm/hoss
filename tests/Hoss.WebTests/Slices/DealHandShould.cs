@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.DealHand;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
   {
     var table = await Host.ReadyTableAsync();
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new DealHand(new PlayerId(table.Bob.PlayerId))).ToUrl($"/api/games/{table.GameId}/hands");
       s.StatusCodeShouldBeOk();
@@ -24,13 +25,14 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
 
     var dealt = (await EventsOf(table.GameId)).Last().Should().BeOfType<V1.HandDealt>().Subject;
     dealt.Dealer.Should().Be(new Seat(1));
-    dealt.Hands.Should().AllSatisfy(h => h.Cards.Should().HaveCount(6));
-    dealt.Hands.SelectMany(h => h.Cards).Should().BeEquivalentTo(Deck.All);
+    dealt.Hands.Values.Should().AllSatisfy(cards => cards.Should().HaveCount(6));
+    dealt.Hands.Values.SelectMany(cards => cards).Should().BeEquivalentTo(Deck.All);
 
     var snapshot = (await SnapshotOf(table.GameId))!;
     snapshot.Stage.Should().Be(GameStage.Bidding);
     snapshot.CurrentSeat.Should().Be(new Seat(2));
-    snapshot.Hands.Should().BeEquivalentTo(dealt.Hands, o => o.WithStrictOrdering());
+    snapshot.Hands.Should().BeEquivalentTo(dealt.Hands);
+    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
   }
 
   [Fact]
@@ -39,7 +41,7 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
     var table = await Host.ReadyTableAsync();
     var before = (await EventsOf(table.GameId)).Count;
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new DealHand(new PlayerId(table.Ann.PlayerId))).ToUrl($"/api/games/{table.GameId}/hands");
       s.StatusCodeShouldBe(400);
@@ -48,5 +50,6 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(NotDealer));
     (await EventsOf(table.GameId)).Should().HaveCount(before);
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 }

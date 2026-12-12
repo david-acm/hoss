@@ -20,7 +20,7 @@ public static class HossEvents
     /// The dealer dealt hand <paramref name="HandNumber"/> (1, 2, ...): every seat's six cards, recorded
     /// so replay never reshuffles. Bidding opens left of the dealer.
     /// </summary>
-    public record HandDealt(int HandNumber, Seat Dealer, IReadOnlyList<SeatHand> Hands);
+    public record HandDealt(int HandNumber, Seat Dealer, IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands);
 
     /// <summary>A player bid (Pass is a bid). The turn moves one seat clockwise.</summary>
     public record BidPlaced(PlayerId PlayerId, Bid Bid);

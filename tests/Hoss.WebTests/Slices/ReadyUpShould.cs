@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.ReadyUp;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,7 @@ public class ReadyUpShould(AppFixture fixture) : IntegrationTest(fixture)
     var gameId = await Host.CreateGameAsync();
     var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Url($"/api/games/{gameId}/players/{ann.PlayerId}/ready");
       s.StatusCodeShouldBeOk();
@@ -24,6 +25,7 @@ public class ReadyUpShould(AppFixture fixture) : IntegrationTest(fixture)
       .Be(new ReadyUpResponse(gameId, ann.PlayerId, EveryoneReady: false));
     (await EventsOf(gameId)).Last().Should().Be(new V1.PlayerReady(new PlayerId(ann.PlayerId)));
     (await SnapshotOf(gameId))!.Players.Single().Ready.Should().BeTrue();
+    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
   }
 
   [Fact]
@@ -53,7 +55,7 @@ public class ReadyUpShould(AppFixture fixture) : IntegrationTest(fixture)
   {
     var gameId = await Host.CreateGameAsync();
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Url($"/api/games/{gameId}/players/7/ready");
       s.StatusCodeShouldBe(400);
@@ -62,5 +64,6 @@ public class ReadyUpShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(PlayerNotInGame));
     (await EventsOf(gameId)).Should().ContainSingle();
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 }

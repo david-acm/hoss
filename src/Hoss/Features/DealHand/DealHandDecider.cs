@@ -26,9 +26,9 @@ public static class DealHandDecider
     if (player.Seat != dealer)
       return [new NotDealer(command.PlayerId, dealer)];
 
-    var hands = Seat.All
-      .Select(seat => new SeatHand(seat, [.. shuffledDeck.Where((_, i) => (dealer.Number + 1 + i) % Seat.Count == seat.Number)]))
-      .ToList();
+    var hands = Seat.All.ToDictionary(
+      seat => seat,
+      IReadOnlyList<Card> (seat) => [.. shuffledDeck.Where((_, i) => (dealer.Number + 1 + i) % Seat.Count == seat.Number)]);
 
     return [new V1.HandDealt(state.HandNumber + 1, dealer, hands)];
   }

@@ -17,27 +17,41 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await result.ReadAsJsonAsync<GameResponse>()).Should().BeEquivalentTo(new GameResponse(
       gameId,
-      [new PlayerView(1, "Ann", Team.EastWest, 1, false), new PlayerView(2, "Bob", Team.NorthSouth, 0, false)],
-      EveryoneReady: false));
+      [new PlayerView(1, "Ann", Team.EastWest, 1, false, Cards: 0), new PlayerView(2, "Bob", Team.NorthSouth, 0, false, Cards: 0)],
+      EveryoneReady: false,
+      Hand: []));
   }
 
   [Fact]
-  public async Task Return_the_hand_and_the_bids_once_dealt()
+  public async Task Take_the_viewer_from_the_query_string()
+  {
+    var gameId = await Host.CreateGameAsync();
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.EastWest);
+
+    var result = await Host.Scenario(s => s.Get.Url($"/api/games/{gameId}?playerId={ann.PlayerId}"));
+
+    var view = (await result.ReadAsJsonAsync<GameResponse>())!;
+    view.Hand.Should().BeEmpty();   // nothing dealt yet; GameViewShould covers the redaction itself
+    view.Players.Should().ContainSingle().Which.Cards.Should().Be(0);
+  }
+
+  [Fact]
+  public async Task Show_a_player_only_their_own_dealt_cards_and_the_bidding()
   {
     var table = await Host.ReadyTableAsync();
     await Host.DealAsync(table.GameId, table.Bob.PlayerId);
     await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Two);
     var hands = (await SnapshotOf(table.GameId))!.Hands;
 
-    var result = await Host.Scenario(s => s.Get.Url($"/api/games/{table.GameId}"));
+    var result = await Host.Scenario(s => s.Get.Url($"/api/games/{table.GameId}?playerId={table.Dee.PlayerId}"));
 
     var game = (await result.ReadAsJsonAsync<GameResponse>())!;
+    game.Hand.Should().HaveCount(6).And.Equal(hands[new Seat(3)]);
+    game.Players.Select(p => p.Cards).Should().Equal(6, 6, 6, 6);
     game.Stage.Should().Be(GameStage.Bidding);
     game.HandNumber.Should().Be(1);
     game.Dealer.Should().Be(1);
     game.CurrentSeat.Should().Be(3);
-    game.Hands.Should().BeEquivalentTo(
-      hands.Select(h => new HandView(h.Seat.Number + 1, h.Seat.Number, h.Cards)), o => o.WithStrictOrdering());
     game.Bids.Should().Equal(new BidView(table.Cid.PlayerId, 2, Bid.Two));
     game.WinningBid.Should().BeNull();
     game.Scores.Should().Be(new ScoresView(0, 0));

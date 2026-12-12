@@ -50,7 +50,7 @@ public class HossGameDealAndBidShould
     game.HandNumber.Should().Be(1);
     game.Dealer.Should().Be(new Seat(1));
     game.CurrentSeat.Should().Be(new Seat(2));
-    game.Hands.Should().BeEquivalentTo(FirstHands, o => o.WithStrictOrdering());
+    game.Hands.Should().BeEquivalentTo(FirstHands);
     game.Bids.Should().BeEmpty();
   }
 
@@ -120,8 +120,4 @@ public class HossGameDealAndBidShould
   [InlineData(3, 0)]
   public void Pass_to_the_next_seat_clockwise(int seat, int next) =>
     new Seat(seat).Next().Should().Be(new Seat(next));
-
-  [Fact]
-  public void Find_the_player_in_a_seat() =>
-    Given(FullTable).PlayerAt(new Seat(3)).Name.Should().Be("Dee");
 }

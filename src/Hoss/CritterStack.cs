@@ -30,6 +30,9 @@ public static class CritterStack
       .ApplyAllDatabaseChangesOnStartup()
       .IntegrateWithWolverine();
 
+    // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
+    services.AddSignalR();
+
     services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 
     services.AddWolverine(opts =>

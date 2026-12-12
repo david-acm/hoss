@@ -44,9 +44,22 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
+            string playerId_rawValue = httpContext.Request.Query["playerId"];
+            System.Nullable<int> playerId = default;
+
+            if (playerId_rawValue != null && int.TryParse(playerId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out var playerId_parsed))
+            {
+                playerId = playerId_parsed;
+            }
+            else if (!string.IsNullOrEmpty(playerId_rawValue))
+            {
+                await WriteQueryValueParsingProblem(httpContext, "playerId", playerId_rawValue, "int").ConfigureAwait(false);
+                return;
+            }
+
             
             // The actual HTTP request handler execution
-            var resultsOfOkOfGameResponseAndNotFound = await Hoss.Features.GetGame.GetGameEndpoint.Get(gameId, ((Polecat.IQuerySession)documentSession), httpContext.RequestAborted).ConfigureAwait(false);
+            var resultsOfOkOfGameResponseAndNotFound = await Hoss.Features.GetGame.GetGameEndpoint.Get(gameId, playerId, ((Polecat.IQuerySession)documentSession), httpContext.RequestAborted).ConfigureAwait(false);
 
             await resultsOfOkOfGameResponseAndNotFound.ExecuteAsync(httpContext).ConfigureAwait(false);
         }
