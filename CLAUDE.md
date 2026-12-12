@@ -179,7 +179,7 @@ defines them globally (a test guards it). The owner's UX decisions are in [`docs
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
 up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND; the dealer deals from it) and the game-won screen (in place of the table at
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in

@@ -32,6 +32,53 @@ public sealed class LobbyShould : UiTest
   }
 
   [Fact]
+  public void NameEachTeamByItsPlayersBeforeTheViewerSits()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Carol", 2));
+
+    var cut = Open();
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=team-NorthSouth] [data-testid=team-name]")).Should().Be("TEAM ALICE & CAROL"));
+    TextOf(cut.Find("[data-testid=team-EastWest] [data-testid=team-name]")).Should().Be("OPEN TEAM");
+    cut.Find("[data-testid=lobby]").TextContent.Should().NotContain("NORTH").And.NotContain("WEST");
+  }
+
+  [Fact]
+  public void NameATeamWithOnePlayerByThatPlayer()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Bob", 1));
+
+    var cut = Open();
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=team-EastWest] [data-testid=team-name]")).Should().Be("TEAM BOB"));
+  }
+
+  [Fact]
+  public void CallTheViewersTeamUsAndListItFirst()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Bob", 1), Player(3, "Carol", 2));
+
+    var cut = Open(playerId: 2);
+
+    cut.WaitForAssertion(() => cut.FindAll(".team-panel").Select(t => t.GetAttribute("data-testid"))
+      .Should().Equal("team-EastWest", "team-NorthSouth"));
+    TextOf(cut.Find("[data-testid=team-EastWest] [data-testid=team-name]")).Should().Be("US");
+    TextOf(cut.Find("[data-testid=team-NorthSouth] [data-testid=team-name]")).Should().Be("THEM");
+    cut.Find("[data-testid=lobby]").TextContent.Should().NotContain("NORTH").And.NotContain("WEST");
+  }
+
+  [Fact]
+  public void LabelTheNameFieldBeforeSitting()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+
+    var cut = Open();
+
+    cut.WaitForAssertion(() => cut.Find("label[for=lobby-name]").TextContent.Should().Be("YOUR NAME"));
+    cut.Find("input#lobby-name").GetAttribute("placeholder").Should().Be("Your name");
+  }
+
+  [Fact]
   public void OfferAJoinButtonOnlyForATeamWithAFreeSeat()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0), Player(2, "Carol", 2), Player(3, "Bob", 1));
