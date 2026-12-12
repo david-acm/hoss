@@ -4,7 +4,7 @@ using Hoss.Features.GetGame;
 namespace Hoss.Ui.Table;
 
 /// <summary>One scored hand as the game-won table shows it, from the viewer's side.</summary>
-/// <param name="Contract">"We bid 4, took 5", "Their Hoss, 6 of 6".</param>
+/// <param name="Contract">"We bid 4, took 5", "Their Hoss, 6 of 6", "Our Hoss, took 1" (set: it stopped at the first lost trick).</param>
 /// <param name="Bidder">The winning bidder's name (shown where it fits).</param>
 /// <param name="Points">This hand's points for the bidders: "+5", "−4".</param>
 /// <param name="Us">Our game score after the hand.</param>
@@ -41,7 +41,8 @@ public sealed record HistoryTable(EarlierHands? Earlier, IReadOnlyList<HistoryRo
     var ours = hand.BiddingTeam == view.Us;
     var points = hand.BiddingTeam == Team.NorthSouth ? hand.NorthSouthPoints : hand.EastWestPoints;
     var contract = hand.Bid is Bid.Hoss or Bid.DoubleHoss
-      ? $"{(ours ? "Our" : "Their")} {TableView.BidText(hand.Bid)}, {hand.BidderTricks} of {TableView.TricksPerHand}"
+      ? $"{(ours ? "Our" : "Their")} {TableView.BidText(hand.Bid)}, " +
+        (hand.BidderTricks == TableView.TricksPerHand ? $"{hand.BidderTricks} of {TableView.TricksPerHand}" : $"took {hand.BidderTricks}")
       : $"{(ours ? "We" : "They")} bid {(int)hand.Bid}, took {hand.BidderTricks}";
     var (us, them) = view.Us == Team.NorthSouth
       ? (hand.Totals.NorthSouth, hand.Totals.EastWest)

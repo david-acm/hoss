@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Hoss.Ui.Theme;
 using MudBlazor.Services;
 
@@ -24,6 +25,7 @@ public static class HossUi
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped(_ => new ThemeService(HossThemes.All));
+    services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue
     return services;
   }
 }

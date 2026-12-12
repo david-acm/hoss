@@ -72,6 +72,18 @@ public sealed class HandSummaryShould
     (summary.Headline, summary.Points, summary.Line).Should().Be((headline, sign, line));
   }
 
+  // Owner decision 12: a lone hand stops at the first trick the defenders take, so "of 6" would overstate the tricks played.
+  [Theory]
+  [InlineData(Bid.Hoss, 0, 1, -12, "Your Hoss · took 0 of 1")]
+  [InlineData(Bid.Hoss, 1, 2, -12, "Your Hoss · took 1 of 2")]
+  [InlineData(Bid.DoubleHoss, 4, 5, -24, "Your Double Hoss · took 4 of 5")]
+  public void CountOnlyTheTricksPlayedWhenAHossStopsEarly(Bid bid, int taken, int played, int points, string line)
+  {
+    var summary = HandSummary.For(TableView.For(Scored(bidder: 0, bid: bid, taken: taken, points: points, lone: 0, played: played), Ana))!;
+
+    (summary.Headline, summary.Line).Should().Be(("SET!", line));
+  }
+
   [Fact]
   public void NameSomeoneElsesHoss()
   {

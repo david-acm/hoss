@@ -31,3 +31,46 @@
 .keep {
   white-space: nowrap;
 }
+
+/* A trick just taken: the old count until the cards reach the winner's seat, then the new one pops in. */
+.count {
+  display: inline-grid;
+}
+
+.ticking > span {
+  grid-area: 1 / 1;
+}
+
+.ticking {
+  --tick-delay: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + var(--hoss-motion-trick-collect) * .7);
+}
+
+.ticking .was {
+  animation: hoss-tick-was 1ms linear var(--tick-delay) forwards;
+}
+
+.ticking .now {
+  animation: hoss-tick-now var(--hoss-motion-trick-tick) var(--hoss-motion-card-ease) var(--tick-delay) both;
+}
+
+@keyframes hoss-tick-was {
+  to { opacity: 0; }
+}
+
+@keyframes hoss-tick-now {
+  0% { opacity: 0; scale: 1.9; }
+  1% { opacity: 1; }
+  100% { opacity: 1; scale: 1; }
+}
+
+@keyframes hoss-tick-swap {
+  0%, 99% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Reduced motion: the number changes in place when the trick lands, without the pop. */
+@media (prefers-reduced-motion: reduce) {
+  .ticking .now {
+    animation: hoss-tick-swap 1ms linear var(--tick-delay) both;
+  }
+}
