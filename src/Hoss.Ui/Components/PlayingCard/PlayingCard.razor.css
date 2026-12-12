@@ -122,6 +122,16 @@ button.playing-card {
   box-shadow: var(--hoss-ring);
 }
 
+.state-discard {
+  transform: translateY(-14px);
+  box-shadow: var(--hoss-ring-discard);
+}
+
+.state-discard .tag {
+  background: var(--hoss-secondary);
+  color: var(--hoss-secondary-contrast);
+}
+
 .winning {
   box-shadow: var(--hoss-ring);
 }

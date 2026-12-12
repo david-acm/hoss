@@ -1,0 +1,163 @@
+/* The swap panel sits centred on the felt, below the trump pill; it never grows past the felt. */
+.swap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 440px;
+  padding: 30px 14px 0;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--hoss-text);
+}
+
+.exchange-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--hoss-font-display);
+  font-size: calc(14px * var(--hoss-display-scale));
+  line-height: 1.3;
+  letter-spacing: .05em;
+  color: var(--hoss-primary);
+}
+
+.exchange-title.big {
+  font-size: calc(20px * var(--hoss-display-scale));
+}
+
+.asks-for {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(24px * var(--hoss-label-scale));
+  line-height: 1;
+}
+
+.swap-line {
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--hoss-text-muted);
+}
+
+.suits {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  height: 50px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.choice.wide {
+  width: 100%;
+  height: 46px;
+}
+
+.choice.skip {
+  border-style: dashed;
+}
+
+.choice.chosen {
+  border-color: var(--hoss-primary);
+  border-style: solid;
+  box-shadow: var(--hoss-ring);
+}
+
+.choice:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.suit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.suit-chip.big {
+  width: 40px;
+  height: 40px;
+}
+
+.suit-chip.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.suit-chip.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+/* Medium and large screens: the felt is much bigger, so the panel and its type grow with it. */
+@media (min-width: 900px) {
+  .swap {
+    max-width: 520px;
+    gap: 12px;
+  }
+
+  .exchange-title {
+    font-size: calc(18px * var(--hoss-display-scale));
+  }
+
+  .exchange-title.big {
+    font-size: calc(24px * var(--hoss-display-scale));
+  }
+
+  .swap-line {
+    font-size: 18px;
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .swap {
+    max-width: 600px;
+  }
+
+  .exchange-title {
+    font-size: calc(22px * var(--hoss-display-scale));
+  }
+
+  .exchange-title.big {
+    font-size: calc(28px * var(--hoss-display-scale));
+  }
+
+  .choice {
+    height: 58px;
+    font-size: calc(17px * var(--hoss-label-scale));
+  }
+
+  .choice.wide {
+    height: 54px;
+  }
+
+  .swap-line {
+    font-size: 20px;
+  }
+}

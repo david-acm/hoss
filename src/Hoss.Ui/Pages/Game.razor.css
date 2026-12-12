@@ -135,6 +135,12 @@
   box-shadow: var(--hoss-card-shadow);
 }
 
+.actions .main.swap {
+  border-color: var(--hoss-secondary);
+  background: var(--hoss-secondary);
+  color: var(--hoss-secondary-contrast);
+}
+
 .actions .main:disabled {
   border-color: var(--hoss-action-disabled-background);
   background: var(--hoss-action-disabled-background);

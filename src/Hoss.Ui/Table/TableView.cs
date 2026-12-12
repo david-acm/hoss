@@ -164,7 +164,9 @@ public sealed class TableView
     GameStage.ReadyToDeal => IsDealer ? "YOUR DEAL" : $"WAITING FOR {Upper(Game.Dealer)} TO DEAL",
     GameStage.Bidding => IsTurnOfMe ? "YOUR BID" : $"{Upper(Game.CurrentSeat)} IS BIDDING",
     GameStage.SelectingTrump => IsTurnOfMe ? "NAME TRUMP" : $"{Upper(Game.CurrentSeat)} IS NAMING TRUMP",
-    GameStage.Exchanging => $"{Upper(Game.LoneSeat ?? Game.CurrentSeat)} PLAYS ALONE",
+    GameStage.Exchanging when IsAskingPartner => "ASK + GIVE UP 1 CARD",
+    GameStage.Exchanging when IsGivingCard => "PICK ANY CARD TO GIVE",
+    GameStage.Exchanging => $"WAITING FOR {Upper(Game.CurrentSeat)}",
     GameStage.Playing when Me is not null && IsSittingOut(MySeat) => "YOU SIT OUT THIS HAND",
     GameStage.Playing when IsMyTurn => Led is null ? "YOUR TURN · LEAD" : MustFollow ? $"YOUR TURN · FOLLOW {CardText.Symbol(Led.Value)}" : "YOUR TURN",
     GameStage.Playing => $"WAITING FOR {Upper(Game.CurrentSeat)}",
@@ -172,15 +174,60 @@ public sealed class TableView
     _ => "",
   };
 
-  public bool IsAskingPartner => throw new NotImplementedException();
+  /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask and give up a card, or skip.</summary>
+  public bool IsAskingPartner => Me is not null && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
 
-  public bool IsGivingCard => throw new NotImplementedException();
+  /// <summary>The partner sitting out, asked for a card and now to give one (any card: the ask is a request).</summary>
+  public bool IsGivingCard => Me is not null && Stage == GameStage.Exchanging && Game.SittingOut == MySeat
+    && Game.PartnerAsk is not null && Game.CurrentSeat == MySeat;
 
-  public Card? SuggestedGift => throw new NotImplementedException();
+  /// <summary>The partner's card that best answers the ask (pre-selected, only a suggestion): the strongest of the
+  /// suit asked (its effective suit, so the left bar counts as trump), or the strongest card; null if none matches.</summary>
+  public Card? SuggestedGift => Game.PartnerAsk is not { } ask || Trump is not { } trump ? null : ask.Request switch
+  {
+    PartnerCardRequest.BestOf => Hand.Where(c => Trumps.EffectiveSuit(c, trump) == ask.Suit).MaxBy(c => Trumps.Strength(c, trump)),
+    PartnerCardRequest.BestCard => Hand.MaxBy(c => Trumps.Strength(c, trump)),
+    _ => null,
+  };
 
-  public string? AskTag => throw new NotImplementedException();
+  /// <summary>The tag on the suggested card: "BEST ♠" or "BEST CARD".</summary>
+  public string? AskTag => Game.PartnerAsk switch
+  {
+    { Request: PartnerCardRequest.BestOf, Suit: { } suit } => $"BEST {CardText.Symbol(suit)}",
+    { Request: PartnerCardRequest.BestCard } => "BEST CARD",
+    _ => null,
+  };
 
-  public string? TagOf(Card card) => throw new NotImplementedException();
+  /// <summary>The lone player's name for headings: "ANA", or "YOU".</summary>
+  public string LoneName => Upper(Game.LoneSeat);
+
+  /// <summary>The partner who sits out: "Cy" (or "you").</summary>
+  public string SittingOutName => Game.SittingOut is { } seat ? (Me is not null && seat == MySeat ? "you" : NameOf(seat)) : "";
+
+  /// <summary>The swap heading for those waiting: "ANA PLAYS ALONE", "ANA PLAYS DOUBLE HOSS", "YOU PLAY ALONE".</summary>
+  public string SwapTitle
+  {
+    get
+    {
+      var you = Me is not null && Game.LoneSeat == MySeat;
+      var how = Game.WinningBid?.Bid == Bid.DoubleHoss ? "DOUBLE HOSS" : "ALONE";
+      return $"{LoneName} {(you ? "PLAY" : "PLAYS")} {how}";
+    }
+  }
+
+  /// <summary>Where the swap stands: "Deciding on a swap with Cy", "Asked Cy for the best ♠".</summary>
+  public string SwapLine => Game.PartnerAsk switch
+  {
+    null => $"Deciding on a swap with {SittingOutName}",
+    { Request: PartnerCardRequest.BestOf, Suit: { } suit } => $"Asked {SittingOutName} for the best {CardText.Symbol(suit)}",
+    _ => $"Asked {SittingOutName} for the best card",
+  };
+
+  /// <summary>A tag for a card in the viewer's hand: the lone player's card from their partner reads "FROM CY".</summary>
+  public string? TagOf(Card card) =>
+    Me is not null && Game.LoneSeat == MySeat && Game.ReceivedCard == card && Game.SittingOut is { } partner
+      ? $"FROM {NameOf(partner).ToUpperInvariant()}"
+      : null;
 
   public static string BidText(Bid bid) => bid switch
   {

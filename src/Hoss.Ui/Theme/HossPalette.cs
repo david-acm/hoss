@@ -71,6 +71,9 @@ public sealed record HossPalette
   /// <summary>The ring for the selected card, whose turn it is, and the winning card (box-shadow).</summary>
   public required string Ring { get; init; }
 
+  /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
+  public required string RingDiscard { get; init; }
+
   // Type
   /// <summary>Body text and controls.</summary>
   public required string Font { get; init; }
