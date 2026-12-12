@@ -36,7 +36,7 @@ namespace Internal.Generated.WolverineHandlers
             {
                 
                 // The actual HTTP request handler execution
-                (var okOfCreateGameResponse, var startStream) = Hoss.Features.CreateGame.CreateGameEndpoint.Post();
+                (var okOfCreateGameResponse, var startStream, var gameChanged) = Hoss.Features.CreateGame.CreateGameEndpoint.Post();
 
                 if (startStream != null)
                 {
@@ -44,6 +44,10 @@ namespace Internal.Generated.WolverineHandlers
                     // Placed by Wolverine's ISideEffect policy
                     startStream.Execute(documentSession);
                 }
+
+                
+                // Outgoing, cascaded message
+                await messageContext.EnqueueCascadingAsync(gameChanged).ConfigureAwait(false);
 
                 
                 // Save all pending changes to this Polecat session

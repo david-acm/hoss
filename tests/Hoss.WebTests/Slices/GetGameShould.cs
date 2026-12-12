@@ -17,8 +17,22 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await result.ReadAsJsonAsync<GameResponse>()).Should().BeEquivalentTo(new GameResponse(
       gameId,
-      [new PlayerView(1, "Ann", Team.EastWest, 1, false), new PlayerView(2, "Bob", Team.NorthSouth, 0, false)],
-      EveryoneReady: false));
+      [new PlayerView(1, "Ann", Team.EastWest, 1, false, Cards: 0), new PlayerView(2, "Bob", Team.NorthSouth, 0, false, Cards: 0)],
+      EveryoneReady: false,
+      Hand: []));
+  }
+
+  [Fact]
+  public async Task Take_the_viewer_from_the_query_string()
+  {
+    var gameId = await Host.CreateGameAsync();
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.EastWest);
+
+    var result = await Host.Scenario(s => s.Get.Url($"/api/games/{gameId}?playerId={ann.PlayerId}"));
+
+    var view = (await result.ReadAsJsonAsync<GameResponse>())!;
+    view.Hand.Should().BeEmpty();   // nothing dealt yet; GameViewShould covers the redaction itself
+    view.Players.Should().ContainSingle().Which.Cards.Should().Be(0);
   }
 
   [Fact]

@@ -20,6 +20,11 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>Polecat stamps the stream version here.</summary>
   public long Version { get; set; }
 
+  /// <summary>
+  /// Each seat's cards. Empty until the deal; never sent to a client as is — <c>GameView</c> redacts it.
+  /// </summary>
+  public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
+
   /// <summary>Four seated: two per team.</summary>
   [JsonIgnore]
   public bool IsFull => Players.Count == Seat.Count;

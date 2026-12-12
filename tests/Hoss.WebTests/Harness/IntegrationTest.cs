@@ -15,6 +15,8 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 {
   protected IAlbaHost Host => fixture.Host;
 
+  protected RecordingHubContext Hub => fixture.Hub;
+
   public Task InitializeAsync() => fixture.ResetAsync();
 
   public Task DisposeAsync() => Task.CompletedTask;

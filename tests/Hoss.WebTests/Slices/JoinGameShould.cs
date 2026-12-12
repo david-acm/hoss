@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.JoinGame;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,7 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
     var gameId = await Host.CreateGameAsync();
     await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new JoinGame("Bob", Team.NorthSouth)).ToUrl($"/api/games/{gameId}/players");
       s.StatusCodeShouldBeOk();
@@ -24,6 +25,7 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
       .Be(new JoinGameResponse(gameId, PlayerId: 2, Team.NorthSouth, Seat: 2));
     (await EventsOf(gameId)).Last().Should().Be(new V1.PlayerJoined(new PlayerId(2), "Bob", Team.NorthSouth, new Seat(2)));
     (await SnapshotOf(gameId))!.Version.Should().Be(3);
+    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
   }
 
   [Fact]
@@ -33,7 +35,7 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
     await Host.JoinAsync(gameId, "Ann", Team.EastWest);
     await Host.JoinAsync(gameId, "Bob", Team.EastWest);
 
-    var (result, _) = await TrackScenarioAsync(s =>
+    var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new JoinGame("Cid", Team.EastWest)).ToUrl($"/api/games/{gameId}/players");
       s.StatusCodeShouldBe(400);
@@ -42,6 +44,7 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
 
     (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(TeamFull));
     (await EventsOf(gameId)).Should().HaveCount(3);
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 
   [Fact]

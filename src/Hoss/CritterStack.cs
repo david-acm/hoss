@@ -29,6 +29,9 @@ public static class CritterStack
       .ApplyAllDatabaseChangesOnStartup()
       .IntegrateWithWolverine();
 
+    // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
+    services.AddSignalR();
+
     services.AddWolverine(opts =>
     {
       opts.Policies.AutoApplyTransactions();

@@ -26,6 +26,8 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
                               <Command>Response.cs
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails
+  Features/GameChanged.cs     the one realtime notification every appending slice cascades
+  Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Web/                 ASP.NET host: Program.cs, appsettings, Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
@@ -36,7 +38,7 @@ docker-compose.yml            SQL Server 2025 for local dev
 
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
 `{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `GetGame`
-(`GET /api/games/{id}`).
+(`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count per seat; no `playerId`, no cards).
 
 ## Slice anatomy
 
@@ -45,15 +47,26 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
    Wolverine, ASP.NET, clock or randomness. Randomness/ids are chosen at the endpoint and passed in.
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
    loads the stream (`StreamId(int gameId) => "hoss-{gameId}"`; a missing stream is a 404 for free).
-   Returns `(Results<Ok<TResponse>, ProblemHttpResult>, Events)`. On an `IHossError` return
-   `Rejection.From(events)` and an **empty** `new Events()`; otherwise `new Events(events)`. Build the
-   response from `HossGame.Fold(state, events)` — no re-read. New streams use `PolecatOps.StartStream<HossGame>`.
+   Returns `(Results<Ok<TResponse>, ProblemHttpResult>, Events, GameChanged?)`. On an `IHossError` return
+   `Rejection.From(events)`, an **empty** `new Events()` and `null`; otherwise `new Events(events)` and
+   `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
+   streams use `PolecatOps.StartStream<HossGame>`.
 4. **Response** — a record of primitives/enums in the slice folder.
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
    (happy path + one representative 400) in `tests/Hoss.WebTests/Slices/`.
 6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
 
-A slice may use `Domain/` and `Features/Rejection.cs`, never another slice. Cross-slice needs go in `Domain/`.
+A slice may use `Domain/`, `Features/Rejection.cs` and `Features/GameChanged.cs`, never another slice.
+Cross-slice needs go in `Domain/`.
+
+### Realtime (SignalR through the outbox)
+A slice never touches the hub: it **returns** `GameChanged`, Wolverine publishes it through the Polecat
+outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot and pushes
+`GameView.For(game, viewer: null)` — the public view, card counts only — to group `game-{id}` as
+`"GameChanged"`. Clients call the hub's `JoinGame(gameId)` and re-read their own cards with
+`GET /api/games/{id}?playerId=N`. **`GameView` is the only way `HossGame` leaves the server**; never push
+or return `HossGame.Hands` directly. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb
 - **Validation-as-events:** a rule violation is a record implementing `IHossError`, returned (never
