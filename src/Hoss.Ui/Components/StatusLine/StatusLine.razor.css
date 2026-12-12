@@ -1,4 +1,5 @@
 .status-line {
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   align-items: center;
   gap: 10px;

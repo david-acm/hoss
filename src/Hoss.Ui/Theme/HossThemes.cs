@@ -7,8 +7,8 @@ namespace Hoss.Ui.Theme;
 public static class HossThemes
 {
   // Wood grain (stretched fractal noise) and felt nap, as inline SVG noise: drawn, not image files.
-  private const string Grain = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27600%27%20height%3D%27600%27%3E%3Cfilter%20id%3D%27g%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.004%200.09%27%20numOctaves%3D%274%27%20seed%3D%277%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.10%20%200%200%200%200%200.05%20%200%200%200%200%200.02%20%201.6%200%200%200%20-0.62%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27600%27%20height%3D%27600%27%20filter%3D%27url%28%23g%29%27%2F%3E%3C%2Fsvg%3E\")";
-  private const string Nap = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27f%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%272%27%20seed%3D%273%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200.16%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27160%27%20height%3D%27160%27%20filter%3D%27url%28%23f%29%27%2F%3E%3C%2Fsvg%3E\")";
+  private const string Grain = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27600%27%20height%3D%27600%27%3E%3Cfilter%20id%3D%27g%27%20x%3D%270%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20stitchTiles%3D%27stitch%27%20baseFrequency%3D%270.004%200.09%27%20numOctaves%3D%274%27%20seed%3D%277%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.10%20%200%200%200%200%200.05%20%200%200%200%200%200.02%20%201.6%200%200%200%20-0.62%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27600%27%20height%3D%27600%27%20filter%3D%27url%28%23g%29%27%2F%3E%3C%2Fsvg%3E\")";
+  private const string Nap = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27f%27%20x%3D%270%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20stitchTiles%3D%27stitch%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%272%27%20seed%3D%273%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200.16%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27160%27%20height%3D%27160%27%20filter%3D%27url%28%23f%29%27%2F%3E%3C%2Fsvg%3E\")";
   private const string Planks = "repeating-linear-gradient(180deg, transparent 0 166px, #00000061 166px 168px, #FFE2B412 168px 169px), linear-gradient(100deg, #FFD6A012, #00000024 60%, #FFD6A00A)";
   private const string Zilla = "'Zilla Slab', Georgia, serif";
 
@@ -25,6 +25,7 @@ public static class HossThemes
     Success = "#9AD4A6",
     Error = "#FFA393",
     Raised = "#4A3020",
+    Track = "#957452",
     Background = "#3A2416",
     Page = $"{Grain}, {Planks}, #3A2416",
     Surface = "#24160D",
@@ -71,6 +72,7 @@ public static class HossThemes
     RankWeight = "700",
     LabelScale = "1",
     DisplayScale = "1",
+    DisplayMin = "14px",
     Radius = "10px",
     RadiusLarge = "18px",
     RadiusCard = "8px",
@@ -101,6 +103,7 @@ public static class HossThemes
     Success = "#39FF88",
     Error = "#FF5C7A",
     Raised = "#16163A",
+    Track = "#6A6AA0",
     Background = "#0A0A1A",
     Page = "#0A0A1A",
     Surface = "#16163A",
@@ -147,6 +150,7 @@ public static class HossThemes
     RankWeight = "800",
     LabelScale = "1.3",
     DisplayScale = "0.62",
+    DisplayMin = "14px",
     Radius = "8px",
     RadiusLarge = "16px",
     RadiusCard = "7px",

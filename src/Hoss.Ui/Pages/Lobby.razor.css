@@ -31,7 +31,7 @@ h1 {
   margin: 0;
   font-family: var(--hoss-font-display);
   font-weight: 400;
-  font-size: calc(16px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
   letter-spacing: .05em;
 }
 
@@ -55,7 +55,7 @@ h1 {
 
 .code {
   font-family: var(--hoss-font-display);
-  font-size: calc(30px * var(--hoss-display-scale));
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
   letter-spacing: 6px;
   color: var(--hoss-primary);
 }
@@ -108,6 +108,7 @@ h1 {
   font-weight: 500;
   font-size: calc(20px * var(--hoss-label-scale));
   text-align: center;
+  text-wrap: balance;
   color: var(--hoss-text-muted);
 }
 

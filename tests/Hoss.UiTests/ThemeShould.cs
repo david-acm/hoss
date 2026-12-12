@@ -85,7 +85,7 @@ public sealed class ThemeShould : UiTest
     theme.MudTheme.PaletteLight.Primary.Should().Be(new MudColor(theme.Palette.Primary));
     theme.MudTheme.PaletteLight.Background.Should().Be(new MudColor(theme.Palette.Background));
     theme.MudTheme.LayoutProperties.DefaultBorderRadius.Should().Be(theme.Palette.Radius);
-    string.Join(", ", theme.MudTheme.Typography.Default.FontFamily!).Should().Be(theme.Palette.Font);
+    string.Join(", ", theme.MudTheme.Typography.Default.FontFamily!).Should().Be(theme.Palette.Font.Replace("'", ""), "MudBlazor adds the quotes");
   }
 
   [Theory]

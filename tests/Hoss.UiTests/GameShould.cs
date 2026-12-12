@@ -90,6 +90,16 @@ public sealed class GameShould : UiTest
   }
 
   [Fact]
+  public void DrawTheSuitOnThePlayButtonInTheBodyFace()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    cut.Find("[data-testid=card-KS]").Click();
+
+    cut.Find("[data-testid=play] .suit-glyph").TextContent.Should().Be("♠︎");
+  }
+
+  [Fact]
   public void PlayTheSelectedCardWithThePlayButton()
   {
     var cut = Open(AnasTurnToFollowSpades());
