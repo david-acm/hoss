@@ -1,9 +1,11 @@
 @namespace Hoss.Ui.Components
 @* A score that just changed: it counts from where it was to its new value, then lands with a short pop (a
    big one for a Hoss swing). The number itself is always the text (readers and tests see the new value);
-   the counting is drawn over it. Reduced motion: just the number. *@
+   the counting is drawn over it. AfterTrick holds the count (showing the old value) until the hand's last
+   trick has been collected to its winner, so the score doesn't run ahead of the cards. Reduced motion: just
+   the number. *@
 
-<span class="count @(Counting ? "counting" : "") @(Counting && Big ? "big" : "")" style="@Style" @key="(Value, From)">
+<span class="count @(Counting ? "counting" : "") @(Counting && Big ? "big" : "") @(Counting && AfterTrick ? "after-trick" : "")" style="@Style" @key="(Value, From)">
   <span class="final">@Value</span>
 </span>
 
@@ -18,6 +20,10 @@
   /// <summary>A Hoss or Double Hoss swing: the bigger pop.</summary>
   [Parameter]
   public bool Big { get; set; }
+
+  /// <summary>The change came with a trick still being collected: the count waits for it.</summary>
+  [Parameter]
+  public bool AfterTrick { get; set; }
 
   private bool Counting => From is { } from && from != Value;
 

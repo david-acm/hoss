@@ -18,7 +18,7 @@
   {
   <header class="top">
     <span class="top-logo" data-testid="top-logo" aria-hidden="true">HOSS</span>
-    <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" UsFrom="_motion.ScoreUsFrom" ThemFrom="_motion.ScoreThemFrom" Big="_motion.BigSwing"
+    <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" UsFrom="_motion.ScoreUsFrom" ThemFrom="_motion.ScoreThemFrom" Big="_motion.BigSwing" AfterTrick="_countAfterTrick"
               SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
   </header>
 
@@ -163,7 +163,7 @@
       }
     </div>
 
-    <aside class="side" aria-label="Game info"><TableInfo View="view" Motion="_motion" /></aside>
+    <aside class="side" aria-label="Game info"><TableInfo View="view" Motion="_motion" AfterTrick="_countAfterTrick" /></aside>
 
     <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
 
@@ -193,6 +193,8 @@
   private HandSummary? _summary;
   private int? _summaryHand;
   private bool _summaryWaits;
+  // Kept after the summary opens: the count it started with must not change its timing mid-way.
+  private bool _countAfterTrick;
   private GameStage? _stageSeen;
 
   [Parameter]
@@ -336,6 +338,7 @@
       _summaryHand = hand.HandNumber;
       _summary = HandSummary.For(view);
       _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
+      _countAfterTrick = _summaryWaits;
       if (_summaryWaits)
         _ = OpenSummaryAfterTheLastTrickAsync(hand.HandNumber);
     }

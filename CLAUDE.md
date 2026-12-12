@@ -194,7 +194,10 @@ never from new server events: `TrickArea` (with `Moving`) marks a card new on th
 then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
 collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The hand
 summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
-and slides your hand together (FLIP). Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
+and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
+beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
+with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`).
+Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 

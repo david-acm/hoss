@@ -11,7 +11,7 @@
       <div class="score-row">
         <TeamMarker Us="us" />
         <span class="who @(us ? "us" : "them")">@(us ? "US" : "THEM") · <TeamNames View="View" Team="team" /></span>
-        <span class="points @(us ? "us" : "them")"><CountUp Value="score" From="@(us ? Motion.ScoreUsFrom : Motion.ScoreThemFrom)" Big="Motion.BigSwing" /></span>
+        <span class="points @(us ? "us" : "them")"><CountUp Value="score" From="@(us ? Motion.ScoreUsFrom : Motion.ScoreThemFrom)" Big="Motion.BigSwing" AfterTrick="AfterTrick" /></span>
         <span class="track"><span class="fill @(us ? "us" : "them")" style="width: @Percent(score)%"></span></span>
       </div>
     }
@@ -68,6 +68,10 @@
   /// <summary>What just changed on the table (the score counts up).</summary>
   [Parameter]
   public TableMotion Motion { get; set; } = TableMotion.None;
+
+  /// <summary>The hand's last trick is still being collected: the score's count waits for it.</summary>
+  [Parameter]
+  public bool AfterTrick { get; set; }
 
   private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
 }
