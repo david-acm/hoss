@@ -1,43 +1,96 @@
 .lobby {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  max-width: 960px;
+  gap: 14px;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 16px;
+  padding: 12px 16px 20px;
+  box-sizing: border-box;
 }
 
 .lobby-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
 }
 
-.lobby-status {
-  text-align: right;
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--hoss-text);
 }
 
-/* The card table: the two partnerships facing each other. Its look comes from the theme. */
+.spacer {
+  width: 44px;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: calc(16px * var(--hoss-display-scale));
+  letter-spacing: .05em;
+}
+
+.code-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+}
+
+.caption {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(14px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}
+
+.code {
+  font-family: var(--hoss-font-display);
+  font-size: calc(30px * var(--hoss-display-scale));
+  letter-spacing: 6px;
+  color: var(--hoss-primary);
+}
+
+.lobby ::deep .name-field .mud-input {
+  background: var(--hoss-surface);
+}
+
+/* The card table: the two partnerships facing each other, on the felt. */
 .table {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid var(--hoss-table-rim);
   border-radius: var(--hoss-radius-large);
   background: var(--hoss-table);
   box-shadow: var(--hoss-table-shadow);
 }
 
-@media (max-width: 600px) {
-  .lobby {
-    gap: 12px;
-    padding: 12px;
-  }
+.lobby-status {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(20px * var(--hoss-label-scale));
+  text-align: center;
+  color: var(--hoss-text-muted);
+}
 
+.lobby ::deep .ready {
+  height: 56px;
+}
+
+@media (max-width: 600px) {
   .table {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 12px;
+    gap: 8px;
+    padding: 8px;
   }
 }

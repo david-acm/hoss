@@ -1,0 +1,168 @@
+@namespace Hoss.Ui.Components
+@* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
+   trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
+   Guided / Theme switches, how Hoss works, and leaving the game. Rules live only here. *@
+@implements IDisposable
+@inject GameSettings Settings
+@inject ThemeService Themes
+@inject NavigationManager Navigation
+
+@if (Open)
+{
+  <div class="scrim" data-testid="sheet-scrim" @onclick="Close"></div>
+  <section class="sheet" role="dialog" aria-modal="true" aria-label="Game info" data-testid="game-info-sheet" @onkeydown="OnKeyDown">
+    <div class="head">
+      <h2>GAME INFO</h2>
+      <button type="button" class="close" aria-label="Close game info" aria-expanded="true" data-testid="close-game-info" @onclick="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 10.5v7.5M12 6.2h.01" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="block" data-testid="sheet-score">
+      <div class="caption">GAME SCORE · FIRST TO @ScoreBar.Target</div>
+      @foreach (var (us, team, score) in new[] { (true, View.Us, View.ScoreUs), (false, View.Them, View.ScoreThem) })
+      {
+        <div class="score-row">
+          <TeamMarker Us="us" />
+          <span class="who @(us ? "us" : "them")">@(us ? "US" : "THEM") · @Partners(team)</span>
+          <span class="track"><span class="fill @(us ? "us" : "them")" style="width: @Percent(score)%"></span></span>
+          <span class="points @(us ? "us" : "them")">@score</span>
+        </div>
+      }
+    </div>
+
+    <div class="facts">
+      <div><div class="caption">HAND</div><span data-testid="sheet-hand">@(View.Game.HandNumber > 0 ? View.Game.HandNumber : "—")</span></div>
+      <div><div class="caption">DEALER</div><span data-testid="sheet-dealer">@(View.Game.Dealer is { } d ? View.NameOf(d) : "—")</span></div>
+      <div><div class="caption">TRUMP</div><span data-testid="sheet-trump">@(View.Trump?.ToString() ?? "—")</span></div>
+      <div><div class="caption">TRICK</div><span data-testid="sheet-trick">@(View.Stage == GameStage.Playing ? $"{View.TrickNumber} of {TableView.TricksPerHand}" : "—")</span></div>
+    </div>
+
+    @if (View.Bids.Count > 0)
+    {
+      <div class="block" data-testid="sheet-bids">
+        <div class="caption">BIDS@(View.BidOrder is { } order ? $" · {order}" : "")</div>
+        <span class="bids">
+          @for (var i = 0; i < View.Bids.Count; i++)
+          {
+            var bid = View.Bids[i];
+            @if (i > 0)
+            {
+              <text> · </text>
+            }
+            <span class="@(bid.High ? "high" : "")">@bid.Name @bid.Bid@(bid.High ? " (high)" : "")</span>
+          }
+        </span>
+        @if (View.NeedSentence is { } need)
+        {
+          <span class="muted" data-testid="sheet-need">@need</span>
+        }
+      </div>
+    }
+
+    <div class="block">
+      <div class="caption">TRICKS</div>
+      <TricksLine Us="View.TricksUs" Them="View.TricksThem" Need="@View.Need" />
+    </div>
+
+    <div class="last" data-testid="sheet-last-trick">
+      <div class="caption">LAST TRICK</div>
+      @if (View.Game.LastTrick is { } last)
+      {
+        <div class="last-cards">
+          @foreach (var play in last.Plays)
+          {
+            <div class="last-card">
+              <PlayingCard Card="play.Card" Trump="View.Trump" Winning="play.Seat == last.WonBy" />
+              <span class="@(play.Seat == last.WonBy ? "won" : "muted")">@View.NameOf(play.Seat).ToUpperInvariant()</span>
+            </div>
+          }
+        </div>
+      }
+      else
+      {
+        <span class="muted none">None yet</span>
+      }
+    </div>
+
+    <div class="rows">
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Sound ? "true" : "false")" data-testid="switch-sound"
+              @onclick="() => Settings.SetSound(!Settings.Sound)">
+        <span class="row-text"><span class="row-title">Sound</span><span class="muted small">Short sound and vibration when it's your turn</span></span>
+        <span class="toggle @(Settings.Sound ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
+              @onclick="() => Settings.SetGuided(!Settings.Guided)">
+        <span class="row-text"><span class="row-title">Guided</span><span class="muted small">Fade and lock cards you can't play (for new players)</span></span>
+        <span class="toggle @(Settings.Guided ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <div class="row theme-row" role="radiogroup" aria-label="Theme" data-testid="switch-theme">
+        <span class="row-title">Theme</span>
+        <span class="themes">
+          @foreach (var theme in Themes.Themes)
+          {
+            <button type="button" role="radio" class="theme @(theme == Themes.Current ? "on" : "")" data-testid="theme-@theme.Name"
+                    aria-checked="@(theme == Themes.Current ? "true" : "false")" @onclick="() => Themes.Select(theme.Name)">@theme.Title</button>
+          }
+        </span>
+      </div>
+      <button type="button" class="row" aria-expanded="@(_rules ? "true" : "false")" data-testid="how-hoss-works" @onclick="() => _rules = !_rules">
+        <span class="row-title">How Hoss works</span><span class="chevron @(_rules ? "up" : "")" aria-hidden="true">›</span>
+      </button>
+      @if (_rules)
+      {
+        <ul class="rules" data-testid="rules">
+          <li>Four players in two teams; partners sit across. 24 cards, 9 to A; six each.</li>
+          <li>Bid once each, starting left of the dealer: pass, 1–6 tricks, or Hoss (play alone for all 6). If everyone passes, the dealer must bid.</li>
+          <li>The high bidder names trump. The jack of trump (right bar) is highest, then the other jack of that colour (left bar, which counts as trump), then A K Q 10 9 of trump.</li>
+          <li>Follow the suit that was asked if you can. Highest trump wins, otherwise the highest card of the suit asked.</li>
+          <li>Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. Hoss is ±12. First to 31 wins.</li>
+        </ul>
+      }
+      <button type="button" class="row" data-testid="leave-game" @onclick="Leave">
+        <span class="row-title">Leave game</span><span class="chevron" aria-hidden="true">›</span>
+      </button>
+    </div>
+    <div class="handle" aria-hidden="true"></div>
+  </section>
+}
+
+@code {
+  private bool _rules;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  protected override void OnInitialized()
+  {
+    Settings.Changed += OnChanged;
+    Themes.Changed += OnChanged;
+  }
+
+  private string Partners(Team team) =>
+    string.Join(" & ", View.Game.Players.Where(p => p.Team == team).OrderBy(p => p.Seat != View.MySeat).Select(p => p.Name));
+
+  private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
+
+  private Task Close() => OnClose.InvokeAsync();
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  private void Leave() => Navigation.NavigateTo("/");
+
+  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    Settings.Changed -= OnChanged;
+    Themes.Changed -= OnChanged;
+  }
+}

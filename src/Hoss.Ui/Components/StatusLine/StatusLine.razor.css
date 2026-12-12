@@ -1,0 +1,43 @@
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  min-width: 0;
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  flex: none;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.me.turn {
+  border-color: var(--hoss-primary);
+  box-shadow: var(--hoss-ring);
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(18px * var(--hoss-label-scale));
+  color: var(--hoss-primary);
+}
+
+.text.error {
+  color: var(--hoss-error);
+}

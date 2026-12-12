@@ -166,6 +166,31 @@ public sealed class LobbyShould : UiTest
   }
 
   [Fact]
+  public void TakeEveryoneToTheTableOnceTheGameStarts()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0, ready: true)) with { Stage = GameStage.ReadyToDeal };
+
+    Open(playerId: 1);
+
+    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
+  }
+
+  [Fact]
+  public async Task MoveToTheTableWhenTheHubSaysTheGameStarted()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0, ready: true));
+    var cut = Open(playerId: 1);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=ready]"));
+
+    Api.Game = Api.Game with { Stage = GameStage.ReadyToDeal };
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1"));
+    await DisposeComponentsAsync();
+    Hub.Disconnected.Should().BeFalse("the table takes over the live connection");
+  }
+
+  [Fact]
   public async Task StopListeningWhenLeft()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0));

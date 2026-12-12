@@ -1,23 +1,77 @@
-.seat {
+.team-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.team-name {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 8px;
-  margin: 6px 0;
+  gap: 6px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
+}
+
+.us .team-name {
+  color: var(--hoss-team-us);
+}
+
+.them .team-name {
+  color: var(--hoss-team-them);
+}
+
+.seat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-team-us);
   border-radius: var(--hoss-radius);
   background: var(--hoss-seat);
 }
 
-.seat.mine {
-  outline-width: 2px;
-  outline-style: solid;
-  outline-color: var(--hoss-seat-mine);
+.them .seat {
+  border-color: var(--hoss-team-them);
 }
 
-.seat ::deep .seat-name {
-  width: 44px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  opacity: 0.7;
+.seat.empty {
+  border-style: dashed;
+  background: var(--hoss-clear);
+}
+
+.seat.mine {
+  border-color: var(--hoss-seat-mine);
+  box-shadow: var(--hoss-ring);
+}
+
+.player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.muted {
+  color: var(--hoss-text-muted);
+  font-weight: 500;
+}
+
+.ready-chip {
+  font-family: var(--hoss-font-label);
+  font-size: calc(14px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}
+
+.ready-chip.ready {
+  color: var(--hoss-success);
+}
+
+.team-panel ::deep .join {
+  min-height: 44px;
 }

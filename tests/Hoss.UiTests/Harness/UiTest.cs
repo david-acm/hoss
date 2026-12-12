@@ -25,6 +25,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped(_ => new GameSession(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(_ => new ThemeService(HossThemes.All));
+    Services.AddScoped<GameSettings>();
   }
 
   protected FakeApi Api { get; } = new();
@@ -34,6 +35,12 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
   protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
   protected GameSession Session => Services.GetRequiredService<GameSession>();
+
+  protected GameSettings Settings => Services.GetRequiredService<GameSettings>();
+
+  /// <summary>An element's text as a reader sees it: whitespace runs collapsed to one space.</summary>
+  protected static string TextOf(AngleSharp.Dom.IElement element) =>
+    System.Text.RegularExpressions.Regex.Replace(element.TextContent, @"\s+", " ").Trim();
 
   protected static PlayerView Player(int id, string name, int seat, bool ready = false) =>
     new(id, name, new Seat(seat).Team, seat, ready, Cards: 0);

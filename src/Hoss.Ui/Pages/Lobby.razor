@@ -8,11 +8,16 @@
 
 <div class="lobby" data-testid="lobby">
   <div class="lobby-header">
-    <div>
-      <MudText Typo="Typo.caption" Color="Color.Secondary">Game code</MudText>
-      <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold" data-testid="game-code">@GameId</MudText>
-    </div>
-    <MudText Typo="Typo.subtitle1" Class="lobby-status" data-testid="status">@Status</MudText>
+    <a href="/" class="back" aria-label="Leave lobby">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </a>
+    <h1>LOBBY</h1>
+    <span class="spacer"></span>
+  </div>
+
+  <div class="code-panel">
+    <span class="caption">GAME CODE · SHARE WITH 3 FRIENDS</span>
+    <span class="code" data-testid="game-code">@GameId</span>
   </div>
 
   @if (Session.Game is { } game)
@@ -25,6 +30,7 @@
                     Immediate="true"
                     MaxLength="30"
                     Margin="Margin.Dense"
+                    Class="name-field"
                     HelperText="Pick a team to sit down." />
     }
 
@@ -32,6 +38,7 @@
       @foreach (var team in Teams)
       {
         <TeamPanel Team="team"
+                   Us="@(team == (Session.Me?.Team ?? Team.NorthSouth))"
                    Players="@game.Players.Where(p => p.Team == team).ToList()"
                    MyPlayerId="Session.Me?.PlayerId"
                    ShowJoin="@(Session.Me is null)"
@@ -39,18 +46,20 @@
                    OnJoin="JoinAsync" />
       }
     </div>
+  }
 
-    @if (Session.Me is { } me)
-    {
-      <MudButton Variant="Variant.Filled"
-                 Color="Color.Primary"
-                 Size="Size.Large"
-                 FullWidth="true"
-                 StartIcon="@(me.Ready ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.ThumbUp)"
-                 data-testid="ready"
-                 Disabled="@(me.Ready || _busy)"
-                 OnClick="ReadyAsync">@(me.Ready ? "You're ready" : "I'm ready")</MudButton>
-    }
+  <div class="lobby-status" role="status" data-testid="status">@Status</div>
+
+  @if (Session.Game is not null && Session.Me is { } me)
+  {
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               FullWidth="true"
+               Class="ready"
+               data-testid="ready"
+               Disabled="@(me.Ready || _busy)"
+               OnClick="ReadyAsync">@(me.Ready ? "You're ready" : "I'm ready")</MudButton>
   }
 
   @if (Session.Error is { } error)
@@ -63,6 +72,7 @@
   private static readonly Team[] Teams = [Team.NorthSouth, Team.EastWest];
 
   private (int GameId, int? PlayerId)? _loaded;
+  private bool _toTable;
   private int? _listening;
   private bool _busy;
 
@@ -96,6 +106,8 @@
     _loaded = (GameId, PlayerId);
 
     await Session.LoadAsync(GameId, PlayerId);
+    if (GoToTableIfStarted())
+      return;
 
     // The hub group is per game: sitting down (a new ?playerId) needs no new connection.
     if (_listening != GameId)
@@ -132,7 +144,22 @@
     }
   }
 
-  private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+  /// <summary>Once the four are ready (or a hand is dealt) the game moves on: take everyone to the table.</summary>
+  private bool GoToTableIfStarted()
+  {
+    if (_toTable || Session.Game is not { Stage: not GameStage.Lobby } || Session.GameId != GameId)
+      return _toTable;
+
+    _toTable = true;
+    Navigation.NavigateTo(Session.PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play");
+    return true;
+  }
+
+  private void OnSessionChanged() => _ = InvokeAsync(() =>
+  {
+    if (!GoToTableIfStarted())
+      StateHasChanged();
+  });
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 
@@ -140,6 +167,8 @@
   {
     Session.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
-    await Hub.DisconnectAsync();
+    // Going to the table: the game page takes over the (scoped) hub connection.
+    if (!_toTable)
+      await Hub.DisconnectAsync();
   }
 }

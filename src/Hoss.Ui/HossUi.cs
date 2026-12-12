@@ -22,6 +22,7 @@ public static class HossUi
       return new GameSession(http);
     });
     services.AddScoped<GameHubClient>();
+    services.AddScoped<GameSettings>();
     services.AddScoped(_ => new ThemeService(HossThemes.All));
     return services;
   }

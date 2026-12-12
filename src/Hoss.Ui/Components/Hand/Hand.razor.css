@@ -1,0 +1,7 @@
+.hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--hand-gap, 6px);
+  padding-top: 32px;
+}

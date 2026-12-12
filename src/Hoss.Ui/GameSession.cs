@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
 using Hoss.Features.CreateGame;
+using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
+using Hoss.Features.PlayCard;
 
 namespace Hoss.Ui;
 
@@ -108,6 +110,31 @@ public sealed class GameSession(HttpClient http)
     await RefreshAsync(ct);
   }
 
+  /// <summary>The dealer deals the next hand.</summary>
+  public async Task DealAsync(CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct);
+    await Succeeded(response, ct);
+    await RefreshAsync(ct);
+  }
+
+  /// <summary>Plays <paramref name="card"/> to the trick. Returns whether the server took it.</summary>
+  public async Task<bool> PlayCardAsync(Card card, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/cards", new CardRequest(card), ct);
+    var played = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return played;
+  }
+
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
@@ -128,6 +155,11 @@ public sealed class GameSession(HttpClient http)
     nameof(TeamFull) => "That team is full.",
     nameof(PlayerNotInGame) => "You're not seated in this game.",
     nameof(PlayerAlreadyReady) => "You're already ready.",
+    nameof(NotDealer) => "Only the dealer deals.",
+    nameof(NotYourTurn) => "It's not your turn.",
+    nameof(MustFollowSuit) => "Follow the suit that was asked.",
+    nameof(CardNotInHand) => "That card isn't in your hand.",
+    nameof(WrongStage) => "That can't be done right now.",
     _ => null,
   };
 

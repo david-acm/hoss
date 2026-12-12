@@ -1,0 +1,64 @@
+/* A cross of four card spots, sized in card widths (--card-w): top, left, right, bottom, the side rows
+   overlapping the middle like cards on a real table. */
+.trick-area {
+  --card-w: var(--trick-card-w, 60px);
+  position: relative;
+  flex: none;
+  width: calc(var(--card-w) * 4.4);
+  height: calc(var(--card-w) * 4.5);
+}
+
+.slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: calc(var(--card-w) * 1.4);
+  margin-left: calc(var(--card-w) * -.2);
+}
+
+.slot.top { left: calc(var(--card-w) * 1.7); top: calc(var(--card-w) * .12); }
+.slot.left { left: calc(var(--card-w) * .25); top: calc(var(--card-w) * 1.42); }
+.slot.right { left: calc(var(--card-w) * 3.15); top: calc(var(--card-w) * 1.42); }
+.slot.bottom { left: calc(var(--card-w) * 1.7); top: calc(var(--card-w) * 2.72); }
+
+.caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--card-w) * 2.05);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(12px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+  text-align: center;
+}
+
+.dimmed .slot {
+  opacity: .75;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4);
+  border: 2px dashed var(--hoss-lines);
+  border-radius: var(--hoss-radius-card);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+  text-align: center;
+}
+
+.label {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+  white-space: nowrap;
+}

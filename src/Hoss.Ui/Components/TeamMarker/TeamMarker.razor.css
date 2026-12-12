@@ -1,0 +1,16 @@
+.team-marker {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+
+.team-marker.us {
+  background: var(--hoss-team-us);
+  transform: rotate(45deg) scale(.82);
+}
+
+.team-marker.them {
+  background: var(--hoss-team-them);
+  border-radius: var(--hoss-radius-pill);
+}

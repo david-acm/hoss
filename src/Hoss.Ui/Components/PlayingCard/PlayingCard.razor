@@ -1,0 +1,98 @@
+@namespace Hoss.Ui.Components
+@* One card: rank and suit in the corner, a big centre suit, the R/L bar badge once trump is named, and a
+   tag (HIGH, WON, FROM CY) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
+   it takes taps, otherwise plain. Its width comes from --card-w on any ancestor (56px by default). *@
+
+@if (Card is null)
+{
+  <span class="playing-card back" data-testid="card-back" aria-hidden="true"></span>
+}
+else if (OnClick.HasDelegate)
+{
+  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()"
+          aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State == CardState.Selected ? "true" : "false")"
+          @onclick="() => OnClick.InvokeAsync(Card)">
+    @Face(Card)
+  </button>
+}
+else
+{
+  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" aria-label="@Label">
+    @Face(Card)
+  </span>
+}
+
+@code {
+  /// <summary>The card, or null for a face-down card.</summary>
+  [Parameter]
+  public Card? Card { get; set; }
+
+  /// <summary>Trump this hand: shows the bar badges.</summary>
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  [Parameter]
+  public CardState State { get; set; }
+
+  /// <summary>Ringed: the card winning the trick so far (or the one that won it).</summary>
+  [Parameter]
+  public bool Winning { get; set; }
+
+  /// <summary>A small tag above the card: "HIGH", "WON", "FROM CY".</summary>
+  [Parameter]
+  public string? Tag { get; set; }
+
+  /// <summary>An inline hint above the card, announced politely: "Follow ♠".</summary>
+  [Parameter]
+  public string? Hint { get; set; }
+
+  /// <summary>Tapped (the card is rendered as a button only when this is set).</summary>
+  [Parameter]
+  public EventCallback<Card> OnClick { get; set; }
+
+  private string Classes => string.Join(' ', new[]
+  {
+    "playing-card",
+    CardText.IsRed(Card!.Suit) ? "suit-red" : "suit-black",
+    $"state-{State.ToString().ToLowerInvariant()}",
+    Winning ? "winning" : null,
+  }.Where(c => c is not null));
+
+  private string Label => CardText.Describe(Card!, Trump) + State switch
+  {
+    CardState.Selected => ", selected",
+    CardState.Unplayable => ", not playable now",
+    CardState.Locked => ", not playable",
+    _ when OnClick.HasDelegate => ", playable",
+    _ => "",
+  } + (Winning && Tag is not null ? $", {Tag.ToLowerInvariant()}" : "");
+
+  private RenderFragment Face(Card card) => __builder =>
+  {
+    <span class="corner">
+      <span class="rank">@CardText.Rank(card.Rank)</span>
+      <SuitIcon Suit="card.Suit" Size=".62em" />
+    </span>
+    <span class="pip"><SuitIcon Suit="card.Suit" Size="1.55em" /></span>
+    @if (CardText.Bar(card, Trump) is { } bar)
+    {
+      <span class="bar" data-testid="bar">@bar</span>
+    }
+    @if (State == CardState.Locked)
+    {
+      <span class="lock">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+      </span>
+    }
+    @if (Tag is not null)
+    {
+      <span class="tag" data-testid="card-tag">@Tag</span>
+    }
+    @if (Hint is not null)
+    {
+      <span class="hint" role="status" data-testid="card-hint">@Hint</span>
+    }
+  };
+}

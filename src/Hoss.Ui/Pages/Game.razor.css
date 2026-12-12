@@ -1,0 +1,167 @@
+/* The table screen: one column that always fits the viewport (100dvh, no scroll) — score bar, the other
+   three seats, the felt, the status line, your hand and the action bar. Sizes grow on larger screens. */
+.game {
+  --hand-card-w: 56px;
+  --trick-card-w: 60px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--hoss-text);
+}
+
+.top {
+  flex: none;
+  padding: 8px 0 0 4px;
+}
+
+.seats {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 0 2px;
+}
+
+.felt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--hoss-table-rim);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-table);
+  box-shadow: var(--hoss-table-shadow);
+}
+
+.pills {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 2;
+}
+
+.tricks {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+}
+
+.stage-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 22px;
+  border: 2px dashed var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-scrim);
+  text-align: center;
+}
+
+.stage-title {
+  font-family: var(--hoss-font-display);
+  font-size: calc(18px * var(--hoss-display-scale));
+  letter-spacing: .07em;
+  color: var(--hoss-primary);
+}
+
+.stage-note {
+  font-size: 14px;
+  color: var(--hoss-text-muted);
+}
+
+.game ::deep .status-line {
+  flex: none;
+}
+
+.hand-row {
+  --card-w: var(--hand-card-w);
+  flex: none;
+  min-height: calc(var(--hand-card-w) * 1.4 + 32px);
+  display: flex;
+  justify-content: center;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px 2px 20px;
+}
+
+.actions button {
+  height: 56px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: calc(16px * var(--hoss-display-scale));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.actions .quiet {
+  width: 110px;
+  flex: none;
+  border-color: var(--hoss-lines);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-size: calc(14px * var(--hoss-display-scale));
+}
+
+.actions .main {
+  flex: 1;
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.actions .main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.actions button:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Medium screens (1280×800): bigger cards; height is the binding constraint. */
+@media (min-width: 900px) {
+  .game {
+    --hand-card-w: 72px;
+    --trick-card-w: 70px;
+  }
+}
+
+/* Large screens (1920×1080). */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .game {
+    --hand-card-w: 92px;
+    --trick-card-w: 92px;
+    max-width: 900px;
+  }
+}

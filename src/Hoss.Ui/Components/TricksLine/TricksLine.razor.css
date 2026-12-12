@@ -1,0 +1,27 @@
+.tricks-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  line-height: 1.1;
+  color: var(--hoss-text);
+}
+
+.muted {
+  color: var(--hoss-text-muted);
+}
+
+.us {
+  color: var(--hoss-team-us);
+}
+
+.them {
+  color: var(--hoss-team-them);
+}
+
+.need {
+  color: var(--hoss-primary);
+}

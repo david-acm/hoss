@@ -1,0 +1,39 @@
+@namespace Hoss.Ui.Components
+@* The cards on the table, each on the side of the player who played it (you at the bottom), with who led,
+   the card winning so far (HIGH) or the one that took the trick (WON), and your empty spot on your turn. *@
+
+<div class="trick-area @(Dimmed ? "dimmed" : "")" data-testid="trick-area">
+  @foreach (var slot in Slots)
+  {
+    <div class="slot @slot.Position.ToString().ToLowerInvariant()" data-testid="trick-@slot.Position.ToString().ToLowerInvariant()">
+      @if (slot.Placeholder)
+      {
+        <span class="placeholder">YOUR<br />CARD</span>
+      }
+      else
+      {
+        <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" />
+      }
+      <span class="label">@slot.Label</span>
+    </div>
+  }
+  @if (Caption is not null)
+  {
+    <span class="caption" data-testid="trick-caption">@Caption</span>
+  }
+</div>
+
+@code {
+  [Parameter, EditorRequired]
+  public IReadOnlyList<TrickSlot> Slots { get; set; } = [];
+
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>The cards shown are the trick just taken, not one in progress.</summary>
+  [Parameter]
+  public bool Dimmed { get; set; }
+
+  [Parameter]
+  public string? Caption { get; set; }
+}

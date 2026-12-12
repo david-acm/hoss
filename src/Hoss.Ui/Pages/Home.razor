@@ -5,42 +5,54 @@
 <PageTitle>Hoss</PageTitle>
 
 <div class="landing">
-  <div class="hero">
-    <MudText Typo="Typo.h3" Color="Color.Primary" Class="font-weight-bold">♠ ♥ Hoss ♣ ♦</MudText>
-    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Four players, two teams, twenty-four cards.</MudText>
+  <h1 class="logo">HOSS</h1>
+  <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
+
+  <div class="fan" aria-hidden="true">
+    @foreach (var (card, turn) in Fan)
+    {
+      <span class="fan-card @turn"><PlayingCard Card="card" Trump="Suit.Hearts" /></span>
+    }
   </div>
 
-  <MudPaper Class="pa-4 landing-card" Elevation="3">
+  <div class="form">
+    <label class="field-label" for="name">YOUR NAME</label>
     <MudTextField @bind-Value="Session.Name"
+                  InputId="name"
                   Placeholder="Your name"
                   Variant="Variant.Outlined"
                   Immediate="true"
                   MaxLength="30"
-                  Class="mb-4" />
+                  Class="field" />
 
     <MudButton FullWidth="true"
                Variant="Variant.Filled"
                Color="Color.Primary"
                Size="Size.Large"
-               StartIcon="@Icons.Material.Filled.AddCircle"
+               Class="main"
                data-testid="create-game"
                Disabled="@(NoName || _busy)"
                OnClick="CreateAsync">Create game</MudButton>
 
-    <MudDivider Class="my-4" />
+    <div class="or"><span></span>OR JOIN A FRIEND<span></span></div>
 
     <div class="join-row">
-      <MudNumericField T="int?"
-                       @bind-Value="_code"
-                       Placeholder="Game code"
-                       Variant="Variant.Outlined"
-                       Immediate="true"
-                       HideSpinButtons="true"
-                       Min="0" />
+      <div class="code-field">
+        <label class="field-label" for="code">GAME CODE</label>
+        <MudNumericField T="int?"
+                         @bind-Value="_code"
+                         InputId="code"
+                         Placeholder="Game code"
+                         Variant="Variant.Outlined"
+                         Immediate="true"
+                         HideSpinButtons="true"
+                         Class="field"
+                         Min="0" />
+      </div>
       <MudButton Variant="Variant.Outlined"
-                 Color="Color.Primary"
+                 Color="Color.Secondary"
                  Size="Size.Large"
-                 StartIcon="@Icons.Material.Filled.Login"
+                 Class="quiet"
                  data-testid="join-by-code"
                  Disabled="@(NoName || _code is not > 0)"
                  OnClick="Join">Join</MudButton>
@@ -48,12 +60,17 @@
 
     @if (Session.Error is { } error)
     {
-      <MudAlert Severity="Severity.Error" Dense="true" Class="mt-4" data-testid="error">@error</MudAlert>
+      <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
     }
-  </MudPaper>
+  </div>
 </div>
 
 @code {
+  private static readonly (Card Card, string Turn)[] Fan =
+  [
+    (Card.Parse("JH"), "t1"), (Card.Parse("JD"), "t2"), (Card.Parse("AH"), "t3"), (Card.Parse("KS"), "t4"),
+  ];
+
   private int? _code;
   private bool _busy;
 

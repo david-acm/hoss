@@ -1,26 +1,20 @@
 @* One partnership and its two seats. The join button seats you at the team's lowest free seat. *@
 
-<MudPaper Class="team-panel pa-3" Elevation="2" data-testid="@($"team-{Team}")">
-  <MudText Typo="Typo.h6" Color="@(Team == Team.NorthSouth ? Color.Primary : Color.Secondary)">@TeamName(Team)</MudText>
+<div class="team-panel @(Us ? "us" : "them")" data-testid="@($"team-{Team}")">
+  <div class="team-name"><TeamMarker Us="Us" />@TeamName(Team)</div>
 
   @foreach (var seat in Seat.Of(Team))
   {
     var player = Players.FirstOrDefault(p => p.Seat == seat.Number);
-    <div class="seat @(player is not null && player.PlayerId == MyPlayerId ? "mine" : "")" data-testid="seat-@seat.Number">
-      <MudText Typo="Typo.caption" Class="seat-name">@SeatName(seat.Number)</MudText>
+    <div class="seat @(player is not null && player.PlayerId == MyPlayerId ? "mine" : "") @(player is null ? "empty" : "")" data-testid="seat-@seat.Number">
       @if (player is null)
       {
-        <MudText Typo="Typo.body1" Class="mud-text-disabled flex-grow-1">Empty seat</MudText>
+        <span class="player-name muted">Empty seat</span>
       }
       else
       {
-        <MudText Typo="Typo.body1" Class="flex-grow-1 player-name">@player.Name@(player.PlayerId == MyPlayerId ? " (you)" : "")</MudText>
-        <MudChip T="string"
-                 Size="Size.Small"
-                 Color="@(player.Ready ? Color.Success : Color.Default)"
-                 Variant="Variant.Outlined"
-                 Icon="@(player.Ready ? Icons.Material.Filled.Check : Icons.Material.Filled.HourglassEmpty)"
-                 data-testid="ready-chip">@(player.Ready ? "Ready" : "Not ready")</MudChip>
+        <span class="player-name">@player.Name@(player.PlayerId == MyPlayerId ? " (you)" : "")</span>
+        <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? "Ready" : "Not ready")</span>
       }
     </div>
   }
@@ -31,15 +25,19 @@
                Color="Color.Primary"
                FullWidth="true"
                Disabled="JoinDisabled"
-               StartIcon="@Icons.Material.Filled.EventSeat"
+               Class="join"
                data-testid="@($"join-{Team}")"
-               OnClick="() => OnJoin.InvokeAsync(Team)">Join @TeamName(Team)</MudButton>
+               OnClick="() => OnJoin.InvokeAsync(Team)">Join</MudButton>
   }
-</MudPaper>
+</div>
 
 @code {
   [Parameter, EditorRequired]
   public Team Team { get; set; }
+
+  /// <summary>The viewer's team (or, before they sit down, the first team): drawn with the ◆ marker.</summary>
+  [Parameter]
+  public bool Us { get; set; }
 
   [Parameter, EditorRequired]
   public IReadOnlyList<PlayerView> Players { get; set; } = [];
@@ -58,8 +56,5 @@
   [Parameter]
   public EventCallback<Team> OnJoin { get; set; }
 
-  public static string TeamName(Team team) => team == Team.NorthSouth ? "North–South" : "East–West";
-
-  /// <summary>Seats 0–3 clockwise from North.</summary>
-  public static string SeatName(int seat) => seat switch { 0 => "North", 1 => "East", 2 => "South", _ => "West" };
+  public static string TeamName(Team team) => team == Team.NorthSouth ? "NORTH–SOUTH" : "EAST–WEST";
 }
