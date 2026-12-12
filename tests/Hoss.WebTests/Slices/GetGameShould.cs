@@ -1,0 +1,31 @@
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+using Hoss.WebTests.Harness;
+
+namespace Hoss.WebTests.Slices;
+
+public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
+{
+  [Fact]
+  public async Task Return_the_lobby_from_the_snapshot()
+  {
+    var gameId = await Host.CreateGameAsync();
+    await Host.JoinAsync(gameId, "Ann", Team.EastWest);
+    await Host.JoinAsync(gameId, "Bob", Team.NorthSouth);
+
+    var result = await Host.Scenario(s => s.Get.Url($"/api/games/{gameId}"));
+
+    (await result.ReadAsJsonAsync<GameResponse>()).Should().BeEquivalentTo(new GameResponse(
+      gameId,
+      [new PlayerView(1, "Ann", Team.EastWest, 1, false), new PlayerView(2, "Bob", Team.NorthSouth, 0, false)],
+      EveryoneReady: false));
+  }
+
+  [Fact]
+  public async Task Answer_404_for_an_unknown_game() =>
+    await Host.Scenario(s =>
+    {
+      s.Get.Url("/api/games/1");
+      s.StatusCodeShouldBe(404);
+    });
+}

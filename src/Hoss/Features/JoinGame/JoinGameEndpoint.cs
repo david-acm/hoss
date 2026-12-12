@@ -1,0 +1,28 @@
+using Hoss.Domain;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Wolverine.Http;
+using Wolverine.Polecat;
+using static Hoss.Domain.HossEvents;
+
+namespace Hoss.Features.JoinGame;
+
+public static class JoinGameEndpoint
+{
+  public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
+
+  [WolverinePost("/api/games/{gameId:int}/players")]
+  public static (Results<Ok<JoinGameResponse>, ProblemHttpResult>, Events) Post(
+    int gameId,
+    JoinGame command,
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+  {
+    var events = JoinGameDecider.Decide(command, game);
+    if (Rejection.From(events) is { } problem)
+      return (problem, new Events());
+
+    var joined = events.OfType<V1.PlayerJoined>().Single();
+    return (TypedResults.Ok(new JoinGameResponse(gameId, joined.PlayerId.Value, joined.Team, joined.Seat.Number)),
+      new Events(events));
+  }
+}
