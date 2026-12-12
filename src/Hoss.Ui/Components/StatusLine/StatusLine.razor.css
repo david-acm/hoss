@@ -23,6 +23,11 @@
   font-size: 14px;
 }
 
+.out-tag {
+  font-weight: 500;
+  color: var(--hoss-text-muted);
+}
+
 .me.turn {
   border-color: var(--hoss-primary);
   box-shadow: var(--hoss-ring);

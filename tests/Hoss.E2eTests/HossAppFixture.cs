@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Hoss.Features.Bots;
 using Polecat;
 using Testcontainers.MsSql;
 
@@ -70,7 +71,14 @@ public sealed class HossAppFixture : IAsyncLifetime
     {
       builder.UseEnvironment("Development");
       builder.ConfigureServices(services =>
-        services.ConfigurePolecat(opts => opts.Connection(connectionString)));   // last Connection() wins
+      {
+        services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
+        services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
+        {
+          bots.MoveDelay = TimeSpan.FromMilliseconds(150);
+          bots.DealDelay = TimeSpan.FromMilliseconds(500);
+        });
+      });
     }
   }
 }

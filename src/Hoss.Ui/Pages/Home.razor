@@ -34,11 +34,27 @@
                Disabled="@(NoName || _busy)"
                OnClick="CreateAsync">Create game</MudButton>
 
+    <div class="or" id="play-bots"><span></span>OR PLAY WITH BOTS<span></span></div>
+
+    <div class="bots-row" role="group" aria-labelledby="play-bots">
+      @foreach (var level in Levels)
+      {
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Size="Size.Large"
+                   Class="bots"
+                   aria-label="@($"Play with three {level} bots")"
+                   data-testid="@($"play-bots-{level}")"
+                   Disabled="@(NoName || _busy)"
+                   OnClick="() => PlayWithBotsAsync(level)"><BotMarker Level="level" />@level</MudButton>
+      }
+    </div>
+
     <div class="or"><span></span>OR JOIN A FRIEND<span></span></div>
 
+    <label class="field-label" for="code">GAME CODE</label>
     <div class="join-row">
       <div class="code-field">
-        <label class="field-label" for="code">GAME CODE</label>
         <MudNumericField T="int?"
                          @bind-Value="_code"
                          InputId="code"
@@ -71,6 +87,8 @@
     (Card.Parse("JH"), "t1"), (Card.Parse("JD"), "t2"), (Card.Parse("AH"), "t3"), (Card.Parse("KS"), "t4"),
   ];
 
+  private static readonly BotLevel[] Levels = [BotLevel.Easy, BotLevel.Medium];
+
   private int? _code;
   private bool _busy;
 
@@ -83,6 +101,21 @@
     {
       if (await Session.CreateGameAsync() is { } gameId)
         Navigation.NavigateTo($"/games/{gameId}");
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>A table of three <paramref name="level"/> bots (partner and both opponents), straight to the cards.</summary>
+  private async Task PlayWithBotsAsync(BotLevel level)
+  {
+    _busy = true;
+    try
+    {
+      if (await Session.PlayWithBotsAsync(level) is { } gameId)
+        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
     }
     finally
     {

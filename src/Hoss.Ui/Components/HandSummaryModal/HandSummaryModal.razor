@@ -1,6 +1,7 @@
 @namespace Hoss.Ui.Components
 @* After each scored hand, for every player: the result first and big ("WE MADE IT! +5", "SET! −4"),
-   one short line ("You bid 4 · took 5"), then the game score with this hand's change, and NEXT HAND.
+   one short line ("You bid 4 · took 5"), then the game score with this hand's change, and NEXT HAND (CONTINUE for
+   a player who only waits for the dealer: for them the button just closes the summary).
    A hand we made gets the calm sparkle; a set or their hand does not. It comes in over a fading scrim, the
    points pop (bigger for a Hoss swing) and the totals count up; reduced motion: a plain fade. *@
 
@@ -20,7 +21,7 @@
 
     <ScoreChange Us="Summary.ScoreUs" Them="Summary.ScoreThem" ChangeUs="Summary.ChangeUs" ChangeThem="Summary.ChangeThem" TestId="summary-score" Count="true" Big="Summary.Big" />
 
-    <button type="button" class="main" data-testid="next-hand" disabled="@Busy" @ref="_next" @onclick="OnNext">NEXT HAND</button>
+    <button type="button" class="main" data-testid="next-hand" disabled="@Busy" @ref="_next" @onclick="OnNext">@(Continue ? "CONTINUE" : "NEXT HAND")</button>
   </div>
 </div>
 
@@ -36,6 +37,10 @@
 
   [Parameter]
   public bool Busy { get; set; }
+
+  /// <summary>The viewer waits for someone else to deal: the button only closes the summary.</summary>
+  [Parameter]
+  public bool Continue { get; set; }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {

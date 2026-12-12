@@ -105,6 +105,10 @@ scheduled delivery is not used: from a transactional handler it waits for the in
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
+The landing page's **PLAY WITH BOTS** (Easy / Medium) is one `GameSession.PlayWithBotsAsync(level)`: it composes
+the existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up)
+and opens the table; the opposing bot on seat 1 deals. Mixed tables use the lobby's ADD BOT. The E2E host runs bots
+with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)
 A slice never touches the hub: it **returns** `GameChanged`, Wolverine publishes it through the Polecat
@@ -175,7 +179,7 @@ defines them globally (a test guards it). The owner's UX decisions are in [`docs
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
 up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND; the dealer deals from it) and the game-won screen (in place of the table at
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in

@@ -55,6 +55,28 @@ public sealed class GameSession(HttpClient http)
     return Fail("Couldn't create a game. Try again.");
   }
 
+  /// <summary>
+  /// One tap to a table of bots: opens a game, seats <see cref="Name"/> on North-South, a <paramref name="level"/>
+  /// bot as partner and two on East-West, then readies up. Returns the game code, or null with <see cref="Error"/> set.
+  /// </summary>
+  public async Task<int?> PlayWithBotsAsync(BotLevel level, CancellationToken ct = default)
+  {
+    if (await CreateGameAsync(ct) is not { } gameId)
+      return null;
+
+    GameId = gameId;
+    PlayerId = null;
+    Game = null;
+    if (await JoinAsync(Team.NorthSouth, ct) is null)
+      return null;
+    foreach (var team in (Team[])[Team.NorthSouth, Team.EastWest, Team.EastWest])
+      if (!await AddBotAsync(team, level, ct))
+        return null;
+
+    await ReadyAsync(ct);
+    return Error is null ? gameId : null;
+  }
+
   /// <summary>Shows the game, as <paramref name="playerId"/> when this browser already sits there.</summary>
   public Task LoadAsync(int gameId, int? playerId, CancellationToken ct = default)
   {

@@ -1,8 +1,8 @@
 @namespace Hoss.Ui.Components
 @* A seat's hand face down: one overlapping face-down PlayingCard per card it holds, so the table shows who
-   has how many. *@
+   has how many. Sitting out (the lone player's partner) dims them like the seat's badge. *@
 
-<div class="card-backs" data-testid="card-backs-@Seat" role="img" aria-label="@Name holds @Count card@(Count == 1 ? "" : "s")">
+<div class="card-backs @(Out ? "out" : "")" data-testid="card-backs-@Seat" role="img" aria-label="@Name holds @Count card@(Count == 1 ? "" : "s")">
   @for (var i = 0; i < Count; i++)
   {
     <PlayingCard Motion="@(Dealt ? "dealt" : null)" MotionIndex="@(Dealt ? i * Hoss.Domain.Seat.Count + DealOrder : null)" />
@@ -18,6 +18,10 @@
 
   [Parameter]
   public int Count { get; set; }
+
+  /// <summary>The seat sits this hand out.</summary>
+  [Parameter]
+  public bool Out { get; set; }
 
   /// <summary>The hand was just dealt: the backs fly in from the dealer, one a round.</summary>
   [Parameter]

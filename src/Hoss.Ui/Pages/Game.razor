@@ -34,7 +34,7 @@
                     @key="view.BidTag(seat)">@view.BidTag(seat)</span>
             }
           </SeatBadge>
-          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)"
+          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
                      Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, seat, 0)" />
         </div>
       }
@@ -63,8 +63,9 @@
         <div class="pills"><TablePills Trump="view.Trump" TrumpOnly="true" /></div>
         <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
       }
-      else
+      else if (_summary is null)
       {
+        @* Not while the summary is up: the chip would peek out from behind it. *@
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
           <span class="stage-title">@PlaceholderTitle(view)</span>
           @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
@@ -83,6 +84,7 @@
     </div>
 
     <StatusLine Name="@view.Me?.Name" Turn="view.Me is not null && view.IsTurn(view.MySeat)" Arrived="_motion.TurnArrived == view.MySeat"
+                Out="view.Me is not null && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
 
     <div class="hand-row" style="@(view.Me is not null ? DealFrom(view, view.MySeat) : null)">
@@ -158,7 +160,8 @@
 
     @if (_summary is { } summary)
     {
-      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" />
+      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync"
+                        Continue="@(view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
     }
   }
   }
