@@ -1,4 +1,5 @@
-@* One partnership and its two seats. The join button seats you at the team's lowest free seat. *@
+@* One partnership and its two seats. The join button seats you at the team's lowest free seat; ADD BOT (Easy or
+   Medium), offered on that seat, puts a bot there instead. A bot seat shows its marker and level. *@
 
 <div class="team-panel @(Us ? "us" : "them")" data-testid="@($"team-{Team}")">
   <div class="team-name"><TeamMarker Us="Us" />@TeamName(Team)</div>
@@ -6,15 +7,38 @@
   @foreach (var seat in Seat.Of(Team))
   {
     var player = Players.FirstOrDefault(p => p.Seat == seat.Number);
+    var firstFree = player is null && seat.Number == FirstFreeSeat;
     <div class="seat @(player is not null && player.PlayerId == MyPlayerId ? "mine" : "") @(player is null ? "empty" : "")" data-testid="seat-@seat.Number">
       @if (player is null)
       {
         <span class="player-name muted">Empty seat</span>
+        @if (firstFree && ShowAddBot)
+        {
+          <span class="add-bot-caption" id="@($"add-bot-{Team}")">ADD BOT</span>
+          <div class="add-bot" role="group" aria-labelledby="@($"add-bot-{Team}")">
+            @foreach (var level in Levels)
+            {
+              <MudButton Variant="Variant.Outlined"
+                         Color="Color.Primary"
+                         Disabled="AddBotDisabled"
+                         Class="add-bot-level"
+                         aria-label="@($"Add an {level} bot to {TeamName(Team)}")"
+                         data-testid="@($"add-bot-{Team}-{level}")"
+                         OnClick="() => OnAddBot.InvokeAsync(level)">@level</MudButton>
+            }
+          </div>
+        }
       }
       else
       {
         <span class="player-name">@player.Name@(player.PlayerId == MyPlayerId ? " (you)" : "")</span>
-        <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? "Ready" : "Not ready")</span>
+        <span class="seat-tags">
+          @if (player.Bot is { } level)
+          {
+            <BotMarker Level="level" ShowLevel="true" />
+          }
+          <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? "Ready" : "Not ready")</span>
+        </span>
       }
     </div>
   }
@@ -55,6 +79,22 @@
 
   [Parameter]
   public EventCallback<Team> OnJoin { get; set; }
+
+  /// <summary>Offer to fill the team's first free seat with a bot.</summary>
+  [Parameter]
+  public bool ShowAddBot { get; set; }
+
+  [Parameter]
+  public bool AddBotDisabled { get; set; }
+
+  /// <summary>Seat a bot of the chosen level on this team.</summary>
+  [Parameter]
+  public EventCallback<BotLevel> OnAddBot { get; set; }
+
+  private static readonly BotLevel[] Levels = Enum.GetValues<BotLevel>();
+
+  /// <summary>Where a joiner or a bot would sit: the team's lowest free seat (the server picks the same one).</summary>
+  private int? FirstFreeSeat => Seat.Of(Team).Select(s => (int?)s.Number).FirstOrDefault(n => Players.All(p => p.Seat != n));
 
   public static string TeamName(Team team) => team == Team.NorthSouth ? "NORTH–SOUTH" : "EAST–WEST";
 }
