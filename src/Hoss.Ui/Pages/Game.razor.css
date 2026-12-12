@@ -28,6 +28,16 @@
   padding: 6px 0 2px;
 }
 
+/* On a phone each seat is just its badge; the card backs and the side panel are desktop-only. */
+.seat {
+  display: contents;
+}
+
+.seat ::deep .card-backs,
+.side {
+  display: none;
+}
+
 .felt {
   position: relative;
   flex: 1;
@@ -208,4 +218,136 @@
 
 .suit-chip.suit-black {
   color: var(--hoss-suit-black);
+}
+
+/* Desktop (≥ 1024px wide): a real table. The felt in the middle with the other three seats around it
+   (badge and card backs), you, your hand and the main button below it, and a side panel on the right
+   keeping the game info in view (the ⓘ sheet still holds the settings, rules and leaving). */
+@media (min-width: 1024px) {
+  .game:not([data-stage="Finished"]) {
+    --hand-card-w: 76px;
+    --trick-card-w: 76px;
+    --seat-back-w: 26px;
+    --side-w: 300px;
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 4fr) minmax(150px, 1fr) var(--side-w);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "top top top top"
+      "seat-top seat-top seat-top side"
+      "seat-left felt seat-right side"
+      "status status status side"
+      "hand hand hand side"
+      "actions actions actions side";
+    column-gap: 12px;
+    max-width: none;
+    padding: 0;
+  }
+
+  .game:not([data-stage="Finished"]) .top {
+    grid-area: top;
+    padding: 6px 20px;
+    border-bottom: 2px solid var(--hoss-lines);
+    background: var(--hoss-surface);
+  }
+
+  .game:not([data-stage="Finished"]) .seats {
+    display: contents;
+  }
+
+  .seat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .seat ::deep .card-backs {
+    display: flex;
+  }
+
+  .seat-top {
+    grid-area: seat-top;
+    justify-content: center;
+    padding-top: 12px;
+  }
+
+  .seat-left,
+  .seat-right {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .seat-left {
+    grid-area: seat-left;
+    padding-left: 16px;
+  }
+
+  .seat-right {
+    grid-area: seat-right;
+  }
+
+  .seat ::deep .seat-badge {
+    max-width: 100%;
+  }
+
+  .felt {
+    grid-area: felt;
+    margin: 10px 0;
+  }
+
+  .game ::deep .status-line {
+    grid-area: status;
+    justify-content: center;
+  }
+
+  .hand-row {
+    grid-area: hand;
+  }
+
+  .actions {
+    grid-area: actions;
+    justify-content: center;
+    padding: 6px 0 16px;
+  }
+
+  .actions .main {
+    flex: 0 1 380px;
+  }
+
+  /* The last trick is always in the side panel here. */
+  .actions .quiet {
+    display: none;
+  }
+
+  .side {
+    grid-area: side;
+    display: block;
+    min-height: 0;
+    padding: 18px;
+    box-sizing: border-box;
+    border-left: 2px solid var(--hoss-lines);
+    background: var(--hoss-surface);
+  }
+}
+
+/* Large desktop (1920×1080). */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .game:not([data-stage="Finished"]) {
+    --hand-card-w: 96px;
+    --trick-card-w: 108px;
+    --seat-back-w: 32px;
+    --side-w: 360px;
+    --panel-card-w: 50px;
+  }
+}
+
+/* Desktop: the ⓘ sheet drops down from its button on the right instead of across the whole table. */
+@media (min-width: 1024px) {
+  .game ::deep .sheet {
+    left: auto;
+    width: 460px;
+    border-left: 2px solid var(--hoss-primary);
+    border-bottom-left-radius: var(--hoss-radius-large);
+  }
 }

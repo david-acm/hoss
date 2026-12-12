@@ -1,0 +1,8 @@
+.card-backs {
+  --card-w: var(--seat-back-w, 30px);
+  display: flex;
+}
+
+.card-backs ::deep .back + .back {
+  margin-left: calc(var(--card-w) * -.55);
+}

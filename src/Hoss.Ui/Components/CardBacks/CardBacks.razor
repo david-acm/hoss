@@ -1,0 +1,21 @@
+@namespace Hoss.Ui.Components
+@* A seat's hand face down: one overlapping face-down PlayingCard per card it holds, so the table shows who
+   has how many. *@
+
+<div class="card-backs" data-testid="card-backs-@Seat" role="img" aria-label="@Name holds @Count card@(Count == 1 ? "" : "s")">
+  @for (var i = 0; i < Count; i++)
+  {
+    <PlayingCard />
+  }
+</div>
+
+@code {
+  [Parameter, EditorRequired]
+  public int Seat { get; set; }
+
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = "";
+
+  [Parameter]
+  public int Count { get; set; }
+}
