@@ -8,8 +8,8 @@ the owner's decisions (the last section) differ from the legacy behaviour, the d
 **Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
 the lobby (create, join, ready up), the deal and bidding including Hoss / Double Hoss (who goes alone
 and who sits out is recorded), naming trump, playing tricks (follow suit, the winner leads, three-card
-tricks while a partner sits out), scoring each hand and the game end at 31 — a whole game can be
-played. Not built yet: the Hoss partner card exchange (rules 7, 8).
+tricks while a partner sits out), the Hoss partner card exchange (rules 7, 8), scoring each hand and
+the game end at 31 — a whole game can be played.
 
 ## 1. Deck
 - 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.
@@ -58,6 +58,23 @@ played. Not built yet: the Hoss partner card exchange (rules 7, 8).
 - Then the other trumps: A, K, Q, 10, 9.
 - Any trump beats any non-trump; among non-trumps, a card of the led suit beats the others, and rank
   decides within the led suit. Off-suit cards cannot win a trick.
+
+### Partner card exchange (Hoss and Double Hoss)
+- After a lone player (Hoss or Double Hoss) names trump, and before the first lead, they answer the
+  exchange once: **skip** (play the six dealt cards), ask for **"your best card"**, or ask for
+  **"your best ♥/♦/♠/♣"** (decisions 5, 7, 8).
+- The partner who sits out then gives one card. For "your best <suit>" it must be their highest card of
+  that **effective** suit with the named trump (with trump asked: right bar, left bar, A, K, Q, 10, 9;
+  the left bar never counts as its printed suit). Holding none of it, or for "your best card", the
+  partner gives any card they choose.
+- The lone player then discards one card, back to six, and play opens (decision 11). A skip opens play
+  at once.
+- *Assumptions (not owner decisions):* the lone player may discard any card they hold, including the
+  card just received; the discard is face down and never shown to anyone; the request is said out loud
+  (everyone sees it), but the given card is known only to the lone player and their partner; "your best
+  card" is not checked — whatever the partner picks is their best.
+- *Implementation choice:* after a hand is scored, its last trick and its result (bid, trump, lone
+  player, points, tricks per team) stay on the table until the next deal.
 
 ## 7. Tricks
 - The player after the dealer leads the first trick, whoever won the bid (decision 11).
