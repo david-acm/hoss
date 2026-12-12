@@ -9,6 +9,7 @@ WORKDIR /src
 COPY ["global.json", "NuGet.config", "Directory.Build.props", "Directory.Packages.props", "./"]
 COPY ["src/Hoss/Hoss.csproj", "src/Hoss/"]
 COPY ["src/Hoss.Web/Hoss.Web.csproj", "src/Hoss.Web/"]
+COPY ["src/Hoss.Ui/Hoss.Ui.csproj", "src/Hoss.Ui/"]
 RUN dotnet restore "src/Hoss.Web/Hoss.Web.csproj"
 
 COPY src/ src/
