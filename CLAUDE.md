@@ -40,8 +40,16 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
 `{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
-alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `GetGame`
-(`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count per seat; no `playerId`, no cards).
+alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
+(`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner; play opens after the dealer),
+`PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
+after the sixth trick `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
+or the next deal), `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
+per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
+cards).
+
+Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
+as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place that says who plays.
 
 ## Slice anatomy
 
@@ -110,6 +118,10 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 |---|---|---|
 | Unit / decider | `Hoss.Tests` | every game rule: deciders `(command, state) → events`, `Trumps`, `HossGame.Fold`, value types. Arrange state by folding events (`Lobby.Given(...)`). |
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
+
+The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
+`Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
+Wolverine's codegen rejects a factory-registered service (service location is not allowed).
 
 The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
 collection** and `ResetAllData` before each test. Docker must be running.
