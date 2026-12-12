@@ -130,6 +130,10 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 8. **TrackedSession:** track arrange requests too (the `Api` helpers do), or a cascaded message from an
    untracked request can land in the next tracked session.
 9. `describe` dumps every config value — don't paste its output anywhere.
+10. **Never `dotnet publish --no-restore` after a csproj-only restore (Dockerfile).** In .NET 10
+    `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
+    restore only adds when it can see the Razor sources. Without it the image serves blank pages while
+    Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
 
 ## Testing layers
 
