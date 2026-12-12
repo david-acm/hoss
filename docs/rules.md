@@ -9,7 +9,7 @@ the owner's decisions (the last section) differ from the legacy behaviour, the d
 the lobby (create, join, ready up), the deal and bidding including Hoss / Double Hoss (who goes alone
 and who sits out is recorded), naming trump, playing tricks (follow suit, the winner leads, three-card
 tricks while a partner sits out), the Hoss partner card exchange (rules 7, 8), scoring each hand and
-the game end at 31 — a whole game can be played.
+the game end at 31 — a whole game can be played — and a rematch.
 
 ## 1. Deck
 - 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.
@@ -90,6 +90,9 @@ the game end at 31 — a whole game can be played.
 - Points go to the team that earned them; totals may go negative (legacy credited NorthSouth and
   crashed when EastWest bid — bugs).
 - The first team to 31 or more wins (decision 9).
+- *Implementation choice (not a rule change):* after the game, any seated player may start a rematch: a new
+  game with the same four players in the same seats and teams, back in the lobby. Everyone readies up again,
+  the score starts at 0 and seat 1 deals first as in section 4.
 
 ## Rule decisions (owner, 2026-12-12)
 

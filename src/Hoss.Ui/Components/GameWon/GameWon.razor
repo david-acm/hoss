@@ -1,7 +1,8 @@
 @namespace Hoss.Ui.Components
 @* The end of the game, in place of the table: who won (your side first in the words), the final score,
-   the hand that ended it, the score panel, and two ways on — PLAY AGAIN and HOME. No dead end.
-   A win gets the calm sparkle; a loss stays plain. *@
+   the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
+   table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle; a loss
+   stays plain. On a wide screen the table sits to the right of the rest. *@
 
 <section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won">
   <div class="hero">
@@ -27,12 +28,12 @@
   </div>
 
   <div class="panel">
-    <ScoreChange Us="View.ScoreUs" Them="View.ScoreThem" ChangeUs="Summary?.ChangeUs ?? 0" ChangeThem="Summary?.ChangeThem ?? 0"
-                 UsLabel="@($"US · {Partners(View.Us)}")" ThemLabel="@($"THEM · {Partners(View.Them)}")" TestId="won-score-row" />
+    <HandHistory View="View" />
   </div>
 
   <div class="actions">
-    <button type="button" class="main" data-testid="play-again" disabled="@Busy" @onclick="OnPlayAgain">PLAY AGAIN</button>
+    <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
+            disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@(Rematched ? "JOIN REMATCH" : "PLAY AGAIN")</button>
     <button type="button" class="quiet" data-testid="home" @onclick="OnHome">HOME</button>
   </div>
 </section>
@@ -41,7 +42,7 @@
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
 
-  /// <summary>Opens a new lobby for the next game.</summary>
+  /// <summary>Starts the rematch, or joins the one already started.</summary>
   [Parameter]
   public EventCallback OnPlayAgain { get; set; }
 
@@ -52,6 +53,11 @@
   public bool Busy { get; set; }
 
   private bool Ours => View.Game.Winner == View.Us;
+
+  private bool Rematched => View.Game.RematchGameId is not null;
+
+  /// <summary>Only a seated player starts a rematch; anyone may follow one.</summary>
+  private bool CanPlayAgain => Rematched || View.Me is not null;
 
   private HandSummary? Summary => HandSummary.For(View);
 

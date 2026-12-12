@@ -59,7 +59,10 @@ alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` fol
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner; play opens after the dealer),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
 after the sixth trick `HandScored` (one `HandScore.For` with the winning bid) and either `GameWon` at 31
-or the next deal), `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
+or the next deal), `Rematch` (`POST /api/games/{id}/players/{playerId}/rematch`; a seated player on a
+finished game: the first press starts a new stream with the same four players in the same seats, back in
+the lobby, and records `RematchStarted` on the old game (`RematchGameId`); later presses return the same
+code), `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
 per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 
@@ -149,8 +152,9 @@ defines them globally (a test guards it). The owner's UX decisions are in [`docs
 felt and confirms with the main button; others see who is naming trump), the Hoss swap (Exchanging:
 `SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it), the hand
 summary (a modal over the table after each scored hand, open until NEXT HAND; the dealer deals from it) and
-the game-won screen (in place of the table at `Finished`; PLAY AGAIN opens a new lobby under the same name,
-HOME goes to `/`) are built; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
+the game-won screen (in place of the table at `Finished`, with the hand-by-hand table from
+`HossGame.History` — the most recent six hands after one row for the earlier ones; PLAY AGAIN starts the
+rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME goes to `/`) are built; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
 component. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 

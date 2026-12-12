@@ -74,6 +74,12 @@ public sealed class SummaryShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=home]")).ToBeVisibleAsync();
     });
 
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "08-game-won-neon", $"/games/{code}/play?playerId={alice}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=history-row]").Last).ToBeVisibleAsync();
+      await page.WaitForFunctionAsync("getComputedStyle(document.documentElement).getPropertyValue('--hoss-font').includes('Inter')");
+    }, theme: "neon");
+
     // PLAY AGAIN starts the rematch: Alice lands in its lobby, still seated. Bob, on the won screen, sees
     // JOIN REMATCH live and lands in the same lobby, in his own seat.
     var bob = await OpenAsync(code, ids[1]);

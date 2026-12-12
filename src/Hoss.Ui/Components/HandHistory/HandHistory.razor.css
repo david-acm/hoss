@@ -1,0 +1,109 @@
+.history {
+  width: 100%;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  text-align: left;
+}
+
+/* The title is for wide screens (the mock-up's right-hand panel); on a phone the table speaks for itself. */
+.title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+th, td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hoss-lines);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+}
+
+thead th {
+  border-bottom-width: 2px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--hoss-text-muted);
+}
+
+tbody tr:last-child th, tbody tr:last-child td {
+  border-bottom-style: none;
+}
+
+.hand { width: 12%; }
+tbody .hand { font-weight: 600; }
+.contract { width: 46%; }
+.num { width: 14%; text-align: right; }
+
+.earlier th, .earlier td {
+  color: var(--hoss-text-muted);
+}
+
+.line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.line ::deep .team-marker {
+  width: 9px;
+  height: 9px;
+}
+
+/* The bidder's name only where there is room. */
+.who {
+  display: none;
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--hoss-text-muted);
+}
+
+.points { font-weight: 700; }
+.us { color: var(--hoss-team-us); }
+.them { color: var(--hoss-team-them); }
+.points.set { color: var(--hoss-error); }
+
+tr.us, tr.them { color: var(--hoss-text); }
+
+@media (min-width: 900px) {
+  .history {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-family: var(--hoss-font-display);
+    font-weight: 400;
+    font-size: calc(14px * var(--hoss-display-scale));
+    letter-spacing: .05em;
+    color: var(--hoss-primary);
+  }
+
+  .who { display: inline; }
+}

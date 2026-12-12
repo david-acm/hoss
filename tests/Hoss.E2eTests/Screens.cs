@@ -17,8 +17,13 @@ public static class Screens
 
   public static string Directory { get; } = Path.Combine(RepositoryRoot(), "test-results", "screenshots");
 
-  /// <summary>Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame.</summary>
-  public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare)
+  /// <summary>
+  /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
+  /// <paramref name="theme"/> (e.g. "neon") is stored in the browser before the page loads, as the theme
+  /// provider keeps it.
+  /// </summary>
+  public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
+    string? theme = null)
   {
     System.IO.Directory.CreateDirectory(Directory);
     foreach (var (name, width, height) in Viewports)
@@ -28,6 +33,8 @@ public static class Screens
         BaseURL = baseUrl,
         ViewportSize = new() { Width = width, Height = height },
       });
+      if (theme is not null)
+        await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}')");
       var page = await context.NewPageAsync();
       await page.GotoAsync(path);
       await prepare(page);
