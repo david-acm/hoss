@@ -39,7 +39,8 @@ docker-compose.yml            SQL Server 2025 for local dev
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
 `{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
-`PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; Hoss not built yet), `GetGame`
+`PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `GetGame`
 (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count per seat; no `playerId`, no cards).
 
 ## Slice anatomy

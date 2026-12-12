@@ -36,4 +36,24 @@ public class GameViewDealtShould
         Placed(Cid, Bid.Pass), Placed(Dee, Bid.Three), Placed(Ann, Bid.Pass), Placed(Bob, Bid.Pass),
         new HossEvents.V1.BiddingWon(Dee, Bid.Three)), viewer: null)
       .WinningBid.Should().Be(new BidView(Dee.Value, 3, Bid.Three));
+
+  [Fact]
+  public void Show_everyone_who_plays_alone_and_who_sits_out()
+  {
+    var view = GameView.For(After(
+        Placed(Cid, Bid.Hoss), Placed(Bob, Bid.Pass),
+        new HossEvents.V1.BiddingWon(Cid, Bid.Hoss), new HossEvents.V1.PlayingAlone(Cid, new Seat(0))), viewer: null);
+
+    view.LoneSeat.Should().Be(2);
+    view.SittingOut.Should().Be(0);
+  }
+
+  [Fact]
+  public void Show_nobody_alone_in_a_normal_hand()
+  {
+    var view = GameView.For(After(Placed(Cid, Bid.Two)), viewer: null);
+
+    view.LoneSeat.Should().BeNull();
+    view.SittingOut.Should().BeNull();
+  }
 }

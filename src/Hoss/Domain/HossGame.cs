@@ -45,6 +45,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
   public PlacedBid? WinningBid { get; init; }
 
+  /// <summary>The seat playing alone this hand (Hoss or Double Hoss), or null.</summary>
+  public Seat? LoneSeat { get; init; }
+
+  /// <summary>The lone player's partner, who sits out this hand, or null.</summary>
+  public Seat? SittingOut { get; init; }
+
+  /// <summary>The seats that play this hand: everyone, or everyone but <see cref="SittingOut"/>.</summary>
+  [JsonIgnore]
+  public ActiveSeats ActiveSeats => LoneSeat is { } lone ? ActiveSeats.ForLonePlayer(lone) : ActiveSeats.Everyone;
+
   /// <summary>Game totals; they start at 0 and may go negative.</summary>
   public GameScore Scores { get; init; } = GameScore.Zero;
 
@@ -84,12 +94,17 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     Hands = e.Hands,
     Bids = [],
     WinningBid = null,
+    LoneSeat = null,
+    SittingOut = null,
   };
 
   public HossGame Apply(V1.BidPlaced e)
   {
+    // A Hoss hands the turn to the dealer: either the dealer may still overcall it (rule 5), or bidding
+    // ended and BiddingWon moves the turn on to the winner anyway.
     var seat = Player(e.PlayerId)!.Seat;
-    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = seat.Next() };
+    var next = e.Bid == Bid.Hoss ? Dealer!.Value : seat.Next();
+    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = next };
   }
 
   public HossGame Apply(V1.BiddingWon e)
@@ -98,6 +113,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with { Stage = GameStage.SelectingTrump, CurrentSeat = seat, WinningBid = new PlacedBid(e.PlayerId, seat, e.Bid) };
   }
 
+  public HossGame Apply(V1.PlayingAlone e) => this with { LoneSeat = Player(e.PlayerId)!.Seat, SittingOut = e.SittingOut };
+
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
   /// event that ends a hand (scoring) applies this.
@@ -105,7 +122,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public HossGame NextHand()
   {
     var dealer = (Dealer ?? FirstDealer).Next();
-    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null };
+    return this with { Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(), Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null };
   }
 
   /// <summary>Pure fold over the same Create/Apply methods. Error events are skipped (they have no Apply).</summary>
@@ -119,6 +136,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.HandDealt dealt) => s.Apply(dealt),
       (_, V1.BidPlaced bid) => s.Apply(bid),
       (_, V1.BiddingWon won) => s.Apply(won),
+      (_, V1.PlayingAlone alone) => s.Apply(alone),
       _ => s,
     })!;
 }
