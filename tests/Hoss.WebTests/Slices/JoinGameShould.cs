@@ -25,7 +25,7 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
       .Be(new JoinGameResponse(gameId, PlayerId: 2, Team.NorthSouth, Seat: 2));
     (await EventsOf(gameId)).Last().Should().Be(new V1.PlayerJoined(new PlayerId(2), "Bob", Team.NorthSouth, new Seat(2)));
     (await SnapshotOf(gameId))!.Version.Should().Be(3);
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(gameId));
   }
 
   [Fact]

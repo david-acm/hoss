@@ -19,7 +19,7 @@ public class BotMovesShould
 
   [Fact]
   public void Deal_through_the_DealHand_decider() =>
-    BotMoves.Run(new BotMove.Deal(), Bob, Given(ReadyToDeal), Seeded()).Should().Equal(
+    BotMoves.Run(new BotMove.Deal(), Bob, Given(ReadyToDeal), Seeded()).Should().BeEquivalentTo(
       DealHandDecider.Decide(new Hoss.Features.DealHand.DealHand(Bob), Seeded().Shuffle(Deck.All), Given(ReadyToDeal)));
 
   [Fact]

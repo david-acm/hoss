@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -35,10 +36,17 @@ public static class CritterStack
 
     services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 
+    // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
+    services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
+
     services.AddWolverine(opts =>
     {
       opts.Policies.AutoApplyTransactions();
       opts.Discovery.IncludeAssembly(typeof(CritterStack).Assembly);
+
+      // The bot driver waits out the bot's thinking time on its own queue, so a waiting bot neither holds
+      // up the realtime push nor another game's bots (docs/decisions/0003-bots.md).
+      opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
     });
 
     return services;

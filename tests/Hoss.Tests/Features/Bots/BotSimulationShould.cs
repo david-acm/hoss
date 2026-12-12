@@ -28,14 +28,18 @@ public class BotSimulationShould
   [MemberData(nameof(Pairings))]
   public void Finish_every_seeded_game_with_a_winner_and_no_rejected_move(BotLevel northSouth, BotLevel eastWest)
   {
+    var lone = 0;
     for (var seed = 0; seed < Games; seed++)
     {
       var game = Play(Given(FourBots(northSouth, eastWest, northSouth, eastWest)), seed);
 
-      game.Stage.Should().Be(GameStage.Finished, $"game {seed} ends");
+      game.Stage.Should().Be(GameStage.Finished, $"game {seed} ends (hand {game.HandNumber}, scores {game.Scores})");
       game.Winner.Should().NotBeNull();
       game.Scores.Winner.Should().Be(game.Winner);
+      lone += game.History.Count(h => h.WinningBid.Bid is Bid.Hoss or Bid.DoubleHoss);
     }
+
+    lone.Should().BePositive("the bots also play Hoss hands, exchange included");
   }
 
   private static HossGame Play(HossGame game, int seed)

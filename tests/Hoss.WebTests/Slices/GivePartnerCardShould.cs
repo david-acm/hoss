@@ -44,7 +44,7 @@ public class GivePartnerCardShould(AppFixture fixture) : IntegrationTest(fixture
     snapshot.Hands[new Seat(2)].Should().HaveCount(6).And.Contain(card).And.NotContain(discard);
     snapshot.Hands[new Seat(0)].Should().HaveCount(5).And.NotContain(card);
     snapshot.ReceivedCard.Should().Be(card);
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
 
     var lone = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Cid.PlayerId}"))!;
     lone.Hand.Should().BeEquivalentTo(snapshot.Hands[new Seat(2)]);

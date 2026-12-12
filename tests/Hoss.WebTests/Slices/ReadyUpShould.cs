@@ -25,7 +25,7 @@ public class ReadyUpShould(AppFixture fixture) : IntegrationTest(fixture)
       .Be(new ReadyUpResponse(gameId, ann.PlayerId, EveryoneReady: false));
     (await EventsOf(gameId)).Last().Should().Be(new V1.PlayerReady(new PlayerId(ann.PlayerId)));
     (await SnapshotOf(gameId))!.Players.Single().Ready.Should().BeTrue();
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(gameId));
   }
 
   [Fact]

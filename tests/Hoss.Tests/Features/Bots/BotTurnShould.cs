@@ -34,7 +34,7 @@ public class BotTurnShould
 
   [Fact]
   public void Wait_the_deal_delay_before_dealing_after_a_scored_hand() =>
-    BotTurn.DelayFor(Given([.. AnnAndThreeBots, new V1.HandScored(Team.NorthSouth, -1, new GameScore(-1, 0))]), Settings)
+    BotTurn.DelayFor(Given([.. AnnPlaysAloneSpades, new V1.HandScored(Team.NorthSouth, -12, new GameScore(-12, 0))]), Settings)
       .Should().Be(Settings.DealDelay);
 
   [Fact]

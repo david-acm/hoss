@@ -26,7 +26,7 @@ public class RematchShould(AppFixture fixture) : IntegrationTest(fixture)
     var rematch = (await result.ReadAsJsonAsync<RematchResponse>())!;
     rematch.GameId.Should().Be(Finished);
     (await EventsOf(Finished)).Last().Should().Be(new V1.RematchStarted(new GameId(rematch.RematchGameId)));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(Finished));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(Finished));
 
     var next = (await Host.GetAsJson<GameResponse>($"/api/games/{rematch.RematchGameId}"))!;
     next.Stage.Should().Be(GameStage.Lobby);

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Hoss.Domain;
+using Hoss.Domain.Bots;
 
 namespace Hoss.Features.Bots;
 
@@ -17,11 +18,21 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// The bot's randomness for this turn: seeded from the game, the version and the seat, so a turn always
   /// decides the same way (a game with bots replays, and the tests are deterministic).
   /// </summary>
-  public Random Dice() => throw new NotImplementedException();
+  public Random Dice() => new(unchecked((GameId * 1_000_003) ^ (int)(Version * 7_919) ^ (Seat.Number * 104_729)));
 
   /// <summary>The bot turn due now, or null when a human (or nobody) is to move.</summary>
-  public static BotTurn? Due(HossGame game) => throw new NotImplementedException();
+  public static BotTurn? Due(HossGame game) =>
+    game.CurrentSeat is { } seat
+    && game.Players.FirstOrDefault(p => p.Seat == seat) is { Bot: not null }
+    && BotView.DecisionFor(game, seat) is not null
+      ? new BotTurn(game.GameId.Value, seat, game.Version)
+      : null;
 
-  /// <summary>How long to wait before this game's due bot moves.</summary>
-  public static TimeSpan DelayFor(HossGame game, BotSettings settings) => throw new NotImplementedException();
+  /// <summary>
+  /// How long to wait before this game's due bot moves: the deal after a scored hand waits
+  /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits
+  /// <see cref="BotSettings.MoveDelay"/>.
+  /// </summary>
+  public static TimeSpan DelayFor(HossGame game, BotSettings settings) =>
+    game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0 ? settings.DealDelay : settings.MoveDelay;
 }

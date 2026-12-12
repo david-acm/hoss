@@ -41,14 +41,50 @@ public sealed record BotView(Seat Seat, BotDecision Decision, IReadOnlyList<Card
   public Team Team => Seat.Team;
 
   /// <summary>The bids this seat may make now (<see cref="BidRules.Legal"/>).</summary>
-  public IReadOnlyList<Domain.Bid> LegalBids => throw new NotImplementedException();
+  public IReadOnlyList<Domain.Bid> LegalBids => BidRules.Legal(Seat == Dealer, Bids.Select(b => b.Bid));
 
   /// <summary>The cards this seat may play to the trick now (follow suit if it can).</summary>
-  public IReadOnlyList<Card> LegalPlays => throw new NotImplementedException();
+  public IReadOnlyList<Card> LegalPlays => Trick?.LegalPlays(Hand) ?? [];
 
   /// <summary>What <paramref name="seat"/> has to decide now, or null when it is not its move.</summary>
-  public static BotDecision? DecisionFor(HossGame game, Seat seat) => throw new NotImplementedException();
+  public static BotDecision? DecisionFor(HossGame game, Seat seat)
+  {
+    if (game.CurrentSeat != seat)
+      return null;
+
+    return game.Stage switch
+    {
+      GameStage.ReadyToDeal => BotDecision.Deal,
+      GameStage.Bidding => BotDecision.Bid,
+      GameStage.SelectingTrump => BotDecision.NameTrump,
+      GameStage.Exchanging when seat == game.LoneSeat && game.PartnerAsk is null => BotDecision.AskPartner,
+      GameStage.Exchanging when seat == game.SittingOut && game.ReceivedCard is null => BotDecision.GiveCard,
+      GameStage.Playing => BotDecision.Play,
+      _ => null,
+    };
+  }
 
   /// <summary>The seat's view when it has a move to make; null otherwise.</summary>
-  public static BotView? For(HossGame game, Seat seat) => throw new NotImplementedException();
+  public static BotView? For(HossGame game, Seat seat) =>
+    DecisionFor(game, seat) is { } decision
+      ? new BotView(seat, decision, HandOf(game, seat))
+      {
+        HandNumber = game.HandNumber,
+        Dealer = game.Dealer ?? HossGame.FirstDealer,
+        Bids = game.Bids,
+        WinningBid = game.WinningBid,
+        Trump = game.Trump,
+        LoneSeat = game.LoneSeat,
+        SittingOut = game.SittingOut,
+        PartnerAsk = game.PartnerAsk,
+        ReceivedCard = seat == game.LoneSeat || seat == game.SittingOut ? game.ReceivedCard : null,
+        Trick = game.CurrentTrick,
+        TricksTaken = game.TricksTaken,
+        Scores = game.Scores,
+        CardCounts = Seat.All.ToDictionary(s => s, s => HandOf(game, s).Count),
+      }
+      : null;
+
+  private static IReadOnlyList<Card> HandOf(HossGame game, Seat seat) =>
+    game.Hands.TryGetValue(seat, out var cards) ? cards : [];
 }

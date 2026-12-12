@@ -42,7 +42,7 @@ public class FullHandShould(AppFixture fixture) : IntegrationTest(fixture)
     var scored = events.OfType<V1.HandScored>().Should().ContainSingle().Subject;
     scored.Should().Be(new V1.HandScored(Team.NorthSouth, ExpectedPoints, new GameScore(ExpectedPoints, 0)));
     events.Last().Should().Be(scored);
-    lastPlay!.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(table.GameId));
+    lastPlay!.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
 
     var view = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}"))!;
     view.Stage.Should().Be(GameStage.ReadyToDeal);

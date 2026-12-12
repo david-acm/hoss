@@ -25,7 +25,7 @@ public class AddBotShould(AppFixture fixture) : IntegrationTest(fixture)
     (await result.ReadAsJsonAsync<AddBotResponse>()).Should()
       .Be(new AddBotResponse(gameId, PlayerId: 2, Team.EastWest, Seat: 1, Name: "Ada", BotLevel.Medium));
     (await EventsOf(gameId)).Last().Should().Be(new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Medium));
-    tracked.Executed.SingleMessage<GameChanged>().Should().Be(new GameChanged(gameId));
+    tracked.SingleGameChanged().Should().Be(new GameChanged(gameId));
 
     var view = (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}"))!;
     view.Players.Select(p => (p.Name, p.Ready, p.Bot)).Should().Equal(("Ann", false, null), ("Ada", true, BotLevel.Medium));

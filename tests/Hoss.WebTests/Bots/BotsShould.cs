@@ -37,4 +37,26 @@ public class BotsShould(AppFixture fixture) : IntegrationTest(fixture)
     tracked.Executed.MessagesOf<BotTurn>().Should().NotBeEmpty();
     tracked.Executed.MessagesOf<GameChanged>().Should().HaveCountGreaterThan(1);
   }
+
+  [Fact]
+  public async Task Drop_a_turn_the_game_has_moved_past()
+  {
+    // Ann is ready next to three bots, so the bot in seat 1 deals: the game is at version 6. Seeded straight
+    // into the store, so no GameChanged has scheduled anything yet.
+    var gameId = await Host.SeedGameAsync(424_242,
+    [
+      new V1.PlayerJoined(new PlayerId(1), "Ann", Team.NorthSouth, new Seat(0)),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
+      new V1.BotSeated(new PlayerId(3), "Bix", Team.NorthSouth, new Seat(2), BotLevel.Easy),
+      new V1.BotSeated(new PlayerId(4), "Cleo", Team.EastWest, new Seat(3), BotLevel.Easy),
+      new V1.PlayerReady(new PlayerId(1)),
+    ]);
+
+    var tracked = await Host.TrackActivity().DoNotAssertOnExceptionsDetected()
+      .SendMessageAndWaitAsync(new BotTurn(gameId, new Seat(1), Version: 5));
+
+    tracked.Received.MessagesOf<BotTurn>().Should().ContainSingle();
+    (await EventsOf(gameId)).Should().HaveCount(6, "a stale turn appends nothing");
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
+  }
 }

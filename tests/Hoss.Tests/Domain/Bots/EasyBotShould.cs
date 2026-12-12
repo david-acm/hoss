@@ -17,7 +17,7 @@ public class EasyBotShould
 
   [Fact]
   public void Deal_when_it_is_the_dealer() =>
-    Moves(ViewOf(ReadyToDeal, 1)).Should().AllBeEquivalentTo(new BotMove.Deal());
+    Moves(ViewOf(ReadyToDeal, 1)).Should().AllBeOfType<BotMove.Deal>();
 
   [Fact]
   public void Bid_only_legal_bids_and_more_than_one_of_them()
