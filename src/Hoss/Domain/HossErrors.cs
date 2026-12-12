@@ -55,3 +55,9 @@ public record MustGiveBest(PlayerId PlayerId, Card Card, Card Best) : IHossError
 
 /// <summary>The lone player discards only after receiving the partner's card (rule 7).</summary>
 public record NoCardToDiscard(PlayerId PlayerId) : IHossError;
+
+/// <summary>Asking the partner for a card, the lone player names the card they get rid of in the same move (rule 7).</summary>
+public record DiscardRequired(PlayerId PlayerId) : IHossError;
+
+/// <summary>A skip keeps the six dealt cards, so it takes no discard (rule 7).</summary>
+public record NoDiscardOnSkip(PlayerId PlayerId) : IHossError;

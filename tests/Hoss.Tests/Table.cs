@@ -92,4 +92,8 @@ public static class Table
   public static object[] AnnPlaysAloneSpades { get; } = [.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.Skip)];
 
   public static V1.PartnerCardAsked Asked(PlayerId player, PartnerCardRequest request, Suit? suit = null) => new(player, request, suit);
+
+  public static V1.CardDiscarded Discarded(PlayerId player, string card) => new(player, Card.Parse(card));
+
+  public static V1.PartnerCardGiven Gave(PlayerId player, string card) => new(player, Card.Parse(card));
 }

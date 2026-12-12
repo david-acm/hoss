@@ -5,7 +5,8 @@ using static Hoss.Tests.Table;
 
 namespace Hoss.Tests.Features.GivePartnerCard;
 
-// Ann (seat 0) hossed; her partner Cid (seat 2) holds 9C KC JD 9H KH JS and gives her a card (rule 8).
+// Ann (seat 0) hossed, asked and discarded the 9D in one move; her partner Cid (seat 2) holds 9C KC JD 9H KH JS
+// and gives her a card (rules 7, 8).
 public class GivePartnerCardDeciderShould
 {
   private static IReadOnlyList<object> Give(HossGame state, PlayerId player, string card) =>
@@ -13,9 +14,7 @@ public class GivePartnerCardDeciderShould
       new Hoss.Features.GivePartnerCard.GivePartnerCard(player, Card.Parse(card)), state);
 
   private static HossGame AskedFor(Suit trump, PartnerCardRequest request, Suit? suit = null) =>
-    Given([.. AnnHosses(trump), Asked(Ann, request, suit)]);
-
-  private static V1.PartnerCardGiven Gave(PlayerId player, string card) => new(player, Card.Parse(card));
+    Given([.. AnnHosses(trump), Asked(Ann, request, suit), Discarded(Ann, "9D")]);
 
   [Fact]
   public void Give_the_highest_card_of_the_asked_suit() =>
@@ -69,9 +68,9 @@ public class GivePartnerCardDeciderShould
     Give(Given(AnnHosses(Suit.Spades)), Cid, "KH").Should().Equal(new NotYourTurn(Cid, new Seat(0)));
 
   [Fact]
-  public void Reject_a_second_card() =>
-    Give(Given([.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestCard), Gave(Cid, "KH")]), Cid, "9H")
-      .Should().Equal(new NotYourTurn(Cid, new Seat(0)));
+  public void Reject_a_second_card_once_play_opened() =>
+    Give(Given([.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestCard), Discarded(Ann, "9D"), Gave(Cid, "KH")]), Cid, "9H")
+      .Should().Equal(new WrongStage(GameStage.Exchanging, GameStage.Playing));
 
   [Fact]
   public void Reject_a_defender() =>

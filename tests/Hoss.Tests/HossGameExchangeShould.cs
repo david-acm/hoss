@@ -12,8 +12,9 @@ public class HossGameExchangeShould
   private static readonly Seat CidSeat = new(2);
   private static readonly Seat DeeSeat = new(3);
 
-  private static readonly object[] Received =
-    [.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestOf, Suit.Hearts), new V1.PartnerCardGiven(Cid, Card.Parse("KH"))];
+  /// <summary>Ann asks for Cid's best heart and gets rid of the 9D in the same move.</summary>
+  private static readonly object[] AskedAndDiscarded =
+    [.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestOf, Suit.Hearts), Discarded(Ann, "9D")];
 
   [Fact]
   public void Open_the_exchange_for_the_lone_player_once_trump_is_named()
@@ -40,43 +41,50 @@ public class HossGameExchangeShould
   }
 
   [Fact]
-  public void Pass_the_turn_to_the_partner_after_the_ask()
+  public void Pass_the_turn_to_the_partner_after_the_ask_and_discard()
   {
-    var game = Given([.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestOf, Suit.Hearts)]);
+    var game = Given(AskedAndDiscarded);
 
     game.Stage.Should().Be(GameStage.Exchanging);
     game.PartnerAsk.Should().Be(new PartnerAsk(PartnerCardRequest.BestOf, Suit.Hearts));
+    game.Hands[AnnSeat].Should().Equal(Cards("JC KD JH 9S KS"));
     game.CurrentSeat.Should().Be(CidSeat);
   }
 
   [Fact]
-  public void Move_the_given_card_to_the_lone_player_who_discards_next()
+  public void Open_play_once_the_given_card_brings_the_lone_player_back_to_six()
   {
-    var game = Given(Received);
-
-    game.Stage.Should().Be(GameStage.Exchanging);
-    game.Hands[AnnSeat].Should().Equal(Cards("JC 9D KD JH 9S KS KH"));
-    game.Hands[CidSeat].Should().Equal(Cards("9C KC JD 9H JS"));
-    game.ReceivedCard.Should().Be(Card.Parse("KH"));
-    game.CurrentSeat.Should().Be(AnnSeat);
-  }
-
-  [Fact]
-  public void Open_play_after_the_discard_with_the_lone_player_back_to_six()
-  {
-    var game = Given([.. Received, new V1.CardDiscarded(Ann, Card.Parse("9D"))]);
+    var game = Given([.. AskedAndDiscarded, Gave(Cid, "KH")]);
 
     game.Stage.Should().Be(GameStage.Playing);
     game.Hands[AnnSeat].Should().Equal(Cards("JC KD JH 9S KS KH"));
+    game.Hands[CidSeat].Should().Equal(Cards("9C KC JD 9H JS"));
+    game.ReceivedCard.Should().Be(Card.Parse("KH"));
     game.TrickLeader.Should().Be(DeeSeat);
     game.CurrentSeat.Should().Be(DeeSeat);
     game.CurrentTrick!.Active.Count.Should().Be(3);
   }
 
   [Fact]
+  public void Replay_an_exchange_stored_with_the_discard_after_the_given_card()
+  {
+    // Streams written before the one-move exchange hold ask, give, then discard.
+    var received = Given([.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestOf, Suit.Hearts), Gave(Cid, "KH")]);
+    received.Stage.Should().Be(GameStage.Exchanging);
+    received.CurrentSeat.Should().Be(AnnSeat);
+    received.Hands[AnnSeat].Should().HaveCount(7);
+
+    var game = HossGame.Fold(received, [Discarded(Ann, "9D")]);
+
+    game.Stage.Should().Be(GameStage.Playing);
+    game.Hands[AnnSeat].Should().Equal(Cards("JC KD JH 9S KS KH"));
+    game.CurrentSeat.Should().Be(DeeSeat);
+  }
+
+  [Fact]
   public void Forget_the_exchange_for_the_next_hand()
   {
-    var game = Given([.. Received, new V1.CardDiscarded(Ann, Card.Parse("9D"))]).NextHand();
+    var game = Given([.. AskedAndDiscarded, Gave(Cid, "KH")]).NextHand();
 
     game.PartnerAsk.Should().BeNull();
     game.ReceivedCard.Should().BeNull();

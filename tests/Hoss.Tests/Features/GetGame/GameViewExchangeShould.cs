@@ -6,19 +6,22 @@ using static Hoss.Tests.Table;
 
 namespace Hoss.Tests.Features.GetGame;
 
-// Ann (seat 0) hossed with Spades trump, asked Cid (seat 2) for his best heart and received the KH.
+// Ann (seat 0) hossed with Spades trump, asked Cid (seat 2) for his best heart while discarding the 9D, and
+// received the KH.
 public class GameViewExchangeShould
 {
-  private static readonly HossGame Received = Given([.. AnnHosses(Suit.Spades),
-    Asked(Ann, PartnerCardRequest.BestOf, Suit.Hearts), new V1.PartnerCardGiven(Cid, Card.Parse("KH"))]);
+  private static readonly HossGame AskedAndDiscarded = Given([.. AnnHosses(Suit.Spades),
+    Asked(Ann, PartnerCardRequest.BestOf, Suit.Hearts), Discarded(Ann, "9D")]);
+
+  private static readonly HossGame Received = HossGame.Fold(AskedAndDiscarded, [Gave(Cid, "KH")]);
 
   [Fact]
   public void Show_the_lone_player_the_received_card_in_their_hand()
   {
     var view = GameView.For(Received, viewer: Ann);
 
-    view.Stage.Should().Be(GameStage.Exchanging);
-    view.Hand.Should().Equal(Cards("JC 9D KD JH 9S KS KH"));
+    view.Stage.Should().Be(GameStage.Playing);
+    view.Hand.Should().Equal(Cards("JC KD JH 9S KS KH"));
     view.ReceivedCard.Should().Be(Card.Parse("KH"));
   }
 
@@ -34,6 +37,7 @@ public class GameViewExchangeShould
 
     defender.ReceivedCard.Should().BeNull();
     defender.Hand.Should().Equal(FirstHands[new Seat(1)]);
+    defender.Hand.Should().NotContain(Card.Parse("9D"));
     spectator.ReceivedCard.Should().BeNull();
     spectator.Hand.Should().BeEmpty();
   }
@@ -44,15 +48,15 @@ public class GameViewExchangeShould
     var view = GameView.For(Received, viewer: Dee);
 
     view.PartnerAsk.Should().Be(new PartnerAsk(PartnerCardRequest.BestOf, Suit.Hearts));
-    view.Players.Select(p => (p.Seat, p.Cards)).Should().Equal((0, 7), (1, 6), (2, 5), (3, 6));
+    view.Players.Select(p => (p.Seat, p.Cards)).Should().Equal((0, 6), (1, 6), (2, 5), (3, 6));
   }
 
   [Fact]
-  public void Keep_the_discard_hidden_from_everyone_but_the_lone_players_own_hand()
+  public void Keep_the_discard_hidden_while_the_partner_picks_a_card()
   {
-    var game = HossGame.Fold(Received, [new V1.CardDiscarded(Ann, Card.Parse("9D"))]);
-
-    GameView.For(game, viewer: Ann).Hand.Should().Equal(Cards("JC KD JH 9S KS KH"));
-    GameView.For(game, viewer: Bob).Players.Select(p => p.Cards).Should().Equal(6, 6, 5, 6);
+    GameView.For(AskedAndDiscarded, viewer: Ann).Hand.Should().Equal(Cards("JC KD JH 9S KS"));
+    GameView.For(AskedAndDiscarded, viewer: Cid).Hand.Should().Equal(FirstHands[new Seat(2)]);
+    GameView.For(AskedAndDiscarded, viewer: Bob).Players.Select(p => p.Cards).Should().Equal(5, 6, 6, 6);
+    GameView.For(AskedAndDiscarded, viewer: Cid).ReceivedCard.Should().BeNull();
   }
 }

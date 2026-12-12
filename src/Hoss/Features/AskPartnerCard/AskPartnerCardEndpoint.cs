@@ -17,7 +17,7 @@ public static class AskPartnerCardEndpoint
     PartnerCardBody request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
   {
-    var events = AskPartnerCardDecider.Decide(new AskPartnerCard(new PlayerId(playerId), request.Request, request.Suit), game);
+    var events = AskPartnerCardDecider.Decide(new AskPartnerCard(new PlayerId(playerId), request.Request, request.Suit, request.Discard), game);
     if (Rejection.From(events) is { } problem)
       return (problem, new Events(), null);
 
