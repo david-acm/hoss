@@ -6,8 +6,17 @@ namespace Hoss.Domain;
 /// <summary>A player at the table. Their team follows from the seat.</summary>
 public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Ready)
 {
-  /// <summary>The bot's level, or null for a human.</summary>
+  /// <summary>The bot's level, or null for a human. Also set while a stand-in bot plays the seat of a player who left.</summary>
   public BotLevel? Bot { get; init; }
+
+  /// <summary>
+  /// The person who holds this seat left the game (docs/decisions/0004-leaving-a-game.md). With no
+  /// <see cref="Bot"/> the seat waits, and play stops at its move; with one, the stand-in bot plays it.
+  /// </summary>
+  public bool Left { get; init; }
+
+  /// <summary>The stand-in bot's name while one plays the seat of a player who left; null otherwise.</summary>
+  public string? StandIn { get; init; }
 
   [JsonIgnore]
   public Team Team => Seat.Team;
@@ -268,6 +277,12 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.RematchStarted e) => this with { RematchGameId = e.NewGameId };
 
+  public HossGame Apply(V1.PlayerLeft e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.BotTookSeat e) => throw new NotImplementedException();
+
+  public HossGame Apply(V1.PlayerReturned e) => throw new NotImplementedException();
+
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
   /// event that ends a hand (scoring) applies this. <see cref="LastTrick"/> and <see cref="LastHand"/>
@@ -306,6 +321,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.HandScored scored) => s.Apply(scored),
       (_, V1.GameWon won) => s.Apply(won),
       (_, V1.RematchStarted rematch) => s.Apply(rematch),
+      (_, V1.PlayerLeft left) => s.Apply(left),
+      (_, V1.BotTookSeat standIn) => s.Apply(standIn),
+      (_, V1.PlayerReturned back) => s.Apply(back),
       _ => s,
     })!;
 }

@@ -6,6 +6,7 @@ using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
+using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
 
 namespace Hoss.WebTests.Harness;
@@ -75,6 +76,12 @@ public static class TableApi
 
   public static Task PlayCardAsync(this IAlbaHost host, int gameId, int playerId, Card card) =>
     host.SucceedAsync(s => s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{gameId}/players/{playerId}/cards"));
+
+  public static Task LeaveAsync(this IAlbaHost host, int gameId, int playerId) =>
+    host.SucceedAsync(s => s.Post.Url($"/api/games/{gameId}/players/{playerId}/leave"));
+
+  public static Task ReplaceWithBotAsync(this IAlbaHost host, int gameId, int byPlayerId, int seat, BotLevel level) =>
+    host.SucceedAsync(s => s.Post.Json(new ReplaceWithBotRequest(seat, level)).ToUrl($"/api/games/{gameId}/players/{byPlayerId}/replace-with-bot"));
 
   private static Task SucceedAsync(this IAlbaHost host, Action<Scenario> configure) =>
     host.ExecuteAndWaitAsync(() => host.Scenario(s =>
