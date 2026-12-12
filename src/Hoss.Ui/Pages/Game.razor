@@ -10,7 +10,7 @@
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
 
-<LeaveGuard Active="InProgress" GameId="GameId" />
+<LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
 <div class="game" data-testid="game" data-stage="@View?.Stage">
   @if (View is { Stage: GameStage.Finished } won)
@@ -335,6 +335,8 @@
     }
   }
 
+  private LeaveGuard? _guard;
+
   /// <summary>Leaves the game (the seat waits for a bot or for this player) and goes home; on a refusal the error shows at the table.</summary>
   private async Task LeaveAsync()
   {
@@ -342,7 +344,10 @@
     try
     {
       if (await Session.LeaveAsync())
+      {
+        _guard?.Release();   // already confirmed in the info sheet: don't ask a second time
         Navigation.NavigateTo("/");
+      }
       else
         _sheetOpen = false;
     }
