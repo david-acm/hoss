@@ -52,4 +52,25 @@ public class HossGameHossShould
     game.SittingOut.Should().BeNull();
     game.ActiveSeats.Should().Be(ActiveSeats.Everyone);
   }
+
+  // Owner decision 12: Ann's Hoss is set when Bob takes the first trick; the hand ends there and the deal moves on.
+  [Fact]
+  public void End_a_hoss_set_on_the_first_trick_cleanly()
+  {
+    var game = Lobby.Given(
+    [
+      .. AnnPlaysAloneSpades, Played(Dee, "AH"), Played(Ann, "JH"), Played(Bob, "QH"), new V1.TrickWon(new Seat(3)),
+      new V1.HandScored(Team.NorthSouth, -12, new GameScore(-12, 0)),
+    ]);
+
+    game.Stage.Should().Be(GameStage.ReadyToDeal);
+    game.Dealer.Should().Be(CidSeat);
+    game.Hands.Should().BeEmpty();
+    game.TricksTaken.Should().BeEmpty();
+    game.LoneSeat.Should().BeNull();
+    game.LastHand.Should().Be(new HandResult(1, new PlacedBid(Ann, AnnSeat, Bid.Hoss), Suit.Spades, AnnSeat, -12, NorthSouthTricks: 0, EastWestTricks: 1));
+    game.LastTrick!.Winner.Should().Be(new Seat(3));
+    game.History.Should().ContainSingle().Which.Should().Be(
+      new ScoredHand(1, BobSeat, new PlacedBid(Ann, AnnSeat, Bid.Hoss), BidderTricks: 0, NorthSouthPoints: -12, EastWestPoints: 0, new GameScore(-12, 0)));
+  }
 }

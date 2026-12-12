@@ -27,6 +27,8 @@ public sealed record HandScore(Team BiddingTeam, int Points)
     return new(biddingTeam, points);
   }
 
+  public static bool IsOver(int bid, int tricksPlayed, int tricksTaken) => throw new NotImplementedException();
+
   /// <summary>The points <paramref name="team"/> gets from this hand: <see cref="Points"/> for the bidders, 0 for the defenders.</summary>
   public int PointsFor(Team team) => team == BiddingTeam ? Points : 0;
 }

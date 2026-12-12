@@ -37,6 +37,38 @@ public class HandScoreShould
   public void Score_minus_twenty_four_for_a_double_hoss_that_drops_a_trick() =>
     HandScore.For(Team.NorthSouth, HandScore.DoubleHossBid, 5).Points.Should().Be(-24);
 
+  // Owner decision 12: a lone player's first lost trick ends the hand at once.
+  [Theory]
+  [InlineData(HandScore.HossBid, 1, 0)]
+  [InlineData(HandScore.HossBid, 5, 4)]
+  [InlineData(HandScore.DoubleHossBid, 2, 1)]
+  public void End_a_hand_played_alone_at_the_first_trick_the_defenders_take(int bid, int played, int taken) =>
+    HandScore.IsOver(bid, played, taken).Should().BeTrue();
+
+  [Theory]
+  [InlineData(HandScore.HossBid, 1)]
+  [InlineData(HandScore.HossBid, 5)]
+  [InlineData(HandScore.DoubleHossBid, 3)]
+  public void Play_on_while_the_lone_player_takes_every_trick(int bid, int played) =>
+    HandScore.IsOver(bid, played, played).Should().BeFalse();
+
+  [Theory]
+  [InlineData(HandScore.HossBid)]
+  [InlineData(HandScore.DoubleHossBid)]
+  public void End_a_hand_played_alone_after_six_tricks_all_taken(int bid) =>
+    HandScore.IsOver(bid, 6, 6).Should().BeTrue();
+
+  [Theory]
+  [InlineData(3, 1, 0)]
+  [InlineData(6, 5, 2)]
+  [InlineData(1, 5, 0)]
+  public void Play_all_six_tricks_of_an_ordinary_bid_however_it_goes(int bid, int played, int taken) =>
+    HandScore.IsOver(bid, played, taken).Should().BeFalse();
+
+  [Fact]
+  public void End_an_ordinary_hand_after_the_sixth_trick() =>
+    HandScore.IsOver(3, 6, 2).Should().BeTrue();
+
   [Fact]
   public void Credit_an_east_west_bid_to_east_west()
   {
