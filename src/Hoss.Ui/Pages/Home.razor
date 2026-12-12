@@ -1,19 +1,54 @@
 @page "/"
 @inject GameSession Session
 @inject NavigationManager Navigation
+@inject SeatMemory Memory
 
 <PageTitle>Hoss</PageTitle>
 
-<div class="landing">
-  <h1 class="logo">HOSS</h1>
-  <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
+<div class="landing @(_resume is null ? "" : "resuming")">
+  @if (_resume is { } resume)
+  {
+    var us = resume.Game.Players.First(p => p.PlayerId == resume.Seat.PlayerId).Team;
+    <section class="resume" data-testid="resume-card" aria-labelledby="resume-title">
+      <div class="resume-head">
+        <h2 class="resume-title" id="resume-title">BACK TO YOUR GAME</h2>
+        <span class="resume-code" data-testid="resume-code">CODE @resume.Seat.GameId</span>
+      </div>
+      <div class="resume-facts">
+        <span class="resume-stage" data-testid="resume-stage">@StageWords(resume.Game)</span>
+        @if (resume.Game.Stage != GameStage.Lobby)
+        {
+          <span class="resume-score" data-testid="resume-score">
+            <TeamMarker Us="true" /> US @ScoreOf(resume.Game, us) · <TeamMarker Us="false" /> THEM @ScoreOf(resume.Game, us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth)
+          </span>
+        }
+      </div>
+      <MudButton FullWidth="true"
+                 Variant="Variant.Filled"
+                 Color="Color.Primary"
+                 Size="Size.Large"
+                 Class="main"
+                 data-testid="resume-game"
+                 OnClick="Resume">Resume</MudButton>
+      <button type="button" class="forget" data-testid="forget-game" @onclick="ForgetAsync">Forget it</button>
+    </section>
+  }
 
+  <h1 class="logo">HOSS</h1>
+  @if (_resume is null)
+  {
+    <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
+  }
+
+  @if (_resume is null)
+  {
   <div class="fan" aria-hidden="true">
     @foreach (var (card, turn) in Fan)
     {
       <span class="fan-card @turn"><PlayingCard Card="card" Trump="Suit.Hearts" /></span>
     }
   </div>
+  }
 
   <div class="form">
     <label class="field-label" for="name">YOUR NAME</label>
@@ -91,6 +126,66 @@
 
   private int? _code;
   private bool _busy;
+  private (RememberedSeat Seat, GameResponse Game)? _resume;
+
+  /// <summary>
+  /// The game this browser was seated in, offered while it is still going. A game that is over or gone, or no longer
+  /// has this player, is forgotten without a word; if the server can't say right now, it is kept for next time.
+  /// </summary>
+  protected override async Task OnInitializedAsync()
+  {
+    if (await Memory.RecallAsync() is not { } seat)
+      return;
+
+    GameResponse? game;
+    try
+    {
+      game = await Session.PeekAsync(seat.GameId, seat.PlayerId);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+    {
+      return;
+    }
+
+    if (game is not { Stage: not GameStage.Finished } || game.Players.All(p => p.PlayerId != seat.PlayerId))
+    {
+      await Memory.ForgetAsync();
+      return;
+    }
+
+    _resume = (seat, game);
+    if (string.IsNullOrWhiteSpace(Session.Name))
+      Session.Name = seat.Name;
+  }
+
+  /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>
+  private static string StageWords(GameResponse game) => game.Stage switch
+  {
+    GameStage.Lobby => $"In the lobby · {game.Players.Count}/4 seated",
+    GameStage.ReadyToDeal => $"Hand {game.HandNumber + 1} · dealing",
+    GameStage.Bidding => $"Hand {game.HandNumber} · bidding",
+    GameStage.SelectingTrump => $"Hand {game.HandNumber} · naming trump",
+    GameStage.Exchanging => $"Hand {game.HandNumber} · Hoss swap",
+    _ => $"Hand {game.HandNumber} · playing",
+  };
+
+  private static int ScoreOf(GameResponse game, Team team) => team == Team.NorthSouth ? game.Scores.NorthSouth : game.Scores.EastWest;
+
+  private void Resume()
+  {
+    if (_resume is not { } resume)
+      return;
+    var (gameId, playerId) = (resume.Seat.GameId, resume.Seat.PlayerId);
+    Navigation.NavigateTo(resume.Game.Stage == GameStage.Lobby
+      ? $"/games/{gameId}?playerId={playerId}"
+      : $"/games/{gameId}/play?playerId={playerId}");
+  }
+
+  private async Task ForgetAsync()
+  {
+    _resume = null;
+    await Memory.ForgetAsync();
+  }
 
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
 
@@ -115,7 +210,10 @@
     try
     {
       if (await Session.PlayWithBotsAsync(level) is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
+      }
     }
     finally
     {

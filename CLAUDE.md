@@ -39,7 +39,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions),
+                              CardBacks, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
+                              LeaveGuard),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
@@ -47,7 +48,9 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR)
+                              state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR),
+                              SeatMemory (this browser's seat in localStorage: the landing page's
+                              BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
