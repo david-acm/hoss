@@ -6,7 +6,7 @@ case "$args" in
   "account show --query id -o tsv") echo "current-sub" ;;
   "account show --query tenantId -o tsv") echo "$FAKE_SIGNED_TENANT" ;;
   "account show --subscription "*) echo "${FAKE_SUB_TENANT:-$FAKE_SIGNED_TENANT}" ;;
-  "account list"*"?id=="*) echo "new-sub-id" ;;
+  "account list"*"?id=="*) echo "44444444-4444-4444-8444-444444444444" ;;
   "account list"*"?name=="*) [ -n "${FAKE_EXISTING_SUB:-}" ] && echo "$FAKE_EXISTING_SUB"; exit 0 ;;
   "ad sp show"*"displayName"*) echo "farkle-deploy" ;;
   "ad sp show"*"--query id"*) echo "sp-object-id" ;;
@@ -15,7 +15,7 @@ case "$args" in
   "billing invoice section list"*) echo "/providers/Microsoft.Billing/billingAccounts/acct1/billingProfiles/prof1/invoiceSections/sec1" ;;
   "extension show"*) exit 0 ;;
   "account alias create"*) exit 0 ;;
-  "account alias show"*) echo "new-sub-id" ;;
+  "account alias show"*) echo "44444444-4444-4444-8444-444444444444" ;;
   "ad app federated-credential list"*) [ -n "${FAKE_FED_SUBJECTS:-}" ] && echo "$FAKE_FED_SUBJECTS"; exit 0 ;;
   "ad app federated-credential create"*) exit 0 ;;
   "role assignment list"*) [ -n "${FAKE_ROLES:-}" ] && printf '%b\n' "$FAKE_ROLES"; exit 0 ;;
