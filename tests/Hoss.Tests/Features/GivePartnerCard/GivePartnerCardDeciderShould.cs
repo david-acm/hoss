@@ -6,7 +6,7 @@ using static Hoss.Tests.Table;
 namespace Hoss.Tests.Features.GivePartnerCard;
 
 // Ann (seat 0) hossed, asked and discarded the 9D in one move; her partner Cid (seat 2) holds 9C KC JD 9H KH JS
-// and gives her a card (rules 7, 8).
+// and gives her any card he holds: the ask is only a request (rules 7, 8).
 public class GivePartnerCardDeciderShould
 {
   private static IReadOnlyList<object> Give(HossGame state, PlayerId player, string card) =>
@@ -21,20 +21,18 @@ public class GivePartnerCardDeciderShould
     Give(AskedFor(Suit.Spades, PartnerCardRequest.BestOf, Suit.Hearts), Cid, "KH").Should().Equal(Gave(Cid, "KH"));
 
   [Fact]
-  public void Reject_a_lower_card_of_the_asked_suit() =>
-    Give(AskedFor(Suit.Spades, PartnerCardRequest.BestOf, Suit.Hearts), Cid, "9H")
-      .Should().Equal(new MustGiveBest(Cid, Card.Parse("9H"), Card.Parse("KH")));
+  public void Let_the_partner_give_a_lower_card_of_the_asked_suit() =>
+    // The ask is a request: Cid may keep his KH and give the 9H.
+    Give(AskedFor(Suit.Spades, PartnerCardRequest.BestOf, Suit.Hearts), Cid, "9H").Should().Equal(Gave(Cid, "9H"));
 
   [Fact]
-  public void Reject_a_card_of_another_suit_while_holding_the_asked_suit() =>
-    Give(AskedFor(Suit.Spades, PartnerCardRequest.BestOf, Suit.Clubs), Cid, "JS")
-      .Should().Equal(new MustGiveBest(Cid, Card.Parse("JS"), Card.Parse("KC")));
+  public void Let_the_partner_give_another_suit_while_holding_the_asked_suit() =>
+    Give(AskedFor(Suit.Spades, PartnerCardRequest.BestOf, Suit.Clubs), Cid, "JS").Should().Equal(Gave(Cid, "JS"));
 
   [Fact]
-  public void Count_the_left_bar_as_the_best_trump_when_trump_is_asked() =>
-    // Clubs trump: JS is the left bar, so it is Cid's best club, above the KC.
-    Give(AskedFor(Suit.Clubs, PartnerCardRequest.BestOf, Suit.Clubs), Cid, "KC")
-      .Should().Equal(new MustGiveBest(Cid, Card.Parse("KC"), Card.Parse("JS")));
+  public void Let_the_partner_give_a_plain_trump_over_the_left_bar_when_trump_is_asked() =>
+    // Clubs trump: JS is the left bar and Cid's best club, but he may give the KC instead.
+    Give(AskedFor(Suit.Clubs, PartnerCardRequest.BestOf, Suit.Clubs), Cid, "KC").Should().Equal(Gave(Cid, "KC"));
 
   [Fact]
   public void Give_the_left_bar_when_trump_is_asked() =>

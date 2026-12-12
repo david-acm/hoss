@@ -8,22 +8,26 @@ using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Slices;
 
-// Cid (seat 2) hossed with Hearts trump and asked Ann (seat 0), who sits out, for her best card, discarding in the same move.
+// Cid (seat 2) hossed with Hearts trump and asked Ann (seat 0), who sits out, for a card, discarding in the same move.
+// The ask is only a request: Ann gives any card she holds (rule 8).
 public class GivePartnerCardShould(AppFixture fixture) : IntegrationTest(fixture)
 {
-  private async Task<Card> AskedAndDiscardedAsync(int gameId, int cid)
+  private async Task<Card> AskedAndDiscardedAsync(int gameId, int cid, PartnerCardRequest request = PartnerCardRequest.BestCard, Suit? suit = null)
   {
     var discard = (await SnapshotOf(gameId))!.Hands[new Seat(2)][0];
-    await Host.AskPartnerCardAsync(gameId, cid, PartnerCardRequest.BestCard, discard: discard);
+    await Host.AskPartnerCardAsync(gameId, cid, request, suit, discard);
     return discard;
   }
 
   [Fact]
-  public async Task Move_the_card_to_the_lone_player_and_open_play_with_the_player_after_the_dealer()
+  public async Task Move_a_card_other_than_the_asked_best_to_the_lone_player_and_open_play_with_the_player_after_the_dealer()
   {
     var table = await Host.CidHossesHeartsAsync();
-    var discard = await AskedAndDiscardedAsync(table.GameId, table.Cid.PlayerId);
-    var card = (await SnapshotOf(table.GameId))!.Hands[new Seat(0)][0];
+    var anns = (await SnapshotOf(table.GameId))!.Hands[new Seat(0)];
+    var asked = Trumps.EffectiveSuit(anns[0], Suit.Hearts);
+    var best = anns.Where(c => Trumps.EffectiveSuit(c, Suit.Hearts) == asked).MaxBy(c => Trumps.Strength(c, Suit.Hearts));
+    var card = anns.First(c => c != best);                       // Ann holds the asked suit but keeps her best of it
+    var discard = await AskedAndDiscardedAsync(table.GameId, table.Cid.PlayerId, PartnerCardRequest.BestOf, asked);
 
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
