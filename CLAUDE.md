@@ -41,9 +41,10 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, TableInfo, BotMarker, TeamNames),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
-                              last scored hand from the viewer's side; HandOrder; CardText),
+                              last scored hand from the viewer's side; TableMotion: what to animate between the view on
+                              screen and the next one; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
-                              HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
+                              HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
                               state + HTTP calls), GameSettings (sound, guided), GameHubClient (SignalR)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
