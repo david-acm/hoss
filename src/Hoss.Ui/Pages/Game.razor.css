@@ -324,6 +324,23 @@
     flex: 0 1 380px;
   }
 
+  /* The bid pad as wide as the hand above it (six cards and their gaps), centred like the PLAY row. */
+  .actions ::deep .bid-pad {
+    flex: 0 1 calc(var(--hand-card-w) * 6 + 30px);
+  }
+
+  /* The side panel owns the game score here: the top bar keeps only the ⓘ button. */
+  .game:not([data-stage="Finished"]) .top ::deep .score {
+    display: none;
+  }
+
+  /* The hand summary sits over the felt (with the seat above it), not the whole window: centred on the
+     felt, clear of the side panel, the top bar and the status line under the felt. */
+  .game ::deep .modal-scrim {
+    grid-row: 2 / 4;
+    grid-column: 1 / 4;
+  }
+
   /* The last trick is always in the side panel here. */
   .actions .quiet {
     display: none;

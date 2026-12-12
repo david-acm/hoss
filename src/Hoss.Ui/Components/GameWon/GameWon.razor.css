@@ -98,6 +98,8 @@
   line-height: 1.15;
 }
 
+/* Our hand in success / error; their hand stays neutral (their good news is not ours). */
+.last { color: var(--hoss-text-muted); }
 .last.made { color: var(--hoss-success); }
 .last.set { color: var(--hoss-error); }
 
@@ -176,10 +178,10 @@
     row-gap: 18px;
   }
 
+  /* The top padding keeps a clear zone above GAME OVER for the sparkles. */
   .hero {
     grid-area: hero;
     margin-top: 0;
-    padding-top: 0;
   }
 
   .panel { grid-area: panel; }

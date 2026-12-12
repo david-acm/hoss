@@ -39,8 +39,9 @@
   margin: clamp(16px, 4dvh, 34px) 0 clamp(16px, 4dvh, 30px);
 }
 
+/* A light overlap only: each card's R/L bar badge (top right) stays clear of the next card. */
 .fan-card + .fan-card {
-  margin-left: -14px;
+  margin-left: -2px;
 }
 
 .t1 { transform: rotate(-14deg) translateY(11px); }
@@ -95,21 +96,22 @@
   background: var(--hoss-lines);
 }
 
+/* The code field and JOIN on one row, the same height and top (the label sits above the row). */
 .join-row {
   display: flex;
   gap: 10px;
-  align-items: flex-end;
+  align-items: stretch;
+  margin-top: -4px;
 }
 
 .code-field {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
 .join-row ::deep .quiet {
   width: 110px;
-  height: 56px;
+  height: auto;
   background: var(--hoss-raised);
 }
