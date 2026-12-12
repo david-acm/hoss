@@ -39,13 +39,14 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, TableInfo, BotMarker, TeamNames),
+                              CardBacks, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
-                              last scored hand from the viewer's side; HandOrder; CardText),
+                              last scored hand from the viewer's side; HandOrder; CardText; Reactions: the table's
+                              shouts found by comparing the view before/after, ReactionWords, ReactionStage),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, guided), GameHubClient (SignalR)
+                              state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
