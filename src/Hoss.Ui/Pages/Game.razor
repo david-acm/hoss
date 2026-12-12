@@ -57,8 +57,9 @@
         <div class="pills"><TablePills Trump="view.Trump" TrumpOnly="true" /></div>
         <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
       }
-      else
+      else if (_summary is null)
       {
+        @* Not while the summary is up: the chip would peek out from behind it. *@
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
           <span class="stage-title">@PlaceholderTitle(view)</span>
           @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
