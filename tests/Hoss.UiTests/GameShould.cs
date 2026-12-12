@@ -78,7 +78,6 @@ public sealed class GameShould : UiTest
 
   [Theory]
   [InlineData(GameStage.Bidding, "Bidding")]
-  [InlineData(GameStage.SelectingTrump, "SelectingTrump")]
   [InlineData(GameStage.Exchanging, "Exchanging")]
   [InlineData(GameStage.Finished, "Finished")]
   public void HoldAPlaceForTheScreensStillToCome(GameStage stage, string placeholder)
