@@ -47,6 +47,50 @@ public sealed class DesktopTableShould : UiTest
     cut.Find("[data-testid=card-backs-1]").GetAttribute("aria-label").Should().Be("Ben holds 4 cards");
   }
 
+  [Theory]
+  [InlineData(1, "bottom", "left", "top", "right")]
+  [InlineData(2, "right", "bottom", "left", "top")]
+  [InlineData(3, "top", "right", "bottom", "left")]
+  [InlineData(4, "left", "top", "right", "bottom")]
+  public void PlaceEachCardOfTheTrickTowardItsPlayersSeatForTheViewer(int viewer, string ana, string ben, string cy, string dee)
+  {
+    var game = Playing(hand: ["KS"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "AS")]);
+
+    var cut = Open(game, viewer);
+
+    var trick = cut.Find("[data-testid=table] [data-testid=trick-area]");
+    trick.QuerySelector($"[data-place={ben}] [data-testid=card-QS]").Should().NotBeNull($"Ben's card sits {ben} for player {viewer}");
+    trick.QuerySelector($"[data-place={cy}] [data-testid=card-9S]").Should().NotBeNull($"Cy's card sits {cy} for player {viewer}");
+    trick.QuerySelector($"[data-place={dee}] [data-testid=card-AS]").Should().NotBeNull($"Dee's card sits {dee} for player {viewer}");
+    trick.QuerySelectorAll($"[data-place={ana}]").Should().HaveCount(viewer == 1 ? 1 : 0, "only Ana, on her turn, sees her empty spot");
+  }
+
+  [Fact]
+  public void KeepTheHighTagAndLabelsOnThePlacedCards()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    cut.Find("[data-testid=table] [data-place=left]").TextContent.Should().Contain("BEN · LED");
+    cut.Find("[data-testid=table] [data-place=right] [data-testid=card-tag]").TextContent.Should().Be("HIGH");
+    cut.Find("[data-testid=table] [data-place=bottom]").TextContent.Should().Contain("YOURCARD");
+  }
+
+  [Fact]
+  public void ShowNoSpotForTheSeatSittingOutAHoss()
+  {
+    var game = Playing(hand: ["KS"], current: 0, leader: 1, plays: [(1, "QS"), (3, "AS")]) with
+    {
+      LoneSeat = 0,
+      SittingOut = 2,
+      Players = [.. Four.Select(p => p with { Cards = p.Seat == 2 ? 0 : 5 })],
+    };
+
+    var cut = Open(game);
+
+    cut.FindAll("[data-testid=table] [data-testid=trick-area] [data-place]").Select(s => s.GetAttribute("data-place"))
+      .Should().BeEquivalentTo(["left", "right", "bottom"]);
+  }
+
   [Fact]
   public void KeepTheGameInfoInASidePanel()
   {

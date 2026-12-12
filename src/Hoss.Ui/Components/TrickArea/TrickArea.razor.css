@@ -62,3 +62,28 @@
   color: var(--hoss-text-muted);
   white-space: nowrap;
 }
+
+/* Wide screens: the cards spread to the edges of the container (inset by --trick-inset), each next to its
+   player's seat: your partner's at the top, the opponents' at the left and right, yours at the bottom. */
+@media (min-width: 1024px) {
+  .trick-area.fill {
+    position: absolute;
+    inset: var(--trick-inset, 0);
+    width: auto;
+    height: auto;
+  }
+
+  .fill .slot {
+    margin-left: 0;
+  }
+
+  .fill .slot.top { left: 50%; top: 0; transform: translateX(-50%); }
+  .fill .slot.bottom { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
+  .fill .slot.left { left: 0; top: 50%; transform: translateY(-50%); }
+  .fill .slot.right { left: auto; right: 0; top: 50%; transform: translateY(-50%); }
+
+  .fill .caption {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
