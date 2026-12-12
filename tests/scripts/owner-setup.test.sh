@@ -108,7 +108,7 @@ t_failed_deploy_exits_non_zero() {
 
 GOOD=22222222-2222-4222-8222-222222222222
 RELEASE=77777777-7777-4777-8777-777777777777
-farkle_var() { cat "$FAKE_STATE/vars/david-acm_farkle$2/$1" 2>/dev/null; }
+farkle_var() { cat "$FAKE_STATE/vars/david-acm_farkle/$1" 2>/dev/null; }
 break_farkle_client_id() {
   # shellcheck disable=SC2016 # the literal script text is the point
   printf 'set_var AZURE_TENANT_ID "$TENANT_ID"' > "$FAKE_STATE/vars/david-acm_farkle/AZURE_CLIENT_ID"
