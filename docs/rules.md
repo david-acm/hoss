@@ -1,0 +1,88 @@
+# Hoss rules
+
+**This file is the source of truth for the game rules.** Code implements what is written here; when a
+rule changes, change this file in the same PR. Sections 1–8 describe the game as encoded in the legacy
+code (`david-acm/thehossgame`, branch `feature/3-game-aggregating-round`) with its bugs fixed; where
+the owner's decisions (the last section) differ from the legacy behaviour, the decision wins.
+
+**Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
+and the lobby (create, join, ready up). Everything from the deal onwards is specified here but not built.
+
+## 1. Deck
+- 4 suits: Clubs ♣, Diamonds ♦, Hearts ♥, Spades ♠. Black pair ♣/♠, red pair ♦/♥.
+- 6 ranks, natural order high to low: A, K, Q, J, 10, 9.
+- 24 cards, one of each. Short form: rank code + suit letter — `JS`, `10H`, `9C`.
+
+## 2. Players, teams and seats
+- Exactly 4 players in 2 teams of 2: **NorthSouth** and **EastWest**.
+- Each player chooses their team when they join. A team holds at most 2 players.
+- Seats 0–3 clockwise, teams alternating: NorthSouth sits in 0 and 2, EastWest in 1 and 3. A joining
+  player takes the lowest free seat of their team.
+- Player names are unique within a game (case-insensitive) and not blank.
+- *Implementation choice (not an owner decision):* creating a game opens an empty lobby; the creator
+  joins like everyone else. (Legacy auto-joined the creator to NorthSouth.)
+
+## 3. Starting
+- A player may ready up any time while seated; readying up twice is rejected.
+- The game starts once 4 players are seated and all 4 are ready. Readying up after the start is
+  rejected (legacy re-dealt — a bug).
+
+## 4. Deal
+- Shuffle and deal all 24 cards one at a time round-robin starting left of the dealer: 6 cards each,
+  no kitty. Every hand dealt is recorded, so replay is deterministic.
+- The deal moves one seat clockwise each hand (decision 10).
+
+## 5. Bidding
+- Bid values: Pass, 1–6, Hoss (12), Double Hoss (24).
+- Bidding starts with the player after the dealer and goes clockwise once round the table; the dealer
+  bids last (decision 10).
+- A bid is Pass or strictly higher than every earlier bid.
+- If the first three pass, the dealer may not pass and must bid at least 1 (decision 4).
+- **Hoss** (going alone): see decisions 1, 6, 7 and 8. A Hoss ends bidding at once, except for the
+  dealer's Double Hoss overcall (decision 5).
+- The highest bid wins; ties are impossible because bids strictly increase.
+
+## 6. Trump
+- The bid winner names trump; any suit.
+- **Right bar** = Jack of trump: the highest card.
+- **Left bar** = Jack of the other suit of the same colour (♣↔♠, ♦↔♥): the second highest, and it
+  **is a trump** — its effective suit is trump, never its printed suit.
+- Then the other trumps: A, K, Q, 10, 9.
+- Any trump beats any non-trump; among non-trumps, a card of the led suit beats the others, and rank
+  decides within the led suit. Off-suit cards cannot win a trick.
+
+## 7. Tricks
+- The player after the dealer leads the first trick, whoever won the bid (decision 11).
+- Follow the led card's **effective** suit if you can; otherwise play anything. The left bar follows a
+  trump lead and does not follow its printed suit (legacy got this wrong).
+- A trick has one card per active player (3 when a player sits out for a Hoss). The highest card by the
+  ordering above wins; the winner leads the next trick.
+- A hand is 6 tricks.
+
+## 8. Scoring and game end
+- Only the bidding team scores in a hand; defenders score 0 (decision 2).
+- Made bid: score the tricks taken. Set: score −bid (decision 3).
+- Hoss: +12 for all 6 tricks, otherwise −12; Double Hoss ±24 the same way (decisions 1, 5).
+- Points go to the team that earned them; totals may go negative (legacy credited NorthSouth and
+  crashed when EastWest bid — bugs).
+- The first team to 31 or more wins (decision 9).
+
+## Rule decisions (owner, 2026-12-12)
+
+These replace the "Open rule decisions" list. Legacy behaviour differs where noted.
+
+1. **Hoss scoring:** +12 if the hosser takes all 6 tricks, otherwise −12. (Legacy: always +12.)
+2. **Defenders score 0.** Only the bidding team's score changes in a hand.
+3. **Made bid scores the tricks taken** (bid 3, take 4 → +4). A set bid scores −bid.
+4. **All pass → "stick the dealer":** the dealer bids last and may not pass if the three before passed; must bid at least 1. (Legacy: first bidder "won" with a Pass.)
+5. **Double Hoss (24) is kept, as an overcall:** only the **dealer**, only **after a player on the other team called Hoss**. The overcalled Hoss is cancelled; that team defends and scores 0. The dealer plays alone; taking one card from their partner is **optional** (partner sits out either way). +24 for all 6 tricks, otherwise −24.
+6. **Overcalling a Hoss:** only via rule 5 (the dealer's Double Hoss). Otherwise a Hoss ends bidding immediately.
+7. **Regular Hoss:** taking a card from the partner is **optional** (if taken, the hosser discards one); the partner sits out either way. (Legacy: always takes one.)
+8. **Partner's card (updated):** the hosser asks for either **"your best ♥/♦/♠/♣"** (a named suit) or **"your best card"**.
+   - Best of a suit = the partner's highest card in that suit by rank.
+   - If the partner has no card of the asked suit, they give their best card instead.
+   - "Best card" is the partner's own choice.
+   - *Assumption:* the exchange happens after the hosser names trump, so the bars rank by their trump position (the left bar counts as the trump suit).
+9. **Game end:** first team to 31 or more wins. A tie can't happen because only the bidding team scores. Scores may go negative; no losing floor.
+10. **Rotation:** the deal moves one seat clockwise each hand; the player after the dealer bids first, so the dealer always bids last.
+11. **First lead:** the player after the dealer leads the first trick, whoever won the bid. *Assumption:* if that player is sitting out (partner of a lone player), the next active seat leads.
