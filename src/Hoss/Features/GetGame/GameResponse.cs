@@ -51,6 +51,12 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
 
   /// <summary>The team that won the game, once it is over.</summary>
   public Team? Winner { get; init; }
+
+  /// <summary>The next game's code, once a player started the rematch of this finished game.</summary>
+  public int? RematchGameId { get; init; }
+
+  /// <summary>Every scored hand so far, in order: the same for every viewer (nothing in it is hidden).</summary>
+  public IReadOnlyList<HandHistoryView> History { get; init; } = [];
 }
 
 public record PlayerView(int PlayerId, string Name, Team Team, int Seat, bool Ready, int Cards)
@@ -72,3 +78,10 @@ public record ScoresView(int NorthSouth, int EastWest);
 /// <param name="BiddingTeam">The only team whose score changed (rule 2).</param>
 /// <param name="Tricks">Tricks each team took in that hand.</param>
 public record HandResultView(int HandNumber, BidView WinningBid, Team BiddingTeam, Suit Trump, int? LoneSeat, int Points, TricksView Tricks);
+
+/// <summary>One scored hand as the history lists it.</summary>
+/// <param name="Bidder">The winning bidder's seat; <paramref name="BiddingTeam"/> is their team.</param>
+/// <param name="BidderTricks">Tricks the bidding team took.</param>
+/// <param name="Totals">The game score after this hand.</param>
+public record HandHistoryView(
+  int HandNumber, int Dealer, int Bidder, Team BiddingTeam, Bid Bid, int BidderTricks, int NorthSouthPoints, int EastWestPoints, ScoresView Totals);

@@ -160,3 +160,33 @@
 @media (max-height: 760px) {
   .won, .hero { gap: 12px; }
 }
+
+/* Wide screens: the headline, score and buttons on the left, the hand-by-hand table on the right. */
+@media (min-width: 900px) {
+  .won {
+    max-width: 1100px;
+    padding: 48px 24px;
+    display: grid;
+    grid-template-columns: min(440px, 38vw) min(560px, 52vw);
+    grid-template-rows: 1fr auto 1fr;
+    grid-template-areas: ". panel" "hero panel" "actions panel";
+    justify-content: center;
+    align-items: center;
+    column-gap: 64px;
+    row-gap: 18px;
+  }
+
+  .hero {
+    grid-area: hero;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .panel { grid-area: panel; }
+
+  .actions {
+    grid-area: actions;
+    align-self: start;
+    margin-top: 12px;
+  }
+}

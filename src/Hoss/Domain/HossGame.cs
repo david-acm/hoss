@@ -85,8 +85,14 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>How the last hand went. Set when a hand is scored, kept until the next deal.</summary>
   public HandResult? LastHand { get; init; }
 
+  /// <summary>Every scored hand of the game, in order. Kept for the whole game (the game-won screen shows it).</summary>
+  public IReadOnlyList<ScoredHand> History { get; init; } = [];
+
   /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
   public Team? Winner { get; init; }
+
+  /// <summary>The next game, once a player started the rematch of this finished one; null until then.</summary>
+  public GameId? RematchGameId { get; init; }
 
   /// <summary>The trick in progress, rebuilt with the engine's <see cref="Trick"/>; null outside play.</summary>
   [JsonIgnore]
@@ -245,10 +251,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     var result = WinningBid is { } bid && Trump is { } trump
       ? new HandResult(HandNumber, bid, trump, LoneSeat, e.Points, TricksWonBy(Team.NorthSouth), TricksWonBy(Team.EastWest))
       : null;
-    return (this with { Scores = e.Totals, LastHand = result }).NextHand();
+    var history = WinningBid is { } won
+      ? [.. History, new ScoredHand(HandNumber, Dealer ?? FirstDealer, won, TricksWonBy(won.Seat.Team),
+          e.Team == Team.NorthSouth ? e.Points : 0, e.Team == Team.EastWest ? e.Points : 0, e.Totals)]
+      : History;
+    return (this with { Scores = e.Totals, LastHand = result, History = history }).NextHand();
   }
 
   public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
+
+  public HossGame Apply(V1.RematchStarted e) => this with { RematchGameId = e.NewGameId };
 
   /// <summary>
   /// Clears the hand and passes the deal one seat clockwise (rule 10), ready for the next deal. The
@@ -286,6 +298,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (_, V1.TrickWon trick) => s.Apply(trick),
       (_, V1.HandScored scored) => s.Apply(scored),
       (_, V1.GameWon won) => s.Apply(won),
+      (_, V1.RematchStarted rematch) => s.Apply(rematch),
       _ => s,
     })!;
 }

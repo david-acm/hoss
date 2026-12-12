@@ -281,18 +281,17 @@
   }
 
   /// <summary>
-  /// A new lobby under the same name: the server has no rematch, so this opens a fresh game whose code
-  /// the players share again, exactly as at the start.
+  /// The rematch: the first press starts it (same four players, same seats), later ones join it. Either way
+  /// this player goes to its lobby in their own seat.
   /// </summary>
   private async Task PlayAgainAsync()
   {
     _busy = true;
     try
     {
-      if (View?.Me?.Name is { } name)
-        Session.Name = name;
-      if (await Session.CreateGameAsync() is { } gameId)
-        Navigation.NavigateTo($"/games/{gameId}");
+      var rematch = Session.PlayerId is null ? View?.Game.RematchGameId : await Session.RematchAsync();
+      if (rematch is { } gameId)
+        Navigation.NavigateTo(Session.PlayerId is { } me ? $"/games/{gameId}?playerId={me}" : $"/games/{gameId}");
     }
     finally
     {

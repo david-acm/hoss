@@ -35,6 +35,8 @@ public static class GameView
       : null,
     TricksTaken = new TricksView(game.TricksWonBy(Team.NorthSouth), game.TricksWonBy(Team.EastWest)),
     Winner = game.Winner,
+    RematchGameId = game.RematchGameId?.Value,
+    History = [.. game.History.Select(ToView)],
   };
 
   private static PlayView ToView(Play play) => new(play.Seat.Number, play.Card);
@@ -43,6 +45,10 @@ public static class GameView
 
   private static HandResultView ToView(HandResult hand) => new(hand.HandNumber, ToView(hand.WinningBid), hand.BiddingTeam, hand.Trump,
     hand.LoneSeat?.Number, hand.Points, new TricksView(hand.NorthSouthTricks, hand.EastWestTricks));
+
+  private static HandHistoryView ToView(ScoredHand hand) => new(hand.HandNumber, hand.Dealer.Number, hand.WinningBid.Seat.Number,
+    hand.BiddingTeam, hand.WinningBid.Bid, hand.BidderTricks, hand.NorthSouthPoints, hand.EastWestPoints,
+    new ScoresView(hand.Totals.NorthSouth, hand.Totals.EastWest));
 
   private static BidView ToView(PlacedBid bid) => new(bid.PlayerId.Value, bid.Seat.Number, bid.Bid);
 

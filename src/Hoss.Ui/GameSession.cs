@@ -9,6 +9,7 @@ using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
 using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
+using Hoss.Features.Rematch;
 using Hoss.Features.SelectTrump;
 
 namespace Hoss.Ui;
@@ -193,6 +194,30 @@ public sealed class GameSession(HttpClient http)
     var given = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return given;
+  }
+
+  /// <summary>
+  /// The next game with the same table: starts it, or joins the one another player started. Returns its code.
+  /// Two first presses at once: the slower gets a 409 and follows the game's <c>RematchGameId</c> instead.
+  /// </summary>
+  public async Task<int?> RematchAsync(CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return null;
+    if (Game?.RematchGameId is { } started)
+      return started;
+
+    Error = null;
+    using var response = await http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct);
+    if (response.StatusCode == HttpStatusCode.Conflict)
+    {
+      await RefreshAsync(ct);
+      return Game?.RematchGameId ?? Fail("Couldn't start the rematch. Try again.");
+    }
+
+    if (!await Succeeded(response, ct))
+      return null;
+    return (await response.Content.ReadFromJsonAsync<RematchResponse>(ct))!.RematchGameId;
   }
 
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)

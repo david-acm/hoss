@@ -13,7 +13,8 @@ namespace Hoss.E2eTests;
 /// through the API (North-South bids one each hand, the others pass, spades are trump, and each player
 /// plays the first card the server accepts), so the test needs no game rules of its own. Browsers open
 /// the table at the moments that matter: after the first hand is scored (the summary modal, and the
-/// dealer dealing from it) and once a team reaches 31 (the game-won screen, PLAY AGAIN and HOME).
+/// dealer dealing from it) and once a team reaches 31 (the game-won screen with the hand-by-hand history,
+/// the rematch two browsers end up in together, and HOME).
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -62,25 +63,50 @@ public sealed class SummaryShould(HossAppFixture app)
       await PlayHandAsync(api, code, ids);
     }
 
-    (await GameAsync(api, code)).Winner.Should().Be(Team.NorthSouth);
+    var finished = await GameAsync(api, code);
+    finished.Winner.Should().Be(Team.NorthSouth);
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "08-game-won", $"/games/{code}/play?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=won-headline]")).ToHaveTextAsync("WE WIN!");
-      await Assertions.Expect(page.Locator("[data-testid=play-again]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=history-row]").Last)
+        .ToHaveAttributeAsync("data-hand", finished.History[^1].HandNumber.ToString());
+      await Assertions.Expect(page.Locator("[data-testid=play-again]")).ToHaveTextAsync("PLAY AGAIN");
       await Assertions.Expect(page.Locator("[data-testid=home]")).ToBeVisibleAsync();
     });
 
-    // PLAY AGAIN opens a new lobby under the same name; HOME goes to the landing page.
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "08-game-won-neon", $"/games/{code}/play?playerId={alice}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=history-row]").Last).ToBeVisibleAsync();
+      await page.WaitForFunctionAsync("getComputedStyle(document.documentElement).getPropertyValue('--hoss-font').includes('Inter')");
+    }, theme: "neon");
+
+    // PLAY AGAIN starts the rematch: Alice lands in its lobby, still seated. Bob, on the won screen, sees
+    // JOIN REMATCH live and lands in the same lobby, in his own seat.
+    var bob = await OpenAsync(code, ids[1]);
+    await Assertions.Expect(bob.Locator("[data-testid=won-headline]")).ToHaveTextAsync("THEY WIN");
     var again = await OpenAsync(code, alice);
     await again.ClickAsync("[data-testid=play-again]");
-    await again.WaitForURLAsync(new Regex(@"/games/\d+$"));
-    again.Url.Should().NotEndWith($"/games/{code}");
-    await Assertions.Expect(again.Locator("input[placeholder='Your name']")).ToHaveValueAsync("Alice");
+    await again.WaitForURLAsync(new Regex($@"/games/\d+\?playerId={alice}$"));
+    var rematch = new Regex(@"/games/(\d+)\?").Match(again.Url).Groups[1].Value;
+    rematch.Should().NotBe(code);
+    await Assertions.Expect(again.Locator("[data-testid=lobby]")).ToBeVisibleAsync();
+    await Assertions.Expect(again.Locator("[data-testid=ready]")).ToBeVisibleAsync();
 
-    var home = await OpenAsync(code, ids[1]);
-    await Assertions.Expect(home.Locator("[data-testid=won-headline]")).ToHaveTextAsync("THEY WIN");
-    await home.ClickAsync("[data-testid=home]");
-    await home.WaitForURLAsync(app.BaseUrl + "/");
+    await Assertions.Expect(bob.Locator("[data-testid=play-again]")).ToHaveTextAsync("JOIN REMATCH");
+    await bob.ClickAsync("[data-testid=play-again]");
+    await bob.WaitForURLAsync(new Regex($@"/games/{rematch}\?playerId={ids[1]}$"));
+    await Assertions.Expect(bob.Locator("[data-testid=game-code]")).ToContainTextAsync(rematch);
+    await Assertions.Expect(bob.Locator("[data-testid=ready]")).ToBeVisibleAsync();
+
+    var next = await GameAsync(api, rematch);
+    next.Stage.Should().Be(GameStage.Lobby);
+    next.Players.Select(p => (p.PlayerId, p.Seat, p.Ready)).Should().BeEquivalentTo(ids.Select(i => (i.Value, i.Key, false)));
+    await again.Context.CloseAsync();
+
+    // HOME goes to the landing page.
+    await bob.GotoAsync($"/games/{code}/play?playerId={ids[1]}");
+    await bob.ClickAsync("[data-testid=home]");
+    await bob.WaitForURLAsync(app.BaseUrl + "/");
   }
 
   private async Task<IPage> OpenAsync(string code, int playerId)
