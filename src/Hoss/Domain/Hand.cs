@@ -18,3 +18,15 @@ public sealed record HandResult(
   [JsonIgnore]
   public Team BiddingTeam => WinningBid.Seat.Team;
 }
+
+/// <summary>
+/// One line of the game's hand-by-hand history, recorded when a hand is scored: who dealt, the winning bid
+/// (its bidder's seat, and so their team), the tricks the bidders took, each team's points from the hand
+/// and the game totals after it. Nothing in it is hidden from anyone.
+/// </summary>
+public sealed record ScoredHand(
+  int HandNumber, Seat Dealer, PlacedBid WinningBid, int BidderTricks, int NorthSouthPoints, int EastWestPoints, GameScore Totals)
+{
+  [JsonIgnore]
+  public Team BiddingTeam => WinningBid.Seat.Team;
+}

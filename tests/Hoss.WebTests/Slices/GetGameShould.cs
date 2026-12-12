@@ -58,6 +58,18 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Return_the_hand_by_hand_history()
+  {
+    var gameId = await Host.SeedGameAsync(424242, Seeded.FirstHandSet);
+
+    var game = (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}"))!;
+
+    game.History.Should().Equal(new HandHistoryView(1, Dealer: 1, Bidder: 2, Team.NorthSouth, Bid.One, BidderTricks: 0,
+      NorthSouthPoints: -1, EastWestPoints: 0, Totals: new ScoresView(-1, 0)));
+    (await SnapshotOf(gameId))!.History.Should().ContainSingle().Which.WinningBid.PlayerId.Should().Be(Seeded.Cid);
+  }
+
+  [Fact]
   public async Task Answer_404_for_an_unknown_game() =>
     await Host.Scenario(s =>
     {

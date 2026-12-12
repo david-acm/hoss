@@ -85,6 +85,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>How the last hand went. Set when a hand is scored, kept until the next deal.</summary>
   public HandResult? LastHand { get; init; }
 
+  /// <summary>Every scored hand of the game, in order. Kept for the whole game (the game-won screen shows it).</summary>
+  public IReadOnlyList<ScoredHand> History { get; init; } = [];
+
   /// <summary>The team that reached 31 or more; null while the game goes on.</summary>
   public Team? Winner { get; init; }
 
