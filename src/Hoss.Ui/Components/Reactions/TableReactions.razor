@@ -25,6 +25,13 @@
   [Parameter]
   public TableView? View { get; set; }
 
+  /// <summary>
+  /// How long the table is still busy with what just happened (the hand's last trick being collected): the
+  /// shouts of this change wait that long. Zero shouts at once.
+  /// </summary>
+  [Parameter]
+  public TimeSpan After { get; set; }
+
   /// <summary>The clock for the hold and fade (the system clock unless a test says otherwise).</summary>
   [Parameter]
   public TimeProvider Clock { get; set; } = TimeProvider.System;
@@ -41,8 +48,36 @@
     if (reactions.Count == 0)
       return;
 
+    if (After > TimeSpan.Zero)
+      _ = ShoutLaterAsync(reactions, After);
+    else
+      Shout(reactions);
+  }
+
+  private void Shout(IReadOnlyList<Reaction> reactions)
+  {
     _shown = _stage.Add(reactions, Clock.GetUtcNow());
     Schedule();
+  }
+
+  /// <summary>Shouts once the table has finished what it is showing (the hand's last trick going to its winner).</summary>
+  private async Task ShoutLaterAsync(IReadOnlyList<Reaction> reactions, TimeSpan after)
+  {
+    await Task.Delay(after, Clock);
+    try
+    {
+      await InvokeAsync(() =>
+      {
+        if (!Settings.Reactions)
+          return;
+        Shout(reactions);
+        StateHasChanged();
+      });
+    }
+    catch (ObjectDisposedException)
+    {
+      // The player left the table meanwhile.
+    }
   }
 
   /// <summary>Wakes when the stage next changes by itself (a bubble starts to fade, or goes).</summary>

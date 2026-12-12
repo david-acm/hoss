@@ -175,7 +175,8 @@
   }
   }
 
-  <TableReactions View="View" />
+  @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
+  <TableReactions View="View" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
