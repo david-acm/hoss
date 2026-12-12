@@ -1,0 +1,6 @@
+.hoss-page {
+  min-height: 100dvh;
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-variant-numeric: lining-nums;
+}

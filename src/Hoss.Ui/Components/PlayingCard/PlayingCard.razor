@@ -1,4 +1,26 @@
 @namespace Hoss.Ui.Components
+@* One card: rank and suit in the corner, a big centre suit, the R/L bar badge once trump is named, and a
+   tag (HIGH, WON, FROM CY) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
+   it takes taps, otherwise plain. Its width comes from --card-w on any ancestor (56px by default). *@
+
+@if (Card is null)
+{
+  <span class="playing-card back" data-testid="card-back" aria-hidden="true"></span>
+}
+else if (OnClick.HasDelegate)
+{
+  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()"
+          aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State == CardState.Selected ? "true" : "false")"
+          @onclick="() => OnClick.InvokeAsync(Card)">
+    @Face(Card)
+  </button>
+}
+else
+{
+  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" aria-label="@Label">
+    @Face(Card)
+  </span>
+}
 
 @code {
   /// <summary>The card, or null for a face-down card.</summary>

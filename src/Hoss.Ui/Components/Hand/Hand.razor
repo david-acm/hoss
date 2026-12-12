@@ -1,4 +1,18 @@
 @namespace Hoss.Ui.Components
+@* Your cards in one row, in table order (trump first with both bars in it). While you may play, a tap on
+   a playable card selects it and a second tap plays it; a tap on a card you can't play shows the hint
+   (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
+
+<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="Your hand">
+  @foreach (var card in HandOrder.Sort(Cards, Trump))
+  {
+    <PlayingCard Card="card"
+                 Trump="Trump"
+                 State="StateOf(card)"
+                 Hint="@(card == _hinted && !Guided ? Hint : null)"
+                 OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
+  }
+</div>
 
 @code {
   private Card? _hinted;

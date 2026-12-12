@@ -2,32 +2,114 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  padding: 32px 16px;
-}
-
-.hero {
-  text-align: center;
-}
-
-.landing ::deep .landing-card {
-  width: 100%;
   max-width: 420px;
+  margin: 0 auto;
+  padding: clamp(24px, 7dvh, 64px) 24px 24px;
+  box-sizing: border-box;
+}
+
+.logo {
+  margin: 0;
+  padding: 12px 22px 8px 30px;
+  border-top: 4px double var(--hoss-primary);
+  border-bottom: 4px double var(--hoss-primary);
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: calc(46px * var(--hoss-display-scale));
+  line-height: 1;
+  letter-spacing: .12em;
+  color: var(--hoss-primary);
+}
+
+.tagline {
+  margin: 16px 0 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: .14em;
+  text-align: center;
+  color: var(--hoss-text-muted);
+}
+
+.fan {
+  --card-w: 60px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin: clamp(16px, 4dvh, 34px) 0 clamp(16px, 4dvh, 30px);
+}
+
+.fan-card + .fan-card {
+  margin-left: -14px;
+}
+
+.t1 { transform: rotate(-14deg) translateY(11px); }
+.t2 { transform: rotate(-4deg) translateY(1px); }
+.t3 { transform: rotate(4deg) translateY(1px); }
+.t4 { transform: rotate(14deg) translateY(11px); }
+
+.form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .5px;
+  color: var(--hoss-text-muted);
+}
+
+.form ::deep .field {
+  margin-top: 0;
+}
+
+.form ::deep .field .mud-input {
+  background: var(--hoss-surface);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.form ::deep .main {
+  height: 56px;
+  margin-top: 4px;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(18px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}
+
+.or span {
+  flex: 1;
+  height: 2px;
+  background: var(--hoss-lines);
 }
 
 .join-row {
   display: flex;
-  gap: 12px;
-  align-items: center;
+  gap: 10px;
+  align-items: flex-end;
 }
 
-.join-row ::deep .mud-input-control {
+.code-field {
   flex: 1;
-  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-@media (max-width: 600px) {
-  .landing ::deep .mud-typography-h3 {
-    font-size: 2rem;
-  }
+.join-row ::deep .quiet {
+  width: 110px;
+  height: 56px;
+  background: var(--hoss-raised);
 }

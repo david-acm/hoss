@@ -1,4 +1,23 @@
 @namespace Hoss.Ui.Components
+@* The game score (your team first) and the round ⓘ button that opens and closes the game info sheet. *@
+
+<div class="score-bar" data-testid="score-bar">
+  <div class="score" role="group" aria-label="Game score: us @Us, them @Them, first to @Target" data-testid="game-score">
+    <span class="caption">GAME SCORE · FIRST TO @Target</span>
+    <span class="teams">
+      <TeamMarker Us="true" /><span class="team us">US</span><span class="points us" data-testid="score-us">@Us</span>
+      <span class="gap"></span>
+      <TeamMarker Us="false" /><span class="team them">THEM</span><span class="points them" data-testid="score-them">@Them</span>
+    </span>
+  </div>
+  <button type="button" class="info @(SheetOpen ? "open" : "")" data-testid="game-info"
+          aria-label="@(SheetOpen ? "Close game info" : "Game info")" aria-expanded="@(SheetOpen ? "true" : "false")"
+          @onclick="OnToggle">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 10.5v7.5M12 6.2h.01" />
+    </svg>
+  </button>
+</div>
 
 @code {
   public const int Target = 31;

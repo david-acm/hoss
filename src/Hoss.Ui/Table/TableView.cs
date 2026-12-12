@@ -3,6 +3,7 @@ using Hoss.Features.GetGame;
 
 namespace Hoss.Ui.Table;
 
+/// <summary>Where a seat is drawn (SeatPosition: MudBlazor has its own Position), seen from the viewer: you at the bottom, your partner across the top.</summary>
 public enum SeatPosition
 {
   Bottom,
@@ -11,50 +12,188 @@ public enum SeatPosition
   Right,
 }
 
+/// <summary>One card spot in the trick area. <paramref name="Placeholder"/> is the empty "your card" spot.</summary>
 public sealed record TrickSlot(SeatPosition Position, int Seat, string Label, Card? Card, string? Tag = null, bool Placeholder = false);
 
+/// <summary>A bid as the sheet lists it: "Ben 2", "Cy pass", with the winning one marked.</summary>
 public sealed record BidLine(string Name, string Bid, bool High);
 
+/// <summary>
+/// The game as one viewer sees the table: seats relative to them (left is the next seat clockwise),
+/// teams as US / THEM, the sorted hand, which cards are playable now and the short state lines.
+/// The rules it needs (legal plays, bars, the winning card) come from <see cref="Trumps"/>, never a copy.
+/// Built fresh from each <see cref="GameResponse"/>; it holds no state of its own.
+/// </summary>
 public sealed class TableView
 {
   public const int TricksPerHand = 6;
 
-  public static TableView For(GameResponse game, int? playerId) => throw new NotImplementedException();
+  private TableView(GameResponse game, int? playerId)
+  {
+    Game = game;
+    Me = game.Players.FirstOrDefault(p => p.PlayerId == playerId);
+    MySeat = Me?.Seat ?? 0;
+    Us = new Seat(MySeat).Team;
+    Hand = HandOrder.Sort(game.Hand, game.Trump);
+    Playable = IsMyTurn && game.Trump is { } trump
+      ? [.. Trumps.LegalPlays(game.Hand, LedCard, trump)]
+      : new HashSet<Card>();
+  }
 
-  public GameResponse Game => throw new NotImplementedException();
-  public PlayerView? Me => throw new NotImplementedException();
-  public int MySeat => throw new NotImplementedException();
-  public Team Us => throw new NotImplementedException();
-  public Team Them => throw new NotImplementedException();
-  public GameStage Stage => throw new NotImplementedException();
-  public Suit? Trump => throw new NotImplementedException();
-  public IReadOnlyList<Card> Hand => throw new NotImplementedException();
-  public IReadOnlySet<Card> Playable => throw new NotImplementedException();
-  public PlayerView? At(int seat) => throw new NotImplementedException();
-  public SeatPosition PositionOf(int seat) => throw new NotImplementedException();
-  public int SeatAt(SeatPosition position) => throw new NotImplementedException();
-  public string NameOf(int seat) => throw new NotImplementedException();
-  public bool IsUs(int seat) => throw new NotImplementedException();
-  public string? PartnerName => throw new NotImplementedException();
-  public int ScoreUs => throw new NotImplementedException();
-  public int ScoreThem => throw new NotImplementedException();
-  public int TricksUs => throw new NotImplementedException();
-  public int TricksThem => throw new NotImplementedException();
-  public bool IsSittingOut(int seat) => throw new NotImplementedException();
-  public bool IsDealer => throw new NotImplementedException();
-  public bool IsTurn(int seat) => throw new NotImplementedException();
-  public bool IsMyTurn => throw new NotImplementedException();
-  public int TrickNumber => throw new NotImplementedException();
-  public Suit? Led => throw new NotImplementedException();
-  public bool MustFollow => throw new NotImplementedException();
-  public string? FollowHint => throw new NotImplementedException();
-  public string? Need => throw new NotImplementedException();
-  public string? NeedSentence => throw new NotImplementedException();
-  public IReadOnlyList<BidLine> Bids => throw new NotImplementedException();
-  public string? BidOrder => throw new NotImplementedException();
-  public IReadOnlyList<TrickSlot> TrickSlots => throw new NotImplementedException();
-  public bool ShowingLastTrick => throw new NotImplementedException();
-  public string Status => throw new NotImplementedException();
-  public static string BidText(Bid bid) => throw new NotImplementedException();
-  public static string SuitName(Suit suit) => throw new NotImplementedException();
+  public static TableView For(GameResponse game, int? playerId) => new(game, playerId);
+
+  public GameResponse Game { get; }
+
+  /// <summary>The viewer's player, or null for a spectator (who sees the table from seat 0).</summary>
+  public PlayerView? Me { get; }
+
+  public int MySeat { get; }
+
+  public Team Us { get; }
+
+  public Team Them => Us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth;
+
+  public GameStage Stage => Game.Stage;
+
+  public Suit? Trump => Game.Trump;
+
+  /// <summary>The viewer's cards in table order (<see cref="HandOrder"/>).</summary>
+  public IReadOnlyList<Card> Hand { get; }
+
+  /// <summary>The cards the viewer may play right now; empty when it isn't their turn to play.</summary>
+  public IReadOnlySet<Card> Playable { get; }
+
+  public PlayerView? At(int seat) => Game.Players.FirstOrDefault(p => p.Seat == seat);
+
+  public SeatPosition PositionOf(int seat) => (SeatPosition)((seat - MySeat + Seat.Count) % Seat.Count);
+
+  public int SeatAt(SeatPosition position) => (MySeat + (int)position) % Seat.Count;
+
+  /// <summary>"You" for the viewer, otherwise the player's name.</summary>
+  public string NameOf(int seat) => Me is not null && seat == MySeat ? "You" : At(seat)?.Name ?? $"Seat {seat}";
+
+  public bool IsUs(int seat) => new Seat(seat).Team == Us;
+
+  public string? PartnerName => At(SeatAt(SeatPosition.Top))?.Name;
+
+  public int ScoreUs => Score(Us);
+
+  public int ScoreThem => Score(Them);
+
+  public int TricksUs => Tricks(Us);
+
+  public int TricksThem => Tricks(Them);
+
+  public bool IsSittingOut(int seat) => Game.SittingOut == seat;
+
+  public bool IsDealer => Me is not null && Game.Dealer == MySeat;
+
+  public bool IsTurn(int seat) => Game.CurrentSeat == seat && Stage is not (GameStage.Lobby or GameStage.Finished);
+
+  public bool IsMyTurn => Me is not null && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
+
+  /// <summary>Trick n of 6 while playing.</summary>
+  public int TrickNumber => Math.Min(TricksPerHand, Game.TricksTaken.NorthSouth + Game.TricksTaken.EastWest + 1);
+
+  /// <summary>The suit asked this trick (the led card's effective suit: the left bar asks for trump), or null.</summary>
+  public Suit? Led => LedCard is { } led && Trump is { } trump ? Trumps.EffectiveSuit(led, trump) : null;
+
+  /// <summary>The viewer holds the suit that was asked, so they must play it.</summary>
+  public bool MustFollow => Led is { } led && Trump is { } trump && Hand.Any(c => Trumps.EffectiveSuit(c, trump) == led);
+
+  /// <summary>The hint shown when an unplayable card is tapped: "Follow ♠".</summary>
+  public string? FollowHint => MustFollow ? $"Follow {CardText.Symbol(Led!.Value)}" : null;
+
+  /// <summary>What the bidding team needs: "NEED 4", "NEED ALL 6", or "THEY NEED 3"; null before bidding is won.</summary>
+  public string? Need => Game.WinningBid is not { } won ? null
+    : $"{(new Seat(won.Seat).Team == Us ? "" : "THEY ")}NEED {TricksNeeded(won.Bid)}";
+
+  /// <summary>The bidding team's target as a sentence for the sheet: "You and Cy need 4 tricks."</summary>
+  public string? NeedSentence
+  {
+    get
+    {
+      if (Game.WinningBid is not { } won)
+        return null;
+      if (won.Bid is Bid.Hoss or Bid.DoubleHoss)
+        return won.Seat == MySeat && Me is not null ? "You play alone and need all 6." : $"{NameOf(won.Seat)} plays alone and needs all 6.";
+
+      var partner = (won.Seat + 2) % Seat.Count;
+      var names = Me is not null && partner == MySeat ? $"You and {NameOf(won.Seat)}" : $"{NameOf(won.Seat)} and {NameOf(partner)}";
+      return $"{names} need {(int)won.Bid} trick{((int)won.Bid == 1 ? "" : "s")}.";
+    }
+  }
+
+  /// <summary>The bids in the order they were made.</summary>
+  public IReadOnlyList<BidLine> Bids => [.. Game.Bids.Select(b =>
+    new BidLine(NameOf(b.Seat), BidText(b.Bid), Game.WinningBid is { } won && won.Seat == b.Seat && won.Bid == b.Bid))];
+
+  /// <summary>Who bids in turn this hand, starting left of the dealer: "BEN → CY → DEE → YOU".</summary>
+  public string? BidOrder => Game.Dealer is { } dealer
+    ? string.Join(" → ", Enumerable.Range(1, Seat.Count).Select(i => NameOf((dealer + i) % Seat.Count).ToUpperInvariant()))
+    : null;
+
+  /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
+  public IReadOnlyList<TrickSlot> TrickSlots
+  {
+    get
+    {
+      if (Stage != GameStage.Playing)
+        return [];
+
+      var current = Game.CurrentTrick;
+      if (current is { Plays.Count: 0 } && Game.LastTrick is { } last)
+        return [.. last.Plays.Select(p => Slot(p, last.Leader, p.Seat == last.WonBy ? "WON" : null))];
+
+      var plays = current?.Plays ?? [];
+      var high = plays.Count >= 2 && Trump is { } trump ? plays[Trumps.WinningPlay([.. plays.Select(p => p.Card)], trump)].Seat : (int?)null;
+      var slots = plays.Select(p => Slot(p, current!.Leader, p.Seat == high ? "HIGH" : null)).ToList();
+      if (IsMyTurn && plays.Count > 0)
+        slots.Add(new TrickSlot(SeatPosition.Bottom, MySeat, "YOU", Card: null, Placeholder: true));
+      return slots;
+    }
+  }
+
+  /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
+  public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
+
+  /// <summary>The one short line under the table.</summary>
+  public string Status => Stage switch
+  {
+    GameStage.Lobby => "WAITING FOR PLAYERS",
+    GameStage.ReadyToDeal => IsDealer ? "YOUR DEAL" : $"WAITING FOR {Upper(Game.Dealer)} TO DEAL",
+    GameStage.Bidding => IsTurnOfMe ? "YOUR BID" : $"{Upper(Game.CurrentSeat)} IS BIDDING",
+    GameStage.SelectingTrump => IsTurnOfMe ? "NAME TRUMP" : $"{Upper(Game.CurrentSeat)} IS NAMING TRUMP",
+    GameStage.Exchanging => $"{Upper(Game.LoneSeat ?? Game.CurrentSeat)} PLAYS ALONE",
+    GameStage.Playing when Me is not null && IsSittingOut(MySeat) => "YOU SIT OUT THIS HAND",
+    GameStage.Playing when IsMyTurn => Led is null ? "YOUR TURN · LEAD" : MustFollow ? $"YOUR TURN · FOLLOW {CardText.Symbol(Led.Value)}" : "YOUR TURN",
+    GameStage.Playing => $"WAITING FOR {Upper(Game.CurrentSeat)}",
+    GameStage.Finished => Game.Winner == Us ? "WE WON THE GAME" : "THEY WON THE GAME",
+    _ => "",
+  };
+
+  public static string BidText(Bid bid) => bid switch
+  {
+    Bid.Pass => "pass",
+    Bid.Hoss => "Hoss",
+    Bid.DoubleHoss => "Double Hoss",
+    _ => ((int)bid).ToString(),
+  };
+
+  public static string SuitName(Suit suit) => suit.ToString();
+
+  private bool IsTurnOfMe => Me is not null && Game.CurrentSeat == MySeat;
+
+  private Card? LedCard => Game.CurrentTrick?.Plays.FirstOrDefault()?.Card;
+
+  private TrickSlot Slot(PlayView play, int leader, string? tag) =>
+    new(PositionOf(play.Seat), play.Seat, NameOf(play.Seat).ToUpperInvariant() + (play.Seat == leader ? " · LED" : ""), play.Card, tag);
+
+  private string Upper(int? seat) => seat is { } s ? NameOf(s).ToUpperInvariant() : "";
+
+  private int Score(Team team) => team == Team.NorthSouth ? Game.Scores.NorthSouth : Game.Scores.EastWest;
+
+  private int Tricks(Team team) => team == Team.NorthSouth ? Game.TricksTaken.NorthSouth : Game.TricksTaken.EastWest;
+
+  private static string TricksNeeded(Bid bid) => bid is Bid.Hoss or Bid.DoubleHoss ? $"ALL {TricksPerHand}" : ((int)bid).ToString();
 }

@@ -1,4 +1,7 @@
 @namespace Hoss.Ui.Components
+@* The team glyph: ◆ for your team, ● for theirs. Shape and word carry the team, colour only adds to it. *@
+
+<span class="team-marker @(Us ? "us" : "them")" aria-hidden="true"></span>
 
 @code {
   [Parameter]

@@ -1,0 +1,153 @@
+.playing-card {
+  --w: var(--card-w, 56px);
+  position: relative;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--hoss-card-edge);
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+  box-shadow: var(--hoss-card-shadow);
+  font-family: var(--hoss-font-rank);
+  font-size: calc(var(--w) * .34);
+  line-height: 1;
+  cursor: default;
+  transition: transform var(--hoss-dur, 150ms) ease, opacity var(--hoss-dur, 150ms) ease;
+}
+
+button.playing-card {
+  cursor: pointer;
+}
+
+.playing-card.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+.playing-card.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.playing-card.back {
+  border-color: var(--hoss-card-back-edge);
+  background: var(--hoss-card-back);
+}
+
+.corner {
+  position: absolute;
+  left: 7%;
+  top: 4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.rank {
+  font-weight: var(--hoss-rank-weight);
+  letter-spacing: -.5px;
+}
+
+.pip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10%;
+  display: flex;
+  justify-content: center;
+}
+
+.bar,
+.tag {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.bar {
+  right: 3px;
+  top: 3px;
+  font-family: var(--hoss-font-rank);
+  font-size: 12px;
+}
+
+.tag {
+  left: 50%;
+  top: -14px;
+  transform: translateX(-50%);
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 5px 8px;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-text);
+  color: var(--hoss-background);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.lock {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-suit-black);
+  color: var(--hoss-card-face);
+}
+
+.state-selected {
+  transform: translateY(-14px);
+  box-shadow: var(--hoss-ring);
+}
+
+.winning {
+  box-shadow: var(--hoss-ring);
+}
+
+.state-unplayable {
+  opacity: .8;
+  border-style: dashed;
+  border-color: var(--hoss-text-muted);
+}
+
+.state-locked {
+  opacity: .42;
+  filter: grayscale(.75);
+  transform: translateY(7px);
+  cursor: not-allowed;
+}
+
+button.playing-card:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-card {
+    transition: none;
+  }
+}

@@ -1,14 +1,11 @@
 @inherits LayoutComponentBase
+@* No app bar: each screen draws its own header (the landing logo, the lobby title, the game score bar),
+   so the table can use the whole viewport. The page ground (wood, neon) comes from the theme. *@
 
 <HossThemeProvider />
 <MudPopoverProvider />
 <MudSnackbarProvider />
 
-<MudLayout>
-  <MudAppBar Elevation="1">
-    <MudLink Href="/" Underline="Underline.None" Color="Color.Primary" Typo="Typo.h5" Class="font-weight-bold">♠ Hoss</MudLink>
-  </MudAppBar>
-  <MudMainContent>
-    @Body
-  </MudMainContent>
-</MudLayout>
+<main class="hoss-page">
+  @Body
+</main>

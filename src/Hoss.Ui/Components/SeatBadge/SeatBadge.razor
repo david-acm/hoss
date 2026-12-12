@@ -1,4 +1,16 @@
 @namespace Hoss.Ui.Components
+@* A seat at the table, kept minimal: team marker and name. Whose turn: the accent ring. Sitting out (the
+   partner of a lone player): dimmed, dashed, OUT. *@
+
+<div class="seat-badge @(Turn ? "turn" : "") @(Out ? "out" : "")" data-testid="seat-badge-@Seat"
+     aria-label="@Label">
+  <TeamMarker Us="Us" />
+  <span class="name">@Name</span>
+  @if (Out)
+  {
+    <span class="out-tag">OUT</span>
+  }
+</div>
 
 @code {
   [Parameter, EditorRequired]

@@ -1,0 +1,38 @@
+.seat-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  min-width: 0;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seat-badge.turn {
+  border-color: var(--hoss-primary);
+  box-shadow: var(--hoss-ring);
+}
+
+.seat-badge.out {
+  opacity: .55;
+  border-style: dashed;
+}
+
+.out-tag {
+  font-family: var(--hoss-font-label);
+  font-size: calc(12px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}

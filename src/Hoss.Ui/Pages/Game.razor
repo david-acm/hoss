@@ -5,8 +5,78 @@
 @inject GameSettings Settings
 @inject NavigationManager Navigation
 
+<PageTitle>Hoss · Game @GameId</PageTitle>
+
+<div class="game" data-testid="game" data-stage="@View?.Stage">
+  <header class="top">
+    <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
+  </header>
+
+  @if (View is { } view)
+  {
+    <div class="seats">
+      @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
+      {
+        var seat = view.SeatAt(position);
+        <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)" />
+      }
+    </div>
+
+    <div class="felt" data-testid="table">
+      @if (view.Stage == GameStage.Playing)
+      {
+        <div class="pills"><TablePills Trump="view.Trump" Asked="view.Led" /></div>
+        <TrickArea Slots="view.TrickSlots" Trump="view.Trump" Dimmed="view.ShowingLastTrick"
+                   Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
+        <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
+      }
+      else
+      {
+        <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
+          <span class="stage-title">@PlaceholderTitle(view)</span>
+          @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby) || view.Game.LastHand is not null)
+          {
+            <span class="stage-note">This screen comes next.</span>
+          }
+        </div>
+      }
+    </div>
+
+    <StatusLine Name="@view.Me?.Name" Turn="view.Me is not null && view.IsTurn(view.MySeat)"
+                Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
+
+    <div class="hand-row">
+      @if (view.Hand.Count > 0)
+      {
+        <Hand Cards="view.Hand" Trump="view.Trump" Guided="Settings.Guided" Hint="@view.FollowHint"
+              Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" />
+      }
+    </div>
+
+    <div class="actions">
+      @if (view.Stage == GameStage.Playing)
+      {
+        <button type="button" class="quiet" aria-label="Review last trick" data-testid="last-trick" @onclick="ToggleSheet">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="7" y="3" width="11" height="15" rx="2" /><path d="M4 7v11a3 3 0 0 0 3 3h8" />
+          </svg>LAST
+        </button>
+        <button type="button" class="main" data-testid="play" disabled="@(Selected is null || _busy)" @onclick="PlaySelectedAsync">
+          PLAY@(Selected is { } card ? $" {CardText.Short(card)}" : "")
+        </button>
+      }
+      else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
+      {
+        <button type="button" class="main" data-testid="deal" disabled="@_busy" @onclick="DealAsync">DEAL</button>
+      }
+    </div>
+
+    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+  }
+</div>
+
 @code {
-#pragma warning disable CS0169, CS0414 // red stub: the markup that uses these comes with the implementation
   private (int GameId, int? PlayerId)? _loaded;
   private int? _listening;
   private bool _sheetOpen;

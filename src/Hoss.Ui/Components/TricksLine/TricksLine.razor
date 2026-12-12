@@ -1,4 +1,17 @@
 @namespace Hoss.Ui.Components
+@* "TRICKS ◆ US 0 · ● THEM 1 · NEED 4": tricks this hand, your team first, and what the bidders need. *@
+
+<div class="tricks-line" data-testid="tricks-line" aria-label="@Label">
+  <span class="muted">TRICKS</span>
+  <TeamMarker Us="true" /><span class="us">US @Us</span>
+  <span class="muted">·</span>
+  <TeamMarker Us="false" /><span class="them">THEM @Them</span>
+  @if (Need is not null)
+  {
+    <span class="muted">·</span>
+    <span class="need" data-testid="need">@Need</span>
+  }
+</div>
 
 @code {
   [Parameter]
