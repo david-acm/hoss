@@ -5,6 +5,7 @@ using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
+using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
 
 namespace Hoss.Ui;
@@ -135,6 +136,19 @@ public sealed class GameSession(HttpClient http)
     return played;
   }
 
+  /// <summary>Places <paramref name="bid"/> on this player's turn. Returns whether the server took it.</summary>
+  public async Task<bool> PlaceBidAsync(Bid bid, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bids", new BidRequest(bid), ct);
+    var placed = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return placed;
+  }
+
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
@@ -159,6 +173,10 @@ public sealed class GameSession(HttpClient http)
     nameof(NotYourTurn) => "It's not your turn.",
     nameof(MustFollowSuit) => "Follow the suit that was asked.",
     nameof(CardNotInHand) => "That card isn't in your hand.",
+    nameof(BidTooLow) => "Bid higher than the high bid.",
+    nameof(DealerMustBid) => "Everyone passed, so you must bid.",
+    nameof(DoubleHossNotAllowed) => "Only the dealer can answer a Hoss with a Double Hoss.",
+    nameof(UnknownBid) => "That's not a bid.",
     nameof(WrongStage) => "That can't be done right now.",
     _ => null,
   };

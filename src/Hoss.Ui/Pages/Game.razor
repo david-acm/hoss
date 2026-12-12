@@ -18,7 +18,12 @@
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
         var seat = view.SeatAt(position);
-        <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)" />
+        <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Out="view.IsSittingOut(seat)">
+          @if (view.Stage == GameStage.Bidding)
+          {
+            <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "")" data-testid="seat-bid">@view.BidTag(seat)</span>
+          }
+        </SeatBadge>
       }
     </div>
 
@@ -29,6 +34,10 @@
         <TrickArea Slots="view.TrickSlots" Trump="view.Trump" Dimmed="view.ShowingLastTrick"
                    Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
+      }
+      else if (view.Stage == GameStage.Bidding)
+      {
+        <BidBoard View="view" />
       }
       else
       {
@@ -65,6 +74,10 @@
         <button type="button" class="main" data-testid="play" disabled="@(Selected is null || _busy)" @onclick="PlaySelectedAsync">
           PLAY@(Selected is { } card ? $" {CardText.Short(card)}" : "")
         </button>
+      }
+      else if (view.IsMyBid)
+      {
+        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" />
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
@@ -141,6 +154,19 @@
     }
   }
 
+  private async Task BidAsync(Bid bid)
+  {
+    _busy = true;
+    try
+    {
+      await Session.PlaceBidAsync(bid);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
   private async Task DealAsync()
   {
     _busy = true;
@@ -165,7 +191,6 @@
   {
     "Summary" => "HAND SUMMARY",
     nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
-    nameof(GameStage.Bidding) => "BIDDING",
     nameof(GameStage.SelectingTrump) => "NAMING TRUMP",
     nameof(GameStage.Exchanging) => "HOSS SWAP",
     nameof(GameStage.Finished) => view.Status,

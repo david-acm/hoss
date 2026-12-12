@@ -81,6 +81,16 @@
   color: var(--hoss-text-muted);
 }
 
+.seat-bid {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--hoss-text);
+}
+
+.seat-bid.high {
+  color: var(--hoss-primary);
+}
+
 .game ::deep .status-line {
   flex: none;
 }
