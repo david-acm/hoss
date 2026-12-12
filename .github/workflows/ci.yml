@@ -67,9 +67,7 @@ jobs:
   e2e:
     name: E2E (Playwright)
     # Parallel to build-test (no `needs`), so the browser tests never lengthen the main loop.
-    # Pinned to 24.04: ubuntu-latest is 26.04, which Microsoft.Playwright 1.50 rejects ("does not support
-    # chromium on ubuntu26.04-x64"). Move to ubuntu-latest when Playwright is upgraded.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       DOTNET_NOLOGO: true

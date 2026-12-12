@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Playwright against the real host (Kestrel) on Testcontainers SQL Server 2025. Every test carries
-       [Trait("Category", "E2E")]; CI doesn't run this project yet. Locally:
+       [Trait("Category", "E2E")]; CI runs it in the parallel e2e job. Locally:
        PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/microsoft-edge dotnet test tests/Hoss.E2eTests -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
