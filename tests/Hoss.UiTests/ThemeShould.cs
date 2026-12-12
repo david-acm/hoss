@@ -115,6 +115,22 @@ public sealed class ThemeShould : UiTest
         Contrast(colour, back).Should().BeGreaterThanOrEqualTo(Text, $"{fore} on the {ground} in {name}");
   }
 
+  /// <summary>The hand result: its headline, points and line on the banner, and the change chips on the score panel.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheHandResultReadable(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.Made, p.BannerBase).Should().BeGreaterThanOrEqualTo(Text, "a made hand on the banner");
+    Contrast(p.Set, p.BannerBase).Should().BeGreaterThanOrEqualTo(Text, "a set hand on the banner");
+    Contrast(p.BannerText, p.BannerBase).Should().BeGreaterThanOrEqualTo(Text, "the bid line on the banner");
+    Contrast(p.BannerMuted, p.BannerBase).Should().BeGreaterThanOrEqualTo(Text, "the hand number on the banner");
+    Contrast(p.Background, p.Success).Should().BeGreaterThanOrEqualTo(Text, "a gained-points chip");
+    Contrast(p.Background, p.Error).Should().BeGreaterThanOrEqualTo(Text, "a lost-points chip");
+    Contrast(p.Sparkle, p.Background).Should().BeGreaterThanOrEqualTo(3, "the game-won crown (a graphic, 3:1)");
+  }
+
   [Theory]
   [MemberData(nameof(Themes))]
   public void KeepSuitsAndRanksReadableOnTheCardFace(string name)

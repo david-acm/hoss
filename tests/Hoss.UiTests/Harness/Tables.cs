@@ -76,4 +76,41 @@ public static class Tables
       LastTrick = last ?? new TrickView(1, [new(1, Card.Parse("AC")), new(2, Card.Parse("10C")), new(3, Card.Parse("KC")), new(0, Card.Parse("9C"))], WonBy: 1),
       TricksTaken = new TricksView(NorthSouth: 0, EastWest: 1),
     };
+
+  /// <summary>
+  /// Hand 9 was just scored: <paramref name="bidder"/> won the bid with <paramref name="bid"/>, their team
+  /// took <paramref name="taken"/> tricks and scored <paramref name="points"/>; the totals are
+  /// <paramref name="northSouth"/> / <paramref name="eastWest"/>. Dee (seat 3) deals next unless a test says otherwise.
+  /// </summary>
+  public static GameResponse Scored(int bidder = 0, Bid bid = Bid.Four, int taken = 5, int points = 5,
+    int northSouth = 23, int eastWest = 24, int dealer = 3, int? lone = null)
+  {
+    var team = new Seat(bidder).Team;
+    var tricks = team == Team.NorthSouth ? new TricksView(taken, 6 - taken) : new TricksView(6 - taken, taken);
+    return new(Code, Four, EveryoneReady: true, Hand: [])
+    {
+      Stage = GameStage.ReadyToDeal,
+      HandNumber = 9,
+      Dealer = dealer,
+      CurrentSeat = dealer,
+      Scores = new ScoresView(northSouth, eastWest),
+      LastHand = new HandResultView(9, new BidView(bidder + 1, bidder, bid), team, Suit.Hearts, lone, points, tricks),
+    };
+  }
+
+  /// <summary>The game is over after hand 10: the winner's Hoss (Ana's, or Ben's for East-West) took all six for +12.</summary>
+  public static GameResponse Won(Team winner = Team.NorthSouth)
+  {
+    var lone = winner == Team.NorthSouth ? 0 : 1;
+    var game = Scored(bidder: lone, bid: Bid.Hoss, taken: 6, points: 12, lone: lone,
+      northSouth: winner == Team.NorthSouth ? 35 : 18, eastWest: winner == Team.NorthSouth ? 24 : 36);
+    return game with
+    {
+      Stage = GameStage.Finished,
+      HandNumber = 10,
+      CurrentSeat = null,
+      Winner = winner,
+      LastHand = game.LastHand! with { HandNumber = 10 },
+    };
+  }
 }

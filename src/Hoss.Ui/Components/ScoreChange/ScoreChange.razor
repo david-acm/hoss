@@ -1,0 +1,50 @@
+@namespace Hoss.Ui.Components
+@* The game score after a hand: one row per team (your team first) with its total, a bar toward 31 that
+   marks this hand's change, and the change itself ("+5", "−4", "±0"). *@
+
+<div class="score-change">
+  <div class="caption">GAME SCORE · FIRST TO @ScoreBar.Target</div>
+  @foreach (var (us, label, score, change) in new[] { (true, UsLabel, Us, ChangeUs), (false, ThemLabel, Them, ChangeThem) })
+  {
+    var before = score - change;
+    <div class="row" data-testid="@TestId-@(us ? "us" : "them")">
+      <TeamMarker Us="us" />
+      <span class="who @(us ? "us" : "them")">@label</span>
+      <span class="track" aria-hidden="true">
+        <span class="fill @(us ? "us" : "them")" style="width: @Percent(Math.Min(before, score))%"></span>
+        @if (change != 0)
+        {
+          <span class="delta @(change > 0 ? "gain" : "loss")" style="width: @(Percent(Math.Max(before, score)) - Percent(Math.Min(before, score)))%"></span>
+        }
+      </span>
+      <span class="points @(us ? "us" : "them")">@score</span>
+      <span class="chip @(change > 0 ? "gain" : change < 0 ? "loss" : "even")">@HandSummary.Signed(change)</span>
+    </div>
+  }
+</div>
+
+@code {
+  [Parameter]
+  public int Us { get; set; }
+
+  [Parameter]
+  public int Them { get; set; }
+
+  [Parameter]
+  public int ChangeUs { get; set; }
+
+  [Parameter]
+  public int ChangeThem { get; set; }
+
+  [Parameter]
+  public string UsLabel { get; set; } = "US";
+
+  [Parameter]
+  public string ThemLabel { get; set; } = "THEM";
+
+  /// <summary>Prefix for each row's data-testid: <c>{TestId}-us</c>, <c>{TestId}-them</c>.</summary>
+  [Parameter]
+  public string TestId { get; set; } = "score-change";
+
+  private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
+}

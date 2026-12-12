@@ -1,0 +1,16 @@
+@namespace Hoss.Ui.Components
+@* The calm celebration: a few small four-point stars that twinkle slowly (still under reduced motion).
+   Decoration only; it never carries information. *@
+
+<div class="sparkles" aria-hidden="true" data-testid="sparkles">
+  @for (var i = 1; i <= Count; i++)
+  {
+    <svg class="star s@(i)" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.9 8.1L23 12l-8.1 2.9L12 23l-2.9-8.1L1 12l8.1-2.9z" /></svg>
+  }
+</div>
+
+@code {
+  /// <summary>How many stars (up to 9 have a place).</summary>
+  [Parameter]
+  public int Count { get; set; } = 6;
+}

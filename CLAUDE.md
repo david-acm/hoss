@@ -34,8 +34,9 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
-                              TrumpChoice, SwapPanel),
-                              Table/ (TableView: a GameResponse as one viewer sees it; HandOrder; CardText),
+                              TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles),
+                              Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
+                              last scored hand from the viewer's side; HandOrder; CardText),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
@@ -145,9 +146,12 @@ defines them globally (a test guards it). The owner's UX decisions are in [`docs
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Trick play, trump selection (`Components/TrumpChoice`: the bid winner picks a suit on the
-felt and confirms with the main button; others see who is naming trump) and the Hoss swap (Exchanging:
-`SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it) are built;
-Bidding and the hand summary render a `stage-placeholder` (`data-stage`) to be replaced by their own components. Reuse the shared components
+felt and confirms with the main button; others see who is naming trump), the Hoss swap (Exchanging:
+`SwapPanel` on the felt, the hand picks the card to give up or to give, one main button sends it), the hand
+summary (a modal over the table after each scored hand, open until NEXT HAND; the dealer deals from it) and
+the game-won screen (in place of the table at `Finished`; PLAY AGAIN opens a new lobby under the same name,
+HOME goes to `/`) are built; Bidding renders a `stage-placeholder` (`data-stage`) to be replaced by its own
+component. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through

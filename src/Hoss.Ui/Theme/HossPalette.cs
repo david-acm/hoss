@@ -71,6 +71,33 @@ public sealed record HossPalette
   /// <summary>The ring for the selected card, whose turn it is, and the winning card (box-shadow).</summary>
   public required string Ring { get; init; }
 
+  // The hand-result banner (the hand summary modal and the game-won screen)
+  /// <summary>The result card as drawn (a parchment gradient, or a flat panel): a CSS background.</summary>
+  public required string Banner { get; init; }
+
+  /// <summary>The result card as one colour, for contrast checks.</summary>
+  public required string BannerBase { get; init; }
+
+  public required string BannerEdge { get; init; }
+
+  /// <summary>The result card's frame and drop shadow (box-shadow).</summary>
+  public required string BannerShadow { get; init; }
+
+  public required string BannerText { get; init; }
+  public required string BannerMuted { get; init; }
+
+  /// <summary>"WE MADE IT!" and the points, on the banner.</summary>
+  public required string Made { get; init; }
+
+  /// <summary>"SET!" and the points, on the banner.</summary>
+  public required string Set { get; init; }
+
+  /// <summary>The calm celebration: the small stars around a made hand and the game-won crown.</summary>
+  public required string Sparkle { get; init; }
+
+  /// <summary>The headline's glow (text-shadow): none on wood, a neon bloom on neon.</summary>
+  public required string HeadlineGlow { get; init; }
+
   /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
   public required string RingDiscard { get; init; }
 

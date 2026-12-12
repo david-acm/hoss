@@ -1,0 +1,162 @@
+.won {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 8px 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  text-align: center;
+}
+
+/* The headline group sits in the middle of the free space, the buttons at the bottom; the stars stay
+   around the headline, clear of the score panel. */
+.hero {
+  position: relative;
+  margin-top: auto;
+  width: 100%;
+  padding: 30px 0 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.over {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(20px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-text-muted);
+}
+
+.crown {
+  flex: none;
+  stroke: var(--hoss-sparkle);
+}
+
+.theirs .crown {
+  stroke: var(--hoss-text-muted);
+}
+
+.headline {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: calc(30px * var(--hoss-display-scale));
+  line-height: 1.2;
+  letter-spacing: .05em;
+  text-shadow: var(--hoss-headline-glow);
+}
+
+/* Blazor focuses the page's h1 on navigation (for screen readers); no ring for that. */
+.headline:focus {
+  outline-style: none;
+}
+
+.headline ::deep .team-marker {
+  transform: scale(1.6);
+}
+
+.team {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.final {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--hoss-font-display);
+  font-size: calc(34px * var(--hoss-display-scale));
+  letter-spacing: .05em;
+}
+
+.final .to {
+  font-family: var(--hoss-font);
+  font-weight: 500;
+  font-size: 24px;
+  color: var(--hoss-text-muted);
+}
+
+.us { color: var(--hoss-team-us); }
+.them { color: var(--hoss-team-them); }
+
+.last {
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.last.made { color: var(--hoss-success); }
+.last.set { color: var(--hoss-error); }
+
+.panel {
+  width: 100%;
+  text-align: left;
+}
+
+.actions {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.actions button {
+  height: 58px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: calc(16px * var(--hoss-display-scale));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.actions .main {
+  flex: 1;
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.actions .main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.actions .quiet {
+  width: 120px;
+  flex: none;
+  border-color: var(--hoss-lines);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-size: calc(14px * var(--hoss-display-scale));
+}
+
+.actions button:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+@media (max-height: 760px) {
+  .won, .hero { gap: 12px; }
+}
