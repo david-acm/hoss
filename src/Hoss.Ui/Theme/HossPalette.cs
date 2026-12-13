@@ -59,9 +59,9 @@ public sealed record HossPalette
   public required string TeamUs { get; init; }
   public required string TeamThem { get; init; }
 
-  public string FeltEdgeUs { get; init; } = "";
-
-  public string FeltEdgeThem { get; init; } = "";
+  /// <summary>The thin strips along the felt's edges: yours top and bottom (you and your partner), theirs on the sides. Subtle; 3:1 on the felt.</summary>
+  public required string FeltEdgeUs { get; init; }
+  public required string FeltEdgeThem { get; init; }
 
   // Cards
   public required string CardFace { get; init; }

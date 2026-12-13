@@ -27,19 +27,22 @@
 
   @if (View is { } view)
   {
-    <div class="seats @(view.Stage == GameStage.Bidding ? "bidding" : "")">
+    @* The other three seats around the felt at every width (Game.razor.css): your partner across the top edge, the
+       opponents on the left and right edges, you at the bottom. Each seat's bid sits in a chip by it. *@
+    <div class="seats">
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
         var seat = view.SeatAt(position);
-        <div class="seat seat-@position.ToString().ToLowerInvariant() @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@position.ToString().ToLowerInvariant()" style="@DealFrom(view, seat)">
+        var place = Place(position);
+        <div class="seat seat-@place @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@place" style="@DealFrom(view, seat)">
           <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Arrived="_motion.TurnArrived == seat"
                      Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot">
-            @if (view.Stage == GameStage.Bidding)
+            @if (view.WinningBidTag(seat) is { } won)
             {
-              <span class="seat-bid @(view.HighBid?.Seat == seat ? "high" : "") @(_motion.BidsPlaced.Contains(seat) ? "pop" : "")" data-testid="seat-bid"
-                    @key="view.BidTag(seat)">@view.BidTag(seat)</span>
+              <BidChip Place="@place" Text="@won" Small="true" />
             }
           </SeatBadge>
+          @BidChipOf(view, seat, position)
           @if (view.CanReplace(seat))
           {
             <ReplaceSeat Seat="seat" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
@@ -51,6 +54,11 @@
     </div>
 
     <div class="felt" data-testid="table">
+      @* Thin strips in the team colours: yours along the top and bottom (your partner and you), theirs on the sides. *@
+      <span class="felt-edge edge-top us" data-testid="felt-edge-top" aria-hidden="true"></span>
+      <span class="felt-edge edge-bottom us" data-testid="felt-edge-bottom" aria-hidden="true"></span>
+      <span class="felt-edge edge-left them" data-testid="felt-edge-left" aria-hidden="true"></span>
+      <span class="felt-edge edge-right them" data-testid="felt-edge-right" aria-hidden="true"></span>
       @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner.
          Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
@@ -90,6 +98,14 @@
           }
         </div>
       }
+      </div>
+      @* Your seat's bid, on the felt's bottom edge (your own badge is under the felt, by the status line). *@
+      <div class="my-bid">
+        @BidChipOf(view, view.MySeat, SeatPosition.Bottom)
+        @if (view.WinningBidTag(view.MySeat) is { } mine)
+        {
+          <BidChip Place="bottom" Text="@mine" Who="@MyName(view)" Small="true" />
+        }
       </div>
       @if (_motion.HandedOver is { } handover)
       {
@@ -284,6 +300,16 @@
   }
 
   private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
+
+  /// <summary>A seat's bid chip while the chips are on the felt; nothing before it bids.</summary>
+  private RenderFragment? BidChipOf(TableView view, int seat, SeatPosition position) =>
+    view.ShowsBidChips && view.BidChip(seat) is { } bid
+      ? @<BidChip Place="@Place(position)" Text="@bid" Who="@(position == SeatPosition.Bottom ? MyName(view) : null)"
+                  High="view.HoldsHighBid(seat)" Passed="view.Passed(seat)" Pop="_motion.BidsPlaced.Contains(seat)" />
+      : null;
+
+  /// <summary>The bottom seat's name on its chip: YOU, or the seat's player for someone watching.</summary>
+  private static string MyName(TableView view) => view.Seated ? "YOU" : view.NameOf(view.MySeat).ToUpperInvariant();
 
   private void Select(Card? card) => _selected = card;
 

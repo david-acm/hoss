@@ -157,23 +157,33 @@ public sealed class TableView
   /// <summary>The highest bid so far, or null while everyone has passed.</summary>
   public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
 
-  /// <summary>A seat's bid for its badge while bidding: "BID 2", "PASS", "HOSS!", the high one starred; "—" before it bids.</summary>
-  public string BidTag(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is not { } bid ? "—"
-    : bid.Bid switch
-    {
-      Bid.Pass => "PASS",
-      Bid.Hoss => "HOSS!",
-      Bid.DoubleHoss => "DOUBLE HOSS!",
-      _ => $"BID {(int)bid.Bid}",
-    } + (bid == HighBid && bid.Bid is not (Bid.Hoss or Bid.DoubleHoss) ? " ★" : "");
+  /// <summary>The bid chips are on the felt by each seat: through bidding, naming trump, the Hoss swap and the first trick.</summary>
+  public bool ShowsBidChips => Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging
+    || (Stage == GameStage.Playing && Game.TricksTaken.NorthSouth + Game.TricksTaken.EastWest == 0);
 
-  public bool ShowsBidChips => throw new NotImplementedException();
+  /// <summary>A seat's latest bid for its chip: "PASS", "3", "HOSS", "DOUBLE HOSS"; null before it bids.</summary>
+  public string? BidChip(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is { } bid ? ChipText(bid.Bid) : null;
 
-  public string? BidChip(int seat) => throw new NotImplementedException();
+  private static string ChipText(Bid bid) => bid switch
+  {
+    Bid.Pass => "PASS",
+    Bid.Hoss => "HOSS",
+    Bid.DoubleHoss => "DOUBLE HOSS",
+    _ => ((int)bid).ToString(),
+  };
 
-  public string HighBidLine => throw new NotImplementedException();
+  /// <summary>The seat's chip carries the high bid (the winning one, once bidding is over).</summary>
+  public bool HoldsHighBid(int seat) => (Game.WinningBid ?? HighBid) is { } high && high.Seat == seat;
 
-  public string? WinningBidTag(int seat) => throw new NotImplementedException();
+  /// <summary>The seat's latest bid was a pass.</summary>
+  public bool Passed(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is { Bid: Bid.Pass };
+
+  /// <summary>The high bid in the middle of the felt, and who holds it: "4 · DEE", "HOSS · YOU".</summary>
+  public string HighBidLine => HighBid is { } high ? $"{ChipText(high.Bid)} · {Upper(high.Seat)}" : "";
+
+  /// <summary>After the first trick the chips shrink to the bid winner's small tag: "bid 4"; null for the other seats.</summary>
+  public string? WinningBidTag(int seat) =>
+    Stage == GameStage.Playing && !ShowsBidChips && Game.WinningBid is { } won && won.Seat == seat ? $"bid {BidText(won.Bid)}" : null;
 
   /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
   public IReadOnlyList<TrickSlot> TrickSlots

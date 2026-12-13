@@ -63,29 +63,28 @@
   white-space: nowrap;
 }
 
-/* Wide screens: the cards spread to the edges of the container (inset by --trick-inset), each next to its
-   player's seat: your partner's at the top, the opponents' at the left and right, yours at the bottom. */
-@media (min-width: 1024px) {
-  .trick-area.fill {
-    position: absolute;
-    inset: var(--trick-inset, 0);
-    width: auto;
-    height: auto;
-  }
+/* On the table (Fill, at every width): the cards spread to the edges of the felt (inset by --trick-inset, clear of
+   the seats on it), each next to its player's seat: your partner's at the top, the opponents' at the left and
+   right, yours at the bottom. */
+.trick-area.fill {
+  position: absolute;
+  inset: var(--trick-inset, 0);
+  width: auto;
+  height: auto;
+}
 
-  .fill .slot {
-    margin-left: 0;
-  }
+.fill .slot {
+  margin-left: 0;
+}
 
-  .fill .slot.top { left: 50%; top: 0; transform: translateX(-50%); }
-  .fill .slot.bottom { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
-  .fill .slot.left { left: 0; top: 50%; transform: translateY(-50%); }
-  .fill .slot.right { left: auto; right: 0; top: 50%; transform: translateY(-50%); }
+.fill .slot.top { left: 50%; top: 0; transform: translateX(-50%); }
+.fill .slot.bottom { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
+.fill .slot.left { left: 0; top: 50%; transform: translateY(-50%); }
+.fill .slot.right { left: auto; right: 0; top: 50%; transform: translateY(-50%); }
 
-  .fill .caption {
-    top: 50%;
-    transform: translateY(-50%);
-  }
+.fill .caption {
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 /* ---- Card motion ------------------------------------------------------------------------------------
@@ -164,11 +163,9 @@
   pointer-events: none;
 }
 
-@media (min-width: 1024px) {
-  .trick-area.fill.overlay {
-    inset: var(--trick-inset, 0);
-    translate: none;
-  }
+.trick-area.fill.overlay {
+  inset: var(--trick-inset, 0);
+  translate: none;
 }
 
 @keyframes hoss-card-arrive {

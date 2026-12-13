@@ -7,15 +7,9 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 0 18px;
+  padding: 0 4px 34px;   /* the bid order runs along the bottom; the felt keeps it clear of the seats */
+  box-sizing: border-box;
   text-align: center;
-}
-
-.caption {
-  font-family: var(--hoss-font-display);
-  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
-  letter-spacing: .05em;
-  color: var(--hoss-text-muted);
 }
 
 .headline {
@@ -34,24 +28,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .label {
-  font-family: var(--hoss-font);
-  font-weight: 500;
-  font-size: 24px;
-  color: var(--hoss-text);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: .08em;
+  color: var(--hoss-text-muted);
 }
 
+/* "4 · DEE", large, in the holder's team colour; a long one ("DOUBLE HOSS · DEE") wraps rather than overflow. */
 .value {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 4px 10px;
   font-family: var(--hoss-font-display);
-  font-size: max(var(--hoss-display-min), calc(39px * var(--hoss-display-scale)));
+  font-size: max(var(--hoss-display-min), calc(32px * var(--hoss-display-scale)));
   letter-spacing: .05em;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .value.us {
