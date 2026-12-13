@@ -101,6 +101,30 @@ public sealed class GameInfoSheetShould : UiTest
   }
 
   [Fact]
+  public void SwitchVibrationOffNextToSound()
+  {
+    var cut = Sheet();
+    var vibration = cut.Find("[data-testid=switch-vibration]");
+    vibration.GetAttribute("role").Should().Be("switch");
+    vibration.GetAttribute("aria-checked").Should().Be("true");
+    vibration.PreviousElementSibling!.GetAttribute("data-testid").Should().Be("switch-sound");
+
+    vibration.Click();
+
+    Settings.Vibration.Should().BeFalse();
+    Settings.Sound.Should().BeTrue("sound is its own switch");
+    cut.Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
+  }
+
+  [Fact]
+  public void KeepVibrationOffWhenTheSheetOpensAgain()
+  {
+    Sheet().Find("[data-testid=switch-vibration]").Click();
+
+    Sheet().Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
+  }
+
+  [Fact]
   public void SwitchTheTheme()
   {
     var cut = Sheet();

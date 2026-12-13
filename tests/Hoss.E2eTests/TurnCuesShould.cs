@@ -39,6 +39,24 @@ public sealed class TurnCuesShould(HossAppFixture app)
   [Theory]
   [InlineData("wood")]
   [InlineData("neon")]
+  public async Task SwitchVibrationOffInTheGameInfoSheet(string theme)
+  {
+    using var api = app.Api();
+    var table = await DealtAsync(api);
+    var bidder = table.BySeat[(table.Dealer + 1) % 4];
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"28-turn-vibration-off-{theme}", table.Path(bidder), async page =>
+    {
+      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=switch-vibration]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "false");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
+    }, theme);
+  }
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
   public async Task HintTheCardsThatWouldBeatYourPartnerInGuidedMode(string theme)
   {
     using var api = app.Api();
