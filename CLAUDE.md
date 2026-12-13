@@ -34,7 +34,7 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
                               (plays the move through the human slices' deciders, BotMoves), BotSettings
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
-                              BotSeated/PlayerLeft (docs/telemetry.md)
+                              BotSeated/PlayerLeft/FeedbackSubmitted (docs/telemetry.md)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
@@ -42,7 +42,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
-                              ReplaceSeat, LeaveGuard),
+                              ReplaceSeat, LeaveGuard), Layout/FeedbackButton (every screen, top-right corner:
+                              ScoreBar and the info sheet keep that corner free; FeedbackShould checks it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
@@ -81,7 +82,10 @@ the seat keeps its id and cards and waits), `ReplaceWithBot` (`POST /api/games/{
 `{seat, level}`; any person still seated gives a waiting seat to a stand-in bot: `BotTookSeat`), `ReturnToSeat`
 (`POST /api/games/{id}/players/{playerId}/return`; the player who left takes the seat back, bot or not:
 `PlayerReturned`) — see [ADR 0004](docs/decisions/0004-leaving-a-game.md); a seat that waits makes no move
-(`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
+(`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `SubmitFeedback` (`POST /api/feedback` `{message,
+category?, page?, gameId?, stage?, theme?, viewport?, userAgent?}`; no game, no aggregate: each submission starts its
+own `feedback-{id}` stream with `FeedbackEvents.V1.FeedbackSubmitted`; an empty or over-1000-character message is a
+400; the text is never logged), `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
 per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 

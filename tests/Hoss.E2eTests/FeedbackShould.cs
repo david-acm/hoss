@@ -8,8 +8,7 @@ namespace Hoss.E2eTests;
 
 /// <summary>
 /// The feedback button every screen carries. HotDice's first placement sat on top of Pass Turn (farkle #401); here
-/// the button's box is checked against every control and the hand on every screen — landing, lobby, each game stage,
-/// the hand summary and the won screen — at the three viewports in both themes, and it must add no scroll. The game
+/// the button's box is checked against every control and the hand on every screen — landing, lobby, each game stage, the hand summary and the won screen — at the three viewports in both themes, and it must add no scroll. The game
 /// is driven through the API (as in <see cref="SummaryShould"/>) and each screen is opened by the player who acts.
 /// </summary>
 [Collection(nameof(E2eCollection))]

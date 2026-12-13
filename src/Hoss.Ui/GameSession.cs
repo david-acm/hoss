@@ -303,7 +303,18 @@ public sealed class GameSession(HttpClient http)
   /// Sends the player's feedback (<c>POST api/feedback</c>). Returns whether the server stored it. A game's
   /// <see cref="Error"/> is left alone: the feedback form shows its own failure.
   /// </summary>
-  public Task<bool> SendFeedbackAsync(SubmitFeedback feedback, CancellationToken ct = default) => throw new NotImplementedException();
+  public async Task<bool> SendFeedbackAsync(SubmitFeedback feedback, CancellationToken ct = default)
+  {
+    try
+    {
+      using var response = await http.PostAsJsonAsync("api/feedback", feedback, ct);
+      return response.IsSuccessStatusCode;
+    }
+    catch (HttpRequestException)
+    {
+      return false;
+    }
+  }
 
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)

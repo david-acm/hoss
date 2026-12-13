@@ -4,6 +4,7 @@
   align-items: center;
   gap: 8px;
   min-height: 52px;
+  padding-right: 52px;   /* the right end is the feedback button's corner (Layout/FeedbackButton): 44px + the gap */
 }
 
 .score {
