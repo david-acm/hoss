@@ -165,7 +165,13 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding-right: 36px;   /* the feedback button's corner (Layout/FeedbackButton) */
+}
+
+/* On a phone the card reaches the feedback button's corner (Layout/FeedbackButton): the title keeps clear of it. */
+@media (max-width: 480px) {
+  .resume-head {
+    padding-right: 36px;
+  }
 }
 
 .resume-title {
@@ -235,9 +241,10 @@
   outline-offset: 2px;
 }
 
-/* Short phones (iPhone 15 in Safari 393×659, iPhone SE 375×667 and in Safari 375×553, 360×640): the page still fits
-   without scrolling. Less air first, then a smaller fan and sign, slimmer fields and buttons (still 44px targets). */
-@media (max-height: 700px) {
+/* Short screens (iPhone 15 in Safari 393×659, iPhone SE 375×667 and in Safari 375×553, 360×640, an iPad mini held
+   sideways 1133×744): the page still fits without scrolling. Less air first, then a smaller fan and sign, slimmer
+   fields and buttons (still 44px targets). */
+@media (max-height: 760px) {
   .landing {
     padding-top: clamp(12px, 3dvh, 24px);
     padding-bottom: 12px;
