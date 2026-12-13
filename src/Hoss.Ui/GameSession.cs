@@ -414,20 +414,20 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// <summary>How many more times a command that lost a race is sent (#95).</summary>
   internal const int ConflictRetries = 5;
 
-  /// <summary>No retry starts once this long has passed since the command was first sent (#95).</summary>
+  /// <summary>No retry starts once this long has passed since the command's first answer (#95, #96).</summary>
   internal static readonly TimeSpan ConflictBudget = TimeSpan.FromSeconds(2);
 
   /// <summary>
   /// Sends a command; when it loses a race with another command on the same game (409 Conflict: nothing was written),
   /// waits a short random pause (so writers that collided spread out), re-reads the game and sends it again: up to
-  /// <see cref="ConflictRetries"/> more times, none starting after <see cref="ConflictBudget"/>. The decider judges each
+  /// <see cref="ConflictRetries"/> more times, none starting later than <see cref="ConflictBudget"/> after the first 409. The decider judges each
   /// retry against the new state, so a move that is no longer allowed comes back as the usual 400. A 409 that outlasts
   /// the retries is left for <see cref="Succeeded"/>.
   /// </summary>
   private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
   {
-    var started = _clock.GetUtcNow();
     var response = await AnswerOf(send);
+    var started = _clock.GetUtcNow();   // from the first answer: a send that waited out a paused database still gets its retries (#96)
     for (var retry = 1; retry <= ConflictRetries && response.StatusCode == HttpStatusCode.Conflict
          && _clock.GetUtcNow() - started < ConflictBudget; retry++)
     {
