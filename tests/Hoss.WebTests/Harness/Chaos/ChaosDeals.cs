@@ -32,12 +32,20 @@ public sealed class ChaosDeals : Random, IDocumentSessionListener
     _inner = new Random(AppFixture.ShuffleSeed);
   }
 
+  /// <summary>
+  /// A keyed shuffle's own stream, per thread: Random.Shuffle runs synchronously on one thread, so two deals shuffled at
+  /// once (a double tap, a bot and a person) each draw the whole deck from their own stream instead of interleaving one.
+  /// </summary>
+  private readonly ThreadLocal<Random?> _keyed = new();
+
   // Random.Shuffle draws Next(i, n) for i = 0, 1, ...: Next(0, n) is the start of a shuffle, where a keyed deck restarts.
   public override int Next(int minValue, int maxValue)
   {
-    if (_seed is { } seed && minValue == 0)
-      _inner = new Random(unchecked(seed * 7_919 + Dealt * 104_729));
-    return _inner.Next(minValue, maxValue);
+    if (_seed is not { } seed)
+      return _inner.Next(minValue, maxValue);
+    if (minValue == 0 || _keyed.Value is null)
+      _keyed.Value = new Random(unchecked(seed * 7_919 + Dealt * 104_729));
+    return _keyed.Value.Next(minValue, maxValue);
   }
 
   public override int Next() => _inner.Next();
