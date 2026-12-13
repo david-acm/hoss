@@ -43,10 +43,31 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   (both empty when it was sent away from a table). **Never the text the player typed**; read that from the event
   store (below).
 
+- **A lost follow-up message:** one Error line when a `GameChanged` (the push or the bot driver) or a `BotTurn` is
+  dead-lettered after its retries (two at once, then after 0.1 s, 0.5 s and 2 s), written by `GameMessageRetries`.
+  Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
+  message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
+  `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+
 Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
 `tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
 game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add
 a case to `GameMilestones.Log` and a test next to the others.
+
+### Concurrency conflicts (#95)
+
+Two writers on one game's stream at once is routine (four people readying together, a person moving while a bot
+does), and it is not logged at Error:
+
+- **A command that loses the race** gets a 409 with nothing written; Wolverine.HTTP answers it without an Error line,
+  and `GameSession` re-reads and sends it again (up to five more times, a short random pause before each, within
+  about 2 s). It shows as a 409 in `requests` (`resultCode == "409"`).
+- **A bot turn that loses the race** is dropped (the next `GameChanged` sends a new one). Wolverine logs the failed
+  turn at **Warning** (`BotTurnHandler` sets the chain's `FailureLogLevel`; category `Hoss.Features.Bots.BotTurn`,
+  "Failed to process message") and the discard at Information. A bot turn that fails for any other reason still ends
+  in the error queue, logged at **Error** by `Wolverine.Runtime.WolverineRuntime` ("moved to the error queue").
+
+Pinned by `tests/Hoss.WebTests/Chaos/ConcurrencyStormShould` (`Log_*` and `Still_log_*`).
 
 ### Cost
 

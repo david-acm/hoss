@@ -20,13 +20,13 @@ public static class HossUi
     {
       var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GameSession));
       http.BaseAddress = new Uri(sp.GetRequiredService<NavigationManager>().BaseUri);
-      return new GameSession(http);
+      return new GameSession(http, sp.GetRequiredService<TimeProvider>());
     });
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped<SeatMemory>();
     services.AddScoped(_ => new ThemeService(HossThemes.All));
-    services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue
+    services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue and the session's retry pauses
     return services;
   }
 }

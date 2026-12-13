@@ -147,7 +147,13 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 `GET /api/games/{id}?playerId=N`. **`GameView` is the only way `HossGame` leaves the server**; never push
 or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
 than the view it shows, since replies can finish out of order. A command that gets **409** (it raced another
-command; nothing was written) is re-read and sent once more by `GameSession.SendAsync`; a new command goes through it.
+command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
+(push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
+stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
+(about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
+0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
+Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
+dropped). `GameChangedDeliveryShould` holds the experiments.
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
 `GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
@@ -220,7 +226,7 @@ not cut off) and, per player, `ClientHttpFaults` (hold or lose a response after 
 makes it reconnect at once) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
 so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
-Wolverine tracking, never sleeps. Known on main (#91, #92): a push or bot turn that fails once is dead-lettered, not retried, and a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
+Wolverine tracking, never sleeps. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select

@@ -11,6 +11,16 @@ public sealed class FakeClock : TimeProvider
 
   public override DateTimeOffset GetUtcNow() => _now;
 
+  /// <summary>Whether a timer (a <c>Task.Delay</c>) is waiting for the clock to move.</summary>
+  public bool Waiting
+  {
+    get
+    {
+      lock (_timers)
+        return _timers.Any(t => t.Due is not null);
+    }
+  }
+
   public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
   {
     var timer = new Timer(this, callback, state);

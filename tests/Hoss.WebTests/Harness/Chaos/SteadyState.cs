@@ -182,7 +182,9 @@ public static class SteadyState
 
     await using var session = store.QuerySession();
     var snapshot = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(gameId));
-    snapshot.Should().BeEquivalentTo(folded, o => o.ComparingRecordsByMembers(), "the Inline snapshot is the fold of its stream");
+    // CurrentTrick is derived from Trump, TrickLeader and TrickPlays (compared), and its Winner throws mid-trick.
+    snapshot.Should().BeEquivalentTo(folded, o => o.ComparingRecordsByMembers().Excluding(g => g.CurrentTrick),
+      "the Inline snapshot is the fold of its stream");
 
     var view = await readServer();
     view.Version.Should().Be(ledger.Version, "the game was quiet while the fold was compared");
