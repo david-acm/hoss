@@ -19,6 +19,12 @@ public sealed class ChaosHold : IDisposable
 
   public bool IsReleased => _released.Task.IsCompleted;
 
+  /// <summary>Whether the held step has arrived (a look, not a wait).</summary>
+  public bool HasArrived => _reached.Task.IsCompleted;
+
+  /// <summary>Completes when the held step arrives; throws <see cref="TimeoutException"/> after <paramref name="patience"/>.</summary>
+  public Task ReachedWithin(TimeSpan patience) => _reached.Task.WaitAsync(patience);
+
   public void Release() => _released.TrySetResult();
 
   public void Dispose() => Release();
