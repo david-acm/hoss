@@ -1,11 +1,14 @@
 using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Text.RegularExpressions;
 
 namespace Hoss.UiTests.Layout;
 
 /// <summary>
 /// The favicon and app icons the host serves (src/Hoss.Web/wwwroot/icons, masters in assets/logo): linked from the
 /// page head, each PNG the size its name says, and the iOS icon a full-bleed square with no transparency (Apple
-/// rounds the corners itself).
+/// rounds the corners itself). The plaque has the landing marker's arched top (the H stays straight); Apple's icons set
+/// it on the wooden table's colour.
 /// </summary>
 public sealed class AppIconsShould
 {
@@ -54,6 +57,59 @@ public sealed class AppIconsShould
     var svg = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
 
     svg.Should().StartWith("<svg").And.NotContain("<text", "an icon shown as an image loads no web font: its H is outlined");
+  }
+
+  [Theory]
+  [InlineData("favicon.svg")]
+  [InlineData("icon-wood.svg")]
+  [InlineData("icon-neon.svg")]
+  public void ShapeThePlaqueLikeTheMarkersArchedPlate(string file)
+  {
+    var svg = IconSvg(file);
+
+    FirstShapes(svg, 1)[0].Should().MatchRegex("^<path d=\"M[^\"]* Q[^\"]*\"", "the plaque's top is the marker's arch");
+    svg.Should().NotContain("rx=", "not a rounded square");
+  }
+
+  [Fact]
+  public void SetTheIosPlaqueOnAFullBleedWoodSquare()
+  {
+    var shapes = FirstShapes(IconSvg("icon-ios.svg"), 2);
+
+    shapes[0].Should().Be("<rect width=\"100\" height=\"100\" fill=\"#3A2416\"/>", "the wooden table's colour fills the square");
+    shapes[1].Should().MatchRegex("^<path d=\"M[^\"]* Q[^\"]*\"", "the arched plaque sits on it");
+  }
+
+  [Theory]
+  [InlineData("icon-1024-ios.png")]
+  [InlineData("apple-touch-icon.png")]
+  public void PaintApplesIconCornersInTheWoodTablesColour(string file)
+  {
+    TopLeftPixel(Icon(file)).Should().Be((0x3A, 0x24, 0x16), "the square around the arched plaque is the wooden table");
+  }
+
+  private static string IconSvg(string file) =>
+    File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
+
+  private static string[] FirstShapes(string svg, int count) =>
+    Regex.Matches(svg[(svg.IndexOf('>') + 1)..], "<[^>]+>").Take(count).Select(m => m.Value).ToArray();
+
+  /// <summary>The first pixel of an 8-bit RGB PNG: whatever the row's filter, it is stored as is.</summary>
+  private static (int R, int G, int B) TopLeftPixel(byte[] png)
+  {
+    using var idat = new MemoryStream();
+    for (var at = 8; at < png.Length;)
+    {
+      var length = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at, 4));
+      if (png.AsSpan(at + 4, 4).SequenceEqual("IDAT"u8))
+        idat.Write(png, at + 8, length);
+      at += length + 12;
+    }
+    idat.Position = 0;
+    using var inflate = new ZLibStream(idat, CompressionMode.Decompress);
+    var row = new byte[4];
+    inflate.ReadExactly(row);
+    return (row[1], row[2], row[3]);
   }
 
   private static byte[] Icon(string file) =>
