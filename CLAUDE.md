@@ -20,12 +20,18 @@ single implementation. Plain records and enums.
 ## Structure
 
 ```
-src/Hoss/                     core: domain + slices (references Polecat/Wolverine, ASP.NET shared framework)
-  Domain/                     shared kernel: Card, Suit, Rank, Deck, Trumps (pure bar/trick/follow-suit
-                              functions), Team, Seat, PlayerId, GameId, HossGame (snapshot), HossEvents (V1, V2),
-                              HossErrors (IHossError + error records), SeatToken (new/hash/proves)
-  Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
-                              <Command>Response.cs
+src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the server and the UI share, same namespaces
+  Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
+                              HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
+                              records), SeatToken (header/new/hash)
+  Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
+                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles
+src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
+                              shared framework)
+  Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
+                              token), HossEvents (V1, V2), FeedbackEvents
+  Features/<Slice>/           one folder per slice: <Command>Decider.cs, <Command>Endpoint.cs (its records are in
+                              Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
@@ -37,12 +43,14 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
                               BotSeated/PlayerLeft/FeedbackSubmitted (docs/telemetry.md)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
-src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
+src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
+                              in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, BidCards, Crown, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
+                              CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
+                              app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
                               ReplaceSeat, LeaveGuard), Layout/FeedbackButton (every screen, top-right corner:
                               ScoreBar and the info sheet keep that corner free; FeedbackShould checks it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
@@ -55,7 +63,10 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               state + HTTP calls), GameSettings (sound, vibration, guided, reactions), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
-                              GameSession sends the token on every call, set in one place, UseSeat)
+                              GameSession sends the token on every call, set in one place, UseSeat),
+                              HossUi.AddHossUi(apiAddress, openLink): ApiAddress (API + hub at the page's origin unless a
+                              host sets the server's) and ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              the host's opener in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
@@ -109,7 +120,8 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 
 ## Slice anatomy
 
-1. **Command** — a record. Body-carrying commands double as the HTTP body (`JoinGame`).
+1. **Command** — a record in `src/Hoss.Shared/Features/<Slice>/` (with its HTTP body record, if separate). Body-carrying
+   commands double as the HTTP body (`JoinGame`).
 2. **Decider** — `public static IReadOnlyList<object> Decide(command, HossGame state)`. Pure: no Polecat,
    Wolverine, ASP.NET, clock or randomness. Randomness/ids are chosen at the endpoint and passed in.
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
@@ -118,7 +130,7 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
    `Rejection.From(events, gameId, log)` (the endpoint takes an `ILogger<Rejection> log`; it logs the rule),
    an **empty** `new Events()` and `null`; otherwise `new Events(events)` and `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
    streams use `PolecatOps.StartStream<HossGame>`.
-4. **Response** — a record of primitives/enums in the slice folder.
+4. **Response** — a record of primitives/enums in the slice's `src/Hoss.Shared` folder (the UI reads it too).
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
    (happy path + one representative 400) in `tests/Hoss.WebTests/Slices/`.
 6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
@@ -226,9 +238,13 @@ nothing released; the closest in-process crash) and `StartSecondInstanceAsync` (
 keyed by game: `Pushes` (`ChaosHubContext`: hold, duplicate or fail the push), `Notifications` (hold `GameChanged` on the
 push or bot-driver chain before it reads the snapshot), `Bots` (hold or fail a `BotTurn`), `Commits` (Polecat listener:
 hold the commit, fail it with a database error or a `ConcurrencyException`), `Loads` (fail a handler's read of the game:
-a session logger on the handler's own session, since Wolverine never takes handler sessions from the container), `Joins`
-(a hub filter: fail `JoinGame`), `Outage` (the app unreachable through the players' ingress; a player pinned to a host is
-not cut off) and, per player, `ClientHttpFaults` (hold or lose a response after the server answered). A `ChaosPlayer` is one circuit: the real
+a session logger on the handler's own session, since Wolverine never takes handler sessions from the container; `FailRead`
+fails one viewer's `GET /api/games/{id}`), `Joins` (a hub filter: fail `JoinGame`), `Outage` (the app unreachable through
+the players' ingress; a player pinned to a host is not cut off) and, per player, `ClientHttpFaults` (hold or lose a
+response after the server answered). The database itself (#96): `PauseDatabaseAsync` (`docker pause` on the SQL Server
+container, an auto-paused database as the app sees it) and `ScaleToZeroAsync` + `StartFromZero` (requests wait for the
+new host, as the platform holds them); the chaos host uses production's connection settings (Connect Timeout=90, no
+pool blocking period). A `ChaosPlayer` is one circuit: the real
 `GameSession`, `GameHubClient` (its test hooks: `ConfigureConnection` points SignalR at the in-memory server, `RetryDelay`
 makes it reconnect at once) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
@@ -349,7 +365,7 @@ codegen drift check (`codegen write` then `git diff --exit-code`), the coverage 
 coverage gate, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
-`Hoss`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
+`Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
 `tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
 the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
 shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
@@ -381,7 +397,10 @@ summary is one component, `Components/HowHossWorks`, shared by the info sheet an
 
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
-only takes the replica out of rotation). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
+only takes the replica out of rotation; it answers 503 at its 8 s timeout even when the database hangs). **Database
+faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavailable` ProblemDetails
+(`Features/DatabaseUnavailable`), which the page words as "The game server is busy"; `ServerlessResume` adds
+SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume. **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).

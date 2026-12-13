@@ -38,6 +38,8 @@ builder.Services.AddHossUi();
 var app = builder.Build();
 
 app.MapHossHealth();
+// A database fault on an API call is a 503 the page can explain, not a 500 (#96).
+DatabaseUnavailable.Guard(app);
 // Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).
 app.MapWolverineEndpoints(opts => opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards));
 app.MapHub<GameHub>("/hubs/game");

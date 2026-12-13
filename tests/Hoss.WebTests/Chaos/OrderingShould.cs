@@ -139,7 +139,7 @@ public class OrderingShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
     await CommandMeetsAPushAsync(gameId, ann, bob, ClientHttpFaults.Command("ready"));
 
     Commits.FailuresFor(gameId).Should().Be(1);
-    ann.Session.Error.Should().Be("Something went wrong (500).");
+    ann.Session.Error.Should().Be("The game server is busy. Try again in a moment.", "a database error is a 503 since #96");
     ann.Session.Me!.Ready.Should().BeFalse("nothing of the failed command was written");
     await AssertSteadyStateAsync(gameId, [ann, bob], injectedServerErrors: 1);
   }

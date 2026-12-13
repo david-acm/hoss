@@ -212,11 +212,28 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
 - It listens on 8080. The image sets `ASPNETCORE_HTTP_PORTS=8080`.
 - Pre-generated Wolverine code is committed (Production is `TypeLoadMode.Static`), and the
   schema is applied at startup.
-- Tolerating a paused database: the connection string has `Connect Timeout=90`, which covers a
-  resume. If startup still fails, Container Apps restarts the container, and the startup probe
-  allows 3 minutes.
+- Tolerating a paused database (#96): a paused serverless database answers the first connection
+  with error 40613 **at once** while it resumes (usually under a minute), so `Connect Timeout=90`
+  alone does not ride it out; SqlClient's own open retries do, and by default an Azure SQL
+  endpoint gets only 2 of them, 10 s apart (about 20 s). The app therefore adds
+  `ConnectRetryCount=6;ConnectRetryInterval=10` to the connection string unless it names its own
+  (`src/Hoss/ServerlessResume.cs`): about a minute of retries, inside the 90 s timeout. If startup
+  still fails, Container Apps restarts the container, and the startup probe allows 3 minutes.
+- What players see while the database is away (`tests/Hoss.WebTests/Chaos/DatabaseFaultsShould`): a
+  call the database fails answers **503** `DatabaseUnavailable` (with `Retry-After: 5`), nothing of
+  it was written or pushed, and the page says "The game server is busy. Try again in a moment.";
+  a call made while the database hangs (under the 30 s command timeout) waits and goes through once it
+  answers. Bots carry
+  on once it is back.
+- Cold start (the app at zero, the database paused): requests wait while the replica starts; the
+  replica starts once the database answers (the schema is applied first), so the first player's wait
+  is the container start plus the resume. In process, with the database paused 20 s, the host was
+  up 20.3 s after the first request and four players were seated and ready 0.5 s later. Not yet
+  measured on the dev site (#96, experiment 6).
 - Health (`src/Hoss.Web/Health.cs`, anonymous): `/health/live` checks nothing (the startup and
-  liveness probes), `/health/ready` reads the event store (the readiness probe and the deploy's gate).
+  liveness probes), `/health/ready` reads the event store (the readiness probe and the deploy's gate)
+  and answers 503 within its 8 s check timeout when the database does not answer, then 200 as soon
+  as it does, without a restart.
   A database waking up only takes the replica out of rotation; liveness never restarts it for that.
 - Every deploy replaces the single revision, so open tables lose their Blazor circuit. The page shows
   a themed RECONNECTING banner, then reloads itself onto the new server, and the table URL (or the

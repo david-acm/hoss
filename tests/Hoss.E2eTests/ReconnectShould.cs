@@ -11,7 +11,9 @@ namespace Hoss.E2eTests;
 [Trait("Category", "E2E")]
 public sealed class ReconnectShould(HossAppFixture app)
 {
-  private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY)$");
+  // The table's cards are dealt at random (E2E deals are unseeded), so the first move can be a bid, a card, or the card a
+  // bot partner who went Hoss asked for: any of the player's own-move banners.
+  private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY|GIVE A CARD TO .+)$");
 
   private const string HandCards = "[data-testid=hand] .playing-card[data-testid^=card-]";
 

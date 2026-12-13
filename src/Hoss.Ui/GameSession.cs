@@ -122,7 +122,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 
   /// <summary>
   /// Re-reads the game: after our own commands, and when the hub says it changed. Leaves a command's
-  /// error showing.
+  /// error showing; a failed re-read keeps the table shown and its error lasts until a re-read succeeds.
   /// </summary>
   public async Task RefreshAsync(CancellationToken ct = default)
   {
@@ -147,10 +147,22 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return;
     }
 
-    if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
+    if (!await Succeeded(response, ct))
+    {
+      _readError = Error;   // a read that failed: the next good read takes its error away (#96)
+      return;
+    }
+
+    if (Error is not null && Error == _readError)
+      Error = null;
+    _readError = null;
+    if (await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
       Game = read;
     Notify();
   }
+
+  /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
+  private string? _readError;
 
   /// <summary>
   /// A reply that finished after a newer one (it would put the table back in time), or a reply for a game this session
@@ -405,20 +417,20 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// <summary>How many more times a command that lost a race is sent (#95).</summary>
   internal const int ConflictRetries = 5;
 
-  /// <summary>No retry starts once this long has passed since the command was first sent (#95).</summary>
+  /// <summary>No retry starts once this long has passed since the command's first answer (#95, #96).</summary>
   internal static readonly TimeSpan ConflictBudget = TimeSpan.FromSeconds(2);
 
   /// <summary>
   /// Sends a command; when it loses a race with another command on the same game (409 Conflict: nothing was written),
   /// waits a short random pause (so writers that collided spread out), re-reads the game and sends it again: up to
-  /// <see cref="ConflictRetries"/> more times, none starting after <see cref="ConflictBudget"/>. The decider judges each
+  /// <see cref="ConflictRetries"/> more times, none starting later than <see cref="ConflictBudget"/> after the first 409. The decider judges each
   /// retry against the new state, so a move that is no longer allowed comes back as the usual 400. A 409 that outlasts
   /// the retries is left for <see cref="Succeeded"/>.
   /// </summary>
   private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
   {
-    var started = _clock.GetUtcNow();
     var response = await AnswerOf(send);
+    var started = _clock.GetUtcNow();   // from the first answer: a send that waited out a paused database still gets its retries (#96)
     for (var retry = 1; retry <= ConflictRetries && response.StatusCode == HttpStatusCode.Conflict
          && _clock.GetUtcNow() - started < ConflictBudget; retry++)
     {
@@ -497,7 +509,8 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     nameof(NotAPerson) => "Only a person at the table can do that.",
     nameof(SeatNotLeft) => "A bot already took that seat.",
     nameof(PlayerNotLeft) => "You're already in your seat.",
-    SeatGuard.Title => "That seat was taken on another browser.",
+    ProblemTitles.SeatTokenRequired => "That seat was taken on another browser.",
+    ProblemTitles.DatabaseUnavailable => "The game server is busy. Try again in a moment.",
     _ => null,
   };
 

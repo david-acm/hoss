@@ -179,8 +179,8 @@ public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture
     await bob.ReadyAsync();
 
     Commits.FailuresFor(gameId).Should().Be(1);
-    bob.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.InternalServerError);
-    bob.Session.Error.Should().Be("Something went wrong (500).");
+    bob.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.ServiceUnavailable);   // #96
+    bob.Session.Error.Should().Be("The game server is busy. Try again in a moment.");
     SteadyState.NothingAppended(before, await LedgerAsync(gameId));
 
     await bob.ReadyAsync();   // the player taps again
