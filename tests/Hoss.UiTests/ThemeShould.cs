@@ -117,6 +117,18 @@ public sealed class ThemeShould : UiTest
         Contrast(colour, back).Should().BeGreaterThanOrEqualTo(Text, $"{fore} on the {ground} in {name}");
   }
 
+  /// <summary>The team strips along the felt's edges: a graphic, so 3:1 on the felt; and each strip reads as its team's own.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void EdgeTheFeltInTeamColoursThatStandOutFromIt(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.FeltEdgeUs, p.TableBase).Should().BeGreaterThanOrEqualTo(3, $"your team's edge on the felt in {name}");
+    Contrast(p.FeltEdgeThem, p.TableBase).Should().BeGreaterThanOrEqualTo(3, $"their team's edge on the felt in {name}");
+    p.FeltEdgeUs.Should().NotBe(p.FeltEdgeThem);
+  }
+
   /// <summary>The hand result: its headline, points and line on the banner, and the change chips on the score panel.</summary>
   [Theory]
   [MemberData(nameof(Themes))]

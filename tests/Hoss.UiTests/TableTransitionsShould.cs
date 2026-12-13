@@ -41,7 +41,7 @@ public sealed class TableTransitionsShould : UiTest
 
     cut.FindAll("[data-motion]").Should().BeEmpty();
     cut.FindAll("[data-enter]").Should().BeEmpty();
-    cut.FindAll(".seat-bid.pop, .arrived, .counting, [data-emphasis]").Should().BeEmpty();
+    cut.FindAll(".bid-chip.pop, .arrived, .counting, [data-emphasis]").Should().BeEmpty();
   }
 
   [Fact]
@@ -81,7 +81,7 @@ public sealed class TableTransitionsShould : UiTest
 
     await PushAsync(cut, AnasBidToBeatThree());
 
-    cut.FindAll(".seat-bid.pop").Select(b => b.TextContent).Should().Equal("PASS", "BID 3 ★");
+    cut.FindAll(".bid-chip.pop").Select(b => b.TextContent.Trim()).Should().Equal("PASS", "3");
     cut.Find("[data-testid=high-bid]").GetAttribute("data-emphasis").Should().Be("true");
   }
 

@@ -167,6 +167,14 @@ public sealed class TableView
       _ => $"BID {(int)bid.Bid}",
     } + (bid == HighBid && bid.Bid is not (Bid.Hoss or Bid.DoubleHoss) ? " ★" : "");
 
+  public bool ShowsBidChips => throw new NotImplementedException();
+
+  public string? BidChip(int seat) => throw new NotImplementedException();
+
+  public string HighBidLine => throw new NotImplementedException();
+
+  public string? WinningBidTag(int seat) => throw new NotImplementedException();
+
   /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
   public IReadOnlyList<TrickSlot> TrickSlots
   {

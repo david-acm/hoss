@@ -33,7 +33,7 @@ public sealed class BiddingShould(HossAppFixture app)
     await alice.ClickAsync("[data-testid=bid-Three]");
 
     await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID · BEAT 3");
-    await Assertions.Expect(bob.Locator("[data-testid=high-bid]")).ToContainTextAsync("ALICE · THEM");
+    await Assertions.Expect(bob.Locator("[data-testid=high-bid]")).ToContainTextAsync("3 · ALICE");
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-bidding-your-bid", $"/games/{code}/play?playerId={ids["Bob"]}", page =>
       Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID · BEAT 3"));
     await bob.ClickAsync("[data-testid=bid-Four]");

@@ -54,8 +54,8 @@ public sealed class LeaveGameShould(HossAppFixture app)
     await alice.ClickAsync("[data-testid=replace-seat-2]");
     await alice.ClickAsync("[data-testid=replace-level] >> text=EASY");
     await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] [data-testid=bot-marker]")).ToBeVisibleAsync();
-    await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] [data-testid=seat-bid]"))
-      .ToHaveTextAsync(new Regex("^(PASS|BID \\d|HOSS!)"), new() { Timeout = 15_000 });
+    await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] [data-testid=bid-chip-top] .bid"))
+      .ToHaveTextAsync(new Regex("^(PASS|\\d|HOSS)$"), new() { Timeout = 15_000 });
     await Assertions.Expect(dave.Locator("[data-testid=status]")).Not.ToHaveTextAsync(new Regex("CAROL"));
 
     // Carol reopens the game: the bot has her seat, and she takes it back with its cards.

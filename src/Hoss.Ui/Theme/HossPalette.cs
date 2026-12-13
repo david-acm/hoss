@@ -59,6 +59,10 @@ public sealed record HossPalette
   public required string TeamUs { get; init; }
   public required string TeamThem { get; init; }
 
+  public string FeltEdgeUs { get; init; } = "";
+
+  public string FeltEdgeThem { get; init; } = "";
+
   // Cards
   public required string CardFace { get; init; }
   public required string CardEdge { get; init; }

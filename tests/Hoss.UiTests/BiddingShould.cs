@@ -32,7 +32,7 @@ public sealed class BiddingShould : UiTest
   {
     var cut = Open(AnasBidToBeatThree());
 
-    TextOf(cut.Find("[data-testid=high-bid]")).Should().Be("HIGH BID 3 DEE · THEM");
+    TextOf(cut.Find("[data-testid=high-bid]")).Should().Be("HIGH BID 3 · DEE");
   }
 
   [Fact]
@@ -45,12 +45,43 @@ public sealed class BiddingShould : UiTest
   }
 
   [Fact]
-  public void TagEachSeatWithItsBid()
+  public void ChipEachSeatsBidNextToItsSeat()
   {
     var cut = Open(AnasBidToBeatThree());
 
-    cut.FindAll("[data-testid^=seat-badge-] [data-testid=seat-bid]").Select(t => TextOf(t)).Should().Equal("BID 2", "PASS", "BID 3 ★");
+    TextOf(cut.Find("[data-testid=table-seat-left] [data-testid=bid-chip-left]")).Should().Be("2");
+    TextOf(cut.Find("[data-testid=table-seat-top] [data-testid=bid-chip-top]")).Should().Be("PASS");
+    TextOf(cut.Find("[data-testid=table-seat-right] [data-testid=bid-chip-right]")).Should().Be("3");
+    cut.FindAll("[data-testid=bid-chip-bottom]").Should().BeEmpty("Ana has not bid yet");
     cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR BID · BEAT 3");
+  }
+
+  [Fact]
+  public void GreyOutAPassAndMarkTheHighBid()
+  {
+    var cut = Open(AnasBidToBeatThree());
+
+    cut.Find("[data-testid=bid-chip-top]").ClassList.Should().Contain("passed");
+    cut.Find("[data-testid=bid-chip-right]").ClassList.Should().Contain("high").And.NotContain("passed");
+    cut.Find("[data-testid=bid-chip-left]").ClassList.Should().NotContain("high");
+  }
+
+  [Fact]
+  public void ChipYourOwnBidOnTheFeltByYourSeat()
+  {
+    var cut = Open(Bidding(dealer: 3, current: 1, (0, Bid.Hoss)));
+
+    var mine = cut.Find("[data-testid=table] [data-testid=bid-chip-bottom]");
+    mine.QuerySelector(".bid")!.TextContent.Should().Be("HOSS");
+    TextOf(mine).Should().Be("YOU HOSS");
+  }
+
+  [Fact]
+  public void LeaveTheBidsOffTheSeatBadges()
+  {
+    var cut = Open(AnasBidToBeatThree());
+
+    cut.FindAll("[data-testid^=seat-badge-] [data-testid^=bid-chip-]").Should().BeEmpty();
   }
 
   [Fact]
