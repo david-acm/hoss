@@ -112,6 +112,11 @@ public sealed class TableViewBiddingShould
     TableView.For(Bidding(dealer: 3, current: 0), Ana).Status.Should().Be("YOUR BID");
 
   [Fact]
+  public void TellTheStuckDealerToBid() =>
+    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)), Ana).StatusDetail
+      .Should().Be("Everyone passed. You must bid.");
+
+  [Fact]
   public void AskTheDealerToOvercallTheOtherTeamsHoss() =>
     TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).StatusDetail.Should().Be("Overcall or pass");
 

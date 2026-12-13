@@ -119,12 +119,21 @@ public sealed class TableSeatsShould(HossAppFixture app)
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
 
-    foreach (var bid in new[] { "Pass", "Hoss", "Pass" })
+    // Two passes, then the dealer's opponent goes Hoss: the turn jumps to the dealer to answer it.
+    foreach (var bid in new[] { "Pass", "Pass", "Hoss" })
       await BidAsync(api, code, ids, bid);
     await CaptureAsync("34-table-bidding-hoss", Table(code, ids[0]), async page =>
     {
       await Assertions.Expect(page.Locator(".bid-card.high .value")).ToHaveTextAsync("HOSS");
       await Assertions.Expect(page.Locator("[data-testid=bid-cards] .bid-card.passed")).ToHaveCountAsync(2);
+    });
+
+    // The dealer answers it with the bid pad open, so the felt is shorter: the bid cards still fit.
+    var dealer = (await GameAsync(api, code)).CurrentSeat!.Value;
+    await CaptureAsync("34-table-bidding-hoss-dealer", Table(code, ids[dealer]), async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=status-detail]")).ToHaveTextAsync("Overcall or pass");
+      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToHaveTextAsync("YOUR BID");
     });
   }
 

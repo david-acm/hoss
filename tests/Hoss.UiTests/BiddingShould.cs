@@ -142,7 +142,8 @@ public sealed class BiddingShould : UiTest
     var cut = Open(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)));
 
     cut.Find("[data-testid=bid-Pass]").HasAttribute("disabled").Should().BeTrue();
-    cut.Find("[data-testid=bid-note]").TextContent.Should().Be("Everyone passed. You must bid.");
+    cut.Find("[data-testid=status-detail]").TextContent.Should().Be("Everyone passed. You must bid.");
+    cut.FindAll("[data-testid=bid-note]").Should().BeEmpty("the felt is the bid cards'; the line above the hand says what to do");
   }
 
   [Fact]
@@ -152,7 +153,8 @@ public sealed class BiddingShould : UiTest
     Api.Reply(HttpMethod.Post, BidPath, new PlaceBidResponse(Code, Ana, Bid.DoubleHoss, GameStage.SelectingTrump, 0, Ana, Bid.DoubleHoss));
 
     cut.Find("[data-testid=bid-left] .bid-card").ClassList.Should().Contain("high", "Ben's Hoss stands");
-    cut.Find("[data-testid=bid-note]").TextContent.Should().Be("Only you, the dealer, can still bid.");
+    cut.Find("[data-testid=status-detail]").TextContent.Should().Be("Overcall or pass");
+    cut.FindAll("[data-testid=bid-note]").Should().BeEmpty();
     Enabled(cut).Should().Equal("bid-Pass", "bid-DoubleHoss");
 
     cut.Find("[data-testid=bid-DoubleHoss]").Click();
