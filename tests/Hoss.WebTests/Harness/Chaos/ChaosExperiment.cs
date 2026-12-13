@@ -99,10 +99,17 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
       }
 
       // No page offers a move. A bot may have moved since the players converged, handing the turn to a person whose
-      // page has not heard yet: converge again (and check done) rather than call that table stuck.
+      // page has not heard yet: converge again (and check done) rather than call that table stuck. A bot to move is
+      // waited for; only a person to move whose page shows this very version and offers nothing is a stuck table.
       var server = await ReadServerAsync(gameId);
       if (players.Any(p => p.Session.Game?.Version != server.Version) || done(await LedgerAsync(gameId)))
         continue;
+      if (server.CurrentSeat is { } seat && server.Players.Single(p => p.Seat == seat).Bot is not null)
+      {
+        await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, players, server.Version);
+        continue;
+      }
+
       await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, players);
     }
 
