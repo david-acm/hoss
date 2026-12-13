@@ -35,8 +35,16 @@ public sealed class PrivacyInventoryShould
     app.Should().NotContainAny(["http://", "https://", "//"], "a third-party script, stylesheet or font CDN must be declared on the privacy page");
   }
 
+  [Fact]
+  public void LoadNoScriptStyleOrFontFromAnotherSiteInTheIosApp()
+  {
+    var page = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Shell", "wwwroot", "index.html"));
+
+    page.Should().NotContainAny(["http://", "https://", "//"], "the app's page loads its own files only");
+  }
+
   private static IEnumerable<string> Sources(string root) =>
-    new[] { "src/Hoss.Ui", "src/Hoss.Web" }
+    new[] { "src/Hoss.Ui", "src/Hoss.Web", "src/Hoss.Shell" }
       .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(root, dir), "*.*", SearchOption.AllDirectories))
       .Where(f => f.EndsWith(".razor") || f.EndsWith(".cs") || f.EndsWith(".js"))
       .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")

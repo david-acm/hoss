@@ -56,6 +56,7 @@ public sealed class PrivacyShould : UiTest
   [InlineData("privacy-retention")]
   [InlineData("privacy-rights")]
   [InlineData("privacy-children")]
+  [InlineData("privacy-app")]
   [InlineData("privacy-changes")]
   public void CoverEachPartOfTheInventory(string section)
   {
@@ -99,6 +100,15 @@ public sealed class PrivacyShould : UiTest
   public void SayTheFontsComeFromHossItself()
   {
     TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("fonts are served by Hoss itself");
+  }
+
+  [Fact]
+  public void SayItCoversTheIosAppAndWhatTheAppSends()
+  {
+    var page = Render<Privacy>();
+
+    TextOf(page.Find(".lead")).Should().Contain("the Hoss iOS app");
+    TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("same server").And.Contain("Safari");
   }
 
   [Fact]
