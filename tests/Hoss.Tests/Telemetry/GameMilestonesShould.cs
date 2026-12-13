@@ -56,4 +56,27 @@ public class GameMilestonesShould
 
     _log.Entries.Should().BeEmpty();
   }
+  [Fact]
+  public void Log_feedback_by_category_game_and_stage_but_not_its_text()
+  {
+    var id = Guid.NewGuid();
+    Milestones.Log(FeedbackEvents.StreamKeyFor(id), new FeedbackEvents.V1.FeedbackSubmitted(id, "The PLAY button is too small",
+      FeedbackCategory.Bug, "/games/123456/play", 123456, GameStage.Playing, "wood", "390x844", "Mozilla/5.0"));
+
+    var properties = _log.Entries.Should().ContainSingle().Subject.Properties;
+    properties.Should().Contain("Milestone", "FeedbackSubmitted").And.Contain("Category", FeedbackCategory.Bug)
+      .And.Contain("GameId", 123456).And.Contain("Stage", GameStage.Playing);
+    properties.Values.Should().NotContain("The PLAY button is too small");
+  }
+
+  [Fact]
+  public void Log_feedback_sent_away_from_a_table_without_a_game()
+  {
+    var id = Guid.NewGuid();
+    Milestones.Log(FeedbackEvents.StreamKeyFor(id),
+      new FeedbackEvents.V1.FeedbackSubmitted(id, "Hi", FeedbackCategory.Idea, "/", null, null, null, null, null));
+
+    _log.Entries.Should().ContainSingle().Which.Properties.Should()
+      .Contain("Milestone", "FeedbackSubmitted").And.Contain("Category", FeedbackCategory.Idea).And.Contain("GameId", null);
+  }
 }

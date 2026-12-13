@@ -1,0 +1,200 @@
+/* The feedback button: fixed in the top-right corner, so it adds no scroll and needs no room in any page's flow.
+   It lines up with the game's ⓘ button (same size and look), which ScoreBar moves one slot left to keep this corner
+   free: on a phone the table column has 10px sides and the score bar 8px above it; from 1024px the top bar has 6px
+   above and 20px sides. The chrome zooms on a large desktop, the corner's offsets don't. */
+.feedback-corner {
+  position: fixed;
+  top: 12px;
+  right: 10px;
+  z-index: 40;   /* above the hand summary (30) and the table's shouts (35); below dialogs */
+}
+
+@media (min-width: 1024px) {
+  .feedback-corner {
+    top: calc(6px + 4px * var(--hoss-zoom));
+    right: 20px;
+  }
+}
+
+.feedback-open {
+  zoom: var(--hoss-zoom);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.feedback-open[aria-expanded="true"] {
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.feedback-open:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.feedback-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--hoss-scrim);
+  animation: feedback-fade var(--hoss-motion-quick) linear;
+}
+
+.feedback {
+  width: min(380px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px 16px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  zoom: var(--hoss-zoom);
+}
+
+.feedback-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+}
+
+.feedback-line {
+  margin: 4px 0;
+  text-align: center;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.categories {
+  display: flex;
+  gap: 8px;
+}
+
+.category {
+  flex: 1 1 0;
+  height: 40px;
+  border: 1.5px solid var(--hoss-banner-muted);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.category.picked {
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.field-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(12px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+  color: var(--hoss-banner-text);
+}
+
+.message ::deep .mud-input-control {
+  margin: 0;
+}
+
+/* The text box sits on the banner, not on the page ground the MudBlazor theme colours it for. */
+.message ::deep .mud-input,
+.message ::deep .mud-input-helper-text {
+  color: var(--hoss-banner-text);
+}
+
+.message ::deep .mud-input-outlined-border {
+  border-color: var(--hoss-banner-muted);
+}
+
+.feedback-error {
+  margin: 0;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--hoss-error);
+}
+
+.feedback-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.send,
+.cancel {
+  flex: 1 1 0;
+  height: 52px;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(15px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.send {
+  border: 2px solid var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.send:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.cancel {
+  border: 2px solid var(--hoss-banner-muted);
+  background: var(--hoss-clear);
+  color: var(--hoss-banner-text);
+}
+
+.send:focus-visible,
+.cancel:focus-visible,
+.category:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-banner-text);
+  outline-offset: 2px;
+}
+
+@keyframes feedback-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-scrim { animation: none; }
+}

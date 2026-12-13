@@ -1,4 +1,6 @@
+using Hoss.Domain;
 using Hoss.Features;
+using Hoss.Features.SubmitFeedback;
 using Hoss.Telemetry;
 using Hoss.WebTests.Harness;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +36,24 @@ public class DomainLogShould(AppFixture fixture) : IntegrationTest(fixture)
 
     Logs.For<GameMilestones>().Should().ContainSingle().Which.Properties.Should()
       .Contain("Milestone", "GameCreated").And.Contain("GameId", gameId);
+  }
+
+  [Fact]
+  public async Task Log_a_feedback_submission_without_its_text()
+  {
+    var gameId = await Host.CreateGameAsync();
+    Logs.Clear();
+
+    await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new SubmitFeedback("Secret words", FeedbackCategory.Idea, GameId: gameId, Stage: GameStage.Lobby)).ToUrl("/api/feedback");
+      s.StatusCodeShouldBeOk();
+    });
+
+    var properties = Logs.For<GameMilestones>().Should().ContainSingle().Subject.Properties;
+    properties.Should().Contain("Milestone", "FeedbackSubmitted").And.Contain("Category", FeedbackCategory.Idea)
+      .And.Contain("GameId", gameId).And.Contain("Stage", GameStage.Lobby);
+    properties.Values.Should().NotContain("Secret words");
   }
 
   [Fact]

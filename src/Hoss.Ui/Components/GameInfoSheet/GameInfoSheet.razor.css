@@ -57,6 +57,9 @@
   display: flex;
   align-items: center;
   min-height: 48px;
+  /* Like the score bar: the top-right corner is the feedback button's (Layout/FeedbackButton), which zooms on a large
+     desktop while this sheet does not: its width, its 20px corner offset and a gap, less this sheet's 16px padding. */
+  padding-right: calc(12px + 44px * var(--hoss-zoom));
 }
 
 h2 {

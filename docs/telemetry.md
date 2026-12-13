@@ -38,6 +38,10 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   `Telemetry/GameMilestones`, a Polecat session listener that runs after every commit (a request's or a
   bot's). Category `Hoss.Telemetry.GameMilestones`; properties `Milestone`, `GameId`, and `Team` (won),
   `Seat` + `Level` (bot seated) or `Seat` (left).
+- **Feedback sent:** one line per committed `FeedbackSubmitted` (the in-app feedback button, `POST /api/feedback`),
+  from the same listener: `Milestone` = `FeedbackSubmitted`, `Category` (`Bug`/`Idea`/`Other`), `GameId` and `Stage`
+  (both empty when it was sent away from a table). **Never the text the player typed**; read that from the event
+  store (below).
 
 Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
 `tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
@@ -82,6 +86,17 @@ traces
 | render columnchart
 ```
 
+**Feedback by category per day** (the text itself is in the event store, stream `feedback-{id}`):
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"
+| where tostring(customDimensions.Milestone) == "FeedbackSubmitted"
+| summarize Feedback = count() by Category = tostring(customDimensions.Category), Day = bin(timestamp, 1d)
+| render columnchart
+```
+
 **Request failures** (server errors; a 400 is a rejection and is counted by the first query):
 
 ```kusto
@@ -113,6 +128,13 @@ No personal data is sent beyond what the platform collects on its own:
 - **IP addresses:** the Container Apps ingress and Application Insights see the client's IP. Application
   Insights uses it to derive a coarse location and does not store it (the stored client IP is `0.0.0.0`).
 - SQL dependencies record the command (Polecat's generated SQL), never parameter values.
+- **Feedback text is stored, not logged.** The feedback button sends what the player types (free text, up to 1000
+  characters; they may type anything, including personal data) with a category and context the app fills in: the
+  page path (no query string), the game code and stage when at a table, the theme, the viewport size and the
+  browser's user agent. No name, seat or player id. It is stored in the **production database** as a
+  `FeedbackSubmitted` event in its own `feedback-{id}` stream (append-only, kept like the game streams), and only
+  category, game code and stage reach Application Insights. This is the data inventory until a privacy policy
+  exists; that policy must list it.
 
 When something new would leave the server (a new property, a new log line with user input, browser
 telemetry), update this section in the same change.

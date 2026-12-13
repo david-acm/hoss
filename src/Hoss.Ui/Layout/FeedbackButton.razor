@@ -1,0 +1,143 @@
+@namespace Hoss.Ui.Layout
+@using Hoss.Features.SubmitFeedback
+@inject GameSession Session
+@inject ThemeService Themes
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@* The feedback button on every screen (MainLayout): a round button in the top-right corner, beside the game's ⓘ
+   (ScoreBar keeps its right end free for it), clear of every action button and the hand (FeedbackShould checks it
+   at the three viewports, in both themes, on every screen). It opens a small dialog: a category, the text, SEND. *@
+
+<div class="feedback-corner">
+  <button type="button" class="feedback-open" data-testid="feedback-button" aria-label="Send feedback"
+          aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z" />
+      <path d="M8 9.5h8M8 12.5h5" />
+    </svg>
+  </button>
+</div>
+
+@if (_open)
+{
+  <div class="feedback-scrim">
+    <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title" data-testid="feedback-dialog"
+         @onkeydown="OnKeyDown">
+      <h2 class="feedback-title" id="feedback-title">SEND FEEDBACK</h2>
+      @if (_sent)
+      {
+        <p class="feedback-line" role="status" data-testid="feedback-thanks">Thanks! Every note is read.</p>
+        <div class="feedback-actions">
+          <button type="button" class="send" data-testid="feedback-done" @onclick="Close">CLOSE</button>
+        </div>
+      }
+      else
+      {
+        <div class="categories" role="radiogroup" aria-label="What is it about?">
+          @foreach (var category in Categories)
+          {
+            var picked = category == _category;
+            <button type="button" role="radio" aria-checked="@(picked ? "true" : "false")"
+                    class="category @(picked ? "picked" : "")" data-testid="feedback-category-@category"
+                    @onclick="() => _category = picked ? null : category">@category.ToString().ToUpperInvariant()</button>
+          }
+        </div>
+
+        <label class="field-label" for="feedback-message">WHAT HAPPENED, OR WHAT WOULD YOU LIKE?</label>
+        <div class="message">
+          <MudTextField @bind-Value="_message"
+                        InputId="feedback-message"
+                        Variant="Variant.Outlined"
+                        Lines="4"
+                        MaxLength="SubmitFeedbackDecider.MaxMessageLength"
+                        Counter="SubmitFeedbackDecider.MaxMessageLength"
+                        Immediate="true"
+                        AutoFocus="true" />
+        </div>
+
+        @if (_failed)
+        {
+          <p class="feedback-error" role="alert" data-testid="feedback-error">Couldn't send it. Your text is still here: try again.</p>
+        }
+
+        <div class="feedback-actions">
+          <button type="button" class="cancel" data-testid="feedback-cancel" @onclick="Close">CANCEL</button>
+          <button type="button" class="send" data-testid="feedback-send" disabled="@(NoText || _sending)" @onclick="SendAsync">SEND</button>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@code {
+  private static readonly FeedbackCategory[] Categories = [FeedbackCategory.Bug, FeedbackCategory.Idea, FeedbackCategory.Other];
+
+  private bool _open;
+  private bool _sending;
+  private bool _sent;
+  private bool _failed;
+  private FeedbackCategory? _category;
+  private string _message = "";
+  private IJSObjectReference? _module;   // imported once per circuit, released with it
+
+  /// <summary>What the browser itself knows about where the feedback was sent from.</summary>
+  public sealed record BrowserContext(string? Viewport, string? UserAgent);
+
+  private bool NoText => string.IsNullOrWhiteSpace(_message);
+
+  private void Open()
+  {
+    _open = true;
+    _sent = false;
+    _failed = false;
+  }
+
+  private void Close() => _open = false;
+
+  private void OnKeyDown(KeyboardEventArgs e)
+  {
+    if (e.Key == "Escape")
+      Close();
+  }
+
+  private async Task SendAsync()
+  {
+    _sending = true;
+    _failed = false;
+    var browser = await BrowserAsync();
+    var page = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+    var atTable = page.StartsWith("/games/", StringComparison.Ordinal) && Session.GameId is not null;
+    var feedback = new SubmitFeedback(_message, _category, page,
+      atTable ? Session.GameId : null,
+      atTable && Session.Game?.GameId == Session.GameId ? Session.Game?.Stage : null,
+      Themes.Current.Name, browser?.Viewport, browser?.UserAgent);
+
+    if (await Session.SendFeedbackAsync(feedback))
+    {
+      _sent = true;
+      _message = "";
+      _category = null;
+    }
+    else
+    {
+      _failed = true;
+    }
+
+    _sending = false;
+  }
+
+  /// <summary>The viewport and user agent, read in the browser; null when it can't be asked (prerendering, a lost circuit).</summary>
+  private async Task<BrowserContext?> BrowserAsync()
+  {
+    try
+    {
+      _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/Layout/FeedbackButton.razor.js");
+      return _module is null ? null : await _module.InvokeAsync<BrowserContext>("browserContext");
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException)
+    {
+      return null;
+    }
+  }
+}
