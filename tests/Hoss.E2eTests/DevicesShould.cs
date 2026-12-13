@@ -52,6 +52,7 @@ public sealed class DevicesShould(HossAppFixture app)
         await Assertions.Expect(hint).ToContainTextAsync("TURN YOUR PHONE UPRIGHT");
         var box = (await hint.BoundingBoxAsync())!;
         (box.X, box.Y, box.Width, box.Height).Should().Be((0, 0, width, height), "the card covers the whole screen");
+        (await page.EvaluateAsync<int>("document.documentElement.scrollHeight")).Should().Be(height, "nothing scrolls under the card");
         System.IO.Directory.CreateDirectory(Screens.Directory);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"10-rotate-{name}-{theme}-{width}x{height}.png") });
       }
@@ -70,9 +71,18 @@ public sealed class DevicesShould(HossAppFixture app)
     { "android-short", 360, 640, "neon" },
   };
 
+  /// <summary>The short phones, and an iPad mini held sideways (744px tall: the landing page's fan and sign are tall).</summary>
+  public static TheoryData<string, int, int, string> ShortScreens()
+  {
+    var screens = ShortPhones();
+    screens.Add("ipad-mini-sideways", 1133, 744, "wood");
+    screens.Add("ipad-mini-sideways", 1133, 744, "neon");
+    return screens;
+  }
+
   [Theory]
-  [MemberData(nameof(ShortPhones))]
-  public Task FitTheLandingPageOnAShortPhone(string device, int width, int height, string theme) =>
+  [MemberData(nameof(ShortScreens))]
+  public Task FitTheLandingPageOnAShortScreen(string device, int width, int height, string theme) =>
     Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-{theme}", "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
@@ -81,8 +91,8 @@ public sealed class DevicesShould(HossAppFixture app)
     }, [(device, width, height)], theme);
 
   [Theory]
-  [MemberData(nameof(ShortPhones))]
-  public async Task FitTheLandingPageWithTheWayBackToAGameOnAShortPhone(string device, int width, int height, string theme)
+  [MemberData(nameof(ShortScreens))]
+  public async Task FitTheLandingPageWithTheWayBackToAGameOnAShortScreen(string device, int width, int height, string theme)
   {
     using var api = app.Api();
     var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
