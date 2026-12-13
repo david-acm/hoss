@@ -34,7 +34,7 @@ Nothing deletes games or feedback automatically today.
 | `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
 | Azure Container Apps session-affinity cookie | cookie set by the platform | `stickySessions: { affinity: 'sticky' }` in `infra/modules/workload.bicep` (SignalR state is per replica) | a routing value | Platform-defined |
 
-Not stored: `GameSettings` (Sound, Guided, Reactions) is per circuit and resets on reload. No sessionStorage, no
+Not stored: `GameSettings` (Sound, Vibration, Guided, Reactions) is per circuit and resets on reload. No sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-turn-cue.js` (audio tone, vibration) and `hoss-card-motion.js`
 (measuring seats) send nothing. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
