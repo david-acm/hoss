@@ -65,7 +65,7 @@ In `<head>`: `<meta charset="utf-8">`, the viewport meta (`width=device-width, i
 `Hoss.Ui`'s component styles). The root component is `Hoss.Ui`'s `Routes` (with `HeadOutlet`). In `<body>`, in this
 order: `_content/Hoss.Ui/hoss-card-motion.js` (before Blazor, so it sees the first cards), `_framework/blazor.webview.js`,
 `_content/MudBlazor/MudBlazor.min.js`. Loaded by the components themselves, nothing to add: the fonts
-(`_content/Hoss.Ui/fonts/*.woff2`, `@font-face` from `HossThemeProvider`), `_content/Hoss.Ui/hoss-turn-cue.js`
+(`_content/Hoss.Ui/fonts/*.woff2`, `@font-face` from `HossThemeProvider`), `_content/Hoss.Ui/hoss-feedback.js`
 (`Game`), `_content/Hoss.Ui/Layout/FeedbackButton.razor.js` and `Pages/FeedbackInbox.razor.js`. Not in the app:
 `Layout/ReconnectModal` (+ its `.razor.js`), which is Blazor Server's circuit UI; a lost network is already worded by
 `GameSession` (`Unreachable`, `AnswerLost`) and the hub client reconnects on its own.

@@ -295,28 +295,61 @@
     _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
 
-    // Your move arriving (not the table opening on it): the banner nudges, and a short cue sounds or buzzes.
+    // Your move arriving (not the table opening on it): the banner nudges.
     _moveArrived = before is { IsMyMove: false } && view is { IsMyMove: true };
-    if (_moveArrived)
-      _ = CueAsync();
+
+    // What the change sounds and feels like (TableCues), sent once it is on screen (OnAfterRenderAsync), so the taps
+    // and sounds start with the animations they follow. One change, one cue: a catch-up plays only its latest moment.
+    if (view is null)
+      return;
+    var timing = CueTiming.For(Themes.Current);
+    var now = Clock.GetUtcNow();
+    var leadWait = _collectEnds is { } ends && ends - timing.Cards.Collect / 2 - now is var wait && wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+    var cue = TableCues.For(before, view, timing, leadWait);
+    if (cue.CollectEnds is { } collected)
+      _collectEnds = now + collected;
+    if (!cue.IsEmpty)
+      _cue = cue;
   }
 
   private bool _moveArrived;
-  private IJSObjectReference? _cue;
+  private TableCue? _cue;
+  private DateTimeOffset? _collectEnds;
+  private IJSObjectReference? _feedback;
 
-  /// <summary>A short tone when Sound is on, and a short vibration on a phone when Vibration is on (hoss-turn-cue.js).</summary>
-  private async Task CueAsync()
+  protected override async Task OnAfterRenderAsync(bool firstRender)
   {
+    if (_cue is not { } cue)
+      return;
+    _cue = null;
+    await PlayAsync(cue);
+  }
+
+  /// <summary>Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on; nothing with both off.</summary>
+  private async Task PlayAsync(TableCue cue)
+  {
+    var tones = Settings.Sound ? cue.Tones : [];
+    var buzzes = Settings.Vibration ? cue.Buzzes : [];
+    if (tones.Count == 0 && buzzes.Count == 0)
+      return;
+
     try
     {
-      _cue ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-turn-cue.js");
-      await _cue.InvokeVoidAsync("cue", Settings.Sound, Settings.Vibration);
+      _feedback ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-feedback.js");
+      await _feedback.InvokeVoidAsync("play",
+        tones.Select(t => new ToneCall(t.Sound.ToString().ToLowerInvariant(), (int)t.At.TotalMilliseconds)).ToArray(),
+        buzzes.Select(b => new BuzzCall(b.Pattern.ToString().ToLowerInvariant(), (int)b.At.TotalMilliseconds)).ToArray(),
+        Themes.Current.Name);
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
-      // No cue without a browser to play it; the banner still says it.
+      // No sound without a browser to play it; the banner and the motion still say it.
     }
   }
+
+  private sealed record ToneCall(string Sound, int At);
+
+  private sealed record BuzzCall(string Pattern, int At);
 
   /// <summary>Guided mode: on your turn with your partner winning, the cards that would take the trick from them.</summary>
   private Func<Card, string?>? PartnerHint(TableView view)
@@ -622,11 +655,11 @@
     Settings.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
     await Hub.DisconnectAsync();
-    if (_cue is not null)
+    if (_feedback is not null)
     {
       try
       {
-        await _cue.DisposeAsync();
+        await _feedback.DisposeAsync();
       }
       catch (JSDisconnectedException)
       {

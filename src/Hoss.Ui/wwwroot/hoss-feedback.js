@@ -1,0 +1,188 @@
+// Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
+// Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
+// downloaded. Each is short (under 300 ms), starts and ends softly, and goes through one quiet master gain and a
+// low-pass, so nothing is harsh. Best effort throughout: a browser that blocks audio until the first tap, or has
+// no vibration (iOS Safari), just stays quiet, and nothing here ever throws to the page.
+
+const MASTER = 0.35;
+let audio = null;
+let master = null;
+let noiseBuffer = null;
+let wanted = false;
+
+// The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move and the end.
+export const patterns = {
+  deal: [12],
+  card: [12],
+  turn: [35, 60, 35],
+  win: [20, 50, 30, 50, 60],
+  loss: [260],
+};
+
+function context(create) {
+  if (!audio) {
+    if (!create) return null;
+    const Context = window.AudioContext ?? window.webkitAudioContext;
+    if (!Context) return null;
+    audio = new Context();
+    master = audio.createGain();
+    master.gain.value = MASTER;
+    const soften = audio.createBiquadFilter();
+    soften.type = 'lowpass';
+    soften.frequency.value = 5000;
+    master.connect(soften).connect(audio.destination);
+  }
+  if (audio.state === 'suspended') audio.resume().catch(() => {});
+  return audio;
+}
+
+// Browsers start audio only from a user gesture: once sound is wanted, the next tap or key creates or resumes it.
+function unlock() {
+  if (!wanted) return;
+  try {
+    context(true);
+  } catch {
+    // No audio here.
+  }
+}
+
+/** Wants sound from now on and starts audio, if called from a user gesture (the listening sample page). */
+export function prime() {
+  wanted = true;
+  unlock();
+}
+
+['pointerdown', 'keydown', 'touchend'].forEach(type => addEventListener(type, unlock, { capture: true, passive: true }));
+
+function envelope(at, peak, attack, length) {
+  const level = audio.createGain();
+  level.gain.setValueAtTime(0.0001, at);
+  level.gain.exponentialRampToValueAtTime(peak, at + attack);
+  level.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  level.connect(master);
+  return level;
+}
+
+// A pitched note. Wood is a warm triangle; neon a soft chip-tune square, filtered and quieter.
+function note(at, frequency, length, peak, timbre, glideTo) {
+  const tone = audio.createOscillator();
+  const chip = timbre === 'neon';
+  tone.type = chip ? 'square' : 'triangle';
+  tone.frequency.setValueAtTime(frequency, at);
+  if (glideTo) tone.frequency.exponentialRampToValueAtTime(glideTo, at + length);
+  const level = envelope(at, chip ? peak * 0.45 : peak, 0.012, length);
+  if (chip) {
+    const soft = audio.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 2200;
+    tone.connect(soft).connect(level);
+  } else {
+    tone.connect(level);
+  }
+  tone.start(at);
+  tone.stop(at + length + 0.02);
+}
+
+// A pure sine, for thuds and chimes.
+function sine(at, frequency, length, peak) {
+  const tone = audio.createOscillator();
+  tone.type = 'sine';
+  tone.frequency.value = frequency;
+  tone.connect(envelope(at, peak, 0.006, length));
+  tone.start(at);
+  tone.stop(at + length + 0.02);
+}
+
+// Filtered noise: the paper of a card. A band around `frequency`, optionally sweeping to `sweepTo`.
+function brush(at, length, frequency, peak, sweepTo) {
+  if (!noiseBuffer) {
+    noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = audio.createBufferSource();
+  source.buffer = noiseBuffer;
+  const band = audio.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 1.1;
+  band.frequency.setValueAtTime(frequency, at);
+  if (sweepTo) band.frequency.exponentialRampToValueAtTime(sweepTo, at + length);
+  source.connect(band).connect(envelope(at, peak, 0.008, length));
+  source.start(at, Math.random() * 0.5);
+  source.stop(at + length + 0.02);
+}
+
+// The sounds, each under 300 ms. The success and fail motifs are two plain intervals of our own: a rising fifth
+// (C5 → G5) and a falling major third (G4 → E♭4); neither is a tune from anywhere.
+export const sounds = {
+  deal: (at, timbre) => brush(at, 0.045, timbre === 'neon' ? 3000 : 2400, 0.16),
+  card: (at, timbre) => {
+    brush(at, 0.06, timbre === 'neon' ? 2000 : 1600, 0.22);
+    sine(at, 150, 0.07, 0.16);
+  },
+  collect: (at, timbre) => brush(at, 0.22, 700, 0.14, timbre === 'neon' ? 2600 : 2000),
+  bid: (at, timbre) => {
+    note(at, 520, 0.07, 0.2, timbre);
+    sine(at, 1040, 0.04, 0.04);
+  },
+  count: at => {
+    sine(at, 1318.5, 0.26, 0.1);
+    sine(at, 1975.5, 0.2, 0.04);
+  },
+  success: (at, timbre) => {
+    note(at, 523.25, 0.11, 0.2, timbre);
+    note(at + 0.09, 783.99, 0.19, 0.2, timbre);
+  },
+  fail: (at, timbre) => {
+    note(at, 392, 0.12, 0.18, timbre);
+    note(at + 0.1, 311.13, 0.19, 0.18, timbre, 300);
+  },
+  turn: (at, timbre) => {
+    note(at, 660, 0.12, 0.12, timbre);
+    note(at + 0.09, 880, 0.14, 0.12, timbre);
+  },
+};
+
+/** Plays one sound now (the demo page and play below). */
+export function sound(name, timbre, delay = 0) {
+  try {
+    const ctx = context(navigator.userActivation?.hasBeenActive ?? true);
+    if (!ctx || ctx.state !== 'running' || !sounds[name]) return;
+    sounds[name](ctx.currentTime + delay, timbre);
+  } catch {
+    // No audio here.
+  }
+}
+
+const canVibrate = () => typeof navigator.vibrate === 'function' && window.matchMedia('(pointer: coarse)').matches;
+
+/** Runs one vibration pattern now. */
+export function vibrate(name) {
+  if (!canVibrate() || !patterns[name]) return;
+  try {
+    navigator.vibrate(patterns[name]);
+  } catch {
+    // Vibration refused (no user activation yet).
+  }
+}
+
+/**
+ * One change of the table: tones [{ sound, at }] and buzzes [{ pattern, at }], `at` in ms from now, the moment the
+ * change is on screen and its animations start. With reduced motion the deal's cards only fade in, so its taps
+ * become one; the sounds stay (they are not motion).
+ */
+export function play(tones, buzzes, timbre) {
+  if (tones.length > 0) {
+    wanted = true;
+    tones.forEach(t => sound(t.sound, timbre, t.at / 1000));
+  }
+
+  if (buzzes.length > 0 && canVibrate()) {
+    let taps = buzzes;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const firstDeal = buzzes.find(b => b.pattern === 'deal');
+      taps = buzzes.filter(b => b.pattern !== 'deal' || b === firstDeal);
+    }
+    taps.forEach(b => setTimeout(() => vibrate(b.pattern), b.at));
+  }
+}

@@ -1,0 +1,262 @@
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+using Hoss.Ui.Table;
+using static Hoss.UiTests.Harness.Tables;
+
+namespace Hoss.UiTests.Table;
+
+/// <summary>
+/// The sounds and vibrations of a change, read from the view before and after it: Ana (player 1, seat 0) and Cy
+/// (seat 2) are North-South, Ben (seat 1) and Dee (seat 3) East-West; Dee deals.
+/// </summary>
+public sealed class TableCuesShould
+{
+  private const int Ana = 1;
+
+  private static readonly CueTiming Timing = new(
+    new CardMotion(Play: Ms(400), Stagger: Ms(200), Hold: Ms(700), Collect: Ms(400)), DealStep: Ms(40), DealFlight: Ms(300), Count: Ms(700));
+
+  private static TimeSpan Ms(int ms) => TimeSpan.FromMilliseconds(ms);
+
+  private static TableCue Cue(GameResponse? before, GameResponse after, TimeSpan leadWait = default) =>
+    TableCues.For(before is null ? null : TableView.For(before, Ana), TableView.For(after, Ana), Timing, leadWait);
+
+  [Fact]
+  public void StayQuietOnTheFirstLook()
+  {
+    Cue(null, AnasTurnToFollowSpades()).IsEmpty.Should().BeTrue("a page opening or reloading plays nothing");
+  }
+
+  [Fact]
+  public void StayQuietWhenNothingChanged()
+  {
+    var game = AnasTurnToFollowSpades();
+
+    Cue(game, game).IsEmpty.Should().BeTrue();
+  }
+
+  [Fact]
+  public void TapAndFlickEachOfYourCardsAsItLandsInTheDeal()
+  {
+    var dealt = Dealt(GameStage.Bidding, dealer: 3, current: 3, "9H", "10H", "JH", "QH", "KH", "AH");
+
+    var cue = Cue(Scored(), dealt);
+
+    // Ana sits left of the dealer: her cards are the 1st, 5th, 9th… of the deal, landing a flight after their step.
+    var landings = Enumerable.Range(0, 6).Select(i => Ms(i * 4 * 40 + 300)).ToList();
+    cue.Buzzes.Should().Equal(landings.Select(at => new Buzz(Pattern.Deal, at)));
+    cue.Tones.Should().Equal(landings.Select(at => new Tone(Sound.Deal, at)));
+  }
+
+  [Fact]
+  public void DealTheDealersCardsLast()
+  {
+    var dealt = Dealt(GameStage.Bidding, dealer: 0, current: 1, "9H", "10H", "JH", "QH", "KH", "AH");
+
+    var cue = Cue(Scored(dealer: 0), dealt);
+
+    cue.Buzzes.Select(b => b.At).Should().Equal(Enumerable.Range(0, 6).Select(i => Ms((i * 4 + 3) * 40 + 300)));
+  }
+
+  [Fact]
+  public void TapEachCardAsItLandsOnTheFeltWithTheStagger()
+  {
+    var before = Playing(["JH", "JD", "AH", "KS", "10S"], current: 2, leader: 1, plays: [(1, "QS")]);
+
+    var cue = Cue(before, AnasTurnToFollowSpades());
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.Card, Ms(600)), new Buzz(Pattern.Turn, Ms(850)));
+    cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Card, Ms(600)), new Tone(Sound.Turn, Ms(850)));
+  }
+
+  [Fact]
+  public void LetALeadWaitForTheTrickBeingCollected()
+  {
+    var before = Playing(["KS"], current: 1, leader: 1, plays: []);
+    var after = Playing(["KS"], current: 2, leader: 1, plays: [(1, "QS")]);
+
+    Cue(before, after, leadWait: Ms(500)).Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(900)));
+  }
+
+  [Fact]
+  public void SoundTheOutcomeAsATakenTrickIsGathered()
+  {
+    var cue = Cue(BeforeTrick(), TrumpedTheAce());
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+    cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Success, Ms(1100)));
+    cue.CollectEnds.Should().Be(Ms(1500));
+  }
+
+  [Fact]
+  public void SweepATrickTheOtherTeamTookWithoutAFailSound()
+  {
+    // Ben's A♠ takes it: whether Ben cheers or Ana groans, a lost trick is only swept, never a fail.
+    Cue(BeforeTrick(), BensTrick()).Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Collect, Ms(1100)));
+  }
+
+  [Fact]
+  public void PlaceABidWithATok()
+  {
+    var before = Dealt(GameStage.Bidding, dealer: 3, current: 1);
+    var after = before with { CurrentSeat = 2, Bids = [new(2, 1, Bid.Two)] };
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Bid, TimeSpan.Zero));
+    cue.Buzzes.Should().BeEmpty("an opponent's bid does not buzz");
+  }
+
+  [Fact]
+  public void CueYourMoveWithItsOwnSoundAndPattern()
+  {
+    var before = Dealt(GameStage.Bidding, dealer: 3, current: 3) with { Bids = [] };
+    var after = before with { CurrentSeat = 0, Bids = [new(4, 3, Bid.Pass)] };
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Bid, TimeSpan.Zero), new Tone(Sound.Turn, Ms(250)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Turn, Ms(250)));
+  }
+
+  [Fact]
+  public void ChimeTheOutcomeAndTheScoreAsTheSummaryOpens()
+  {
+    var lastTrick = new TrickView(1, [new(1, Card.Parse("AC")), new(2, Card.Parse("10C")), new(3, Card.Parse("KC")), new(0, Card.Parse("9C"))], WonBy: 1);
+    var trickFive = new TrickView(2, [new(2, Card.Parse("AD")), new(3, Card.Parse("9D")), new(0, Card.Parse("10D")), new(1, Card.Parse("KD"))], WonBy: 2);
+    var before = Playing(["9C"], current: 0, leader: 1, plays: [(1, "AC"), (2, "10C"), (3, "KC")], last: trickFive);
+
+    var cue = Cue(before, Scored(bidder: 0, points: 5) with { LastTrick = lastTrick });
+
+    var opens = Timing.Cards.TakenTrick;
+    cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Success, opens), new Tone(Sound.Count, opens + Ms(700)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+  }
+
+  [Fact]
+  public void SoundFailWhenYourTeamIsSet()
+  {
+    var before = Playing(["9C"], current: 0, leader: 1, plays: []);
+
+    var cue = Cue(before, Scored(bidder: 0, taken: 2, points: -4, northSouth: 14));
+
+    cue.Tones.Should().Contain(t => t.Sound == Sound.Fail).And.NotContain(t => t.Sound == Sound.Success);
+  }
+
+  [Theory]
+  [InlineData(Team.NorthSouth, Sound.Success, Pattern.Win)]
+  [InlineData(Team.EastWest, Sound.Fail, Pattern.Loss)]
+  public void SoundAndBuzzTheEndOfTheGame(Team winner, Sound sound, Pattern pattern)
+  {
+    var cue = Cue(BeforeTrick(10), Won(winner));
+
+    cue.Tones.Should().Equal(new Tone(sound, TimeSpan.Zero));
+    cue.Buzzes.Should().Equal(new Buzz(pattern, TimeSpan.Zero));
+  }
+
+  [Fact]
+  public void PlayOnlyTheLatestMomentWhenCatchingUpANewHand()
+  {
+    // A reconnect: the page was on hand 9's play and comes back to hand 10's bidding, three bids in, Ana's turn.
+    var after = Dealt(GameStage.Bidding, dealer: 3, current: 3, "9H", "10H", "JH", "QH", "KH", "AH") with
+    {
+      HandNumber = 10, CurrentSeat = 0, Bids = [new(1, 0, Bid.Pass), new(2, 1, Bid.Two)],
+    };
+    var before = AnasTurnToFollowSpades() with { CurrentSeat = 2 };
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Select(t => t.Sound).Distinct().Should().Equal(Sound.Deal, Sound.Turn);
+    cue.Tones.Should().NotContain(t => t.Sound == Sound.Bid || t.Sound == Sound.Card);
+  }
+
+  [Fact]
+  public void StayQuietAboutCardsWhenCatchingUpPastTheDeal()
+  {
+    var before = AnasTurnToFollowSpades() with { CurrentSeat = 2 };
+    var after = Playing(["KS"], current: 2, leader: 1, plays: [(1, "QD"), (2, "9D")]) with { HandNumber = 10 };
+
+    Cue(before, after).IsEmpty.Should().BeTrue("a hand the page never saw dealt is not replayed card by card");
+  }
+
+  [Theory]
+  [InlineData(ReactionKind.TrickWon, 0, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.TrickWon, 1, ReactionMood.Cheer, Outcome.None)]
+  [InlineData(ReactionKind.TrickLost, 1, ReactionMood.Groan, Outcome.Success)]
+  [InlineData(ReactionKind.TrickLost, 0, ReactionMood.Groan, Outcome.None)]
+  [InlineData(ReactionKind.Trumped, 0, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.Trumped, 1, ReactionMood.Cheer, Outcome.Fail)]
+  [InlineData(ReactionKind.TrumpedVictim, 2, ReactionMood.Groan, Outcome.Fail)]
+  [InlineData(ReactionKind.TrumpedVictim, 3, ReactionMood.Groan, Outcome.Success)]
+  [InlineData(ReactionKind.HandMade, 2, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.HandMade, 3, ReactionMood.Cheer, Outcome.Fail)]
+  [InlineData(ReactionKind.HossCalled, 1, ReactionMood.Tease, Outcome.None)]
+  [InlineData(ReactionKind.StuckDealer, 3, ReactionMood.Tease, Outcome.None)]
+  [InlineData(ReactionKind.DoubleHoss, null, ReactionMood.Wow, Outcome.None)]
+  [InlineData(ReactionKind.Set, null, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.Set, null, ReactionMood.Groan, Outcome.Fail)]
+  [InlineData(ReactionKind.CleanSweep, null, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.CleanSweep, null, ReactionMood.Wow, Outcome.Fail)]
+  [InlineData(ReactionKind.BigSwing, null, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.BigSwing, null, ReactionMood.Wow, Outcome.Fail)]
+  [InlineData(ReactionKind.GameWon, null, ReactionMood.Cheer, Outcome.Success)]
+  [InlineData(ReactionKind.GameLost, null, ReactionMood.Groan, Outcome.Fail)]
+  public void MapEachShoutToSuccessFailOrNothing(ReactionKind kind, int? seat, ReactionMood mood, Outcome outcome)
+  {
+    TableCues.OutcomeOf(new Reaction(kind, seat, mood, "!"), Team.NorthSouth).Should().Be(outcome);
+  }
+
+  [Fact]
+  public void MapEveryKindOfShout()
+  {
+    var mapped = Enum.GetValues<ReactionKind>()
+      .Select(kind => (Action)(() => TableCues.OutcomeOf(new Reaction(kind, 0, ReactionMood.Cheer, "!"), Team.NorthSouth)));
+
+    mapped.Should().AllSatisfy(map => map.Should().NotThrow());
+  }
+
+  [Fact]
+  public void MergeTapsCloserThanFortyMilliseconds()
+  {
+    var merged = TableCues.Merge([new(Pattern.Deal, Ms(0)), new(Pattern.Deal, Ms(30)), new(Pattern.Deal, Ms(38)), new(Pattern.Deal, Ms(76)), new(Pattern.Deal, Ms(200))]);
+
+    merged.Select(b => b.At).Should().Equal(Ms(0), Ms(76), Ms(200));
+  }
+
+  [Fact]
+  public void KeepYourMovesPatternOverATapItWouldMergeWith()
+  {
+    var merged = TableCues.Merge([new(Pattern.Turn, Ms(320)), new(Pattern.Card, Ms(300))]);
+
+    merged.Should().Equal(new Buzz(Pattern.Turn, Ms(300)));
+  }
+
+  [Fact]
+  public void ReadTheTimingsFromTheTheme()
+  {
+    var timing = CueTiming.For(Hoss.Ui.Theme.HossThemes.All[0]);
+
+    timing.Cards.Should().Be(CardMotion.For(Hoss.Ui.Theme.HossThemes.All[0].Palette));
+    timing.DealStep.Should().Be(Ms(38));
+    timing.DealFlight.Should().Be(Ms(320));
+    timing.Count.Should().Be(Ms(720));
+  }
+
+  /// <summary>Trick 2 of hand <paramref name="hand"/>, hearts trump: Ben led A♠, Cy 9♠, Dee K♠; Ana to play.</summary>
+  private static GameResponse BeforeTrick(int hand = 9) =>
+    Playing(hand: ["10H", "KS"], current: 0, leader: 1, plays: [(1, "AS"), (2, "9S"), (3, "KS")]) with { HandNumber = hand };
+
+  /// <summary>Ana trumps with 10♥ and takes the trick over Ben's ace.</summary>
+  private static GameResponse TrumpedTheAce() => AfterTrick(9, [(1, "AS"), (2, "9S"), (3, "KS"), (0, "10H")]);
+
+  /// <summary>Ana follows with K♠ under Ben's A♠: Ben takes the trick and leads the next.</summary>
+  private static GameResponse BensTrick() => AfterTrick(9, [(1, "AS"), (2, "9S"), (3, "KS"), (0, "10S")], wonBy: 1);
+
+  private static GameResponse AfterTrick(int hand, (int Seat, string Card)[] plays, int wonBy = 0) =>
+    Playing(hand: ["KS"], current: wonBy, leader: wonBy, plays: [],
+      last: new TrickView(1, [.. plays.Select(p => new PlayView(p.Seat, Card.Parse(p.Card)))], WonBy: wonBy)) with
+    {
+      HandNumber = hand,
+      TricksTaken = new TricksView(NorthSouth: 1, EastWest: 1),
+    };
+}

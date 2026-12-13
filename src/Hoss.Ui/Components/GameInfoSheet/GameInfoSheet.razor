@@ -91,12 +91,12 @@
     <div class="rows">
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Sound ? "true" : "false")" data-testid="switch-sound"
               @onclick="() => Settings.SetSound(!Settings.Sound)">
-        <span class="row-text"><span class="row-title">Sound</span><span class="muted small">Short sound when it's your turn</span></span>
+        <span class="row-text"><span class="row-title">Sound</span><span class="muted small">Soft sounds for cards, tricks and your turn</span></span>
         <span class="toggle @(Settings.Sound ? "on" : "")"><span class="knob"></span></span>
       </button>
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Vibration ? "true" : "false")" data-testid="switch-vibration"
               @onclick="() => Settings.SetVibration(!Settings.Vibration)">
-        <span class="row-text"><span class="row-title">Vibration</span><span class="muted small">Short buzz on a phone when it's your turn</span></span>
+        <span class="row-text"><span class="row-title">Vibration</span><span class="muted small">Light taps on a phone as cards land, on your turn and at the end</span></span>
         <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
       </button>
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
