@@ -5,11 +5,11 @@ namespace Hoss.Features.SubmitFeedback;
 
 public static class SubmitFeedbackDecider
 {
-  /// <summary>The most a message may hold once trimmed.</summary>
-  public const int MaxMessageLength = 1000;
+  /// <inheritdoc cref="SubmitFeedback.MaxMessageLength"/>
+  public const int MaxMessageLength = SubmitFeedback.MaxMessageLength;
 
-  /// <summary>Context strings (page, theme, viewport, user agent) are clipped to this; they are filled in by the app, not typed.</summary>
-  public const int MaxContextLength = 512;
+  /// <inheritdoc cref="SubmitFeedback.MaxContextLength"/>
+  public const int MaxContextLength = SubmitFeedback.MaxContextLength;
 
   /// <summary>Records the feedback under <paramref name="feedbackId"/> (chosen at the endpoint), or says why it can't.</summary>
   public static IReadOnlyList<object> Decide(SubmitFeedback command, Guid feedbackId)

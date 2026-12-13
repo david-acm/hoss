@@ -15,13 +15,15 @@ public static class HossUi
   public static IServiceCollection AddHossUi(this IServiceCollection services)
   {
     services.AddMudServices();
-    services.AddHttpClient();
-    services.AddScoped(sp =>
-    {
-      var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GameSession));
-      http.BaseAddress = new Uri(sp.GetRequiredService<NavigationManager>().BaseUri);
-      return new GameSession(http, sp.GetRequiredService<TimeProvider>());
-    });
+    // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
+    // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
+    services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
+    services.AddScoped(sp => new GameSession(
+      new HttpClient(sp.GetRequiredService<HttpMessageHandler>(), disposeHandler: false)
+      {
+        BaseAddress = new Uri(sp.GetRequiredService<NavigationManager>().BaseUri),
+      },
+      sp.GetRequiredService<TimeProvider>()));
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped<SeatMemory>();
