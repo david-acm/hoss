@@ -76,3 +76,9 @@ public record SeatNotLeft(int Seat) : IHossError;
 
 /// <summary>Only a player who left comes back.</summary>
 public record PlayerNotLeft(PlayerId PlayerId) : IHossError;
+
+/// <summary>Feedback needs some text.</summary>
+public record FeedbackMessageRequired : IHossError;
+
+/// <summary>Feedback is kept short: at most <paramref name="Max"/> characters once trimmed.</summary>
+public record FeedbackMessageTooLong(int Length, int Max) : IHossError;

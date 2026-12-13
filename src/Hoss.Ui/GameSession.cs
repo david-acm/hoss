@@ -12,6 +12,7 @@ using Hoss.Features.PlayCard;
 using Hoss.Features.Rematch;
 using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
+using Hoss.Features.SubmitFeedback;
 
 namespace Hoss.Ui;
 
@@ -297,6 +298,12 @@ public sealed class GameSession(HttpClient http)
     await RefreshAsync(ct);
     return replaced;
   }
+
+  /// <summary>
+  /// Sends the player's feedback (<c>POST api/feedback</c>). Returns whether the server stored it. A game's
+  /// <see cref="Error"/> is left alone: the feedback form shows its own failure.
+  /// </summary>
+  public Task<bool> SendFeedbackAsync(SubmitFeedback feedback, CancellationToken ct = default) => throw new NotImplementedException();
 
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)
