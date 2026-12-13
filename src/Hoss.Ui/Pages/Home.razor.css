@@ -4,7 +4,8 @@
   align-items: center;
   max-width: 420px;
   margin: 0 auto;
-  padding: clamp(24px, 7dvh, 64px) 24px 24px;
+  /* No bottom padding: the privacy and support links' 44px row is the page's foot. */
+  padding: clamp(24px, 7dvh, 64px) 24px 0;
   box-sizing: border-box;
 }
 
@@ -138,11 +139,10 @@
 /* Back to your game: on top while a remembered game is still going. The fan steps aside so nothing scrolls. */
 .landing.resuming {
   padding-top: clamp(10px, 2dvh, 40px);
-  padding-bottom: 12px;
 }
 
 .landing.resuming .logo {
-  margin-bottom: clamp(14px, 3dvh, 30px);
+  margin-bottom: clamp(8px, 2dvh, 30px);
 }
 
 .resume {
@@ -150,7 +150,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: clamp(10px, 2dvh, 28px);
+  margin-bottom: clamp(6px, 1dvh, 28px);
   padding: 14px 16px 2px;
   box-sizing: border-box;
   border: 2px solid var(--hoss-primary);
@@ -365,5 +365,21 @@
 
   .tagline {
     margin-bottom: 14px;
+  }
+}
+
+/* Privacy and support, quietly at the foot. */
+.foot {
+  margin-top: 2px;
+}
+
+/* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
+   the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
+@media (min-width: 720px) {
+  .foot {
+    position: fixed;
+    left: 16px;
+    bottom: 4px;
+    margin: 0;
   }
 }

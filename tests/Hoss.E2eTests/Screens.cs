@@ -22,10 +22,11 @@ public static class Screens
   /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
   /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before; so is each
   /// <paramref name="storage"/> entry (localStorage key and value), and the token of the seat the path opens.
+  /// A page that may <paramref name="scroll"/> (the privacy policy, support) is only held to the viewport's width.
   /// </summary>
   public static Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
-    string? theme = null, IReadOnlyDictionary<string, string>? storage = null) =>
-    CaptureAtAsync(browser, baseUrl, step, path, prepare, Viewports, theme, storage, touch: false);
+    string? theme = null, IReadOnlyDictionary<string, string>? storage = null, bool scroll = false) =>
+    CaptureAtAsync(browser, baseUrl, step, path, prepare, Viewports, theme, storage, touch: false, scroll: scroll);
 
   /// <summary>
   /// <see cref="CaptureAsync"/> at the given <paramref name="viewports"/>, on a touch screen unless <paramref name="touch"/> is off. The browser holds the seat
@@ -33,7 +34,7 @@ public static class Screens
   /// </summary>
   public static async Task CaptureAtAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
     IEnumerable<(string Name, int Width, int Height)> viewports, string? theme = null,
-    IReadOnlyDictionary<string, string>? storage = null, string? seatOf = null, bool touch = true)
+    IReadOnlyDictionary<string, string>? storage = null, string? seatOf = null, bool touch = true, bool scroll = false)
   {
     System.IO.Directory.CreateDirectory(Directory);
     foreach (var (name, width, height) in viewports)
@@ -57,7 +58,8 @@ public static class Screens
       var png = await page.ScreenshotAsync(new() { Path = file, FullPage = true, Animations = ScreenshotAnimations.Disabled });
 
       var (pngWidth, pngHeight) = SizeOf(png);
-      pngHeight.Should().Be(height, $"{step} must not scroll vertically at {name} {width}x{height}");
+      if (!scroll)
+        pngHeight.Should().Be(height, $"{step} must not scroll vertically at {name} {width}x{height}");
       pngWidth.Should().Be(width, $"{step} must not scroll horizontally at {name} {width}x{height}");
     }
   }

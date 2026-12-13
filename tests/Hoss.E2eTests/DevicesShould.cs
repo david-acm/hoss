@@ -88,6 +88,7 @@ public sealed class DevicesShould(HossAppFixture app)
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
       await Assertions.Expect(page.Locator("[data-testid=create-game]")).ToBeEnabledAsync();
       await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme);
 
   [Theory]
@@ -101,6 +102,7 @@ public sealed class DevicesShould(HossAppFixture app)
     {
       await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme, seatOf: $"/games/{code}/play?playerId={viewer}");
   }
 

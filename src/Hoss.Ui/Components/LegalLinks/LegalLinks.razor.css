@@ -1,0 +1,33 @@
+.legal-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--hoss-text-muted);
+  text-decoration: underline;
+}
+
+.legal-links a:hover {
+  color: var(--hoss-text);
+}
+
+.legal-links a:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.dot {
+  color: var(--hoss-text-muted);
+}
