@@ -1,0 +1,27 @@
+name: iOS shell
+
+# A cheap check that src/Hoss.Shell still compiles: an unsigned simulator build, no secrets, no upload. Only on PRs that
+# touch the app or its pipeline, so web-only PRs spend no macOS minutes. The release is ios-release.yml.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/Hoss.Shell/**
+      - .github/workflows/ios-*.yml
+      - .github/actions/setup-maui/**
+      - .github/scripts/select-xcode.sh
+
+concurrency:
+  group: ios-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: iOS shell
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      signed: false
