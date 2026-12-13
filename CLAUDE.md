@@ -233,7 +233,7 @@ not cut off) and, per player, `ClientHttpFaults` (hold or lose a response after 
 makes it reconnect at once) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
 so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
-Wolverine tracking, never sleeps. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
+Wolverine tracking, never sleeps. `ChaosTable` stages a game at an exact moment (its events appended to the store, as `Seeded` does) so a race can be set up on a known card or seat change; `SeatRacesShould` (#93) races bot moves, seat changes, the end of a hand, rematch presses and the last seat that way, in both orders. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select
