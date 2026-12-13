@@ -133,7 +133,7 @@ public sealed class GameSummaryShould : UiTest
 
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
     Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
-    cut.Find("[data-testid=status]").TextContent.Should().Be("WAITING FOR DEE TO DEAL");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("Waiting for Dee to deal");
   }
 
   [Fact]

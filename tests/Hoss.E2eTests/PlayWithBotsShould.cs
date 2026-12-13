@@ -11,7 +11,7 @@ namespace Hoss.E2eTests;
 [Trait("Category", "E2E")]
 public sealed class PlayWithBotsShould(HossAppFixture app)
 {
-  private static readonly Regex MyTurn = new("^(YOUR BID|OVERCALL OR PASS|YOUR TURN)");
+  private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY)$");
 
   [Theory]
   [InlineData("wood", "01b-landing-bots-wood")]

@@ -101,6 +101,12 @@ public sealed record HossPalette
   /// <summary>The headline's glow (text-shadow): none on wood, a neon bloom on neon.</summary>
   public required string HeadlineGlow { get; init; }
 
+  /// <summary>The glow on the card winning the trick when our team played it (box-shadow, in <see cref="TeamUs"/>).</summary>
+  public required string RingUs { get; init; }
+
+  /// <summary>The glow on the card winning the trick when their team played it (box-shadow, in <see cref="TeamThem"/>).</summary>
+  public required string RingThem { get; init; }
+
   /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
   public required string RingDiscard { get; init; }
 

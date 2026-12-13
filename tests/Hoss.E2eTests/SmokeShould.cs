@@ -67,7 +67,7 @@ public sealed class SmokeShould(HossAppFixture app)
     }
 
     // Seat 1 (Bob) deals the first hand.
-    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("WAITING FOR BOB TO DEAL");
+    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("Waiting for Bob to deal");
     await bob.ClickAsync("[data-testid=deal]");
     await Assertions.Expect(alice.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Bidding");
     await Assertions.Expect(alice.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
@@ -79,7 +79,7 @@ public sealed class SmokeShould(HossAppFixture app)
     (await api.PostAsJsonAsync($"/api/games/{code}/players/{ids["Carol"]}/trump", new { suit = "Spades" })).EnsureSuccessStatusCode();
 
     // Carol leads (the player after the dealer): select a card, then PLAY.
-    await Assertions.Expect(carol.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR TURN · LEAD");
+    await Assertions.Expect(carol.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
     var first = carol.Locator("[data-testid=hand] button[data-testid^=card-]").First;
     var card = (await first.GetAttributeAsync("data-testid"))!;
     await first.ClickAsync();
@@ -89,11 +89,11 @@ public sealed class SmokeShould(HossAppFixture app)
     await Assertions.Expect(carol.Locator($"[data-testid=trick-bottom] [data-testid={card}]")).ToBeVisibleAsync();
     await Assertions.Expect(carol.Locator($"[data-testid=hand] [data-testid={card}]")).ToHaveCountAsync(0);
     await Assertions.Expect(dave.Locator($"[data-testid=trick-right] [data-testid={card}]")).ToBeVisibleAsync();
-    await Assertions.Expect(dave.Locator("[data-testid=status]")).ToContainTextAsync("YOUR TURN");
+    await Assertions.Expect(dave.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
     await Assertions.Expect(alice.Locator($"[data-testid=trick-top] [data-testid={card}]")).ToBeVisibleAsync();
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "03-table-your-turn", $"/games/{code}/play?playerId={ids["Dave"]}", page =>
-      Assertions.Expect(page.Locator("[data-testid=status]")).ToContainTextAsync("YOUR TURN"));
+      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY"));
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "04-table-game-info", $"/games/{code}/play?playerId={ids["Alice"]}", async page =>
     {

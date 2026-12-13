@@ -100,9 +100,9 @@ public sealed class TableViewShould
 
     slots.Should().Equal(
       new TrickSlot(SeatPosition.Left, 1, "BEN · LED", Card.Parse("QS")),
-      new TrickSlot(SeatPosition.Top, 2, "CY", Card.Parse("9S")),
-      new TrickSlot(SeatPosition.Right, 3, "DEE", Card.Parse("AS"), Tag: "HIGH"),
-      new TrickSlot(SeatPosition.Bottom, 0, "YOU", Card: null, Placeholder: true));
+      new TrickSlot(SeatPosition.Top, 2, "CY", Card.Parse("9S"), Ours: true),
+      new TrickSlot(SeatPosition.Right, 3, "DEE", Card.Parse("AS"), Tag: "WINNING"),
+      new TrickSlot(SeatPosition.Bottom, 0, "YOU", Card: null, Placeholder: true, Ours: true));
   }
 
   [Fact]
@@ -121,9 +121,9 @@ public sealed class TableViewShould
   }
 
   [Theory]
-  [InlineData(1, 0, "YOUR TURN · FOLLOW ♠︎")]
-  [InlineData(1, 1, "WAITING FOR BEN")]
-  [InlineData(2, 0, "WAITING FOR ANA")]
+  [InlineData(1, 0, "PICK A CARD TO PLAY")]
+  [InlineData(1, 1, "Waiting for Ben to play")]
+  [InlineData(2, 0, "Waiting for Ana to play")]
   public void SayWhoseTurnItIs(int viewer, int current, string status)
   {
     TableView.For(AnasTurnToFollowSpades() with { CurrentSeat = current }, viewer).Status.Should().Be(status);
@@ -132,14 +132,14 @@ public sealed class TableViewShould
   [Fact]
   public void SayYourTurnToLeadWhenTheTrickIsEmpty()
   {
-    TableView.For(Playing(["KS"], current: 0, leader: 0, plays: []), Ana).Status.Should().Be("YOUR TURN · LEAD");
+    TableView.For(Playing(["KS"], current: 0, leader: 0, plays: []), Ana).Status.Should().Be("PICK A CARD TO PLAY");
   }
 
   [Fact]
   public void SayWhoDeals()
   {
-    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 0), Ana).Status.Should().Be("YOUR DEAL");
-    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 3), Ana).Status.Should().Be("WAITING FOR DEE TO DEAL");
+    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 0), Ana).Status.Should().Be("DEAL");
+    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 3), Ana).Status.Should().Be("Waiting for Dee to deal");
   }
 
   [Fact]

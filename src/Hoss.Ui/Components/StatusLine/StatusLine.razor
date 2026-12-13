@@ -1,6 +1,8 @@
 @namespace Hoss.Ui.Components
-@* Your badge (with SITS OUT while your partner plays alone) and the one short state line, announced politely
-   to screen readers. *@
+@* Your badge (with SITS OUT while your partner plays alone) and the one place to look for what happens next,
+   right above your hand: on your move a filled banner saying exactly what to do ("YOUR BID"), otherwise whom
+   the table waits for ("Waiting for Dee to bid"); under it one smaller line (who is winning the trick, or
+   what your move needs). Both announced politely to screen readers. *@
 
 <div class="status-line">
   @if (Name is not null)
@@ -10,7 +12,13 @@
       <span class="out-tag">SITS OUT</span>
     }</span>
   }
-  <span class="text @(Error ? "error" : "") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status">@Text</span>
+  <div class="lines">
+    <span class="text @(Error ? "error" : Turn ? "your-move" : "waiting") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status">@Text</span>
+    @if (Detail is not null)
+    {
+      <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
+    }
+  </div>
 </div>
 
 @code {
@@ -18,16 +26,21 @@
   [Parameter]
   public string? Name { get; set; }
 
+  /// <summary>It is your move: the line is the filled banner and your badge carries the turn ring.</summary>
   [Parameter]
   public bool Turn { get; set; }
 
-  /// <summary>The turn just came to you: a short attention cue on your badge and the line.</summary>
+  /// <summary>Your move just arrived: a short attention cue on your badge and the banner.</summary>
   [Parameter]
   public bool Arrived { get; set; }
 
   /// <summary>You sit this hand out (your partner went Hoss).</summary>
   [Parameter]
   public bool Out { get; set; }
+
+  /// <summary>The smaller second line ("Your team is winning this trick", "Beat 3"), or null.</summary>
+  [Parameter]
+  public string? Detail { get; set; }
 
   [Parameter, EditorRequired]
   public string Text { get; set; } = "";

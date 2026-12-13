@@ -12,6 +12,7 @@
                  Trump="Trump"
                  State="StateOf(card)"
                  Tag="@TagOf?.Invoke(card)"
+                 Note="@NoteOf?.Invoke(card)"
                  Hint="@(card == _hinted && !Guided ? Hint : null)"
                  OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
   }
@@ -46,6 +47,10 @@
   /// <summary>A tag above a card ("FROM CY", "BEST ♠", "GIVE UP"), or null.</summary>
   [Parameter]
   public Func<Card, string?>? TagOf { get; set; }
+
+  /// <summary>A small note above a card (Guided mode's "PARTNER HAS IT"), or null.</summary>
+  [Parameter]
+  public Func<Card, string?>? NoteOf { get; set; }
 
   /// <summary>A playable card tapped while selected: play it. Without a handler that tap deselects it.</summary>
   [Parameter]

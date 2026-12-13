@@ -23,7 +23,7 @@ public sealed class DesktopShould(HossAppFixture app)
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, step, $"/games/{code}/play?playerId={viewer}", async page =>
     {
-      await Assertions.Expect(page.Locator("[data-testid=status]")).ToContainTextAsync("YOUR TURN");
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
       await Assertions.Expect(page.Locator("[data-testid=table-seat-top] [data-testid^=card-backs-] .back")).ToHaveCountAsync(5);
       if (page.ViewportSize!.Width >= 1024)
       {
@@ -56,7 +56,7 @@ public sealed class DesktopShould(HossAppFixture app)
     var page = await context.NewPageAsync();
 
     await page.GotoAsync($"/games/{code}/play?playerId={viewer}");
-    await Assertions.Expect(page.Locator("[data-testid=status]")).ToContainTextAsync("YOUR TURN");
+    await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
 
     var painted = await page.EvaluateAsync<string[]>("window.__themes");
     painted.Should().Equal("#FFE600");
