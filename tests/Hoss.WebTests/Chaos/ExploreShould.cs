@@ -50,7 +50,10 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
                     + $"won: {ledger.Data.OfType<V1.GameWon>().SingleOrDefault()?.Team.ToString() ?? "no"}, {run.Checks} checks, {clock.Elapsed.TotalSeconds:0.0}s";
       output.WriteLine($"outcome: {outcome}");
       run.Trail.ForEach(output.WriteLine);
-      await ExploreSeeds.SaveAsync(seed, $"{outcome}\nschedule: {run.Plan}\n{string.Join("\n", run.Faults)}\n");
+      var taps = string.Join(", ", new[] { "illegal", "out of turn", "double tap", "late tap", "leaves", "replaces", "returns", "comes back" }
+        .Select(kind => $"{kind} {run.Trail.Count(line => line.Contains(kind, StringComparison.Ordinal))}"));
+      output.WriteLine($"people: {taps}");
+      await ExploreSeeds.SaveAsync(seed, $"{outcome}\nschedule: {run.Plan}\npeople: {taps}\n{string.Join("\n", run.Faults)}\n");
     }
     catch (Exception failure)
     {
@@ -83,6 +86,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
       $"dead letters: {(deadLetters is null ? "(unreadable)" : string.Join("; ", deadLetters))}",
       "error logs:", .. errors,
       $"repro: CHAOS_SEED={run.Plan.Seed} dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore",
+      "",
     ]);
   }
 
@@ -113,6 +117,8 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
     private bool _checkDue;
     private int _dbFaults;
     private int _pauseErrors;
+    private int _readErrors;
+    private readonly HashSet<ChaosExchange> _cutOff = new(ReferenceEqualityComparer.Instance);
 
     public ExplorePlan Plan => plan;
     public List<string> Trail { get; } = [];
@@ -420,7 +426,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
     // --- Faults ---
 
     /// <summary>A fault injected at this step, and what ends it once the step's action has run.</summary>
-    private sealed record Injected(ExploreFault Fault, ChaosHold? Hold = null, int PauseMs = 0);
+    private sealed record Injected(ExploreFault Fault, ChaosHold? Hold = null, int PauseMs = 0, bool StopsTheHost = false);
 
     /// <summary>Injects every fault due at <paramref name="version"/> (a person's fault waits for a person's move).</summary>
     private async Task<List<Injected>> InjectAsync(long version, ChaosPlayer? mover)
@@ -496,9 +502,12 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
           mover!.Http.LoseResponse(r => r.Method == HttpMethod.Post);
           return new(fault);
         case ExploreFaultKind.FailRead:
-          test.Loads.FailRead(Code, mover!.PlayerId!.Value);
+          _readErrors += test.Loads.ReadFailuresFor(Code, mover!.PlayerId!.Value);   // arming again starts a new count
+          test.Loads.FailRead(Code, mover.PlayerId!.Value);
           _failedReaders.Add(mover.PlayerId!.Value);
           return new(fault);
+        case ExploreFaultKind.Restart or ExploreFaultKind.Kill when fault.Length == 1:
+          return new(fault, test.Commits.Hold(Code), StopsTheHost: true);   // the host stops while the step's commit waits
         case ExploreFaultKind.Restart:
           await Fixture.RestartAsync();
           await PagesReloadAsync();
@@ -546,7 +555,42 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
         try
         {
           await held.Hold!.ReachedWithin(ChaosHold.Patience);
-          Faults.Add($"  {held.Fault.Kind}: reached, let go");
+          if (held.StopsTheHost)
+          {
+            // A request cut off by the stop is the stop's doing: whatever status it got counts as injected.
+            var answered = Fixture.Responses.All.Count;
+            if (held.Fault.Kind == ExploreFaultKind.Kill)
+            {
+              // A crash takes the open transaction with it: the held commit must never land (on a disposed host, after
+              // the next host's start), so it fails as the dropped connection would once it is let go.
+              await Fixture.KillAsync();
+              // (If the stop cancelled it instead, the next commit takes the failure: a 503 the person retries, or a bot retry.)
+              test.Commits.FailWithDatabaseError(Code);
+              _dbFaults++;
+              held.Hold.Release();
+            }
+            else
+            {
+              // A deploy drains: the request in flight finishes, then the host stops with what the commit cascaded
+              // (push, bot driver) still to do. Stopping first would let the commit land on a host already gone.
+              var before = (await test.ReadServerAsync(Code)).Version;
+              held.Hold.Release();
+              await Safely(async () =>
+              {
+                await SteadyState.BotMovesAsync(() => test.ReadServerAsync(Code), test.Pushes, [], before, ChaosHold.Patience);
+                return this;
+              });
+              await Fixture.RestartAsync();
+            }
+
+            await Task.WhenAny(acting, Task.Delay(ChaosHold.Patience));   // the cut-off command answers, or is lost
+            foreach (var cut in Fixture.Responses.All.Skip(answered).Where(r => (int)r.Status >= 500))
+              _cutOff.Add(cut);   // the stopped host's answer: in production nobody receives it
+            await PagesReloadAsync();
+            Faults.Add($"  {held.Fault.Kind}: the host stopped while the commit waited");
+          }
+          else
+            Faults.Add($"  {held.Fault.Kind}: reached, let go");
         }
         catch (TimeoutException)
         {
@@ -602,14 +646,14 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
       SteadyState.Consistent(ledger);
       await SteadyState.FoldEqualsSnapshotAsync(test.Store, () => test.ReadServerAsync(Code), Code);
       ExploreAudit.ExactlyOnce(ledger, Fixture.Responses.All, _staged);                       // 6. exactly once
-      ExploreAudit.ServerErrorsWithin(Fixture.Responses.All, InjectedServerErrors());          // 5. no 5xx but the injected ones
+      ExploreAudit.ServerErrorsWithin(Fixture.Responses.All.Where(r => !_cutOff.Contains(r)), InjectedServerErrors());          // 5. no 5xx but the injected ones
       SteadyState.Monotonic(Pages);
       Pages.SelectMany(p => p.PushFaults).Should().BeEmpty("every push a page received was applied");
       await SteadyState.NoDeadLettersAsync(test.Host);                                         // 5. no dead letters
     }
 
     private int InjectedServerErrors() =>
-      _dbFaults + _pauseErrors + _failedReaders.Sum(viewer => test.Loads.ReadFailuresFor(Code, viewer));
+      _dbFaults + _pauseErrors + _readErrors + _failedReaders.Sum(viewer => test.Loads.ReadFailuresFor(Code, viewer));
 
     /// <summary>
     /// Ends the run with no bot turn in flight: bots stop thinking (a day), and a turn still at the gate plays its one

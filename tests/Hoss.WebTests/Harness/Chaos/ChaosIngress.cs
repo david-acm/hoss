@@ -30,8 +30,24 @@ public sealed class ChaosIngress(Func<IAlbaHost> server, ChaosOutage? outage = n
       return Task.FromException<HttpResponseMessage>(outage?.Refuse(request) ?? new HttpRequestException("Injected: the app is unreachable"));
     }
 
-    var invoker = Invokers.GetValue(host, h => new HttpMessageInvoker(h.Server.CreateHandler(), disposeHandler: false));
-    return invoker.SendAsync(request, cancellationToken);
+    return SendToAsync(host, request, cancellationToken);
+  }
+
+  /// <summary>
+  /// A request that reaches a host while it stops (a restart or a kill in between the lookup and the send) fails as a
+  /// dropped connection does through a real ingress, not with the test server's <see cref="ObjectDisposedException"/>.
+  /// </summary>
+  private static async Task<HttpResponseMessage> SendToAsync(IAlbaHost host, HttpRequestMessage request, CancellationToken cancellationToken)
+  {
+    try
+    {
+      var invoker = Invokers.GetValue(host, h => new HttpMessageInvoker(h.Server.CreateHandler(), disposeHandler: false));
+      return await invoker.SendAsync(request, cancellationToken);
+    }
+    catch (ObjectDisposedException stopped)
+    {
+      throw new HttpRequestException("The host behind the ingress has stopped", stopped);
+    }
   }
 }
 

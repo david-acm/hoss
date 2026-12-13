@@ -44,10 +44,13 @@ public enum ExploreFaultKind
   /// <summary>A person's next read fails on the server (<see cref="ChaosLoadFaults.FailRead"/>).</summary>
   FailRead,
 
-  /// <summary>A deploy: the host stops gracefully and a new one starts (<see cref="ChaosAppFixture.RestartAsync"/>).</summary>
+  /// <summary>
+  /// A deploy: the host stops gracefully and a new one starts (<see cref="ChaosAppFixture.RestartAsync"/>), at a quiet
+  /// step, or (<see cref="ExploreFault.Length"/> 1) while the step's commit is held.
+  /// </summary>
   Restart,
 
-  /// <summary>A crash (<see cref="ChaosAppFixture.KillAsync"/>).</summary>
+  /// <summary>A crash (<see cref="ChaosAppFixture.KillAsync"/>), at a quiet step or (<see cref="ExploreFault.Length"/> 1) mid-commit.</summary>
   Kill,
 
   /// <summary>A second instance starts on the same database (<see cref="ChaosAppFixture.StartSecondInstanceAsync"/>).</summary>
@@ -75,6 +78,7 @@ public sealed record ExploreFault(int Index, long AtVersion, ExploreFaultKind Ki
     ExploreFaultKind.HoldNotification => $"#{Index} v{AtVersion} {Kind} on {Chain}",
     ExploreFaultKind.FailLoads => $"#{Index} v{AtVersion} {Kind} on {Chain} x{Times}",
     ExploreFaultKind.PauseDatabase => $"#{Index} v{AtVersion} {Kind} {Length} ms",
+    ExploreFaultKind.Restart or ExploreFaultKind.Kill when Length == 1 => $"#{Index} v{AtVersion} {Kind} while the step's commit waits",
     _ => $"#{Index} v{AtVersion} {Kind}",
   };
 }
@@ -153,6 +157,7 @@ public sealed record ExplorePlan(int Seed, int GameId, IReadOnlyList<ExplorePers
     ExploreFaultKind.HoldNotification => new(0, at, kind, Chain: rng.Next(2) == 0 ? ChaosChain.Push : ChaosChain.BotDriver),
     ExploreFaultKind.FailLoads => new(0, at, kind, Times: rng.Next(1, 3), Chain: (ChaosChain)rng.Next(3)),
     ExploreFaultKind.PauseDatabase => new(0, at, kind, Length: rng.Next(500, 3_000)),
+    ExploreFaultKind.Restart or ExploreFaultKind.Kill => new(0, at, kind, Length: rng.Next(2)),
     _ => new(0, at, kind),
   };
 
