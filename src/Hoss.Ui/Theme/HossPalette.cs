@@ -133,6 +133,14 @@ public sealed record HossPalette
   /// <summary>The pop's easing: a weighty settle on wood, a snappier overshoot on neon.</summary>
   public required string MotionReactionEase { get; init; }
 
+  // The logo (Components/Logo): the Iron Marker plaque, its ink in Primary, HOSS in FontDisplay, the line in FontLabel.
+  public string LogoRim { get; init; } = "";
+  public string LogoField { get; init; } = "";
+  public string LogoGlow { get; init; } = "";
+  public string LogoTitleSize { get; init; } = "";
+  public string LogoLineSize { get; init; } = "";
+  public string LogoLineSpacing { get; init; } = "";
+
   // Type
   /// <summary>Body text and controls.</summary>
   public required string Font { get; init; }
