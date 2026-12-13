@@ -83,5 +83,21 @@ public static class HossEvents
     /// stream with the same four players in the same seats, back in the lobby. Recorded once per game.
     /// </summary>
     public record RematchStarted(GameId NewGameId);
+
+    /// <summary>
+    /// A person left a game in play (docs/decisions/0004-leaving-a-game.md). Their seat keeps its cards and
+    /// waits: play stops when it is that seat's move until a bot takes it (<see cref="BotTookSeat"/>) or the
+    /// player comes back (<see cref="PlayerReturned"/>).
+    /// </summary>
+    public record PlayerLeft(PlayerId PlayerId, Seat Seat);
+
+    /// <summary>
+    /// A person still at the table (<paramref name="By"/>) gave the seat of a player who left to a bot named
+    /// <paramref name="Name"/> at <paramref name="Level"/>. The bot plays the seat's cards from now on.
+    /// </summary>
+    public record BotTookSeat(Seat Seat, string Name, BotLevel Level, PlayerId By);
+
+    /// <summary>The player who left came back to their seat (and its cards); a bot playing it steps out.</summary>
+    public record PlayerReturned(PlayerId PlayerId, Seat Seat);
   }
 }

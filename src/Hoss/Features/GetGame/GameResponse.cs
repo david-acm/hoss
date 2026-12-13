@@ -64,8 +64,14 @@ public record PlayerView(int PlayerId, string Name, Team Team, int Seat, bool Re
   /// <summary>Tricks this seat has taken this hand.</summary>
   public int Tricks { get; init; }
 
-  /// <summary>The bot's level when a bot sits here; null for a person.</summary>
+  /// <summary>The bot's level when a bot sits here (a stand-in for a player who left too); null for a person.</summary>
   public BotLevel? Bot { get; init; }
+
+  /// <summary>
+  /// The person who holds this seat left the game. With no <see cref="Bot"/> the seat waits and play stops at its
+  /// move; with one, a stand-in bot plays it under its own <see cref="Name"/> until the person comes back.
+  /// </summary>
+  public bool Left { get; init; }
 }
 
 public record PlayView(int Seat, Card Card);

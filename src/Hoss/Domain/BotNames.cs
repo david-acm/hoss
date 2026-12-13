@@ -9,6 +9,18 @@ public static class BotNames
 {
   public static IReadOnlyList<string> All { get; } = ["Ada", "Bix", "Cleo", "Dot"];
 
+  /// <summary>
+  /// A stand-in's name for the seat of a player who left: the first name nobody at the table shows and that is not
+  /// the leaver's own, else the first nobody else at the table shows (at most three other seats, four names).
+  /// </summary>
+  public static string StandInFor(HossGame game, Seat seat)
+  {
+    var others = game.Players.Where(p => p.Seat != seat).Select(p => p.DisplayName).ToList();
+    var leaver = game.Players.FirstOrDefault(p => p.Seat == seat)?.Name;
+    var free = All.Where(name => !others.Contains(name, StringComparer.OrdinalIgnoreCase)).ToList();
+    return free.FirstOrDefault(name => !string.Equals(name, leaver, StringComparison.OrdinalIgnoreCase)) ?? free[0];
+  }
+
   /// <summary>The first name nobody at the table has (ignoring case).</summary>
   public static string NextFor(HossGame game) =>
     All.First(name => game.Players.All(p => !string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)));

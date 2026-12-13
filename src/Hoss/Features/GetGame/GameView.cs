@@ -6,15 +6,17 @@ namespace Hoss.Features.GetGame;
 /// The redaction: the only way a <see cref="HossGame"/> leaves the server. The viewer sees their own cards
 /// and, for every seat, only how many cards it holds. No viewer (a spectator, or the SignalR push) or a
 /// viewer who is not seated sees no cards at all. The card a partner gives in a Hoss exchange is shown
-/// only to the lone player (in their hand) and to the partner who gave it; a discard is never shown.
+/// only to the lone player (in their hand) and to the partner who gave it; a discard is never shown. A player who
+/// left sees no cards until they come back (a stand-in bot may be playing them).
 /// </summary>
 public static class GameView
 {
   public static GameResponse For(HossGame game, PlayerId? viewer) => new(
     game.GameId.Value,
-    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.Name, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count) { Tricks = game.TricksWonBy(p.Seat), Bot = p.Bot })],
+    [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.DisplayName, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count)
+      { Tricks = game.TricksWonBy(p.Seat), Bot = p.Bot, Left = p.Left })],
     game.EveryoneReady,
-    viewer is { } id && game.Player(id) is { } player ? HandOf(game, player.Seat) : [])
+    viewer is { } id && game.Player(id) is { Left: false } player ? HandOf(game, player.Seat) : [])
   {
     Stage = game.Stage,
     HandNumber = game.HandNumber,
@@ -30,7 +32,7 @@ public static class GameView
     LastTrick = game.LastTrick is { } last ? ToView(last) : null,
     LastHand = game.LastHand is { } hand ? ToView(hand) : null,
     PartnerAsk = game.PartnerAsk,
-    ReceivedCard = viewer is { } v && game.Player(v)?.Seat is { } seat && (seat == game.LoneSeat || seat == game.SittingOut)
+    ReceivedCard = viewer is { } v && game.Player(v) is { Left: false, Seat: var seat } && (seat == game.LoneSeat || seat == game.SittingOut)
       ? game.ReceivedCard
       : null,
     TricksTaken = new TricksView(game.TricksWonBy(Team.NorthSouth), game.TricksWonBy(Team.EastWest)),

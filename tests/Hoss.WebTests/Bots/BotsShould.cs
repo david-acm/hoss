@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.Bots;
+using Hoss.Features.ReplaceWithBot;
 using Hoss.WebTests.Harness;
 using Wolverine;
 using Wolverine.Tracking;
@@ -58,5 +59,28 @@ public class BotsShould(AppFixture fixture) : IntegrationTest(fixture)
     tracked.Received.MessagesOf<BotTurn>().Should().ContainSingle();
     (await EventsOf(gameId)).Should().HaveCount(6, "a stale turn appends nothing");
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task Play_for_a_player_who_left_once_a_bot_took_their_seat()
+  {
+    // Cid (seat 2) bids first and leaves: the table waits. Once Ann gives the seat to a bot, the bot bids for it
+    // and play moves on to Dee, a person.
+    var (gameId, ann, bob, cid, _) = await Host.ReadyTableAsync();
+    await Host.DealAsync(gameId, bob.PlayerId);
+    await Host.LeaveAsync(gameId, cid.PlayerId);
+    (await SnapshotOf(gameId))!.CurrentSeat.Should().Be(new Seat(2), "nobody moves for a seat that waits");
+
+    await Host.TrackActivity(TimeSpan.FromSeconds(30)).ExecuteAndWaitAsync((IMessageContext _) =>
+      Host.Scenario(s =>
+      {
+        s.Post.Json(new ReplaceWithBotRequest(2, BotLevel.Easy)).ToUrl($"/api/games/{gameId}/players/{ann.PlayerId}/replace-with-bot");
+        s.StatusCodeShouldBeOk();
+      }));
+
+    var events = await EventsOf(gameId);
+    events.SkipWhile(e => e is not V1.BotTookSeat).OfType<V1.BidPlaced>().Should().ContainSingle()
+      .Which.PlayerId.Should().Be(new PlayerId(cid.PlayerId));
+    (await SnapshotOf(gameId))!.CurrentSeat.Should().Be(new Seat(3));
   }
 }

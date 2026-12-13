@@ -61,3 +61,18 @@ public record UnknownBotLevel(BotLevel Level) : IHossError;
 
 /// <summary>A bot may take the last free seat only when a human is seated: no all-bot games run unattended.</summary>
 public record BotsNeedAHuman : IHossError;
+
+/// <summary>Leaving, a stand-in bot and coming back exist only while a game is in play (not in the lobby, not once it is won).</summary>
+public record GameNotInPlay(GameStage Stage) : IHossError;
+
+/// <summary>The player left the game: they make no move (and cannot leave again) until they come back.</summary>
+public record PlayerLeftTheGame(PlayerId PlayerId) : IHossError;
+
+/// <summary>Only a person leaves a game or hands a seat to a bot; a bot's id cannot.</summary>
+public record NotAPerson(PlayerId PlayerId) : IHossError;
+
+/// <summary>A bot takes only the seat of a player who left and that no bot has taken yet.</summary>
+public record SeatNotLeft(int Seat) : IHossError;
+
+/// <summary>Only a player who left comes back.</summary>
+public record PlayerNotLeft(PlayerId PlayerId) : IHossError;

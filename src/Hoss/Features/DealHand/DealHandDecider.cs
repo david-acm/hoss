@@ -19,6 +19,9 @@ public static class DealHandDecider
     if (player is null)
       return [new PlayerNotInGame(command.PlayerId)];
 
+    if (Seating.Refuse(player) is { } waiting)
+      return [waiting];
+
     if (state.Stage != GameStage.ReadyToDeal)
       return [new WrongStage(GameStage.ReadyToDeal, state.Stage)];
 

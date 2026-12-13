@@ -16,6 +16,9 @@ public static class AskPartnerCardDecider
     if (player is null)
       return [new PlayerNotInGame(command.PlayerId)];
 
+    if (Seating.Refuse(player) is { } waiting)
+      return [waiting];
+
     if (state.Stage != GameStage.Exchanging)
       return [new WrongStage(GameStage.Exchanging, state.Stage)];
 
