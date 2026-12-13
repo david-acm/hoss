@@ -1,0 +1,71 @@
+# Privacy inventory
+
+Everything Hoss collects, stores or sends, written from the code. The public privacy policy
+([`src/Hoss.Ui/Pages/Legal/Privacy.razor`](../src/Hoss.Ui/Pages/Legal/Privacy.razor), at `/privacy`) is written from
+this list. **Any change to what the app collects, stores, logs or sends to a third party updates this file and
+`Privacy.razor` in the same PR.** `tests/Hoss.UiTests/Legal/PrivacyInventoryShould` fails when code starts using
+browser storage the page doesn't name or `App.razor` loads something from another site; `PrivacyShould` fails when a
+feedback field or a storage key is added without the page listing it.
+
+Facts only the owner can give (operator, contact email, jurisdiction, hosting region, retention, audience, effective
+date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/Legal/OwnerDetails.cs). While any is
+`null` the pages show a highlighted placeholder and the policy a draft notice.
+
+## On the server (Azure SQL, schema `hoss`)
+
+| What | Where it comes from | Where it is kept | Who sees it |
+|---|---|---|---|
+| Player name (typed on the landing page, `MaxLength="30"` in the UI; no server limit beyond "not empty, not taken at the table") | `JoinGame` (`src/Hoss/Features/JoinGame`) | `PlayerJoinedV2.Name` in the game's stream (`pc_events`) and the `HossGame` snapshot | Everyone who opens the game by its code: `GetGame` without a seat returns names, scores, played cards (`GameView`) |
+| Seat token | `JoinGame` returns it once (`Domain/SeatToken.New`) | Only its SHA-256 (`SeatToken.Hash`, `PlayerJoinedV2.SeatTokenHash`); [ADR 0005](decisions/0005-seat-tokens.md) | Nobody; the server compares hashes |
+| Game history: seats, ready, deal, bids, trump, cards, tricks, scores, leaving/returning, bots, rematch | Every slice under `src/Hoss/Features` | Events in the `hoss-{id}` stream with Polecat's timestamp | As above (the public view) |
+| Rematch | `Rematch` | A new stream with the same names and seat-token hashes | As above |
+| Feedback: `Message` (≤ 1000 chars), `Category`, `Page` (path only: `FeedbackButton` drops `?` and `#`), `GameId`, `Stage`, `Theme`, `Viewport`, `UserAgent` (context clipped to 512 chars) | `SubmitFeedback` (`POST /api/feedback`) from `Layout/FeedbackButton` | `FeedbackEvents.V1.FeedbackSubmitted` in its own `feedback-{guid}` stream, with a timestamp. No name, no seat | The operator (read from the event store) |
+| Wolverine envelopes (`GameChanged`, bot turns: game ids only) | outbox | Wolverine tables in `hoss`, transient | — |
+| Deploy smoke-test games (players `smoke-<run id>-N`) | `infra/scripts/smoke-api.sh`, every deploy | Left in the production database | Not user data |
+
+Nothing deletes games or feedback automatically today.
+
+## In the browser
+
+| Key | Kind | Code | Holds | Cleared |
+|---|---|---|---|---|
+| `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
+| `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
+| `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
+| `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
+| Azure Container Apps session-affinity cookie | cookie set by the platform | `stickySessions: { affinity: 'sticky' }` in `infra/modules/workload.bicep` (SignalR state is per replica) | a routing value | Platform-defined |
+
+Not stored: `GameSettings` (Sound, Vibration, Guided, Reactions) is per circuit and resets on reload. No other sessionStorage, no
+IndexedDB, no `document.cookie` in our code. `hoss-turn-cue.js` (audio tone, vibration) and `hoss-card-motion.js`
+(measuring seats) send nothing. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
+game updates to our own server only.
+
+## Telemetry (only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set; Azure)
+
+`src/Hoss.Web/Telemetry.cs`, details in [`telemetry.md`](telemetry.md). Server side only; there is no Application
+Insights browser script.
+
+- Requests (path and query, status, duration, user agent; not `/health/*`), SQL and HTTP dependencies, Wolverine and
+  Polecat spans and metrics, exceptions, standard metrics.
+- Logs: Warning+ from everything, Information+ from `Hoss.*`. Domain lines: `Hoss.Features.Rejection` (`RuleBroken`,
+  `GameId`) and `Hoss.Telemetry.GameMilestones` (`GameCreated`, `GameWon` + `Team`, `BotSeated` + `Seat`/`Level`,
+  `PlayerLeft` + `Seat`, `FeedbackSubmitted` + `Category`/`GameId`/`Stage`). **Never a player's name, never the
+  feedback text** (pinned by `Hoss.WebTests/Telemetry/DomainLogShould`).
+- Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
+- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner
+  confirms it in `OwnerDetails.TelemetryRetention`.
+- Container console logs also go to the Container Apps environment.
+
+## Third parties
+
+- **Microsoft Azure**: Container Apps (the site), Azure SQL (the event store), Application Insights / Log Analytics.
+  Region: the `location` parameter (`infra/env/*.bicepparam`, default `eastus2`); the owner confirms it in
+  `OwnerDetails.HostingRegion`.
+- **None in the page**: fonts are self-hosted woff2 (`src/Hoss.Ui/wwwroot/fonts`, `Theme/HossFonts.cs`); MudBlazor's
+  CSS/JS and Blazor's script come from our own host (`src/Hoss.Web/Components/App.razor`). No Google Fonts, no CDN, no
+  analytics or ad scripts.
+- **GitHub**: only when a player follows the support page's links (issues, `docs/rules.md`).
+
+## Not collected
+
+No accounts, emails or passwords; no location, contacts, camera, microphone, payments or advertising identifiers.

@@ -52,7 +52,7 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR),
+                              state + HTTP calls), GameSettings (sound, vibration, guided, reactions), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat)
@@ -94,7 +94,10 @@ the seat keeps its id and cards and waits), `ReplaceWithBot` (`POST /api/games/{
 (`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `SubmitFeedback` (`POST /api/feedback` `{message,
 category?, page?, gameId?, stage?, theme?, viewport?, userAgent?}`; no seat token, no game, no aggregate: each
 submission starts its own `feedback-{id}` stream with `FeedbackEvents.V1.FeedbackSubmitted`; an empty or
-over-1000-character message is a 400; the text is never logged), `GetGame` (`GET /api/games/{id}?playerId=N` with the
+over-1000-character message is a 400; the text is never logged), `FeedbackInbox` (`GET /api/feedback?page=&category=`;
+the owner's inbox at `/feedback-inbox`: the `X-Hoss-Inbox-Key` header must match `Feedback:InboxKey` (constant time; off
+when unset or under 32 characters), else a bare 404; reads the `FeedbackNote` Inline snapshot of each feedback stream,
+newest first, 50 a page; docs/deploy.md), `GetGame` (`GET /api/games/{id}?playerId=N` with the
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 
@@ -235,7 +238,7 @@ TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), o
 (that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
-outline). Your move arriving plays `wwwroot/hoss-turn-cue.js` (a tone with Sound on, a short vibration on a phone).
+outline). Your move arriving plays `wwwroot/hoss-turn-cue.js` (a tone with Sound on, a short vibration on a phone with Vibration on).
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
@@ -324,6 +327,17 @@ Reproduce locally: `dotnet build tests/Hoss.E2eTests -c Release && pwsh
 tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotnet test tests/Hoss.E2eTests
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
+
+**Privacy policy and support** (`/privacy`, `/support`: `src/Hoss.Ui/Pages/Legal/`, linked from the landing page's
+foot and the game info sheet, which opens them in a new tab): written from what the code collects, listed with code
+citations in [`docs/privacy-inventory.md`](docs/privacy-inventory.md). **Any change to what Hoss collects, stores
+(server or browser), logs, or sends to a third party (telemetry, cookies, localStorage keys, fonts, CDNs, a new
+feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Legal/PrivacyInventoryShould` and
+`Legal/PrivacyShould` fail on new browser storage, a third-party load in `App.razor`, or an unlisted feedback field.
+Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
+`OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
+scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
+summary is one component, `Components/HowHossWorks`, shared by the info sheet and the support page.
 
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database

@@ -1,0 +1,109 @@
+using Hoss.Features.SubmitFeedback;
+using Hoss.Ui;
+using Hoss.Ui.Pages.Legal;
+using Hoss.Ui.Theme;
+using Hoss.UiTests.Harness;
+
+namespace Hoss.UiTests.Legal;
+
+/// <summary>
+/// The privacy policy at <c>/privacy</c>: written from what the code collects (docs/privacy-inventory.md), with every
+/// fact only the owner can give marked as a placeholder, and a draft notice while any is missing.
+/// </summary>
+public sealed class PrivacyShould : UiTest
+{
+  [Fact]
+  public void SayItIsADraftAndNameEveryMissingOwnerFact()
+  {
+    var notice = TextOf(Render<Privacy>().Find("[data-testid=privacy-draft]"));
+
+    notice.Should().Contain("Draft");
+    foreach (var label in OwnerDetails.Missing)
+      notice.Should().Contain(label);
+  }
+
+  [Fact]
+  public void StartWithEveryOwnerFactMissing()
+  {
+    OwnerDetails.Missing.Should().BeEquivalentTo(
+    [
+      OwnerDetails.OperatorNameLabel, OwnerDetails.ContactEmailLabel, OwnerDetails.JurisdictionLabel,
+      OwnerDetails.HostingRegionLabel, OwnerDetails.GameDataRetentionLabel, OwnerDetails.TelemetryRetentionLabel,
+      OwnerDetails.AudienceLabel, OwnerDetails.EffectiveDateLabel,
+    ]);
+  }
+
+  [Fact]
+  public void MarkEveryMissingOwnerFactWhereItIsUsed()
+  {
+    var placeholders = Render<Privacy>().FindAll("[data-testid=owner-placeholder]").Select(TextOf).ToList();
+
+    foreach (var label in OwnerDetails.Missing)
+      placeholders.Should().Contain(p => p.Contains(label), $"the page must show where the {label} goes");
+  }
+
+  [Theory]
+  [InlineData("privacy-who")]
+  [InlineData("privacy-names")]
+  [InlineData("privacy-seat")]
+  [InlineData("privacy-games")]
+  [InlineData("privacy-feedback")]
+  [InlineData("privacy-device")]
+  [InlineData("privacy-cookies")]
+  [InlineData("privacy-telemetry")]
+  [InlineData("privacy-third-parties")]
+  [InlineData("privacy-not-collected")]
+  [InlineData("privacy-retention")]
+  [InlineData("privacy-rights")]
+  [InlineData("privacy-children")]
+  [InlineData("privacy-changes")]
+  public void CoverEachPartOfTheInventory(string section)
+  {
+    TextOf(Render<Privacy>().Find($"[data-testid={section}]")).Should().NotBeEmpty();
+  }
+
+  [Fact]
+  public void ListEveryFieldAFeedbackSubmissionCarries()
+  {
+    var feedback = Render<Privacy>().Find("[data-testid=privacy-feedback]");
+    var listed = feedback.QuerySelectorAll("[data-field]").Select(e => e.GetAttribute("data-field")).ToList();
+
+    var fields = typeof(SubmitFeedback).GetConstructors().Single().GetParameters().Select(p => char.ToUpperInvariant(p.Name![0]) + p.Name[1..]);
+    listed.Should().BeEquivalentTo(fields, "a new feedback field must be declared on the privacy page");
+    TextOf(feedback).Should().Contain("never written to our logs");
+  }
+
+  [Fact]
+  public void NameEveryKeyItKeepsInTheBrowser()
+  {
+    var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
+
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+  }
+
+  [Fact]
+  public void SayTheServerKeepsOnlyAHashOfASeatToken()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-seat]")).Should().Contain("SHA-256");
+  }
+
+  [Fact]
+  public void SayDiagnosticsNeverCarryAPlayersName()
+  {
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+
+    telemetry.Should().Contain("Application Insights").And.Contain("never your name");
+  }
+
+  [Fact]
+  public void SayTheFontsComeFromHossItself()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("fonts are served by Hoss itself");
+  }
+
+  [Fact]
+  public void LinkToTheSupportPage()
+  {
+    Render<Privacy>().FindAll("a[href='/support']").Should().NotBeEmpty();
+  }
+}

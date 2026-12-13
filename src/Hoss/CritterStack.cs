@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Features.FeedbackInbox;
 using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -27,6 +28,9 @@ public static class CritterStack
         opts.DatabaseSchemaName = "hoss";
         opts.Events.StreamIdentity = StreamIdentity.AsString;            // "hoss-{code}"
         opts.Projections.Snapshot<HossGame>(SnapshotLifecycle.Inline);   // read-your-own-writes, no daemon
+        // The owner's feedback inbox: one document per feedback-{id} stream, paged newest first by its index.
+        opts.Projections.Snapshot<FeedbackNote>(SnapshotLifecycle.Inline);
+        opts.Schema.For<FeedbackNote>().Index(n => n.SubmittedAt);
       })
       // Polecat does NOT create pc_streams/pc_events lazily on FetchForWriting (unlike Marten), so a
       // [WriteAggregate] on a fresh database fails with "Invalid object name". Build everything at startup.
@@ -43,6 +47,9 @@ public static class CritterStack
 
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
     services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
+
+    // The feedback inbox's key (Feedback:InboxKey, a Container App secret); unset keeps the inbox off.
+    services.AddOptions<FeedbackInboxSettings>().BindConfiguration(FeedbackInboxSettings.Section);
 
     services.AddWolverine(opts =>
     {

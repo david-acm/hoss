@@ -101,6 +101,30 @@ public sealed class GameInfoSheetShould : UiTest
   }
 
   [Fact]
+  public void SwitchVibrationOffNextToSound()
+  {
+    var cut = Sheet();
+    var vibration = cut.Find("[data-testid=switch-vibration]");
+    vibration.GetAttribute("role").Should().Be("switch");
+    vibration.GetAttribute("aria-checked").Should().Be("true");
+    vibration.PreviousElementSibling!.GetAttribute("data-testid").Should().Be("switch-sound");
+
+    vibration.Click();
+
+    Settings.Vibration.Should().BeFalse();
+    Settings.Sound.Should().BeTrue("sound is its own switch");
+    cut.Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
+  }
+
+  [Fact]
+  public void KeepVibrationOffWhenTheSheetOpensAgain()
+  {
+    Sheet().Find("[data-testid=switch-vibration]").Click();
+
+    Sheet().Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
+  }
+
+  [Fact]
   public void SwitchTheTheme()
   {
     var cut = Sheet();
@@ -184,5 +208,18 @@ public sealed class GameInfoSheetShould : UiTest
 
     cut.FindAll("[data-testid=leave-confirm]").Should().BeEmpty();
     left.Should().Be(0);
+  }
+
+  [Fact]
+  public void LinkToThePrivacyPolicyAndSupportInANewTabSoTheTableStaysOpen()
+  {
+    var links = Sheet().Find("[data-testid=sheet-legal-links]");
+
+    foreach (var href in new[] { "/privacy", "/support" })
+    {
+      var link = links.QuerySelector($"a[href='{href}']")!;
+      link.GetAttribute("target").Should().Be("_blank");
+      link.GetAttribute("rel").Should().Contain("noopener");
+    }
   }
 }

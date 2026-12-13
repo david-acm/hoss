@@ -1,10 +1,12 @@
 using Alba;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Features.FeedbackInbox;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Polecat;
 using Testcontainers.MsSql;
 using Wolverine;
@@ -21,6 +23,9 @@ public sealed class AppFixture : IAsyncLifetime
   public const int ShuffleSeed = 2026;
 
   private readonly SeededRandom _shuffle = new(ShuffleSeed);
+
+  /// <summary>The feedback inbox's key in the tests (a test may switch the inbox off; each test starts with it on).</summary>
+  public const string InboxKey = "inbox-key-of-the-tests-0123456789-abcdefghijklmnopqrstuvwxyz";
 
   public IAlbaHost Host { get; private set; } = null!;
 
@@ -47,6 +52,7 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton(new Shuffler(_shuffle));                           // seeded, reseeded per test
       services.AddSingleton(Seats);                                            // so the Api helpers can reach it
       services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
+      services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;
@@ -61,6 +67,7 @@ public sealed class AppFixture : IAsyncLifetime
     Seats.Clear();
     Logs.Clear();
     _shuffle.Reseed();
+    Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = InboxKey;
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }
 

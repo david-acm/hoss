@@ -304,13 +304,13 @@
   private bool _moveArrived;
   private IJSObjectReference? _cue;
 
-  /// <summary>A short tone when Sound is on, and a short vibration on a phone (hoss-turn-cue.js).</summary>
+  /// <summary>A short tone when Sound is on, and a short vibration on a phone when Vibration is on (hoss-turn-cue.js).</summary>
   private async Task CueAsync()
   {
     try
     {
       _cue ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-turn-cue.js");
-      await _cue.InvokeVoidAsync("cue", Settings.Sound);
+      await _cue.InvokeVoidAsync("cue", Settings.Sound, Settings.Vibration);
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {

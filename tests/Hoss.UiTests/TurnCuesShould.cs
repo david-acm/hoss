@@ -108,7 +108,7 @@ public sealed class TurnCuesShould : UiTest
     Api.Game = AnasTurnToFollowSpades();
     cut.InvokeAsync(Hub.PushGameChangedAsync);
 
-    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(true));
+    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(true, true));
   }
 
   [Fact]
@@ -122,7 +122,21 @@ public sealed class TurnCuesShould : UiTest
     Api.Game = AnasTurnToFollowSpades();
     cut.InvokeAsync(Hub.PushGameChangedAsync);
 
-    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(false));
+    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(false, true));
+  }
+
+  [Fact]
+  public void CueYourMoveWithoutVibrationWhenVibrationIsOff()
+  {
+    Settings.SetVibration(false);
+    var module = JSInterop.SetupModule(CueModule);
+    module.SetupVoid("cue", _ => true).SetVoidResult();
+    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
+
+    Api.Game = AnasTurnToFollowSpades();
+    cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(true, false));
   }
 
   [Fact]
