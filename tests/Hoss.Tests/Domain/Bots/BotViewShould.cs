@@ -11,7 +11,7 @@ public class BotViewShould
   /// <summary>Ann hosses in Spades, asks for the best card discarding 9D, Cid gives KH, Dee leads 10C: Ann to play.</summary>
   private static readonly object[] AnnPlaysAfterTheExchange =
   [
-    .. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestCard), Discarded(Ann, "9D"), Gave(Cid, "KH"), Played(Dee, "10C"),
+    .. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.BestCard), Discarded(Ann, "9D"), Gave(Cid, "KH"), Played(Ann, "JC"),
   ];
 
   [Fact]
@@ -75,7 +75,7 @@ public class BotViewShould
   [Fact]
   public void Show_the_lone_player_the_card_their_partner_gave()
   {
-    var view = BotView.For(Given(AnnPlaysAfterTheExchange), new Seat(0))!;
+    var view = BotView.For(Given(AnnPlaysAfterTheExchange.SkipLast(1).ToArray()), new Seat(0))!;
 
     view.ReceivedCard.Should().Be(Card.Parse("KH"));
     view.Hand.Should().Contain(Card.Parse("KH")).And.NotContain(Card.Parse("9D"));
@@ -83,7 +83,7 @@ public class BotViewShould
 
   [Fact]
   public void Hide_the_given_card_from_the_defenders() =>
-    BotView.For(Given(AnnPlaysAfterTheExchange.SkipLast(1).ToArray()), new Seat(3))!.ReceivedCard.Should().BeNull();
+    BotView.For(Given(AnnPlaysAfterTheExchange), new Seat(1))!.ReceivedCard.Should().BeNull();
 
   [Fact]
   public void Show_the_public_state_of_the_hand()

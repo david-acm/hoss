@@ -11,9 +11,8 @@ public class HandPlayShould
   [Fact]
   public void Score_an_east_west_hoss_that_takes_every_trick_for_east_west()
   {
-    // Dealer 2; seat 1 (EastWest) hosses with spades trump, so seat 3 (after the dealer) sits out
-    // and seat 0 leads (rule 11).
-    var dealer = new Seat(2);
+    // Seat 1 (EastWest) hosses with spades trump, so their partner in seat 3 sits out and seat 1, the bid
+    // winner, leads (decision 11).
     var hosser = new Seat(1);
     var active = ActiveSeats.ForLonePlayer(hosser);
     var hands = new Dictionary<Seat, List<Card>>
@@ -23,8 +22,7 @@ public class HandPlayShould
       [new Seat(2)] = Hand("AD,KD,QD,JD,10D,9D"),
     };
 
-    var leader = active.FirstLead(dealer);
-    leader.Should().Be(new Seat(0));
+    var leader = hosser;
 
     var tricksTaken = new Dictionary<Team, int> { [Team.NorthSouth] = 0, [Team.EastWest] = 0 };
     for (var t = 0; t < HandScore.TricksPerHand; t++)

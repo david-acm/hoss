@@ -46,18 +46,18 @@ public sealed record HandSummary(
   };
 
   /// <summary>
-  /// "You bid 4 · took 5", "Cy bid 3 · took 4", "Your Hoss · took all 6", "Ben's Hoss · took 1 of 2" (a lone
-  /// hand stops at the first trick the defenders take, so a set counts only the tricks played).
+  /// "You bid 4 · took 5", "Cy bid 3 · took 1 of 4", "Your Hoss · took all 6", "Ben's Hoss · took 1 of 2" (a hand
+  /// stops as soon as the bidders are set, so a set that ends early counts only the tricks played).
   /// </summary>
   private static string LineFor(TableView view, HandResultView hand)
   {
     var bidder = hand.WinningBid.Seat;
     var taken = hand.BiddingTeam == Team.NorthSouth ? hand.Tricks.NorthSouth : hand.Tricks.EastWest;
+    var played = hand.Tricks.NorthSouth + hand.Tricks.EastWest;
     if (hand.WinningBid.Bid is not (Bid.Hoss or Bid.DoubleHoss))
-      return $"{view.NameOf(bidder)} bid {(int)hand.WinningBid.Bid} · took {taken}";
+      return $"{view.NameOf(bidder)} bid {(int)hand.WinningBid.Bid} · took {taken}" + (played < TableView.TricksPerHand ? $" of {played}" : "");
 
     var whose = view.Seated && bidder == view.MySeat ? "Your" : $"{view.NameOf(bidder)}'s";
-    var played = hand.Tricks.NorthSouth + hand.Tricks.EastWest;
     var took = taken == TableView.TricksPerHand ? $"all {TableView.TricksPerHand}" : $"{taken} of {played}";
     return $"{whose} {TableView.BidText(hand.WinningBid.Bid)} · took {took}";
   }

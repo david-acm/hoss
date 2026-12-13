@@ -78,7 +78,7 @@ public sealed class SmokeShould(HossAppFixture app)
       (await api.PostAsJsonAsync($"/api/games/{code}/players/{ids[name]}/bids", new { bid })).EnsureSuccessStatusCode();
     (await api.PostAsJsonAsync($"/api/games/{code}/players/{ids["Carol"]}/trump", new { suit = "Spades" })).EnsureSuccessStatusCode();
 
-    // Carol leads (the player after the dealer): select a card, then PLAY.
+    // Carol leads (she won the bid): select a card, then PLAY.
     await Assertions.Expect(carol.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
     var first = carol.Locator("[data-testid=hand] button[data-testid^=card-]").First;
     var card = (await first.GetAttributeAsync("data-testid"))!;
