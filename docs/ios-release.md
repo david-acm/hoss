@@ -198,10 +198,11 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   (`UIUserInterfaceStyle` Dark).
 - **Not in the app:** the feedback inbox (`/feedback-inbox`) has no link and the app has no address bar, so it can't be
   reached.
-- **Icon and launch screen:** `Hoss.Shell.csproj` uses the site's own files in place: the icon is
-  `src/Hoss.Web/wwwroot/icons/icon-ios.svg` (the Iron Marker, full-bleed; iOS rounds the corners), the splash
-  `icon-wood.svg` on the wooden ground. A new logo on main reaches the app with no copy, and the iOS workflows also run
-  for `src/Hoss.Web/wwwroot/icons/**`.
+- **Icon and launch screen:** `Resources/AppIcon/appicon.svg` and `Resources/Splash/splash.svg` are copies of
+  `src/Hoss.Web/wwwroot/icons/icon-ios.svg` (the Iron Marker, full-bleed; iOS rounds the corners) and `icon-wood.svg`
+  (rounded, on the wooden ground), each with a size added. MAUI names an asset after its file and rejects hyphens, so
+  the site's files can't be used in place: **copy them again when the logo changes**. The iOS workflows also run for
+  `src/Hoss.Web/wwwroot/icons/**`, so a logo change on main still starts a build.
 - **Pipeline:** `ios-shell.yml` and `ios-release.yml` also run for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons, so **every
   merged change to the game's screens starts a TestFlight release run that waits for approval.** Reject the deployment
   when you don't want that build.

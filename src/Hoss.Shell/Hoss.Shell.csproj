@@ -41,11 +41,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The icon and launch mark are the site's own files, used in place so they follow the logo on main: icon-ios.svg is
-         the full-bleed Iron Marker (iOS rounds the corners), icon-wood.svg the rounded one on the wooden table's ground (#3A2416). Link
-         names the generated assets (appicon, splash), as Info.plist's XSAppIconAssets expects. -->
-    <MauiIcon Include="..\Hoss.Web\wwwroot\icons\icon-ios.svg" Link="Resources\AppIcon\appicon.svg" Color="#9C7536" />
-    <MauiSplashScreen Include="..\Hoss.Web\wwwroot\icons\icon-wood.svg" Link="Resources\Splash\splash.svg" Color="#3A2416" BaseSize="128,128" />
+    <!-- The icon and launch mark: copies of the site's icon-ios.svg (full-bleed; iOS rounds the corners) and icon-wood.svg
+         (rounded), on the wooden table's ground (#3A2416). Copies because MAUI names each asset after its file and
+         rejects a hyphen (icon-wood); refresh them when the logo changes. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#9C7536" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#3A2416" BaseSize="128,128" />
   </ItemGroup>
 
   <ItemGroup>
