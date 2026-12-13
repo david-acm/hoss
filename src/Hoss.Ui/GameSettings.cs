@@ -15,7 +15,12 @@ public sealed class GameSettings
   /// <summary>Reactions: short shouts from the table ("Aha!", "Set!") when something happens.</summary>
   public bool Reactions { get; private set; } = true;
 
+  /// <summary>Not implemented yet.</summary>
+  public bool Vibration => throw new NotImplementedException();
+
   public event Action? Changed;
+
+  public void SetVibration(bool on) => throw new NotImplementedException();
 
   public void SetSound(bool on)
   {
