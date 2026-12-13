@@ -401,7 +401,13 @@ liveness probes, never touches SQL); `/health/ready` reads the event store (read
 only takes the replica out of rotation; it answers 503 at its 8 s timeout even when the database hangs). **Database
 faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavailable` ProblemDetails
 (`Features/DatabaseUnavailable`), which the page words as "The game server is busy"; `ServerlessResume` adds
-SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume. **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
+SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume (dev's free
+serverless one; prod's is **Basic**, always on, where they only cover a failover: keep them). **Prod sizing**
+(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): Basic database, 0..1
+replicas, scale to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
+dev keeps 300 s). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
+A database leaving the free offer does so in its own update first (`infra/scripts/leave-free-tier.sh`, run by the
+deploy; tested by `tests/scripts/leave-free-tier.test.sh`). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).

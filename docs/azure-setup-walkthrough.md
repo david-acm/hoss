@@ -409,12 +409,11 @@ as in step 1.
 | `BUDGET_ALERT_EMAIL` | empty, so **no budget is created** | Recommended. One address; it gets an email at 80% and 100% of $20/month for `rg-hoss-prod`. |
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
-| `DATABASE_SKU` | `FreeServerless` | `Serverless` or `Basic`. See the table in `deploy.md`. The free offer only applies to a database when it is first created. |
-| `MIN_REPLICAS` | `0` | `1` keeps the app warm. Pair it with `DATABASE_SKU=Basic`: a running app keeps a serverless database online, which uses up the free allowance in about two days. |
+| `DATABASE_SKU` | unset: `Basic`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
+| `MIN_REPLICAS` | unset: `0`, from `infra/env/prod.bicepparam` | `1` keeps the app warm. With `0` it scales to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
 
 ```bash
 gh variable set BUDGET_ALERT_EMAIL -R david-acm/hoss --body "you@example.com"
-# gh variable set DATABASE_SKU -R david-acm/hoss --body Basic
 # gh variable set MIN_REPLICAS -R david-acm/hoss --body 1
 ```
 
@@ -492,8 +491,9 @@ environment exists, and it changes if you delete and recreate the resource group
   az containerapp show -g rg-hoss-prod -n ca-hoss-web-prod --query properties.configuration.ingress.fqdn -o tsv
   ```
 
-With the defaults (`MIN_REPLICAS=0`, free serverless database), the first request after an idle spell
-can take up to a minute or two: the container starts, and the database may need to resume.
+With the defaults (`MIN_REPLICAS=0`, a Basic database that never pauses), the first request after an hour
+without traffic waits about 20 s while the container starts. (The very first deploy can take longer: the
+schema is created at startup.)
 
 ---
 
@@ -568,15 +568,22 @@ re-run.
 
 ### The free database can't be created
 *Step:* **Deploy infrastructure (Bicep)**, resource `database`. A subscription can have at most 10
-free-offer databases. If the subscription has run out, set `DATABASE_SKU=Basic` (about $5/month) and
-re-run.
+free-offer databases. Prod no longer takes one (it is `Basic`); dev does. If the subscription has run out,
+delete an unused free database (its slot frees within an hour) and re-run.
+
+### "Leave the free database offer" fails
+*Step:* **Leave the free database offer**, which runs only while prod's database is still on the free offer
+([`deploy.md`](deploy.md#leaving-the-free-offer-prods-one-time-move-to-basic)). Nothing has changed if
+`az sql db update` itself failed: re-run. If it reports the database still on the free offer, check portal →
+the database → **Compute + storage**: the **Free tier** toggle should be off. Don't move the tier by hand
+while it is on.
 
 ### SQL firewall or login failures in "Grant the app identity its database user"
 - `Client with IP address '...' is not allowed to access the server` (error 40615): the firewall rule
   from the step before is missing. Check that **Open the SQL firewall to this runner** succeeded.
 - `Database '...' on server '...' is not currently available` (40613): the database is resuming, and
   the retry loop normally rides it out. If all 6 tries fail, check the database in the portal. On
-  `FreeServerless`, if the monthly free allowance is used up, the database stays **paused until the
+  dev's `FreeServerless` database, if the monthly free allowance is used up, the database stays **paused until the
   1st of next month** (Overview → "Free amount remaining"). Wait, or move to a paid SKU.
 - `Login failed for user '<token-identified principal>'` (18456): the token is not the SQL server's
   Entra admin. The admin is set from `AZURE_CLIENT_ID` at Bicep time. Check portal → the SQL server →
@@ -600,8 +607,9 @@ az containerapp logs show -g rg-hoss-prod -n ca-hoss-web-prod --type console --t
 az containerapp revision list -g rg-hoss-prod -n ca-hoss-web-prod -o table
 az sql db show -g rg-hoss-prod -s "$(az sql server list -g rg-hoss-prod --query '[0].name' -o tsv)" -n sqldb-hoss --query status -o tsv
 ```
-- **Database `Paused` or `Resuming`, logs show connection timeouts:** a free database resuming from
-  pause, or one paused for the rest of the month (above). The startup probe allows 3 minutes, and
+- **Database `Paused` or `Resuming`, logs show connection timeouts:** a serverless database (dev, or prod
+  rolled back to serverless) resuming from pause, or a free one paused for the rest of the month (above);
+  prod's Basic database never pauses. The startup probe allows 3 minutes, and
   Container Apps restarts the container. Re-run the workflow once the database is `Online`. Only the
   roll and the checks after it repeat; the image is rebuilt with the same tag.
 - **`Login failed for user '<token-identified principal>'` in the app logs:** the database user is
@@ -669,20 +677,22 @@ exist: `az acr repository show-tags -n <registry> --repository hoss-web -o table
    can reactivate it until then.
 
 Re-enabling later reruns the first-deploy path. The registry and SQL server get the same names,
-because the suffix comes from the resource group ID, and the new database can take the free offer
-again.
+because the suffix comes from the resource group ID. The new database is created as `Basic`, the
+parameter file's default (a new one could take the free offer, with `DATABASE_SKU=FreeServerless`).
 
 ## What it costs
 
-From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`FreeServerless`,
-`MIN_REPLICAS=0`): **about $5 a month**, almost all of it the Basic container registry. The app scales
-to zero, and the database is free within 100,000 vCore-seconds a month and then pauses rather than
-bills. `Basic` + `MIN_REPLICAS=1` (always warm) comes to about $10-15 a month. Don't combine a
-serverless database with `MIN_REPLICAS=1`: on `Serverless` that is about $190 a month. Set
-`BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16 (80% of $20). Because Hoss has its
-own subscription, its costs show up separately from farkle's in Cost Management and on the invoice.
-The optional dev environment (step 7) adds about $5 a month (its own registry; free database, scale to
-zero), with its own $10 budget.
+From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`Basic` database,
+`MIN_REPLICAS=0`, an hour's cooldown): **about $10-12 a month** in a typical month: ~$5 for the Basic
+database (always on), ~$5 for the Basic container registry, and the app inside Container Apps' monthly free
+grant (about 100 running hours of its 0.5 vCPU / 1 GiB). Every visit keeps the app up for at least an hour;
+past the grant each running hour costs about $0.05, so an app busy in every waking hour adds about $20, and
+one that never goes idle about $34. Set `BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16
+(80% of $20): that email means the app rarely gets an idle hour. Don't combine a serverless database with
+`MIN_REPLICAS=1` or a long cooldown: on `Serverless` that is about $190 a month. Because Hoss has its own
+subscription, its costs show up separately from farkle's in Cost Management and on the invoice. The
+optional dev environment (step 7) adds about $5 a month (its own registry; free database, scale to zero
+after 5 minutes), with its own $10 budget.
 
 ## Microsoft Learn references
 
