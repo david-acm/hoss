@@ -11,7 +11,7 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// (<see cref="ChaosAppFixture.StartSecondInstanceAsync"/>) gets an ingress that always names that instance.
 /// Cheap to create: SignalR disposes the handler it is given, so every connection gets its own.
 /// </summary>
-public sealed class ChaosIngress(Func<IAlbaHost> server) : HttpMessageHandler
+public sealed class ChaosIngress(Func<IAlbaHost> server, ChaosOutage? outage = null) : HttpMessageHandler
 {
   /// <summary>The base address every client uses: what <c>NavigationManager.BaseUri</c> is in the app.</summary>
   public static readonly Uri BaseAddress = new("http://localhost/");
@@ -20,8 +20,20 @@ public sealed class ChaosIngress(Func<IAlbaHost> server) : HttpMessageHandler
 
   protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
   {
-    var host = server();
+    IAlbaHost host;
+    try
+    {
+      host = server();
+    }
+    catch (ChaosOutageException)
+    {
+      return Task.FromException<HttpResponseMessage>(outage?.Refuse(request) ?? new HttpRequestException("Injected: the app is unreachable"));
+    }
+
     var invoker = Invokers.GetValue(host, h => new HttpMessageInvoker(h.Server.CreateHandler(), disposeHandler: false));
     return invoker.SendAsync(request, cancellationToken);
   }
 }
+
+/// <summary>Thrown by an ingress's host lookup while a <see cref="ChaosOutage"/> is on; the ingress turns it into a refused request.</summary>
+public sealed class ChaosOutageException() : Exception("Injected: the app is unreachable");

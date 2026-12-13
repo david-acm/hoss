@@ -57,6 +57,21 @@ Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, throu
 game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add
 a case to `GameMilestones.Log` and a test next to the others.
 
+### Concurrency conflicts (#95)
+
+Two writers on one game's stream at once is routine (four people readying together, a person moving while a bot
+does), and it is not logged at Error:
+
+- **A command that loses the race** gets a 409 with nothing written; Wolverine.HTTP answers it without an Error line,
+  and `GameSession` re-reads and sends it again (up to five more times, a short random pause before each, within
+  about 2 s). It shows as a 409 in `requests` (`resultCode == "409"`).
+- **A bot turn that loses the race** is dropped (the next `GameChanged` sends a new one). Wolverine logs the failed
+  turn at **Warning** (`BotTurnHandler` sets the chain's `FailureLogLevel`; category `Hoss.Features.Bots.BotTurn`,
+  "Failed to process message") and the discard at Information. A bot turn that fails for any other reason still ends
+  in the error queue, logged at **Error** by `Wolverine.Runtime.WolverineRuntime` ("moved to the error queue").
+
+Pinned by `tests/Hoss.WebTests/Chaos/ConcurrencyStormShould` (`Log_*` and `Still_log_*`).
+
 ### Cost
 
 - Traces use the distro's default **rate-limited sampling: at most 5 traces a second**. Hoss is far below that,

@@ -25,6 +25,21 @@ public class GameHubClientShould
     raised.Should().Be(0);
   }
 
+  [Fact]
+  public void Retry_on_signalrs_schedule_and_then_every_30_seconds_without_giving_up()
+  {
+    var hub = new Schedule();
+
+    Enumerable.Range(0, 6).Select(hub.Delay).Should().Equal(
+      TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    hub.Delay(int.MaxValue).Should().Be(TimeSpan.FromSeconds(30));
+  }
+
+  private sealed class Schedule() : GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog())
+  {
+    public TimeSpan Delay(int retry) => RetryDelay(retry);
+  }
+
   private sealed class Navigation : NavigationManager
   {
     public Navigation(string baseUri) => Initialize(baseUri, baseUri);
