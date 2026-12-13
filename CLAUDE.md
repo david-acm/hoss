@@ -94,7 +94,10 @@ the seat keeps its id and cards and waits), `ReplaceWithBot` (`POST /api/games/{
 (`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `SubmitFeedback` (`POST /api/feedback` `{message,
 category?, page?, gameId?, stage?, theme?, viewport?, userAgent?}`; no seat token, no game, no aggregate: each
 submission starts its own `feedback-{id}` stream with `FeedbackEvents.V1.FeedbackSubmitted`; an empty or
-over-1000-character message is a 400; the text is never logged), `GetGame` (`GET /api/games/{id}?playerId=N` with the
+over-1000-character message is a 400; the text is never logged), `FeedbackInbox` (`GET /api/feedback?page=&category=`;
+the owner's inbox at `/feedback-inbox`: the `X-Hoss-Inbox-Key` header must match `Feedback:InboxKey` (constant time; off
+when unset or under 32 characters), else a bare 404; reads the `FeedbackNote` Inline snapshot of each feedback stream,
+newest first, 50 a page; docs/deploy.md), `GetGame` (`GET /api/games/{id}?playerId=N` with the
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 

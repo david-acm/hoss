@@ -11,6 +11,7 @@ public sealed class PrivacyInventoryShould
   [
     Path.Combine("src", "Hoss.Ui", "SeatMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "Theme", "HossThemeProvider.razor"),
+    Path.Combine("src", "Hoss.Ui", "Pages", "FeedbackInbox.razor.js"),
   ];
 
   [Fact]

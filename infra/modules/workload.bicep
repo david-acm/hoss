@@ -35,6 +35,10 @@ param budgetAlertEmail string
 @description('Budget start date (first of a month), fixed once the budget exists.')
 param budgetStartDate string
 
+@description('Key of the owner\'s feedback inbox (/feedback-inbox). Empty leaves the inbox off.')
+@secure()
+param feedbackInboxKey string = ''
+
 // ---------------------------------------------------------------------------
 // Naming: CAF abbreviations, "<abbr>-<prefix>-<env>". Globally unique names (registry,
 // SQL server) get a short suffix derived from the resource group.
@@ -226,10 +230,13 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
           identity: identity.id
         }
       ]
-      // Carries the ingestion key: kept out of the plain env list and the revision's template.
-      secrets: [
+      // Carries the ingestion key: kept out of the plain env list and the revision's template. The feedback inbox's
+      // key joins it only when one is set (a Container Apps secret can't be empty); without it the inbox stays off.
+      secrets: concat([
         { name: 'appinsights-connection-string', value: appInsights.properties.ConnectionString }
-      ]
+      ], empty(feedbackInboxKey) ? [] : [
+        { name: 'feedback-inbox-key', value: feedbackInboxKey }
+      ])
     }
     template: {
       containers: [
@@ -237,7 +244,7 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
           name: 'web'
           image: containerImage
           resources: { cpu: json('0.5'), memory: '1Gi' }
-          env: [
+          env: concat([
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ASPNETCORE_HTTP_PORTS', value: '8080' }
             // Not a secret: it names the server and the identity, and holds no credential.
@@ -246,7 +253,10 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
-          ]
+          ], empty(feedbackInboxKey) ? [] : [
+            // Opens the owner's feedback inbox (docs/deploy.md); the app treats a key under 32 characters as none.
+            { name: 'Feedback__InboxKey', secretRef: 'feedback-inbox-key' }
+          ])
           // HTTP probes on the app's health endpoints (src/Hoss.Web/Health.cs). Only readiness touches
           // SQL: a serverless database resuming (30-60 s) takes the replica out of rotation but never
           // restarts it. Probes run only while a replica runs, and Wolverine already keeps the database

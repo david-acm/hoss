@@ -14,6 +14,8 @@ public sealed class CapturedLogs : ILoggerProvider
   public IReadOnlyList<LogEntry> For<TCategory>() =>
     [.. _entries.Where(e => e.Category == typeof(TCategory).FullName)];
 
+  public IReadOnlyList<LogEntry> All => [.. _entries];
+
   public void Clear() => _entries.Clear();
 
   public ILogger CreateLogger(string categoryName) => new Logger(categoryName, _entries);
