@@ -10,6 +10,10 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    # A major version (e.g. an 11.x Microsoft package on a .NET 10 app) is a planned upgrade, not a weekly bump.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       # CLAUDE.md: keep the Wolverine family on one version; Polecat/JasperFx move with it.
       critter-stack:
@@ -20,6 +24,10 @@ updates:
         patterns: ["Alba", "Testcontainers*", "FluentAssertions", "Microsoft.NET.Test.Sdk", "xunit*", "bunit*", "Microsoft.Playwright"]
       other:
         patterns: ["*"]
+        # Spelled out so a package in a group above can never land here too (#70 swallowed them all).
+        exclude-patterns: ["WolverineFx*", "Polecat*", "JasperFx*", "Weasel*", "Microsoft.Data.SqlClient*",
+                           "Microsoft.AspNetCore*", "Microsoft.Extensions*",
+                           "Alba", "Testcontainers*", "FluentAssertions", "Microsoft.NET.Test.Sdk", "xunit*", "bunit*", "Microsoft.Playwright"]
       # Security fixes (Dependabot security updates, if switched on) arrive as one PR, not one per advisory.
       security:
         applies-to: security-updates
@@ -43,6 +51,11 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 2
+    # Patch tags are pinned in the Dockerfile so these PRs show up; a new major (.NET 11) is a
+    # retargeting job (global.json, every project, Wolverine/Polecat/MudBlazor support), not a bump.
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       dotnet-images:
         patterns: ["*"]
