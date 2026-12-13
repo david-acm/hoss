@@ -7,9 +7,9 @@ namespace Hoss.E2eTests;
 
 /// <summary>
 /// The table as a table on a phone too: Alice's partner Carol across the top edge of the felt, Bob and Dave on its
-/// left and right edges, every bid in a chip by its seat from bidding into the first trick, then a small "bid N" on
-/// the winner's badge. Driven through the API; each stage is captured from Alice's seat at the three viewports in
-/// both themes (30-33 in test-results/screenshots), and the seats are measured against the felt.
+/// left and right edges, every bid laid as a card in its seat's spot on the felt while bids go round, gathered to the
+/// winner when bidding ends, then a small "bid N" on the winner's badge. Driven through the API; each stage is captured from Alice's seat at the three viewports in
+/// both themes (30-34 in test-results/screenshots), and the seats are measured against the felt.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -17,7 +17,7 @@ public sealed class TableSeatsShould(HossAppFixture app)
 {
   private static readonly string[] Themes = ["wood", "neon"];
 
-  // Where each seat (its badge, chip and card backs together) sits against the felt, as fractions of the felt's box
+  // Where each seat (its badge and card backs together) sits against the felt, as fractions of the felt's box
   // (0 = left/top edge, 1 = right/bottom).
   private const string Measure = """
     () => {
@@ -39,47 +39,62 @@ public sealed class TableSeatsShould(HossAppFixture app)
     }
     """;
 
+  // Every bid card's words stay inside the card (HOSS, DOUBLE HOSS, PASS in the theme's real fonts).
+  private const string BidCardsOverflow = """
+    () => [...document.querySelectorAll('[data-testid=bid-cards] .bid-card')].flatMap(card => {
+      const c = card.getBoundingClientRect();
+      return [...card.querySelectorAll('.value, .caption')].filter(e => {
+        const b = e.getBoundingClientRect();
+        return e.scrollWidth > e.clientWidth + 1 || b.left < c.left - 1 || b.right > c.right + 1 || b.top < c.top - 1 || b.bottom > c.bottom + 1;
+      }).map(e => e.textContent.trim());
+    })
+    """;
+
   [Fact]
-  public async Task SeatThePartnerAcrossAndShowEveryBidByItsSeatAtEveryStage()
+  public async Task SeatThePartnerAcrossLayEveryBidAsACardAndGatherThemToTheWinner()
   {
     using var api = app.Api();
-    var code = await CreateGameAsync(api);
-    var ids = new Dictionary<int, int>();   // seat → player id
-    foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
-    {
-      var joined = await PostAsync(api, $"/api/games/{code}/players", new { name, team });
-      ids[joined.GetProperty("seat").GetInt32()] = joined.GetProperty("playerId").GetInt32();
-    }
-    foreach (var id in ids.Values)
-      await PostAsync(api, $"/api/games/{code}/players/{id}/ready", null);
-    var game = await GameAsync(api, code);
-    await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[game.Dealer!.Value] });
+    var (code, ids) = await DealAsync(api);
 
     // Three bids in: a 2, a pass and a 3; the dealer bids last.
     foreach (var bid in new[] { "Two", "Pass", "Three" })
-    {
-      game = await GameAsync(api, code);
-      await PostAsync(api, $"/api/games/{code}/players/{ids[game.CurrentSeat!.Value]}/bids", new { bid });
-    }
+      await BidAsync(api, code, ids, bid);
     var alice = Table(code, ids[0]);
     await CaptureAsync("30-table-bidding", alice, async page =>
     {
-      await Assertions.Expect(page.Locator("[data-testid=high-bid]")).ToContainTextAsync("HIGH BID 3");
-      await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(3);
+      await Assertions.Expect(page.Locator("[data-testid=bid-cards] .bid-card")).ToHaveCountAsync(3);
+      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToHaveCountAsync(1);
+      await Assertions.Expect(page.Locator(".bid-card.high .value")).ToHaveTextAsync("3");
+      await Assertions.Expect(page.Locator("[data-testid=high-bid-tag]")).ToHaveTextAsync("HIGH BID");
+      await Assertions.Expect(page.Locator("[data-testid=high-bid]")).ToHaveCountAsync(0);
     });
 
-    game = await GameAsync(api, code);
+    // Alice watches the dealer's 4 end the bidding: the bid cards are gathered to the dealer's side.
+    var game = await GameAsync(api, code);
     var bidder = game.CurrentSeat!.Value;
-    await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/bids", new { bid = "Four" });
+    await using (var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 } }))
+    {
+      await SeatBook.RememberIn(context, alice);
+      var page = await context.NewPageAsync();
+      await page.GotoAsync(alice);
+      await Assertions.Expect(page.Locator("[data-testid=bid-cards] .bid-card")).ToHaveCountAsync(3);
+      await BidAsync(api, code, ids, "Four");
+      var gather = page.Locator("[data-testid=bid-collect]");
+      await Assertions.Expect(gather).ToHaveAttributeAsync("data-collect-to", Place(bidder));
+      await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, "31-table-bids-gathering-wood-mobile.png") });
+      await Assertions.Expect(page.Locator("[data-testid=won-bid]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 4$"));
+    }
+
     await CaptureAsync("31-table-trump", alice, async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "SelectingTrump");
-      await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(4);
+      await Assertions.Expect(page.Locator("[data-testid=won-bid]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 4$"));
+      await Assertions.Expect(page.Locator("[data-testid=bid-cards]")).ToHaveCountAsync(0);
     });
     await CaptureAsync("31-table-trump-picker", Table(code, ids[bidder]), async page =>
     {
       await page.Locator("[data-testid=confirm-trump]").WaitForAsync();
-      await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(4);
+      await Assertions.Expect(page.Locator("[data-testid=won-bid]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 4$"));
     });
 
     await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/trump", new { suit = "Spades" });
@@ -87,14 +102,29 @@ public sealed class TableSeatsShould(HossAppFixture app)
     await CaptureAsync("32-table-first-trick", alice, async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=trick-area] [data-place] [data-testid^=card-]:not([data-testid=card-tag])")).ToHaveCountAsync(2);
-      await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(4);
+      await Assertions.Expect(page.Locator("[data-testid=won-bid]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 4$"));
     });
 
     await PlayCardsAsync(api, code, ids, 3);   // the first trick is taken, and the next one led
     await CaptureAsync("33-table-trick-play", alice, async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=won-bid]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 4$"));
-      await Assertions.Expect(page.Locator("[data-testid^=bid-chip-]")).ToHaveCountAsync(0);
+      await Assertions.Expect(page.Locator("[data-testid=bid-cards]")).ToHaveCountAsync(0);
+    });
+  }
+
+  [Fact]
+  public async Task FitAHossOnItsBidCard()
+  {
+    using var api = app.Api();
+    var (code, ids) = await DealAsync(api);
+
+    foreach (var bid in new[] { "Pass", "Hoss", "Pass" })
+      await BidAsync(api, code, ids, bid);
+    await CaptureAsync("34-table-bidding-hoss", Table(code, ids[0]), async page =>
+    {
+      await Assertions.Expect(page.Locator(".bid-card.high .value")).ToHaveTextAsync("HOSS");
+      await Assertions.Expect(page.Locator("[data-testid=bid-cards] .bid-card.passed")).ToHaveCountAsync(2);
     });
   }
 
@@ -114,6 +144,7 @@ public sealed class TableSeatsShould(HossAppFixture app)
         right.GetProperty("x").GetDouble().Should().BeGreaterThan(.75, $"the right opponent sits on the right on {at}");
         left.GetProperty("y").GetDouble().Should().BeInRange(.3, .9, $"the left opponent sits on the side edge on {at}");
         right.GetProperty("y").GetDouble().Should().BeApproximately(left.GetProperty("y").GetDouble(), .02, $"the opponents face each other on {at}");
+        (await page.EvaluateAsync<string[]>(BidCardsOverflow)).Should().BeEmpty($"every bid fits its card on {at}");
         if (page.ViewportSize.Width < 1024)
           foreach (var seat in new[] { top, left, right })
             seat.GetProperty("inside").GetBoolean().Should().BeTrue($"on a phone the seats are on the felt on {at}");
@@ -143,6 +174,33 @@ public sealed class TableSeatsShould(HossAppFixture app)
   }
 
   private static string Table(int code, int playerId) => $"/games/{code}/play?playerId={playerId}";
+
+  /// <summary>Where a seat sits seen from Alice (seat 0): the next seat clockwise on her left.</summary>
+  private static string Place(int seat) => new[] { "bottom", "left", "top", "right" }[seat];
+
+  /// <summary>A new game with Alice, Bob, Carol and Dave seated and ready, and the first hand dealt.</summary>
+  private static async Task<(int Code, Dictionary<int, int> Ids)> DealAsync(HttpClient api)
+  {
+    var code = await CreateGameAsync(api);
+    var ids = new Dictionary<int, int>();   // seat → player id
+    foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
+    {
+      var joined = await PostAsync(api, $"/api/games/{code}/players", new { name, team });
+      ids[joined.GetProperty("seat").GetInt32()] = joined.GetProperty("playerId").GetInt32();
+    }
+    foreach (var id in ids.Values)
+      await PostAsync(api, $"/api/games/{code}/players/{id}/ready", null);
+    var game = await GameAsync(api, code);
+    await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[game.Dealer!.Value] });
+    return (code, ids);
+  }
+
+  /// <summary>The seat whose turn it is bids <paramref name="bid"/>.</summary>
+  private static async Task BidAsync(HttpClient api, int code, IReadOnlyDictionary<int, int> ids, string bid)
+  {
+    var game = await GameAsync(api, code);
+    await PostAsync(api, $"/api/games/{code}/players/{ids[game.CurrentSeat!.Value]}/bids", new { bid });
+  }
 
   private static async Task<int> CreateGameAsync(HttpClient api)
   {

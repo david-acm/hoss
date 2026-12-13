@@ -15,6 +15,13 @@ public enum SeatPosition
 /// <summary>One card spot in the trick area. <paramref name="Placeholder"/> is the empty "your card" spot; <paramref name="Ours"/>: played by the viewer's team.</summary>
 public sealed record TrickSlot(SeatPosition Position, int Seat, string Label, Card? Card, string? Tag = null, bool Placeholder = false, bool Ours = false);
 
+/// <summary>
+/// One seat's spot on the felt while bids go round, where its card would be played: its latest <paramref name="Bid"/>
+/// ("3", "HOSS", "DOUBLE HOSS", "PASS"), the high one crowned in its team's colour (<paramref name="Us"/>); or, for the
+/// seat to bid, no bid and <paramref name="Next"/> ("YOUR BID", "BOB BIDS NEXT").
+/// </summary>
+public sealed record BidSlot(SeatPosition Position, int Seat, string Name, string? Bid, bool Passed = false, bool High = false, bool Us = false, string? Next = null);
+
 /// <summary>A bid as the sheet lists it: "Ben 2", "Cy pass", with the winning one marked.</summary>
 public sealed record BidLine(string Name, string Bid, bool High);
 
@@ -156,6 +163,10 @@ public sealed class TableView
 
   /// <summary>The highest bid so far, or null while everyone has passed.</summary>
   public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
+
+  public IReadOnlyList<BidSlot> BidSlots => throw new NotImplementedException();
+
+  public SeatPosition? BidsGatherTo => throw new NotImplementedException();
 
   /// <summary>The bid chips are on the felt by each seat: through bidding, naming trump, the Hoss swap and the first trick.</summary>
   public bool ShowsBidChips => Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging

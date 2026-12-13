@@ -10,8 +10,7 @@ namespace Hoss.UiTests;
 /// <summary>
 /// The table as a table at every width (the CSS places it; phones too): your partner across the top of the felt,
 /// the opponents on its left and right, you at the bottom; the felt's edges in the team colours (yours along the
-/// top and bottom, theirs along the sides); and each seat's bid in a chip by that seat from the first bid into the
-/// first trick, after which only the bid winner keeps a small "bid 4".
+/// top and bottom, theirs along the sides); and, once the bids are gathered, the bid winner's small "bid 4".
 /// </summary>
 public sealed class SeatsAroundTheFeltShould : UiTest
 {
@@ -59,7 +58,7 @@ public sealed class SeatsAroundTheFeltShould : UiTest
   [Theory]
   [InlineData(GameStage.SelectingTrump)]
   [InlineData(GameStage.Exchanging)]
-  public void KeepTheBidChipsWhileTrumpIsNamedAndTheHossSwapRuns(GameStage stage)
+  public void TagTheBidWinnersBadgeOnceBiddingIsOver(GameStage stage)
   {
     var game = Bidding(dealer: 0, current: 3, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss), (0, Bid.Pass)) with
     {
@@ -72,29 +71,19 @@ public sealed class SeatsAroundTheFeltShould : UiTest
 
     var cut = Open(game);
 
-    cut.FindAll("[data-testid^=bid-chip-]").Select(c => (c.GetAttribute("data-testid"), c.QuerySelector(".bid")!.TextContent))
-      .Should().Equal(("bid-chip-left", "PASS"), ("bid-chip-top", "PASS"), ("bid-chip-right", "HOSS"), ("bid-chip-bottom", "PASS"));
-    cut.Find("[data-testid=bid-chip-right]").ClassList.Should().Contain("high");
-    cut.FindAll("[data-testid=won-bid]").Should().BeEmpty();
+    TextOf(cut.Find("[data-testid=table-seat-right] [data-testid=seat-badge-3] [data-testid=won-bid]")).Should().Be("bid Hoss");
+    cut.FindAll("[data-testid=won-bid]").Should().HaveCount(1);
+    cut.FindAll("[data-testid=bid-cards], [data-testid=bid-collect]").Should().BeEmpty("a table first shown after bidding has nothing to gather");
   }
 
   [Fact]
-  public void KeepTheBidChipsThroughTheFirstTrick()
-  {
-    var cut = Open(Playing(hand: ["KS"], current: 0, leader: 1, plays: [(1, "QS")]) with { TricksTaken = new(0, 0), LastTrick = null });
-
-    cut.FindAll("[data-testid^=bid-chip-]").Select(c => c.QuerySelector(".bid")!.TextContent).Should().Equal("2", "PASS", "3", "4");
-    cut.Find("[data-testid=bid-chip-bottom]").ClassList.Should().Contain("high", "Ana won the bid with her 4");
-  }
-
-  [Fact]
-  public void ShrinkTheBidsToTheWinnersSmallTagAfterTheFirstTrick()
+  public void KeepTheBidWinnersTagThroughThePlay()
   {
     var cut = Open(Playing(hand: ["KS"], current: 0, leader: 1, plays: [(1, "QS")]) with { WinningBid = new BidView(4, 3, Bid.Four) });
 
-    cut.FindAll("[data-testid^=bid-chip-]").Should().BeEmpty();
     TextOf(cut.Find("[data-testid=table-seat-right] [data-testid=seat-badge-3] [data-testid=won-bid]")).Should().Be("bid 4");
     cut.FindAll("[data-testid=won-bid]").Should().HaveCount(1);
+    cut.FindAll("[data-testid=bid-cards]").Should().BeEmpty();
   }
 
   [Fact]

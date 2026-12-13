@@ -140,6 +140,17 @@ public sealed class ThemeShould : UiTest
     Contrast(p.Background, p.TeamThem).Should().BeGreaterThanOrEqualTo(Text, "the tag on their winning card");
   }
 
+  /// <summary>A bid card: its "BID" caption on the card face and a pass on its dull face (the HIGH BID tag shares the WINNING tag's colours).</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheBidCardsReadable(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.CardInkMuted, p.CardFace).Should().BeGreaterThanOrEqualTo(Text, $"the BID caption in {name}");
+    Contrast(p.SuitBlack, p.CardPassed).Should().BeGreaterThanOrEqualTo(Text, $"PASS on a passed bid in {name}");
+  }
+
   /// <summary>The hand result: its headline, points and line on the banner, and the change chips on the score panel.</summary>
   [Theory]
   [MemberData(nameof(Themes))]

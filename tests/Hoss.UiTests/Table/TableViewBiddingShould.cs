@@ -36,52 +36,72 @@ public sealed class TableViewBiddingShould
     TableView.For(Bidding(dealer: 0, current: 3, (1, Bid.Pass), (2, Bid.Pass)), Ana).HighBid.Should().BeNull();
 
   [Fact]
-  public void ChipEachSeatWithItsLatestBid()
-  {
-    var view = TableView.For(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] }, Ana);
+  public void LayEachSeatsLatestBidInItsSpotAndLeaveTheNextBiddersSpotEmpty() =>
+    TableView.For(AnasBidToBeatThree(), Ana).BidSlots.Should().Equal(
+      new BidSlot(SeatPosition.Left, 1, "BEN", "2"),
+      new BidSlot(SeatPosition.Top, 2, "CY", "PASS", Passed: true),
+      new BidSlot(SeatPosition.Right, 3, "DEE", "3", High: true),
+      new BidSlot(SeatPosition.Bottom, 0, "YOU", null, Next: "YOUR BID"));
 
-    (view.BidChip(1), view.BidChip(2), view.BidChip(3)).Should().Be(("2", "PASS", null));
-  }
+  [Fact]
+  public void NameTheNextBidderInTheirEmptySpot() =>
+    TableView.For(AnasBidToBeatThree(), Ben).BidSlots.Last().Should().Be(new BidSlot(SeatPosition.Right, 0, "ANA", null, Next: "ANA BIDS NEXT"));
+
+  [Fact]
+  public void CrownYourTeamsHighBidAsOurs() =>
+    TableView.For(Bidding(dealer: 3, current: 1, (0, Bid.Four)), Ana).BidSlots.First()
+      .Should().Be(new BidSlot(SeatPosition.Bottom, 0, "YOU", "4", High: true, Us: true));
 
   [Theory]
   [InlineData(Bid.Hoss, "HOSS")]
   [InlineData(Bid.DoubleHoss, "DOUBLE HOSS")]
-  public void ChipAHossInWords(Bid bid, string chip) =>
-    TableView.For(Bidding(dealer: 0, current: 0, (1, bid)), Ana).BidChip(1).Should().Be(chip);
+  public void WriteAHossInWords(Bid bid, string text) =>
+    TableView.For(Bidding(dealer: 0, current: 0, (1, bid)), Ana).BidSlots.First().Bid.Should().Be(text);
 
   [Fact]
-  public void NameTheHighBidAndWhoHoldsIt() =>
-    TableView.For(AnasBidToBeatThree(), Ana).HighBidLine.Should().Be("3 · DEE");
-
-  [Fact]
-  public void CallYourOwnHighBidYours() =>
-    TableView.For(Bidding(dealer: 3, current: 1, (0, Bid.Four)), Ana).HighBidLine.Should().Be("4 · YOU");
+  public void LayNoBidsBeforeTheFirstButTheFirstBiddersSpot() =>
+    TableView.For(Bidding(dealer: 3, current: 0), Ana).BidSlots.Should().Equal(new BidSlot(SeatPosition.Bottom, 0, "YOU", null, Next: "YOUR BID"));
 
   [Theory]
-  [InlineData(GameStage.Bidding, 0, true)]
-  [InlineData(GameStage.SelectingTrump, 0, true)]
-  [InlineData(GameStage.Exchanging, 0, true)]
-  [InlineData(GameStage.Playing, 0, true)]
-  [InlineData(GameStage.Playing, 1, false)]
-  [InlineData(GameStage.ReadyToDeal, 0, false)]
-  public void KeepTheBidChipsOnTheFeltUntilTheFirstTrickIsTaken(GameStage stage, int taken, bool shown) =>
-    TableView.For(AnasBidToBeatThree() with { Stage = stage, TricksTaken = new(taken, 0) }, Ana).ShowsBidChips.Should().Be(shown);
-
-  [Fact]
-  public void TagTheBidWinnerOnceTheFirstTrickIsTaken()
+  [InlineData(GameStage.SelectingTrump)]
+  [InlineData(GameStage.Exchanging)]
+  [InlineData(GameStage.Playing)]
+  public void GatherTheBidsToTheWinnerOnceBiddingIsOver(GameStage stage)
   {
-    var view = TableView.For(Tables.Playing(hand: ["KS"], current: 0, leader: 1, plays: []) with
+    var view = TableView.For(Bidding(dealer: 3, current: 3, (0, Bid.Two), (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Three)) with
     {
-      WinningBid = new(4, 3, Bid.Four),
+      Stage = stage,
+      WinningBid = new(4, 3, Bid.Three),
     }, Ana);
 
-    Enumerable.Range(0, 4).Select(view.WinningBidTag).Should().Equal(null, null, null, "bid 4");
+    view.BidSlots.Select(s => (s.Seat, s.Bid, s.High, s.Next)).Should().Equal((0, "2", false, null), (1, "PASS", false, null), (2, "PASS", false, null), (3, "3", true, null));
+    view.BidsGatherTo.Should().Be(SeatPosition.Right);
   }
 
   [Fact]
-  public void TagNoBidWinnerDuringTheFirstTrick() =>
-    TableView.For(Tables.Playing(hand: ["KS"], current: 0, leader: 1, plays: []) with { TricksTaken = new(0, 0), LastTrick = null }, Ana)
-      .WinningBidTag(0).Should().BeNull("the chips are still on the felt");
+  public void GatherNoBidsWhileBidsGoRound() =>
+    TableView.For(AnasBidToBeatThree(), Ana).BidsGatherTo.Should().BeNull();
+
+  [Theory]
+  [InlineData(GameStage.Lobby)]
+  [InlineData(GameStage.ReadyToDeal)]
+  public void LayNoBidsOutsideAHand(GameStage stage) =>
+    TableView.For(AnasBidToBeatThree() with { Stage = stage }, Ana).BidSlots.Should().BeEmpty();
+
+  [Theory]
+  [InlineData(GameStage.SelectingTrump)]
+  [InlineData(GameStage.Exchanging)]
+  [InlineData(GameStage.Playing)]
+  public void TagTheBidWinnerOnceTheBidsAreGathered(GameStage stage)
+  {
+    var view = TableView.For(AnasBidToBeatThree() with { Stage = stage, WinningBid = new(4, 3, Bid.Three) }, Ana);
+
+    Enumerable.Range(0, 4).Select(view.WinningBidTag).Should().Equal(null, null, null, "bid 3");
+  }
+
+  [Fact]
+  public void TagNoBidWinnerWhileBidsGoRound() =>
+    Enumerable.Range(0, 4).Select(TableView.For(AnasBidToBeatThree(), Ana).WinningBidTag).Should().AllSatisfy(t => t.Should().BeNull());
 
   [Fact]
   public void AskTheBidderToBeatTheHighBid() =>

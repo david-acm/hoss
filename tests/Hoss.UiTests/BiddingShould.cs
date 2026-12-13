@@ -2,6 +2,7 @@ using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Features.PlaceBid;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.BiddingTables;
 using static Hoss.UiTests.Harness.Tables;
@@ -28,52 +29,70 @@ public sealed class BiddingShould : UiTest
     cut.FindAll("[data-testid=bid-pad] button:not([disabled])").Select(b => b.GetAttribute("data-testid")!);
 
   [Fact]
-  public void ShowTheHighBidAndWhoHoldsIt()
+  public void LayEachSeatsBidAsACardInItsSpotOnTheFelt()
   {
     var cut = Open(AnasBidToBeatThree());
 
-    TextOf(cut.Find("[data-testid=high-bid]")).Should().Be("HIGH BID 3 · DEE");
-  }
-
-  [Fact]
-  public void SayNobodyHasBidYet()
-  {
-    var cut = Open(Bidding(dealer: 3, current: 0));
-
-    TextOf(cut.Find("[data-testid=bidding]")).Should().Contain("NO BIDS YET");
-    cut.FindAll("[data-testid=high-bid]").Should().BeEmpty();
-  }
-
-  [Fact]
-  public void ChipEachSeatsBidNextToItsSeat()
-  {
-    var cut = Open(AnasBidToBeatThree());
-
-    TextOf(cut.Find("[data-testid=table-seat-left] [data-testid=bid-chip-left]")).Should().Be("2");
-    TextOf(cut.Find("[data-testid=table-seat-top] [data-testid=bid-chip-top]")).Should().Be("PASS");
-    TextOf(cut.Find("[data-testid=table-seat-right] [data-testid=bid-chip-right]")).Should().Be("3");
-    cut.FindAll("[data-testid=bid-chip-bottom]").Should().BeEmpty("Ana has not bid yet");
+    cut.FindAll("[data-testid=table] [data-testid=bid-cards] [data-place]")
+      .Select(s => (s.GetAttribute("data-place"), s.QuerySelector(".value")?.TextContent, s.QuerySelector(".label")?.TextContent))
+      .Should().Equal(("left", "2", "BEN"), ("top", "PASS", "CY"), ("right", "3", "DEE"), ("bottom", null, null));
+    cut.Find("[data-testid=bid-left] .bid-card .caption").TextContent.Should().Be("BID");
     cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR BID");
   }
 
   [Fact]
-  public void GreyOutAPassAndMarkTheHighBid()
+  public void DimAPassAndCrownTheHighBidInItsTeamsColour()
   {
     var cut = Open(AnasBidToBeatThree());
 
-    cut.Find("[data-testid=bid-chip-top]").ClassList.Should().Contain("passed");
-    cut.Find("[data-testid=bid-chip-right]").ClassList.Should().Contain("high").And.NotContain("passed");
-    cut.Find("[data-testid=bid-chip-left]").ClassList.Should().NotContain("high");
+    cut.Find("[data-testid=bid-top] .bid-card").ClassList.Should().Contain("passed").And.NotContain("high");
+    var high = cut.Find("[data-testid=bid-right] .bid-card");
+    high.ClassList.Should().Contain(["high", "them"]).And.NotContain("passed");
+    TextOf(high.QuerySelector("[data-testid=high-bid-tag]")!).Should().Be("HIGH BID");
+    high.QuerySelector("[data-testid=high-bid-tag] [data-testid=crown]").Should().NotBeNull();
+    cut.FindAll("[data-testid=high-bid-tag]").Should().HaveCount(1);
+    cut.Find("[data-testid=bid-left] .bid-card").ClassList.Should().NotContain("high");
   }
 
   [Fact]
-  public void ChipYourOwnBidOnTheFeltByYourSeat()
+  public void LeaveAnEmptySpotForYourBid()
   {
-    var cut = Open(Bidding(dealer: 3, current: 1, (0, Bid.Hoss)));
+    var cut = Open(AnasBidToBeatThree());
 
-    var mine = cut.Find("[data-testid=table] [data-testid=bid-chip-bottom]");
-    mine.QuerySelector(".bid")!.TextContent.Should().Be("HOSS");
-    TextOf(mine).Should().Be("YOU HOSS");
+    var mine = cut.Find("[data-testid=bid-bottom] [data-testid=bid-next]");
+    TextOf(mine).Should().Be("YOUR BID");
+    cut.FindAll("[data-testid=bid-bottom] .bid-card").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void NameWhoBidsNextInTheirEmptySpot()
+  {
+    var cut = Open(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
+
+    TextOf(cut.Find("[data-testid=bid-right] [data-testid=bid-next]")).Should().Be("DEE BIDS NEXT");
+    cut.FindAll("[data-testid=bid-bottom]").Should().BeEmpty("Ana bids after Dee");
+  }
+
+  [Theory]
+  [InlineData(Bid.Hoss, new[] { "HOSS" })]
+  [InlineData(Bid.DoubleHoss, new[] { "DOUBLE", "HOSS" })]
+  public void WriteAHossOnItsCardAWordALine(Bid bid, string[] lines)
+  {
+    var cut = Open(Bidding(dealer: 0, current: 0, (1, bid)));
+
+    var card = cut.Find("[data-testid=bid-left] .bid-card");
+    card.ClassList.Should().Contain("words");
+    card.QuerySelectorAll(".value .word").Select(w => w.TextContent).Should().Equal(lines);
+    card.GetAttribute("aria-label").Should().Be($"Ben bid {TableView.BidText(bid)}, the high bid");
+  }
+
+  [Fact]
+  public void LeaveTheMiddleOfTheFeltToTheBidCards()
+  {
+    var cut = Open(AnasBidToBeatThree());
+
+    cut.FindAll("[data-testid=high-bid]").Should().BeEmpty("the crown on the bid card says it");
+    TextOf(cut.Find("[data-testid=bidding]")).Should().Be("BEN → CY → DEE → YOU");
   }
 
   [Fact]
@@ -81,7 +100,8 @@ public sealed class BiddingShould : UiTest
   {
     var cut = Open(AnasBidToBeatThree());
 
-    cut.FindAll("[data-testid^=seat-badge-] [data-testid^=bid-chip-]").Should().BeEmpty();
+    cut.FindAll("[data-testid^=seat-badge-] [data-testid^=bid-]").Should().BeEmpty();
+    cut.FindAll("[data-testid=won-bid]").Should().BeEmpty();
   }
 
   [Fact]
@@ -131,7 +151,7 @@ public sealed class BiddingShould : UiTest
     var cut = Open(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)));
     Api.Reply(HttpMethod.Post, BidPath, new PlaceBidResponse(Code, Ana, Bid.DoubleHoss, GameStage.SelectingTrump, 0, Ana, Bid.DoubleHoss));
 
-    TextOf(cut.Find("[data-testid=bidding]")).Should().Contain("BEN WENT HOSS!");
+    cut.Find("[data-testid=bid-left] .bid-card").ClassList.Should().Contain("high", "Ben's Hoss stands");
     cut.Find("[data-testid=bid-note]").TextContent.Should().Be("Only you, the dealer, can still bid.");
     Enabled(cut).Should().Equal("bid-Pass", "bid-DoubleHoss");
 

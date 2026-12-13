@@ -54,7 +54,7 @@ public sealed class LeaveGameShould(HossAppFixture app)
     await alice.ClickAsync("[data-testid=replace-seat-2]");
     await alice.ClickAsync("[data-testid=replace-level] >> text=EASY");
     await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] [data-testid=bot-marker]")).ToBeVisibleAsync();
-    await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] [data-testid=bid-chip-top] .bid"))
+    await Assertions.Expect(alice.Locator("[data-testid=bid-top] .bid-card .value"))
       .ToHaveTextAsync(new Regex("^(PASS|\\d|HOSS)$"), new() { Timeout = 15_000 });
     await Assertions.Expect(dave.Locator("[data-testid=status]")).Not.ToHaveTextAsync(new Regex("CAROL"));
 
