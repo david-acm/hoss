@@ -153,7 +153,13 @@ stored in the command's transaction), so a stop between commit and push loses no
 (about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
 0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
-dropped). `GameChangedDeliveryShould` holds the experiments. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+dropped). `GameChangedDeliveryShould` holds the experiments.
+A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
+whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
+`GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
+every reconnect rejoins `game-{id}` (retrying a failed join) and re-reads. Pushes are per instance (no backplane):
+`maxReplicas: 1` is what keeps every player of a game on one hub ([ADR 0006](docs/decisions/0006-one-app-copy.md):
+one app copy, no backplane; `ConnectionsShould` proves what a second instance misses until the player's next read). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
 the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb
@@ -213,12 +219,14 @@ nothing released; the closest in-process crash) and `StartSecondInstanceAsync` (
 keyed by game: `Pushes` (`ChaosHubContext`: hold, duplicate or fail the push), `Notifications` (hold `GameChanged` on the
 push or bot-driver chain before it reads the snapshot), `Bots` (hold or fail a `BotTurn`), `Commits` (Polecat listener:
 hold the commit, fail it with a database error or a `ConcurrencyException`), `Loads` (fail a handler's read of the game:
-a session logger on the handler's own session, since Wolverine never takes handler sessions from the container) and, per
-player, `ClientHttpFaults` (hold or lose a response after the server answered). A `ChaosPlayer` is one circuit: the real
-`GameSession`, `GameHubClient` (its one test hook, `ConfigureConnection`, points SignalR at the in-memory server) and
+a session logger on the handler's own session, since Wolverine never takes handler sessions from the container), `Joins`
+(a hub filter: fail `JoinGame`), `Outage` (the app unreachable through the players' ingress; a player pinned to a host is
+not cut off) and, per player, `ClientHttpFaults` (hold or lose a response after the server answered). A `ChaosPlayer` is one circuit: the real
+`GameSession`, `GameHubClient` (its test hooks: `ConfigureConnection` points SignalR at the in-memory server, `RetryDelay`
+makes it reconnect at once) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
 so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
-Wolverine tracking, never sleeps. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended.
+Wolverine tracking, never sleeps. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select

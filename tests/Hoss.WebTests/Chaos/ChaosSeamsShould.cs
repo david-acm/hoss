@@ -266,9 +266,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture
     var (gameId, ann, bob) = await LobbyAsync();
     bob.Http.LoseResponse(ClientHttpFaults.Command("ready"));
 
-    var lost = () => bob.ReadyAsync();
+    await bob.ReadyAsync();
 
-    await lost.Should().ThrowAsync<HttpRequestException>("GameSession does not catch a dropped connection on a command");
+    bob.Http.Exchanges.Single(e => e.Request.EndsWith("/ready")).Status.Should().Be((HttpStatusCode)0, "the response never reached Bob");
     (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1, "the server did the work");
     await bob.RefreshAsync();
     await AssertSteadyStateAsync(gameId, [ann, bob]);

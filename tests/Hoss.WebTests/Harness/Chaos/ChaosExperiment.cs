@@ -25,6 +25,8 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
   protected ChaosBotGates Bots => fixture.Bots;
   protected ChaosCommitFaults Commits => fixture.Commits;
   protected ChaosLoadFaults Loads => fixture.Loads;
+  protected ChaosHubJoins Joins => fixture.Joins;
+  protected ChaosOutage Outage => fixture.Outage;
   protected IDocumentStore Store => Host.Services.GetRequiredService<IDocumentStore>();
 
   public Task InitializeAsync() => fixture.ResetAsync();
@@ -38,7 +40,7 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
   /// <summary>A person's circuit, reaching the current host (or <paramref name="server"/>, for a second instance).</summary>
   protected ChaosPlayer Player(string name, ChaosBrowser? browser = null, Func<IAlbaHost>? server = null)
   {
-    var player = new ChaosPlayer(name, server ?? fixture.Current, browser);
+    var player = new ChaosPlayer(name, server ?? fixture.Current, browser, fixture.Outage);
     _players.Add(player);
     return player;
   }

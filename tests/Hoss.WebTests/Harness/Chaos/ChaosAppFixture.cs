@@ -37,6 +37,10 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   public ChaosBotGates Bots { get; } = new();
   public ChaosCommitFaults Commits { get; } = new();
   public ChaosLoadFaults Loads { get; } = new();
+  public ChaosHubJoins Joins { get; } = new();
+
+  /// <summary>The app unreachable through <see cref="Current"/> (players' HTTP and hub traffic) while an outage is on.</summary>
+  public ChaosOutage Outage { get; } = new();
 
   /// <summary>Every API call's final status, on every host (the "no 5xx" check).</summary>
   public ChaosResponses Responses { get; } = new();
@@ -47,8 +51,11 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   /// <summary>How many hosts this fixture has started (a restart, a kill's replacement and a second instance each count).</summary>
   public int HostsStarted { get; private set; }
 
-  /// <summary>An ingress to whichever host is current (<see cref="Host"/>), now and after a restart.</summary>
-  public Func<IAlbaHost> Current => () => Host;
+  /// <summary>
+  /// An ingress to whichever host is current (<see cref="Host"/>), now and after a restart; refused while an
+  /// <see cref="Outage"/> is on.
+  /// </summary>
+  public Func<IAlbaHost> Current => () => Outage.IsOn ? throw new ChaosOutageException() : Host;
 
   public async Task InitializeAsync()
   {
@@ -113,6 +120,8 @@ public sealed class ChaosAppFixture : IAsyncLifetime
     Bots.Clear();
     Commits.Clear();
     Loads.Clear();
+    Joins.Clear();
+    Outage.Clear();
     BotsThink(TimeSpan.Zero);
     Responses.Clear();
     Seats.Clear();
@@ -159,6 +168,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
       services.AddSingleton(Bots);
       services.AddSingleton(Loads);
       services.ConfigurePolecat(opts => opts.Listeners.Add(Commits));
+      services.Configure<HubOptions>(opts => opts.AddFilter(Joins.Filter));
       services.ConfigureWolverine(opts =>
       {
         opts.Policies.AddMiddleware(typeof(ChaosPushMiddleware), ChaosPushMiddleware.AppliesTo);

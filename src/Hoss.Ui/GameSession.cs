@@ -25,6 +25,8 @@ namespace Hoss.Ui;
 /// Two races are handled here, once for every page: re-reads that finish out of order (a view older than the one
 /// shown is dropped, by <see cref="GameResponse.Version"/>), and a command that loses to another command on the same
 /// game (409: nothing was written, so after a short pause it is re-read and sent again, see <see cref="SendAsync"/>).
+/// A dropped connection never escapes to the page (#97): a command whose answer never came says so in <see cref="Error"/>
+/// and the re-read after it shows whether it was applied; a read that can't reach the app keeps the table shown.
 /// </summary>
 public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 {
@@ -49,6 +51,15 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// <summary>The last failure, worded for the player; cleared when the next command (or load) starts.</summary>
   public string? Error { get; private set; }
 
+  /// <summary>The <see cref="Error"/> of a command whose answer never arrived: it may have been applied, and the re-read shows it.</summary>
+  public const string AnswerLost = "The connection dropped before the answer came. The table shows where things stand.";
+
+  /// <summary>The <see cref="Error"/> of a read that couldn't reach the app; the next read that gets through clears it.</summary>
+  public const string Unreachable = "Can't reach the table right now. Check your connection.";
+
+  /// <summary>The status this session gives a call that got no response at all (the connection dropped).</summary>
+  private const HttpStatusCode NoAnswer = 0;
+
   public PlayerView? Me => Game?.Players.FirstOrDefault(p => p.PlayerId == PlayerId);
 
   public event Action? Changed;
@@ -59,7 +70,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     Error = null;
     for (var attempt = 0; attempt < 3; attempt++)
     {
-      using var response = await http.PostAsync("api/games", content: null, ct);
+      using var response = await AnswerOf(() => http.PostAsync("api/games", content: null, ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       if (!await Succeeded(response, ct))
@@ -119,7 +130,16 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return;
 
     var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}" : $"api/games/{gameId}";
-    using var response = await http.GetAsync(url, ct);
+    using var response = await AnswerOf(() => http.GetAsync(url, ct));
+    if (response.StatusCode == NoAnswer)
+    {
+      if (Error is null or Unreachable)
+        Fail(Unreachable);   // a command's error (its answer lost, say) stays: it says more
+      return;
+    }
+
+    if (Error == Unreachable)
+      Error = null;
     if (response.StatusCode == HttpStatusCode.NotFound)
     {
       Game = null;
@@ -290,7 +310,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return started;
 
     Error = null;
-    using var response = await http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct);
+    using var response = await AnswerOf(() => http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct));
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       await RefreshAsync(ct);
@@ -395,23 +415,45 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
   {
     var started = _clock.GetUtcNow();
-    var response = await send();
+    var response = await AnswerOf(send);
     for (var retry = 1; retry <= ConflictRetries && response.StatusCode == HttpStatusCode.Conflict
          && _clock.GetUtcNow() - started < ConflictBudget; retry++)
     {
       response.Dispose();
       await Task.Delay(TimeSpan.FromMilliseconds(Random.Shared.Next(10, 50 * retry)), _clock, ct);   // up to 750 ms in all
       await RefreshAsync(ct);
-      response = await send();
+      response = await AnswerOf(send);
     }
 
     return response;
+  }
+
+  /// <summary>
+  /// The response to <paramref name="call"/>, or one with status <see cref="NoAnswer"/> when the connection dropped
+  /// (the server may still have done the work), so no <see cref="HttpRequestException"/> reaches the page.
+  /// </summary>
+  private static async Task<HttpResponseMessage> AnswerOf(Func<Task<HttpResponseMessage>> call)
+  {
+    try
+    {
+      return await call();
+    }
+    catch (HttpRequestException)
+    {
+      return new HttpResponseMessage(NoAnswer);
+    }
   }
 
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
       return true;
+    if (response.StatusCode == NoAnswer)
+    {
+      Fail(AnswerLost);
+      return false;
+    }
+
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       Fail("Someone else moved at the same moment. Try again.");
