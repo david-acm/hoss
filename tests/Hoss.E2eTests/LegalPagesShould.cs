@@ -85,6 +85,6 @@ public sealed class LegalPagesShould(HossAppFixture app)
     }
 
     var cookies = await context.CookiesAsync();
-    cookies.Select(c => c.Name).Should().OnlyContain(n => n.StartsWith(".AspNetCore.Antiforgery."));
+    cookies.Should().ContainSingle().Which.Name.Should().StartWith(".AspNetCore.Antiforgery.");
   }
 }
