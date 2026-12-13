@@ -47,6 +47,18 @@ public sealed class TableView
   /// <summary>The viewer's player, or null for a spectator (who sees the table from seat 0).</summary>
   public PlayerView? Me { get; }
 
+  /// <summary>The viewer sits at the table and plays: seated, and not someone who left the game.</summary>
+  public bool Seated => Me is { Left: false };
+
+  /// <summary>The viewer left the game: their seat waits for them, or a stand-in bot plays it, until they come back.</summary>
+  public bool IsAway => Me is { Left: true };
+
+  /// <summary>The seat's player left and no bot took it: the table stops at its move.</summary>
+  public bool Waits(int seat) => At(seat) is { Left: true, Bot: null };
+
+  /// <summary>The viewer may give a waiting seat to a bot: any person still at the table, while the game is in play.</summary>
+  public bool CanReplace(int seat) => Me is { Left: false, Bot: null } && Waits(seat) && Stage is not (GameStage.Lobby or GameStage.Finished);
+
   public int MySeat { get; }
 
   public Team Us { get; }
@@ -70,7 +82,7 @@ public sealed class TableView
   public int SeatAt(SeatPosition position) => (MySeat + (int)position) % Seat.Count;
 
   /// <summary>"You" for the viewer, otherwise the player's name.</summary>
-  public string NameOf(int seat) => Me is not null && seat == MySeat ? "You" : At(seat)?.Name ?? $"Seat {seat}";
+  public string NameOf(int seat) => Seated && seat == MySeat ? "You" : At(seat)?.Name ?? $"Seat {seat}";
 
   public bool IsUs(int seat) => new Seat(seat).Team == Us;
 
@@ -86,14 +98,14 @@ public sealed class TableView
 
   public bool IsSittingOut(int seat) => Game.SittingOut == seat;
 
-  public bool IsDealer => Me is not null && Game.Dealer == MySeat;
+  public bool IsDealer => Seated && Game.Dealer == MySeat;
 
   public bool IsTurn(int seat) => Game.CurrentSeat == seat && Stage is not (GameStage.Lobby or GameStage.Finished);
 
-  public bool IsMyTurn => Me is not null && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
+  public bool IsMyTurn => Seated && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
 
   /// <summary>The viewer won the bid and names trump now.</summary>
-  public bool NamesTrump => Me is not null && Stage == GameStage.SelectingTrump && Game.WinningBid?.Seat == MySeat;
+  public bool NamesTrump => Seated && Stage == GameStage.SelectingTrump && Game.WinningBid?.Seat == MySeat;
 
   /// <summary>Trick n of 6 while playing.</summary>
   public int TrickNumber => Math.Min(TricksPerHand, Game.TricksTaken.NorthSouth + Game.TricksTaken.EastWest + 1);
@@ -119,10 +131,10 @@ public sealed class TableView
       if (Game.WinningBid is not { } won)
         return null;
       if (won.Bid is Bid.Hoss or Bid.DoubleHoss)
-        return won.Seat == MySeat && Me is not null ? "You play alone and need all 6." : $"{NameOf(won.Seat)} plays alone and needs all 6.";
+        return won.Seat == MySeat && Seated ? "You play alone and need all 6." : $"{NameOf(won.Seat)} plays alone and needs all 6.";
 
       var partner = (won.Seat + 2) % Seat.Count;
-      var names = Me is not null && partner == MySeat ? $"You and {NameOf(won.Seat)}" : $"{NameOf(won.Seat)} and {NameOf(partner)}";
+      var names = Seated && partner == MySeat ? $"You and {NameOf(won.Seat)}" : $"{NameOf(won.Seat)} and {NameOf(partner)}";
       return $"{names} need {(int)won.Bid} trick{((int)won.Bid == 1 ? "" : "s")}.";
     }
   }
@@ -193,6 +205,9 @@ public sealed class TableView
   public string Status => Stage switch
   {
     GameStage.Lobby => "WAITING FOR PLAYERS",
+    GameStage.Finished => Game.Winner == Us ? "WE WON THE GAME" : "THEY WON THE GAME",
+    _ when IsAway => At(MySeat) is { Bot: not null } standIn ? $"YOU LEFT · {standIn.Name.ToUpperInvariant()} PLAYS YOUR SEAT" : "YOU LEFT THE GAME",
+    _ when Game.CurrentSeat is { } seat && Waits(seat) => $"{Upper(seat)} LEFT · WAITING FOR A BOT",
     GameStage.ReadyToDeal => IsDealer ? "YOUR DEAL" : $"WAITING FOR {Upper(Game.Dealer)} TO DEAL",
     GameStage.Bidding when !IsTurnOfMe => $"{Upper(Game.CurrentSeat)} IS BIDDING",
     GameStage.Bidding when HighBid is { Bid: Bid.Hoss } => "OVERCALL OR PASS",
@@ -201,18 +216,17 @@ public sealed class TableView
     GameStage.Exchanging when IsAskingPartner => "ASK + GIVE UP 1 CARD",
     GameStage.Exchanging when IsGivingCard => "PICK ANY CARD TO GIVE",
     GameStage.Exchanging => $"WAITING FOR {Upper(Game.CurrentSeat)}",
-    GameStage.Playing when Me is not null && IsSittingOut(MySeat) => "YOU SIT OUT THIS HAND",
+    GameStage.Playing when Seated && IsSittingOut(MySeat) => "YOU SIT OUT THIS HAND",
     GameStage.Playing when IsMyTurn => Led is null ? "YOUR TURN · LEAD" : MustFollow ? $"YOUR TURN · FOLLOW {CardText.Symbol(Led.Value)}" : "YOUR TURN",
     GameStage.Playing => $"WAITING FOR {Upper(Game.CurrentSeat)}",
-    GameStage.Finished => Game.Winner == Us ? "WE WON THE GAME" : "THEY WON THE GAME",
     _ => "",
   };
 
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask and give up a card, or skip.</summary>
-  public bool IsAskingPartner => Me is not null && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
+  public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
 
   /// <summary>The partner sitting out, asked for a card and now to give one (any card: the ask is a request).</summary>
-  public bool IsGivingCard => Me is not null && Stage == GameStage.Exchanging && Game.SittingOut == MySeat
+  public bool IsGivingCard => Seated && Stage == GameStage.Exchanging && Game.SittingOut == MySeat
     && Game.PartnerAsk is not null && Game.CurrentSeat == MySeat;
 
   /// <summary>The partner's card that best answers the ask (pre-selected, only a suggestion): the strongest of the
@@ -236,14 +250,14 @@ public sealed class TableView
   public string LoneName => Upper(Game.LoneSeat);
 
   /// <summary>The partner who sits out: "Cy" (or "you").</summary>
-  public string SittingOutName => Game.SittingOut is { } seat ? (Me is not null && seat == MySeat ? "you" : NameOf(seat)) : "";
+  public string SittingOutName => Game.SittingOut is { } seat ? (Seated && seat == MySeat ? "you" : NameOf(seat)) : "";
 
   /// <summary>The swap heading for those waiting: "ANA PLAYS ALONE", "ANA PLAYS DOUBLE HOSS", "YOU PLAY ALONE".</summary>
   public string SwapTitle
   {
     get
     {
-      var you = Me is not null && Game.LoneSeat == MySeat;
+      var you = Seated && Game.LoneSeat == MySeat;
       var how = Game.WinningBid?.Bid == Bid.DoubleHoss ? "DOUBLE HOSS" : "ALONE";
       return $"{LoneName} {(you ? "PLAY" : "PLAYS")} {how}";
     }
@@ -259,7 +273,7 @@ public sealed class TableView
 
   /// <summary>A tag for a card in the viewer's hand: the lone player's card from their partner reads "FROM CY".</summary>
   public string? TagOf(Card card) =>
-    Me is not null && Game.LoneSeat == MySeat && Game.ReceivedCard == card && Game.SittingOut is { } partner
+    Seated && Game.LoneSeat == MySeat && Game.ReceivedCard == card && Game.SittingOut is { } partner
       ? $"FROM {NameOf(partner).ToUpperInvariant()}"
       : null;
 
@@ -273,7 +287,7 @@ public sealed class TableView
 
   public static string SuitName(Suit suit) => suit.ToString();
 
-  private bool IsTurnOfMe => Me is not null && Game.CurrentSeat == MySeat;
+  private bool IsTurnOfMe => Seated && Game.CurrentSeat == MySeat;
 
   private Card? LedCard => Game.CurrentTrick?.Plays.FirstOrDefault()?.Card;
 

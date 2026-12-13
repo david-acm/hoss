@@ -40,7 +40,7 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
-                              LeaveGuard),
+                              ReplaceSeat, LeaveGuard),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
@@ -73,7 +73,12 @@ after the sixth trick (or a lone hand's first lost trick, `HandScore.IsOver`) `H
 or the next deal), `Rematch` (`POST /api/games/{id}/players/{playerId}/rematch`; a seated player on a
 finished game: the first press starts a new stream with the same four players in the same seats, back in
 the lobby, and records `RematchStarted` on the old game (`RematchGameId`); later presses return the same
-code), `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
+code), `LeaveGame` (`POST /api/games/{id}/players/{playerId}/leave`; a seated person in a game in play: `PlayerLeft`,
+the seat keeps its id and cards and waits), `ReplaceWithBot` (`POST /api/games/{id}/players/{playerId}/replace-with-bot`
+`{seat, level}`; any person still seated gives a waiting seat to a stand-in bot: `BotTookSeat`), `ReturnToSeat`
+(`POST /api/games/{id}/players/{playerId}/return`; the player who left takes the seat back, bot or not:
+`PlayerReturned`) — see [ADR 0004](docs/decisions/0004-leaving-a-game.md); a seat that waits makes no move
+(`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
 per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 

@@ -34,11 +34,15 @@
   box-shadow: var(--hoss-ring);
 }
 
+/* At most two lines: a long line ("CAROL LEFT · WAITING FOR A BOT" on a phone) wraps instead of losing its end. */
 .text {
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.1;
   font-family: var(--hoss-font-label);
   font-weight: 700;
   font-size: calc(18px * var(--hoss-label-scale));

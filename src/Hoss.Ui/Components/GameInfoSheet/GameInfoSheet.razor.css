@@ -334,3 +334,49 @@ h2 {
   outline-color: var(--hoss-text);
   outline-offset: 2px;
 }
+
+/* Leaving: one line of what happens to the seat, then STAY / LEAVE side by side. */
+.leave-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 4px 12px;
+  border-bottom: 1px solid var(--hoss-lines);
+}
+
+.leave-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.leave-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.leave-buttons button {
+  flex: 1;
+  min-height: 44px;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+.leave-buttons .leave {
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.leave-buttons button:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}

@@ -1,0 +1,38 @@
+@namespace Hoss.Ui.Components
+@* Under the badge of a seat whose player left, for the people still at the table: "Replace with a bot", then the
+   level (Easy / Medium). The first tap at the table wins; the server refuses the rest. *@
+
+<div class="replace-seat" data-testid="replace-@Seat">
+  @if (_choosing)
+  {
+    <div class="levels" role="group" aria-label="Bot for @(Name)'s seat">
+      @foreach (var level in Enum.GetValues<BotLevel>())
+      {
+        <button type="button" class="level" data-testid="replace-level" data-level="@level" disabled="@Busy"
+                aria-label="@level bot for @(Name)'s seat" @onclick="() => OnReplace.InvokeAsync(level)">@level.ToString().ToUpperInvariant()</button>
+      }
+    </div>
+  }
+  else
+  {
+    <button type="button" class="replace" data-testid="replace-seat-@Seat" aria-label="Replace @Name with a bot" disabled="@Busy"
+            @onclick="() => _choosing = true">Replace with a bot</button>
+  }
+</div>
+
+@code {
+  private bool _choosing;
+
+  [Parameter, EditorRequired]
+  public int Seat { get; set; }
+
+  /// <summary>The name of the player who left.</summary>
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = "";
+
+  [Parameter]
+  public bool Busy { get; set; }
+
+  [Parameter]
+  public EventCallback<BotLevel> OnReplace { get; set; }
+}

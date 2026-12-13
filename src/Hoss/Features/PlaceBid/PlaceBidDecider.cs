@@ -18,6 +18,9 @@ public static class PlaceBidDecider
     if (player is null)
       return [new PlayerNotInGame(command.PlayerId)];
 
+    if (Seating.Refuse(player) is { } waiting)
+      return [waiting];
+
     if (state.Stage != GameStage.Bidding)
       return [new WrongStage(GameStage.Bidding, state.Stage)];
 
