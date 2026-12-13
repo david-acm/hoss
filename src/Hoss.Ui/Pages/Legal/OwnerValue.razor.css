@@ -1,0 +1,8 @@
+.owner-placeholder {
+  padding: 0 4px;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

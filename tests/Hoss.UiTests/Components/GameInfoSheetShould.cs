@@ -209,4 +209,17 @@ public sealed class GameInfoSheetShould : UiTest
     cut.FindAll("[data-testid=leave-confirm]").Should().BeEmpty();
     left.Should().Be(0);
   }
+
+  [Fact]
+  public void LinkToThePrivacyPolicyAndSupportInANewTabSoTheTableStaysOpen()
+  {
+    var links = Sheet().Find("[data-testid=sheet-legal-links]");
+
+    foreach (var href in new[] { "/privacy", "/support" })
+    {
+      var link = links.QuerySelector($"a[href='{href}']")!;
+      link.GetAttribute("target").Should().Be("_blank");
+      link.GetAttribute("rel").Should().Contain("noopener");
+    }
+  }
 }
