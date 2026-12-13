@@ -152,9 +152,12 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     Notify();
   }
 
-  /// <summary>A reply that finished after a newer one: it would put the table back in time.</summary>
+  /// <summary>
+  /// A reply that finished after a newer one (it would put the table back in time), or a reply for a game this session
+  /// has left since the read was sent (the old game, answering after the page moved to its rematch: #94).
+  /// </summary>
   private bool IsOlderThanShown(GameResponse read) =>
-    Game is { } shown && shown.GameId == read.GameId && read.Version < shown.Version;
+    read.GameId != GameId || Game is { } shown && shown.GameId == read.GameId && read.Version < shown.Version;
 
   /// <summary>
   /// Looks at a game as <paramref name="playerId"/> without showing it (nothing here changes): null when there is no
