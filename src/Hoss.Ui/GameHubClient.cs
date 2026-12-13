@@ -12,13 +12,19 @@ namespace Hoss.Ui;
 /// <c>JoinGame(gameId)</c>, and raise <see cref="GameChanged"/> on each <c>GameChanged</c> push. The push
 /// carries the public view (no cards); the page re-reads the game as its player to get their own view.
 /// If the hub can't be reached the UI still refreshes after its own commands.
+/// Once connected it stays connected for as long as the page is open (#97): a dropped connection is retried on SignalR's
+/// schedule and then every 30 s, never given up; after every reconnect it rejoins the game's group (retrying a failed
+/// join) and raises <see cref="GameChanged"/> so the page catches up on what it missed.
 /// Methods are virtual so component tests can stand in for the socket.
 /// </summary>
 public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger) : IAsyncDisposable
 {
   public const string HubPath = "hubs/game";
 
+  private static readonly TimeSpan[] Schedule = [TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
+
   private HubConnection? _connection;
+  private CancellationTokenSource _live = new();
 
   public event Func<Task>? GameChanged;
 
@@ -26,18 +32,17 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   {
     await DisconnectAsync();
 
+    var live = _live = new CancellationTokenSource();
     var connection = new HubConnectionBuilder()
       .WithUrl(navigation.ToAbsoluteUri(HubPath), ConfigureConnection)
-      .WithAutomaticReconnect()
+      .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 
     connection.On<GameResponse>("GameChanged", _ => RaiseGameChangedAsync());
-    // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile.
-    connection.Reconnected += async _ =>
-    {
-      await connection.InvokeAsync("JoinGame", gameId);
-      await RaiseGameChangedAsync();
-    };
+    // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
+    // closes anyway (the server closed it for good) is started again the same way, until the page leaves.
+    connection.Reconnected += _ => RejoinAsync(connection, gameId, live.Token);
+    connection.Closed += _ => live.IsCancellationRequested ? Task.CompletedTask : RejoinAsync(connection, gameId, live.Token);
 
     try
     {
@@ -60,6 +65,52 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   {
   }
 
+  /// <summary>
+  /// The wait before reconnect attempt <paramref name="retry"/> (0-based): SignalR's default schedule (0, 2, 10, 30 s),
+  /// then 30 s for as long as the page is open. A test host overrides it to retry at once.
+  /// </summary>
+  protected virtual TimeSpan RetryDelay(int retry) => Schedule[Math.Min(retry, Schedule.Length - 1)];
+
+  /// <summary>
+  /// Back in the game's group after a reconnect (or a restart of a closed connection): start it if it is closed, join,
+  /// and retry on <see cref="RetryDelay"/> until that works or the page leaves; then the page re-reads. A connection
+  /// SignalR is reconnecting again is left to SignalR, which comes back here once it is through.
+  /// </summary>
+  private async Task RejoinAsync(HubConnection connection, int gameId, CancellationToken live)
+  {
+    for (var retry = 0; ; retry++)
+    {
+      try
+      {
+        if (connection.State == HubConnectionState.Reconnecting)
+          return;
+        if (connection.State == HubConnectionState.Disconnected)
+          await connection.StartAsync(live);
+        await connection.InvokeAsync("JoinGame", gameId, live);
+        break;
+      }
+      catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException && !live.IsCancellationRequested)
+      {
+        logger.LogWarning("Live updates for game {GameId} are down (attempt {Attempt}): {Reason}", gameId, retry + 1, ex.Message);
+      }
+      catch (OperationCanceledException) when (live.IsCancellationRequested)
+      {
+        return;
+      }
+
+      try
+      {
+        await Task.Delay(RetryDelay(retry), live);
+      }
+      catch (OperationCanceledException)
+      {
+        return;
+      }
+    }
+
+    await RaiseGameChangedAsync();
+  }
+
   protected Task RaiseGameChangedAsync() => GameChanged?.Invoke() ?? Task.CompletedTask;
 
   public virtual async ValueTask DisposeAsync()
@@ -71,9 +122,16 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   /// <summary>Leave the game's live updates (the page is going away).</summary>
   public virtual async Task DisconnectAsync()
   {
+    await _live.CancelAsync();   // first, so the closing connection is not started again
     if (_connection is null)
       return;
     await _connection.DisposeAsync();
     _connection = null;
+  }
+
+  /// <summary>SignalR's automatic reconnect on <see cref="RetryDelay"/>, never giving up while the page is open.</summary>
+  private sealed class KeepTrying(GameHubClient client) : IRetryPolicy
+  {
+    public TimeSpan? NextRetryDelay(RetryContext retryContext) => client.RetryDelay((int)Math.Min(retryContext.PreviousRetryCount, int.MaxValue));
   }
 }
