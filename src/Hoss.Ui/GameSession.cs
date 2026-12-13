@@ -73,6 +73,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await AnswerOf(() => http.PostAsync("api/games", content: null, ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
+      // No answer: nothing to show yet, so say the server can't be reached (a game it did create is simply never used).
+      if (response.StatusCode == NoAnswer)
+        return Fail(Unreachable);
       if (!await Succeeded(response, ct))
         return null;
       return (await response.Content.ReadFromJsonAsync<CreateGameResponse>(ct))!.GameId;
