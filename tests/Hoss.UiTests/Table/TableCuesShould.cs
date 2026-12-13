@@ -123,7 +123,8 @@ public sealed class TableCuesShould
   public void ChimeTheOutcomeAndTheScoreAsTheSummaryOpens()
   {
     var lastTrick = new TrickView(1, [new(1, Card.Parse("AC")), new(2, Card.Parse("10C")), new(3, Card.Parse("KC")), new(0, Card.Parse("9C"))], WonBy: 1);
-    var before = Playing(["9C"], current: 0, leader: 1, plays: [(1, "AC"), (2, "10C"), (3, "KC")]);
+    var trickFive = new TrickView(2, [new(2, Card.Parse("AD")), new(3, Card.Parse("9D")), new(0, Card.Parse("10D")), new(1, Card.Parse("KD"))], WonBy: 2);
+    var before = Playing(["9C"], current: 0, leader: 1, plays: [(1, "AC"), (2, "10C"), (3, "KC")], last: trickFive);
 
     var cue = Cue(before, Scored(bidder: 0, points: 5) with { LastTrick = lastTrick });
 
