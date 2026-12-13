@@ -3,6 +3,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The pure domain kernel and the wire records, shared with Hoss.Ui (docs/decisions/0008-shared-contracts.md). -->
+    <ProjectReference Include="../Hoss.Shared/Hoss.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Polecat" />
     <PackageReference Include="WolverineFx.Polecat" />
     <PackageReference Include="Microsoft.Data.SqlClient.Extensions.Azure" />

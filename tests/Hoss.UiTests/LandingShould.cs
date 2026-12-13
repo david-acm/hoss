@@ -59,6 +59,16 @@ public sealed class LandingShould : UiTest
   }
 
   [Fact]
+  public void TitleThePageWithTheHossLogo()
+  {
+    var title = Render<Home>().Find("h1");
+
+    var logo = title.QuerySelector("[data-testid=logo]")!;
+    logo.GetAttribute("role").Should().Be("img");
+    logo.GetAttribute("aria-label").Should().Be("Hoss");
+  }
+
+  [Fact]
   public void LinkToThePrivacyPolicyAndSupportAtTheFoot()
   {
     var links = Render<Home>().Find("[data-testid=legal-links]");

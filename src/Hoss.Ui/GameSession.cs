@@ -509,8 +509,8 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     nameof(NotAPerson) => "Only a person at the table can do that.",
     nameof(SeatNotLeft) => "A bot already took that seat.",
     nameof(PlayerNotLeft) => "You're already in your seat.",
-    SeatGuard.Title => "That seat was taken on another browser.",
-    DatabaseUnavailable.Title => "The game server is busy. Try again in a moment.",
+    ProblemTitles.SeatTokenRequired => "That seat was taken on another browser.",
+    ProblemTitles.DatabaseUnavailable => "The game server is busy. Try again in a moment.",
     _ => null,
   };
 

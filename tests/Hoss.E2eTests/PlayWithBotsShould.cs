@@ -11,7 +11,8 @@ namespace Hoss.E2eTests;
 [Trait("Category", "E2E")]
 public sealed class PlayWithBotsShould(HossAppFixture app)
 {
-  private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY)$");
+  // Bot tables get random deals in E2E, so the first move can also be the card a bot partner who went Hoss asked for.
+  private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY|GIVE A CARD TO .+)$");
 
   [Theory]
   [InlineData("wood", "01b-landing-bots-wood")]

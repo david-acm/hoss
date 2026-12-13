@@ -20,12 +20,18 @@ single implementation. Plain records and enums.
 ## Structure
 
 ```
-src/Hoss/                     core: domain + slices (references Polecat/Wolverine, ASP.NET shared framework)
-  Domain/                     shared kernel: Card, Suit, Rank, Deck, Trumps (pure bar/trick/follow-suit
-                              functions), Team, Seat, PlayerId, GameId, HossGame (snapshot), HossEvents (V1, V2),
-                              HossErrors (IHossError + error records), SeatToken (new/hash/proves)
-  Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
-                              <Command>Response.cs
+src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the server and the UI share, same namespaces
+  Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
+                              HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
+                              records), SeatToken (header/new/hash)
+  Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
+                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles
+src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
+                              shared framework)
+  Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
+                              token), HossEvents (V1, V2), FeedbackEvents
+  Features/<Slice>/           one folder per slice: <Command>Decider.cs, <Command>Endpoint.cs (its records are in
+                              Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
@@ -37,12 +43,14 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
                               BotSeated/PlayerLeft/FeedbackSubmitted (docs/telemetry.md)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
-src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
+src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
+                              in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, BidCards, Crown, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
+                              CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
+                              app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
                               ReplaceSeat, LeaveGuard), Layout/FeedbackButton (every screen, top-right corner:
                               ScoreBar and the info sheet keep that corner free; FeedbackShould checks it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
@@ -55,10 +63,16 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               state + HTTP calls), GameSettings (sound, vibration, guided, reactions), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
-                              GameSession sends the token on every call, set in one place, UseSeat)
+                              GameSession sends the token on every call, set in one place, UseSeat),
+                              HossUi.AddHossUi(apiAddress, openLink): ApiAddress (API + hub at the page's origin unless a
+                              host sets the server's) and ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              the host's opener in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
+src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView), today a placeholder screen with the real
+                              identity (com.davidacm.hoss); NOT in Hoss.sln (macOS + maui-ios only; ADR 0007). Hosting
+                              Hoss.Ui is the next step: docs/ios-release.md#next-the-game-screens
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
@@ -106,7 +120,8 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 
 ## Slice anatomy
 
-1. **Command** — a record. Body-carrying commands double as the HTTP body (`JoinGame`).
+1. **Command** — a record in `src/Hoss.Shared/Features/<Slice>/` (with its HTTP body record, if separate). Body-carrying
+   commands double as the HTTP body (`JoinGame`).
 2. **Decider** — `public static IReadOnlyList<object> Decide(command, HossGame state)`. Pure: no Polecat,
    Wolverine, ASP.NET, clock or randomness. Randomness/ids are chosen at the endpoint and passed in.
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
@@ -115,7 +130,7 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
    `Rejection.From(events, gameId, log)` (the endpoint takes an `ILogger<Rejection> log`; it logs the rule),
    an **empty** `new Events()` and `null`; otherwise `new Events(events)` and `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
    streams use `PolecatOps.StartStream<HossGame>`.
-4. **Response** — a record of primitives/enums in the slice folder.
+4. **Response** — a record of primitives/enums in the slice's `src/Hoss.Shared` folder (the UI reads it too).
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
    (happy path + one representative 400) in `tests/Hoss.WebTests/Slices/`.
 6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
@@ -347,10 +362,11 @@ in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `Co
 the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
-codegen drift check (`codegen write` then `git diff --exit-code`), and the coverage gate.
+codegen drift check (`codegen write` then `git diff --exit-code`), the coverage gate, and the script tests (owner setup,
+coverage gate, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
-`Hoss`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
+`Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
 `tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
 the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
 shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
@@ -389,6 +405,20 @@ SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azu
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).
+
+**iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
+`src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
+(`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it or its pipeline (no other PR runs a macOS
+job). **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
+`plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
+has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
+`ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment
+`testflight`: waits for the owner's approval, uploads with `altool` and the API key, waits for Apple's processing).
+The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
+asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
+(`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
+(`tests/scripts/ios-release.test.sh`, `select-xcode.test.sh`; fake `gh`/`xcrun`/`curl`). Build locally:
+`dotnet build src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -r iossimulator-arm64` (a Mac whose Xcode matches the workload).
 
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`

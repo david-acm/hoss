@@ -39,28 +39,28 @@ public class SeatTokenShould
     Given(Created, Joined(1, "Ann", Team.NorthSouth, 0)).Player(new PlayerId(1))!.SeatTokenHash.Should().BeNull();
 
   [Fact]
-  public void Open_the_seat_to_its_token() => SeatToken.Proves(Seated(), Token).Should().BeTrue();
+  public void Open_the_seat_to_its_token() => Seated().Proves(Token).Should().BeTrue();
 
   [Theory]
   [InlineData(null)]
   [InlineData("")]
   [InlineData("a-guessed-token")]
-  public void Keep_the_seat_closed_to_a_missing_or_wrong_token(string? token) => SeatToken.Proves(Seated(), token).Should().BeFalse();
+  public void Keep_the_seat_closed_to_a_missing_or_wrong_token(string? token) => Seated().Proves(token).Should().BeFalse();
 
   [Fact]
   public void Keep_the_seat_open_to_its_token_after_the_player_left_and_a_bot_took_it() =>
-    SeatToken.Proves(Seated(new V1.PlayerReady(new PlayerId(1))) with { Left = true, Bot = BotLevel.Easy }, Token).Should().BeTrue();
+    (Seated(new V1.PlayerReady(new PlayerId(1))) with { Left = true, Bot = BotLevel.Easy }).Proves(Token).Should().BeTrue();
 
   [Fact]
   public void Leave_a_seat_taken_before_seat_tokens_open_so_games_in_progress_keep_working() =>
-    SeatToken.Proves(Given(Created, Joined(1, "Ann", Team.NorthSouth, 0)).Player(new PlayerId(1))!, token: null).Should().BeTrue();
+    Given(Created, Joined(1, "Ann", Team.NorthSouth, 0)).Player(new PlayerId(1))!.Proves(token: null).Should().BeTrue();
 
   [Fact]
   public void Keep_a_seat_taken_before_seat_tokens_open_while_a_stand_in_bot_plays_it() =>
-    SeatToken.Proves(Given([.. Bidding, Left(Cid, 2), StandIn(2, "Ada", Ann)]).Player(Cid)!, token: null).Should().BeTrue();
+    Given([.. Bidding, Left(Cid, 2), StandIn(2, "Ada", Ann)]).Player(Cid)!.Proves(token: null).Should().BeTrue();
 
   [Fact]
   public void Close_a_bots_own_seat_to_every_caller() =>
-    SeatToken.Proves(Given(Created, new V1.BotSeated(new PlayerId(1), "Ada", Team.NorthSouth, new Seat(0), BotLevel.Easy)).Player(new PlayerId(1))!, null)
+    Given(Created, new V1.BotSeated(new PlayerId(1), "Ada", Team.NorthSouth, new Seat(0), BotLevel.Easy)).Player(new PlayerId(1))!.Proves(null)
       .Should().BeFalse();
 }

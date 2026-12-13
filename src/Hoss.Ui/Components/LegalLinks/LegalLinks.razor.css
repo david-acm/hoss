@@ -8,7 +8,7 @@
   font-size: 14px;
 }
 
-.legal-links a {
+.legal-links ::deep a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -17,11 +17,11 @@
   text-decoration: underline;
 }
 
-.legal-links a:hover {
+.legal-links ::deep a:hover {
   color: var(--hoss-text);
 }
 
-.legal-links a:focus-visible {
+.legal-links ::deep a:focus-visible {
   outline-width: 3px;
   outline-style: solid;
   outline-color: var(--hoss-text);

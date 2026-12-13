@@ -20,7 +20,7 @@ public sealed partial class DatabaseUnavailable
   private DatabaseUnavailable() { }
 
   /// <summary>The ProblemDetails title the page maps to its own words.</summary>
-  public const string Title = nameof(DatabaseUnavailable);
+  public const string Title = ProblemTitles.DatabaseUnavailable;
 
   /// <summary>Seconds the client is told to wait before trying again.</summary>
   public const int RetryAfterSeconds = 5;

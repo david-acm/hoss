@@ -16,6 +16,9 @@ public class FeedbackInboxShould : UiTest
   private const string Inbox = "/api/feedback";
   private const string Key = "the-owners-inbox-key-0123456789-abcdefghijklmnopqrstuvwxyz";
 
+  /// <summary>The server's page size; the page reads it from each reply.</summary>
+  private const int PageSize = 50;
+
   // FakeClock's now: 2026-12-12 20:00 UTC.
   private static readonly FeedbackNote Bug = new("feedback-1", new DateTimeOffset(2026, 12, 12, 17, 0, 0, TimeSpan.Zero),
     "The bid pad is hard to reach", "Bug", "/games/123456/play", 123456, GameStage.Bidding, "neon", "390x844",
@@ -28,7 +31,7 @@ public class FeedbackInboxShould : UiTest
     JSInterop.SetupModule("./_content/Hoss.Ui/Pages/FeedbackInbox.razor.js").Setup<string?>("takeKey").SetResult(key);
 
   private static FeedbackInboxResponse Page(int page, int total, params FeedbackNote[] notes) =>
-    new(notes, page, FeedbackInboxEndpoint.PageSize, total);
+    new(notes, page, PageSize, total);
 
   [Fact]
   public void Look_like_a_missing_page_and_ask_nothing_without_a_key()
