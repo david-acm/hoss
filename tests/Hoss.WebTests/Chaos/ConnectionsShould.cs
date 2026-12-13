@@ -1,0 +1,313 @@
+using System.Net;
+using Hoss.Features.GetGame;
+using Hoss.Domain;
+using Hoss.WebTests.Harness;
+using Hoss.WebTests.Harness.Chaos;
+using Wolverine;
+using Wolverine.Tracking;
+using Xunit.Abstractions;
+using static Hoss.Domain.HossEvents;
+
+namespace Hoss.WebTests.Chaos;
+
+/// <summary>
+/// Instances, revisions and connections (#97): what a player's circuit sees when its response is lost, its hub
+/// connection drops and comes back (within SignalR's reconnect window and after it), the rejoin of the game's group
+/// fails, the host is killed mid-command or restarted while a bot is due, two instances serve one game without a
+/// backplane, and seat tokens across tabs, a return to the seat and a rematch.
+/// </summary>
+[Trait("Category", "Chaos")]
+public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output) : ChaosExperiment(fixture)
+{
+  private const int Seeded = 979_797;
+
+  // --- A lost response (the command was applied once) ---
+
+  [Fact]
+  public async Task Show_the_applied_move_and_an_error_when_a_commands_response_is_lost()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+    bob.Http.LoseResponse(ClientHttpFaults.Command("ready"));
+
+    var lost = await Record.ExceptionAsync(() => bob.ReadyAsync());
+
+    lost.Should().BeNull("a dropped connection is the player's error to read, not an exception that ends the circuit");
+    bob.Session.Error.Should().NotBeNull("the player is told the answer did not arrive");
+    (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1, "the server did the work once");
+    bob.Session.Game!.Players.Single(p => p.PlayerId == bob.PlayerId).Ready.Should().BeTrue("the re-read after it shows where things stand");
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  [Fact]
+  public async Task Keep_the_last_table_when_a_read_cannot_reach_the_app()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+    var shown = bob.Session.Game!.Version;
+
+    Exception? failed;
+    using (Outage.Begin())
+      failed = await Record.ExceptionAsync(() => bob.RefreshAsync());
+
+    failed.Should().BeNull("a push or a page load that cannot re-read leaves the table as it was");
+    bob.Session.Game!.Version.Should().Be(shown);
+    bob.Session.Error.Should().NotBeNull();
+    await bob.RefreshAsync();
+    bob.Session.Error.Should().BeNull("the next read that gets through clears it");
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  // --- The hub connection drops and comes back ---
+
+  [Fact]
+  public async Task Rejoin_the_group_and_catch_up_when_the_hub_comes_back_within_the_reconnect_window()
+  {
+    var (gameId, ann, bob) = await LobbyWithBobOutsideTheOutageAsync();
+
+    using (Outage.Begin())
+    {
+      await Fixture.RestartAsync();                // Ann's hub connection drops with the old host
+      await Outage.RefusedConnectsAsync(1);        // and its first reconnect attempt is refused
+      await TrackAsync(() => bob.ReadyAsync());    // a move Ann misses while she is cut off
+    }
+
+    await ConvergeAsync(gameId, ann);              // the reconnect re-reads: Ann catches up with no push of her own
+    await HearsTheNextPushAsync(ann, bob);
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  [Fact]
+  public async Task Keep_reconnecting_after_the_reconnect_window_and_catch_up_once_the_hub_is_back()
+  {
+    var (gameId, ann, bob) = await LobbyWithBobOutsideTheOutageAsync();
+
+    using (Outage.Begin())
+    {
+      await Fixture.RestartAsync();
+      await Outage.RefusedConnectsAsync(4, patience: 6);   // SignalR's default schedule (0, 2, 10, 30 s) has given up
+      await TrackAsync(() => bob.ReadyAsync());
+    }
+
+    output.WriteLine($"Refused while out: {Outage.RefusedConnects} connection attempts");
+    await ConvergeAsync(gameId, ann);
+    await HearsTheNextPushAsync(ann, bob);
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  [Fact]
+  public async Task Rejoin_the_group_when_the_join_after_a_reconnect_fails()
+  {
+    var ann = Player("Ann");
+    var gameId = 0;
+    await TrackAsync(async () =>
+    {
+      gameId = await ann.CreateGameAsync();
+      await ann.SitDownAsync(Team.NorthSouth);
+    });
+    var failed = Joins.Failed(gameId);
+    Joins.Fail(gameId);
+
+    await Fixture.RestartAsync();                  // Ann's hub reconnects to the new host, whose JoinGame fails once
+    await failed;
+    await TrackAsync(() => Host.AddBotAsync(gameId, Team.EastWest, BotLevel.Easy));
+
+    await ConvergeAsync(gameId, ann);
+    ann.HubLog.Entries.Should().Contain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning,
+      "a failed rejoin is logged where it can be seen");
+    await AssertSteadyStateAsync(gameId, [ann]);
+  }
+
+  // --- The host goes away mid-command, or while a bot is due ---
+
+  [Fact]
+  public async Task Restore_the_seat_and_apply_the_command_at_most_once_when_the_host_is_killed_mid_command()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+    var token = bob.Session.Token;
+    Task ready;
+    using (var held = Commits.Hold(gameId))
+    {
+      ready = bob.ReadyAsync();
+      await held.Reached;                          // the POST is in, its commit has not happened
+      await Fixture.KillAsync();
+    }
+
+    var outcome = await Record.ExceptionAsync(() => ready);
+    var applied = (await LedgerAsync(gameId)).Count<V1.PlayerReady>();
+    output.WriteLine($"The killed command: {outcome?.GetType().Name ?? "no exception"}, " +
+      $"status {string.Join(",", bob.Http.Exchanges.Where(e => e.Request.EndsWith("/ready")).Select(e => (int)e.Status))}, applied {applied}");
+    applied.Should().BeLessThanOrEqualTo(1);
+
+    var reloaded = Player("Bob", bob.Browser);     // the circuit is gone: Bob reloads the table URL
+    await reloaded.OpenAsync(gameId, bob.PlayerId);
+
+    reloaded.Session.Token.Should().Be(token, "SeatMemory gives the reloaded page the seat's token");
+    reloaded.Session.Me.Should().NotBeNull();
+    if (applied == 0)
+      await reloaded.ReadyAsync();                 // the player taps again
+    (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1);
+    // In one process the killed host's pipeline answers a request it was still running with a 500 (its services are
+    // disposed); a killed process would drop the connection instead, which is the lost response above.
+    var killedAnswers = Fixture.Responses.All.Count(e => (int)e.Status >= 500);
+    killedAnswers.Should().BeLessThanOrEqualTo(1);
+    await AssertSteadyStateAsync(gameId, [ann, reloaded], injectedServerErrors: killedAnswers);
+  }
+
+  [Fact(Skip = "#92: a bot turn on its way when the host stops is lost, so the table stalls on the bot (proven here; #92 owns the fix)")]
+  public async Task Follow_a_bot_that_was_due_when_the_host_restarted()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    GameResponse due;
+    using (var held = Bots.Hold(gameId))           // the bot's turn is on its way when the deploy stops the host
+    {
+      await ann.ReadyAsync();
+      await held.Reached;
+      due = await ReadServerAsync(gameId);
+      (due.Stage, due.CurrentSeat).Should().Be((GameStage.ReadyToDeal, 1), "the bot on seat 1 is due to deal");
+      await Fixture.RestartAsync();
+    }
+
+    output.WriteLine($"After the restart: bot turns started {Bots.StartedFor(gameId)}, dead letters [{string.Join("; ", await SteadyState.DeadLettersAsync(Host))}]");
+
+    await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [ann], due.Version);
+    await AssertSteadyStateAsync(gameId, [ann]);
+  }
+
+  // --- Two instances on one database, no backplane ---
+
+  [Fact]
+  public async Task Miss_a_move_committed_on_the_other_instance_until_the_players_own_next_read()
+  {
+    var (gameId, ann, bob, second) = await LobbyAcrossTwoInstancesAsync();
+    var heard = ann.PushesReceived;
+
+    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => bob.ReadyAsync());
+
+    var committed = (await ReadServerAsync(gameId)).Version;
+    Pushes.SentFor(gameId).Should().Contain(committed, "the instance that committed pushed it, to its own hub's clients");
+    ann.PushesReceived.Should().Be(heard, "Ann's hub is on the other instance, which never hears of it");
+    ann.Session.Game!.Version.Should().BeLessThan(committed);
+
+    await ann.RefreshAsync();                       // what heals it today: Ann's own next read (after her own command)
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  [Fact(Skip = "#97: needs a SignalR backplane (or a periodic re-read): a proposal for the owner, not made here")]
+  public async Task Hear_of_a_move_committed_on_the_other_instance()
+  {
+    var (gameId, ann, bob, second) = await LobbyAcrossTwoInstancesAsync();
+
+    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => bob.ReadyAsync());
+
+    await ConvergeAsync(gameId, ann);
+  }
+
+  // --- Seat tokens across tabs, a return and a rematch (ADR 0005) ---
+
+  [Fact]
+  public async Task Open_the_seat_in_another_tab_and_keep_an_old_tabs_token_valid_after_a_return()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var tab = Player("Ann");
+    await tab.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var other = Player("Ann", tab.Browser);        // the same browser, another tab: a reload with the remembered seat
+
+    await other.OpenAsync(Seeded, 1);
+
+    other.Session.Token.Should().Be(tokens[0]);
+    other.View!.Hand.Should().HaveCount(6, "the token opens the seat's cards");
+    (await other.LeaveAsync()).Should().BeTrue();
+    (await other.ReturnAsync()).Should().BeTrue("only the token holder takes the seat back");
+    await tab.RefreshAsync();
+    (await tab.LeaveAsync()).Should().BeTrue("the old tab's token still proves the seat: a return keeps the token");
+
+    var stranger = Player("Mallory");
+    await stranger.OpenAsync(Seeded, 1);
+    stranger.View!.Hand.Should().BeEmpty("no token, no cards");
+    (await stranger.ReturnAsync()).Should().BeFalse();
+    stranger.Http.Exchanges.Last(e => e.Request.EndsWith("/return")).Status.Should().Be(HttpStatusCode.Forbidden);
+    await AssertSteadyStateAsync(Seeded, [tab, other]);
+  }
+
+  [Fact]
+  public async Task Keep_the_seats_token_for_a_rematch_started_after_a_reconnect()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Won);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+
+    await Fixture.RestartAsync();                  // Ann's hub reconnects; her circuit carries on
+    await ann.RefreshAsync();
+    var rematch = await ann.RematchAsync() ?? throw new InvalidOperationException(ann.Session.Error);
+    await ann.OpenAsync(rematch, 1);
+    await TrackAsync(() => ann.ReadyAsync());
+
+    ann.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.OK, "the rematch seat takes the same token");
+    (await ann.Memory.TokenForAsync(rematch, 1)).Should().Be(tokens[0]);
+    await AssertSteadyStateAsync(rematch, [ann]);
+  }
+
+  // --- Arrange ---
+
+  /// <summary>A lobby with Ann (NS) on the fixture's ingress and Bob (EW) reaching the current host directly (no outage for him).</summary>
+  private async Task<(int GameId, ChaosPlayer Ann, ChaosPlayer Bob)> LobbyWithBobOutsideTheOutageAsync()
+  {
+    var ann = Player("Ann");
+    var bob = Player("Bob", server: () => Fixture.Host);
+    var gameId = 0;
+    await TrackAsync(async () =>
+    {
+      gameId = await ann.CreateGameAsync();
+      await ann.SitDownAsync(Team.NorthSouth);
+      await bob.OpenAsync(gameId);
+      await bob.SitDownAsync(Team.EastWest);
+    });
+    await ConvergeAsync(gameId, ann, bob);
+    return (gameId, ann, bob);
+  }
+
+  /// <summary>Ann's circuit on the first instance, Bob's on a second one; both seated, both caught up.</summary>
+  private async Task<(int GameId, ChaosPlayer Ann, ChaosPlayer Bob, Alba.IAlbaHost Second)> LobbyAcrossTwoInstancesAsync()
+  {
+    var second = await Fixture.StartSecondInstanceAsync();
+    var ann = Player("Ann");
+    var bob = Player("Bob", server: () => second);
+    var gameId = 0;
+    await TrackAsync(async () =>
+    {
+      gameId = await ann.CreateGameAsync();
+      await ann.SitDownAsync(Team.NorthSouth);
+    });
+    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => OpenAndSitAsync(bob, gameId));
+    await ann.RefreshAsync();
+    await ConvergeAsync(gameId, ann, bob);
+    return (gameId, ann, bob, second);
+  }
+
+  private static async Task OpenAndSitAsync(ChaosPlayer player, int gameId)
+  {
+    await player.OpenAsync(gameId);
+    await player.SitDownAsync(Team.EastWest);
+  }
+
+  /// <summary>Bob adds a bot: Ann's page must hear of it through the hub (she is in the game's group again).</summary>
+  private async Task HearsTheNextPushAsync(ChaosPlayer ann, ChaosPlayer bob)
+  {
+    var heard = ann.PushesReceived;
+    await TrackAsync(() => bob.AddBotAsync(Team.NorthSouth, BotLevel.Easy));
+    await ann.WaitForPushesAsync(heard + 1);
+  }
+
+  /// <summary>
+  /// Seeds game <see cref="Seeded"/> from <paramref name="events"/> with each person's join carrying a seat token's hash
+  /// (the V2 join), and returns the four tokens by seat.
+  /// </summary>
+  private async Task<string[]> SeedAsync(object[] events)
+  {
+    string[] tokens = [SeatToken.New(), SeatToken.New(), SeatToken.New(), SeatToken.New()];
+    var withTokens = events.Select(e => e is V1.PlayerJoined j
+      ? new V2.PlayerJoinedV2(j.PlayerId, j.Name, j.Team, j.Seat, SeatToken.Hash(tokens[j.Seat.Number]))
+      : e);
+    await Host.SeedGameAsync(Seeded, withTokens);
+    return tokens;
+  }
+}

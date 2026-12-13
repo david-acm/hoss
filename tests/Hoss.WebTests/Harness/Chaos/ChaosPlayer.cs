@@ -33,14 +33,14 @@ public sealed class ChaosPlayer : IAsyncDisposable
   private int _pushes;
   private int? _listening;
 
-  public ChaosPlayer(string name, Func<IAlbaHost> server, ChaosBrowser? browser = null)
+  public ChaosPlayer(string name, Func<IAlbaHost> server, ChaosBrowser? browser = null, ChaosOutage? outage = null)
   {
     Name = name;
     Browser = browser ?? new ChaosBrowser();
-    Http = new ClientHttpFaults(new ChaosIngress(server));
+    Http = new ClientHttpFaults(new ChaosIngress(server, outage));
     _http = new HttpClient(Http) { BaseAddress = ChaosIngress.BaseAddress };
     Session = new GameSession(_http) { Name = name };
-    Hub = new ChaosHubClient(server, HubLog);
+    Hub = new ChaosHubClient(server, HubLog, outage);
     Memory = new SeatMemory(Browser);
     Session.Changed += OnSessionChanged;
     Hub.GameChanged += OnPushAsync;
@@ -283,11 +283,11 @@ public sealed class ChaosPlayer : IAsyncDisposable
 /// The real <see cref="GameHubClient"/>, its connection handed to the in-memory host through <see cref="ChaosIngress"/>
 /// (the one override the client offers for this). Long polling: the in-memory test server has no WebSockets.
 /// </summary>
-public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient> log) : GameHubClient(new ChaosNavigation(), log)
+public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient> log, ChaosOutage? outage = null) : GameHubClient(new ChaosNavigation(), log)
 {
   protected override void ConfigureConnection(HttpConnectionOptions options)
   {
-    options.HttpMessageHandlerFactory = _ => new ChaosIngress(server);
+    options.HttpMessageHandlerFactory = _ => new ChaosIngress(server, outage);
     options.Transports = HttpTransportType.LongPolling;
   }
 }
