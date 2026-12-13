@@ -2,6 +2,7 @@
 # API smoke test for a deployed Hoss: drives the real HTTP API with curl + jq.
 #   create a game -> four players join (two per team) -> all ready up -> the dealer deals ->
 #   each player's view shows stage Bidding and six cards -> the SignalR hub negotiates.
+# Each seat's moves and its own view carry the seat token its join returned (X-Hoss-Seat).
 # Leaves one small finished-dealing game behind (players named smoke-<run id>-<n>).
 #
 # Usage: infra/scripts/smoke-api.sh https://<fqdn>
@@ -30,10 +31,14 @@ fail() {
 
 # Each call leaves the response body in $BODY (read it with `cat "$BODY"`), never in a subshell, so
 # LAST_CODE / LAST_ERROR survive for the retry decision and the error message.
-# call_once <step> <method> <path> [json body]: returns non-zero unless the answer is 2xx.
+# call_once <step> <method> <path> [json body]: returns non-zero unless the answer is 2xx. With SEAT set
+# (SEAT=<token> call ...), the call carries that seat's token in X-Hoss-Seat (docs/decisions/0005-seat-tokens.md).
 call_once() {
   local step="$1" method="$2" path="$3" data="${4:-}"
   local args=(-sS -o "$BODY" -w '%{http_code}' --max-time 60 -X "$method" -H 'Accept: application/json')
+  if [ -n "${SEAT:-}" ]; then
+    args+=(-H "X-Hoss-Seat: ${SEAT}")
+  fi
   if [ -n "$data" ]; then
     args+=(-H 'Content-Type: application/json' --data "$data")
   elif [ "$method" = POST ]; then
@@ -84,18 +89,20 @@ echo "  game $game_id created"
   echo "Smoke game ${game_id} (players \`${RUN_TAG}-1..4\`) created at ${BASE_URL}" >> "$GITHUB_STEP_SUMMARY"
 
 player_ids=()
+declare -A seat_tokens
 for n in 1 2 3 4; do
   team=NorthSouth
   [ $((n % 2)) = 0 ] && team=EastWest
   call "Join player $n" POST "/api/games/${game_id}/players" "{\"name\":\"${RUN_TAG}-${n}\",\"team\":\"${team}\"}"
   joined=$(cat "$BODY")
   id=$(json '.playerId' "$joined") || fail "Join player $n: no playerId in $joined"
+  seat_tokens[$id]=$(json '.seatToken' "$joined") || fail "Join player $n: no seatToken in $joined"
   player_ids+=("$id")
 done
 echo "  four players joined: ${player_ids[*]}"
 
 for id in "${player_ids[@]}"; do
-  call "Ready up player $id" POST "/api/games/${game_id}/players/${id}/ready"
+  SEAT="${seat_tokens[$id]}" call "Ready up player $id" POST "/api/games/${game_id}/players/${id}/ready"
 done
 echo "  everyone ready"
 
@@ -104,11 +111,11 @@ lobby=$(cat "$BODY")
 dealer_seat=$(json '.dealer' "$lobby") || fail "Read the game: no dealer after everyone readied up: $lobby"
 dealer=$(json ".players[] | select(.seat == ${dealer_seat}) | .playerId" "$lobby") ||
   fail "Read the game: nobody sits in the dealer's seat ${dealer_seat}: $lobby"
-call "Deal" POST "/api/games/${game_id}/hands" "{\"playerId\":${dealer}}"
+SEAT="${seat_tokens[$dealer]}" call "Deal" POST "/api/games/${game_id}/hands" "{\"playerId\":${dealer}}"
 echo "  player $dealer (seat $dealer_seat) dealt"
 
 for id in "${player_ids[@]}"; do
-  call_retrying "Read player ${id}'s view" GET "/api/games/${game_id}?playerId=${id}"
+  SEAT="${seat_tokens[$id]}" call_retrying "Read player ${id}'s view" GET "/api/games/${game_id}?playerId=${id}"
   view=$(cat "$BODY")
   stage=$(json '.stage' "$view") || fail "Read player ${id}'s view: no stage in $view"
   cards=$(json '.hand | length' "$view") || fail "Read player ${id}'s view: no hand in $view"

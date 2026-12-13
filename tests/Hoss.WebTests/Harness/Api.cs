@@ -3,6 +3,7 @@ using Hoss.Domain;
 using Hoss.Features.AddBot;
 using Hoss.Features.CreateGame;
 using Hoss.Features.JoinGame;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Hoss.WebTests.Harness;
 
@@ -28,8 +29,13 @@ public static class Api
       s.Post.Json(new JoinGame(name, team)).ToUrl($"/api/games/{gameId}/players");
       s.StatusCodeShouldBeOk();
     }));
-    return (await result!.ReadAsJsonAsync<JoinGameResponse>())!;
+    var joined = (await result!.ReadAsJsonAsync<JoinGameResponse>())!;
+    host.Seats().Remember(gameId, joined.PlayerId, joined.SeatToken);
+    return joined;
   }
+
+  /// <summary>The seat tokens this host's helpers hold (<see cref="SeatKeys"/>).</summary>
+  public static SeatKeys Seats(this IAlbaHost host) => host.Services.GetRequiredService<SeatKeys>();
 
   public static async Task<AddBotResponse> AddBotAsync(this IAlbaHost host, int gameId, Team team, BotLevel level)
   {

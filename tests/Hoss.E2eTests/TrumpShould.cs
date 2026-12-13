@@ -15,7 +15,7 @@ public sealed class TrumpShould(HossAppFixture app)
   [Fact]
   public async Task LetTheBidWinnerNameTrumpWhileTheOthersWatch()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var (code, ids) = await DealAndBidAsync(api);
     var (winner, other) = (ids[0], ids[1]);
 
@@ -78,6 +78,7 @@ public sealed class TrumpShould(HossAppFixture app)
   private async Task<IPage> OpenAsync(int code, int playerId)
   {
     var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await SeatBook.RememberIn(context, $"/games/{code}/play?playerId={playerId}");
     var page = await context.NewPageAsync();
     await page.GotoAsync($"/games/{code}/play?playerId={playerId}");
     await page.Locator("[data-testid=trump-choice]").WaitForAsync();

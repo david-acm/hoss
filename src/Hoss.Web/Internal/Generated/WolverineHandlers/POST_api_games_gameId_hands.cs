@@ -76,6 +76,15 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
+                var seatToken = ReadSingleHeaderValue(httpContext, "X-Hoss-Seat");
+                var problemDetails1 = Hoss.Features.DealHand.DealHandEndpoint.Before(command, stream_game.Aggregate, seatToken);
+                // Evaluate whether the processing should stop if there are any problems
+                if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+                {
+                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                    return;
+                }
+
                 
                 // The actual HTTP request handler execution
                 (var resultsOfOkOfDealHandResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.DealHand.DealHandEndpoint.Post(gameId, command, _shuffler, stream_game.Aggregate, _loggerOfRejection);

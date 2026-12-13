@@ -15,7 +15,7 @@ public sealed class HossSwapShould(HossAppFixture app)
   [Fact]
   public async Task AskAndGiveUpACardInOneMoveThenReceiveThePartnersCard()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var (code, ids) = await HossDeclaredAsync(api);
 
     var waitingAt = $"/games/{code}/play?playerId={ids["Ben"]}";
@@ -61,6 +61,7 @@ public sealed class HossSwapShould(HossAppFixture app)
   private async Task<IPage> OpenAsync(string path)
   {
     var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await SeatBook.RememberIn(context, path);
     var page = await context.NewPageAsync();
     await page.GotoAsync(path);
     await page.Locator("[data-testid=status]").WaitForAsync();

@@ -1,4 +1,5 @@
 using Hoss;
+using Hoss.Features;
 using Hoss.Realtime;
 using Hoss.Ui;
 using Hoss.Web;
@@ -35,7 +36,8 @@ builder.Services.AddHossUi();
 var app = builder.Build();
 
 app.MapHossHealth();
-app.MapWolverineEndpoints();
+// Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).
+app.MapWolverineEndpoints(opts => opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards));
 app.MapHub<GameHub>("/hubs/game");
 
 app.UseAntiforgery();

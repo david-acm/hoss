@@ -57,9 +57,10 @@ namespace Internal.Generated.WolverineHandlers
                 return;
             }
 
+            var seatToken = ReadSingleHeaderValue(httpContext, "X-Hoss-Seat");
             
             // The actual HTTP request handler execution
-            var resultsOfOkOfGameResponseAndNotFound = await Hoss.Features.GetGame.GetGameEndpoint.Get(gameId, playerId, ((Polecat.IQuerySession)documentSession), httpContext.RequestAborted).ConfigureAwait(false);
+            var resultsOfOkOfGameResponseAndNotFound = await Hoss.Features.GetGame.GetGameEndpoint.Get(gameId, playerId, seatToken, ((Polecat.IQuerySession)documentSession), httpContext.RequestAborted).ConfigureAwait(false);
 
             await resultsOfOkOfGameResponseAndNotFound.ExecuteAsync(httpContext).ConfigureAwait(false);
         }

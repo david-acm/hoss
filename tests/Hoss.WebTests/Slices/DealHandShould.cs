@@ -17,6 +17,7 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new DealHand(new PlayerId(table.Bob.PlayerId))).ToUrl($"/api/games/{table.GameId}/hands");
+      s.WithRequestHeader(SeatToken.Header, table.Bob.SeatToken);
       s.StatusCodeShouldBeOk();
     });
 
@@ -44,6 +45,7 @@ public class DealHandShould(AppFixture fixture) : IntegrationTest(fixture)
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new DealHand(new PlayerId(table.Ann.PlayerId))).ToUrl($"/api/games/{table.GameId}/hands");
+      s.WithRequestHeader(SeatToken.Header, table.Ann.SeatToken);
       s.StatusCodeShouldBe(400);
       s.ContentTypeShouldBe("application/problem+json");
     });
