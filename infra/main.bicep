@@ -30,15 +30,19 @@ param sqlAdminClientId string
 @description('Display name recorded for the SQL Entra admin.')
 param sqlAdminLogin string = 'hoss-deployer'
 
-@description('Minimum replicas. 0 scales to zero when idle (the cheapest option, and the only one that lets the serverless database auto-pause), at the price of a cold start of the app and possibly the database on the first request. 1 keeps the app warm and, through Wolverine\'s polling, the database awake: pair it with databaseSku Basic.')
+@description('Minimum replicas. 0 scales the app to zero once it has had no traffic for scaleToZeroAfterSeconds (the cheapest option), at the price of an app cold start (about 20 s) on the next visit. 1 keeps the app warm. With a serverless database, 1 also keeps the database awake (Wolverine polls it): pair a warm app with databaseSku Basic.')
 @minValue(0)
 @maxValue(1)
 param minReplicas int = 0
 
+@description('Seconds without traffic before the app scales from its last replica to zero (the Container Apps scale cooldownPeriod; only that last step waits for it). Container Apps defaults to 300. Ignored with minReplicas 1. While the app runs, Wolverine keeps a serverless database online, so a long cooldown spends a free database\'s monthly allowance: pair it with databaseSku Basic.')
+@minValue(0)
+param scaleToZeroAfterSeconds int = 300
+
 @description('''Database SKU.
-FreeServerless: the Azure SQL free offer, 100,000 vCore seconds + 32 GB a month, then paused until next month. Costs nothing; fits scale-to-zero (minReplicas 0), because the database is only online while the app runs plus 15 minutes. Only a NEW database can take the free offer.
-Serverless: the same, billed per vCore second with no monthly cap. About $190/month if it never pauses, so only with minReplicas 0.
-Basic: 5 DTU / 2 GB, always on, about $5/month flat. The choice for minReplicas 1.''')
+FreeServerless: the Azure SQL free offer, 100,000 vCore seconds + 32 GB a month, then paused until next month. Costs nothing; fits a short scale-to-zero cooldown, because the database is only online while the app runs plus 15 minutes. Only a NEW database can take the free offer, and one that leaves it can't come back.
+Serverless: the same, billed per vCore second with no monthly cap. About $190/month if it never pauses, so only with minReplicas 0 and a short cooldown.
+Basic: 5 DTU / 2 GB, always on, about $5/month flat. Never pauses, so it pairs with any minReplicas and cooldown (prod: minReplicas 0, an hour's cooldown). Moving a free-offer database here takes two updates: the deploy pipeline turns the free limit off first (infra/scripts/leave-free-tier.sh).''')
 @allowed([ 'FreeServerless', 'Serverless', 'Basic' ])
 param databaseSku string = 'FreeServerless'
 
@@ -74,6 +78,7 @@ module workload 'modules/workload.bicep' = {
     sqlAdminClientId: sqlAdminClientId
     sqlAdminLogin: sqlAdminLogin
     minReplicas: minReplicas
+    scaleToZeroAfterSeconds: scaleToZeroAfterSeconds
     databaseSku: databaseSku
     monthlyBudgetAmount: monthlyBudgetAmount
     budgetAlertEmail: budgetAlertEmail

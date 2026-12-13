@@ -10,9 +10,15 @@ param namePrefix = 'hoss'
 param containerImage = readEnvironmentVariable('CONTAINER_IMAGE', '')
 param sqlAdminClientId = readEnvironmentVariable('SQL_ADMIN_CLIENT_ID', '')
 
-// 0 = scale to zero (cheapest; lets the database auto-pause). 1 = always warm.
-param minReplicas = int(readEnvironmentVariable('MIN_REPLICAS', '0'))
-param databaseSku = readEnvironmentVariable('DATABASE_SKU', 'FreeServerless')
+// 0 = scale to zero once the app has had no traffic for scaleToZeroAfterSeconds (an hour), then a cold start
+// of about 20 s. 1 = always warm. A Basic database (5 DTU, always on, about $5/month) never pauses, so a visit
+// after a quiet hour waits only for the app. The repository variables override both (docs/deploy.md); an
+// unset variable arrives as an empty string, hence the empty() fallbacks rather than readEnvironmentVariable's own.
+var minReplicasOverride = readEnvironmentVariable('MIN_REPLICAS', '')
+var databaseSkuOverride = readEnvironmentVariable('DATABASE_SKU', '')
+param minReplicas = empty(minReplicasOverride) ? 0 : int(minReplicasOverride)
+param databaseSku = empty(databaseSkuOverride) ? 'Basic' : databaseSkuOverride
+param scaleToZeroAfterSeconds = 3600
 
 param monthlyBudgetAmount = 20
 param budgetAlertEmail = readEnvironmentVariable('BUDGET_ALERT_EMAIL', '')

@@ -16,6 +16,9 @@ param sqlAdminClientId = readEnvironmentVariable('SQL_ADMIN_CLIENT_ID', '')
 // price of its registry. The free allowance is per database, so dev never eats into prod's.
 param minReplicas = 0
 param databaseSku = 'FreeServerless'
+// Container Apps' default cooldown: the free database pauses 15 minutes after the app has gone, so a
+// longer one would spend its monthly allowance (prod waits an hour on an always-on Basic database).
+param scaleToZeroAfterSeconds = 300
 
 param monthlyBudgetAmount = 10
 param budgetAlertEmail = readEnvironmentVariable('BUDGET_ALERT_EMAIL', '')

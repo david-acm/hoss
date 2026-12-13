@@ -21,9 +21,9 @@ workflows.
 | Application Insights | `appi-hoss-prod` | Workspace-based, on `log-hoss-prod`. The app gets its connection string as the secret env var `APPLICATIONINSIGHTS_CONNECTION_STRING`; see [`telemetry.md`](telemetry.md). |
 | Container registry | `crhossprod<suffix>` | Basic SKU, admin user off. Images are built in it by `az acr build`. |
 | SQL logical server | `sql-hoss-prod-<suffix>` | **Entra-only auth.** The deploying identity is the Entra admin. Firewall: "allow Azure services". |
-| SQL database | `sqldb-hoss` | Default `FreeServerless`; see [Database SKU](#database-sku-and-replicas). |
+| SQL database | `sqldb-hoss` | `Basic` (5 DTU, 2 GB, always on); see [Database SKU](#database-sku-and-replicas). |
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
-| Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas. |
+| Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. |
 | Budget | `hoss-budget-prod` | Emails at 80% and 100% of $20/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
 
 The files involved:
@@ -53,22 +53,77 @@ The files involved:
 
 ## Database SKU and replicas
 
-These are set with repository variables `DATABASE_SKU` and `MIN_REPLICAS`.
+Prod's sizing is in `infra/env/prod.bicepparam`: a **`Basic`** database, **`MIN_REPLICAS=0`**, and the
+app scaling to zero only after **an hour without traffic** (`scaleToZeroAfterSeconds = 3600`). The
+repository variables `DATABASE_SKU` and `MIN_REPLICAS` override the first two when set; unset, the file
+decides. Dev's sizing is fixed in `infra/env/dev.bicepparam` (free serverless database, 5-minute cooldown).
 
 | Setting | Monthly cost (approx.) | Behaviour |
 |---|---|---|
-| **`FreeServerless` + `MIN_REPLICAS=0`** (default) | ~$5 (the registry) | The app scales to zero when idle. Once the app is gone, the database pauses after 15 idle minutes. The free offer gives 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore). When those run out, the database **pauses until next month**: no bill, but no game. The first request after idle pays for a cold start (container start plus up to ~1 min of database resume). |
-| `Serverless` + `MIN_REPLICAS=0` | ~$5 + usage | The same, billed per vCore-second with no monthly cap. |
-| `Basic` + `MIN_REPLICAS=1` | ~$5 + ~$5 + app (~$10-15) | Always warm. Use this once people actually play. |
+| **`Basic` + `MIN_REPLICAS=0`, 1 h cooldown** (prod) | ~$10-12 typical (see below) | The database never sleeps. The app stays up for an hour after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
+| `FreeServerless` + `MIN_REPLICAS=0`, 5 min cooldown (dev; prod until this change) | ~$5 (the registry) | The database pauses 15 minutes after the app has gone (fixed by Azure for the free offer), so the first request after idle pays the container start **plus** up to ~1 min of database resume. 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore); when they run out the database **pauses until next month**: no bill, but no game. |
+| `Serverless` + `MIN_REPLICAS=0` | ~$5 + usage | Like the free offer, billed per vCore-second with no monthly cap. |
+| `Basic` + `MIN_REPLICAS=1` | ~$5 + ~$5 + app | Always warm; the replica bills at the idle rate when nothing happens. |
 
-Do **not** pair a serverless database with `MIN_REPLICAS=1`. Wolverine's durability agent
-polls the database, so a running app keeps it online all month. On `FreeServerless` that uses
-up the free allowance in about two days. On `Serverless` it costs roughly $190/month.
+**Why prod moved to Basic.** On the free offer, a longer cooldown keeps the app running, and a running app
+keeps the database online (Wolverine's durability agent polls it). An hour's cooldown after every visit
+would spend the 100,000 vCore-seconds well before the month ends and pause prod until the 1st. Basic has
+no allowance to spend and never pauses, so the cooldown can be long and the cold start is the app's alone.
 
-`maxReplicas` is fixed at 1 because SignalR has no backplane.
+Do **not** pair a serverless database with `MIN_REPLICAS=1` or a long cooldown: on `FreeServerless` that
+uses up the free allowance in days, and on `Serverless` an always-online database costs roughly $190/month.
 
-The free offer only applies to a database when it is first created. Switching an existing
-database between SKUs works, but you cannot move one back onto the free offer.
+**Cost of prod, worked out.** Basic database ~$5 flat; Basic registry ~$5; Log Analytics / Application
+Insights within the 0.5 GB/day cap (cents at this traffic). The app (0.5 vCPU, 1 GiB) costs about **$0.05
+per running hour** at the consumption plan's active rate (a replica above a minimum of 0 never gets the
+idle rate), after a monthly free grant of 180,000 vCPU-seconds and 360,000 GiB-seconds per subscription,
+which is about **100 running hours** (shared with dev). Each visit keeps the app up at least an hour, so:
+a few sessions a day stays inside the grant (**~$10-12 a month in all**); traffic in every waking hour
+(~480 running hours) is about $20 more; an app that never gets an idle hour (an uptime monitor, a crawler)
+is about $34 more (~$45 in all). The $20/month budget stays: the typical month is well under it, and its
+80% / 100% emails are exactly the signal that the hour's cooldown rarely gets to run out.
+
+`maxReplicas` is fixed at 1 because SignalR has no backplane. The cooldown (Container Apps'
+[`cooldownPeriod`](https://learn.microsoft.com/azure/container-apps/scale-app#scale-behavior), default 300 s)
+only applies to the step from the last replica to zero.
+
+**Basic's limits, checked for Hoss** ([DTU resource limits](https://learn.microsoft.com/azure/azure-sql/database/resource-limits-dtu-single-databases)):
+2 GB of data, 5 DTU, 30 concurrent workers / logins, 300 sessions, HDD-backed storage, 7-day point-in-time
+restore. Hoss stores small JSON events and snapshots plus Wolverine's envelope tables, a tiny fraction of
+2 GB; one app copy holds a handful of pooled connections. The native `json` type Polecat uses is
+generally available in Azure SQL Database at every compatibility level, with no tier restriction
+([json data type](https://learn.microsoft.com/sql/t-sql/data-types/json-data-type#feature-availability)).
+If the database ever nears 2 GB (`az sql db list-usages`), or DTU sits near 100%, Standard S0 is the next step.
+
+### Leaving the free offer (prod's one-time move to Basic)
+
+Azure SQL only changes a free-offer database's tier after its free limit is off, in a separate update that
+has finished first ([free tier FAQ](https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq#can-i-upgrade-to-a-larger-or-more-powerful-database),
+[the documented two-step upgrade](https://learn.microsoft.com/azure/azure-sql/database/free-tier-upgrade-to-hyperscale)).
+The deploy does both, in one run, before anything else changes:
+
+1. **Leave the free database offer** (`infra/scripts/leave-free-tier.sh`): when the parameter file asks
+   for a SKU other than `FreeServerless` and the database still has `useFreeLimit: true`, it runs
+   `az sql db update --use-free-limit false` (which waits) and checks the flag is off; otherwise it does
+   nothing. The database stays General Purpose serverless, now paid, for the minutes until step 2.
+2. **Deploy infrastructure (Bicep)** scales it to Basic in place (the Basic branch of
+   `workload.bicep` sends no serverless or free-offer property). Same server, same database name, same
+   data: a scale, not a re-create. It ends with a failover of a few seconds; requests in it get the
+   503 `DatabaseUnavailable` answer and the page retries.
+
+If step 2 fails (for instance a database over 2 GB), the deploy stops with the database still paid
+serverless (auto-pausing, billed per vCore-second) and nothing lost; fix the cause and re-run.
+**Leaving the free offer is permanent for that database**: it can never return to it.
+
+### Rolling back to serverless
+
+Set the repository variable `DATABASE_SKU=Serverless` (not `FreeServerless`: a database can't rejoin the
+free offer, and the template would ask it to) and re-run CD - Deploy; the Bicep scales the same database
+back to General Purpose serverless (32 GB, auto-pause after 15 minutes). Pair it with a short cooldown
+again, or it bills for every hour the app runs: set `scaleToZeroAfterSeconds = 300` in
+`infra/env/prod.bicepparam`. Data is never at risk in either direction: a tier change is an in-place scale,
+and Azure SQL's automatic backups (point-in-time restore, 7 days on Basic) cover any moment before or after
+it (`az sql db restore --dest-name ... --time ...` restores to a **new** database beside the old one).
 
 ## How a deploy runs
 
@@ -82,7 +137,8 @@ build props or the workflow, or by a manual **Run workflow**.
    `concurrency: hoss-deploy` and is never cancelled once started.
    1. OIDC login with `AZURE_CLIENT_ID`.
    2. Reads the image the app currently runs, so step 3 does not roll it back, and the
-      budget's start date, which Azure will not let you change.
+      budget's start date, which Azure will not let you change. Then, only if the database is moving
+      off the free offer, turns its free limit off ([above](#leaving-the-free-offer-prods-one-time-move-to-basic)).
    3. `az deployment sub create` with `infra/main.bicep` and `infra/env/prod.bicepparam`. This is
       idempotent. On the **first** run the app does not exist and there is no image yet, so the
       container app is skipped and everything else is created.
@@ -212,7 +268,8 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
 - It listens on 8080. The image sets `ASPNETCORE_HTTP_PORTS=8080`.
 - Pre-generated Wolverine code is committed (Production is `TypeLoadMode.Static`), and the
   schema is applied at startup.
-- Tolerating a paused database (#96): a paused serverless database answers the first connection
+- Tolerating a paused database (#96; dev's free serverless database, and prod's on a rollback to
+  serverless; prod's Basic database never pauses, so there the retries only cover a failover): a paused serverless database answers the first connection
   with error 40613 **at once** while it resumes (usually under a minute), so `Connect Timeout=90`
   alone does not ride it out; SqlClient's own open retries do, and by default an Azure SQL
   endpoint gets only 2 of them, 10 s apart (about 20 s). The app therefore adds
@@ -225,7 +282,8 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
   a call made while the database hangs (under the 30 s command timeout) waits and goes through once it
   answers. Bots carry
   on once it is back.
-- Cold start (the app at zero, the database paused): requests wait while the replica starts; the
+- Cold start on prod: the app only (about 20 s); the Basic database is already online.
+  Cold start on dev (the app at zero, the database paused): requests wait while the replica starts; the
   replica starts once the database answers (the schema is applied first), so the first player's wait
   is the container start plus the resume. In process, with the database paused 20 s, the host was
   up 20.3 s after the first request and four players were seated and ready 0.5 s later. Not yet
@@ -246,7 +304,8 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
 RG=rg-hoss-prod
 az containerapp logs show -g $RG -n ca-hoss-web-prod --type console --follow   # app logs
 az containerapp revision list -g $RG -n ca-hoss-web-prod -o table
-az sql db show -g $RG -s <sql-server> -n sqldb-hoss --query status            # Online / Paused
+az sql db show -g $RG -s <sql-server> -n sqldb-hoss --query "{status:status, sku:currentSku.name, free:useFreeLimit}"
+az sql db list-usages -g $RG -s <sql-server> -n sqldb-hoss -o table             # used space (Basic: 2 GB)
 az group delete -n $RG                                                          # remove Hoss entirely
 ```
 
