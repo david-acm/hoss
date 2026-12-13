@@ -290,10 +290,15 @@ public sealed class PhoneFitShould(HossAppFixture app)
       {
         await ready(page);
         await page.EvaluateAsync("document.fonts.ready");
+        await page.WaitForFunctionAsync(Settled);   // a card still flying in from its seat is not where it lands
         var problems = await page.EvaluateAsync<string[]>(Problems);
         string.Join(Environment.NewLine, problems).Should().BeEmpty($"{step} fits a {page.ViewportSize!.Width}x{page.ViewportSize.Height} phone ({theme})");
       }, theme, viewports: Screens.Phones);
   }
+
+  /// <summary>True once no finite animation (a card arriving, a deal, a scene) is still running.</summary>
+  private const string Settled =
+    "() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)";
 
   private static string Table(int code, int playerId) => $"/games/{code}/play?playerId={playerId}";
 
