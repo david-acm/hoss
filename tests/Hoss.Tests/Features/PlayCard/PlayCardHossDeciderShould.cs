@@ -6,8 +6,8 @@ using static Hoss.Tests.Table;
 namespace Hoss.Tests.Features.PlayCard;
 
 // Ann (NS, seat 0) goes alone with Spades trump and skips the exchange; her partner Cid (seat 2) sits out, so tricks have three
-// cards and Dee (seat 3) leads — the seat after the dealer (Bob) is Cid's (rule 11). Owner decision 12: the first trick the
-// defenders take ends a lone hand at once.
+// cards and Ann, the bid winner, leads (decision 11). Owner decision 12: the first trick the defenders take ends a lone hand
+// at once.
 public class PlayCardHossDeciderShould
 {
   private static IReadOnlyList<object> PlayCard(HossGame state, PlayerId player, string card) =>
@@ -25,7 +25,7 @@ public class PlayCardHossDeciderShould
   /// <summary>Ann takes all six tricks.</summary>
   private static readonly V1.CardPlayed[][] AllSix =
   [
-    [Played(Dee, "9S"), Played(Ann, "JS"), Played(Bob, "10S")],
+    [Played(Ann, "JS"), Played(Bob, "10S"), Played(Dee, "9S")],
     [Played(Ann, "AS"), Played(Bob, "KH"), Played(Dee, "JH")],
     [Played(Ann, "JC"), Played(Bob, "QH"), Played(Dee, "10H")],
     [Played(Ann, "KS"), Played(Bob, "AC"), Played(Dee, "QC")],
@@ -45,7 +45,7 @@ public class PlayCardHossDeciderShould
   /// <summary>Ann takes the first four tricks on trumps, then leads her 9H into Bob's AH.</summary>
   private static readonly V1.CardPlayed[][] LostFifth =
   [
-    [Played(Dee, "9S"), Played(Ann, "JS"), Played(Bob, "10S")],
+    [Played(Ann, "JS"), Played(Bob, "10S"), Played(Dee, "9S")],
     [Played(Ann, "AS"), Played(Bob, "QH"), Played(Dee, "JH")],
     [Played(Ann, "JC"), Played(Bob, "AC"), Played(Dee, "QC")],
     [Played(Ann, "KS"), Played(Bob, "KC"), Played(Dee, "10C")],
@@ -80,7 +80,12 @@ public class PlayCardHossDeciderShould
 
   [Fact]
   public void Complete_a_trick_with_the_third_card() =>
-    PlayCard(Weak(0, 2), Bob, "10S").Should().Equal(Played(Bob, "10S"), new V1.TrickWon(AnnSeat));
+    PlayCard(Weak(0, 2), Dee, "9S").Should().Equal(Played(Dee, "9S"), new V1.TrickWon(AnnSeat));
+
+  // Owner decision 11 (2026-12-13): the lone player won the bid, so they lead once the exchange is answered.
+  [Fact]
+  public void Let_only_the_lone_player_lead_the_first_trick() =>
+    PlayCard(Given(AnnAlone(StrongAnn)), Dee, "9S").Should().Equal(new NotYourTurn(Dee, AnnSeat));
 
   [Fact]
   public void Never_ask_the_partner_who_sits_out_to_play() =>
@@ -92,8 +97,8 @@ public class PlayCardHossDeciderShould
 
   [Fact]
   public void Set_a_hoss_at_once_when_the_defenders_take_the_first_trick() =>
-    PlayCard(Given([.. AnnAlone(WeakHeartAnn), Played(Dee, "KH"), Played(Ann, "9H")]), Bob, "AH").Should().Equal(
-      Played(Bob, "AH"), new V1.TrickWon(new Seat(1)), new V1.HandScored(Team.NorthSouth, -12, new GameScore(-12, 0)));
+    PlayCard(Given([.. AnnAlone(WeakHeartAnn), Played(Ann, "9H"), Played(Bob, "AH")]), Dee, "KH").Should().Equal(
+      Played(Dee, "KH"), new V1.TrickWon(new Seat(1)), new V1.HandScored(Team.NorthSouth, -12, new GameScore(-12, 0)));
 
   [Fact]
   public void Set_a_hoss_at_once_when_the_defenders_take_the_fifth_trick() =>
@@ -116,14 +121,14 @@ public class PlayCardHossDeciderShould
     PlayCard(Weak(4, 2, new V1.HandScored(Team.EastWest, 30, new GameScore(30, 30))), Dee, "KH").Should().Equal(
       Played(Dee, "KH"), new V1.TrickWon(new Seat(1)), new V1.HandScored(Team.NorthSouth, -12, new GameScore(18, 30)));
 
-  // Bob (the dealer, EW) overcalls Cid's Hoss with a Double Hoss and goes alone; Dee sits out and Cid leads (rules 5, 11).
+  // Bob (the dealer, EW) overcalls Cid's Hoss with a Double Hoss and goes alone; Dee sits out and Bob leads (rule 5, decision 11).
   [Fact]
   public void Set_a_double_hoss_at_once_when_the_defenders_take_a_trick() =>
     PlayCard(Given(
       [
         .. Bidding, Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss), new V1.BiddingWon(Bob, Bid.DoubleHoss),
         new V1.PlayingAlone(Bob, new Seat(3)), new V1.TrumpSelected(Bob, Suit.Spades), Asked(Bob, PartnerCardRequest.Skip),
-        Played(Cid, "JS"), Played(Ann, "9S"),
-      ]), Bob, "10S").Should().Equal(
-      Played(Bob, "10S"), new V1.TrickWon(new Seat(2)), new V1.HandScored(Team.EastWest, -24, new GameScore(0, -24)));
+        Played(Bob, "10S"), Played(Cid, "JS"),
+      ]), Ann, "9S").Should().Equal(
+      Played(Ann, "9S"), new V1.TrickWon(new Seat(2)), new V1.HandScored(Team.EastWest, -24, new GameScore(0, -24)));
 }

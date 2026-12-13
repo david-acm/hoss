@@ -188,6 +188,13 @@
   gap: 10px;
 }
 
+/* On a phone the card reaches the feedback button's corner (Layout/FeedbackButton): the title keeps clear of it. */
+@media (max-width: 480px) {
+  .resume-head {
+    padding-right: 36px;
+  }
+}
+
 .resume-title {
   margin: 0;
   font-family: var(--hoss-font-display);
@@ -253,6 +260,133 @@
   outline-style: solid;
   outline-color: var(--hoss-text);
   outline-offset: 2px;
+}
+
+/* Short screens (iPhone 15 in Safari 393×659, iPhone SE 375×667 and in Safari 375×553, 360×640, an iPad mini held
+   sideways 1133×744): the page still fits without scrolling. Less air first, then a smaller fan and sign, slimmer
+   fields and buttons (still 44px targets). */
+@media (max-height: 760px) {
+  .landing {
+    padding-top: clamp(12px, 3dvh, 24px);
+  }
+
+  .logo {
+    padding: 9px 18px 6px 24px;
+    font-size: max(var(--hoss-display-min), calc(38px * var(--hoss-display-scale)));
+  }
+
+  .tagline {
+    margin-top: 10px;
+  }
+
+  .fan {
+    --card-w: 46px;
+    margin: 12px 0 14px;
+  }
+
+  .form {
+    gap: 8px;
+  }
+
+  .form ::deep .field .mud-input-outlined input {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .form ::deep .main {
+    height: 50px;
+    margin-top: 0;
+  }
+
+  .bots-row ::deep .bots {
+    height: 48px;
+  }
+
+  .or {
+    margin: 0;
+    font-size: calc(16px * var(--hoss-label-scale));
+  }
+
+  .join-row {
+    margin-top: -2px;
+  }
+
+  /* With the way back on top: the sign gets small, the card's two buttons share a row, and the field labels step
+     out of sight (still read out; the placeholders say the same). */
+  .landing.resuming {
+    padding-top: 8px;
+  }
+
+  .landing.resuming .logo {
+    margin-bottom: 10px;
+    padding: 6px 14px 4px 18px;
+    font-size: max(var(--hoss-display-min), calc(28px * var(--hoss-display-scale)));
+  }
+
+  .resume {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+  }
+
+  .resume-head,
+  .resume-facts {
+    grid-column: 1 / -1;
+  }
+
+  .resume ::deep .main {
+    height: 48px;
+    margin-top: 0;
+  }
+
+  .resuming .field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The shortest (iPhone SE in Safari, 375×553): the fan steps aside too, and the gaps close up a little more. */
+@media (max-height: 600px) {
+  .fan {
+    display: none;
+  }
+
+  .form {
+    gap: 4px;
+  }
+
+  .landing.resuming .logo {
+    margin-bottom: 6px;
+    font-size: max(var(--hoss-display-min), calc(24px * var(--hoss-display-scale)));
+  }
+
+  .resume {
+    row-gap: 4px;
+    padding: 8px 12px;
+  }
+
+  .resume-facts {
+    column-gap: 8px;
+  }
+
+  .resume-stage {
+    font-size: 16px;
+  }
+
+  .resume-score {
+    gap: 4px;
+    font-size: 15px;
+  }
+
+  .tagline {
+    margin-bottom: 14px;
+  }
 }
 
 /* Privacy and support, quietly at the foot. */

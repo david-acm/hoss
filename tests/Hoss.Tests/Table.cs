@@ -55,7 +55,7 @@ public static class Table
   /// <summary>Cid (NS, seat 2) won the bidding at One and names trump.</summary>
   public static object[] SelectingTrump { get; } = [.. Bidding, .. BiddingWonBy(Cid, Bid.One)];
 
-  /// <summary>Cid named Spades: JS (Cid) is the right bar, JC (Ann) the left bar. Cid leads (after the dealer, Bob).</summary>
+  /// <summary>Cid named Spades: JS (Cid) is the right bar, JC (Ann) the left bar. Cid leads: he won the bid (decision 11).</summary>
   public static object[] PlayingSpades { get; } = [.. SelectingTrump, new V1.TrumpSelected(Cid, Suit.Spades)];
 
   public static V1.CardPlayed Played(PlayerId player, string card) => new(player, Card.Parse(card));
@@ -88,7 +88,7 @@ public static class Table
     new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, trump),
   ];
 
-  /// <summary>Ann hosses with Spades trump and skips the exchange: Dee (seat 3) leads, Cid sits out.</summary>
+  /// <summary>Ann hosses with Spades trump and skips the exchange: Ann leads (decision 11), Cid sits out.</summary>
   public static object[] AnnPlaysAloneSpades { get; } = [.. AnnHosses(Suit.Spades), Asked(Ann, PartnerCardRequest.Skip)];
 
   public static V1.PartnerCardAsked Asked(PlayerId player, PartnerCardRequest request, Suit? suit = null) => new(player, request, suit);

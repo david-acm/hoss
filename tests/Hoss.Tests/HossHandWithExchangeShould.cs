@@ -11,7 +11,7 @@ using static Hoss.Tests.Table;
 namespace Hoss.Tests;
 
 /// <summary>
-/// A whole Hoss hand through the deciders, exchange included (rules 1, 7, 8, 11): Ann (seat 0) hosses with
+/// A whole Hoss hand through the deciders, exchange included (rules 1, 7, 8, decision 11): Ann (seat 0) hosses with
 /// Spades trump, asks Cid for his best diamond while discarding the 9D in the same move, gets the KD (the ask is
 /// only a request, so Cid keeps his AD) and takes all six tricks.
 /// </summary>
@@ -60,9 +60,9 @@ public class HossHandWithExchangeShould
 
     _game.Stage.Should().Be(GameStage.Playing);
     _game.Hands[new Seat(0)].Should().BeEquivalentTo(Cards("JS JC AS KS QS KD"));
-    _game.CurrentSeat.Should().Be(new Seat(3));                  // after the dealer, skipping Cid (rule 11)
+    _game.CurrentSeat.Should().Be(new Seat(0));                  // the bid winner leads (decision 11)
 
-    Play(Dee, "AH"); Play(Ann, "QS"); Play(Bob, "9C");           // Ann trumps the lead
+    Play(Ann, "QS"); Play(Bob, "9C"); Play(Dee, "AH");           // the defenders hold no trump
     Play(Ann, "JS"); Play(Bob, "10C"); Play(Dee, "KH");
     Play(Ann, "JC"); Play(Bob, "QC"); Play(Dee, "QH");           // the left bar
     Play(Ann, "AS"); Play(Bob, "KC"); Play(Dee, "JH");

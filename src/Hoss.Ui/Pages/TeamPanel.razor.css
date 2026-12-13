@@ -112,3 +112,15 @@
   font-weight: 700;
   letter-spacing: .03em;
 }
+
+/* Short phones (Lobby's compaction): an empty seat that offers ADD BOT drops its "Empty seat" line (the dashed edge
+   and ADD BOT say it), and seats get a little slimmer. */
+@media (max-height: 700px) {
+  .seat {
+    min-height: 56px;
+  }
+
+  .seat.empty:has(.add-bot) .player-name {
+    display: none;
+  }
+}
