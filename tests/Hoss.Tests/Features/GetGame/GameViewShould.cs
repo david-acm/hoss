@@ -30,6 +30,10 @@ public class GameViewShould
   }
 
   [Fact]
+  public void Carry_the_stream_version_it_was_read_at() =>
+    GameView.For(Dealt with { Version = 7 }, viewer: null).Version.Should().Be(7);
+
+  [Fact]
   public void Show_no_cards_without_a_viewer()
   {
     var view = GameView.For(Dealt, viewer: null);

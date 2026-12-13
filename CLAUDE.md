@@ -126,7 +126,9 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 `GameView.For(game, viewer: null)` — the public view, card counts only — to group `game-{id}` as
 `"GameChanged"`. Clients call the hub's `JoinGame(gameId)` and re-read their own cards with
 `GET /api/games/{id}?playerId=N`. **`GameView` is the only way `HossGame` leaves the server**; never push
-or return `HossGame.Hands` directly. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
+than the view it shows, since replies can finish out of order. A command that gets **409** (it raced another
+command; nothing was written) is re-read and sent once more by `GameSession.SendAsync`; a new command goes through it. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
 the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb
