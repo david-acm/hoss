@@ -29,6 +29,8 @@ case "$args" in
   "role assignment create"*) exit 0 ;;
   "provider show"*) echo "${FAKE_PROVIDER_STATE:-NotRegistered}" ;;
   "provider register"*) exit 0 ;;
-  "containerapp show"*) echo "ca-hoss-web-prod.example.eastus2.azurecontainerapps.io" ;;
+  "containerapp show"*)
+    name="$(printf '%s\n' "$@" | grep -A1 -x -- -n | tail -1)"
+    echo "$name.example.eastus2.azurecontainerapps.io" ;;
   *) echo "fake az: unexpected: $*" >&2; exit 99 ;;
 esac
