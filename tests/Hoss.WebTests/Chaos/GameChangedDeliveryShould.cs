@@ -20,8 +20,13 @@ namespace Hoss.WebTests.Chaos;
 [Trait("Category", "Chaos")]
 public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelper output) : ChaosExperiment(fixture)
 {
-  /// <summary>How long a host stop may take to hand its unfinished messages to the next host (Wolverine's recovery polling).</summary>
-  private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(30);
+  /// <summary>
+  /// How long a stopped host's unfinished messages may take to reach the next host: Wolverine's own recovery, at its
+  /// default timings. Measured locally: about 20 s after a graceful restart (the released envelopes wait for the new
+  /// node's recovery poll) and about 65 s after a kill (the dead node is ejected after two missed health checks, then
+  /// its envelopes are released).
+  /// </summary>
+  private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(120);
 
   // 1. The push throws once.
   [Fact]
@@ -102,7 +107,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
 
     await TrackAsync(() => bob.ReadyAsync());
 
-    var errors = Fixture.Logs.All.Where(e => e.Level == LogLevel.Error && e.Properties.ContainsKey("MessageType")).ToList();
+    var errors = await Fixture.Logs.WaitForAsync(e => e.Level == LogLevel.Error && e.Properties.ContainsKey("MessageType"), ChaosHold.Patience);
     errors.Should().ContainSingle().Which.Properties.Should()
       .Contain("GameId", gameId).And.Contain("MessageType", nameof(GameChanged));
     Pushes.FailuresFor(gameId).Should().BeGreaterThan(1, "the push was retried before it was given up");
