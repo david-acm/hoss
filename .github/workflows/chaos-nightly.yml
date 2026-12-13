@@ -2,9 +2,9 @@ name: Chaos nightly
 
 # The seeded exploratory chaos run (#98): tests/Hoss.WebTests/Chaos/ExploreShould.cs plays one game per seed on the real
 # host with a seeded table, seeded people and a seeded fault schedule, and checks the steady state after every fault.
-# Never per PR (CI's WebTests step filters Category!=ChaosExplore). Seeds run one after another on one SQL Server
-# container. A failing seed's dump (seed, invariant, fault schedule, ledger, repro command) is uploaded; reproduce one
-# with: CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore
+# The seeds are split into contiguous ranges, one per runner (each with its own Docker and SQL Server container), run one
+# after another within a range. Never per PR (CI's WebTests step filters Category!=ChaosExplore). Reproduce a seed with:
+#   CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore
 
 on:
   schedule:
@@ -12,13 +12,17 @@ on:
   workflow_dispatch:
     inputs:
       seeds:
-        description: "First seed (empty: new seeds each night, from the run number)"
+        description: "How many seeds to run"
+        required: false
+        default: "200"
+      start:
+        description: "First seed (empty: run number x 10000 + 1, so every run covers new seeds)"
         required: false
         default: ""
-      count:
-        description: "How many seeds to run, one after another"
+      shards:
+        description: "Parallel runners (at most 20)"
         required: false
-        default: "100"
+        default: "20"
 
 concurrency:
   group: chaos-nightly
@@ -27,16 +31,53 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
 jobs:
-  explore:
-    name: Seeded chaos run
+  plan:
+    name: Plan the shards
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    # Exploratory: a failing seed is a finding to file, not a broken build.
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - name: Split the seeds into contiguous ranges
+        id: plan
+        env:
+          SEEDS: ${{ inputs.seeds || '200' }}
+          START: ${{ inputs.start }}
+          SHARDS: ${{ inputs.shards || '20' }}
+        run: |
+          set -euo pipefail
+          for value in "$SEEDS" "$SHARDS" "${START:-1}"; do
+            [[ "$value" =~ ^[0-9]+$ ]] || { echo "::error::not a number: $value"; exit 1; }
+          done
+          (( SEEDS > 0 )) || { echo "::error::seeds must be at least 1"; exit 1; }
+          seeds=$SEEDS; shards=$(( SHARDS < 1 ? 1 : SHARDS > 20 ? 20 : SHARDS )); shards=$(( shards > seeds ? seeds : shards ))
+          start=${START:-$(( GITHUB_RUN_NUMBER * 10000 + 1 ))}
+          per=$(( (seeds + shards - 1) / shards ))
+          entries=()
+          for (( i = 0; i * per < seeds; i++ )); do
+            count=$(( seeds - i * per < per ? seeds - i * per : per ))
+            entries+=("{\"shard\":$(( i + 1 )),\"first\":$(( start + i * per )),\"count\":$count}")
+          done
+          matrix="{\"include\":[$(IFS=,; echo "${entries[*]}")]}"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Seeds $start to $(( start + seeds - 1 )) in ${#entries[@]} shard(s) of up to $per" >> "$GITHUB_STEP_SUMMARY"
+
+  explore:
+    name: Seeds ${{ matrix.first }}+${{ matrix.count }}
+    needs: plan
+    runs-on: ubuntu-latest
+    # A seed stops itself after 8 minutes (ExploreShould.SeedLimit); a typical seed takes seconds.
+    timeout-minutes: 150
+    # Exploratory: a failing seed is a finding to file (the summary lists it), not a broken build.
     continue-on-error: true
-    env:
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -54,46 +95,59 @@ jobs:
       - name: Build
         run: dotnet build tests/Hoss.WebTests -c Release
 
-      - name: Seeds
-        id: seeds
-        env:
-          SEEDS: ${{ inputs.seeds }}
-          COUNT: ${{ inputs.count || '100' }}
-        run: |
-          first="${SEEDS:-$(( GITHUB_RUN_NUMBER * COUNT + 1 ))}"
-          echo "first=$first" >> "$GITHUB_OUTPUT"
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
-          echo "Seeds $first to $(( first + COUNT - 1 ))" >> "$GITHUB_STEP_SUMMARY"
-
       - name: Seeded chaos run (SQL Server 2025 via Testcontainers)
         env:
-          CHAOS_SEED: ${{ steps.seeds.outputs.first }}
-          CHAOS_COUNT: ${{ steps.seeds.outputs.count }}
+          CHAOS_SEED: ${{ matrix.first }}
+          CHAOS_COUNT: ${{ matrix.count }}
           CHAOS_RESULTS: ${{ github.workspace }}/chaos-results
         run: >
           dotnet test tests/Hoss.WebTests --no-build -c Release --filter Category=ChaosExplore
           --logger "console;verbosity=normal"
-          --logger "trx;LogFileName=chaos-explore-seeds-${{ steps.seeds.outputs.first }}-${{ steps.seeds.outputs.count }}.trx"
+          --logger "trx;LogFileName=chaos-explore-seeds-${{ matrix.first }}-${{ matrix.count }}.trx"
           --results-directory chaos-results/trx
 
-      - name: Failing seeds
-        if: always()
-        run: |
-          shopt -s nullglob
-          failed=$(grep -l '^FAIL' chaos-results/seed-*.txt || true)
-          if [ -z "$failed" ]; then echo "No seed failed." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
-          mkdir -p chaos-results/failures
-          { echo "### Failing seeds"; echo; } >> "$GITHUB_STEP_SUMMARY"
-          for file in $failed; do
-            cp "$file" chaos-results/failures/
-            { echo '```'; sed -n '1,3p;/^repro:/p' "$file"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          done
-
-      - name: Upload results
+      - name: Upload results (TRX, every seed's outcome, failing seeds' dumps)
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: chaos-nightly-${{ github.run_id }}
+          name: chaos-shard-${{ matrix.shard }}-${{ github.run_id }}
           path: chaos-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  summary:
+    name: Summary
+    needs: [plan, explore]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: chaos-shard-*-${{ github.run_id }}
+          path: shards
+
+      - name: Seeds run, passed and failed
+        run: |
+          shopt -s nullglob globstar
+          files=(shards/**/seed-*.txt)
+          passed=$(grep -l '^PASS' /dev/null "${files[@]}" | wc -l)
+          failed=$(grep -l '^FAIL' /dev/null "${files[@]}" | wc -l)
+          {
+            echo "### Seeded chaos run"
+            echo
+            echo "| Seeds run | Passed | Failed |"
+            echo "|---|---|---|"
+            echo "| ${#files[@]} | $passed | $failed |"
+            echo
+            if [ "$failed" -gt 0 ]; then
+              echo "| Seed | Broken invariant | Repro |"
+              echo "|---|---|---|"
+              for file in "${files[@]}"; do
+                head -1 "$file" | grep -q '^FAIL' || continue
+                seed=$(basename "$file" .txt); seed=${seed#seed-}
+                invariant=$(sed -n '2s/^invariant: //p' "$file" | cut -c1-300 | tr '|' '/')
+                echo "| $seed | $invariant | \`CHAOS_SEED=$seed dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore\` |"
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
