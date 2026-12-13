@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Tests for tests/scripts/coverage-gate.sh (the new-code coverage gate) on hand-written Cobertura reports
+# in a throwaway git repo. No .NET. The diff cases need diff-cover, which the gate installs itself.
+# Run: bash tests/scripts/coverage-gate.test.sh
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+GATE="$HERE/coverage-gate.sh"
+PASS=0; FAILED=0
+
+# A repo with one source file on main and a branch that adds two lines to it (lines 3 and 4).
+setup() {
+  WORK="$(mktemp -d)"; REPO="$WORK/repo"; COV="$WORK/cov"
+  mkdir -p "$REPO/src/Hoss" "$COV"
+  git -C "$REPO" init -q -b main
+  printf 'a\nb\n' > "$REPO/src/Hoss/Thing.cs"
+  git -C "$REPO" add . && git -C "$REPO" -c user.name=t -c user.email=t@t commit -qm base
+  git -C "$REPO" checkout -qb feature
+  printf 'a\nb\nc\nd\n' > "$REPO/src/Hoss/Thing.cs"
+  git -C "$REPO" -c user.name=t -c user.email=t@t commit -qam change
+}
+
+# report <dir> <package> <filename> <line:hits>... : a minimal Coverlet-shaped Cobertura file.
+report() {
+  local dir="$COV/$1" package="$2" file="$3" lines="" pair; shift 3
+  for pair in "$@"; do lines+="<line number=\"${pair%%:*}\" hits=\"${pair##*:}\" branch=\"False\" />"; done
+  mkdir -p "$dir"
+  cat > "$dir/coverage.cobertura.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<coverage version="1.9"><sources><source>$REPO/src/</source></sources><packages>
+<package name="$package"><classes><class name="X" filename="$file"><methods /><lines>$lines</lines></class></classes></package>
+</packages></coverage>
+XML
+}
+
+# What a repeated <Include> in coverage.runsettings produces: a valid report that measures nothing.
+empty_report() {
+  mkdir -p "$COV/empty"
+  printf '<?xml version="1.0" encoding="utf-8"?>\n<coverage version="1.9"><sources /><packages /></coverage>\n' \
+    > "$COV/empty/coverage.cobertura.xml"
+}
+
+gate() { (cd "$REPO" && env REPORT_DIR="$WORK/out" "$@" bash "$GATE" "$COV" ${BASE:+"$BASE"}) > "$WORK/log" 2>&1; echo $? > "$WORK/exit"; }
+exit_is() { [ "$(cat "$WORK/exit")" = "$1" ]; }
+says() { grep -q -- "$1" "$WORK/log"; }
+
+check() {
+  local name="$1"; shift
+  if "$@"; then PASS=$((PASS+1)); else FAILED=$((FAILED+1)); echo "FAIL: $name"; sed 's/^/    | /' "$WORK/log" 2>/dev/null; fi
+  rm -rf "$WORK"
+}
+
+t_no_reports_fails() {
+  setup; BASE='' gate MIN_LINES=1
+  exit_is 1 && says 'no coverage.cobertura.xml'
+}
+
+t_empty_report_fails() {
+  setup; empty_report; BASE='' gate MIN_LINES=1
+  exit_is 1 && says 'near-empty'
+}
+
+t_too_few_lines_fails() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:1; BASE='' gate MIN_LINES=5
+  exit_is 1 && says 'near-empty'
+}
+
+t_summary_merges_reports_per_assembly() {
+  # Line 3 is covered only by the second report, line 4 by neither: Hoss is 3 of 4 lines.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:0 4:0; report b Hoss Hoss/Thing.cs 1:0 2:0 3:2 4:0
+  BASE='' gate MIN_LINES=4
+  exit_is 0 && says '| Hoss | 4 | 3 | 75.0% |' && grep -q '| Hoss | 4 | 3 | 75.0% |' "$WORK/out/summary.md"
+}
+
+t_changed_lines_below_threshold_fail() {
+  # The branch adds lines 3 and 4; only line 3 is covered: 50% of the changed lines.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:0; BASE=main gate MIN_LINES=4
+  exit_is 1 && says '50%' && [ -s "$WORK/out/diff.html" ] && [ -s "$WORK/out/diff.md" ]
+}
+
+t_fail_under_overrides_threshold() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:0; BASE=main gate MIN_LINES=4 FAIL_UNDER=50
+  exit_is 0
+}
+
+t_changed_lines_covered_pass() {
+  setup; report a Hoss Hoss/Thing.cs 1:0 2:0 3:1 4:1; BASE=main gate MIN_LINES=4
+  exit_is 0 && says '100%'
+}
+
+t_runsettings_keeps_one_list_per_element() {
+  # The gotcha itself: a second <Include>/<Exclude> silently empties the report.
+  WORK="$(mktemp -d)"; : > "$WORK/log"
+  [ "$(grep -c '<Include>' "$ROOT/coverage.runsettings")" = 1 ] &&
+  [ "$(grep -c '<Exclude>' "$ROOT/coverage.runsettings")" -le 1 ] &&
+  [ "$(grep -c '<ExcludeByFile>' "$ROOT/coverage.runsettings")" = 1 ]
+}
+
+check "no reports fails" t_no_reports_fails
+check "an empty report (repeated <Include>) fails" t_empty_report_fails
+check "a report below MIN_LINES fails" t_too_few_lines_fails
+check "the summary merges reports per assembly" t_summary_merges_reports_per_assembly
+check "changed lines below the threshold fail, with HTML and markdown reports" t_changed_lines_below_threshold_fail
+check "FAIL_UNDER overrides the threshold" t_fail_under_overrides_threshold
+check "fully covered changed lines pass" t_changed_lines_covered_pass
+check "coverage.runsettings keeps one list per element" t_runsettings_keeps_one_list_per_element
+
+echo "coverage-gate.test.sh: $PASS passed, $FAILED failed"
+[ "$FAILED" = 0 ]
