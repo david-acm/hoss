@@ -100,17 +100,17 @@ public sealed class RacesShould : UiTest
   }
 
   [Fact]
-  public void AskToTryAgainWhenTheRetryLosesTheRaceToo()
+  public void AskToTryAgainWhenEveryRetryLosesTheRaceToo()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0));
-    Api.Conflict(HttpMethod.Post, Ready, times: 2);
+    Api.Conflict(HttpMethod.Post, Ready, times: 100);
     var cut = Open(playerId: 1);
 
     cut.Find("[data-testid=ready]").Click();
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Be(
-      "Someone else moved at the same moment. Try again."));
-    Api.Requests.Count(r => r.Method == HttpMethod.Post).Should().Be(2);
+      "Someone else moved at the same moment. Try again."), TimeSpan.FromSeconds(5));
+    Api.Requests.Count(r => r.Method == HttpMethod.Post).Should().Be(6, "the first send and five quiet retries (#95)");
   }
 
   private static string Ready => $"/api/games/{Code}/players/1/ready";

@@ -37,6 +37,10 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   public ChaosBotGates Bots { get; } = new();
   public ChaosCommitFaults Commits { get; } = new();
   public ChaosLoadFaults Loads { get; } = new();
+  public ChaosHubJoins Joins { get; } = new();
+
+  /// <summary>The app unreachable through <see cref="Current"/> (players' HTTP and hub traffic) while an outage is on.</summary>
+  public ChaosOutage Outage { get; } = new();
 
   /// <summary>Every API call's final status, on every host (the "no 5xx" check).</summary>
   public ChaosResponses Responses { get; } = new();
@@ -48,10 +52,12 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   public int HostsStarted { get; private set; }
 
   /// <summary>
-  /// An ingress to whichever host is current (<see cref="Host"/>), now and after a restart. While the app scales from
-  /// zero (<see cref="ScaleToZeroAsync"/>) a request waits for the new host to start, as the platform's ingress holds it.
+  /// An ingress to whichever host is current (<see cref="Host"/>), now and after a restart; refused while an
+  /// <see cref="Outage"/> is on. While the app scales from zero (<see cref="ScaleToZeroAsync"/>) a request waits for the
+  /// new host to start, as the platform's ingress holds it.
   /// </summary>
-  public Func<IAlbaHost> Current => () => _starting is { } starting ? starting.GetAwaiter().GetResult() : Host;
+  public Func<IAlbaHost> Current => () =>
+    Outage.IsOn ? throw new ChaosOutageException() : _starting is { } starting ? starting.GetAwaiter().GetResult() : Host;
 
   private Task<IAlbaHost>? _starting;
   private TaskCompletionSource<IAlbaHost>? _waking;
@@ -198,6 +204,8 @@ public sealed class ChaosAppFixture : IAsyncLifetime
     Bots.Clear();
     Commits.Clear();
     Loads.Clear();
+    Joins.Clear();
+    Outage.Clear();
     BotsThink(TimeSpan.Zero);
     Responses.Clear();
     Seats.Clear();
@@ -276,6 +284,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
         opts.Listeners.Add(Commits);
         opts.Logger = Loads.StoreLogger(opts.Logger);
       });
+      services.Configure<HubOptions>(opts => opts.AddFilter(Joins.Filter));
       services.ConfigureWolverine(opts =>
       {
         opts.Policies.AddMiddleware(typeof(ChaosPushMiddleware), ChaosPushMiddleware.AppliesTo);

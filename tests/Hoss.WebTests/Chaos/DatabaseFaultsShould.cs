@@ -18,7 +18,7 @@ namespace Hoss.WebTests.Chaos;
 public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper output) : ChaosExperiment(fixture)
 {
   /// <summary>How long the database stays paused: inside the 30 s command timeout, past the 15 s test connect timeout.</summary>
-  private static readonly TimeSpan Outage = TimeSpan.FromSeconds(20);
+  private static readonly TimeSpan PauseLength = TimeSpan.FromSeconds(20);
 
   /// <summary>How long a request may take while the database resumes before the experiment calls it stuck.</summary>
   private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(90);
@@ -139,7 +139,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     try
     {
       arriving = [.. players.Select((p, i) => JoinAndReadyAsync(p, i % 2 == 0 ? Team.NorthSouth : Team.EastWest))];
-      await Task.Delay(Outage);   // the outage itself: the database is paused this long
+      await Task.Delay(PauseLength);   // the outage itself: the database is paused this long
     }
     finally
     {
@@ -169,7 +169,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     try
     {
       ready = ann.ReadyAsync();   // makes the bot on seat 1 the dealer
-      await Task.Delay(Outage);
+      await Task.Delay(PauseLength);
     }
     finally
     {
@@ -257,7 +257,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
         await p.SitDownAsync(p.Name is "Cid" ? Team.NorthSouth : Team.EastWest);
         await p.ReadyAsync();
       }))];
-      await Task.Delay(Outage);
+      await Task.Delay(PauseLength);
     }
     finally
     {

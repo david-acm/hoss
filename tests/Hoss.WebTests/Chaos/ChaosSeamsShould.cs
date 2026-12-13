@@ -2,7 +2,6 @@ using System.Net;
 using Hoss.Domain;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
-using Xunit.Abstractions;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Chaos;
@@ -10,11 +9,11 @@ namespace Hoss.WebTests.Chaos;
 /// <summary>
 /// One smoke experiment per fault seam (#90): the fault takes hold where it should, lets go when released (always in a
 /// <c>using</c> or <c>finally</c>), and the steady state holds afterwards. A fail-once seam proves only that it fired
-/// where it should: what the system does after such a failure (retried, or lost) is the question of the scenario issues
-/// (#91, #92), so those outcomes are written to the test output, not asserted here.
+/// where it should; what the system does after such a failure (it is retried) is asserted by the full experiments in
+/// <see cref="GameChangedDeliveryShould"/> (#91).
 /// </summary>
 [Trait("Category", "Chaos")]
-public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output) : ChaosExperiment(fixture)
+public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
 {
   // --- ChaosHubContext: the push on the wire ---
 
@@ -56,14 +55,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output)
     var (gameId, ann, bob) = await LobbyAsync();
     Pushes.Fail(gameId);
 
-    var tracked = await TrackAsync(() => bob.ReadyAsync());
+    await TrackAsync(() => bob.ReadyAsync());
 
     Pushes.FailuresFor(gameId).Should().Be(1);
-    tracked.AllExceptions().Should().ContainSingle().Which.Should().BeOfType<Microsoft.AspNetCore.SignalR.HubException>();
-    output.WriteLine($"After one failed push: sent {string.Join(",", Pushes.SentFor(gameId))}, " +
-      $"dead letters [{string.Join("; ", await SteadyState.DeadLettersAsync(Host))}]");
-
-    await TrackAsync(() => ann.ReadyAsync());   // the next push goes through
     await ConvergeAsync(gameId, ann, bob);
   }
 
@@ -148,13 +142,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output)
     var (gameId, ann) = await BotTableAsync();
     Bots.Fail(gameId);
 
-    var tracked = await TrackAsync(() => ann.ReadyAsync());
+    await TrackAsync(() => ann.ReadyAsync());
 
     Bots.FailuresFor(gameId).Should().Be(1);
-    tracked.AllExceptions().Should().Contain(e => e is ChaosDatabaseException);
-    var ledger = await LedgerAsync(gameId);
-    output.WriteLine($"After one failed bot turn: bot turns started {Bots.StartedFor(gameId)}, dealt {ledger.Count<V1.HandDealt>()}, " +
-      $"ledger v{ledger.Version}, dead letters [{string.Join("; ", await SteadyState.DeadLettersAsync(Host))}]");
   }
 
   // --- ChaosCommitFaults: the commit to a game's stream ---
@@ -222,14 +212,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output)
     var (gameId, ann, bob) = await LobbyAsync();
     Loads.Fail(gameId, ChaosChain.Push);
 
-    var tracked = await TrackAsync(() => bob.ReadyAsync());
+    await TrackAsync(() => bob.ReadyAsync());
 
     Loads.FailuresFor(gameId, ChaosChain.Push).Should().Be(1);
-    tracked.AllExceptions().Should().ContainSingle().Which.Should().BeOfType<ChaosDatabaseException>();
-    output.WriteLine($"After one failed push-chain load: sent {string.Join(",", Pushes.SentFor(gameId))}, " +
-      $"dead letters [{string.Join("; ", await SteadyState.DeadLettersAsync(Host))}]");
-
-    await TrackAsync(() => ann.ReadyAsync());   // the next push loads and goes through
     await ConvergeAsync(gameId, ann, bob);
   }
 
@@ -239,13 +224,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output)
     var (gameId, ann) = await BotTableAsync();
     Loads.Fail(gameId, ChaosChain.BotDriver);
 
-    var tracked = await TrackAsync(() => ann.ReadyAsync());
+    await TrackAsync(() => ann.ReadyAsync());
 
     Loads.FailuresFor(gameId, ChaosChain.BotDriver).Should().Be(1);
-    tracked.AllExceptions().Should().Contain(e => e is ChaosDatabaseException);
-    var ledger = await LedgerAsync(gameId);
-    output.WriteLine($"After one failed bot-driver load: bot turns started {Bots.StartedFor(gameId)}, dealt {ledger.Count<V1.HandDealt>()}, " +
-      $"dead letters [{string.Join("; ", await SteadyState.DeadLettersAsync(Host))}]");
   }
 
   [Fact]
@@ -254,13 +235,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output)
     var (gameId, ann) = await BotTableAsync();
     Loads.Fail(gameId, ChaosChain.BotTurn);
 
-    var tracked = await TrackAsync(() => ann.ReadyAsync());
+    await TrackAsync(() => ann.ReadyAsync());
 
     Loads.FailuresFor(gameId, ChaosChain.BotTurn).Should().Be(1);
-    tracked.AllExceptions().Should().Contain(e => e is ChaosDatabaseException);
-    var ledger = await LedgerAsync(gameId);
-    output.WriteLine($"After one failed bot-turn load: bot turns started {Bots.StartedFor(gameId)}, dealt {ledger.Count<V1.HandDealt>()}, " +
-      $"dead letters [{string.Join("; ", await SteadyState.DeadLettersAsync(Host))}]");
   }
 
   // --- ClientHttpFaults: one player's response after the server answered ---
@@ -289,9 +266,9 @@ public class ChaosSeamsShould(ChaosAppFixture fixture, ITestOutputHelper output)
     var (gameId, ann, bob) = await LobbyAsync();
     bob.Http.LoseResponse(ClientHttpFaults.Command("ready"));
 
-    var lost = () => bob.ReadyAsync();
+    await bob.ReadyAsync();
 
-    await lost.Should().ThrowAsync<HttpRequestException>("GameSession does not catch a dropped connection on a command");
+    bob.Http.Exchanges.Single(e => e.Request.EndsWith("/ready")).Status.Should().Be((HttpStatusCode)0, "the response never reached Bob");
     (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1, "the server did the work");
     await bob.RefreshAsync();
     await AssertSteadyStateAsync(gameId, [ann, bob]);
