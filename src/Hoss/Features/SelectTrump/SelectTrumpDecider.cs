@@ -6,9 +6,9 @@ namespace Hoss.Features.SelectTrump;
 public static class SelectTrumpDecider
 {
   /// <summary>
-  /// Only the bid winner, only once bidding is won: any suit (rule 6). Play then opens with the player
-  /// after the dealer, whoever won the bid (rule 11) — except after a Hoss or Double Hoss, where the lone
-  /// player answers the partner exchange first (rules 5, 7, 8; see <c>AskPartnerCard</c>).
+  /// Only the bid winner, only once bidding is won: any suit (rule 6). Play then opens with the bid
+  /// winner leading (decision 11) — after a Hoss or Double Hoss once the lone player has answered the partner
+  /// exchange (rules 5, 7, 8; see <c>AskPartnerCard</c>).
   /// </summary>
   public static IReadOnlyList<object> Decide(SelectTrump command, HossGame state)
   {

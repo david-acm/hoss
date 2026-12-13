@@ -28,8 +28,5 @@ public sealed record ActiveSeats(Seat? SittingOut)
     return Contains(next) ? next : Clockwise(next);
   }
 
-  /// <summary>Who leads the first trick: the player after the dealer, skipping a seat that sits out (rule 11).</summary>
-  public Seat FirstLead(Seat dealer) => After(dealer);
-
   private static Seat Clockwise(Seat seat) => new((seat.Number + 1) % Seat.Count);
 }
