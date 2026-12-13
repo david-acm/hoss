@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 namespace Hoss.Ui;
 
 /// <summary>The seat this browser last took in a game that was still going.</summary>
-public sealed record RememberedSeat(int GameId, int PlayerId, string Name);
+public sealed record RememberedSeat(int GameId, int PlayerId, string Name, string? Token = null);
 
 /// <summary>
 /// Remembers this browser's seat (localStorage, as <c>HossThemeProvider</c> keeps the theme), so a player who

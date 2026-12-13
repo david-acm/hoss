@@ -9,7 +9,7 @@ public static class JoinGameDecider
   /// Seat the player at the lowest free seat of their chosen team (NS: 0 then 2, EW: 1 then 3), with the
   /// next id in join order. Two per team, so four at most.
   /// </summary>
-  public static IReadOnlyList<object> Decide(JoinGame command, HossGame state)
+  public static IReadOnlyList<object> Decide(JoinGame command, string seatTokenHash, HossGame state)
   {
     var name = command.Name?.Trim() ?? "";
     if (name.Length == 0)

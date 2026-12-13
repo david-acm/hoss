@@ -13,6 +13,10 @@ public static class Lobby
   public static V1.PlayerJoined Joined(int id, string name, Team team, int seat) =>
     new(new PlayerId(id), name, team, new Seat(seat));
 
+  /// <summary>A person seated since seat tokens: the stream keeps the hash of their token (null: carried over without one).</summary>
+  public static V2.PlayerJoinedV2 JoinedV2(int id, string name, Team team, int seat, string? seatTokenHash) =>
+    new(new PlayerId(id), name, team, new Seat(seat), seatTokenHash);
+
   public static V1.PlayerReady Ready(int id) => new(new PlayerId(id));
 
   public static HossGame Given(params object[] events) => HossGame.Fold(null, events);

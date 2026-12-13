@@ -17,12 +17,12 @@ public static class JoinGameEndpoint
     JoinGame command,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
   {
-    var events = JoinGameDecider.Decide(command, game);
+    var events = JoinGameDecider.Decide(command, "", game);
     if (Rejection.From(events) is { } problem)
       return (problem, new Events(), null);
 
     var joined = events.OfType<V1.PlayerJoined>().Single();
-    return (TypedResults.Ok(new JoinGameResponse(gameId, joined.PlayerId.Value, joined.Team, joined.Seat.Number)),
+    return (TypedResults.Ok(new JoinGameResponse(gameId, joined.PlayerId.Value, joined.Team, joined.Seat.Number, "")),
       new Events(events), new GameChanged(gameId));
   }
 }

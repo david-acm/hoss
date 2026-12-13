@@ -45,10 +45,28 @@ public class RematchDeciderShould
   public void Open_the_new_game_with_the_same_four_players_in_the_same_seats() =>
     Hoss.Features.Rematch.RematchDecider.NewGame(Given(Won), NextGame).Should().Equal(
       new V1.GameCreated(NextGame),
-      Joined(1, "Ann", Team.NorthSouth, 0),
-      Joined(2, "Bob", Team.EastWest, 1),
-      Joined(3, "Cid", Team.NorthSouth, 2),
+      JoinedV2(1, "Ann", Team.NorthSouth, 0, seatTokenHash: null),
+      JoinedV2(2, "Bob", Team.EastWest, 1, seatTokenHash: null),
+      JoinedV2(3, "Cid", Team.NorthSouth, 2, seatTokenHash: null),
+      JoinedV2(4, "Dee", Team.EastWest, 3, seatTokenHash: null));
+
+  [Fact]
+  public void Carry_each_persons_seat_token_hash_over_so_the_token_they_hold_opens_the_new_seat()
+  {
+    var withTokens = Given(
+      Created,
+      JoinedV2(1, "Ann", Team.NorthSouth, 0, "ANN"),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
+      JoinedV2(3, "Cid", Team.NorthSouth, 2, "CID"),
       Joined(4, "Dee", Team.EastWest, 3));
+
+    Hoss.Features.Rematch.RematchDecider.NewGame(withTokens, NextGame).Should().Equal(
+      new V1.GameCreated(NextGame),
+      JoinedV2(1, "Ann", Team.NorthSouth, 0, "ANN"),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
+      JoinedV2(3, "Cid", Team.NorthSouth, 2, "CID"),
+      JoinedV2(4, "Dee", Team.EastWest, 3, seatTokenHash: null));
+  }
 
   [Fact]
   public void Open_the_new_game_in_the_lobby_with_nobody_ready_and_no_score()
@@ -76,9 +94,9 @@ public class RematchDeciderShould
 
     Hoss.Features.Rematch.RematchDecider.NewGame(withBots, NextGame).Should().Equal(
       new V1.GameCreated(NextGame),
-      Joined(1, "Ann", Team.NorthSouth, 0),
+      JoinedV2(1, "Ann", Team.NorthSouth, 0, seatTokenHash: null),
       new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
-      Joined(3, "Cid", Team.NorthSouth, 2),
+      JoinedV2(3, "Cid", Team.NorthSouth, 2, seatTokenHash: null),
       new V1.BotSeated(new PlayerId(4), "Bix", Team.EastWest, new Seat(3), BotLevel.Medium));
   }
 }

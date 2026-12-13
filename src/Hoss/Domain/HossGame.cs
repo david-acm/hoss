@@ -18,6 +18,8 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
   /// <summary>The stand-in bot's name while one plays the seat of a player who left; null otherwise.</summary>
   public string? StandIn { get; init; }
 
+  public string? SeatTokenHash { get; init; }
+
   /// <summary>The player left and no bot took the seat: it waits, and nobody moves for it.</summary>
   [JsonIgnore]
   public bool Waiting => Left && Bot is null;

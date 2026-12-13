@@ -31,8 +31,14 @@ public static class TableApi
     return (gameId, ann, bob, cid, dee);
   }
 
+  /// <summary>The dealer is named in the body, so its token goes in by hand.</summary>
   public static Task DealAsync(this IAlbaHost host, int gameId, int dealerId) =>
-    host.SucceedAsync(s => s.Post.Json(new DealHand(new PlayerId(dealerId))).ToUrl($"/api/games/{gameId}/hands"));
+    host.SucceedAsync(s =>
+    {
+      s.Post.Json(new DealHand(new PlayerId(dealerId))).ToUrl($"/api/games/{gameId}/hands");
+      if (host.Seats().For(gameId, dealerId) is { } token)
+        s.WithRequestHeader(SeatToken.Header, token);
+    });
 
   public static Task BidAsync(this IAlbaHost host, int gameId, int playerId, Bid bid) =>
     host.SucceedAsync(s => s.Post.Json(new BidRequest(bid)).ToUrl($"/api/games/{gameId}/players/{playerId}/bids"));

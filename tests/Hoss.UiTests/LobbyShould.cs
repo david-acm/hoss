@@ -118,7 +118,7 @@ public sealed class LobbyShould : UiTest
   public void SeatThePlayerOnTheTeamTheyJoin()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0));
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, 2, Team.EastWest, 1));
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, 2, Team.EastWest, 1, "tok-bob"));
     Session.Name = "Bob";
     var cut = Open();
     cut.WaitForAssertion(() => cut.Find("[data-testid=join-EastWest]"));
@@ -199,7 +199,7 @@ public sealed class LobbyShould : UiTest
   public void KeepListeningAfterSittingDown()
   {
     Api.Game = Game(Code);
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, 1, Team.NorthSouth, 0));
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, 1, Team.NorthSouth, 0, "tok-alice"));
     Session.Name = "Alice";
     var cut = Open();
     cut.WaitForAssertion(() => cut.Find("[data-testid=join-NorthSouth]"));

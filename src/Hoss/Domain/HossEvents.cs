@@ -100,4 +100,9 @@ public static class HossEvents
     /// <summary>The player who left came back to their seat (and its cards); a bot playing it steps out.</summary>
     public record PlayerReturned(PlayerId PlayerId, Seat Seat);
   }
+
+  public static class V2
+  {
+    public record PlayerJoinedV2(PlayerId PlayerId, string Name, Team Team, Seat Seat, string? SeatTokenHash);
+  }
 }

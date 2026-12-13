@@ -25,7 +25,7 @@ public sealed class SummaryShould(HossAppFixture app)
   [Fact]
   public async Task ShowEachHandsResultThenTheWinnersWithAWayOn()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var code = await CreateGameAsync(api);
     var ids = new Dictionary<int, int>();   // seat → player id
     foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
@@ -112,6 +112,7 @@ public sealed class SummaryShould(HossAppFixture app)
   private async Task<IPage> OpenAsync(string code, int playerId)
   {
     var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await SeatBook.RememberIn(context, $"/games/{code}/play?playerId={playerId}");
     var page = await context.NewPageAsync();
     await page.GotoAsync($"/games/{code}/play?playerId={playerId}");
     return page;
