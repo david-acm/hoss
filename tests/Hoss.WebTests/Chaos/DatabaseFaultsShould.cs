@@ -23,11 +23,23 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
   /// <summary>How long a request may take while the database resumes before the experiment calls it stuck.</summary>
   private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(90);
 
-  /// <summary>Why the two concurrent-arrival experiments are skipped on this branch.</summary>
+  /// <summary>
+  /// Why the two concurrent-arrival experiments are skipped on this branch: four players released together collide on
+  /// one stream, and GameSession on main re-sends a 409 only once, so one join in four fails with "Someone else moved at
+  /// the same moment". #95 makes the retries quiet and several (checked locally against its branch at a978c7d: the cold
+  /// start then passes).
+  /// </summary>
   private const string AwaitsQuietRetries =
-    "#96 found, #95 fixes: four players released together by a resuming database collide on one stream, and GameSession " +
-    "re-sends a 409 only once, so one join in four fails with 'Someone else moved at the same moment'. Unskip once #95's " +
-    "quiet retries (GameSession.SendAsync) are on main.";
+    "#96 found, #95 fixes: concurrent joins after a cold start fail on a second 409. Unskip once #95's retries are on main.";
+
+  /// <summary>
+  /// The paused-database case needs one thing more of #95: its retry budget (2 s) counts from the command's first send,
+  /// so a join that waited 20 s on the paused database gets its 409 after the budget and is not retried at all (checked
+  /// locally against #95's branch at a978c7d: Dee's join still fails). The budget has to start at the first 409.
+  /// </summary>
+  private const string AwaitsRetriesAfterAWait =
+    "#96 found: a join that waited out a paused database and then lost a race is not retried (#95's budget starts at " +
+    "the first send). Unskip once #95's retry budget starts at the first 409.";
 
   // --- 1. A held commit (SQL Server slow or locked on one game) ---
 
@@ -113,7 +125,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
 
   // --- 4. The database paused while four players join and ready up together ---
 
-  [Fact(Skip = AwaitsQuietRetries)]
+  [Fact(Skip = AwaitsRetriesAfterAWait)]
   public async Task Land_every_join_and_ready_once_when_the_database_resumes()
   {
     var players = new[] { Player("Ann"), Player("Bob"), Player("Cid"), Player("Dee") };
