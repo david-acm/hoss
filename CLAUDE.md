@@ -316,7 +316,15 @@ only takes the replica out of rotation). **Reconnect:** `Hoss.Ui/Layout/Reconnec
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).
 
-**Deploy smoke tests** (`.github/workflows/deploy.yml`): after `infra/scripts/wait-ready.sh` sees `/health/ready`
+**Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
+branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`
+(`infra/env/dev.bicepparam`: same subscription and region as prod, its own registry/app/free database, scale to
+zero), which holds whatever was deployed last. Prod (`deploy.yml`, push to `main`) and dev share the deploy job in
+`deploy-azure.yml`; dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
+prod in none (subject stays the `main` branch), each in its own `concurrency` group. Owner setup:
+`infra/scripts/owner-setup.sh --dev`. Docs: [`docs/deploy.md`](docs/deploy.md#the-dev-environment).
+
+**Deploy smoke tests** (`.github/workflows/deploy-azure.yml`, for prod and dev): after `infra/scripts/wait-ready.sh` sees `/health/ready`
 answer 200, the deploy job
 runs `infra/scripts/smoke-api.sh https://<fqdn>` (curl + jq: create, four `smoke-<run id>-N` players
 join and ready, the dealer deals, each sees Bidding with 6 cards, the SignalR hub negotiates; blocking). Each seat's
