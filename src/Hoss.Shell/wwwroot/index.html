@@ -17,6 +17,13 @@
 </head>
 <body>
   <div id="app"></div>
+  <!-- Blazor shows this when a component throws (blazor.webview.js sets display: block), so a failure reads as a message
+       instead of an empty table; the details are in the device log (Diagnostics/DeviceLog). Styled in app.css. -->
+  <div id="blazor-error-ui" role="alert">
+    Something went wrong. Close Hoss and open it again.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss" aria-label="Dismiss">✕</a>
+  </div>
   <!-- Before Blazor, so it sees the first cards Blazor inserts: measures card flights for the CSS (TrickArea). -->
   <script src="_content/Hoss.Ui/hoss-card-motion.js"></script>
   <script src="_framework/blazor.webview.js" autostart="false"></script>

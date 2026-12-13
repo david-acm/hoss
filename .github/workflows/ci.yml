@@ -51,9 +51,10 @@ jobs:
       # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
       - name: Script tests (iOS release)
         run: |
-          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh
+          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh tests/scripts/ios-screen-check.test.sh
           bash tests/scripts/ios-release.test.sh
           bash tests/scripts/select-xcode.test.sh
+          bash tests/scripts/ios-screen-check.test.sh
 
       - name: NuGet cache
         uses: actions/cache@v6
