@@ -16,18 +16,31 @@ public static class Screens
     ("large", 1920, 1080),
   ];
 
+  /// <summary>
+  /// Short and narrow phones in portrait (the visible area with the browser's own bars): iPhone SE in Safari, a small
+  /// Android, iPhone 15 in Safari and a folded Galaxy Z Fold cover screen.
+  /// </summary>
+  public static readonly (string Name, int Width, int Height)[] Phones =
+  [
+    ("se-safari", 375, 553),
+    ("android-small", 360, 640),
+    ("iphone-safari", 393, 659),
+    ("fold", 344, 882),
+  ];
+
   public static string Directory { get; } = Path.Combine(RepositoryRoot(), "test-results", "screenshots");
 
   /// <summary>
   /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
   /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before; so is each
   /// <paramref name="storage"/> entry (localStorage key and value), and the token of the seat the path opens.
+  /// <paramref name="viewports"/> replaces the three supported ones (e.g. <see cref="Phones"/>).
   /// </summary>
   public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
-    string? theme = null, IReadOnlyDictionary<string, string>? storage = null)
+    string? theme = null, IReadOnlyDictionary<string, string>? storage = null, IEnumerable<(string Name, int Width, int Height)>? viewports = null)
   {
     System.IO.Directory.CreateDirectory(Directory);
-    foreach (var (name, width, height) in Viewports)
+    foreach (var (name, width, height) in viewports ?? Viewports)
     {
       await using var context = await browser.NewContextAsync(new()
       {
