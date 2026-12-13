@@ -46,6 +46,12 @@ function unlock() {
   }
 }
 
+/** Wants sound from now on and starts audio, if called from a user gesture (the listening sample page). */
+export function prime() {
+  wanted = true;
+  unlock();
+}
+
 ['pointerdown', 'keydown', 'touchend'].forEach(type => addEventListener(type, unlock, { capture: true, passive: true }));
 
 function envelope(at, peak, attack, length) {
