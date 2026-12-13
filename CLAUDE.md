@@ -147,7 +147,10 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 `"GameChanged"`. Clients call the hub's `JoinGame(gameId)` and re-read their own cards with
 `GET /api/games/{id}?playerId=N`. **`GameView` is the only way `HossGame` leaves the server**; never push
 or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
-than the view it shows, since replies can finish out of order. A command that gets **409** (it raced another
+than the view it shows, since replies can finish out of order, and a re-read of a game it has left (the old game
+answering after the page moved to its rematch). Wolverine runs a game's pushes in parallel, so they can arrive out of
+order; the page ignores the payload and re-reads, and the SignalR client hands one connection's pushes over one at a
+time (`OrderingShould`, #94). A command that gets **409** (it raced another
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
