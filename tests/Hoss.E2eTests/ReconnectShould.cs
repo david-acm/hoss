@@ -105,6 +105,7 @@ public sealed class ReconnectShould(HossAppFixture app)
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
     await Assertions.Expect(page.Locator(HandCards)).ToHaveCountAsync(6);
+    await SeatBook.LearnAsync(page);   // so a fresh browser opening this table (Screens) holds the seat's token
     return (new Uri(page.Url).PathAndQuery, await CardsInHandAsync(page));
   }
 
