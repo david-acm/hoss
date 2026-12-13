@@ -18,6 +18,9 @@ namespace Hoss.Ui;
 /// The UI's state and its calls to the API, one per circuit (scoped). Pages read the properties and
 /// re-render on <see cref="Changed"/>; every call ends by re-reading the game, so the view always shows
 /// the server's snapshot. The HTTP calls use the slices' own request/response records.
+/// Two races are handled here, once for every page: re-reads that finish out of order (a view older than the one
+/// shown is dropped, by <see cref="GameResponse.Version"/>), and a command that loses to another command on the same
+/// game (409: nothing was written, so it is re-read and sent once more, see <see cref="SendAsync"/>).
 /// </summary>
 public sealed class GameSession(HttpClient http)
 {
@@ -106,10 +109,14 @@ public sealed class GameSession(HttpClient http)
       return;
     }
 
-    if (await Succeeded(response, ct))
-      Game = await response.Content.ReadFromJsonAsync<GameResponse>(ct);
+    if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
+      Game = read;
     Notify();
   }
+
+  /// <summary>A reply that finished after a newer one: it would put the table back in time.</summary>
+  private bool IsOlderThanShown(GameResponse read) =>
+    Game is { } shown && shown.GameId == read.GameId && read.Version < shown.Version;
 
   /// <summary>
   /// Looks at a game as <paramref name="playerId"/> without showing it (nothing here changes): null when there is no
@@ -131,7 +138,7 @@ public sealed class GameSession(HttpClient http)
       return null;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
     if (await Succeeded(response, ct))
       PlayerId = (await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct))!.PlayerId;
 
@@ -149,7 +156,7 @@ public sealed class GameSession(HttpClient http)
       return false;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/bots", new AddBotBody(team, level), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/bots", new AddBotBody(team, level), ct), ct);
     var seated = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return seated;
@@ -161,7 +168,7 @@ public sealed class GameSession(HttpClient http)
       return;
 
     Error = null;
-    using var response = await http.PostAsync($"api/games/{gameId}/players/{me}/ready", content: null, ct);
+    using var response = await SendAsync(() => http.PostAsync($"api/games/{gameId}/players/{me}/ready", content: null, ct), ct);
     await Succeeded(response, ct);
     await RefreshAsync(ct);
   }
@@ -173,7 +180,7 @@ public sealed class GameSession(HttpClient http)
       return;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
     await Succeeded(response, ct);
     await RefreshAsync(ct);
   }
@@ -185,7 +192,7 @@ public sealed class GameSession(HttpClient http)
       return false;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/cards", new CardRequest(card), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/cards", new CardRequest(card), ct), ct);
     var played = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return played;
@@ -198,7 +205,7 @@ public sealed class GameSession(HttpClient http)
       return false;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bids", new BidRequest(bid), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bids", new BidRequest(bid), ct), ct);
     var placed = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return placed;
@@ -211,7 +218,7 @@ public sealed class GameSession(HttpClient http)
       return false;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/trump", new TrumpRequest(suit), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/trump", new TrumpRequest(suit), ct), ct);
     var named = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return named;
@@ -227,8 +234,8 @@ public sealed class GameSession(HttpClient http)
       return false;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/partner-card",
-      new PartnerCardBody(ask.Request, ask.Suit, discard), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/partner-card",
+      new PartnerCardBody(ask.Request, ask.Suit, discard), ct), ct);
     var asked = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return asked;
@@ -241,7 +248,7 @@ public sealed class GameSession(HttpClient http)
       return false;
 
     Error = null;
-    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/given-card", new GiveCardBody(card), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/given-card", new GiveCardBody(card), ct), ct);
     var given = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return given;
@@ -271,10 +278,31 @@ public sealed class GameSession(HttpClient http)
     return (await response.Content.ReadFromJsonAsync<RematchResponse>(ct))!.RematchGameId;
   }
 
+  /// <summary>
+  /// Sends a command; when it loses a race with another command on the same game (409 Conflict: nothing was
+  /// written), re-reads the game and sends it once more. The decider judges the retry against the new state, so a
+  /// move that is no longer allowed comes back as the usual 400. A second 409 is left for <see cref="Succeeded"/>.
+  /// </summary>
+  private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
+  {
+    var response = await send();
+    if (response.StatusCode != HttpStatusCode.Conflict)
+      return response;
+
+    response.Dispose();
+    await RefreshAsync(ct);
+    return await send();
+  }
+
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
       return true;
+    if (response.StatusCode == HttpStatusCode.Conflict)
+    {
+      Fail("Someone else moved at the same moment. Try again.");
+      return false;
+    }
 
     var problem = response.Content.Headers.ContentType?.MediaType == "application/problem+json"
       ? await response.Content.ReadFromJsonAsync<Problem>(ct)

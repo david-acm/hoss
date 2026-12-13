@@ -16,6 +16,7 @@ public static class GameView
     game.EveryoneReady,
     viewer is { } id && game.Player(id) is { } player ? HandOf(game, player.Seat) : [])
   {
+    Version = game.Version,
     Stage = game.Stage,
     HandNumber = game.HandNumber,
     Dealer = game.Dealer?.Number,
