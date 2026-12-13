@@ -1,0 +1,275 @@
+using System.Diagnostics;
+using System.Net;
+using Hoss.Domain;
+using Hoss.WebTests.Harness;
+using Hoss.WebTests.Harness.Chaos;
+using Xunit.Abstractions;
+using static Hoss.Domain.HossEvents;
+
+namespace Hoss.WebTests.Chaos;
+
+/// <summary>
+/// Database faults and the cold start (#96). Production runs on an Azure SQL serverless database that auto-pauses, and an
+/// app that scales to zero (infra/modules/workload.bicep): the first players after an idle hour meet a database that is
+/// resuming, and they tend to arrive together. In process, the commit and read seams stand in for a slow or failing SQL
+/// Server; at container level, <c>docker pause</c> on the SQL Server container stands in for the paused database.
+/// </summary>
+[Trait("Category", "Chaos")]
+public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper output) : ChaosExperiment(fixture)
+{
+  /// <summary>How long the database stays paused: inside the 30 s command timeout, past the 15 s test connect timeout.</summary>
+  private static readonly TimeSpan Outage = TimeSpan.FromSeconds(20);
+
+  /// <summary>How long a request may take while the database resumes before the experiment calls it stuck.</summary>
+  private static readonly TimeSpan Recovery = TimeSpan.FromSeconds(90);
+
+  /// <summary>Why the two concurrent-arrival experiments are skipped on this branch.</summary>
+  private const string AwaitsQuietRetries =
+    "#96 found, #95 fixes: four players released together by a resuming database collide on one stream, and GameSession " +
+    "re-sends a 409 only once, so one join in four fails with 'Someone else moved at the same moment'. Unskip once #95's " +
+    "quiet retries (GameSession.SendAsync) are on main.";
+
+  // --- 1. A held commit (SQL Server slow or locked on one game) ---
+
+  [Fact]
+  public async Task Stall_only_the_game_whose_commit_is_held_and_converge_once_it_is_released()
+  {
+    var (held, ann, bob) = await LobbyAsync();
+    var (other, cid, dee) = await LobbyAsync();
+    var before = await LedgerAsync(held);
+    Task ready;
+    using (var hold = Commits.Hold(held))
+    {
+      ready = bob.ReadyAsync();
+      await hold.Reached;
+
+      await cid.ReadyAsync();   // the other table carries on meanwhile, pushes included
+      await dee.ReadyAsync();
+      await ConvergeAsync(other, cid, dee);
+      (await LedgerAsync(other)).Count<V1.PlayerReady>().Should().Be(2);
+
+      SteadyState.NothingAppended(before, await LedgerAsync(held));
+      ready.IsCompleted.Should().BeFalse("Bob's ready waits on its commit");
+      ann.Session.Game!.Version.Should().Be(before.Version, "nothing was pushed for the held game");
+    }
+
+    await ready;
+    (await LedgerAsync(held)).Count<V1.PlayerReady>().Should().Be(1);
+    await AssertSteadyStateAsync(held, [ann, bob]);
+    await AssertSteadyStateAsync(other, [cid, dee]);
+  }
+
+  // --- 2. A failed commit (SQL Server unreachable when the command commits) ---
+
+  [Fact]
+  public async Task Fail_a_commit_with_a_database_error_as_service_unavailable_and_land_the_retry_once()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+    var before = await LedgerAsync(gameId);
+    var pushed = Pushes.SentFor(gameId).Count;
+    Commits.FailWithDatabaseError(gameId);
+
+    await TrackAsync(() => bob.ReadyAsync());
+
+    Commits.FailuresFor(gameId).Should().Be(1);
+    SteadyState.NothingAppended(before, await LedgerAsync(gameId));
+    Pushes.SentFor(gameId).Should().HaveCount(pushed, "a command that wrote nothing announces nothing");
+    bob.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.ServiceUnavailable,
+      "a database fault is the server's temporary trouble, not a bug: 503, safe to try again");
+    bob.Session.Error.Should().Be("The game server is busy. Try again in a moment.");
+    bob.Session.Game!.Version.Should().Be(before.Version, "the table stays as it was");
+
+    await bob.ReadyAsync();   // the player taps again, from the same page
+
+    bob.Session.Error.Should().BeNull();
+    (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1, "the retry lands once");
+    await AssertSteadyStateAsync(gameId, [ann, bob], injectedServerErrors: 1);
+  }
+
+  // --- 3. A transient failure on GET /api/games/{id} during a refresh ---
+
+  [Fact]
+  public async Task Keep_the_last_good_view_when_a_refresh_fails_and_recover_on_the_next_push()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+    var shown = ann.Session.Game!.Version;
+    var heard = ann.PushesReceived;
+    using (var push = Pushes.Hold(gameId))
+    {
+      await bob.ReadyAsync();   // Bob's own refresh reads before the fault is armed
+      await push.Reached;
+      Loads.FailRead(gameId, ann.PlayerId!.Value);
+    }
+
+    await ann.WaitForPushesAsync(heard + 1);   // her refresh after the push is the read that fails
+    Loads.ReadFailuresFor(gameId, ann.PlayerId!.Value).Should().Be(1);
+    ann.Session.Game!.Version.Should().Be(shown, "a failed read leaves the table she had");
+    output.WriteLine($"Ann's page after the failed refresh: error \"{ann.Session.Error}\"");
+
+    await TrackAsync(() => bob.AddBotAsync(Team.NorthSouth, BotLevel.Easy));   // the next push, from someone else
+    await AssertSteadyStateAsync(gameId, [ann, bob], injectedServerErrors: 1);
+    ann.Session.Error.Should().BeNull("her page read the table again, so the failed read's error is gone");
+  }
+
+  // --- 4. The database paused while four players join and ready up together ---
+
+  [Fact(Skip = AwaitsQuietRetries)]
+  public async Task Land_every_join_and_ready_once_when_the_database_resumes()
+  {
+    var players = new[] { Player("Ann"), Player("Bob"), Player("Cid"), Player("Dee") };
+    var gameId = await players[0].CreateGameAsync();
+    foreach (var player in players.Skip(1))
+      await player.OpenAsync(gameId);
+
+    Task[] arriving;
+    var clock = Stopwatch.StartNew();
+    await Fixture.PauseDatabaseAsync();
+    try
+    {
+      arriving = [.. players.Select((p, i) => JoinAndReadyAsync(p, i % 2 == 0 ? Team.NorthSouth : Team.EastWest))];
+      await Task.Delay(Outage);   // the outage itself: the database is paused this long
+    }
+    finally
+    {
+      await Fixture.UnpauseDatabaseAsync();
+    }
+
+    await Task.WhenAll(arriving).WaitAsync(Recovery);
+    output.WriteLine($"All four joined and ready {clock.Elapsed.TotalSeconds:0.0}s after the pause began");
+    output.WriteLine(string.Join(Environment.NewLine, Fixture.Responses.All.Select(e => $"{e.Status:D} {e.Request}")));
+
+    var ledger = await LedgerAsync(gameId);
+    ledger.Count<V2.PlayerJoinedV2>().Should().Be(4, "every join lands once");
+    ledger.Count<V1.PlayerReady>().Should().Be(4, "every ready lands once, sent with the seat's token");
+    players.Select(p => p.Session.Error).Should().AllSatisfy(e => e.Should().BeNull());
+    (await ReadServerAsync(gameId)).Stage.Should().Be(GameStage.ReadyToDeal);
+    await AssertSteadyStateAsync(gameId, players);
+  }
+
+  [Fact]
+  public async Task Let_a_bot_table_play_on_once_the_database_resumes()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    var before = (await ReadServerAsync(gameId)).Version;
+
+    Task ready;
+    await Fixture.PauseDatabaseAsync();
+    try
+    {
+      ready = ann.ReadyAsync();   // makes the bot on seat 1 the dealer
+      await Task.Delay(Outage);
+    }
+    finally
+    {
+      await Fixture.UnpauseDatabaseAsync();
+    }
+
+    await ready.WaitAsync(Recovery);
+    ann.Session.Error.Should().BeNull();
+    (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1);
+    await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [ann], before + 1);
+    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(1, "the bot dealer dealt once the database was back");
+    await AssertSteadyStateAsync(gameId, [ann]);
+  }
+
+  // --- The probes while the database is paused ---
+
+  [Fact]
+  public async Task Answer_live_throughout_and_ready_only_while_the_database_answers()
+  {
+    using var http = Host.Server.CreateClient();
+    (await http.GetAsync("/health/ready")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+    await Fixture.PauseDatabaseAsync();
+    try
+    {
+      var live = Stopwatch.StartNew();
+      (await http.GetAsync("/health/live")).StatusCode.Should().Be(HttpStatusCode.OK, "liveness never touches the database");
+      live.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1));
+      var ready = Stopwatch.StartNew();
+      var answer = await Probe(http, "/health/ready");
+      output.WriteLine($"/health/ready answered {(answer is null ? "nothing" : $"{answer:D}")} after {ready.Elapsed.TotalSeconds:0.0}s with the database paused");
+      answer.Should().Be(HttpStatusCode.ServiceUnavailable,
+        "readiness says unhealthy within its 8 s check timeout, inside the Container App probe's 10 s, while the database does not answer");
+      (await http.GetAsync("/health/live")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+    finally
+    {
+      await Fixture.UnpauseDatabaseAsync();
+    }
+
+    var back = Stopwatch.StartNew();
+    while (await Probe(http, "/health/ready") != HttpStatusCode.OK)
+      back.Elapsed.Should().BeLessThan(Recovery, "readiness comes back once the database answers, without a restart");
+    output.WriteLine($"Ready again {back.Elapsed.TotalSeconds:0.0}s after the database resumed");
+  }
+
+  /// <summary>Longer than the readiness check's 8 s timeout, shorter than anything a paused database would take.</summary>
+  private static readonly TimeSpan ProbePatience = TimeSpan.FromSeconds(12);
+
+  private static async Task<HttpStatusCode?> Probe(HttpClient http, string path)
+  {
+    // On its own thread and bounded: the in-memory server runs a request on the caller's thread until it first yields,
+    // and a probe that blocks there must fail the experiment, not hang it (as the platform's probe gives up after 10 s).
+    try
+    {
+      return (await Task.Run(() => http.GetAsync(path)).WaitAsync(ProbePatience)).StatusCode;
+    }
+    catch (TimeoutException)
+    {
+      return null;
+    }
+  }
+
+  // --- 5. A cold start: the app scales from zero onto a paused database, and a group arrives at once ---
+
+  [Fact(Skip = AwaitsQuietRetries)]
+  public async Task Start_from_zero_on_a_paused_database_while_a_group_creates_and_joins()
+  {
+    await Fixture.ScaleToZeroAsync();   // the app went first; the database paused after it
+    await Fixture.PauseDatabaseAsync();
+    var clock = Stopwatch.StartNew();
+    Task<Alba.IAlbaHost> starting;
+    Task<int> created;
+    Task[] joining;
+    var ann = Player("Ann");
+    var others = new[] { Player("Bob"), Player("Cid"), Player("Dee") };
+    try
+    {
+      starting = Fixture.StartFromZero();
+      created = Task.Run(() => ann.CreateGameAsync());   // the first request, held until the host is up
+      joining = [.. others.Select(p => Task.Run(async () =>
+      {
+        var gameId = await created;
+        await p.OpenAsync(gameId);
+        await p.SitDownAsync(p.Name is "Cid" ? Team.NorthSouth : Team.EastWest);
+        await p.ReadyAsync();
+      }))];
+      await Task.Delay(Outage);
+    }
+    finally
+    {
+      await Fixture.UnpauseDatabaseAsync();
+    }
+
+    await starting.WaitAsync(Recovery);
+    output.WriteLine($"Host started {clock.Elapsed.TotalSeconds:0.0}s after the cold start began");
+    var gameId = await created.WaitAsync(Recovery);
+    await ann.SitDownAsync(Team.NorthSouth);
+    await ann.ReadyAsync();
+    await Task.WhenAll(joining).WaitAsync(Recovery);
+    output.WriteLine($"Everyone seated and ready {clock.Elapsed.TotalSeconds:0.0}s after the cold start began");
+    output.WriteLine(string.Join(Environment.NewLine, Fixture.Responses.All.Select(e => $"{e.Status:D} {e.Request}")));
+
+    var ledger = await LedgerAsync(gameId);
+    ledger.Count<V2.PlayerJoinedV2>().Should().Be(4);
+    ledger.Count<V1.PlayerReady>().Should().Be(4);
+    await AssertSteadyStateAsync(gameId, [ann, .. others]);
+  }
+
+  private static async Task JoinAndReadyAsync(ChaosPlayer player, Team team)
+  {
+    await player.SitDownAsync(team);
+    await player.ReadyAsync();
+  }
+}

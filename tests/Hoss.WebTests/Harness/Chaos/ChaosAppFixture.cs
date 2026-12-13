@@ -47,13 +47,84 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   /// <summary>How many hosts this fixture has started (a restart, a kill's replacement and a second instance each count).</summary>
   public int HostsStarted { get; private set; }
 
-  /// <summary>An ingress to whichever host is current (<see cref="Host"/>), now and after a restart.</summary>
-  public Func<IAlbaHost> Current => () => Host;
+  /// <summary>
+  /// An ingress to whichever host is current (<see cref="Host"/>), now and after a restart. While the app scales from
+  /// zero (<see cref="ScaleToZeroAsync"/>) a request waits for the new host to start, as the platform's ingress holds it.
+  /// </summary>
+  public Func<IAlbaHost> Current => () => _starting is { } starting ? starting.GetAwaiter().GetResult() : Host;
+
+  private Task<IAlbaHost>? _starting;
+  private TaskCompletionSource<IAlbaHost>? _waking;
+  private Task<IAlbaHost>? _coldStart;
+
+  /// <summary>Whether the SQL Server container is paused (<see cref="PauseDatabaseAsync"/>).</summary>
+  public bool DatabasePaused { get; private set; }
+
+  /// <summary>
+  /// Freezes the SQL Server container (<c>docker pause</c>): what an auto-paused serverless database looks like from the
+  /// app, closer than a stopped one. Connections and queries are not refused, they hang, until the client's own timeout
+  /// (Connect Timeout for a new connection, the command timeout for a query) or <see cref="UnpauseDatabaseAsync"/>.
+  /// The container keeps its port, so the app's connection string still holds. <see cref="ResetAsync"/> unpauses it.
+  /// </summary>
+  public async Task PauseDatabaseAsync()
+  {
+    await _sql.PauseAsync();
+    DatabasePaused = true;
+  }
+
+  public async Task UnpauseDatabaseAsync()
+  {
+    if (!DatabasePaused)
+      return;
+    await _sql.UnpauseAsync();
+    DatabasePaused = false;
+  }
+
+  /// <summary>
+  /// The app scaled to zero after an idle spell: the host stops gracefully (while the database still answers, as in
+  /// production, where the database pauses only once the app has gone). Requests through <see cref="Current"/> then
+  /// wait for <see cref="StartFromZero"/>, as Container Apps holds them while it starts a replica.
+  /// </summary>
+  public async Task ScaleToZeroAsync()
+  {
+    var waking = new TaskCompletionSource<IAlbaHost>(TaskCreationOptions.RunContinuationsAsynchronously);
+    _waking = waking;
+    _starting = waking.Task;
+    await Host.DisposeAsync();
+  }
+
+  /// <summary>
+  /// A request woke the app: a new host starts in the background (returned; it faults if the start fails) and every
+  /// request held since <see cref="ScaleToZeroAsync"/> goes through once it has started. With the database paused, the
+  /// start waits on it (the schema is applied, and Wolverine's node registers, before the host listens).
+  /// </summary>
+  public Task<IAlbaHost> StartFromZero()
+  {
+    var waking = _waking ?? throw new InvalidOperationException("The app is not at zero: ScaleToZeroAsync first.");
+    var starting = Task.Run(async () =>
+    {
+      try
+      {
+        Host = await StartHostAsync();
+        _starting = null;
+        waking.TrySetResult(Host);
+      }
+      catch (Exception ex)
+      {
+        waking.TrySetException(ex);
+        throw;
+      }
+
+      return Host;
+    });
+    _coldStart = starting;
+    return starting;
+  }
 
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
-    _connectionString = _sql.GetConnectionString();
+    _connectionString = AsInProduction(_sql.GetConnectionString());
     Host = await StartHostAsync();
   }
 
@@ -105,6 +176,20 @@ public sealed class ChaosAppFixture : IAsyncLifetime
 
   public async Task ResetAsync()
   {
+    await UnpauseDatabaseAsync();
+    if (_waking is { } waking && _coldStart is not { IsCompletedSuccessfully: true })   // left at zero, or a start that failed
+    {
+      if (_coldStart is { } failed)
+        await failed.ContinueWith(_ => { }, TaskScheduler.Default);
+      if (_coldStart is not { IsCompletedSuccessfully: true })
+      {
+        Host = await StartHostAsync();
+        waking.TrySetResult(Host);
+      }
+    }
+    _waking = null;
+    _starting = null;
+    _coldStart = null;
     foreach (var instance in _instances)
       await instance.DisposeAsync();
     _instances.Clear();
@@ -124,11 +209,38 @@ public sealed class ChaosAppFixture : IAsyncLifetime
 
   public async Task DisposeAsync()
   {
+    await UnpauseDatabaseAsync();
+    if (_waking is { } waking && _coldStart is not { IsCompletedSuccessfully: true })   // left at zero, or a start that failed
+    {
+      if (_coldStart is { } failed)
+        await failed.ContinueWith(_ => { }, TaskScheduler.Default);
+      if (_coldStart is not { IsCompletedSuccessfully: true })
+      {
+        Host = await StartHostAsync();
+        waking.TrySetResult(Host);
+      }
+    }
+    _waking = null;
+    _starting = null;
+    _coldStart = null;
     foreach (var instance in _instances)
       await instance.DisposeAsync();
     await Host.DisposeAsync();
     await _sql.DisposeAsync();
   }
+
+  /// <summary>
+  /// The container's connection string with production's connection settings (infra/modules/workload.bicep): the
+  /// 90 s connect timeout that rides out a resuming database, and no pool blocking period. SqlClient's default
+  /// (<c>Auto</c>) never blocks for an Azure SQL endpoint but does for 127.0.0.1, where one failed open would fail every
+  /// open for the next 5 s or more; without this a paused container would test a pool production never has.
+  /// </summary>
+  private static string AsInProduction(string connectionString) =>
+    new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString)
+    {
+      ConnectTimeout = 90,
+      PoolBlockingPeriod = Microsoft.Data.SqlClient.PoolBlockingPeriod.NeverBlock,
+    }.ConnectionString;
 
   private IEnumerable<IAlbaHost> Hosts() => [Host, .. _instances];
 
@@ -158,7 +270,12 @@ public sealed class ChaosAppFixture : IAsyncLifetime
       services.AddSingleton(Notifications);
       services.AddSingleton(Bots);
       services.AddSingleton(Loads);
-      services.ConfigurePolecat(opts => opts.Listeners.Add(Commits));
+      services.AddSingleton(Loads.ReadMiddleware());
+      services.ConfigurePolecat(opts =>
+      {
+        opts.Listeners.Add(Commits);
+        opts.Logger = Loads.StoreLogger(opts.Logger);
+      });
       services.ConfigureWolverine(opts =>
       {
         opts.Policies.AddMiddleware(typeof(ChaosPushMiddleware), ChaosPushMiddleware.AppliesTo);
