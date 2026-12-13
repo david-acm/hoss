@@ -21,12 +21,15 @@ instead of the default least-privilege roles, `--no-deploy` to stop before turni
 `--yes` to skip the two confirmations (creating the subscription, starting the deploy). `--help` lists
 them all. The steps below explain what it does, and are the manual route if you'd rather click.
 
+Once that has run, `infra/scripts/owner-setup.sh --dev` adds the optional dev environment (step 7).
+
 ## What's missing and why
 
 **Done in code (on `main`):**
 - `.github/workflows/deploy.yml` (**CD - Deploy**): Bicep check, then deploy infrastructure, create the
   database user, build the image in the registry, roll the app, smoke tests (`/health/ready`, then the
-  API), and a separate browser smoke test against the live site.
+  API), and a separate browser smoke test against the live site. The steps are in
+  `.github/workflows/deploy-azure.yml`, shared with **Deploy to dev** (`deploy-dev.yml`, step 7).
 - `infra/scripts/smoke-api.sh`: the API smoke test (tested against a local host by
   `tests/scripts/smoke-api.test.sh` in CI).
 - `infra/main.bicep` + `infra/modules/workload.bicep` + `infra/env/prod.bicepparam`: one resource group
@@ -494,6 +497,48 @@ can take up to a minute or two: the container starts, and the database may need 
 
 ---
 
+## Step 7. Optional: the dev environment
+
+**Goal:** a second site, `rg-hoss-dev`, that any branch can be deployed to by hand from the Actions tab
+before it merges. How it works, its cost and teardown: [`deploy.md`](deploy.md#the-dev-environment).
+Do this after step 6 (it reuses the same variables, identity, roles and providers, all of which already
+cover the whole subscription) and after the PR adding `deploy-dev.yml` has merged.
+
+**One command:**
+```bash
+infra/scripts/owner-setup.sh --dev          # add --no-deploy to stop before the first dev deploy
+```
+It creates the GitHub environment `dev`, adds the federated credential `hoss-dev` with subject
+`repo:david-acm/hoss:environment:dev` to the same app registration (skipping whatever already exists),
+then runs Deploy to dev from `main` and prints the dev URL.
+
+**By hand:**
+```bash
+gh api --method PUT repos/david-acm/hoss/environments/dev
+az ad app federated-credential create --id <AZURE_CLIENT_ID> --parameters '{
+  "name": "hoss-dev",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:david-acm/hoss:environment:dev",
+  "audiences": ["api://AzureADTokenExchange"]
+}'
+gh workflow run deploy-dev.yml -R david-acm/hoss --ref main
+```
+Portal: Settings → Environments → **New environment** → `dev`; and Entra ID → App registrations → the
+deploy app → Certificates & secrets → Federated credentials → **Add credential** → GitHub Actions,
+entity type **Environment**, environment `dev`, name `hoss-dev`.
+
+**The first dev deploy** runs the same steps as step 6 against `rg-hoss-dev`, so it also takes about
+15-25 minutes (the container app is created on the second Bicep pass) and later ones 4-6 minutes. The
+summary prints `Hoss deployed to dev: https://ca-hoss-web-dev...` with the branch and SHA.
+
+**Verify:** `az ad app federated-credential list --id <AZURE_CLIENT_ID> --query "[].subject" -o tsv`
+lists both `...:ref:refs/heads/main` and `...:environment:dev`.
+
+**If it fails at Azure login with `AADSTS700213`:** the `hoss-dev` credential is missing or its subject
+is not exactly `repo:david-acm/hoss:environment:dev`.
+
+---
+
 ## Troubleshooting
 
 Find the failing step in the run log, then look up the message here.
@@ -502,7 +547,7 @@ Find the failing step in the run log, then look up the message here.
 *Step:* **Azure login (OIDC)**. The subject GitHub sent has no matching credential on the app. Check:
 the credential is on the app registration whose client ID is in `AZURE_CLIENT_ID` (step 1 and step 2
 must name the same app); its subject is exactly `repo:david-acm/hoss:ref:refs/heads/main`; and the run
-was started from `main`. `AADSTS700211` means the issuer is wrong (it must be
+was started from `main` (Deploy to dev: `repo:david-acm/hoss:environment:dev`, from any branch; step 7). `AADSTS700211` means the issuer is wrong (it must be
 `https://token.actions.githubusercontent.com`). `AADSTS70025` means the app has no federated
 credentials at all.
 
@@ -613,10 +658,13 @@ exist: `az acr repository show-tags -n <registry> --repository hoss-web -o table
 2. `az group delete -n rg-hoss-prod --yes`, or in the portal: Resource groups → `rg-hoss-prod` →
    **Delete resource group**. This deletes the database and every game in it. There is no Key Vault,
    so there is nothing soft-deleted to purge.
-3. Optional: remove the `hoss-main` federated credential
+3. If you set up dev (step 7): `az group delete -n rg-hoss-dev --yes` as well, and optionally delete the
+   `hoss-dev` credential and the `dev` environment. Deleting only `rg-hoss-dev` removes dev and leaves
+   prod running.
+4. Optional: remove the `hoss-main` federated credential
    (`az ad app federated-credential delete --id <AZURE_CLIENT_ID> --federated-credential-id hoss-main`)
    and the Hoss repository variables. Farkle is not affected either way.
-4. Optional: cancel the Hoss subscription (Subscriptions → **Hoss** → **Cancel subscription**) once the
+5. Optional: cancel the Hoss subscription (Subscriptions → **Hoss** → **Cancel subscription**) once the
    resource group is gone. Cancelling stops all billing on it; Azure deletes it after 90 days, and you
    can reactivate it until then.
 
@@ -633,6 +681,8 @@ bills. `Basic` + `MIN_REPLICAS=1` (always warm) comes to about $10-15 a month. D
 serverless database with `MIN_REPLICAS=1`: on `Serverless` that is about $190 a month. Set
 `BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16 (80% of $20). Because Hoss has its
 own subscription, its costs show up separately from farkle's in Cost Management and on the invoice.
+The optional dev environment (step 7) adds about $5 a month (its own registry; free database, scale to
+zero), with its own $10 budget.
 
 ## Microsoft Learn references
 
