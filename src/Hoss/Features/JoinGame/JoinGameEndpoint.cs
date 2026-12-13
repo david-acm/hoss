@@ -17,12 +17,14 @@ public static class JoinGameEndpoint
     JoinGame command,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
   {
-    var events = JoinGameDecider.Decide(command, "", game);
+    // The token is the seat's secret: drawn here, handed to the player once, and only its hash is stored.
+    var token = SeatToken.New();
+    var events = JoinGameDecider.Decide(command, SeatToken.Hash(token), game);
     if (Rejection.From(events) is { } problem)
       return (problem, new Events(), null);
 
-    var joined = events.OfType<V1.PlayerJoined>().Single();
-    return (TypedResults.Ok(new JoinGameResponse(gameId, joined.PlayerId.Value, joined.Team, joined.Seat.Number, "")),
+    var joined = events.OfType<V2.PlayerJoinedV2>().Single();
+    return (TypedResults.Ok(new JoinGameResponse(gameId, joined.PlayerId.Value, joined.Team, joined.Seat.Number, token)),
       new Events(events), new GameChanged(gameId));
   }
 }

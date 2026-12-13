@@ -120,7 +120,7 @@
       return;
     _loaded = (GameId, PlayerId);
 
-    await Session.LoadAsync(GameId, PlayerId);
+    await Session.LoadAsync(GameId, PlayerId, await Memory.TokenForAsync(GameId, PlayerId));
     if (GoToTableIfStarted())
       return;
     await RememberSeatAsync();
@@ -180,7 +180,7 @@
 
   /// <summary>The way back from the landing page, once this browser sits here.</summary>
   private Task RememberSeatAsync() =>
-    Seated && Session.Me is { } me ? Memory.RememberAsync(GameId, me.PlayerId, me.Name) : Task.CompletedTask;
+    Seated && Session.Me is { } me ? Memory.RememberAsync(GameId, me.PlayerId, me.Name, Session.Token) : Task.CompletedTask;
 
   /// <summary>Once the four are ready (or a hand is dealt) the game moves on: take everyone to the table.</summary>
   private bool GoToTableIfStarted()

@@ -103,6 +103,12 @@ public static class HossEvents
 
   public static class V2
   {
+    /// <summary>
+    /// A person sat down at the lowest free seat of the team they chose, holding the seat token whose SHA-256 is
+    /// <paramref name="SeatTokenHash"/> (docs/decisions/0005-seat-tokens.md). Replaces <see cref="V1.PlayerJoined"/>,
+    /// which streams stored before seat tokens still hold (a seat with no token). The distinct type name keeps
+    /// Polecat's event alias (<c>player_joined_v2</c>) apart from V1's.
+    /// </summary>
     public record PlayerJoinedV2(PlayerId PlayerId, string Name, Team Team, Seat Seat, string? SeatTokenHash);
   }
 }

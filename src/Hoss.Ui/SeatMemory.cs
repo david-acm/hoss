@@ -3,7 +3,10 @@ using Microsoft.JSInterop;
 
 namespace Hoss.Ui;
 
-/// <summary>The seat this browser last took in a game that was still going.</summary>
+/// <summary>
+/// The seat this browser last took in a game that was still going, with the seat's token (null for a seat taken
+/// before seat tokens, or remembered before them: such a seat still opens if it has no token).
+/// </summary>
 public sealed record RememberedSeat(int GameId, int PlayerId, string Name, string? Token = null);
 
 /// <summary>
@@ -17,9 +20,9 @@ public sealed class SeatMemory(IJSRuntime js)
   private RememberedSeat? _written;
 
   /// <summary>Keeps <paramref name="gameId"/> as this browser's game; the same seat again writes nothing.</summary>
-  public async Task RememberAsync(int gameId, int playerId, string name)
+  public async Task RememberAsync(int gameId, int playerId, string name, string? token)
   {
-    var seat = new RememberedSeat(gameId, playerId, name);
+    var seat = new RememberedSeat(gameId, playerId, name, token);
     if (seat == _written)
       return;
 
@@ -44,6 +47,10 @@ public sealed class SeatMemory(IJSRuntime js)
       return null;
     }
   }
+
+  /// <summary>The remembered token of seat <paramref name="playerId"/> in <paramref name="gameId"/>, or null.</summary>
+  public async Task<string?> TokenForAsync(int gameId, int? playerId) =>
+    playerId is not null && await RecallAsync() is { } seat && seat.GameId == gameId && seat.PlayerId == playerId ? seat.Token : null;
 
   public async Task ForgetAsync()
   {

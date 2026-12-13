@@ -140,7 +140,7 @@
     GameResponse? game;
     try
     {
-      game = await Session.PeekAsync(seat.GameId, seat.PlayerId);
+      game = await Session.PeekAsync(seat.GameId, seat.PlayerId, seat.Token);
     }
     catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
     {
@@ -211,7 +211,7 @@
     {
       if (await Session.PlayWithBotsAsync(level) is { } gameId)
       {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name);
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
       }
     }

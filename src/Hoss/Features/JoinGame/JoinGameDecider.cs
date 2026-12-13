@@ -7,7 +7,8 @@ public static class JoinGameDecider
 {
   /// <summary>
   /// Seat the player at the lowest free seat of their chosen team (NS: 0 then 2, EW: 1 then 3), with the
-  /// next id in join order. Two per team, so four at most.
+  /// next id in join order. Two per team, so four at most. The endpoint draws the seat token; the stream
+  /// keeps <paramref name="seatTokenHash"/>, its hash (docs/decisions/0005-seat-tokens.md).
   /// </summary>
   public static IReadOnlyList<object> Decide(JoinGame command, string seatTokenHash, HossGame state)
   {
@@ -22,6 +23,6 @@ public static class JoinGameDecider
     if (seat is null)
       return [new TeamFull(command.Team)];
 
-    return [new V1.PlayerJoined(new PlayerId(state.Players.Count + 1), name, command.Team, seat.Value)];
+    return [new V2.PlayerJoinedV2(new PlayerId(state.Players.Count + 1), name, command.Team, seat.Value, seatTokenHash)];
   }
 }

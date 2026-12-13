@@ -34,18 +34,6 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Hoss.Features.SelectTrump.SelectTrumpEndpoint").SetTag("http.route", "/api/games/{gameId:int}/players/{playerId:int}/trump").SetTag("http.request.method", "POST");
             try
             {
-                string gameId_rawValue = (string?)httpContext.GetRouteValue("gameId");
-                int gameId = default;
-
-                if (gameId_rawValue != null && int.TryParse(gameId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out gameId))
-                {
-                }
-                else
-                {
-                    httpContext.Response.StatusCode = 404;
-                    return;
-                }
-
                 string playerId_rawValue = (string?)httpContext.GetRouteValue("playerId");
                 int playerId = default;
 
@@ -58,10 +46,33 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
+                string gameId_rawValue = (string?)httpContext.GetRouteValue("gameId");
+                int gameId = default;
+
+                if (gameId_rawValue != null && int.TryParse(gameId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out gameId))
+                {
+                }
+                else
+                {
+                    httpContext.Response.StatusCode = 404;
+                    return;
+                }
+
+                var result_of_StreamId = Hoss.Features.SelectTrump.SelectTrumpEndpoint.StreamId(gameId);
+                // Loading Polecat aggregate as part of the aggregate handler workflow
+                var stream_game = await documentSession.Events.FetchForWriting<Hoss.Domain.HossGame>(result_of_StreamId, httpContext.RequestAborted);
+                var seatToken = ReadSingleHeaderValue(httpContext, "X-Hoss-Seat");
+                var problemDetails1 = Hoss.Features.SeatGuard.Before(playerId, stream_game.Aggregate, seatToken);
+                // Evaluate whether the processing should stop if there are any problems
+                if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+                {
+                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                    return;
+                }
+
                 // Reading the request body via JSON deserialization
                 var (request, jsonContinue) = await ReadNonNullJsonAsync<Hoss.Features.SelectTrump.TrumpRequest>(httpContext);
                 if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
-                var result_of_StreamId = Hoss.Features.SelectTrump.SelectTrumpEndpoint.StreamId(gameId);
                 // GH-5947: a write with no identity to load by is refused before the load
                 var game_IdentityIsMissing = System.String.IsNullOrEmpty(result_of_StreamId);
                 // GH-5947: 400 for a write with no aggregate identity
@@ -71,8 +82,6 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                // Loading Polecat aggregate as part of the aggregate handler workflow
-                var stream_game = await documentSession.Events.FetchForWriting<Hoss.Domain.HossGame>(result_of_StreamId, httpContext.RequestAborted);
                 Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("wolverine.stream.id", result_of_StreamId);
                 Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("wolverine.stream.type", "Hoss.Domain.HossGame");
                 // 404 if this required object is null

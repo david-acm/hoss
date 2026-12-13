@@ -22,11 +22,12 @@ single implementation. Plain records and enums.
 ```
 src/Hoss/                     core: domain + slices (references Polecat/Wolverine, ASP.NET shared framework)
   Domain/                     shared kernel: Card, Suit, Rank, Deck, Trumps (pure bar/trick/follow-suit
-                              functions), Team, Seat, PlayerId, GameId, HossGame (snapshot), HossEvents (V1),
-                              HossErrors (IHossError + error records)
+                              functions), Team, Seat, PlayerId, GameId, HossGame (snapshot), HossEvents (V1, V2),
+                              HossErrors (IHossError + error records), SeatToken (new/hash/proves)
   Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
                               <Command>Response.cs
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails
+  Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
@@ -49,8 +50,9 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
                               state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR),
-                              SeatMemory (this browser's seat in localStorage: the landing page's
-                              BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left)
+                              SeatMemory (this browser's seat and its token in localStorage: the landing page's
+                              BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
+                              GameSession sends the token on every call, set in one place, UseSeat)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
@@ -61,8 +63,15 @@ docs/rules.md                 the game rules
 docker-compose.yml            SQL Server 2025 for local dev
 ```
 
+**Seat tokens ([ADR 0005](docs/decisions/0005-seat-tokens.md)):** `JoinGame` returns the seat's secret
+`seatToken` once (the stream keeps only its SHA-256, in `V2.PlayerJoinedV2`). Every seat move below (each
+`/players/{playerId}/...` route, through `Features/SeatGuard`, and `DealHand` by its own `Before`) needs it in the
+`X-Hoss-Seat` header, else 403 `SeatTokenRequired`; `GetGame` shows a seat's cards only with it (else the public
+view, never a 403). A seat joined before tokens has none and stays open; a bot's own seat is closed to HTTP; a
+rematch keeps each person's token. `CreateGame` and `AddBot` need none.
+
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
-`{name, team}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
+`{name, team}` → `{gameId, playerId, team, seat, seatToken}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/bots` `{team, level}`; `BotSeated`, ready at once; a bot may not take
 the last free seat unless a human is seated: `BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
@@ -78,8 +87,8 @@ the seat keeps its id and cards and waits), `ReplaceWithBot` (`POST /api/games/{
 `{seat, level}`; any person still seated gives a waiting seat to a stand-in bot: `BotTookSeat`), `ReturnToSeat`
 (`POST /api/games/{id}/players/{playerId}/return`; the player who left takes the seat back, bot or not:
 `PlayerReturned`) — see [ADR 0004](docs/decisions/0004-leaving-a-game.md); a seat that waits makes no move
-(`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `GetGame` (`GET /api/games/{id}?playerId=N` — the viewer's own cards plus a card count
-per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
+(`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `GetGame` (`GET /api/games/{id}?playerId=N` with the
+seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 
 Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
@@ -221,6 +230,12 @@ Wolverine's codegen rejects a factory-registered service (service location is no
 The test host sets `Bots:MoveDelay` and `Bots:DealDelay` to 0, so a tracked request runs every bot move
 it triggers before it returns.
 
+Seat tokens in the tests: the Alba harness's `Harness/SeatKeys` remembers the token of every seat `Api.JoinAsync`
+takes and a test-host middleware sends it with that seat's requests (a seat joined any other way is unknown, which is
+how a test calls without it); `TableApi.DealAsync` adds it for the dealer named in the body. The E2E tests' `SeatBook`
+does the same for `app.Api()` clients and stores the token in a fresh browser before it opens a seat's page
+(`Screens.CaptureAsync` does this itself; `SeatBook.LearnAsync(page)` learns a seat a browser joined).
+
 The harness (`Harness/AppFixture`) starts **one SQL Server 2025 container and one Alba host per
 collection** and `ResetAllData` before each test. Docker must be running.
 
@@ -264,7 +279,8 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 
 **Deploy smoke tests** (`.github/workflows/deploy.yml`): after the reachability check, the deploy job
 runs `infra/scripts/smoke-api.sh https://<fqdn>` (curl + jq: create, four `smoke-<run id>-N` players
-join and ready, the dealer deals, each sees Bidding with 6 cards, the SignalR hub negotiates; blocking).
+join and ready, the dealer deals, each sees Bidding with 6 cards, the SignalR hub negotiates; blocking). Each seat's
+calls send the `seatToken` its join returned (`X-Hoss-Seat`).
 Then the `live-smoke` job runs `SmokeShould` against the live site: with `HOSS_BASE_URL` set the E2E
 fixture starts no host or SQL container and uses that URL. Each deploy leaves those smoke games in the
 production database. When a route or body the script uses changes, update the script:

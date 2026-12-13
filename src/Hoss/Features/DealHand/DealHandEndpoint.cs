@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;
 using Wolverine.Polecat;
 
@@ -9,6 +10,11 @@ namespace Hoss.Features.DealHand;
 public static class DealHandEndpoint
 {
   public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
+
+  // The dealer is named in the body, not the route, so the seat check is this endpoint's own Before.
+  public static ProblemDetails Before(DealHand command, HossGame? game,
+    [FromHeader(Name = SeatToken.Header)] string? seatToken) =>
+    SeatGuard.Check(game, command.PlayerId, seatToken);
 
   // The shuffle is the only randomness, so it happens here (Shuffler is method-injected) and the decider
   // gets the shuffled deck.
