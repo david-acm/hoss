@@ -96,6 +96,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     }
 
     await ann.WaitForPushesAsync(heard + 1);   // her refresh after the push is the read that fails
+    await WaitForFailedReadAsync(ann, gameId);   // the push only starts that refresh: wait for its answer
     Loads.ReadFailuresFor(gameId, ann.PlayerId!.Value).Should().Be(1);
     ann.Session.Game!.Version.Should().Be(shown, "a failed read leaves the table she had");
     output.WriteLine($"Ann's page after the failed refresh: error \"{ann.Session.Error}\"");
@@ -103,6 +104,29 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     await TrackAsync(() => bob.AddBotAsync(Team.NorthSouth, BotLevel.Easy));   // the next push, from someone else
     await AssertSteadyStateAsync(gameId, [ann, bob], injectedServerErrors: 1);
     ann.Session.Error.Should().BeNull("her page read the table again, so the failed read's error is gone");
+  }
+
+  /// <summary>
+  /// Waits, on the player's own session changes, until the read <see cref="ChaosLoadFaults.FailRead"/> armed has
+  /// failed: the server counts it before the player sees the error, so the count is settled once she has.
+  /// </summary>
+  private async Task WaitForFailedReadAsync(ChaosPlayer player, int gameId)
+  {
+    using var window = new CancellationTokenSource(SteadyState.ConvergenceWindow);
+    while (true)
+    {
+      var changed = player.NextChangeAsync(window.Token);
+      if (Loads.ReadFailuresFor(gameId, player.PlayerId!.Value) > 0)
+        return;
+      try
+      {
+        await changed;
+      }
+      catch (OperationCanceledException) when (window.IsCancellationRequested)
+      {
+        return;   // the assertion that follows says what was missing
+      }
+    }
   }
 
   // --- 4. The database paused while four players join and ready up together ---
