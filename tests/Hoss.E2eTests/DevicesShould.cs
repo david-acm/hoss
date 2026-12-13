@@ -137,6 +137,22 @@ public sealed class DevicesShould(HossAppFixture app)
     }, [(device, width, height)], theme);
   }
 
+  [Fact]
+  public async Task KeepTheSidePanelsTricksOnOneLineOnASmallTabletHeldSideways()
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "13-tablet-sideways-wood", $"/games/{code}/play?playerId={viewer}", async page =>
+    {
+      var tricks = page.Locator("[data-testid=panel-tricks] [data-testid=tricks-line]");
+      await Assertions.Expect(tricks).ToBeVisibleAsync();
+      var need = (await page.Locator("[data-testid=panel-tricks] [data-testid=need]").BoundingBoxAsync())!;
+      var line = (await tricks.BoundingBoxAsync())!;
+      (need.Y - line.Y).Should().BeLessThan(need.Height / 2, "NEED 2 stays on the TRICKS line");
+    }, [("ipad-mini-sideways", 1133, 744)]);
+  }
+
   /// <summary>Card sizes, the felt's width/height, overlapping controls and the ⓘ/feedback corner, measured in the page.</summary>
   private const string Measure = """
     () => {
