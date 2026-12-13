@@ -1,0 +1,21 @@
+@namespace Hoss.Ui.Components
+@* The privacy policy and support pages, as a quiet pair of links: at the foot of the landing page and in the game
+   info sheet (there in a new tab, so the table stays open and the LeaveGuard never asks). *@
+<nav class="legal-links" aria-label="About Hoss" @attributes="Attributes">
+  <a href="/privacy" target="@Target" rel="@Rel">Privacy</a>
+  <span class="dot" aria-hidden="true">·</span>
+  <a href="/support" target="@Target" rel="@Rel">Support</a>
+</nav>
+
+@code {
+  /// <summary>Open the pages in a new tab (from the table).</summary>
+  [Parameter]
+  public bool NewTab { get; set; }
+
+  [Parameter(CaptureUnmatchedValues = true)]
+  public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+  private string? Target => NewTab ? "_blank" : null;
+
+  private string? Rel => NewTab ? "noopener noreferrer" : null;
+}

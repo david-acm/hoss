@@ -325,6 +325,17 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
 
+**Privacy policy and support** (`/privacy`, `/support`: `src/Hoss.Ui/Pages/Legal/`, linked from the landing page's
+foot and the game info sheet, which opens them in a new tab): written from what the code collects, listed with code
+citations in [`docs/privacy-inventory.md`](docs/privacy-inventory.md). **Any change to what Hoss collects, stores
+(server or browser), logs, or sends to a third party (telemetry, cookies, localStorage keys, fonts, CDNs, a new
+feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Legal/PrivacyInventoryShould` and
+`Legal/PrivacyShould` fail on new browser storage, a third-party load in `App.razor`, or an unlisted feedback field.
+Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
+`OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
+scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
+summary is one component, `Components/HowHossWorks`, shared by the info sheet and the support page.
+
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
 only takes the replica out of rotation). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by

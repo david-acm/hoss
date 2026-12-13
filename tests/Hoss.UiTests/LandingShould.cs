@@ -57,4 +57,13 @@ public sealed class LandingShould : UiTest
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("went wrong"));
     Navigation.Uri.Should().Be("http://localhost/");
   }
+
+  [Fact]
+  public void LinkToThePrivacyPolicyAndSupportAtTheFoot()
+  {
+    var links = Render<Home>().Find("[data-testid=legal-links]");
+
+    links.QuerySelector("a[href='/privacy']")!.TextContent.Should().Be("Privacy");
+    links.QuerySelector("a[href='/support']")!.TextContent.Should().Be("Support");
+  }
 }

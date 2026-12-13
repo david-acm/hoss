@@ -22,7 +22,7 @@ public sealed class FeedbackShould(HossAppFixture app)
   private static readonly string[] Themes = ["wood", "neon"];
 
   // Every control and the main things a player reads, never covered by the button. Its own box is left out.
-  private const string Guard = """
+  internal const string Guard = """
     () => {
       const button = document.querySelector('[data-testid=feedback-button]');
       if (!button) return { missing: true };
