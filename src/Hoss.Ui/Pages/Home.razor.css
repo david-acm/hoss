@@ -149,18 +149,20 @@
    the logo gives that room back so the page still fits. A wider screen keeps the corner clear by itself. */
 @media (max-width: 539px) {
   .landing.resuming {
-    padding-top: 62px;
+    padding-top: 60px;
   }
 
   .landing.resuming .resume {
-    margin-bottom: clamp(8px, 1.5dvh, 20px);
+    gap: 6px;
+    margin-bottom: 8px;
+    padding-top: 12px;
   }
 
   .landing.resuming .logo {
     padding-top: 4px;
     padding-bottom: 2px;
-    margin-bottom: clamp(8px, 1.5dvh, 20px);
-    font-size: max(var(--hoss-display-min), calc(36px * var(--hoss-display-scale)));
+    margin-bottom: 8px;
+    font-size: max(var(--hoss-display-min), calc(32px * var(--hoss-display-scale)));
   }
 }
 
