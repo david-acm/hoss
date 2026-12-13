@@ -8,7 +8,7 @@ the owner's decisions (the last section) differ from the legacy behaviour, the d
 **Implemented so far:** the deck, trump/bar ordering, trick winner and follow-suit (`src/Hoss/Domain/`),
 the lobby (create, join, ready up), the deal and bidding including Hoss / Double Hoss (who goes alone
 and who sits out is recorded), naming trump, playing tricks (follow suit, the winner leads, three-card
-tricks while a partner sits out), the Hoss partner card exchange (rules 7, 8), scoring each hand and
+tricks while a partner sits out; the bid winner leads, and a set hand ends at once), the Hoss partner card exchange (rules 7, 8), scoring each hand and
 the game end at 31 — a whole game can be played — and a rematch.
 
 ## 1. Deck
@@ -67,8 +67,8 @@ the game end at 31 — a whole game can be played — and a rematch.
   of in the same move, before receiving the new one — so the discard can never be the received card.
   Asking without a discard, discarding a card not held, or discarding with a skip is rejected.
 - The partner who sits out then gives one card. **The ask is only a request:** the partner gives any
-  card they hold, whatever was asked (decision 8). The lone player is back to six and play opens
-  (decision 11). A skip opens play at once.
+  card they hold, whatever was asked (decision 8). The lone player is back to six and play opens with
+  the lone player leading (decision 11). A skip opens play at once, the lone player leading.
 - *Assumptions (not owner decisions):* the lone player may discard any card they were dealt; the discard
   is face down and never shown to anyone; the request is said out loud (everyone sees it), but the given
   card is known only to the lone player and their partner.
@@ -76,21 +76,27 @@ the game end at 31 — a whole game can be played — and a rematch.
   player, points, tricks per team) stay on the table until the next deal.
 
 ## 7. Tricks
-- The player after the dealer leads the first trick, whoever won the bid (decision 11).
+- The bid winner leads the first trick (decision 11). After a Hoss or Double Hoss that is the lone player,
+  once the partner exchange is done.
 - Follow the led card's **effective** suit if you can; otherwise play anything. The left bar follows a
   trump lead and does not follow its printed suit (legacy got this wrong).
 - A trick has one card per active player (3 when a player sits out for a Hoss). The highest card by the
   ordering above wins; the winner leads the next trick.
-- A hand is 6 tricks, except that a hand played alone (Hoss or Double Hoss) ends at the first trick the
-  defenders take (decision 12).
+- A hand is 6 tricks, except that it ends at once when the bidding team is set: as soon as the defenders
+  have taken more than 6 − bid tricks, the bid can no longer be made (decision 12). A hand played alone
+  (Hoss or Double Hoss) needs all six, so it ends at the first trick the defenders take. A team that has
+  made its bid plays on to the sixth trick: extra tricks count (decision 3).
 
 ## 8. Scoring and game end
 - Only the bidding team scores in a hand; defenders score 0 (decision 2).
-- Made bid: score the tricks taken. Set: score −bid (decision 3).
+- Made bid: score the tricks taken. Set: score −bid (decision 3). A set ends the hand at once: the
+  remaining cards are not played, and the deal moves on as after any scored hand (or the game ends at 31)
+  (decision 12).
 - Hoss: +12 for all 6 tricks, otherwise −12; Double Hoss ±24 the same way (decisions 1, 5).
 - A Hoss or Double Hoss is set the moment the defenders take a trick: −12 / −24 at once, the remaining
   cards are not played, and the deal moves on as after any scored hand (or the game ends, as above). A lone
-  player who keeps winning plays all six tricks for +12 / +24 (decision 12).
+  player who keeps winning plays all six tricks for +12 / +24 (decision 12: the general rule above, since a
+  lone hand needs all six).
 - Points go to the team that earned them; totals may go negative (legacy credited NorthSouth and
   crashed when EastWest bid — bugs).
 - The first team to 31 or more wins (decision 9).
@@ -113,6 +119,6 @@ These replace the "Open rule decisions" list. Legacy behaviour differs where not
    - *Updated:* "The player giving the card can choose any card." The ask is a request, recorded and visible to everyone; it is not enforced. The partner gives any card they hold.
 9. **Game end:** first team to 31 or more wins. A tie can't happen because only the bidding team scores. Scores may go negative; no losing floor.
 10. **Rotation:** the deal moves one seat clockwise each hand; the player after the dealer bids first, so the dealer always bids last.
-11. **First lead:** the player after the dealer leads the first trick, whoever won the bid. *Assumption:* if that player is sitting out (partner of a lone player), the next active seat leads.
-12. **A Hoss ends at the first lost trick:** "Losing any trick when hossing should end up in an immediate set." When a player is playing alone, the moment the defenders take any trick the hand ends: the lone player's team is set (−12 Hoss, −24 Double Hoss), the remaining cards are not played, and the deal moves one seat as after any scored hand (or the game ends if a total reaches 31, as in decision 9). A lone player who keeps winning still plays all six tricks for +12 / +24. *Confirmed:* a Double Hoss works the same way (immediate −24 at the first lost trick).
+11. **First lead (changed 2026-12-13):** "bid winner starts the first play." The bid winner leads the first trick. After a Hoss or Double Hoss the lone player is the bid winner, so they lead once the partner exchange is answered (a skip, or the partner's card given). This replaces the earlier decision (2026-12-12) that the player after the dealer led whoever won the bid, with the next active seat leading when that player sat out; games stored before the change replay as they were played.
+12. **A set hand ends at once (generalised 2026-12-13):** "If a team has been set the round should end there is no point in keeping playing." As soon as the bidding team can no longer make its bid — the defenders have taken more than 6 − bid tricks — the hand ends: the bidding team scores −bid (decision 3), the remaining cards are not played, and the deal moves one seat as after any scored hand (or the game ends if a total reaches 31, as in decision 9). A team that has made its bid plays on to the sixth trick, since extra tricks count (decision 3). The earlier decision for lone hands is now the special case of this rule: "Losing any trick when hossing should end up in an immediate set." A Hoss or Double Hoss needs all six, so the first trick the defenders take sets it (−12 / −24 at once); a lone player who keeps winning still plays all six tricks for +12 / +24. *Confirmed:* a Double Hoss works the same way (immediate −24 at the first lost trick).
 13. **Leaving a game (owner, approved with the feature):** a player may leave a game in play. Their seat keeps its cards and **play pauses** when it is that seat's move, until someone still at the table gives the seat to a bot ("Replace with a bot", Easy or Medium; any person still seated may, the first tap wins, there is no host) or the player comes back. The bot then plays that seat's cards by the same rules as any bot. The player who left may **come back even after a bot took the seat**: the bot steps out and they get the seat with its current cards. If nobody is left at the table to replace the seat, the game just stays paused. Mechanics: [ADR 0004](decisions/0004-leaving-a-game.md).
