@@ -18,11 +18,11 @@ public class FeedbackInboxShould : UiTest
 
   // FakeClock's now: 2026-12-12 20:00 UTC.
   private static readonly FeedbackNote Bug = new("feedback-1", new DateTimeOffset(2026, 12, 12, 17, 0, 0, TimeSpan.Zero),
-    "The bid pad is hard to reach", FeedbackCategory.Bug, "/games/123456/play", 123456, GameStage.Bidding, "neon", "390x844",
+    "The bid pad is hard to reach", "Bug", "/games/123456/play", 123456, GameStage.Bidding, "neon", "390x844",
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
 
   private static readonly FeedbackNote Idea = new("feedback-2", new DateTimeOffset(2026, 12, 10, 9, 30, 0, TimeSpan.Zero),
-    "Let me sort my hand by suit.", FeedbackCategory.Idea, "/", null, null, "wood", "1280x800", null);
+    "Let me sort my hand by suit.", "Idea", "/", null, null, "wood", "1280x800", null);
 
   private void KeyInTab(string? key) =>
     JSInterop.SetupModule("./_content/Hoss.Ui/Pages/FeedbackInbox.razor.js").Setup<string?>("takeKey").SetResult(key);

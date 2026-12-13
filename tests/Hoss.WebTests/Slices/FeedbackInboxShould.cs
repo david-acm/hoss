@@ -30,7 +30,7 @@ public class FeedbackInboxShould(AppFixture fixture) : IntegrationTest(fixture)
     inbox.Should().BeEquivalentTo(new { Page = 1, PageSize = FeedbackInboxEndpoint.PageSize, Total = 3 });
     inbox.Notes[0].Should().BeEquivalentTo(new
     {
-      Category = FeedbackCategory.Idea, Page = "/", GameId = 123456, Stage = GameStage.Playing, Theme = "neon",
+      Category = "Idea", Page = "/", GameId = 123456, Stage = GameStage.Playing, Theme = "neon",
       Viewport = "390x844", UserAgent = "Mozilla/5.0",
     });
     inbox.Notes[0].SubmittedAt.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
