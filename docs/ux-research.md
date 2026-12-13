@@ -64,7 +64,7 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - Both themes.
 - **Placeholders:** bidding, naming trump, the Hoss swap and the hand summary. Each is its own follow-up.
 - **The Sound switch** is stored, but no sound plays yet. *(Since the turn cues: a short tone when your move
-  arrives, with Sound on; a phone also gives a short vibration.)*
+  arrives, with Sound on; a phone also gives a short vibration, with its own Vibration switch.)*
 - **Desktop** uses the same single column, scaled up. The mockups' desktop side panel and opponent fans
   come later.
 
