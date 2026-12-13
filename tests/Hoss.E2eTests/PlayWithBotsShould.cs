@@ -40,6 +40,7 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid^=seat-badge-] [data-testid=bot-marker]")).ToHaveCountAsync(3);
 
     var path = new Uri(page.Url).PathAndQuery;
+    await SeatBook.LearnAsync(page);
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-table-vs-bots", path, p =>
       Assertions.Expect(p.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn));
     await context.DisposeAsync();

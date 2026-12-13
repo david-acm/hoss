@@ -27,6 +27,9 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>What the realtime handler pushed, in place of the real hub context.</summary>
   public RecordingHubContext Hub { get; } = new();
 
+  /// <summary>The seat tokens the arrange helpers hold; sent with their seats' requests.</summary>
+  public SeatKeys Seats { get; } = new();
+
   /// <summary>Every log entry the host writes (alongside its normal providers).</summary>
   public CapturedLogs Logs { get; } = new();
 
@@ -42,6 +45,8 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton<IHubContext<GameHub>>(Hub);                       // last registration wins
       services.AddSingleton<ILoggerProvider>(Logs);                            // one more provider
       services.AddSingleton(new Shuffler(_shuffle));                           // seeded, reseeded per test
+      services.AddSingleton(Seats);                                            // so the Api helpers can reach it
+      services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;
@@ -53,6 +58,7 @@ public sealed class AppFixture : IAsyncLifetime
   public Task ResetAsync()
   {
     Hub.Clear();
+    Seats.Clear();
     Logs.Clear();
     _shuffle.Reseed();
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();

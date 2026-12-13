@@ -102,6 +102,7 @@ public sealed class LeaveGameShould(HossAppFixture app)
     {
       await Assertions.Expect(page).ToHaveURLAsync(new Regex($@"/games/{code}/play\?playerId=\d+$"));
       ids[name] = int.Parse(Regex.Match(page.Url, @"playerId=(\d+)").Groups[1].Value);
+      await SeatBook.LearnAsync(page);
     }
 
     await pages["Bob"].ClickAsync("[data-testid=deal]");

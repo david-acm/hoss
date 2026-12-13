@@ -61,7 +61,10 @@ public sealed class SmokeShould(HossAppFixture app)
       await Assertions.Expect(player).ToHaveURLAsync(new Regex($@"/games/{code}/play\?playerId=\d+$"));
     var ids = new Dictionary<string, int>();
     foreach (var (name, page) in new[] { ("Alice", alice), ("Bob", bob), ("Carol", carol), ("Dave", dave) })
+    {
       ids[name] = int.Parse(Regex.Match(page.Url, @"playerId=(\d+)").Groups[1].Value);
+      await SeatBook.LearnAsync(page);
+    }
 
     // Seat 1 (Bob) deals the first hand.
     await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("WAITING FOR BOB TO DEAL");
@@ -70,7 +73,7 @@ public sealed class SmokeShould(HossAppFixture app)
     await Assertions.Expect(alice.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
 
     // Bidding and trump have no screens yet: Carol (left of the dealer) bids 1, the rest pass, Carol names spades.
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     foreach (var (name, bid) in new[] { ("Carol", "One"), ("Dave", "Pass"), ("Alice", "Pass"), ("Bob", "Pass") })
       (await api.PostAsJsonAsync($"/api/games/{code}/players/{ids[name]}/bids", new { bid })).EnsureSuccessStatusCode();
     (await api.PostAsJsonAsync($"/api/games/{code}/players/{ids["Carol"]}/trump", new { suit = "Spades" })).EnsureSuccessStatusCode();

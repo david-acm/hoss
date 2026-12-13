@@ -22,7 +22,10 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
+      # Full history: the coverage gate diffs this branch against the PR's base.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -33,6 +36,11 @@ jobs:
         run: |
           shellcheck infra/scripts/owner-setup.sh tests/scripts/owner-setup.test.sh tests/scripts/fakes/*
           bash tests/scripts/owner-setup.test.sh
+
+      - name: Script tests (coverage gate)
+        run: |
+          shellcheck tests/scripts/coverage.sh tests/scripts/coverage-gate.sh tests/scripts/coverage-gate.test.sh
+          bash tests/scripts/coverage-gate.test.sh
 
       - name: NuGet cache
         uses: actions/cache@v6
@@ -48,15 +56,21 @@ jobs:
         run: dotnet build Hoss.sln --no-restore -c Release
 
       - name: Unit tests
-        run: dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+        run: >
+          dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+          --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: UI component tests (bUnit)
-        run: dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+        run: >
+          dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+          --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
 
       - name: Integration tests (SQL Server 2025 via Testcontainers)
-        run: dotnet test tests/Hoss.WebTests --no-build -c Release --logger "console;verbosity=normal"
+        run: >
+          dotnet test tests/Hoss.WebTests --no-build -c Release --logger "console;verbosity=normal"
+          --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: Generated code is current (codegen write + drift check)
         env:
@@ -69,6 +83,28 @@ jobs:
             echo "::error::src/Hoss.Web/Internal/Generated is stale. Run 'dotnet run --project src/Hoss.Web --no-launch-profile -- codegen write' and commit."
             exit 1
           }
+
+      # Coverage of the three suites above (coverage.runsettings). Always: fails on a missing or near-empty
+      # report, and writes per-assembly line coverage. On a PR also gates the lines it adds or changes
+      # (diff-cover; the threshold is FAIL_UNDER in tests/scripts/coverage-gate.sh). Reproduce locally:
+      # bash tests/scripts/coverage.sh
+      - name: Coverage gate (changed lines)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash tests/scripts/coverage-gate.sh coverage ${BASE_REF:+"origin/$BASE_REF"}
+
+      - name: Coverage summary
+        if: always()
+        run: cat coverage-report/summary.md coverage-report/diff.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ github.run_id }}
+          path: coverage-report/
+          retention-days: 7
+          if-no-files-found: ignore
 
   e2e:
     name: E2E (Playwright)

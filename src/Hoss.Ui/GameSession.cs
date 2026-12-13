@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
@@ -33,6 +34,12 @@ public sealed class GameSession(HttpClient http)
 
   /// <summary>This browser's player, once seated.</summary>
   public int? PlayerId { get; private set; }
+
+  /// <summary>
+  /// The seat's secret from the join (docs/decisions/0005-seat-tokens.md); null for a seat taken before seat tokens.
+  /// Every call sends it (<see cref="UseSeat"/>).
+  /// </summary>
+  public string? Token { get; private set; }
 
   public GameResponse? Game { get; private set; }
 
@@ -82,11 +89,17 @@ public sealed class GameSession(HttpClient http)
     return Error is null ? gameId : null;
   }
 
-  /// <summary>Shows the game, as <paramref name="playerId"/> when this browser already sits there.</summary>
-  public Task LoadAsync(int gameId, int? playerId, CancellationToken ct = default)
+  /// <summary>
+  /// Shows the game, as <paramref name="playerId"/> when this browser already sits there, proving it with
+  /// <paramref name="token"/> (from <see cref="SeatMemory"/>). Without one, the token this session holds stays
+  /// for the same player (a rematch keeps the seat's token) and is dropped for anyone else.
+  /// </summary>
+  public Task LoadAsync(int gameId, int? playerId, string? token = null, CancellationToken ct = default)
   {
     if (gameId != GameId)
       Game = null;
+    if (token is not null || playerId != PlayerId)
+      UseSeat(token);
     GameId = gameId;
     PlayerId = playerId;
     Error = null;
@@ -124,9 +137,12 @@ public sealed class GameSession(HttpClient http)
   /// Looks at a game as <paramref name="playerId"/> without showing it (nothing here changes): null when there is no
   /// such game. Any other failure throws <see cref="HttpRequestException"/>, since the game may still be going.
   /// </summary>
-  public async Task<GameResponse?> PeekAsync(int gameId, int playerId, CancellationToken ct = default)
+  public async Task<GameResponse?> PeekAsync(int gameId, int playerId, string? token, CancellationToken ct = default)
   {
-    using var response = await http.GetAsync($"api/games/{gameId}?playerId={playerId}", ct);
+    using var request = new HttpRequestMessage(HttpMethod.Get, $"api/games/{gameId}?playerId={playerId}");
+    if (token is not null)
+      request.Headers.Add(SeatToken.Header, token);
+    using var response = await http.SendAsync(request, ct);
     if (response.StatusCode == HttpStatusCode.NotFound)
       return null;
     response.EnsureSuccessStatusCode();
@@ -141,8 +157,11 @@ public sealed class GameSession(HttpClient http)
 
     Error = null;
     using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
-    if (await Succeeded(response, ct))
-      PlayerId = (await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct))!.PlayerId;
+    if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is { } joined)
+    {
+      PlayerId = joined.PlayerId;
+      UseSeat(joined.SeatToken);
+    }
 
     await RefreshAsync(ct);
     return Error is null ? PlayerId : null;
@@ -329,6 +348,15 @@ public sealed class GameSession(HttpClient http)
     return done;
   }
 
+  /// <summary>The one place the seat's token goes on the wire: every call of this session sends it in its header.</summary>
+  private void UseSeat(string? token)
+  {
+    Token = token;
+    http.DefaultRequestHeaders.Remove(SeatToken.Header);
+    if (token is not null)
+      http.DefaultRequestHeaders.Add(SeatToken.Header, token);
+  }
+
   /// <summary>
   /// Sends a command; when it loses a race with another command on the same game (409 Conflict: nothing was
   /// written), re-reads the game and sends it once more. The decider judges the retry against the new state, so a
@@ -389,6 +417,7 @@ public sealed class GameSession(HttpClient http)
     nameof(NotAPerson) => "Only a person at the table can do that.",
     nameof(SeatNotLeft) => "A bot already took that seat.",
     nameof(PlayerNotLeft) => "You're already in your seat.",
+    SeatGuard.Title => "That seat was taken on another browser.",
     _ => null,
   };
 

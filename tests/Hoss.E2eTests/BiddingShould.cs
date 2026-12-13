@@ -69,6 +69,7 @@ public sealed class BiddingShould(HossAppFixture app)
     {
       await Assertions.Expect(page).ToHaveURLAsync(new Regex($@"/games/{code}/play\?playerId=\d+$"));
       ids[name] = int.Parse(Regex.Match(page.Url, @"playerId=(\d+)").Groups[1].Value);
+      await SeatBook.LearnAsync(page);
     }
 
     // Seat 1 (Bob) deals the first hand.

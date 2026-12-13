@@ -18,7 +18,7 @@ public sealed class DesktopShould(HossAppFixture app)
   [InlineData("neon", "09-trick-play-neon")]
   public async Task SeatEveryoneAroundTheFeltWithTheGameInfoBeside(string theme, string step)
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var (code, viewer) = await IntoTheSecondTrickAsync(api);
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, step, $"/games/{code}/play?playerId={viewer}", async page =>
@@ -40,7 +40,7 @@ public sealed class DesktopShould(HossAppFixture app)
   [Fact]
   public async Task NeverPaintTheWoodenTableForANeonPlayer()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var (code, viewer) = await IntoTheSecondTrickAsync(api);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     await context.AddInitScriptAsync("""
@@ -52,6 +52,7 @@ public sealed class DesktopShould(HossAppFixture app)
         if (primary && window.__themes[window.__themes.length - 1] !== primary[1]) window.__themes.push(primary[1]);
       }).observe(document, { childList: true, subtree: true, characterData: true });
       """);
+    await SeatBook.RememberIn(context, $"/games/{code}/play?playerId={viewer}");
     var page = await context.NewPageAsync();
 
     await page.GotoAsync($"/games/{code}/play?playerId={viewer}");

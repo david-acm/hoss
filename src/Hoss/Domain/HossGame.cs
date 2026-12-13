@@ -18,6 +18,12 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
   /// <summary>The stand-in bot's name while one plays the seat of a player who left; null otherwise.</summary>
   public string? StandIn { get; init; }
 
+  /// <summary>
+  /// The SHA-256 of the seat's token (<see cref="SeatToken"/>); null for a bot's seat and for a seat taken before
+  /// seat tokens. Never leaves the server: <c>GameView</c> does not show it.
+  /// </summary>
+  public string? SeatTokenHash { get; init; }
+
   /// <summary>The player left and no bot took the seat: it waits, and nobody moves for it.</summary>
   [JsonIgnore]
   public bool Waiting => Left && Bot is null;
@@ -146,6 +152,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.PlayerJoined e) =>
     this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: false)] };
+
+  public HossGame Apply(V2.PlayerJoinedV2 e) =>
+    this with { Players = [.. Players, new SeatedPlayer(e.PlayerId, e.Name, e.Seat, Ready: false) { SeatTokenHash = e.SeatTokenHash }] };
 
   /// <summary>A bot is ready as it sits down, so a bot taking the last seat next to three ready players starts the game.</summary>
   public HossGame Apply(V1.BotSeated e) =>
@@ -324,6 +333,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       (null, V1.GameCreated created) => Create(created),
       (null, _) => throw new InvalidOperationException($"A game stream must start with {nameof(V1.GameCreated)}, not {e.GetType().Name}."),
       (_, V1.PlayerJoined joined) => s.Apply(joined),
+      (_, V2.PlayerJoinedV2 joined) => s.Apply(joined),
       (_, V1.BotSeated bot) => s.Apply(bot),
       (_, V1.PlayerReady ready) => s.Apply(ready),
       (_, V1.HandDealt dealt) => s.Apply(dealt),
