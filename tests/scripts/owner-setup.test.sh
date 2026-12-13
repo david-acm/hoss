@@ -155,6 +155,66 @@ t_subscription_id_option_that_is_not_a_guid_stops() {
   [ "$(calls 'variable set')" = 0 ]
 }
 
+# --- --dev: the dev environment, on top of a finished production setup -------------------------
+DEV_SUBJECT='repo:david-acm/hoss:environment:dev'
+hoss_is_set_up() {
+  mkdir -p "$FAKE_STATE/vars/david-acm_hoss"
+  printf '%s' "$GOOD" > "$FAKE_STATE/vars/david-acm_hoss/AZURE_CLIENT_ID"
+  printf 33333333-3333-4333-8333-333333333333 > "$FAKE_STATE/vars/david-acm_hoss/AZURE_SUBSCRIPTION_ID"
+  printf true > "$FAKE_STATE/vars/david-acm_hoss/DEPLOY_ENABLED"
+  export FAKE_FED_SUBJECTS='repo:david-acm/hoss:ref:refs/heads/main'
+}
+
+t_dev_creates_the_environment_and_its_credential_then_deploys_main_to_dev() {
+  setup; hoss_is_set_up; run --dev --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'gh api --method PUT repos/david-acm/hoss/environments/dev')" = 1 ] &&
+  [ "$(calls 'federated-credential create')" = 1 ] &&
+  grep 'federated-credential create' "$FAKE_LOG" | grep -q "\"name\": \"hoss-dev\"" &&
+  grep 'federated-credential create' "$FAKE_LOG" | grep -qF "\"subject\": \"$DEV_SUBJECT\"" &&
+  [ "$(calls 'federated-credential create.*refs/heads/main')" = 0 ] &&
+  [ "$(calls 'gh workflow run deploy-dev.yml -R david-acm/hoss --ref main')" = 1 ] &&
+  [ "$(calls 'gh run watch -R david-acm/hoss 4242 --exit-status')" = 1 ] &&
+  grep -q 'https://ca-hoss-web-dev.example.eastus2.azurecontainerapps.io' "$WORK/out.txt"
+}
+
+t_dev_touches_nothing_but_the_environment_and_the_credential() {
+  setup; hoss_is_set_up; run --dev --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'variable set')" = 0 ] && [ "$(calls 'role assignment create')" = 0 ] &&
+  [ "$(calls 'provider register')" = 0 ] && [ "$(calls 'account alias create')" = 0 ] &&
+  [ "$(calls 'david-acm/farkle')" = 0 ] && [ "$(calls 'workflow run deploy.yml')" = 0 ]
+}
+
+t_dev_rerun_changes_nothing() {
+  setup; hoss_is_set_up
+  mkdir -p "$FAKE_STATE/envs"; touch "$FAKE_STATE/envs/dev"
+  export FAKE_FED_SUBJECTS="repo:david-acm/hoss:ref:refs/heads/main
+$DEV_SUBJECT"
+  run --dev --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'api --method PUT')" = 0 ] && [ "$(calls 'federated-credential create')" = 0 ] &&
+  [ "$(calls 'workflow run')" = 0 ]
+}
+
+t_dev_before_the_production_setup_stops_before_changes() {
+  setup; run --dev --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'without --dev first' "$WORK/out.txt" &&
+  [ "$(calls 'api --method PUT')" = 0 ] && [ "$(calls 'federated-credential create')" = 0 ]
+}
+
+t_dev_with_deploys_off_sets_up_but_does_not_deploy() {
+  setup; hoss_is_set_up; rm "$FAKE_STATE/vars/david-acm_hoss/DEPLOY_ENABLED"; run --dev --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'federated-credential create')" = 1 ] && [ "$(calls 'workflow run')" = 0 ] &&
+  grep -q 'DEPLOY_ENABLED' "$WORK/out.txt" && [ "$(calls 'variable set')" = 0 ]
+}
+
+t_dev_failed_deploy_exits_non_zero() {
+  setup; hoss_is_set_up; export FAKE_RUN_EXIT=1; run --dev --yes; unset FAKE_RUN_EXIT
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'the deploy failed' "$WORK/out.txt"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
 echo "owner-setup: $PASS passed, $FAILED failed"
 [ "$FAILED" = 0 ]
