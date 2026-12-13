@@ -23,13 +23,13 @@
   <ItemGroup Label="Testing">
     <PackageVersion Include="Alba" Version="9.0.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
-    <PackageVersion Include="FluentAssertions" Version="8.10.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <!-- Coverage for the new-code gate (coverage.runsettings, tests/scripts/coverage.sh). -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="bunit" Version="2.9.0" />
+    <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
     <!-- Already in the graph through Alba; referenced directly by the E2E host (real Kestrel).
          Keep on the same servicing release as the other ASP.NET packages. -->
