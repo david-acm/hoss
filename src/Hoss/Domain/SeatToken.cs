@@ -24,10 +24,9 @@ public static class SeatToken
   /// that token. A seat taken before tokens existed has none and stays open, so games in progress at the
   /// deploy keep working; a bot's own seat has none either, but nobody acts for a bot over HTTP.
   /// </summary>
-  public static bool Proves(SeatedPlayer seat, string? token) => seat.SeatTokenHash switch
-  {
-    null => seat.Bot is null || seat.Left,
-    var hash => !string.IsNullOrEmpty(token)
-      && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(Hash(token))),
-  };
+  public static bool Proves(SeatedPlayer seat, string? token) =>
+    seat.SeatTokenHash is not { } hash
+      ? seat.Bot is null || seat.Left
+      : !string.IsNullOrEmpty(token)
+        && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(Hash(token)));
 }
