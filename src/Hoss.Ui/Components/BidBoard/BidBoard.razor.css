@@ -6,71 +6,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
   padding: 0 4px 34px;   /* the bid order runs along the bottom; the felt keeps it clear of the seats */
   box-sizing: border-box;
   text-align: center;
 }
 
-.headline {
-  font-family: var(--hoss-font-display);
-  font-size: max(var(--hoss-display-min), calc(24px * var(--hoss-display-scale)));
-  letter-spacing: .05em;
-  color: var(--hoss-text);
-}
-
-.headline.hoss {
-  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
-  color: var(--hoss-error);
-}
-
-.high-bid {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.label {
-  font-family: var(--hoss-font-label);
-  font-weight: 600;
-  font-size: calc(15px * var(--hoss-label-scale));
-  letter-spacing: .08em;
-  color: var(--hoss-text-muted);
-}
-
-/* "4 · DEE", large, in the holder's team colour; a long one ("DOUBLE HOSS · DEE") wraps rather than overflow. */
-.value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-  font-family: var(--hoss-font-display);
-  font-size: max(var(--hoss-display-min), calc(32px * var(--hoss-display-scale)));
-  letter-spacing: .05em;
-  line-height: 1.1;
-}
-
-.value.us {
-  color: var(--hoss-team-us);
-}
-
-.value.them {
-  color: var(--hoss-team-them);
-}
-
-.value ::deep .team-marker {
-  width: 18px;
-  height: 18px;
-}
-
 .note {
   margin: 0;
+  max-width: 13em;
   font-family: var(--hoss-font);
   font-weight: 500;
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: 15px;
+  line-height: 1.35;
   color: var(--hoss-text);
 }
 
@@ -84,32 +31,4 @@
   font-size: calc(13px * var(--hoss-label-scale));
   letter-spacing: .06em;
   color: var(--hoss-text-muted);
-}
-
-/* A new high bid: the value stamps down and the block settles. */
-.high-bid[data-emphasis] .value,
-.headline[data-emphasis] {
-  animation: stamp var(--hoss-motion-pop) var(--hoss-motion-ease-spring) backwards;
-}
-
-.high-bid[data-emphasis] .label {
-  animation: settle var(--hoss-motion-pop) var(--hoss-motion-ease-out) backwards;
-}
-
-@keyframes stamp {
-  from { transform: scale(1.9); opacity: 0; }
-  60% { transform: scale(.94); opacity: 1; text-shadow: var(--hoss-motion-flare); }
-  to { transform: none; opacity: 1; }
-}
-
-@keyframes settle {
-  from { transform: translateY(6px); opacity: .3; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .high-bid[data-emphasis] .value,
-  .headline[data-emphasis],
-  .high-bid[data-emphasis] .label {
-    animation: none;
-  }
 }

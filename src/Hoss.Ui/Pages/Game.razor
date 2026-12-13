@@ -29,7 +29,7 @@
   @if (View is { } view)
   {
     @* The other three seats around the felt at every width (Game.razor.css): your partner across the top edge, the
-       opponents on the left and right edges, you at the bottom. Each seat's bid sits in a chip by it. *@
+       opponents on the left and right edges, you at the bottom. The bid winner's badge keeps a small "bid 4". *@
     <div class="seats">
       @foreach (var position in new[] { SeatPosition.Left, SeatPosition.Top, SeatPosition.Right })
       {
@@ -40,10 +40,9 @@
                      Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot">
             @if (view.WinningBidTag(seat) is { } won)
             {
-              <BidChip Place="@place" Text="@won" Small="true" />
+              <span class="won-bid" data-testid="won-bid">@won</span>
             }
           </SeatBadge>
-          @BidChipOf(view, seat, position)
           @if (view.CanReplace(seat))
           {
             <ReplaceSeat Seat="seat" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
@@ -68,6 +67,12 @@
                    Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing"
                    Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
       }
+      @* The bids, played like cards into the trick spots while bids go round, then gathered to the winner. Outside the
+         stage scene for the same reason as the trick. *@
+      @if (view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
+      {
+        <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" />
+      }
       @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in. *@
       <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)">
       @if (view.Stage == GameStage.Playing)
@@ -77,7 +82,7 @@
       }
       else if (view.Stage == GameStage.Bidding)
       {
-        <BidBoard View="view" Raised="_motion.HighBidRaised" />
+        <BidBoard View="view" />
       }
       else if (view.Stage == GameStage.SelectingTrump)
       {
@@ -100,12 +105,11 @@
         </div>
       }
       </div>
-      @* Your seat's bid, on the felt's bottom edge (your own badge is under the felt, by the status line). *@
+      @* Your winning bid's small tag, on the felt's bottom edge (your own badge is under the felt, by the status line). *@
       <div class="my-bid">
-        @BidChipOf(view, view.MySeat, SeatPosition.Bottom)
         @if (view.WinningBidTag(view.MySeat) is { } mine)
         {
-          <BidChip Place="bottom" Text="@mine" Who="@MyName(view)" Small="true" />
+          <span class="won-bid" data-testid="won-bid"><span class="who">@MyName(view)</span> @mine</span>
         }
       </div>
       @if (_motion.HandedOver is { } handover)
@@ -334,14 +338,7 @@
 
   private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
 
-  /// <summary>A seat's bid chip while the chips are on the felt; nothing before it bids.</summary>
-  private RenderFragment? BidChipOf(TableView view, int seat, SeatPosition position) =>
-    view.ShowsBidChips && view.BidChip(seat) is { } bid
-      ? @<BidChip Place="@Place(position)" Text="@bid" Who="@(position == SeatPosition.Bottom ? MyName(view) : null)"
-                  High="view.HoldsHighBid(seat)" Passed="view.Passed(seat)" Pop="_motion.BidsPlaced.Contains(seat)" />
-      : null;
-
-  /// <summary>The bottom seat's name on its chip: YOU, or the seat's player for someone watching.</summary>
+  /// <summary>The bottom seat's name on its winning-bid tag: YOU, or the seat's player for someone watching.</summary>
   private static string MyName(TableView view) => view.Seated ? "YOU" : view.NameOf(view.MySeat).ToUpperInvariant();
 
   private void Select(Card? card) => _selected = card;

@@ -141,7 +141,7 @@
 .felt-edge.edge-left { left: 7px; }
 .felt-edge.edge-right { right: 7px; }
 
-/* Your bid chip, centred on the felt's bottom edge: the seat you sit in. */
+/* Your winning bid's small tag, centred on the felt's bottom edge: the seat you sit in. */
 .my-bid {
   position: absolute;
   left: 50%;
@@ -155,13 +155,31 @@
   display: none;
 }
 
-/* The winner's small "bid 4" grows on a large desktop with the chips (in a badge it already grows with the badge). */
-.felt ::deep .bid-chip.small {
-  zoom: var(--hoss-zoom);
+/* The bid winner's small "bid 4", in a badge (it grows with the badge) or by your seat (it grows on a large desktop). */
+.won-bid {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-primary);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(12px * var(--hoss-label-scale));
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.seat ::deep .seat-badge .bid-chip.small {
-  zoom: 1;
+.won-bid .who {
+  color: var(--hoss-text-muted);
+}
+
+.my-bid .won-bid {
+  zoom: var(--hoss-zoom);
 }
 
 .game ::deep .status-line {
@@ -273,7 +291,7 @@
 }
 
 /* Phones (< 1024px): a table too. The felt fills the middle; your partner's badge straddles its top edge, the
-   opponents sit on its left and right edges (badge with the bid chip under it), your bid chip straddles its bottom
+   opponents sit on its left and right edges (the bid winner's "bid 4" under a badge), your own "bid 4" straddles its bottom
    edge and your hand is below. The trick spreads over the felt between them, each card by its player's seat. */
 @media (max-width: 1023px) {
   .game:not([data-stage="Finished"]) {
@@ -290,7 +308,7 @@
   .hand-row { grid-area: hand; }
   .actions { grid-area: actions; }
 
-  /* Half a badge of margin above the felt and a little below: the top seat and your chip sit on the rim. */
+  /* Half a badge of margin above the felt and a little below: the top seat and your tag sit on the rim. */
   .felt {
     --trick-inset: 54px var(--felt-side-clear) 38px;
     grid-area: felt;
@@ -334,8 +352,8 @@
   }
 
   /* The bid winner's "bid 4" hangs under a side badge, so a narrow badge keeps the whole name. */
-  .seat-left ::deep .seat-badge .bid-chip.small,
-  .seat-right ::deep .seat-badge .bid-chip.small {
+  .seat-left .won-bid,
+  .seat-right .won-bid {
     position: absolute;
     left: 50%;
     top: 100%;
@@ -357,12 +375,22 @@
     top: 23px;
   }
 
+  /* While bids go round the bid cards sit in the trick spots: the bid order gets the felt's width under your spot. */
+  .game[data-stage="Bidding"] .felt {
+    --trick-inset: 54px var(--felt-side-clear) 62px;
+    container-type: size;   /* the bid cards shrink to fit a felt the bid pad made short (BidCards) */
+  }
+
+  .game[data-stage="Bidding"] .scene {
+    padding: 24px 8px 18px;
+  }
+
   /* Naming trump and the Hoss swap need the felt's width for their choices: the opponents step down the side
      edges meanwhile, still facing each other. */
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
     align-self: end;
-    margin-bottom: 40px;
+    margin-bottom: 64px;   /* room for the bid winner's "bid 4" under the badge */
   }
 
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {

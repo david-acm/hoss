@@ -42,7 +42,7 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, BidChip, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
+                              CardBacks, BidCards, Crown, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
                               ReplaceSeat, LeaveGuard), Layout/FeedbackButton (every screen, top-right corner:
                               ScoreBar and the info sheet keep that corner free; FeedbackShould checks it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
@@ -208,9 +208,11 @@ defines them globally (a test guards it). Display-face sizes are written
 face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
-`GameStage`. Every stage has its screen: bidding (`BidBoard` in the middle of the felt with the high bid, "HIGH BID 4 ·
-DEE"; each seat's bid is a `BidChip` by that seat, kept through trump, the swap and the first trick, then only the
-winner's small "bid 4" on its badge (`TableView.ShowsBidChips`/`BidChip`/`WinningBidTag`),
+`GameStage`. Every stage has its screen: bidding (bids are played like cards: `BidCards` lays each seat's latest bid
+in that seat's trick spot, the same `data-place` spots as `TrickArea`, a pass dulled, the high bid crowned HIGH BID in
+its team's colour with the shared `Crown` and the WINNING tag's `--hoss-ring-us/-them`, the seat to bid an empty
+dashed spot; when bidding ends they are gathered to the winner like a taken trick (`data-collect-to`), and the winner
+keeps a small "bid 4" on its badge, `TableView.BidSlots`/`BidsGatherTo`/`WinningBidTag`; `BidBoard` keeps the bid order),
 `BidPad` of the legal bids for the player whose turn it is; legality from `Domain/BidRules`), trump selection
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
@@ -224,7 +226,7 @@ count from `GameView`), the trick spread over the felt with each card by its pla
 Fill`; each slot's `data-place` is its side seen from the viewer), and a side panel (`TableInfo`) keeping the
 game info in view. Below 1024px the phone is a table too (a grid with the seats laid over the felt's cell): your
 partner's badge straddles the felt's top edge, the opponents sit on its left and right edges (stepping down the sides
-while trump is named and during the swap, which need the width), your bid chip sits on the bottom edge, and the trick
+while trump is named and during the swap, which need the width), your "bid 4" sits on the bottom edge, and the trick
 spreads between them (`--trick-inset`). The felt's edges carry thin team strips (`--hoss-felt-edge-us` top and bottom,
 `--hoss-felt-edge-them` on the sides).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:

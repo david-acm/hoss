@@ -155,11 +155,6 @@ button.playing-card {
   color: var(--hoss-background);
 }
 
-.tag .crown {
-  margin-right: 2px;
-  vertical-align: -1px;
-}
-
 /* Guided mode's "PARTNER HAS IT": two short lines above the card, as wide as the card, so notes on
    neighbouring cards never overlap. The card stays playable. */
 .note {

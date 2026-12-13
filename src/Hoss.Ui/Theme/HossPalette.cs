@@ -69,10 +69,10 @@ public sealed record HossPalette
   public required string CardShadow { get; init; }
 
   /// <summary>Quiet text on the card face: the "BID" under a bid card's number.</summary>
-  public string CardInkMuted { get; init; } = "";
+  public required string CardInkMuted { get; init; }
 
   /// <summary>A passed bid's card: a dull face, PASS in <see cref="SuitBlack"/>.</summary>
-  public string CardPassed { get; init; } = "";
+  public required string CardPassed { get; init; }
 
   /// <summary>The face-down pattern: a CSS background.</summary>
   public required string CardBack { get; init; }

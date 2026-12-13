@@ -1,25 +1,9 @@
 @namespace Hoss.Ui.Components
-@* The middle of the felt while bids go round: the high bid, large, and who holds it ("HIGH BID 4 · DEE"; "NO BIDS
-   YET" before the first), or what the bidder faces — a Hoss to overcall, or a stuck dealer. Each seat's own bid is a
-   chip by that seat (Game.razor, BidChip). The bid order runs along the bottom. A new high bid lands with a pop. *@
+@* The middle of the felt while bids go round. The bids themselves are cards in each seat's spot (BidCards, the high
+   bid crowned); here only the bidder's own situation, when it has one (a Hoss to overcall, a stuck dealer), and the
+   bidding order along the bottom. *@
 
 <div class="bid-board" data-testid="bidding">
-  @if (StandingHoss is { } hoss)
-  {
-    <span class="headline hoss" data-emphasis="@(Raised ? "true" : null)">@View.NameOf(hoss.Seat).ToUpperInvariant() WENT HOSS!</span>
-  }
-  else if (View.HighBid is { } high)
-  {
-    <div class="high-bid" data-testid="high-bid" data-emphasis="@(Raised ? "true" : null)" @key="high">
-      <span class="label">HIGH BID</span>
-      <span class="value @(View.IsUs(high.Seat) ? "us" : "them")"><TeamMarker Us="View.IsUs(high.Seat)" />@View.HighBidLine</span>
-    </div>
-  }
-  else
-  {
-    <span class="headline">@(Game.Bids.Count == 0 ? "NO BIDS YET" : "ALL PASSED SO FAR")</span>
-  }
-
   @if (Note is { } note)
   {
     <p class="note" data-testid="bid-note">@note</p>
@@ -35,18 +19,9 @@
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
 
-  /// <summary>The high bid just changed: it lands with a short emphasis.</summary>
-  [Parameter]
-  public bool Raised { get; set; }
-
-  private GameResponse Game => View.Game;
-
-  /// <summary>A Hoss still standing for the dealer to answer.</summary>
-  private BidView? StandingHoss => View.HighBid is { Bid: Bid.Hoss } hoss && View.IsMyBid ? hoss : null;
-
   /// <summary>The one short line for the bidder's own situation.</summary>
   private string? Note => !View.IsMyBid ? null
-    : StandingHoss is not null ? "Only you, the dealer, can still bid."
-    : View.IsDealer && View.HighBid is null && Game.Bids.Count > 0 ? "Everyone passed. You must bid."
+    : View.HighBid is { Bid: Bid.Hoss } ? "Only you, the dealer, can still bid."
+    : View.IsDealer && View.HighBid is null && View.Game.Bids.Count > 0 ? "Everyone passed. You must bid."
     : null;
 }

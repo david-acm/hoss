@@ -1,0 +1,238 @@
+/* The bid cards sit in the trick spots (TrickArea's Fill geometry): spread to the edges of the felt, inset by
+   --trick-inset, each by its player's seat. Sized in card widths (--card-w), like a played card. */
+.bid-area {
+  /* As wide as a played card, but three rows of bids (top, sides, bottom: card, name, the crown) must fit the felt's
+     height between the insets: on a phone the bid pad leaves less (the felt is a size container while bidding). */
+  --card-w: min(var(--trick-card-w, 60px), max(44px, (100cqh - 193px) / 4.2));
+  position: absolute;
+  inset: var(--trick-inset, 0);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: calc(var(--card-w) * 1.4);
+}
+
+.slot.top { left: 50%; top: 0; transform: translateX(-50%); }
+.slot.bottom { left: 50%; bottom: 0; transform: translateX(-50%); }
+.slot.left { left: 0; top: 50%; transform: translateY(-50%); }
+.slot.right { right: 0; top: 50%; transform: translateY(-50%); }
+
+/* A bid: an ivory card, the number large in the display face with BID under it. */
+.bid-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--card-w) * .05);
+  box-sizing: border-box;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4);
+  padding: 0 2px;
+  border: 2px solid var(--hoss-card-edge);
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+  box-shadow: var(--hoss-card-shadow);
+  color: var(--hoss-suit-black);
+  text-align: center;
+}
+
+.value {
+  font-family: var(--hoss-font-display);
+  font-size: calc(var(--card-w) * .56);
+  line-height: 1;
+}
+
+/* HOSS / DOUBLE HOSS: the word in the label face, one word a line, sized to the card's width. */
+.words .value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(var(--card-w) * .26 * var(--hoss-label-scale));
+  letter-spacing: 0;
+  line-height: 1.05;
+}
+
+.words .word + .word {
+  font-size: .82em;
+}
+
+.caption {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(var(--card-w) * .16 * var(--hoss-label-scale));
+  letter-spacing: .12em;
+  color: var(--hoss-card-ink-muted);
+}
+
+/* A pass: a dull card, dashed, reading PASS. */
+.passed {
+  border-style: dashed;
+  background: var(--hoss-card-passed);
+}
+
+.passed .value {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(var(--card-w) * .26 * var(--hoss-label-scale));
+  letter-spacing: .04em;
+}
+
+/* The high bid: crowned HIGH BID, glowing in its team's colour (the WINNING tag's look on a trick card). */
+.high.us {
+  box-shadow: var(--hoss-ring-us);
+}
+
+.high.them {
+  box-shadow: var(--hoss-ring-them);
+}
+
+.tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 4px);
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border-radius: var(--hoss-radius-card);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(max(12px, var(--card-w) * .15) * var(--hoss-label-scale));
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.us .tag {
+  background: var(--hoss-team-us);
+  color: var(--hoss-background);
+}
+
+.them .tag {
+  background: var(--hoss-team-them);
+  color: var(--hoss-background);
+}
+
+.tag[data-emphasis] {
+  animation: crown-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) backwards;
+}
+
+@keyframes crown-pop {
+  from { scale: .3; opacity: 0; }
+  60% { scale: 1.2; opacity: 1; }
+  to { scale: 1; }
+}
+
+.label {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(max(13px, var(--card-w) * .14) * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  color: var(--hoss-text-muted);
+  white-space: nowrap;
+}
+
+/* The seat to bid: an empty dashed spot naming it. */
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4);
+  padding: 2px;
+  border: 2px dashed var(--hoss-lines);
+  border-radius: var(--hoss-radius-card);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(max(12px, var(--card-w) * .14) * var(--hoss-label-scale));
+  line-height: 1.15;
+  letter-spacing: .04em;
+  color: var(--hoss-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Motion: as TrickArea's cards (hoss-card-motion.js measures the seats and arms data-armed). ---- */
+.card-motion {
+  --from-x: 0px;
+  --from-y: calc(var(--card-w) * 2.6);
+  --from-rot: -8deg;
+  --gather-x: 0px;
+  --gather-y: 0px;
+  --gather-rot: 0deg;
+  --to-x: 0px;
+  --to-y: 0px;
+}
+
+.card-motion[data-arrive-from=left] { --from-x: calc(var(--card-w) * -2.6); --from-y: 0px; --from-rot: -18deg; }
+.card-motion[data-arrive-from=right] { --from-x: calc(var(--card-w) * 2.6); --from-y: 0px; --from-rot: 18deg; }
+.card-motion[data-arrive-from=top] { --from-x: 0px; --from-y: calc(var(--card-w) * -2.6); --from-rot: 10deg; }
+
+.card-motion[data-arrive-from][data-armed] {
+  position: relative;
+  z-index: 2;
+  animation: bid-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) both;
+}
+
+.collect {
+  position: absolute;
+  inset: 0;
+}
+
+.collect[data-armed] .card-motion {
+  animation: bid-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
+}
+
+.collect[data-armed] .card-motion[data-arrive-from][data-armed] {
+  animation:
+    bid-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) both,
+    bid-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
+}
+
+.collect[data-armed] .label {
+  animation: bid-gone var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+}
+
+@keyframes bid-arrive {
+  0% { translate: var(--from-x) var(--from-y); rotate: var(--from-rot); scale: .6; opacity: 0; }
+  25% { opacity: 1; }
+  62% { translate: calc(var(--from-x) * .18) calc(var(--from-y) * .18 - var(--card-w) * .22); rotate: calc(var(--from-rot) * -.15); scale: 1.07; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
+}
+
+@keyframes bid-collect {
+  0% { translate: 0 0; rotate: 0deg; scale: 1; opacity: 1; }
+  42% { translate: var(--gather-x) var(--gather-y); rotate: var(--gather-rot); scale: .94; opacity: 1; }
+  100% { translate: calc(var(--gather-x) + var(--to-x)) calc(var(--gather-y) + var(--to-y)); rotate: var(--gather-rot); scale: .32; opacity: 0; visibility: hidden; }
+}
+
+@keyframes bid-fade {
+  from { opacity: 0; }
+}
+
+@keyframes bid-gone {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Reduced motion: nothing travels. A bid fades in where it lands; the gathered bids fade where they lie. */
+@media (prefers-reduced-motion: reduce) {
+  .card-motion[data-arrive-from][data-armed] {
+    animation: bid-fade var(--hoss-motion-card-fade) linear both;
+  }
+
+  .collect[data-armed] .card-motion,
+  .collect[data-armed] .card-motion[data-arrive-from][data-armed] {
+    animation: bid-gone var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+  }
+
+  .tag[data-emphasis] {
+    animation: none;
+  }
+}

@@ -164,18 +164,41 @@ public sealed class TableView
   /// <summary>The highest bid so far, or null while everyone has passed.</summary>
   public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
 
-  public IReadOnlyList<BidSlot> BidSlots => throw new NotImplementedException();
+  /// <summary>
+  /// Each seat's latest bid as a card in its spot on the felt, in bidding order (from left of the dealer), the high bid
+  /// crowned; while bids go round the seat to bid has an empty spot instead. Once bidding is over: every bid, the
+  /// winning one crowned, for gathering to the winner (<see cref="BidsGatherTo"/>). None outside a hand.
+  /// </summary>
+  public IReadOnlyList<BidSlot> BidSlots
+  {
+    get
+    {
+      if (Stage is not (GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing) || Game.Dealer is not { } dealer)
+        return [];
 
-  public SeatPosition? BidsGatherTo => throw new NotImplementedException();
+      var high = Game.WinningBid ?? HighBid;
+      var next = Stage == GameStage.Bidding ? Game.CurrentSeat : null;
+      var slots = new List<BidSlot>();
+      foreach (var seat in Enumerable.Range(1, Seat.Count).Select(i => (dealer + i) % Seat.Count))
+      {
+        if (seat == next)
+          slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), null, Next: Seated && seat == MySeat ? "YOUR BID" : $"{Upper(seat)} BIDS NEXT"));
+        else if (Game.Bids.LastOrDefault(b => b.Seat == seat) is { } bid)
+        {
+          var crowned = high is { } h && h.Seat == seat && h.Bid == bid.Bid;
+          slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), BidWord(bid.Bid), Passed: bid.Bid == Bid.Pass,
+            High: crowned, Us: crowned && IsUs(seat)));
+        }
+      }
 
-  /// <summary>The bid chips are on the felt by each seat: through bidding, naming trump, the Hoss swap and the first trick.</summary>
-  public bool ShowsBidChips => Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging
-    || (Stage == GameStage.Playing && Game.TricksTaken.NorthSouth + Game.TricksTaken.EastWest == 0);
+      return slots;
+    }
+  }
 
-  /// <summary>A seat's latest bid for its chip: "PASS", "3", "HOSS", "DOUBLE HOSS"; null before it bids.</summary>
-  public string? BidChip(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is { } bid ? ChipText(bid.Bid) : null;
+  /// <summary>Where the bid cards are gathered once bidding is over: the bid winner's side; null while bids go round.</summary>
+  public SeatPosition? BidsGatherTo => Stage != GameStage.Bidding && Game.WinningBid is { } won ? PositionOf(won.Seat) : null;
 
-  private static string ChipText(Bid bid) => bid switch
+  private static string BidWord(Bid bid) => bid switch
   {
     Bid.Pass => "PASS",
     Bid.Hoss => "HOSS",
@@ -183,18 +206,11 @@ public sealed class TableView
     _ => ((int)bid).ToString(),
   };
 
-  /// <summary>The seat's chip carries the high bid (the winning one, once bidding is over).</summary>
-  public bool HoldsHighBid(int seat) => (Game.WinningBid ?? HighBid) is { } high && high.Seat == seat;
-
-  /// <summary>The seat's latest bid was a pass.</summary>
-  public bool Passed(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is { Bid: Bid.Pass };
-
-  /// <summary>The high bid in the middle of the felt, and who holds it: "4 · DEE", "HOSS · YOU".</summary>
-  public string HighBidLine => HighBid is { } high ? $"{ChipText(high.Bid)} · {Upper(high.Seat)}" : "";
-
-  /// <summary>After the first trick the chips shrink to the bid winner's small tag: "bid 4"; null for the other seats.</summary>
+  /// <summary>The bid winner's small tag once the bids are gathered, for the rest of the hand: "bid 4"; null for the other seats.</summary>
   public string? WinningBidTag(int seat) =>
-    Stage == GameStage.Playing && !ShowsBidChips && Game.WinningBid is { } won && won.Seat == seat ? $"bid {BidText(won.Bid)}" : null;
+    Stage is GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing && Game.WinningBid is { } won && won.Seat == seat
+      ? $"bid {BidText(won.Bid)}"
+      : null;
 
   /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
   public IReadOnlyList<TrickSlot> TrickSlots
