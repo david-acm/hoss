@@ -20,6 +20,10 @@ on:
         required: false
         type: string
         default: ''
+    secrets:
+      FEEDBACK_INBOX_KEY:
+        description: 'Key of the owner''s feedback inbox (owner-setup.sh --inbox-key); absent leaves the inbox off'
+        required: false
     outputs:
       fqdn:
         description: 'The app FQDN, once it rolled'
@@ -92,6 +96,8 @@ jobs:
         env:
           CONTAINER_IMAGE: ${{ steps.state.outputs.image }}
           BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+          # The owner's feedback inbox key (a @secure() parameter: kept out of the deployment's history); unset: off.
+          FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
         run: |
           set -euo pipefail
           az deployment sub create \
@@ -201,6 +207,7 @@ jobs:
           APP_EXISTED: ${{ steps.state.outputs.image != '' }}
           WEB_APP: ${{ steps.infra.outputs.webAppName }}
           BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+          FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
         run: |
           set -euo pipefail
           if [ "$APP_EXISTED" = "true" ]; then

@@ -20,3 +20,5 @@ jobs:
     with:
       target: dev
       resource_group: rg-hoss-dev
+    secrets:
+      FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
