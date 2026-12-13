@@ -1,0 +1,118 @@
+# Telemetry
+
+Hoss sends OpenTelemetry to **Application Insights** (`appi-hoss-prod`, workspace-based on `log-hoss-prod`)
+through the Azure Monitor OpenTelemetry distro. It is switched on by one setting:
+`APPLICATIONINSIGHTS_CONNECTION_STRING`. In Azure the container app gets it as a secret env var
+(`infra/modules/workload.bicep`). Locally, in the tests and in CI it is not set, so nothing is registered and
+the app runs exactly as it does without telemetry: no exporter, no extra threads, no network calls.
+
+The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
+
+## What is collected
+
+| Signal | Source | Where it lands (App Insights / workspace table) |
+|---|---|---|
+| Incoming HTTP requests (API, Blazor, the SignalR hub) | distro (ASP.NET Core) | `requests` / `AppRequests` |
+| SQL Server calls (Polecat, Wolverine's outbox) | distro (SqlClient) | `dependencies` / `AppDependencies` |
+| Outgoing HTTP calls | distro (HttpClient) | `dependencies` / `AppDependencies` |
+| Wolverine message handling (outbox → `GameChangedHandler`, bot turns) | `Wolverine` activity source | `dependencies` / `AppDependencies`, in the request's trace |
+| Polecat sessions | `Polecat` activity source (Polecat emits session spans only if `TrackConnections` is turned on, which it is not) | — |
+| Wolverine and Polecat metrics (message counts and timings, append batch size, save duration) | `Wolverine`, `Polecat` meters | `customMetrics` / `AppMetrics` |
+| Standard metrics, performance counters, Live Metrics | distro defaults | `performanceCounters`, Live Metrics blade |
+| Logs: **Warning and above** from everything, **Information and above** from `Hoss.*` | `ILogger` (the `Logging:OpenTelemetry` section of `appsettings.json`) | `traces` / `AppTraces` |
+| Unhandled exceptions | `ILogger` | `exceptions` / `AppExceptions` |
+
+The console logs still go to the Container Apps environment as before (`ContainerAppConsoleLogs_CL`); the
+`OpenTelemetry` log levels only filter what is exported.
+
+### The domain signal
+
+Two kinds of log line carry the game's own story. Both use structured properties (never string
+interpolation), so they arrive in `customDimensions` and can be queried.
+
+- **A rejected command:** one line per request a rule refused (the 400 ProblemDetails), written by
+  `Features/Rejection.From`. Category `Hoss.Features.Rejection`; properties `RuleBroken` (the `IHossError`
+  type, e.g. `NotYourTurn`, `MustFollowSuit`) and `GameId`. A bot move the rules reject is a bug, not a
+  rejection: it is a separate Warning from `BotTurnHandler`.
+- **A game milestone:** one line per committed `GameCreated`, `GameWon`, `BotSeated` and `PlayerLeft`, written by
+  `Telemetry/GameMilestones`, a Polecat session listener that runs after every commit (a request's or a
+  bot's). Category `Hoss.Telemetry.GameMilestones`; properties `Milestone`, `GameId`, and `Team` (won),
+  `Seat` + `Level` (bot seated) or `Seat` (left).
+
+Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
+`tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
+game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add
+a case to `GameMilestones.Log` and a test next to the others.
+
+### Cost
+
+- Traces use the distro's default **rate-limited sampling: at most 5 traces a second**. Hoss is far below that,
+  so in practice every request is kept; a burst is capped. Count with `sum(itemCount)`, not `count()`, so a
+  sampled period still adds up.
+- Logs are **not** sampled with the traces (`EnableTraceBasedLogsSampler = false`): every domain line arrives.
+  Volume is held down by the log levels above instead.
+- Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** and 30-day retention cover
+  Application Insights too.
+
+## Saved queries
+
+Run these in Application Insights → **Logs** (they use the App Insights table names). Production smoke tests
+create games on every deploy (`smoke-<run id>-N` players) and their milestones are counted too; they are
+created but never won, so read "created" as an upper bound.
+
+**Rejections by rule** (which rules players run into, i.e. where the UI lets them try something illegal):
+
+```kusto
+traces
+| where timestamp > ago(7d)
+| where customDimensions.CategoryName == "Hoss.Features.Rejection"
+| summarize Rejections = count() by RuleBroken = tostring(customDimensions.RuleBroken)
+| order by Rejections desc
+```
+
+**Games created and won per day:**
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"
+| extend Milestone = tostring(customDimensions.Milestone)
+| where Milestone in ("GameCreated", "GameWon")
+| summarize Games = count() by Milestone, Day = bin(timestamp, 1d)
+| render columnchart
+```
+
+**Request failures** (server errors; a 400 is a rejection and is counted by the first query):
+
+```kusto
+requests
+| where timestamp > ago(24h)
+| where toint(resultCode) >= 500
+| summarize Failures = sum(itemCount) by name, resultCode
+| order by Failures desc
+```
+
+**Slow requests** (p95 by endpoint; the SignalR hub and Blazor circuit connections are long-lived, so they are
+left out):
+
+```kusto
+requests
+| where timestamp > ago(24h)
+| where url !contains "/hubs/" and url !contains "/_blazor"
+| summarize Requests = sum(itemCount), P50 = percentile(duration, 50), P95 = percentile(duration, 95) by name
+| order by P95 desc
+```
+
+## Privacy
+
+No personal data is sent beyond what the platform collects on its own:
+
+- **Player names are never logged.** They are typed in by players and show at the table, but the domain lines
+  carry only game codes, seat numbers, teams, bot levels and rule names. Request bodies (where a name travels
+  on join) are not captured; URLs carry the game code and seat-based player ids only.
+- **IP addresses:** the Container Apps ingress and Application Insights see the client's IP. Application
+  Insights uses it to derive a coarse location and does not store it (the stored client IP is `0.0.0.0`).
+- SQL dependencies record the command (Polecat's generated SQL), never parameter values.
+
+When something new would leave the server (a new property, a new log line with user input, browser
+telemetry), update this section in the same change.

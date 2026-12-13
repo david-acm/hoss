@@ -73,6 +73,23 @@ resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
 }
 
 // ---------------------------------------------------------------------------
+// Application Insights, workspace-based: its telemetry lands in the workspace above, so the
+// 0.5 GB daily cap covers it too. The app turns OpenTelemetry on only when it gets the
+// connection string (docs/telemetry.md); traces are rate-limited in the app (5 a second).
+// ---------------------------------------------------------------------------
+resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
+  name: 'appi-${namePrefix}-${environmentName}'
+  location: location
+  kind: 'web'
+  properties: {
+    Application_Type: 'web'
+    WorkspaceResourceId: logAnalytics.id
+    IngestionMode: 'LogAnalytics'
+    RetentionInDays: 30
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Registry: Basic, admin user off. The app pulls with its identity (AcrPull); the
 // pipeline builds with `az acr build` (no docker login, no runner Docker daemon).
 // ---------------------------------------------------------------------------
@@ -209,6 +226,10 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
           identity: identity.id
         }
       ]
+      // Carries the ingestion key: kept out of the plain env list and the revision's template.
+      secrets: [
+        { name: 'appinsights-connection-string', value: appInsights.properties.ConnectionString }
+      ]
     }
     template: {
       containers: [
@@ -223,6 +244,8 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             { name: 'ConnectionStrings__Hoss', value: connectionString }
             // DefaultAzureCredential (if the app ever uses it) picks this identity.
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
+            // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
+            { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
           ]
           // TCP probes: the app has no health endpoint yet, and an HTTP probe would
           // also wake a paused database on every check.
@@ -290,5 +313,6 @@ output sqlServerFqdn string = sqlServer.properties.fullyQualifiedDomainName
 output databaseName string = database.name
 output identityName string = identity.name
 output identityClientId string = identity.properties.clientId
+output appInsightsName string = appInsights.name
 output webAppName string = webAppName
 output webAppFqdn string = deployApp ? webApp!.properties.configuration.ingress.fqdn : ''

@@ -26,13 +26,15 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
                               HossErrors (IHossError + error records)
   Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
                               <Command>Response.cs
-  Features/Rejection.cs       first IHossError -> 400 ProblemDetails
+  Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
+  Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
+                              BotSeated/PlayerLeft (docs/telemetry.md)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
@@ -51,7 +53,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR),
                               SeatMemory (this browser's seat in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left)
-src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
+src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
+                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
@@ -93,8 +96,8 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
    loads the stream (`StreamId(int gameId) => "hoss-{gameId}"`; a missing stream is a 404 for free).
    Returns `(Results<Ok<TResponse>, ProblemHttpResult>, Events, GameChanged?)`. On an `IHossError` return
-   `Rejection.From(events)`, an **empty** `new Events()` and `null`; otherwise `new Events(events)` and
-   `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
+   `Rejection.From(events, gameId, log)` (the endpoint takes an `ILogger<Rejection> log`; it logs the rule),
+   an **empty** `new Events()` and `null`; otherwise `new Events(events)` and `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
    streams use `PolecatOps.StartStream<HossGame>`.
 4. **Response** — a record of primitives/enums in the slice folder.
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
@@ -160,8 +163,11 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 7. Wolverine's envelope tables live in the same `hoss` schema as Polecat's `pc_*` tables.
 8. **TrackedSession:** track arrange requests too (the `Api` helpers do), or a cascaded message from an
    untracked request can land in the next tracked session.
-9. `describe` dumps every config value — don't paste its output anywhere.
-10. **Never `dotnet publish --no-restore` after a csproj-only restore (Dockerfile).** In .NET 10
+9. **Telemetry** ([`docs/telemetry.md`](docs/telemetry.md)): structured properties only, never a player's
+   name. The rejected-command and milestone lines are pinned by `Hoss.WebTests/Telemetry/DomainLogShould`
+   (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a case in `GameMilestones.Log`.
+10. `describe` dumps every config value — don't paste its output anywhere.
+11. **Never `dotnet publish --no-restore` after a csproj-only restore (Dockerfile).** In .NET 10
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
