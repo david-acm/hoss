@@ -15,7 +15,8 @@ trap 'rm -rf "$COV"' EXIT
 dotnet build Hoss.sln -c Release --nologo -v q
 for project in Hoss.Tests Hoss.UiTests Hoss.WebTests; do
   if [ "$project" = Hoss.WebTests ] && [ "${FAST:-}" = 1 ]; then
-    echo "coverage: FAST=1, skipping Hoss.WebTests"; continue
+    echo "coverage: FAST=1, skipping Hoss.WebTests (Hoss.Web is then measured by no suite)"
+    export EXPECT_ASSEMBLIES="${EXPECT_ASSEMBLIES:-Hoss,Hoss.Ui}"; continue
   fi
   dotnet test "tests/$project" --no-build -c Release --nologo \
     --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory "$COV"
