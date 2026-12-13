@@ -309,3 +309,6 @@ version.txt
 
 # Playwright screenshots / traces (E2E)
 test-results/
+
+# Coverage gate reports (tests/scripts/coverage.sh)
+coverage-report/

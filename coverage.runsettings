@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Coverage for the new-code gate (tests/scripts/coverage.sh, CI's build-test job). -->
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <!-- GOTCHA: Coverlet takes ONE comma-separated list per element. Repeating the Include (or Exclude)
+               element does not union them: it silently gives an empty report, which reads as "all covered".
+               tests/scripts/coverage-gate.sh fails on a near-empty report, and its test checks each element
+               appears once. Keep each list on one line. Test projects are not listed, so they are not measured. -->
+          <Include>[Hoss]*,[Hoss.Ui]*,[Hoss.Web]*</Include>
+          <!-- Generated code: the committed Wolverine codegen (CI's drift check covers it) and compiler output. -->
+          <ExcludeByFile>**/Internal/Generated/**,**/*.g.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
