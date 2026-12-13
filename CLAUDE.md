@@ -52,7 +52,7 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, guided, reactions), GameHubClient (SignalR),
+                              state + HTTP calls), GameSettings (sound, vibration, guided, reactions), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat)
@@ -238,7 +238,7 @@ TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), o
 (that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
-outline). Your move arriving plays `wwwroot/hoss-turn-cue.js` (a tone with Sound on, a short vibration on a phone).
+outline). Your move arriving plays `wwwroot/hoss-turn-cue.js` (a tone with Sound on, a short vibration on a phone with Vibration on).
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`

@@ -1,9 +1,9 @@
 // The cue when it becomes your move (Game.razor): a short two-note tone when the Sound switch is on, and a
-// short vibration on a touch phone. Both are best effort: a browser that blocks audio before the first tap,
+// short vibration on a touch phone when the Vibration switch is on. Both are best effort: a browser that blocks audio before the first tap,
 // or has no vibration, just stays quiet. The banner above the hand always says it too.
 let audio;
 
-export function cue(sound) {
+export function cue(sound, vibrate) {
   if (sound) {
     try {
       audio ??= new AudioContext();
@@ -26,7 +26,7 @@ export function cue(sound) {
     }
   }
 
-  if (typeof navigator.vibrate === 'function' && window.matchMedia('(pointer: coarse)').matches) {
+  if (vibrate && typeof navigator.vibrate === 'function' && window.matchMedia('(pointer: coarse)').matches) {
     try {
       navigator.vibrate(40);
     } catch {
