@@ -60,9 +60,26 @@ public class HandScoreShould
 
   [Theory]
   [InlineData(3, 1, 0)]
-  [InlineData(6, 5, 2)]
+  [InlineData(3, 3, 0)]    // the defenders have 3: the bidders can still take the last 3
+  [InlineData(6, 4, 4)]
   [InlineData(1, 5, 0)]
-  public void Play_all_six_tricks_of_an_ordinary_bid_however_it_goes(int bid, int played, int taken) =>
+  public void Play_on_while_the_bidding_team_can_still_make_its_bid(int bid, int played, int taken) =>
+    HandScore.IsOver(bid, played, taken).Should().BeFalse();
+
+  // Owner decision 12 (2026-12-13): "If a team has been set the round should end there is no point in keeping playing."
+  [Theory]
+  [InlineData(6, 1, 0)]    // bid 6: the first trick lost sets it
+  [InlineData(4, 3, 0)]    // the defenders have 3 of 6: 4 is out of reach
+  [InlineData(3, 5, 1)]    // the defenders have 4
+  [InlineData(1, 6, 0)]
+  public void End_an_ordinary_hand_once_the_bidding_team_can_no_longer_make_its_bid(int bid, int played, int taken) =>
+    HandScore.IsOver(bid, played, taken).Should().BeTrue();
+
+  [Theory]
+  [InlineData(3, 3, 3)]
+  [InlineData(3, 5, 3)]    // made: extra tricks count (decision 3), so play goes on
+  [InlineData(1, 1, 1)]
+  public void Play_all_six_tricks_once_the_bidding_team_has_made_its_bid(int bid, int played, int taken) =>
     HandScore.IsOver(bid, played, taken).Should().BeFalse();
 
   [Fact]
