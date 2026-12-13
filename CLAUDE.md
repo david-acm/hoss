@@ -70,6 +70,9 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
+src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView), today a placeholder screen with the real
+                              identity (com.davidacm.hoss); NOT in Hoss.sln (macOS + maui-ios only; ADR 0007). Hosting
+                              Hoss.Ui is the next step: docs/ios-release.md#next-the-game-screens
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
@@ -362,7 +365,8 @@ in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `Co
 the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
-codegen drift check (`codegen write` then `git diff --exit-code`), and the coverage gate.
+codegen drift check (`codegen write` then `git diff --exit-code`), the coverage gate, and the script tests (owner setup,
+coverage gate, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
@@ -404,6 +408,20 @@ SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azu
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).
+
+**iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
+`src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
+(`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it or its pipeline (no other PR runs a macOS
+job). **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
+`plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
+has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
+`ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment
+`testflight`: waits for the owner's approval, uploads with `altool` and the API key, waits for Apple's processing).
+The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
+asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
+(`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
+(`tests/scripts/ios-release.test.sh`, `select-xcode.test.sh`; fake `gh`/`xcrun`/`curl`). Build locally:
+`dotnet build src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -r iossimulator-arm64` (a Mac whose Xcode matches the workload).
 
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`

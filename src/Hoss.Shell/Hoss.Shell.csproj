@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- The Hoss iOS app: a .NET MAUI Blazor Hybrid host (BlazorWebView). Today a placeholder screen with the app's real
+       identity, so the TestFlight pipeline is proven before the game moves in (docs/decisions/0007-ios-shell-placeholder.md).
+       Kept OUT of Hoss.sln: only macOS with the maui-ios workload builds it (.github/workflows/ios-*.yml), and Linux CI
+       never needs MAUI. Hosting the game (Hoss.Ui) is the next step: docs/ios-release.md#next-the-game-screens. -->
+  <PropertyGroup>
+    <!-- iOS only for now (Android comes later). Overrides the repo's net10.0 from Directory.Build.props. -->
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Hoss.Shell</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+
+    <!-- The MAUI packages must match the installed workload ($(MauiVersion)), not a central pin, so this project opts
+         out of Directory.Packages.props. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+
+    <!-- Identity. CI passes the real values: ApplicationId from the IOS_BUNDLE_ID repository variable,
+         ApplicationVersion (CFBundleVersion) = the release run number, ApplicationDisplayVersion
+         (CFBundleShortVersionString) = the marketing version (.github/scripts/ios-version.sh). These defaults are what a
+         local build gets. -->
+    <ApplicationTitle>Hoss</ApplicationTitle>
+    <ApplicationId>com.davidacm.hoss</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A plain "H" tile until the real logo is chosen: replace these two SVGs (same names) and nothing else changes. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1E4D36" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1E4D36" BaseSize="128,128" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+  </ItemGroup>
+</Project>
