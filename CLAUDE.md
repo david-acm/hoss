@@ -236,6 +236,16 @@ collection** and `ResetAllData` before each test. Docker must be running.
 inject seams); one behaviour per test, `…Should` classes with sentence-named methods; builders over inline
 setup; no shared mutable state; pick the lowest layer that can catch the bug.
 
+**What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
+Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
+Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
+classes you added or touched (the red/green commits still prove the new behaviour locally). The **full** WebTests
+and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
+only: CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
+Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
+crashed Docker and filled the disk. A PR's verification section says which tests ran locally (with counts and
+filters) and that the rest is left to CI; it never reports a suite as run when only CI ran it.
+
 ## Commands
 
 ```bash
@@ -287,7 +297,7 @@ production database. When a route or body the script uses changes, update the sc
   commit 2+ = the implementation. Never mix both in one commit. Before changing existing code, first add
   tests that pin its current behaviour.
 - **Bugs:** reproduce with a failing test through a real entry point first; keep it as a regression test.
-- **Report faithfully:** a PR states what was actually run, with real test counts.
+- **Report faithfully:** a PR states what was actually run, with real test counts, and which suites were left to CI.
 - PRs that resolve an issue say `Closes #N`.
 
 ### Autonomy boundaries (AI agents)
