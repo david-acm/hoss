@@ -2,6 +2,7 @@
 #pragma warning disable
 using Hoss.Features.DealHand;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
 using Wolverine.Http;
@@ -16,13 +17,15 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Hoss.Features.DealHand.Shuffler _shuffler;
+        private readonly Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> _loggerOfRejection;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_games_gameId_hands(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.DealHand.Shuffler shuffler, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_games_gameId_hands(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.DealHand.Shuffler shuffler, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> loggerOfRejection, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _shuffler = shuffler;
+            _loggerOfRejection = loggerOfRejection;
             _outboxedSessionFactory = outboxedSessionFactory;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -84,7 +87,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfDealHandResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.DealHand.DealHandEndpoint.Post(gameId, command, _shuffler, stream_game.Aggregate);
+                (var resultsOfOkOfDealHandResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.DealHand.DealHandEndpoint.Post(gameId, command, _shuffler, stream_game.Aggregate, _loggerOfRejection);
 
                 if (events != null)
                 {

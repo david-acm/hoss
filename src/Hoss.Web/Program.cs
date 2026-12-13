@@ -2,6 +2,7 @@ using Hoss;
 using Hoss.Features;
 using Hoss.Realtime;
 using Hoss.Ui;
+using Hoss.Web;
 using Hoss.Web.Components;
 using JasperFx;
 using JasperFx.CodeGeneration;
@@ -13,6 +14,7 @@ var connectionString = builder.Configuration.GetConnectionString("Hoss")
   ?? throw new InvalidOperationException("ConnectionStrings:Hoss is not configured.");
 
 builder.Services.AddHoss(connectionString);
+builder.Services.AddHossTelemetry(builder.Configuration);   // a no-op without APPLICATIONINSIGHTS_CONNECTION_STRING
 
 // Codegen: Production runs on the committed code in Internal/Generated (Wolverine 7's default is Static +
 // AssertAllPreGeneratedTypesExist); Development and the tests generate in memory. The slices live in the

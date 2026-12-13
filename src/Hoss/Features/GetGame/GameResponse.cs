@@ -8,6 +8,12 @@ namespace Hoss.Features.GetGame;
 /// </summary>
 public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool EveryoneReady, IReadOnlyList<Card> Hand)
 {
+  /// <summary>
+  /// The game stream's version this view was read at: a later view has a higher one, so a client that gets
+  /// replies out of order keeps the newest.
+  /// </summary>
+  public long Version { get; init; }
+
   public GameStage Stage { get; init; }
 
   public int HandNumber { get; init; }

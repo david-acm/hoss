@@ -19,7 +19,19 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
       gameId,
       [new PlayerView(1, "Ann", Team.EastWest, 1, false, Cards: 0), new PlayerView(2, "Bob", Team.NorthSouth, 0, false, Cards: 0)],
       EveryoneReady: false,
-      Hand: []));
+      Hand: []) { Version = 3 });
+  }
+
+  [Fact]
+  public async Task Carry_the_snapshot_version()
+  {
+    var gameId = await Host.CreateGameAsync();
+    await Host.JoinAsync(gameId, "Ann", Team.EastWest);
+    await Host.JoinAsync(gameId, "Bob", Team.NorthSouth);
+
+    var game = (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}"))!;
+
+    game.Version.Should().Be(3).And.Be((await SnapshotOf(gameId))!.Version);
   }
 
   [Fact]

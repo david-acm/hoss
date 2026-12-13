@@ -36,7 +36,7 @@ t_existing_subscription_least_privilege() {
   [ "$(calls 'role assignment create.*--role Contributor')" = 1 ] &&
   [ "$(calls 'role assignment create.*Role Based Access Control Administrator.*7f951dda')" = 1 ] &&
   [ "$(calls 'role assignment create.*--role Owner')" = 0 ] &&
-  [ "$(calls 'provider register')" = 6 ] &&
+  [ "$(calls 'provider register')" = 7 ] &&
   [ "$(calls 'account alias create')" = 0 ] &&
   [ "$(calls 'workflow run')" = 0 ] && [ -z "$(hoss_var DEPLOY_ENABLED)" ]
 }

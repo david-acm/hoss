@@ -13,6 +13,10 @@ public sealed class FakeApi : HttpMessageHandler
 {
   private readonly Dictionary<(HttpMethod, string), Func<HttpResponseMessage>> _replies = [];
 
+  private readonly Dictionary<(HttpMethod, string), int> _conflicts = [];
+
+  private List<TaskCompletionSource>? _heldReads;
+
   /// <summary>The game every <c>GET /api/games/{id}</c> returns; tests change it between calls.</summary>
   public GameResponse? Game { get; set; }
 
@@ -34,6 +38,24 @@ public sealed class FakeApi : HttpMessageHandler
   public void Reply(HttpMethod method, string path, HttpStatusCode status) =>
     _replies[(method, path)] = () => new HttpResponseMessage(status);
 
+  /// <summary>
+  /// The next <paramref name="times"/> requests to <paramref name="path"/> lose a race with another command:
+  /// 409 Conflict, as Wolverine answers when the stream moved under them. Later ones get the usual reply.
+  /// </summary>
+  public void Conflict(HttpMethod method, string path, int times = 1) => _conflicts[(method, path)] = times;
+
+  /// <summary>
+  /// From now on every <c>GET /api/games/{id}</c> answers with the game as it was when the request arrived,
+  /// but only once the test releases it with <see cref="ReleaseRead"/>: replies can then finish in any order.
+  /// </summary>
+  public void HoldReads() => _heldReads = [];
+
+  /// <summary>How many reads have arrived since <see cref="HoldReads"/> (released or not).</summary>
+  public int HeldReads => _heldReads?.Count ?? 0;
+
+  /// <summary>Lets the <paramref name="index"/>th held read (0-based, in arrival order) answer.</summary>
+  public void ReleaseRead(int index) => _heldReads![index].SetResult();
+
   public T? BodyOf<T>(HttpMethod method, string path) =>
     Requests.LastOrDefault(r => r.Method == method && r.PathAndQuery == path).Body is { } body
       ? JsonSerializer.Deserialize<T>(body, JsonSerializerOptions.Web)
@@ -47,13 +69,29 @@ public sealed class FakeApi : HttpMessageHandler
     SeatTokens.Add((request.Method, request.RequestUri.PathAndQuery,
       request.Headers.TryGetValues(Hoss.Domain.SeatToken.Header, out var tokens) ? tokens.Single() : null));
 
+    if (_conflicts.TryGetValue((request.Method, path), out var left) && left > 0)
+    {
+      _conflicts[(request.Method, path)] = left - 1;
+      return new HttpResponseMessage(HttpStatusCode.Conflict);
+    }
+
     if (_replies.TryGetValue((request.Method, path), out var reply))
       return reply();
 
     if (request.Method == HttpMethod.Get && path.StartsWith("/api/games/", StringComparison.Ordinal))
-      return Game is null
+    {
+      var game = Game;
+      if (_heldReads is not null)
+      {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _heldReads.Add(gate);
+        await gate.Task.WaitAsync(ct);
+      }
+
+      return game is null
         ? new HttpResponseMessage(HttpStatusCode.NotFound)
-        : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(Game) };
+        : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(game) };
+    }
 
     return new HttpResponseMessage(HttpStatusCode.NotFound);
   }

@@ -26,7 +26,7 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
                               HossErrors (IHossError + error records), SeatToken (new/hash/proves)
   Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
                               <Command>Response.cs
-  Features/Rejection.cs       first IHossError -> 400 ProblemDetails
+  Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
@@ -34,6 +34,8 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
+  Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
+                              BotSeated/PlayerLeft (docs/telemetry.md)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
@@ -53,7 +55,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat)
-src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings,
+src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
+                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
@@ -102,8 +105,8 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
    loads the stream (`StreamId(int gameId) => "hoss-{gameId}"`; a missing stream is a 404 for free).
    Returns `(Results<Ok<TResponse>, ProblemHttpResult>, Events, GameChanged?)`. On an `IHossError` return
-   `Rejection.From(events)`, an **empty** `new Events()` and `null`; otherwise `new Events(events)` and
-   `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
+   `Rejection.From(events, gameId, log)` (the endpoint takes an `ILogger<Rejection> log`; it logs the rule),
+   an **empty** `new Events()` and `null`; otherwise `new Events(events)` and `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
    streams use `PolecatOps.StartStream<HossGame>`.
 4. **Response** — a record of primitives/enums in the slice folder.
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
@@ -135,7 +138,9 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 `GameView.For(game, viewer: null)` — the public view, card counts only — to group `game-{id}` as
 `"GameChanged"`. Clients call the hub's `JoinGame(gameId)` and re-read their own cards with
 `GET /api/games/{id}?playerId=N`. **`GameView` is the only way `HossGame` leaves the server**; never push
-or return `HossGame.Hands` directly. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
+than the view it shows, since replies can finish out of order. A command that gets **409** (it raced another
+command; nothing was written) is re-read and sent once more by `GameSession.SendAsync`; a new command goes through it. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
 the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb
@@ -169,8 +174,11 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 7. Wolverine's envelope tables live in the same `hoss` schema as Polecat's `pc_*` tables.
 8. **TrackedSession:** track arrange requests too (the `Api` helpers do), or a cascaded message from an
    untracked request can land in the next tracked session.
-9. `describe` dumps every config value — don't paste its output anywhere.
-10. **Never `dotnet publish --no-restore` after a csproj-only restore (Dockerfile).** In .NET 10
+9. **Telemetry** ([`docs/telemetry.md`](docs/telemetry.md)): structured properties only, never a player's
+   name. The rejected-command and milestone lines are pinned by `Hoss.WebTests/Telemetry/DomainLogShould`
+   (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a case in `GameMilestones.Log`.
+10. `describe` dumps every config value — don't paste its output anywhere.
+11. **Never `dotnet publish --no-restore` after a csproj-only restore (Dockerfile).** In .NET 10
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.

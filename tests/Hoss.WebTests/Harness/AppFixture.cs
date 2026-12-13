@@ -4,6 +4,7 @@ using Hoss.Features.DealHand;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Polecat;
 using Testcontainers.MsSql;
 using Wolverine;
@@ -29,6 +30,9 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>The seat tokens the arrange helpers hold; sent with their seats' requests.</summary>
   public SeatKeys Seats { get; } = new();
 
+  /// <summary>Every log entry the host writes (alongside its normal providers).</summary>
+  public CapturedLogs Logs { get; } = new();
+
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
@@ -39,6 +43,7 @@ public sealed class AppFixture : IAsyncLifetime
       services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();
       services.AddSingleton<IHubContext<GameHub>>(Hub);                       // last registration wins
+      services.AddSingleton<ILoggerProvider>(Logs);                            // one more provider
       services.AddSingleton(new Shuffler(_shuffle));                           // seeded, reseeded per test
       services.AddSingleton(Seats);                                            // so the Api helpers can reach it
       services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
@@ -54,6 +59,7 @@ public sealed class AppFixture : IAsyncLifetime
   {
     Hub.Clear();
     Seats.Clear();
+    Logs.Clear();
     _shuffle.Reseed();
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }
