@@ -98,6 +98,40 @@ public class FeedbackInboxShould(AppFixture fixture) : IntegrationTest(fixture)
     (await result.ReadAsTextAsync()).Should().BeEmpty();
   }
 
+  [Theory]
+  [InlineData("?page=not-a-number")]
+  [InlineData("?category=not-a-category")]
+  public async Task Answer_a_bare_404_to_a_stranger_whatever_the_query(string query)
+  {
+    var result = await Host.Scenario(s =>
+    {
+      s.Get.Url(Inbox + query);
+      s.StatusCodeShouldBe(404);
+    });
+
+    (await result.ReadAsTextAsync()).Should().BeEmpty("the query is read only once the key opened the inbox");
+  }
+
+  [Fact]
+  public async Task Serve_the_inbox_page_while_the_inbox_is_on() =>
+    await Host.Scenario(s =>
+    {
+      s.Get.Url("/feedback-inbox");
+      s.StatusCodeShouldBeOk();
+    });
+
+  [Fact]
+  public async Task Answer_404_for_the_inbox_page_while_the_inbox_is_off()
+  {
+    Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = "too-short";
+
+    await Host.Scenario(s =>
+    {
+      s.Get.Url("/feedback-inbox");
+      s.StatusCodeShouldBe(404);
+    });
+  }
+
   [Fact]
   public async Task Never_write_the_key_to_the_log()
   {
