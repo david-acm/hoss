@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging;
 using Wolverine.Http;
 using Wolverine.Polecat;
 using static Hoss.Domain.HossEvents;
@@ -15,10 +16,11 @@ public static class AddBotEndpoint
   public static (Results<Ok<AddBotResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
     int gameId,
     AddBot command,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    ILogger<Rejection> log)
   {
     var events = AddBotDecider.Decide(command, game);
-    if (Rejection.From(events) is { } problem)
+    if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
     var seated = events.OfType<V1.BotSeated>().Single();

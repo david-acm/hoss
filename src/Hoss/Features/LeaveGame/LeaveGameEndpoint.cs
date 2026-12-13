@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging;
 using Wolverine.Http;
 using Wolverine.Polecat;
 using static Hoss.Domain.HossEvents;
@@ -15,10 +16,11 @@ public static class LeaveGameEndpoint
   public static (Results<Ok<LeaveGameResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
     int gameId,
     int playerId,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    ILogger<Rejection> log)
   {
     var events = LeaveGameDecider.Decide(new LeaveGame(new PlayerId(playerId)), game);
-    if (Rejection.From(events) is { } problem)
+    if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
     var left = events.OfType<V1.PlayerLeft>().Single();

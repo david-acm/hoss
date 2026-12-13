@@ -9,6 +9,10 @@
     <PackageVersion Include="WolverineFx.Http" Version="7.0.1" />
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.0.1" />
   </ItemGroup>
+  <ItemGroup Label="Telemetry">
+    <!-- OpenTelemetry -> Application Insights, only when APPLICATIONINSIGHTS_CONNECTION_STRING is set (docs/telemetry.md). -->
+    <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
+  </ItemGroup>
   <ItemGroup Label="UI">
     <PackageVersion Include="MudBlazor" Version="9.4.0" />
     <!-- MudBlazor 9.4 brings Components.Web 10.0.1, whose Microsoft.Extensions.Validation 10.0.1 has a high
