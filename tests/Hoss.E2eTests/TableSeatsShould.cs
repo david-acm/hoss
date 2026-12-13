@@ -17,21 +17,24 @@ public sealed class TableSeatsShould(HossAppFixture app)
 {
   private static readonly string[] Themes = ["wood", "neon"];
 
-  // Where each seat and chip sits against the felt, as fractions of its box (0 = left/top edge, 1 = right/bottom).
+  // Where each seat (its badge, chip and card backs together) sits against the felt, as fractions of the felt's box
+  // (0 = left/top edge, 1 = right/bottom).
   private const string Measure = """
     () => {
       const felt = document.querySelector('[data-testid=table]').getBoundingClientRect();
       const at = selector => {
-        const e = document.querySelector(selector);
-        if (!e) return null;
-        const r = e.getBoundingClientRect();
+        const parts = [...document.querySelector(selector).children].map(c => c.getBoundingClientRect()).filter(b => b.width > 0);
+        const r = { left: Math.min(...parts.map(b => b.left)), right: Math.max(...parts.map(b => b.right)),
+                    top: Math.min(...parts.map(b => b.top)), bottom: Math.max(...parts.map(b => b.bottom)) };
+        r.width = r.right - r.left;
+        r.height = r.bottom - r.top;
         return { x: (r.left + r.width / 2 - felt.left) / felt.width, y: (r.top + r.height / 2 - felt.top) / felt.height,
                  inside: r.left >= felt.left - 1 && r.right <= felt.right + 1 && r.top >= felt.top - r.height && r.bottom <= felt.bottom + r.height };
       };
       return {
-        top: at('[data-testid=table-seat-top] [data-testid^=seat-badge-]'),
-        left: at('[data-testid=table-seat-left] [data-testid^=seat-badge-]'),
-        right: at('[data-testid=table-seat-right] [data-testid^=seat-badge-]'),
+        top: at('[data-testid=table-seat-top]'),
+        left: at('[data-testid=table-seat-left]'),
+        right: at('[data-testid=table-seat-right]'),
       };
     }
     """;
@@ -73,12 +76,17 @@ public sealed class TableSeatsShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "SelectingTrump");
       await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(4);
     });
+    await CaptureAsync("31-table-trump-picker", Table(code, ids[bidder]), async page =>
+    {
+      await page.Locator("[data-testid=confirm-trump]").WaitForAsync();
+      await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(4);
+    });
 
     await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/trump", new { suit = "Spades" });
     await PlayCardsAsync(api, code, ids, 2);
     await CaptureAsync("32-table-first-trick", alice, async page =>
     {
-      await Assertions.Expect(page.Locator("[data-testid=trick-area] [data-place] [data-testid^=card-]")).ToHaveCountAsync(2);
+      await Assertions.Expect(page.Locator("[data-testid=trick-area] [data-place] [data-testid^=card-]:not([data-testid=card-tag])")).ToHaveCountAsync(2);
       await Assertions.Expect(page.Locator("[data-testid^=bid-chip-] .bid")).ToHaveCountAsync(4);
     });
 
@@ -104,8 +112,8 @@ public sealed class TableSeatsShould(HossAppFixture app)
         top.GetProperty("y").GetDouble().Should().BeLessThan(.1, $"the partner sits on the top edge on {at}");
         left.GetProperty("x").GetDouble().Should().BeLessThan(.25, $"the left opponent sits on the left on {at}");
         right.GetProperty("x").GetDouble().Should().BeGreaterThan(.75, $"the right opponent sits on the right on {at}");
-        foreach (var side in new[] { left, right })
-          side.GetProperty("y").GetDouble().Should().BeInRange(.3, .7, $"the opponents face each other across the middle on {at}");
+        left.GetProperty("y").GetDouble().Should().BeInRange(.3, .9, $"the left opponent sits on the side edge on {at}");
+        right.GetProperty("y").GetDouble().Should().BeApproximately(left.GetProperty("y").GetDouble(), .02, $"the opponents face each other on {at}");
         if (page.ViewportSize.Width < 1024)
           foreach (var seat in new[] { top, left, right })
             seat.GetProperty("inside").GetBoolean().Should().BeTrue($"on a phone the seats are on the felt on {at}");
