@@ -17,9 +17,11 @@ namespace Hoss.Ui;
 /// join) and raises <see cref="GameChanged"/> so the page catches up on what it missed.
 /// Methods are virtual so component tests can stand in for the socket.
 /// </summary>
-public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger) : IAsyncDisposable
+public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger, ApiAddress? api = null) : IAsyncDisposable
 {
   public const string HubPath = "hubs/game";
+
+  protected ApiAddress? Api => api;
 
   private static readonly TimeSpan[] Schedule = [TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
 

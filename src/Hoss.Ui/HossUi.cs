@@ -31,4 +31,7 @@ public static class HossUi
     services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue and the session's retry pauses
     return services;
   }
+
+  public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress, Func<Uri, Task>? openLink = null) =>
+    throw new NotImplementedException();
 }
