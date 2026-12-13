@@ -29,7 +29,7 @@ public static class CritterStack
         opts.Events.StreamIdentity = StreamIdentity.AsString;            // "hoss-{code}"
         opts.Projections.Snapshot<HossGame>(SnapshotLifecycle.Inline);   // read-your-own-writes, no daemon
         // The owner's feedback inbox: one document per feedback-{id} stream, paged newest first by its index.
-        opts.Projections.Snapshot<FeedbackNote>(SnapshotLifecycle.Inline);
+        opts.Projections.Add<FeedbackNoteProjection>(ProjectionLifecycle.Inline);
         opts.Schema.For<FeedbackNote>().Index(n => n.SubmittedAt);
       })
       // Polecat does NOT create pc_streams/pc_events lazily on FetchForWriting (unlike Marten), so a

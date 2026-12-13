@@ -20,7 +20,7 @@ public class FeedbackNoteShould
       Timestamp = at,
     };
 
-    FeedbackNote.Create(submitted).Should().Be(new FeedbackNote(StreamKeyFor(Id), at, "Cards are tiny", "Bug",
+    FeedbackNoteProjection.Create(submitted).Should().Be(new FeedbackNote(StreamKeyFor(Id), at, "Cards are tiny", "Bug",
       "/games/123456/play", 123456, GameStage.Playing, "neon", "390x844", "Mozilla/5.0"));
   }
 }

@@ -14,7 +14,7 @@ namespace Hoss.Features;
 /// </summary>
 public static class SeatGuard
 {
-  public const string Title = "SeatTokenRequired";
+  public const string Title = ProblemTitles.SeatTokenRequired;
 
   /// <summary>The chains it guards: every route with a <c>{playerId}</c> segment.</summary>
   public static bool Guards(HttpChain chain) =>
@@ -25,7 +25,7 @@ public static class SeatGuard
 
   /// <summary>The same check, for a move that names its seat in the body (DealHand).</summary>
   public static ProblemDetails Check(HossGame? game, PlayerId playerId, string? seatToken) =>
-    game?.Player(playerId) is not { } seat || SeatToken.Proves(seat, seatToken)
+    game?.Player(playerId) is not { } seat || seat.Proves(seatToken)
       ? WolverineContinue.NoProblems
       : new ProblemDetails
       {
