@@ -422,7 +422,7 @@
   }
 
   .game:not([data-stage="Finished"]) {
-    --side-seat-w: 112px;
+    --side-seat-w: 160px;   /* a long name (Christopher) whole at the zoomed size */
   }
 
   .game .felt {
