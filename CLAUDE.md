@@ -147,7 +147,7 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 `GET /api/games/{id}?playerId=N`. **`GameView` is the only way `HossGame` leaves the server**; never push
 or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
 than the view it shows, since replies can finish out of order. A command that gets **409** (it raced another
-command; nothing was written) is re-read and sent once more by `GameSession.SendAsync`; a new command goes through it. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
 the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb

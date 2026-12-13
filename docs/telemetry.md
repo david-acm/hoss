@@ -54,7 +54,8 @@ Two writers on one game's stream at once is routine (four people readying togeth
 does), and it is not logged at Error:
 
 - **A command that loses the race** gets a 409 with nothing written; Wolverine.HTTP answers it without an Error line,
-  and `GameSession` re-reads and sends it once more. It shows as a 409 in `requests` (`resultCode == "409"`).
+  and `GameSession` re-reads and sends it again (up to five more times, a short random pause before each, within
+  about 2 s). It shows as a 409 in `requests` (`resultCode == "409"`).
 - **A bot turn that loses the race** is dropped (the next `GameChanged` sends a new one). Wolverine logs the failed
   turn at **Warning** (`BotTurnHandler` sets the chain's `FailureLogLevel`; category `Hoss.Features.Bots.BotTurn`,
   "Failed to process message") and the discard at Information. A bot turn that fails for any other reason still ends
