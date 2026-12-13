@@ -16,8 +16,8 @@
       <h2 class="leave-title" id="leave-title">Leave the game?</h2>
       <p class="leave-line" id="leave-line">You can come back from the home page.</p>
       <div class="leave-actions">
-        <button type="button" class="stay" data-testid="leave-stay" @onclick="Stay">STAY</button>
-        <button type="button" class="go" data-testid="leave-confirm" @onclick="Leave">LEAVE</button>
+        <button type="button" class="stay" data-testid="leave-guard-stay" @onclick="Stay">STAY</button>
+        <button type="button" class="go" data-testid="leave-guard-confirm" @onclick="Leave">LEAVE</button>
       </div>
     </div>
   </div>
@@ -50,6 +50,9 @@
     var game = $"/games/{GameId}";
     return path == game || path.StartsWith(game + "/", StringComparison.Ordinal);
   }
+
+  /// <summary>The player has already confirmed leaving some other way (the info sheet's Leave game): let the next navigation through without asking again.</summary>
+  public void Release() => _leaving = true;
 
   private void Stay() => _pending = null;
 

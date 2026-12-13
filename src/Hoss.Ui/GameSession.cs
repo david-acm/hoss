@@ -10,6 +10,7 @@ using Hoss.Features.JoinGame;
 using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
 using Hoss.Features.Rematch;
+using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
 
 namespace Hoss.Ui;
@@ -271,6 +272,38 @@ public sealed class GameSession(HttpClient http)
     return (await response.Content.ReadFromJsonAsync<RematchResponse>(ct))!.RematchGameId;
   }
 
+  /// <summary>This player leaves the game in play: their seat waits for a bot or for them. Returns whether the server took it.</summary>
+  public Task<bool> LeaveAsync(CancellationToken ct = default) => PostAsync("leave", ct);
+
+  /// <summary>This player comes back to the seat they left (a bot playing it steps out). Returns whether the server took it.</summary>
+  public Task<bool> ReturnToSeatAsync(CancellationToken ct = default) => PostAsync("return", ct);
+
+  /// <summary>Gives <paramref name="seat"/>, whose player left, to a <paramref name="level"/> bot. Returns whether the server took it.</summary>
+  public async Task<bool> ReplaceWithBotAsync(int seat, BotLevel level, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/replace-with-bot", new ReplaceWithBotRequest(seat, level), ct);
+    var replaced = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return replaced;
+  }
+
+  /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
+  private async Task<bool> PostAsync(string action, CancellationToken ct)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await http.PostAsync($"api/games/{gameId}/players/{me}/{action}", content: null, ct);
+    var done = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return done;
+  }
+
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
@@ -305,6 +338,11 @@ public sealed class GameSession(HttpClient http)
     nameof(InvalidPartnerRequest) => "Pick what to ask for.",
     nameof(DiscardRequired) => "Pick a card to give up.",
     nameof(NoDiscardOnSkip) => "No card is given up without a swap.",
+    nameof(GameNotInPlay) => "The game isn't being played right now.",
+    nameof(PlayerLeftTheGame) => "You left this game. Come back to your seat first.",
+    nameof(NotAPerson) => "Only a person at the table can do that.",
+    nameof(SeatNotLeft) => "A bot already took that seat.",
+    nameof(PlayerNotLeft) => "You're already in your seat.",
     _ => null,
   };
 

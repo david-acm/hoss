@@ -43,6 +43,17 @@
   display: none;
 }
 
+/* A seat whose player left, for the people at the table: "Replace with a bot" stacks under its badge. */
+@media (max-width: 1023px) {
+  .seat.replaceable {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+}
+
 .felt {
   position: relative;
   flex: 1;

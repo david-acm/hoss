@@ -56,7 +56,7 @@ public sealed record HandSummary(
     if (hand.WinningBid.Bid is not (Bid.Hoss or Bid.DoubleHoss))
       return $"{view.NameOf(bidder)} bid {(int)hand.WinningBid.Bid} · took {taken}";
 
-    var whose = view.Me is not null && bidder == view.MySeat ? "Your" : $"{view.NameOf(bidder)}'s";
+    var whose = view.Seated && bidder == view.MySeat ? "Your" : $"{view.NameOf(bidder)}'s";
     var played = hand.Tricks.NorthSouth + hand.Tricks.EastWest;
     var took = taken == TableView.TricksPerHand ? $"all {TableView.TricksPerHand}" : $"{taken} of {played}";
     return $"{whose} {TableView.BidText(hand.WinningBid.Bid)} · took {took}";

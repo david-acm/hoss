@@ -1,7 +1,8 @@
 @namespace Hoss.Ui.Components
 @* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
    trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
-   Guided / Reactions / Theme switches, how Hoss works, and leaving the game. Rules live only here. *@
+   Guided / Reactions / Theme switches, how Hoss works, and leaving the game (a seated player confirms first:
+   their seat waits for a bot or for them). Rules live only here. *@
 @implements IDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
@@ -126,9 +127,19 @@
           <li>Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. Hoss is ±12 (Double Hoss ±24), and the first trick the other team takes ends it at once. First to 31 wins.</li>
         </ul>
       }
-      <button type="button" class="row" data-testid="leave-game" @onclick="Leave">
-        <span class="row-title">Leave game</span><span class="chevron" aria-hidden="true">›</span>
+      <button type="button" class="row" data-testid="leave-game" aria-expanded="@(_confirmLeave ? "true" : "false")" @onclick="Leave">
+        <span class="row-title">Leave game</span><span class="chevron @(_confirmLeave ? "up" : "")" aria-hidden="true">›</span>
       </button>
+      @if (_confirmLeave)
+      {
+        <div class="leave-confirm" role="group" aria-label="Leave the game?" data-testid="leave-confirm-box">
+          <p class="leave-text" data-testid="leave-confirm-text">Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.</p>
+          <div class="leave-buttons">
+            <button type="button" class="stay" data-testid="leave-cancel" @onclick="() => _confirmLeave = false">STAY</button>
+            <button type="button" class="leave" data-testid="leave-confirm" @onclick="ConfirmLeave">LEAVE</button>
+          </div>
+        </div>
+      }
     </div>
     <div class="handle" aria-hidden="true"></div>
   </section>
@@ -142,6 +153,10 @@
 
   [Parameter]
   public EventCallback OnClose { get; set; }
+
+  /// <summary>The seated player confirmed leaving the game.</summary>
+  [Parameter]
+  public EventCallback OnLeave { get; set; }
 
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
@@ -158,7 +173,22 @@
 
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
 
-  private void Leave() => Navigation.NavigateTo("/");
+  private bool _confirmLeave;
+
+  /// <summary>A seated player is asked first (leaving frees their seat for a bot); anyone else just goes home.</summary>
+  private void Leave()
+  {
+    if (View.Seated && View.Stage is not (GameStage.Lobby or GameStage.Finished))
+      _confirmLeave = !_confirmLeave;
+    else
+      Navigation.NavigateTo("/");
+  }
+
+  private Task ConfirmLeave()
+  {
+    _confirmLeave = false;
+    return OnLeave.InvokeAsync();
+  }
 
   private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 

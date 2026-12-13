@@ -286,7 +286,7 @@ public sealed class ResumeGameShould : UiTest
     cut.InvokeAsync(() => Navigation.NavigateTo("/"));
     cut.WaitForAssertion(() => cut.Find("[data-testid=leave-guard]"));
 
-    cut.Find("[data-testid=leave-confirm]").Click();
+    cut.Find("[data-testid=leave-guard-confirm]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be("http://localhost/"));
   }
@@ -298,7 +298,7 @@ public sealed class ResumeGameShould : UiTest
     cut.InvokeAsync(() => Navigation.NavigateTo("/"));
     cut.WaitForAssertion(() => cut.Find("[data-testid=leave-guard]"));
 
-    cut.Find("[data-testid=leave-stay]").Click();
+    cut.Find("[data-testid=leave-guard-stay]").Click();
 
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=leave-guard]").Should().BeEmpty());
     Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId={Ana}");
