@@ -220,15 +220,18 @@ up or to give, one main button sends it), trick play, the hand summary (a modal 
 scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
-goes to `/`). From 1024px wide the table is a desktop layout (CSS grid in
+goes to `/`). From 1024px wide, held sideways, the table is a desktop layout (CSS grid in
 `Game.razor.css`): the felt in the middle, the other seats around it with their card backs (`CardBacks`, by
 count from `GameView`), the trick spread over the felt with each card by its player's seat (`TrickArea
 Fill`; each slot's `data-place` is its side seen from the viewer), and a side panel (`TableInfo`) keeping the
-game info in view. Below 1024px the phone is a table too (a grid with the seats laid over the felt's cell): your
+game info in view. Below 1024px, or upright, the phone is a table too (a grid with the seats laid over the felt's cell): your
 partner's badge straddles the felt's top edge, the opponents sit on its left and right edges (stepping down the sides
 while trump is named and during the swap, which need the width), your "bid 4" sits on the bottom edge, and the trick
 spreads between them (`--trick-inset`). The felt's edges carry thin team strips (`--hoss-felt-edge-us` top and bottom,
-`--hoss-felt-edge-them` on the sides).
+`--hoss-felt-edge-them` on the sides). A tablet held upright (`HossTheme.TabletUpright`, iPad mini to iPad Pro 13)
+gets that phone table scaled up (cards from the width, `--hoss-zoom` 1.3). A phone held sideways (short landscape touch
+screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, pure CSS over the live page; landing and
+lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
 TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
