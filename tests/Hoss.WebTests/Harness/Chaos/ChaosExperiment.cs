@@ -93,9 +93,17 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
       await ConvergeAsync(gameId, players);
       var mover = players.FirstOrDefault(p => p.HasLegalMove);
       if (mover is not null)
+      {
         await mover.MoveAsync();
-      else
-        await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, players);
+        continue;
+      }
+
+      // No page offers a move. A bot may have moved since the players converged, handing the turn to a person whose
+      // page has not heard yet: converge again (and check done) rather than call that table stuck.
+      var server = await ReadServerAsync(gameId);
+      if (players.Any(p => p.Session.Game?.Version != server.Version) || done(await LedgerAsync(gameId)))
+        continue;
+      await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, players);
     }
 
     throw new InvalidOperationException($"Game {gameId} did not get there in 500 moves: {await LedgerAsync(gameId)}");

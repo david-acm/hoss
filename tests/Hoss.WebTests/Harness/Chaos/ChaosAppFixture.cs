@@ -28,6 +28,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   private readonly List<IAlbaHost> _instances = [];
   private string _connectionString = "";
   private TimeSpan _botDelay = TimeSpan.Zero;
+  private TimeSpan _dealDelay = TimeSpan.Zero;
 
   /// <summary>The host the players' ingress reaches (the one <see cref="RestartAsync"/> and <see cref="KillAsync"/> replace).</summary>
   public IAlbaHost Host { get; private set; } = null!;
@@ -92,13 +93,15 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   }
 
   /// <summary>
-  /// Bots wait <paramref name="delay"/> before every move and deal (0 by default; <see cref="Timeout.InfiniteTimeSpan"/>
-  /// holds them until their host stops). Applies to the running hosts and to every host started later, until the next
-  /// <see cref="ResetAsync"/>.
+  /// Bots wait <paramref name="delay"/> before every move and deal (0 by default; a long one, a day, holds them until
+  /// their host stops; not <see cref="Timeout.InfiniteTimeSpan"/>, which is negative, so the driver would not wait at
+  /// all). Applies to the running hosts and to every host started later, until the next <see cref="ResetAsync"/>. <paramref name="deal"/>, when given, is the deal after a scored hand's delay instead
+  /// (<see cref="BotSettings.DealDelay"/>), so a hand can be played out at once and the next deal held.
   /// </summary>
-  public void BotsThink(TimeSpan delay)
+  public void BotsThink(TimeSpan delay, TimeSpan? deal = null)
   {
     _botDelay = delay;
+    _dealDelay = deal ?? delay;
     foreach (var host in Hosts())
       Apply(host.Services.GetRequiredService<IOptions<BotSettings>>().Value);
   }
@@ -135,7 +138,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   private void Apply(BotSettings bots)
   {
     bots.MoveDelay = _botDelay;
-    bots.DealDelay = _botDelay;
+    bots.DealDelay = _dealDelay;
   }
 
   private async Task<IAlbaHost> StartHostAsync()
