@@ -1,6 +1,5 @@
 @namespace Hoss.Ui.Layout
 @using Hoss.Features.SubmitFeedback
-@implements IAsyncDisposable
 @inject GameSession Session
 @inject ThemeService Themes
 @inject NavigationManager Navigation
@@ -80,7 +79,7 @@
   private bool _failed;
   private FeedbackCategory? _category;
   private string _message = "";
-  private IJSObjectReference? _module;
+  private IJSObjectReference? _module;   // imported once per circuit, released with it
 
   /// <summary>What the browser itself knows about where the feedback was sent from.</summary>
   public sealed record BrowserContext(string? Viewport, string? UserAgent);
@@ -104,9 +103,6 @@
 
   private async Task SendAsync()
   {
-    if (NoText || _sending)
-      return;
-
     _sending = true;
     _failed = false;
     var browser = await BrowserAsync();
@@ -139,29 +135,9 @@
       _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/Layout/FeedbackButton.razor.js");
       return _module is null ? null : await _module.InvokeAsync<BrowserContext>("browserContext");
     }
-    catch (JSException)
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException)
     {
       return null;
-    }
-    catch (JSDisconnectedException)
-    {
-      return null;
-    }
-    catch (InvalidOperationException)
-    {
-      return null;
-    }
-  }
-
-  public async ValueTask DisposeAsync()
-  {
-    try
-    {
-      if (_module is not null)
-        await _module.DisposeAsync();
-    }
-    catch (JSDisconnectedException)
-    {
     }
   }
 }
