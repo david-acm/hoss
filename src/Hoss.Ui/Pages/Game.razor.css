@@ -629,6 +629,14 @@
   }
 }
 
+/* A small desktop or a tablet held sideways (iPad mini, 1133px): a slightly wider side panel, so its TRICKS line keeps
+   to one row. */
+@media (min-width: 1024px) and (max-width: 1199px) and (orientation: landscape) {
+  .game:not([data-stage="Finished"]) {
+    --side-w: 332px;
+  }
+}
+
 /* Large desktop (1920×1080). */
 @media (min-width: 1600px) and (min-height: 1000px) {
   .game:not([data-stage="Finished"]) {
