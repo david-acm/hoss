@@ -1,0 +1,60 @@
+namespace Hoss.Ui.Pages.Legal;
+
+/// <summary>
+/// Every fact on the privacy policy and support pages that only the owner can give, in one place. A <c>null</c>
+/// shows as a highlighted "to be provided by the owner" placeholder (<see cref="OwnerValue"/>), and while any is
+/// missing the privacy policy says it is a draft and lists them. Fill these in to finish the pages; nothing else
+/// needs to change. None of this is legal advice: have the finished text reviewed.
+/// </summary>
+public static class OwnerDetails
+{
+  /// <summary>The person or legal entity that runs Hoss and is responsible for the data.</summary>
+  public static readonly string? OperatorName = null;
+
+  /// <summary>The address players write to for support and privacy requests.</summary>
+  public static readonly string? ContactEmail = null;
+
+  /// <summary>The country (and state, where it matters) whose law governs the policy.</summary>
+  public static readonly string? Jurisdiction = null;
+
+  /// <summary>The Azure region the app, its database and its telemetry run in (the infra default is East US 2).</summary>
+  public static readonly string? HostingRegion = null;
+
+  /// <summary>How long games, player names and feedback are kept (today: until deleted by hand).</summary>
+  public static readonly string? GameDataRetention = null;
+
+  /// <summary>How long diagnostics and server logs are kept (the Log Analytics workspace is set to 30 days).</summary>
+  public static readonly string? TelemetryRetention = null;
+
+  /// <summary>Who Hoss is for, in particular whether children are an intended audience.</summary>
+  public static readonly string? Audience = null;
+
+  /// <summary>The date this version of the policy takes effect.</summary>
+  public static readonly string? EffectiveDate = null;
+
+  public const string OperatorNameLabel = "operator or legal entity name";
+  public const string ContactEmailLabel = "contact email address";
+  public const string JurisdictionLabel = "governing jurisdiction";
+  public const string HostingRegionLabel = "hosting region";
+  public const string GameDataRetentionLabel = "how long games, names and feedback are kept";
+  public const string TelemetryRetentionLabel = "how long diagnostics and logs are kept";
+  public const string AudienceLabel = "intended audience, including whether children are an intended audience";
+  public const string EffectiveDateLabel = "effective date";
+
+  /// <summary>The label of every owner fact not given yet.</summary>
+  public static IReadOnlyList<string> Missing { get; } =
+    new (string? Value, string Label)[]
+    {
+      (OperatorName, OperatorNameLabel),
+      (ContactEmail, ContactEmailLabel),
+      (Jurisdiction, JurisdictionLabel),
+      (HostingRegion, HostingRegionLabel),
+      (GameDataRetention, GameDataRetentionLabel),
+      (TelemetryRetention, TelemetryRetentionLabel),
+      (Audience, AudienceLabel),
+      (EffectiveDate, EffectiveDateLabel),
+    }
+    .Where(f => string.IsNullOrWhiteSpace(f.Value))
+    .Select(f => f.Label)
+    .ToArray();
+}
