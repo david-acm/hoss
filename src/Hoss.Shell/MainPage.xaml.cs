@@ -1,10 +1,18 @@
+using System.Diagnostics.CodeAnalysis;
 using Hoss.Shell.Diagnostics;
+using Hoss.Ui;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging;
 
 namespace Hoss.Shell;
 
 public partial class MainPage : ContentPage
 {
+  // The root components named in MainPage.xaml are created by reflection (ActivatorUtilities), which the linker can't
+  // see: in the Release build it trimmed HeadOutlet's constructor out of Microsoft.AspNetCore.Components.Web, the first
+  // render threw CtorNotLocated, and the app showed only its brown ground (#17). Keep their constructors.
+  [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(HeadOutlet))]
+  [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(Routes))]
   public MainPage()
   {
     InitializeComponent();
