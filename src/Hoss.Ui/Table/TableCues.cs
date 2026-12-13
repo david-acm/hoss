@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features.GetGame;
 using Hoss.Ui.Theme;
 
 namespace Hoss.Ui.Table;
@@ -75,7 +76,8 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
 public sealed record CueTiming(CardMotion Cards, TimeSpan DealStep, TimeSpan DealFlight, TimeSpan Count)
 {
-  public static CueTiming For(HossTheme theme) => throw new NotImplementedException();
+  public static CueTiming For(HossTheme theme) =>
+    new(CardMotion.For(theme.Palette), CardMotion.Ms(theme.Motion.DealStep), CardMotion.Ms(theme.Motion.Deal), CardMotion.Ms(theme.Motion.Count));
 }
 
 /// <summary>
@@ -88,13 +90,165 @@ public static class TableCues
   /// <summary>Taps closer than this are merged into one.</summary>
   public static readonly TimeSpan MinTapGap = TimeSpan.FromMilliseconds(40);
 
-  /// <summary>The cue for <paramref name="after"/> replacing <paramref name="before"/>; <paramref name="leadWait"/> is how long a new lead still waits for a trick being collected.</summary>
-  public static TableCue For(TableView? before, TableView after, CueTiming timing, TimeSpan leadWait = default) =>
-    throw new NotImplementedException();
+  /// <summary>Your move's sound and pattern come this long after the moment they follow.</summary>
+  public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
 
-  /// <summary>How a reaction sounds for a viewer on team <paramref name="us"/>.</summary>
-  public static Outcome OutcomeOf(Reaction reaction, Team us) => throw new NotImplementedException();
+  /// <summary>
+  /// The cue for <paramref name="after"/> replacing <paramref name="before"/> on screen (null: the page just opened,
+  /// so nothing plays). <paramref name="leadWait"/> is how long a new lead still waits for a trick being collected
+  /// (TrickArea's wait). Times count from the change being on screen, on the same tokens the motion uses.
+  /// </summary>
+  public static TableCue For(TableView? before, TableView after, CueTiming timing, TimeSpan leadWait = default)
+  {
+    if (before is null || ReferenceEquals(before.Game, after.Game) || before.Game.GameId != after.Game.GameId || before.MySeat != after.MySeat)
+      return TableCue.None;
 
-  /// <summary>Buzzes in time order, none closer than <see cref="MinTapGap"/> to the one kept before it.</summary>
-  public static IReadOnlyList<Buzz> Merge(IEnumerable<Buzz> buzzes) => throw new NotImplementedException();
+    var tones = new List<Tone>();
+    var buzzes = new List<Buzz>();
+    TimeSpan? collectEnds = null;
+    var sameHand = before.Game.HandNumber == after.Game.HandNumber;
+    var gameOver = after.Stage == GameStage.Finished && before.Stage != GameStage.Finished;
+    var scored = after.Game.LastHand is { } hand && hand.HandNumber != before.Game.LastHand?.HandNumber;
+
+    if (gameOver)
+    {
+      // The game-won screen takes the table's place at once: the outcome and its pattern, nothing else.
+      var won = after.Game.Winner == after.Us;
+      tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
+      buzzes.Add(new(won ? Pattern.Win : Pattern.Loss, TimeSpan.Zero));
+      return new(tones, buzzes);
+    }
+
+    if (scored)
+    {
+      // The hand's last cards land, then the summary opens once the trick has gone (Game.razor), with the shout.
+      if (sameHand)
+        Land(TakenFresh(before, after), TimeSpan.Zero, timing, tones, buzzes);
+      var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
+      if (Outcome(before, after) is { } outcome)
+        tones.Add(new(outcome, opens));
+      tones.Add(new(Sound.Count, opens + timing.Count));
+      return new(tones, Merge(buzzes));
+    }
+
+    if (!sameHand && after.Stage == GameStage.Bidding && after.Seated)
+    {
+      // Your dealt cards land one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart).
+      var order = TableMotion.DealStep(after, after.MySeat, 0);
+      for (var i = 0; i < after.Hand.Count; i++)
+      {
+        var at = timing.DealStep * (i * Seat.Count + order) + timing.DealFlight;
+        tones.Add(new(Sound.Deal, at));
+        buzzes.Add(new(Pattern.Deal, at));
+      }
+    }
+    else if (sameHand && TrickTaken(before, after))
+    {
+      // TrickArea: the taken trick's unseen cards land a stagger apart, it is held, then gathered to the winner.
+      var fresh = TakenFresh(before, after);
+      var landed = Land(fresh, TimeSpan.Zero, timing, tones, buzzes);
+      var gathered = landed + timing.Cards.Hold;
+      tones.Add(new(Outcome(before, after) ?? Sound.Collect, gathered));
+      collectEnds = gathered + timing.Cards.Collect;
+      // A lead already made waits until the trick is on its way out.
+      Land(Plays(after.Game.CurrentTrick).Count, gathered + timing.Cards.Collect / 2, timing, tones, buzzes);
+    }
+    else if (sameHand && Plays(after.Game.CurrentTrick).Count > Plays(before.Game.CurrentTrick).Count)
+    {
+      var shown = Plays(before.Game.CurrentTrick).Select(p => p.Card).ToHashSet();
+      Land(Plays(after.Game.CurrentTrick).Count(p => !shown.Contains(p.Card)), leadWait, timing, tones, buzzes);
+    }
+    else if (sameHand && after.Game.Bids.Count > before.Game.Bids.Count)
+      tones.Add(new(Sound.Bid, TimeSpan.Zero));
+
+    if (!before.IsMyMove && after.IsMyMove)
+    {
+      var at = tones.Count == 0 ? TimeSpan.Zero : tones.Max(t => t.At) + TurnGap;
+      tones.Add(new(Sound.Turn, at));
+      buzzes.Add(new(Pattern.Turn, at));
+    }
+
+    return new(tones, Merge(buzzes), collectEnds);
+  }
+
+  /// <summary>How a reaction sounds for a viewer on team <paramref name="us"/>: a won trick only cheers, a lost one is only swept.</summary>
+  public static Outcome OutcomeOf(Reaction reaction, Team us)
+  {
+    var ours = reaction.Seat is { } seat && new Seat(seat).Team == us;
+    return reaction.Kind switch
+    {
+      ReactionKind.TrickWon => ours ? Table.Outcome.Success : Table.Outcome.None,
+      ReactionKind.TrickLost => ours ? Table.Outcome.None : Table.Outcome.Success,
+      ReactionKind.Trumped or ReactionKind.HandMade => ours ? Table.Outcome.Success : Table.Outcome.Fail,
+      ReactionKind.TrumpedVictim => ours ? Table.Outcome.Fail : Table.Outcome.Success,
+      // Centre bursts are said from the viewer's side: a cheer is ours, a groan or a "wow" at the others is theirs.
+      ReactionKind.Set or ReactionKind.CleanSweep or ReactionKind.BigSwing =>
+        reaction.Mood == ReactionMood.Cheer ? Table.Outcome.Success : Table.Outcome.Fail,
+      ReactionKind.GameWon => Table.Outcome.Success,
+      ReactionKind.GameLost => Table.Outcome.Fail,
+      ReactionKind.HossCalled or ReactionKind.DoubleHoss or ReactionKind.StuckDealer => Table.Outcome.None,
+      _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Kind, "Every shout needs a sound (or none)."),
+    };
+  }
+
+  /// <summary>Buzzes in time order, none closer than <see cref="MinTapGap"/> to the one kept before it; your move's pattern (or a win or loss) beats a tap.</summary>
+  public static IReadOnlyList<Buzz> Merge(IEnumerable<Buzz> buzzes)
+  {
+    var kept = new List<Buzz>();
+    foreach (var buzz in buzzes.OrderBy(b => b.At))
+    {
+      if (kept.Count > 0 && buzz.At - kept[^1].At < MinTapGap)
+      {
+        if (IsTap(kept[^1].Pattern) && !IsTap(buzz.Pattern))
+          kept[^1] = kept[^1] with { Pattern = buzz.Pattern };
+        continue;
+      }
+
+      kept.Add(buzz);
+    }
+
+    return kept;
+  }
+
+  private static bool IsTap(Pattern pattern) => pattern is Pattern.Deal or Pattern.Card;
+
+  /// <summary>The biggest shout of the change that has a sound.</summary>
+  private static Sound? Outcome(TableView before, TableView after) =>
+    Reactions.Detect(before, after).OrderByDescending(r => r.Priority).Select(r => OutcomeOf(r, after.Us))
+      .FirstOrDefault(o => o != Table.Outcome.None) switch
+    {
+      Table.Outcome.Success => Sound.Success,
+      Table.Outcome.Fail => Sound.Fail,
+      _ => null,
+    };
+
+  /// <summary><paramref name="count"/> cards landing a stagger apart from <paramref name="wait"/>; returns when the last lands.</summary>
+  private static TimeSpan Land(int count, TimeSpan wait, CueTiming timing, List<Tone> tones, List<Buzz> buzzes)
+  {
+    var landed = TimeSpan.Zero;
+    for (var i = 0; i < count; i++)
+    {
+      landed = wait + timing.Cards.Stagger * i + timing.Cards.Play;
+      tones.Add(new(Sound.Card, landed));
+      buzzes.Add(new(Pattern.Card, landed));
+    }
+
+    return landed;
+  }
+
+  private static IReadOnlyList<PlayView> Plays(TrickView? trick) => trick?.Plays ?? [];
+
+  /// <summary>The cards of the trick just taken that were not on the felt yet.</summary>
+  private static int TakenFresh(TableView before, TableView after)
+  {
+    if (!TrickTaken(before, after))
+      return 0;
+    var shown = Plays(before.Game.CurrentTrick).Select(p => p.Card).ToHashSet();
+    return after.Game.LastTrick!.Plays.Count(p => !shown.Contains(p.Card));
+  }
+
+  private static bool TrickTaken(TableView before, TableView after) =>
+    after.Game.LastTrick is { WonBy: not null, Plays.Count: > 0 } now
+    && !(before.Game.HandNumber == after.Game.HandNumber && before.Game.LastTrick is { } was
+         && was.Leader == now.Leader && was.WonBy == now.WonBy && was.Plays.SequenceEqual(now.Plays));
 }
