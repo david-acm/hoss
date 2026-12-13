@@ -91,9 +91,9 @@ build props or the workflow, or by a manual **Run workflow**.
       docker login and no Docker daemon on the runner.
    6. Rolls the app to the new image: `az containerapp update --image` if the app already
       exists; on the first run, the same Bicep again with the image.
-   7. Smoke test: `GET https://<fqdn>/` must answer below 500 within about 5 minutes. The
-      app applies its schema at startup, so an answer means it started and its managed
-      identity reached SQL.
+   7. Wait for `/health/ready` (`infra/scripts/wait-ready.sh`): `GET https://<fqdn>/health/ready`
+      must answer 200 within about 5-15 minutes (20 tries, 15 s apart). Ready means the app started
+      (it applies its schema at startup) and can reach the event store through its managed identity.
    8. API smoke test (`infra/scripts/smoke-api.sh`): creates a game, four players join and ready
       up, the dealer deals, and every player sees stage Bidding with six cards; then the SignalR
       hub negotiates. Blocking: a failure fails the deploy job (the new image is already live).
@@ -126,6 +126,13 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
 - Tolerating a paused database: the connection string has `Connect Timeout=90`, which covers a
   resume. If startup still fails, Container Apps restarts the container, and the startup probe
   allows 3 minutes.
+- Health (`src/Hoss.Web/Health.cs`, anonymous): `/health/live` checks nothing (the startup and
+  liveness probes), `/health/ready` reads the event store (the readiness probe and the deploy's gate).
+  A database waking up only takes the replica out of rotation; liveness never restarts it for that.
+- Every deploy replaces the single revision, so open tables lose their Blazor circuit. The page shows
+  a themed RECONNECTING banner, then reloads itself onto the new server, and the table URL (or the
+  landing page's BACK TO YOUR GAME card) puts each player back in their seat. Deploying mid-game
+  costs players a few seconds, not their game.
 
 ## Day-two operations
 

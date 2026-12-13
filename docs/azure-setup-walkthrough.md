@@ -25,7 +25,7 @@ them all. The steps below explain what it does, and are the manual route if you'
 
 **Done in code (on `main`):**
 - `.github/workflows/deploy.yml` (**CD - Deploy**): Bicep check, then deploy infrastructure, create the
-  database user, build the image in the registry, roll the app, smoke tests (reachability, then the
+  database user, build the image in the registry, roll the app, smoke tests (`/health/ready`, then the
   API), and a separate browser smoke test against the live site.
 - `infra/scripts/smoke-api.sh`: the API smoke test (tested against a local host by
   `tests/scripts/smoke-api.test.sh` in CI).
@@ -457,7 +457,7 @@ the first run and 4-6 minutes for later ones. The job's timeout is 40 minutes.
 | 8 | **Close the SQL firewall** | Always runs. | seconds |
 | 9 | **Build image in ACR** | `az acr build` → `hoss-web:<sha>` and `hoss-web:latest`. | 3-6 min |
 | 10 | **Roll the app to the new image** | First run: the same Bicep again, now with the image, which creates `ca-hoss-web-prod`. Later runs: `az containerapp update --image`. | 2-4 min (first), < 1 min (later) |
-| 11 | **Smoke test** | `GET https://<fqdn>/` up to 20 times, 15 s apart. Anything below 500 counts as a pass, because the app creates its schema at startup and only answers if it reached SQL. | 1-5 min |
+| 11 | **Wait for /health/ready** | `infra/scripts/wait-ready.sh https://<fqdn>`: `GET /health/ready` up to 20 times, 15 s apart, until it answers 200 (the app started and can read the event store). | 1-5 min |
 | 12 | **API smoke test** | `infra/scripts/smoke-api.sh https://<fqdn>`: creates a game, four players `smoke-<run id>-1..4` join (two per team) and ready up, the dealer (read from `GET /api/games/{id}`) deals, and each player's `GET /api/games/{id}?playerId=N` must show stage `Bidding` and 6 cards. Then `POST /hubs/game/negotiate?negotiateVersion=1` must return a `connectionId` and `connectionToken`. Creating the game and the reads retry up to 8 times, 15 s apart, on no answer, a 5xx or a 409. The game id goes to the run summary. | < 1 min (up to 2 if the database resumes) |
 | 13 | **Browser smoke test (live site)** (job `live-smoke`) | Runs after `deploy` once the app rolled: builds `tests/Hoss.E2eTests`, installs Chromium as CI does, and runs `SmokeShould` (create → join → ready → deal → bid → play a card, with screenshots at three viewports) against `https://<fqdn>` via `HOSS_BASE_URL`. Uploads `live-smoke-<run id>` (screenshots + TRX, 7 days). It can fail the run but not the deploy, which is already done. | 3-5 min |
 
@@ -545,9 +545,10 @@ restore step (each `src/*/…csproj` it depends on needs its own `COPY` line bef
 Add the line, merge, and re-run. If the app did not exist yet, the next run creates it with the Bicep
 path again. Nothing has to be cleaned up.
 
-### Smoke test: `did not answer below 500`
-*Step:* **Smoke test**. It gives up after 20 tries (about 5 minutes when connections fail fast). Look at
-the app:
+### Wait for /health/ready: `did not answer 200 after 20 attempts`
+*Step:* **Wait for /health/ready**. It gives up after 20 tries (5-15 minutes). The last status says
+which way it failed: `000` (no answer) means the app did not start or is not reachable; `503` means it
+runs but can't reach SQL. Look at the app:
 ```bash
 az containerapp logs show -g rg-hoss-prod -n ca-hoss-web-prod --type console --tail 200
 az containerapp revision list -g rg-hoss-prod -n ca-hoss-web-prod -o table
@@ -556,7 +557,7 @@ az sql db show -g rg-hoss-prod -s "$(az sql server list -g rg-hoss-prod --query 
 - **Database `Paused` or `Resuming`, logs show connection timeouts:** a free database resuming from
   pause, or one paused for the rest of the month (above). The startup probe allows 3 minutes, and
   Container Apps restarts the container. Re-run the workflow once the database is `Online`. Only the
-  roll and smoke test repeat; the image is rebuilt with the same tag.
+  roll and the checks after it repeat; the image is rebuilt with the same tag.
 - **`Login failed for user '<token-identified principal>'` in the app logs:** the database user is
   missing. Check that step 7 succeeded in this run.
 - **`AssertAllPreGeneratedTypesExist` / missing generated type:** `src/Hoss.Web/Internal/Generated`
@@ -571,7 +572,7 @@ error names the stage that failed, the URL, the HTTP status and the response bod
 ::error::Deal: POST https://<fqdn>/api/games/350166/hands answered HTTP 400: {"title":"NotDealer",...}
 ```
 - **`Create game: ... HTTP 000` or `5xx` after 8 tries:** the app or the database is not answering.
-  Same checks as the reachability smoke test below (logs, revision, database status).
+  Same checks as for `/health/ready` above (logs, revision, database status).
 - **`HTTP 404` / `405` on a route:** a route changed and `infra/scripts/smoke-api.sh` was not updated
   (or the reverse). CI's `e2e` job runs the script against the PR's host, so this should be caught
   before merge.
