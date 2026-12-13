@@ -32,5 +32,11 @@ case "$args" in
   "containerapp show"*)
     name="$(printf '%s\n' "$@" | grep -A1 -x -- -n | tail -1)"
     echo "$name.example.eastus2.azurecontainerapps.io" ;;
+  # leave-free-tier.test.sh: FAKE_GROUP_EXISTS, FAKE_SQL_SERVER, and the database's free limit in $FAKE_STATE/use_free_limit.
+  "group exists"*) echo "${FAKE_GROUP_EXISTS:-false}" ;;
+  "sql server list"*) echo "${FAKE_SQL_SERVER:-}" ;;
+  "sql db show"*) [ -f "$FAKE_STATE/use_free_limit" ] || exit 3; cat "$FAKE_STATE/use_free_limit"; echo ;;
+  "sql db update"*"--use-free-limit false"*)
+    [ -n "${FAKE_FREE_LIMIT_STICKS:-}" ] || printf false > "$FAKE_STATE/use_free_limit" ;;
   *) echo "fake az: unexpected: $*" >&2; exit 99 ;;
 esac
