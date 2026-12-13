@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:components="clr-namespace:Hoss.Shell.Components"
+             x:Class="Hoss.Shell.MainPage"
+             BackgroundColor="#1E4D36">
+    <!-- One BlazorWebView fills the window. The game later swaps the root component for Hoss.Ui's Routes. -->
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type components:Placeholder}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+</ContentPage>
