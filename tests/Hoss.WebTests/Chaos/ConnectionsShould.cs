@@ -198,7 +198,7 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await AssertSteadyStateAsync(gameId, [ann, reloaded], injectedServerErrors: killedAnswers);
   }
 
-  [Fact(Skip = "#92: a bot turn on its way when the host stops is lost, so the table stalls on the bot (proven here; #92 owns the fix)")]
+  [Fact]   // #92: the start's bot recovery sends the due turn again
   public async Task Follow_a_bot_that_was_due_when_the_host_restarted()
   {
     var (gameId, ann) = await BotTableAsync();

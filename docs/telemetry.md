@@ -48,6 +48,9 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
   message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
   `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+- **Bot recovery on start:** one Information line per start, written by `Features/Bots/BotRecovery` once the host
+  has started: category `Hoss.Features.Bots.BotRecovery`, property `BotTurns` (how many games had a bot due and got
+  its turn sent again; docs/decisions/0003-bots.md). Above 0 means a stop left bot tables waiting.
 
 Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
 `tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its

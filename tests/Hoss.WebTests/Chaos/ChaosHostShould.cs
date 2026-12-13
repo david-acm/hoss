@@ -66,10 +66,10 @@ public class ChaosHostShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
   [Fact]
   public async Task Make_the_bots_think_on_every_host_until_the_next_reset()
   {
-    Fixture.BotsThink(Timeout.InfiniteTimeSpan);
+    Fixture.BotsThink(TimeSpan.FromDays(1));
     await Fixture.RestartAsync();
 
-    Delays(Host).Should().Be((Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan), "a host started later thinks as long");
+    Delays(Host).Should().Be((TimeSpan.FromDays(1), TimeSpan.FromDays(1)), "a host started later thinks as long");
     await Fixture.ResetAsync();
     Delays(Host).Should().Be((TimeSpan.Zero, TimeSpan.Zero), "each experiment starts with bots that move at once");
   }
