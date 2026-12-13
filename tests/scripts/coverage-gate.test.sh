@@ -40,7 +40,8 @@ empty_report() {
     > "$COV/empty/coverage.cobertura.xml"
 }
 
-gate() { (cd "$REPO" && env REPORT_DIR="$WORK/out" "$@" bash "$GATE" "$COV" ${BASE:+"$BASE"}) > "$WORK/log" 2>&1; echo $? > "$WORK/exit"; }
+# The fake reports measure only Hoss; the cases below that check the expected list override it.
+gate() { (cd "$REPO" && env REPORT_DIR="$WORK/out" EXPECT_ASSEMBLIES=Hoss "$@" bash "$GATE" "$COV" ${BASE:+"$BASE"}) > "$WORK/log" 2>&1; echo $? > "$WORK/exit"; }
 exit_is() { [ "$(cat "$WORK/exit")" = "$1" ]; }
 says() { grep -q -- "$1" "$WORK/log"; }
 
@@ -63,6 +64,17 @@ t_empty_report_fails() {
 t_too_few_lines_fails() {
   setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:1; BASE='' gate MIN_LINES=5
   exit_is 1 && says 'near-empty'
+}
+
+t_missing_assembly_fails() {
+  # Coverlet 10 keeps only the first of repeated <Include> elements: the report is not empty, an assembly is gone.
+  setup; report a Hoss Hoss/Thing.cs 1:1; BASE='' gate MIN_LINES=1 EXPECT_ASSEMBLIES=Hoss,Hoss.Ui
+  exit_is 1 && says 'Hoss.Ui'
+}
+
+t_expected_assemblies_default_to_the_runsettings_include() {
+  setup; report a Hoss Hoss/Thing.cs 1:1; BASE='' gate MIN_LINES=1 EXPECT_ASSEMBLIES=
+  exit_is 1 && says 'Hoss.Web'
 }
 
 t_summary_merges_reports_per_assembly() {
@@ -99,6 +111,8 @@ t_runsettings_keeps_one_list_per_element() {
 check "no reports fails" t_no_reports_fails
 check "an empty report (repeated <Include>) fails" t_empty_report_fails
 check "a report below MIN_LINES fails" t_too_few_lines_fails
+check "an expected assembly missing from every report fails" t_missing_assembly_fails
+check "the expected assemblies default to the coverage.runsettings Include" t_expected_assemblies_default_to_the_runsettings_include
 check "the summary merges reports per assembly" t_summary_merges_reports_per_assembly
 check "changed lines below the threshold fail, with HTML and markdown reports" t_changed_lines_below_threshold_fail
 check "FAIL_UNDER overrides the threshold" t_fail_under_overrides_threshold
