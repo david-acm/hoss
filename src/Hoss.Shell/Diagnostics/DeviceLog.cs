@@ -1,4 +1,3 @@
-using CoreFoundation;
 using Microsoft.Extensions.Logging;
 
 namespace Hoss.Shell.Diagnostics;
@@ -16,7 +15,9 @@ internal static class DeviceLog
   public static void Write(LogLevel level, string message)
   {
     var line = $"{Prefix} {level}: {message}";
-    OSLog.Default.Log(level >= LogLevel.Error ? OSLogLevel.Error : OSLogLevel.Default, line);
+    // Fully qualified: in this SDK a bare OSLog is the OSLog framework's namespace, not CoreFoundation's logger.
+    global::CoreFoundation.OSLog.Default.Log(
+      level >= LogLevel.Error ? global::CoreFoundation.OSLogLevel.Error : global::CoreFoundation.OSLogLevel.Default, line);
     Console.Error.WriteLine(line);
   }
 
