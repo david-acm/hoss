@@ -280,7 +280,15 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
 
-**Deploy smoke tests** (`.github/workflows/deploy.yml`): after the reachability check, the deploy job
+**Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
+liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
+only takes the replica out of rotation). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
+`App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
+retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
+(a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).
+
+**Deploy smoke tests** (`.github/workflows/deploy.yml`): after `infra/scripts/wait-ready.sh` sees `/health/ready`
+answer 200, the deploy job
 runs `infra/scripts/smoke-api.sh https://<fqdn>` (curl + jq: create, four `smoke-<run id>-N` players
 join and ready, the dealer deals, each sees Bidding with 6 cards, the SignalR hub negotiates; blocking).
 Then the `live-smoke` job runs `SmokeShould` against the live site: with `HOSS_BASE_URL` set the E2E

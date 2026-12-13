@@ -26,6 +26,7 @@ builder.Services.CritterStackDefaults(opts =>
 });
 
 builder.Services.AddWolverineHttp();
+builder.Services.AddHossHealth();
 
 // The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -33,6 +34,7 @@ builder.Services.AddHossUi();
 
 var app = builder.Build();
 
+app.MapHossHealth();
 app.MapWolverineEndpoints();
 app.MapHub<GameHub>("/hubs/game");
 

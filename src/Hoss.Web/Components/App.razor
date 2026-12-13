@@ -13,6 +13,8 @@
   @* The whole router runs Interactive Server (ADR 0001): one circuit per tab, no WASM. No prerender, so
      a page's first load and its scoped GameSession happen once, inside the circuit. *@
   <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+  @* Static, outside the circuit it reports on: shown while the circuit reconnects, reloads when it is gone. *@
+  <ReconnectModal />
   @* Before Blazor, so it sees the first cards Blazor inserts: measures card flights for the CSS (TrickArea). *@
   <script src="_content/Hoss.Ui/hoss-card-motion.js"></script>
   <script src="_framework/blazor.web.js"></script>
