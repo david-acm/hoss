@@ -12,7 +12,7 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 
 | Signal | Source | Where it lands (App Insights / workspace table) |
 |---|---|---|
-| Incoming HTTP requests (API, Blazor, the SignalR hub) | distro (ASP.NET Core) | `requests` / `AppRequests` |
+| Incoming HTTP requests (API, Blazor, the SignalR hub; not the `/health/*` probes) | distro (ASP.NET Core) | `requests` / `AppRequests` |
 | SQL Server calls (Polecat, Wolverine's outbox) | distro (SqlClient) | `dependencies` / `AppDependencies` |
 | Outgoing HTTP calls | distro (HttpClient) | `dependencies` / `AppDependencies` |
 | Wolverine message handling (outbox → `GameChangedHandler`, bot turns) | `Wolverine` activity source | `dependencies` / `AppDependencies`, in the request's trace |

@@ -1,0 +1,125 @@
+/* Only the lines for the current state show. Blazor puts components-reconnect-show on the dialog, adds
+   -retrying from the second attempt, and swaps them for -failed or -paused. */
+.first-attempt-visible,
+.retrying-visible,
+.failed-visible,
+.paused-visible {
+  display: none;
+}
+
+.hoss-reconnect.components-reconnect-show:not(.components-reconnect-retrying) .first-attempt-visible,
+.hoss-reconnect.components-reconnect-retrying .retrying-visible,
+.hoss-reconnect.components-reconnect-failed .failed-visible,
+.hoss-reconnect.components-reconnect-paused .paused-visible {
+  display: block;
+}
+
+/* A modal dialog sits in the top layer, so it never adds to the page's height: no scrolling at any size. */
+.hoss-reconnect {
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 26px 20px 22px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font);
+  overflow: hidden;
+}
+
+.hoss-reconnect[open] {
+  animation: reconnect-rise var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
+}
+
+.hoss-reconnect::backdrop {
+  background: var(--hoss-scrim);
+}
+
+.reconnect-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.reconnect-banner p {
+  margin: 0;
+}
+
+.headline {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+  line-height: 1.25;
+  text-shadow: var(--hoss-headline-glow);
+}
+
+.detail {
+  font-size: 15px;
+  color: var(--hoss-banner-muted);
+}
+
+.reconnect-banner button {
+  margin-top: 4px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.reconnect-banner button:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--hoss-banner-text);
+  outline-offset: 2px;
+}
+
+.reconnect-pulse {
+  position: relative;
+  width: 48px;
+  height: 48px;
+}
+
+.reconnect-pulse span {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-pill);
+  opacity: 0;
+  animation: reconnect-pulse var(--hoss-motion-breathe) var(--hoss-motion-ease-out) infinite;
+}
+
+.reconnect-pulse span:nth-child(2) {
+  animation-delay: calc(var(--hoss-motion-breathe) / -2);
+}
+
+@keyframes reconnect-pulse {
+  from { transform: scale(.1); opacity: 1; }
+  to { transform: scale(1); opacity: 0; }
+}
+
+@keyframes reconnect-rise {
+  from { transform: translateY(16px) scale(.96); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoss-reconnect[open] {
+    animation: none;
+  }
+
+  .reconnect-pulse span {
+    animation: none;
+    opacity: 1;
+    transform: scale(.6);
+  }
+}

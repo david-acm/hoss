@@ -1,4 +1,5 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
+using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -31,6 +32,13 @@ public static class Telemetry
       // meters, so an outbox-delivered handler correlates back to the request that appended the events.
       .WithTracing(tracing => tracing.AddSource("Wolverine", "Polecat"))
       .WithMetrics(metrics => metrics.AddMeter("Wolverine", "Polecat"));
+
+    // The Container App's probes call /health/* every 15-30 s: not requests anyone made (Health.cs).
+    services.Configure<AspNetCoreTraceInstrumentationOptions>(o =>
+    {
+      var filter = o.Filter;
+      o.Filter = context => !context.Request.Path.StartsWithSegments("/health") && (filter?.Invoke(context) ?? true);
+    });
 
     return services;
   }

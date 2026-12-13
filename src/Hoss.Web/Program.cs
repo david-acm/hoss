@@ -27,6 +27,7 @@ builder.Services.CritterStackDefaults(opts =>
 });
 
 builder.Services.AddWolverineHttp();
+builder.Services.AddHossHealth();
 
 // The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
@@ -34,6 +35,7 @@ builder.Services.AddHossUi();
 
 var app = builder.Build();
 
+app.MapHossHealth();
 // Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).
 app.MapWolverineEndpoints(opts => opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards));
 app.MapHub<GameHub>("/hubs/game");

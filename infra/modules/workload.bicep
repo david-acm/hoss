@@ -247,20 +247,33 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
           ]
-          // TCP probes: the app has no health endpoint yet, and an HTTP probe would
-          // also wake a paused database on every check.
+          // HTTP probes on the app's health endpoints (src/Hoss.Web/Health.cs). Only readiness touches
+          // SQL: a serverless database resuming (30-60 s) takes the replica out of rotation but never
+          // restarts it. Probes run only while a replica runs, and Wolverine already keeps the database
+          // awake then, so they don't stop it auto-pausing once the app has scaled to zero.
           probes: [
             {
+              // The app listens only after its schema is applied (a resuming database): up to 3 minutes.
               type: 'Startup'
-              tcpSocket: { port: 8080 }
+              httpGet: { path: '/health/live', port: 8080 }
               periodSeconds: 5
-              failureThreshold: 36 // 3 minutes: schema creation on a resuming database
+              timeoutSeconds: 5
+              failureThreshold: 36
             }
             {
               type: 'Liveness'
-              tcpSocket: { port: 8080 }
+              httpGet: { path: '/health/live', port: 8080 }
               periodSeconds: 30
+              timeoutSeconds: 5
               failureThreshold: 3
+            }
+            {
+              type: 'Readiness'
+              httpGet: { path: '/health/ready', port: 8080 }
+              periodSeconds: 15
+              timeoutSeconds: 10
+              failureThreshold: 3
+              successThreshold: 1
             }
           ]
         }
