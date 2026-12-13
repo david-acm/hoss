@@ -11,7 +11,7 @@
   <h1>Privacy policy</h1>
   <p class="lead">
     Effective <OwnerValue Value="@OwnerDetails.EffectiveDate" Label="@OwnerDetails.EffectiveDateLabel" />.
-    Applies to the Hoss website.
+    Applies to the Hoss website and the Hoss iOS app.
   </p>
 
   @if (OwnerDetails.Missing.Count > 0)
@@ -25,6 +25,18 @@
     Hoss is a card game for four players. It keeps as little as the game needs to work and to fix problems. There
     are no accounts, no ads, nothing is sold, and nothing follows you to other sites.
   </p>
+
+  <section data-testid="privacy-app">
+    <h2>The iOS app</h2>
+    <p>
+      The Hoss app for iPhone and iPad is the same game as the website, in an app: it plays on the same server and
+      sends the same things, described below (your name, your moves and any feedback you send). Where this policy
+      says "your browser", in the app it means the app itself. The app keeps the same two things on your device, in
+      its own storage, and removing the app removes them. It asks for no permissions (no location, contacts, photos,
+      camera or microphone) and contains no advertising or analytics code. The privacy policy, support page and GitHub
+      links open in Safari.
+    </p>
+  </section>
 
   <section data-testid="privacy-who">
     <h2>Who we are</h2>
@@ -110,7 +122,8 @@
       Hoss sets one cookie, ASP.NET Core's antiforgery cookie (<code>.AspNetCore.Antiforgery.…</code>): a random value
       that protects the site against forged requests from other sites. It ends when you close the browser. Microsoft
       Azure, which hosts the site, also sets a cookie that keeps your browser on the same server for the length of a
-      game. There are no advertising, analytics or tracking cookies.
+      game; the app may keep it too, for the same purpose. The app gets no antiforgery cookie, since its pages come from the app itself.
+      There are no advertising, analytics or tracking cookies.
     </p>
   </section>
 
@@ -118,7 +131,7 @@
     <h2>Diagnostics</h2>
     <p>
       To keep the game running we use Microsoft Application Insights. Our server records the requests it handles (the
-      address asked for, the time, how long it took, the result and the browser's user agent), its calls to the
+      address asked for, the time, how long it took, the result and the browser's or app's user agent), its calls to the
       database, errors, and a few log lines: a game created or won, a bot taking a seat, a player leaving, a move the
       rules refused (by the rule's name), and feedback sent (by its kind). These carry the game's code and a seat
       number, never your name, and never the text of your feedback. Microsoft may receive your IP address with this
