@@ -39,9 +39,10 @@ The files involved:
   a cross-resource-group AcrPull assignment, and it would tie Hoss to farkle's persistent
   resource group and its teardown automation. With its own registry, deleting `rg-hoss-prod`
   removes everything, and nothing in farkle changes.
-- **No Key Vault.** The app has no secrets. The connection string names the server and the
-  identity's client ID (`Authentication=Active Directory Managed Identity`), so it is a plain
-  setting, not a secret.
+- **No Key Vault.** The app has one secret, the [feedback inbox](#the-feedback-inbox) key, which
+  goes from a GitHub Actions secret to a Container Apps secret. The connection string names the
+  server and the identity's client ID (`Authentication=Active Directory Managed Identity`), so it is
+  a plain setting, not a secret.
 - **Raw resources instead of AVM modules.** There are only nine resources. Farkle's incident
   history is mostly about AVM defaults: HA on, public access off, a wrong threat-protection name.
 - **The database user is created with `WITH SID = <client id>, TYPE = E`** rather than
@@ -171,6 +172,29 @@ included); nothing of prod's is in it. The next Deploy to dev recreates it, with
 dev completely, also delete the `hoss-dev` federated credential
 (`az ad app federated-credential delete --id <AZURE_CLIENT_ID> --federated-credential-id hoss-dev`) and
 the `dev` environment (Settings → Environments).
+
+## The feedback inbox
+
+`/feedback-inbox` lists what players sent with the feedback button, newest first (50 a page, filter by
+category). There is no login: it opens with a long key, and nothing links to it.
+
+- **Turn it on:** `infra/scripts/owner-setup.sh --inbox-key` (needs only `gh` and `openssl`). It
+  generates a 64-character key, stores it as the repository secret `FEEDBACK_INBOX_KEY` without
+  printing it, and keeps your copy in `~/.hoss-feedback-inbox-key` (mode 600; `--key-file` to put it
+  elsewhere). The next deploy (`gh workflow run deploy.yml -R david-acm/hoss --ref main`, or any push
+  to `main`) passes it to Bicep as a `@secure()` parameter, which makes it the Container Apps secret
+  `feedback-inbox-key` and the app setting `Feedback__InboxKey`. Deploy to dev uses the same key.
+- **Open it:** `https://<fqdn>/feedback-inbox#key=<the key from ~/.hoss-feedback-inbox-key>`. The key
+  is in the URL *fragment*, which the browser never sends to the server, so it reaches no request log.
+  The page keeps it for that tab (sessionStorage) and removes it from the address bar at once; the API
+  call sends it in the `X-Hoss-Inbox-Key` header.
+- **Off:** with no secret (or a key under 32 characters) the inbox is off: the page and
+  `GET /api/feedback` answer 404. A wrong key gets a 404 too, and the page then shows "Nothing here."
+- **Rotate:** run `--inbox-key` again (it asks before replacing the key), then deploy. **Turn it off:**
+  `gh secret delete FEEDBACK_INBOX_KEY -R david-acm/hoss`, then deploy.
+- **Earlier notes:** the inbox reads a `FeedbackNote` document written with each submission, so notes
+  sent before the inbox was deployed are not listed; they are still in the event store
+  (`feedback-*` streams, event type `feedback_submitted`).
 
 ## Owner setup
 

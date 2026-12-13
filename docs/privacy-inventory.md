@@ -31,10 +31,11 @@ Nothing deletes games or feedback automatically today.
 |---|---|---|---|---|
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
+| `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
 | `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
 | Azure Container Apps session-affinity cookie | cookie set by the platform | `stickySessions: { affinity: 'sticky' }` in `infra/modules/workload.bicep` (SignalR state is per replica) | a routing value | Platform-defined |
 
-Not stored: `GameSettings` (Sound, Vibration, Guided, Reactions) is per circuit and resets on reload. No sessionStorage, no
+Not stored: `GameSettings` (Sound, Vibration, Guided, Reactions) is per circuit and resets on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-turn-cue.js` (audio tone, vibration) and `hoss-card-motion.js`
 (measuring seats) send nothing. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.

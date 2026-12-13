@@ -213,6 +213,38 @@ t_dev_failed_deploy_exits_non_zero() {
   [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'the deploy failed' "$WORK/out.txt"
 }
 
+# --- --inbox-key: the feedback inbox's key, generated here and stored as a repository secret --------------
+inbox_secret() { cat "$FAKE_STATE/secrets/david-acm_hoss/FEEDBACK_INBOX_KEY" 2>/dev/null; }
+
+t_inbox_key_is_generated_stored_as_a_secret_and_kept_in_a_private_file() {
+  setup; run --inbox-key --key-file "$WORK/inbox-key" --yes
+  local key; key="$(inbox_secret)"
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [[ "$key" =~ ^[A-Za-z0-9_-]{64}$ ]] &&
+  [ "$(cat "$WORK/inbox-key")" = "$key" ] &&
+  [ "$(stat -c %a "$WORK/inbox-key")" = 600 ] &&
+  grep -q "$WORK/inbox-key" "$WORK/out.txt" && grep -q '/feedback-inbox#key=' "$WORK/out.txt"
+}
+
+t_inbox_key_is_never_printed_nor_passed_on_a_command_line() {
+  setup; run --inbox-key --key-file "$WORK/inbox-key" --yes
+  local key; key="$(inbox_secret)"
+  [ -n "$key" ] && ! grep -qF -- "$key" "$WORK/out.txt" && ! grep -qF -- "$key" "$FAKE_LOG"
+}
+
+t_inbox_key_needs_no_azure_and_touches_nothing_else() {
+  setup; run --inbox-key --key-file "$WORK/inbox-key" --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(calls '^az ')" = 0 ] &&
+  [ "$(calls 'variable set')" = 0 ] && [ "$(calls 'workflow run')" = 0 ] && [ "$(calls 'david-acm/farkle')" = 0 ]
+}
+
+t_inbox_key_keeps_an_existing_key_unless_confirmed() {
+  setup; mkdir -p "$FAKE_STATE/secrets/david-acm_hoss"; printf 'the-old-key' > "$FAKE_STATE/secrets/david-acm_hoss/FEEDBACK_INBOX_KEY"
+  PATH="$HERE/fakes:$PATH" bash "$SCRIPT" --inbox-key --key-file "$WORK/inbox-key" < /dev/null > "$WORK/out.txt" 2>&1; echo $? > "$WORK/exit"
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(inbox_secret)" = the-old-key ] && [ ! -e "$WORK/inbox-key" ] &&
+  grep -q 'kept the existing key' "$WORK/out.txt"
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
 echo "owner-setup: $PASS passed, $FAILED failed"
 [ "$FAILED" = 0 ]

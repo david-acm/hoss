@@ -66,3 +66,5 @@ jobs:
       target: prod
       resource_group: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-hoss-prod' }}
       image_tag: ${{ inputs.image_tag }}
+    secrets:
+      FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}

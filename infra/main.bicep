@@ -3,7 +3,8 @@ targetScope = 'subscription'
 // Hoss on Azure: one resource group holding everything the app needs.
 // Container Apps (the Hoss.Web image) + Azure SQL (Polecat event store + Wolverine outbox),
 // a private registry, and a user-assigned identity the app uses for both the registry
-// pull and the database login. No passwords and no Key Vault: every credential is Entra.
+// pull and the database login. No passwords and no Key Vault: every credential is Entra. The one app secret, the
+// owner's feedback inbox key, comes from a GitHub Actions secret into a Container Apps secret.
 // Deployed by .github/workflows/deploy.yml; see docs/deploy.md.
 
 @description('Azure region for every resource.')
@@ -50,6 +51,10 @@ param budgetAlertEmail string = ''
 @description('Start date of an existing budget. Azure rejects any change to it after creation, so the pipeline reads it back and passes it in; empty (no budget yet) uses the first of the current month.')
 param budgetStartDate string = ''
 
+@description('Key of the owner\'s feedback inbox (/feedback-inbox), from the FEEDBACK_INBOX_KEY repository secret. Empty leaves the inbox off.')
+@secure()
+param feedbackInboxKey string = ''
+
 @description('Current month (yyyy-MM). Only a default: utcNow() is allowed nowhere else.')
 param currentMonth string = utcNow('yyyy-MM')
 
@@ -73,6 +78,7 @@ module workload 'modules/workload.bicep' = {
     monthlyBudgetAmount: monthlyBudgetAmount
     budgetAlertEmail: budgetAlertEmail
     budgetStartDate: empty(budgetStartDate) ? '${currentMonth}-01T00:00:00Z' : budgetStartDate
+    feedbackInboxKey: feedbackInboxKey
   }
 }
 
