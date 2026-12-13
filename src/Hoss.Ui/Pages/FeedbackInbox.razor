@@ -1,7 +1,6 @@
 @page "/feedback-inbox"
 @using System.Globalization
 @using Hoss.Features.FeedbackInbox
-@implements IAsyncDisposable
 @inject GameSession Session
 @inject IJSRuntime JS
 @inject TimeProvider Clock
@@ -74,7 +73,7 @@ else if (_shut)
 }
 
 @code {
-  private IJSObjectReference? _module;
+  private IJSObjectReference? _module;   // imported once per circuit, released with it
   private string? _key;
   private FeedbackInboxResponse? _inbox;
   private FeedbackCategory? _category;
@@ -167,18 +166,4 @@ else if (_shut)
     var span when span < TimeSpan.FromDays(1) => $"{(int)span.TotalHours} h ago",
     var span => $"{(int)span.TotalDays} d ago",
   };
-
-  public async ValueTask DisposeAsync()
-  {
-    if (_module is null)
-      return;
-    try
-    {
-      await _module.DisposeAsync();
-    }
-    catch (JSDisconnectedException)
-    {
-      // The circuit is gone, and the module with it.
-    }
-  }
 }

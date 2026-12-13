@@ -55,6 +55,17 @@ public class FeedbackInboxShould : UiTest
   }
 
   [Fact]
+  public void Look_like_a_missing_page_when_the_server_cannot_be_reached()
+  {
+    KeyInTab(Key);
+    Api.Unreachable(HttpMethod.Get, Inbox);
+
+    var cut = Render<FeedbackInbox>();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=not-found]").TextContent.Should().Be("Nothing here."));
+  }
+
+  [Fact]
   public void Ask_for_the_first_page_with_the_key_in_its_header()
   {
     KeyInTab(Key);
