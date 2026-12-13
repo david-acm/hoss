@@ -48,6 +48,10 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
   message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
   `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+- **The database did not answer:** one Warning per API call that a database exception ended (the 503
+  `DatabaseUnavailable` ProblemDetails, #96), written by `Features/DatabaseUnavailable`. Category
+  `Hoss.Features.DatabaseUnavailable`; properties `Method` and `Path`, plus the exception. A burst of these right after
+  an idle spell is the serverless database resuming; a steady stream is an outage.
 - **Bot recovery on start:** one Information line per start, written by `Features/Bots/BotRecovery` once the host
   has started: category `Hoss.Features.Bots.BotRecovery`, property `BotTurns` (how many games had a bot due and got
   its turn sent again; docs/decisions/0003-bots.md). Above 0 means a stop left bot tables waiting.

@@ -201,8 +201,11 @@ resource containerEnv 'Microsoft.App/managedEnvironments@2025-01-01' = {
 }
 
 // Passwordless: SqlClient fetches a token for the user-assigned identity (needs the
-// Microsoft.Data.SqlClient.Extensions.Azure package in SqlClient 7). The long connect
-// timeout rides out a serverless resume (up to about a minute after auto-pause).
+// Microsoft.Data.SqlClient.Extensions.Azure package in SqlClient 7). The connect timeout
+// alone does not ride out a serverless resume: a paused database refuses the first login at
+// once (error 40613), so it is the connect retries that wait. The app adds about a minute of
+// them (ConnectRetryCount=6, ConnectRetryInterval=10) in src/Hoss/ServerlessResume.cs unless
+// this string sets its own; keep 90 s so those retries fit inside one connect.
 var connectionString = 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${databaseName};Authentication=Active Directory Managed Identity;User Id=${identity.properties.clientId};Encrypt=True;TrustServerCertificate=False;Connect Timeout=90'
 
 resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {

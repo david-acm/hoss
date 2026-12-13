@@ -36,9 +36,15 @@ public static class Health
   {
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
     {
-      // A failure or a timeout throws; the health check service reports it as Unhealthy (503).
-      await using var session = store.QuerySession();
-      await session.Events.FetchStreamStateAsync(GameId.StreamKeyFor(0), ct);
+      // A failure or a timeout throws; the health check service reports it as Unhealthy (503). The read runs on its
+      // own task and the probe stops waiting at the check's timeout: against a database that holds the connection open
+      // without answering, SqlClient's open blocks (up to Connect Timeout, 90 s in production) and ignores the token,
+      // which left the probe unanswered instead of unhealthy (#96).
+      await Task.Run(async () =>
+      {
+        await using var session = store.QuerySession();
+        await session.Events.FetchStreamStateAsync(GameId.StreamKeyFor(0), ct);
+      }, ct).WaitAsync(ct);
       return HealthCheckResult.Healthy();
     }
   }
