@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging;
 using Wolverine.Http;
 using Wolverine.Polecat;
 
@@ -17,10 +18,11 @@ public static class RematchEndpoint
   public static (Results<Ok<RematchResponse>, ProblemHttpResult>, Events, IStartStream?, GameChanged?) Post(
     int gameId,
     int playerId,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    ILogger<Rejection> log)
   {
     var events = RematchDecider.Decide(new Rematch(new PlayerId(playerId), new GameId(Random.Shared.Next(100_000, 1_000_000))), game);
-    if (Rejection.From(events) is { } problem)
+    if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null, null);
 
     var next = HossGame.Fold(game, events).RematchGameId!.Value;
