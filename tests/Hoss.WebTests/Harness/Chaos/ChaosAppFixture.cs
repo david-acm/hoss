@@ -152,7 +152,19 @@ public sealed class ChaosAppFixture : IAsyncLifetime
       services.AddSingleton(Seats.Middleware());
       services.Configure<BotSettings>(Apply);
 
-      // The seams: not registered yet.
+      // The seams. The real hub context is replaced by the chaos one over the real hub's lifetime manager.
+      services.AddSingleton(Pushes);
+      services.AddSingleton<IHubContext<GameHub>, ChaosHubContext>();
+      services.AddSingleton(Notifications);
+      services.AddSingleton(Bots);
+      services.AddSingleton(Loads);
+      services.ConfigurePolecat(opts => opts.Listeners.Add(Commits));
+      services.ConfigureWolverine(opts =>
+      {
+        opts.Policies.AddMiddleware(typeof(ChaosPushMiddleware), ChaosPushMiddleware.AppliesTo);
+        opts.Policies.AddMiddleware(typeof(ChaosBotDriverMiddleware), ChaosBotDriverMiddleware.AppliesTo);
+        opts.Policies.AddMiddleware(typeof(ChaosBotTurnMiddleware), ChaosBotTurnMiddleware.AppliesTo);
+      });
     }));
   }
 }

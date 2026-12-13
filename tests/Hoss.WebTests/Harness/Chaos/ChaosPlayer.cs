@@ -5,6 +5,8 @@ using Hoss.Features.GetGame;
 using Hoss.Ui;
 using Hoss.Ui.Table;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
@@ -283,7 +285,11 @@ public sealed class ChaosPlayer : IAsyncDisposable
 /// </summary>
 public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient> log) : GameHubClient(new ChaosNavigation(), log)
 {
-  public Func<IAlbaHost> Server { get; } = server;   // not wired yet: GameHubClient has no transport hook
+  protected override void ConfigureConnection(HttpConnectionOptions options)
+  {
+    options.HttpMessageHandlerFactory = _ => new ChaosIngress(server);
+    options.Transports = HttpTransportType.LongPolling;
+  }
 }
 
 /// <summary>The circuit's <see cref="NavigationManager"/>: the app at <see cref="ChaosIngress.BaseAddress"/>.</summary>

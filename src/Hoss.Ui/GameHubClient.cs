@@ -1,5 +1,6 @@
 using Hoss.Features.GetGame;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Logging;
@@ -26,7 +27,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
     await DisconnectAsync();
 
     var connection = new HubConnectionBuilder()
-      .WithUrl(navigation.ToAbsoluteUri(HubPath))
+      .WithUrl(navigation.ToAbsoluteUri(HubPath), ConfigureConnection)
       .WithAutomaticReconnect()
       .Build();
 
@@ -49,6 +50,14 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       logger.LogInformation("No live updates for game {GameId}: {Reason}", gameId, ex.Message);
       await connection.DisposeAsync();
     }
+  }
+
+  /// <summary>
+  /// The transport options of the connection <see cref="ConnectAsync"/> opens. The app leaves SignalR's defaults; a
+  /// test host that serves the hub in memory (no sockets) overrides this to hand SignalR its handler.
+  /// </summary>
+  protected virtual void ConfigureConnection(HttpConnectionOptions options)
+  {
   }
 
   protected Task RaiseGameChangedAsync() => GameChanged?.Invoke() ?? Task.CompletedTask;
