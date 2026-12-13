@@ -43,6 +43,12 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   (both empty when it was sent away from a table). **Never the text the player typed**; read that from the event
   store (below).
 
+- **A lost follow-up message:** one Error line when a `GameChanged` (the push or the bot driver) or a `BotTurn` is
+  dead-lettered after its retries (two at once, then after 0.1 s, 0.5 s and 2 s), written by `GameMessageRetries`.
+  Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
+  message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
+  `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+
 Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
 `tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
 game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add

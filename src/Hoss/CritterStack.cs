@@ -56,6 +56,17 @@ public static class CritterStack
       opts.Policies.AutoApplyTransactions();
       opts.Discovery.IncludeAssembly(typeof(CritterStack).Assembly);
 
+      // #91: a failed push, bot-driver run or bot turn is retried, not dead-lettered on its first throw.
+      opts.Policies.Add(new GameMessageRetries());
+
+      // #91 (owner decision): the local queues (the push, the bot driver, the bot turn) are durable. Each envelope is
+      // stored in Wolverine's own tables in the hoss schema inside the command's transaction, so a change that committed
+      // but was not yet pushed (or a bot not yet driven) survives the process stopping and is handled by the next node.
+      // Cost: one inbox row per handler inserted in the command's existing transaction, marked handled afterwards; measured
+      // locally (300 joins, warm host, SQL Server 2025 container) p50 8.1 -> 10.1 ms, p95 15.0 -> 14.6-20.2 ms. Recovery
+      // runs on Wolverine's default timings: about 20 s after a graceful stop, about 65 s after a crash (stale-node ejection).
+      opts.Policies.UseDurableLocalQueues();
+
       // The bot driver waits out the bot's thinking time on its own queue, so a waiting bot neither holds
       // up the realtime push nor another game's bots (docs/decisions/0003-bots.md).
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
