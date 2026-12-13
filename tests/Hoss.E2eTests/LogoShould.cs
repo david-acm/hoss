@@ -34,4 +34,21 @@ public sealed class LogoShould(HossAppFixture app)
                   && plaque.Y < button.Y + button.Height && button.Y < plaque.Y + plaque.Height;
       overlaps.Should().BeFalse("the feedback button keeps the top-right corner to itself");
     }, Sizes, theme, touch: false);
+
+  [Theory]
+  [InlineData("link[rel=icon][type='image/svg+xml']", "image/svg+xml")]
+  [InlineData("link[rel=icon][type='image/png']", "image/png")]
+  [InlineData("link[rel=apple-touch-icon]", "image/png")]
+  public async Task ServeTheIconsThePageLinks(string link, string type)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+
+    var href = await page.Locator(link).GetAttributeAsync("href");
+    var response = await page.APIRequest.GetAsync(href!);
+
+    response.Status.Should().Be(200);
+    response.Headers["content-type"].Should().StartWith(type);
+  }
 }
