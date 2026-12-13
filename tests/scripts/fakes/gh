@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fake gh for owner-setup.test.sh: variables live in files under $FAKE_STATE/vars/<owner_repo>[_env]/NAME.
+# Fake gh for owner-setup.test.sh: variables live in files under $FAKE_STATE/vars/<owner_repo>[_env]/NAME,
+# GitHub environments as empty files under $FAKE_STATE/envs/NAME.
 echo "gh $*" >> "$FAKE_LOG"
 var_dir() { local d="$FAKE_STATE/vars/${1//\//_}"; [ -n "$2" ] && d="${d}_$2"; echo "$d"; }
 case "$1 $2" in
@@ -12,6 +13,12 @@ case "$1 $2" in
     name="$3"; repo=""; body=""; shift 3
     while [ $# -gt 0 ]; do case "$1" in -R) repo="$2"; shift 2 ;; --body) body="$2"; shift 2 ;; *) shift ;; esac; done
     mkdir -p "$(var_dir "$repo")"; printf '%s' "$body" > "$(var_dir "$repo")/$name" ;;
+  "api --method")
+    # gh api --method PUT repos/<owner>/<repo>/environments/<name>: create the environment.
+    mkdir -p "$FAKE_STATE/envs"; touch "$FAKE_STATE/envs/${4##*/}" ;;
+  "api repos/"*)
+    # gh api repos/<owner>/<repo>/environments/<name>: 404 (exit 1) unless it exists.
+    [ -f "$FAKE_STATE/envs/${2##*/}" ] && echo '{}' && exit 0; exit 1 ;;
   "workflow run") exit 0 ;;
   "run list") echo 4242 ;;
   "run watch") exit "${FAKE_RUN_EXIT:-0}" ;;

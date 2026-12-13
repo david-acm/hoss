@@ -2,11 +2,14 @@
 
 Hoss runs as one container app on Azure Container Apps, with Azure SQL as its only store
 (Polecat events and documents, plus the Wolverine outbox). Everything lives in one resource
-group. One workflow deploys it: `.github/workflows/deploy.yml` (**CD - Deploy**).
+group. `.github/workflows/deploy.yml` (**CD - Deploy**) deploys production; its steps live in
+`.github/workflows/deploy-azure.yml`, which **Deploy to dev** (`deploy-dev.yml`) reuses to put any
+branch on a separate [dev site](#the-dev-environment).
 
 The setup follows farkle's (same OIDC app registration, its own subscription, Container Apps,
 Bicep, `DEPLOY_ENABLED` gate), but it is smaller. Hoss has no persistent/disposable split,
-no Key Vault, no passwords, no AVM modules, no approval gate, and one workflow instead of four.
+no Key Vault, no passwords, no AVM modules, no approval gate, and one deploy job instead of four
+workflows.
 
 ## What gets deployed
 
@@ -109,9 +112,70 @@ browser smoke test (Alice, Bob, Carol, Dave) in the production database.
 **Rolling back:** Actions → CD - Deploy → Run workflow → `image_tag = <older sha>`.
 This skips the build and rolls to that tag.
 
+## The dev environment
+
+A second, separate copy of Hoss for trying a branch on Azure before it merges. It is deployed **only by
+hand**, from any branch, and holds whatever was deployed last. Pull requests never deploy to it, and
+production is not touched by it.
+
+**Deploy a branch to dev:** Actions → **Deploy to dev** → **Run workflow** → *Use workflow from* = your
+branch → **Run workflow**. Or from the terminal:
+
+```bash
+gh workflow run deploy-dev.yml -R david-acm/hoss --ref <branch>
+gh run watch -R david-acm/hoss "$(gh run list -R david-acm/hoss --workflow deploy-dev.yml -L 1 --json databaseId -q '.[0].databaseId')"
+```
+
+GitHub runs the workflow file from the branch you pick, so the branch must contain
+`.github/workflows/deploy-dev.yml` (anything branched from, or merged with, a `main` that has it). It
+runs the same job as production (`deploy-azure.yml`): Bicep, database user, `az acr build` of the
+branch's SHA into **dev's own registry**, roll, `/health/ready`, the API smoke test and the browser
+smoke test, all against the dev URL. It is skipped while `DEPLOY_ENABLED` is not `true`.
+
+**Finding the URL:** the run's Summary page shows `Hoss deployed to dev: https://...` with the branch and
+SHA it deployed. It looks like `https://ca-hoss-web-dev.<random-name>.<region>.azurecontainerapps.io`
+and stays the same until `rg-hoss-dev` is deleted. From the CLI:
+`az containerapp show -g rg-hoss-dev -n ca-hoss-web-dev --query properties.configuration.ingress.fqdn -o tsv`.
+
+**What it is:** `infra/env/dev.bicepparam` with the same template: the same subscription
+(`AZURE_SUBSCRIPTION_ID`) and region (`AZURE_LOCATION`), resource group `rg-hoss-dev`, and its own
+`id-hoss-dev`, `log-hoss-dev`, `appi-hoss-dev`, `crhossdev<suffix>`, `sql-hoss-dev-<suffix>` with
+`sqldb-hoss`, `cae-hoss-dev`, `ca-hoss-web-dev` and budget `hoss-budget-dev` ($10, only with
+`BUDGET_ALERT_EMAIL`). Every name carries `dev`, and the registry and SQL server suffix comes from the
+resource group, so nothing collides with prod. Its sizing is fixed in the parameter file (`MIN_REPLICAS`
+and `DATABASE_SKU` size prod only): 0..1 replicas and a `FreeServerless` database.
+
+**Free database:** a subscription can hold up to **10** free-offer databases, each with its own monthly
+allowance ([free tier](https://learn.microsoft.com/azure/azure-sql/database/free-tier),
+[FAQ](https://learn.microsoft.com/azure/azure-sql/database/free-tier-faq)), so dev's is free too and
+never eats into prod's 100,000 vCore-seconds. A deleted free database frees its slot within about an hour.
+
+**How it logs in:** the dev job runs in the GitHub environment `dev`, so its OIDC token's subject is
+`repo:david-acm/hoss:environment:dev` whatever the branch. One federated credential (`hoss-dev`) on the
+same deploy app registration covers it; prod's job runs in no environment and keeps
+`repo:david-acm/hoss:ref:refs/heads/main`. Anyone who can run workflows can deploy any branch to dev,
+with the same Azure rights as prod's deploy; to limit that, add deployment branch rules or required
+reviewers to the `dev` environment (Settings → Environments → dev).
+
+**Separate queues:** prod deploys use `concurrency: hoss-deploy`, dev deploys `hoss-deploy-dev`. A dev
+deploy never waits for, blocks or cancels a prod deploy. Two dev deploys queue; the later one wins.
+
+**Cost:** about **$5 a month** on top of prod, almost all of it dev's Basic registry; the app scales to
+zero and the database is free (paused once its allowance runs out, until the 1st).
+
+**Data:** dev has its own database, so games on dev never reach prod. Every dev deploy leaves its smoke
+games there.
+
+**Tear it down:** `az group delete -n rg-hoss-dev --yes` removes everything dev has (database
+included); nothing of prod's is in it. The next Deploy to dev recreates it, with a new URL. To retire
+dev completely, also delete the `hoss-dev` federated credential
+(`az ad app federated-credential delete --id <AZURE_CLIENT_ID> --federated-credential-id hoss-dev`) and
+the `dev` environment (Settings → Environments).
+
 ## Owner setup
 
-The one-time GitHub, Entra and Azure steps are in [azure-setup-walkthrough.md](azure-setup-walkthrough.md).
+The one-time GitHub, Entra and Azure steps are in [azure-setup-walkthrough.md](azure-setup-walkthrough.md)
+(dev: step 7, or `infra/scripts/owner-setup.sh --dev`).
 
 ## What the app has to provide
 

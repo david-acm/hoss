@@ -10,6 +10,11 @@
 #   5. optional variables (budget email)
 #   6. set DEPLOY_ENABLED=true, run CD - Deploy and print the app URL
 #
+# With --dev it instead sets up the dev environment, after the steps above have been done once:
+#   the GitHub environment `dev`, the federated credential repo:<repo>:environment:dev on the same app
+#   registration (any branch deployed to dev logs in through it), then a first Deploy to dev of main.
+#   Dev lives in the same subscription, so the roles and providers above already cover it.
+#
 # Every step checks first and only changes what is missing, so re-running it is safe.
 # It needs: az (signed in with `az login` to farkle's tenant) and gh (signed in as an admin of
 # both repositories). It stops and says what to do wherever the browser is the only way.
@@ -22,7 +27,9 @@
 #   --role ROLE               least-privilege (default: Contributor + RBAC Administrator that can
 #                             only assign AcrPull) or owner
 #   --budget-email EMAIL      set BUDGET_ALERT_EMAIL (no budget is created without it)
+#   --dev                     set up the dev environment only (see above)
 #   --no-deploy               stop before setting DEPLOY_ENABLED and running the first deploy
+#                             (with --dev: before running the first dev deploy)
 #   --yes                     don't ask for confirmation
 #   --repo OWNER/NAME         repository to configure (default: david-acm/hoss)
 #   --source-repo OWNER/NAME  repository to copy the identity from (default: david-acm/farkle)
@@ -37,6 +44,7 @@ BILLING_SCOPE=""
 ROLE_MODE="least-privilege"
 BUDGET_EMAIL=""
 DEPLOY=1
+DEV=0
 ASSUME_YES=0
 CRED_NAME="hoss-main"
 ACR_PULL="7f951dda-4ed3-4680-a7ca-43fe172d538d"
@@ -61,6 +69,7 @@ while [ $# -gt 0 ]; do
     --billing-scope) BILLING_SCOPE="${2:?}"; shift 2 ;;
     --role) ROLE_MODE="${2:?}"; shift 2 ;;
     --budget-email) BUDGET_EMAIL="${2:?}"; shift 2 ;;
+    --dev) DEV=1; shift ;;
     --no-deploy) DEPLOY=0; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     --repo) REPO="${2:?}"; shift 2 ;;
@@ -79,6 +88,38 @@ confirm() {
   [[ "$answer" =~ ^[Yy] ]]
 }
 
+# add_federated_credential NAME SUBJECT: let the deploy app ($CLIENT_ID) accept GitHub tokens for SUBJECT.
+add_federated_credential() {
+  if az ad app federated-credential list --id "$CLIENT_ID" --query "[].subject" -o tsv | grep -qxF "$2"; then
+    info "a credential for $2 already exists"
+  else
+    az ad app federated-credential create --id "$CLIENT_ID" --parameters "{
+    \"name\": \"$1\",
+    \"issuer\": \"https://token.actions.githubusercontent.com\",
+    \"subject\": \"$2\",
+    \"audiences\": [\"api://AzureADTokenExchange\"]
+  }" --only-show-errors >/dev/null
+    info "created $1 ($2)"
+  fi
+}
+
+# run_and_watch WORKFLOW: dispatch WORKFLOW on main and follow the run until it ends.
+run_and_watch() {
+  local started run_id=""
+  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  gh workflow run "$1" -R "$REPO" --ref main
+  for _ in $(seq 1 30); do
+    run_id="$(gh run list -R "$REPO" --workflow "$1" --event workflow_dispatch -L 1 \
+      --json databaseId,createdAt -q ".[] | select(.createdAt >= \"$started\") | .databaseId")"
+    [ -n "$run_id" ] && break
+    sleep "$POLL_SECONDS"
+  done
+  [ -n "$run_id" ] || fail "the deploy run did not show up; check Actions -> $1 on $REPO"
+  info "run $run_id: https://github.com/$REPO/actions/runs/$run_id"
+  gh run watch -R "$REPO" "$run_id" --exit-status \
+    || fail "the deploy failed; see the run above and the Troubleshooting section of docs/azure-setup-walkthrough.md"
+}
+
 # --- Preflight ---------------------------------------------------------------------------------
 step "Checking tools and sign-ins"
 command -v az >/dev/null || fail "the Azure CLI (az) is not installed: https://aka.ms/installazurecli"
@@ -86,6 +127,44 @@ command -v gh >/dev/null || fail "the GitHub CLI (gh) is not installed: https://
 az account show --query id -o tsv >/dev/null 2>&1 || fail "az is not signed in. Run: az login"
 gh auth status >/dev/null 2>&1 || fail "gh is not signed in. Run: gh auth login"
 info "az and gh are signed in"
+
+# --- --dev: the dev environment, on top of the production setup ---------------------------------
+if [ "$DEV" = 1 ]; then
+  step "Reading the production setup from $REPO"
+  CLIENT_ID="$(gh variable get AZURE_CLIENT_ID -R "$REPO" 2>/dev/null || true)"
+  SUB_ID="$(gh variable get AZURE_SUBSCRIPTION_ID -R "$REPO" 2>/dev/null || true)"
+  if ! [[ "$CLIENT_ID" =~ $GUID_RE && "$SUB_ID" =~ $GUID_RE ]]; then
+    fail "$REPO has no AZURE_CLIENT_ID / AZURE_SUBSCRIPTION_ID yet. Run this script without --dev first."
+  fi
+  info "identity $CLIENT_ID, subscription $SUB_ID"
+
+  step "Creating the GitHub environment dev on $REPO"
+  if gh api "repos/$REPO/environments/dev" >/dev/null 2>&1; then
+    info "the environment dev already exists"
+  else
+    gh api --method PUT "repos/$REPO/environments/dev" >/dev/null
+    info "created the environment dev"
+  fi
+
+  step "Adding the federated credential for $REPO (environment dev, any branch)"
+  add_federated_credential hoss-dev "repo:$REPO:environment:dev"
+
+  if [ "$DEPLOY" = 0 ]; then
+    step "Done (--no-deploy). Deploy a branch: gh workflow run deploy-dev.yml -R $REPO --ref <branch>"
+    exit 0
+  fi
+  if [ "$(gh variable get DEPLOY_ENABLED -R "$REPO" 2>/dev/null || true)" != true ]; then
+    step "Done. DEPLOY_ENABLED is not 'true' on $REPO, so Deploy to dev would skip; set it (it turns on production deploys too) and run: gh workflow run deploy-dev.yml -R $REPO --ref <branch>"
+    exit 0
+  fi
+  step "Running the first Deploy to dev (main)"
+  confirm "Start Deploy to dev from main now?" || { info "stopped before deploying; dev is set up"; exit 0; }
+  run_and_watch deploy-dev.yml
+  FQDN="$(az containerapp show --subscription "$SUB_ID" -g rg-hoss-dev -n ca-hoss-web-dev \
+    --query properties.configuration.ingress.fqdn -o tsv 2>/dev/null || true)"
+  step "Hoss dev is deployed${FQDN:+: https://$FQDN}"
+  exit 0
+fi
 
 # --- Step 1a: the identity, from farkle ---------------------------------------------------------
 step "Reading the deploy identity from $SOURCE_REPO"
@@ -222,18 +301,7 @@ set_var AZURE_SUBSCRIPTION_ID "$SUB_ID"
 
 # --- Step 2: federated credential ---------------------------------------------------------------
 step "Adding the federated credential for $REPO (branch main)"
-SUBJECT="repo:$REPO:ref:refs/heads/main"
-if az ad app federated-credential list --id "$CLIENT_ID" --query "[].subject" -o tsv | grep -qxF "$SUBJECT"; then
-  info "a credential for $SUBJECT already exists"
-else
-  az ad app federated-credential create --id "$CLIENT_ID" --parameters "{
-    \"name\": \"$CRED_NAME\",
-    \"issuer\": \"https://token.actions.githubusercontent.com\",
-    \"subject\": \"$SUBJECT\",
-    \"audiences\": [\"api://AzureADTokenExchange\"]
-  }" --only-show-errors >/dev/null
-  info "created $CRED_NAME ($SUBJECT)"
-fi
+add_federated_credential "$CRED_NAME" "repo:$REPO:ref:refs/heads/main"
 
 # --- Step 3: role assignments -------------------------------------------------------------------
 step "Giving the identity rights on the subscription ($ROLE_MODE)"
@@ -279,19 +347,7 @@ step "Turning on deploys and running the first one"
 confirm "Set DEPLOY_ENABLED=true on $REPO and start CD - Deploy now? Later pushes to main will deploy too." \
   || { info "stopped before deploying; everything else is set up"; exit 0; }
 set_var DEPLOY_ENABLED true
-STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-gh workflow run deploy.yml -R "$REPO" --ref main
-RUN_ID=""
-for _ in $(seq 1 30); do
-  RUN_ID="$(gh run list -R "$REPO" --workflow deploy.yml --event workflow_dispatch -L 1 \
-    --json databaseId,createdAt -q ".[] | select(.createdAt >= \"$STARTED\") | .databaseId")"
-  [ -n "$RUN_ID" ] && break
-  sleep "$POLL_SECONDS"
-done
-[ -n "$RUN_ID" ] || fail "the deploy run did not show up; check Actions -> CD - Deploy on $REPO"
-info "run $RUN_ID: https://github.com/$REPO/actions/runs/$RUN_ID"
-gh run watch -R "$REPO" "$RUN_ID" --exit-status \
-  || fail "the deploy failed; see the run above and the Troubleshooting section of docs/azure-setup-walkthrough.md"
+run_and_watch deploy.yml
 
 RG="$(gh variable get AZURE_RESOURCE_GROUP -R "$REPO" 2>/dev/null || echo rg-hoss-prod)"
 FQDN="$(az containerapp show --subscription "$SUB_ID" -g "$RG" -n ca-hoss-web-prod \
