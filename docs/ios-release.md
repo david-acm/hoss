@@ -48,7 +48,10 @@ Set secrets from a file or stdin, never as a command-line value: `gh secret set 
 ## One-time setup
 
 **Apple** (owner: payment, agreements, tax and banking, personal details, legal declarations):
-1. Apple Developer Program membership active; the Paid Apps agreement isn't needed for TestFlight.
+1. Apple Developer Program membership active, on the owner's **personal (Individual) team**, never an employer's team:
+   the team is the App Store seller and owns the app. An Apple Account can be on several teams, so check the team
+   switcher (top right of the Developer portal and App Store Connect) before creating anything. The Paid Apps
+   agreement isn't needed for TestFlight.
 2. Developer portal → Identifiers: App ID `com.davidacm.hoss` (explicit, no capabilities).
 3. App Store Connect → Apps → New app: iOS, name **Hoss**, English (U.S.), bundle id `com.davidacm.hoss`, SKU `hoss-ios`.
 4. Certificates: an **Apple Distribution** certificate (CSR from Keychain Access); export it with its private key as a
