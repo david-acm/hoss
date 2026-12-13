@@ -7,6 +7,7 @@
 @inject ThemeService Themes
 @inject TimeProvider Clock
 @inject SeatMemory Memory
+@inject IJSRuntime JS
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
 
@@ -115,9 +116,10 @@
       }
     </div>
 
-    <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.Seated && view.IsTurn(view.MySeat)" Arrived="view.Seated && _motion.TurnArrived == view.MySeat"
+    @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
+    <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? view.Status)" Error="Session.Error is not null" />
+                Text="@(Session.Error ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
@@ -136,7 +138,7 @@
       {
         <Hand Cards="view.Hand" Trump="view.Trump" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
-              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf"
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)"
               Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="_motion.Received" />
       }
     </div>
@@ -285,9 +287,40 @@
 
     _motionGame = Session.Game;
     var view = View;
-    _motion = view is null ? TableMotion.None
-      : TableMotion.Next(_motion, _motionView is { } before && before.Game.GameId == view.Game.GameId && before.MySeat == view.MySeat ? before : null, view);
+    var before = view is not null && _motionView is { } shown && shown.Game.GameId == view.Game.GameId && shown.MySeat == view.MySeat ? shown : null;
+    _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
+
+    // Your move arriving (not the table opening on it): the banner nudges, and a short cue sounds or buzzes.
+    _moveArrived = before is { IsMyMove: false } && view is { IsMyMove: true };
+    if (_moveArrived)
+      _ = CueAsync();
+  }
+
+  private bool _moveArrived;
+  private IJSObjectReference? _cue;
+
+  /// <summary>A short tone when Sound is on, and a short vibration on a phone (hoss-turn-cue.js).</summary>
+  private async Task CueAsync()
+  {
+    try
+    {
+      _cue ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-turn-cue.js");
+      await _cue.InvokeVoidAsync("cue", Settings.Sound);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No cue without a browser to play it; the banner still says it.
+    }
+  }
+
+  /// <summary>Guided mode: on your turn with your partner winning, the cards that would take the trick from them.</summary>
+  private Func<Card, string?>? PartnerHint(TableView view)
+  {
+    if (!Settings.Guided)
+      return null;
+    var beats = view.BeatsPartner;
+    return beats.Count == 0 ? null : card => beats.Contains(card) ? "PARTNER HAS IT" : null;
   }
 
   /// <summary>Where a seat's dealt cards fly in from (CSS variables), while the deal runs.</summary>
@@ -592,5 +625,16 @@
     Settings.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
     await Hub.DisconnectAsync();
+    if (_cue is not null)
+    {
+      try
+      {
+        await _cue.DisposeAsync();
+      }
+      catch (JSDisconnectedException)
+      {
+        // The circuit is gone, and the module with it.
+      }
+    }
   }
 }

@@ -53,7 +53,7 @@ public sealed class BiddingShould : UiTest
     TextOf(cut.Find("[data-testid=table-seat-top] [data-testid=bid-chip-top]")).Should().Be("PASS");
     TextOf(cut.Find("[data-testid=table-seat-right] [data-testid=bid-chip-right]")).Should().Be("3");
     cut.FindAll("[data-testid=bid-chip-bottom]").Should().BeEmpty("Ana has not bid yet");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR BID · BEAT 3");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR BID");
   }
 
   [Fact]
@@ -112,7 +112,7 @@ public sealed class BiddingShould : UiTest
     var cut = Open(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
 
     cut.FindAll("[data-testid=bid-pad]").Should().BeEmpty();
-    cut.Find("[data-testid=status]").TextContent.Should().Be("DEE IS BIDDING");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("Waiting for Dee to bid");
     cut.Find("[data-testid=seat-badge-3]").ClassList.Should().Contain("turn");
   }
 

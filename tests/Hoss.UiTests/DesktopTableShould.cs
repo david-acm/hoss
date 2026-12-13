@@ -81,7 +81,7 @@ public sealed class DesktopTableShould : UiTest
     var cut = Open(AnasTurnToFollowSpades());
 
     cut.Find("[data-testid=table] [data-place=left]").TextContent.Should().Contain("BEN · LED");
-    cut.Find("[data-testid=table] [data-place=right] [data-testid=card-tag]").TextContent.Should().Be("HIGH");
+    cut.Find("[data-testid=table] [data-place=right] [data-testid=card-tag]").TextContent.Should().Be("WINNING");
     cut.Find("[data-testid=table] [data-place=bottom]").TextContent.Should().Contain("YOURCARD");
   }
 

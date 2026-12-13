@@ -55,12 +55,12 @@ public sealed class TableViewExchangeShould
     TableView.For(HossSwap(["AH", "KD"], BestSpade), Cy).SuggestedGift.Should().BeNull();
 
   [Theory]
-  [InlineData(Ana, false, "ASK + GIVE UP 1 CARD")]
-  [InlineData(Cy, false, "WAITING FOR ANA")]
-  [InlineData(Ben, false, "WAITING FOR ANA")]
-  [InlineData(Cy, true, "PICK ANY CARD TO GIVE")]
-  [InlineData(Ana, true, "WAITING FOR CY")]
-  [InlineData(Ben, true, "WAITING FOR CY")]
+  [InlineData(Ana, false, "ASK & GIVE UP A CARD")]
+  [InlineData(Cy, false, "Waiting for Ana to swap")]
+  [InlineData(Ben, false, "Waiting for Ana to swap")]
+  [InlineData(Cy, true, "GIVE A CARD TO ANA")]
+  [InlineData(Ana, true, "Waiting for Cy to swap")]
+  [InlineData(Ben, true, "Waiting for Cy to swap")]
   public void SayWhoseMoveTheSwapIs(int viewer, bool asked, string status) =>
     TableView.For(HossSwap(["AH"], asked ? BestSpade : null), viewer).Status.Should().Be(status);
 

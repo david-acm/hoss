@@ -41,7 +41,7 @@ public sealed class ExchangeShould : UiTest
       .Equal("ask-Spades", "ask-Hearts", "ask-Diamonds", "ask-Clubs", "ask-best-card", "ask-skip");
     TextOf(cut.Find("[data-testid=ask-best-card]")).Should().Be("BEST CARD · CY CHOOSES");
     TextOf(cut.Find("[data-testid=ask-skip]")).Should().Be("NO THANKS · PLAY MY 6");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("ASK + GIVE UP 1 CARD");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("ASK & GIVE UP A CARD");
   }
 
   [Fact]
@@ -141,7 +141,7 @@ public sealed class ExchangeShould : UiTest
     cut.Find("[data-testid=card-AS] [data-testid=card-tag]").TextContent.Should().Be("BEST ♠︎");
     cut.Find("[data-testid=card-AS]").GetAttribute("aria-pressed").Should().Be("true");
     cut.Find("[data-testid=give]").TextContent.Trim().Should().Be("GIVE A♠︎ TO ANA");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("PICK ANY CARD TO GIVE");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("GIVE A CARD TO ANA");
   }
 
   [Fact]

@@ -10,7 +10,7 @@ namespace Hoss.E2eTests;
 [Trait("Category", "E2E")]
 public sealed class ResumeGameShould(HossAppFixture app)
 {
-  private static readonly Regex MyTurn = new("^(YOUR BID|OVERCALL OR PASS|YOUR TURN)");
+  private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY)$");
 
   [Fact]
   public async Task TakeThePlayerBackToTheirTableFromTheLandingPage()

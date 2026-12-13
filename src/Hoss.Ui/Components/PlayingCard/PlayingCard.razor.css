@@ -136,6 +136,53 @@ button.playing-card {
   box-shadow: var(--hoss-ring);
 }
 
+/* The card winning the trick (or that won it) glows in its team's colour, its tag filled with that colour. */
+.winning.win-us {
+  box-shadow: var(--hoss-ring-us);
+}
+
+.winning.win-them {
+  box-shadow: var(--hoss-ring-them);
+}
+
+.win-us .tag {
+  background: var(--hoss-team-us);
+  color: var(--hoss-background);
+}
+
+.win-them .tag {
+  background: var(--hoss-team-them);
+  color: var(--hoss-background);
+}
+
+.tag .crown {
+  margin-right: 2px;
+  vertical-align: -1px;
+}
+
+/* Guided mode's "PARTNER HAS IT": two short lines above the card, as wide as the card, so notes on
+   neighbouring cards never overlap. The card stays playable. */
+.note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  width: calc(var(--w) - 4px);
+  transform: translateX(-50%);
+  padding: 1px 2px;
+  box-sizing: border-box;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-surface);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(10px * var(--hoss-label-scale));
+  line-height: 1.05;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
+
 .state-unplayable {
   opacity: .8;
   border-style: dashed;

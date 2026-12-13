@@ -226,7 +226,16 @@ game info in view. Below 1024px the phone is a table too (a grid with the seats 
 partner's badge straddles the felt's top edge, the opponents sit on its left and right edges (stepping down the sides
 while trump is named and during the swap, which need the width), your bid chip sits on the bottom edge, and the trick
 spreads between them (`--trick-inset`). The felt's edges carry thin team strips (`--hoss-felt-edge-us` top and bottom,
-`--hoss-felt-edge-them` on the sides). **Card motion** comes from comparing the previous view with the new one,
+`--hoss-felt-edge-them` on the sides).
+**Turn cues:** `StatusLine`, right above the hand, is the one place to look:
+on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
+TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
+(that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
+(`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
+Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
+outline). Your move arriving plays `wwwroot/hoss-turn-cue.js` (a tone with Sound on, a short vibration on a phone).
+Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
+**Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
 then gathered to the winner; cards landing together are staggered and a lead waits for the trick being

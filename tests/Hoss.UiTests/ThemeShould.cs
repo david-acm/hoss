@@ -129,6 +129,17 @@ public sealed class ThemeShould : UiTest
     p.FeltEdgeUs.Should().NotBe(p.FeltEdgeThem);
   }
 
+  /// <summary>The WINNING / WON tag on the trick's best card is filled with its team's colour.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheWinningTagReadableInBothTeamColours(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.Background, p.TeamUs).Should().BeGreaterThanOrEqualTo(Text, "the tag on our winning card");
+    Contrast(p.Background, p.TeamThem).Should().BeGreaterThanOrEqualTo(Text, "the tag on their winning card");
+  }
+
   /// <summary>The hand result: its headline, points and line on the banner, and the change chips on the score panel.</summary>
   [Theory]
   [MemberData(nameof(Themes))]

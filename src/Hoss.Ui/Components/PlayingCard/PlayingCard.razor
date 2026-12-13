@@ -1,6 +1,6 @@
 @namespace Hoss.Ui.Components
 @* One card: rank and suit in the corner, a big centre suit, the R/L bar badge once trump is named, and a
-   tag (HIGH, WON, FROM CY) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
+   tag (WINNING or WON with a crown in the team's colour, FROM CY), a note (PARTNER HAS IT) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
    it takes taps, otherwise plain. Its width comes from --card-w on any ancestor (56px by default). *@
 
 @if (Card is null)
@@ -38,11 +38,19 @@ else
   [Parameter]
   public bool Winning { get; set; }
 
-  /// <summary>A small tag above the card: "HIGH", "WON", "FROM CY", "BEST ♠", "GIVE UP".</summary>
+  /// <summary>A small tag above the card: "WINNING", "WON", "FROM CY", "BEST ♠", "GIVE UP".</summary>
   [Parameter]
   public string? Tag { get; set; }
 
   /// <summary>An inline hint above the card, announced politely: "Follow ♠".</summary>
+  /// <summary>A small two-line note above the card (Guided mode's "PARTNER HAS IT"); it stays playable.</summary>
+  [Parameter]
+  public string? Note { get; set; }
+
+  /// <summary>Played by the viewer's team: a winning card glows and is tagged in our colour, else in theirs.</summary>
+  [Parameter]
+  public bool Ours { get; set; }
+
   [Parameter]
   public string? Hint { get; set; }
 
@@ -69,6 +77,7 @@ else
     CardText.IsRed(Card!.Suit) ? "suit-red" : "suit-black",
     $"state-{State.ToString().ToLowerInvariant()}",
     Winning ? "winning" : null,
+    Winning ? (Ours ? "win-us" : "win-them") : null,
   }.Where(c => c is not null));
 
   private string Label => CardText.Describe(Card!, Trump) + State switch
@@ -79,7 +88,7 @@ else
     CardState.Locked => ", not playable",
     _ when OnClick.HasDelegate => ", playable",
     _ => "",
-  } + (Winning && Tag is not null ? $", {Tag.ToLowerInvariant()}" : "");
+  } + (Winning && Tag is not null ? $", {Tag.ToLowerInvariant()}" : "") + (Note is not null ? $", {Note.ToLowerInvariant()}" : "");
 
   private RenderFragment Face(Card card) => __builder =>
   {
@@ -102,7 +111,25 @@ else
     }
     @if (Tag is not null)
     {
-      <span class="tag" data-testid="card-tag">@Tag</span>
+      <span class="tag" data-testid="card-tag">@if (Winning)
+        {
+          <svg class="crown" data-testid="crown" width="11" height="9" viewBox="0 0 22 18" fill="currentColor" aria-hidden="true">
+            <path d="M1 4l5 5 5-8 5 8 5-5-2 13H3z" />
+          </svg>
+        }@Tag</span>
+    }
+    @if (Note is not null)
+    {
+      @* First word on its own line ("PARTNER / HAS IT"), so the note fits the card's width in every face. *@
+      var split = Note.IndexOf(' ');
+      <span class="note" data-testid="card-note">@if (split > 0)
+        {
+          @Note[..split]@(" ")<br />@Note[(split + 1)..]
+        }
+        else
+        {
+          @Note
+        }</span>
     }
     @if (Hint is not null)
     {

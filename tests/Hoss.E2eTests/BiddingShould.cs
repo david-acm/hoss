@@ -19,29 +19,29 @@ public sealed class BiddingShould(HossAppFixture app)
 
     // Bob deals, so Carol bids first and Bob bids last.
     await Assertions.Expect(carol.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
-    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("CAROL IS BIDDING");
+    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("Waiting for Carol to bid");
     await Assertions.Expect(alice.Locator("[data-testid=bid-pad]")).ToHaveCountAsync(0);
     await carol.ClickAsync("[data-testid=bid-Two]");
 
-    await Assertions.Expect(dave.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID · BEAT 2");
+    await Assertions.Expect(dave.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
     await Assertions.Expect(dave.Locator("[data-testid=bid-Two]")).ToBeDisabledAsync();
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-bidding-waiting", $"/games/{code}/play?playerId={ids["Alice"]}", page =>
-      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("DAVE IS BIDDING"));
+      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("Waiting for Dave to bid"));
     await dave.ClickAsync("[data-testid=bid-Pass]");
 
-    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID · BEAT 2");
+    await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
     await alice.ClickAsync("[data-testid=bid-Three]");
 
-    await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID · BEAT 3");
+    await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
     await Assertions.Expect(bob.Locator("[data-testid=high-bid]")).ToContainTextAsync("3 · ALICE");
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-bidding-your-bid", $"/games/{code}/play?playerId={ids["Bob"]}", page =>
-      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID · BEAT 3"));
+      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID"));
     await bob.ClickAsync("[data-testid=bid-Four]");
 
     // The dealer's 4 wins: every page leaves bidding for naming trump.
     foreach (var page in pages.Values)
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "SelectingTrump");
-    await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("PICK TRUMP");
+    await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("NAME TRUMP");
   }
 
   private async Task<(string Code, Dictionary<string, IPage> Pages, Dictionary<string, int> Ids)> SeatFourAndDealAsync()

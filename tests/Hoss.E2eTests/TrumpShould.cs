@@ -26,11 +26,11 @@ public sealed class TrumpShould(HossAppFixture app)
     });
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-trump-waiting", $"/games/{code}/play?playerId={other}", page =>
-      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("IS NAMING TRUMP$")));
+      Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^Waiting for .+ to name trump$")));
 
     var chooser = await OpenAsync(code, winner);
     var watcher = await OpenAsync(code, other);
-    await Assertions.Expect(chooser.Locator("[data-testid=status]")).ToHaveTextAsync("PICK TRUMP");
+    await Assertions.Expect(chooser.Locator("[data-testid=status]")).ToHaveTextAsync("NAME TRUMP");
     await Assertions.Expect(chooser.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
     await Assertions.Expect(watcher.Locator("[data-testid=trump-suit-Hearts]")).ToHaveCountAsync(0);
 
