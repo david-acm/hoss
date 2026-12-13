@@ -67,9 +67,11 @@ jobs:
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
 
+      # Category=Chaos runs here; the seeded exploratory run (Category=ChaosExplore, #98) never runs per PR: it is the
+      # nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         run: >
-          dotnet test tests/Hoss.WebTests --no-build -c Release --logger "console;verbosity=normal"
+          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=ChaosExplore" --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: Generated code is current (codegen write + drift check)

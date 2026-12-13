@@ -1,0 +1,99 @@
+name: Chaos nightly
+
+# The seeded exploratory chaos run (#98): tests/Hoss.WebTests/Chaos/ExploreShould.cs plays one game per seed on the real
+# host with a seeded table, seeded people and a seeded fault schedule, and checks the steady state after every fault.
+# Never per PR (CI's WebTests step filters Category!=ChaosExplore). Seeds run one after another on one SQL Server
+# container. A failing seed's dump (seed, invariant, fault schedule, ledger, repro command) is uploaded; reproduce one
+# with: CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "First seed (empty: new seeds each night, from the run number)"
+        required: false
+        default: ""
+      count:
+        description: "How many seeds to run, one after another"
+        required: false
+        default: "100"
+
+concurrency:
+  group: chaos-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  explore:
+    name: Seeded chaos run
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # Exploratory: a failing seed is a finding to file, not a broken build.
+    continue-on-error: true
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build tests/Hoss.WebTests -c Release
+
+      - name: Seeds
+        id: seeds
+        env:
+          SEEDS: ${{ inputs.seeds }}
+          COUNT: ${{ inputs.count || '100' }}
+        run: |
+          first="${SEEDS:-$(( GITHUB_RUN_NUMBER * COUNT + 1 ))}"
+          echo "first=$first" >> "$GITHUB_OUTPUT"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Seeds $first to $(( first + COUNT - 1 ))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Seeded chaos run (SQL Server 2025 via Testcontainers)
+        env:
+          CHAOS_SEED: ${{ steps.seeds.outputs.first }}
+          CHAOS_COUNT: ${{ steps.seeds.outputs.count }}
+          CHAOS_RESULTS: ${{ github.workspace }}/chaos-results
+        run: >
+          dotnet test tests/Hoss.WebTests --no-build -c Release --filter Category=ChaosExplore
+          --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=chaos-explore-seeds-${{ steps.seeds.outputs.first }}-${{ steps.seeds.outputs.count }}.trx"
+          --results-directory chaos-results/trx
+
+      - name: Failing seeds
+        if: always()
+        run: |
+          shopt -s nullglob
+          failed=$(grep -l '^FAIL' chaos-results/seed-*.txt || true)
+          if [ -z "$failed" ]; then echo "No seed failed." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          mkdir -p chaos-results/failures
+          { echo "### Failing seeds"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          for file in $failed; do
+            cp "$file" chaos-results/failures/
+            { echo '```'; sed -n '1,3p;/^repro:/p' "$file"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: chaos-nightly-${{ github.run_id }}
+          path: chaos-results/
+          retention-days: 14
+          if-no-files-found: ignore
