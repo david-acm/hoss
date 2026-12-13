@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging;
 using Wolverine.Http;
 using Wolverine.Polecat;
 using static Hoss.Domain.HossEvents;
@@ -16,10 +17,11 @@ public static class ReplaceWithBotEndpoint
     int gameId,
     int playerId,
     ReplaceWithBotRequest request,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    ILogger<Rejection> log)
   {
     var events = ReplaceWithBotDecider.Decide(new ReplaceWithBot(new PlayerId(playerId), request.Seat, request.Level), game);
-    if (Rejection.From(events) is { } problem)
+    if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
     var took = events.OfType<V1.BotTookSeat>().Single();

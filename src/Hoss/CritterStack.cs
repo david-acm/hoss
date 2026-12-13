@@ -1,9 +1,11 @@
 using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Polecat;
 using Wolverine;
 using Wolverine.Polecat;
@@ -30,6 +32,9 @@ public static class CritterStack
       // [WriteAggregate] on a fresh database fails with "Invalid object name". Build everything at startup.
       .ApplyAllDatabaseChangesOnStartup()
       .IntegrateWithWolverine();
+
+    // One log line per game milestone, after the commit, whoever appended (docs/telemetry.md).
+    services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(new GameMilestones(sp.GetRequiredService<ILogger<GameMilestones>>())));
 
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();

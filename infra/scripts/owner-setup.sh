@@ -41,7 +41,7 @@ ASSUME_YES=0
 CRED_NAME="hoss-main"
 ACR_PULL="7f951dda-4ed3-4680-a7ca-43fe172d538d"
 PROVIDERS=(Microsoft.Sql Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights
-  Microsoft.ManagedIdentity Microsoft.Consumption)
+  Microsoft.Insights Microsoft.ManagedIdentity Microsoft.Consumption)
 POLL_SECONDS="${OWNER_SETUP_POLL_SECONDS:-10}"
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }

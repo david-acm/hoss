@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging;
 using Wolverine.Http;
 using Wolverine.Polecat;
 
@@ -17,10 +18,11 @@ public static class DealHandEndpoint
     int gameId,
     DealHand command,
     Shuffler shuffler,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game)
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    ILogger<Rejection> log)
   {
     var events = DealHandDecider.Decide(command, shuffler.Shuffle(Deck.All), game);
-    if (Rejection.From(events) is { } problem)
+    if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
     var after = HossGame.Fold(game, events);

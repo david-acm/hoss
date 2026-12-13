@@ -347,7 +347,7 @@ identity has no role on the subscription.
 ## Step 4. Register the resource providers
 
 **Goal:** the new subscription may create every resource type in the Bicep. A new subscription has
-almost nothing registered, so register all six. Run the commands with the new subscription selected
+almost nothing registered, so register all seven. Run the commands with the new subscription selected
 (`az account set --subscription <AZURE_SUBSCRIPTION_ID>`), or pick it in the portal.
 
 When Bicep deploys a resource type, ARM usually registers its provider by itself, since the identity
@@ -360,6 +360,7 @@ has `register/action`. Registering them up front removes the occasional first-de
 | `Microsoft.App` | Container Apps environment and app |
 | `Microsoft.ContainerRegistry` | Registry and `az acr build` |
 | `Microsoft.OperationalInsights` | Log Analytics workspace |
+| `Microsoft.Insights` | Application Insights (telemetry, [`docs/telemetry.md`](telemetry.md)) |
 | `Microsoft.ManagedIdentity` | User-assigned identity |
 | `Microsoft.Consumption` | Budget (only if `BUDGET_ALERT_EMAIL` is set) |
 
@@ -372,7 +373,7 @@ minutes.
 **CLI:**
 ```bash
 for p in Microsoft.Sql Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights \
-         Microsoft.ManagedIdentity Microsoft.Consumption; do
+         Microsoft.Insights Microsoft.ManagedIdentity Microsoft.Consumption; do
   az provider register --namespace "$p" --wait
 done
 ```
@@ -380,11 +381,11 @@ done
 **Verify:**
 ```bash
 for p in Microsoft.Sql Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights \
-         Microsoft.ManagedIdentity Microsoft.Consumption; do
+         Microsoft.Insights Microsoft.ManagedIdentity Microsoft.Consumption; do
   printf '%-32s %s\n' "$p" "$(az provider show -n "$p" --query registrationState -o tsv)"
 done
 ```
-All six should say `Registered`.
+All seven should say `Registered`.
 
 **If you skip it:** **Deploy infrastructure (Bicep)** may fail with
 `MissingSubscriptionRegistration: The subscription is not registered to use namespace 'Microsoft.Sql'`
@@ -450,7 +451,7 @@ the first run and 4-6 minutes for later ones. The job's timeout is 40 minutes.
 | 1 | **Bicep build + lint** (job `validate`) | Compiles the template and parameter file. No credentials. | < 1 min |
 | 2 | **Azure login (OIDC)** | Token exchange via the federated credential (steps 1-2). | seconds |
 | 3 | **Read current state** | `rg-hoss-prod` doesn't exist yet, so it logs `Current image: <none, first deploy>`. | seconds |
-| 4 | **Deploy infrastructure (Bicep)** | Creates the resource group, identity, Log Analytics, registry, SQL server + database, Container Apps environment and the AcrPull assignment. The **container app is skipped** because there is no image yet. The SQL server and the Container Apps environment take the longest. | 5-10 min |
+| 4 | **Deploy infrastructure (Bicep)** | Creates the resource group, identity, Log Analytics, Application Insights, registry, SQL server + database, Container Apps environment and the AcrPull assignment. The **container app is skipped** because there is no image yet. The SQL server and the Container Apps environment take the longest. | 5-10 min |
 | 5 | **Azure login (refresh for SQL)** | Fresh token for the SQL step. | seconds |
 | 6 | **Open the SQL firewall to this runner** | Temporary rule `gha-<run id>`. | < 1 min |
 | 7 | **Grant the app identity its database user** | Downloads go-sqlcmd and runs `grant-app-identity.sql` as the SQL Entra admin (this identity). Up to 6 tries, 20 s apart, while a paused database resumes. | 1-3 min |

@@ -17,6 +17,8 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 
   protected RecordingHubContext Hub => fixture.Hub;
 
+  protected CapturedLogs Logs => fixture.Logs;
+
   public Task InitializeAsync() => fixture.ResetAsync();
 
   public Task DisposeAsync() => Task.CompletedTask;
