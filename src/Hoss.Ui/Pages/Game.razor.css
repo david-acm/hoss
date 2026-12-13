@@ -290,10 +290,10 @@
   max-width: none;
 }
 
-/* Phones (< 1024px): a table too. The felt fills the middle; your partner's badge straddles its top edge, the
+/* Phones (< 1024px), and tablets held upright (a tablet step further down scales it up): a table too. The felt fills the middle; your partner's badge straddles its top edge, the
    opponents sit on its left and right edges (the bid winner's "bid 4" under a badge), your own "bid 4" straddles its bottom
    edge and your hand is below. The trick spreads over the felt between them, each card by its player's seat. */
-@media (max-width: 1023px) {
+@media (max-width: 1023px), (orientation: portrait) {
   .game:not([data-stage="Finished"]) {
     --side-seat-w: 78px;
     --felt-side-clear: calc(var(--side-seat-w) + 10px);
@@ -410,6 +410,47 @@
   }
 }
 
+/* Tablets held upright (iPad mini 744×1133 to iPad Pro 13 1032×1376): the phone's table scaled up, like the phone
+   mockups on a bigger screen. Cards grow with the width (six in the hand with room to spare), the chrome zooms
+   (--hoss-zoom, HossTheme.TabletUpright), the side seats and the felt's insets make room for the bigger badges, and
+   the column takes the whole width, so the ⓘ button sits beside the feedback button as on a phone. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  .game {
+    --hand-card-w: min(112px, calc((100vw - 120px) / 6.6));
+    --trick-card-w: min(128px, calc((100vw - 120px) / 6.4));
+    max-width: none;
+  }
+
+  .game:not([data-stage="Finished"]) {
+    --side-seat-w: 160px;   /* a long name (Christopher) whole at the zoomed size */
+  }
+
+  .game .felt {
+    --trick-inset: 72px var(--felt-side-clear) 52px;
+    margin: 22px 0 16px;
+  }
+
+  .game[data-stage="Bidding"] .felt {
+    --trick-inset: 72px var(--felt-side-clear) 84px;
+  }
+
+  .game .scene {
+    padding-top: 30px;
+  }
+
+  .game .pills {
+    top: 28px;
+  }
+
+  .game .tricks {
+    bottom: 20px;
+  }
+
+  .hand-row {
+    min-height: calc(var(--hand-card-w) * 1.4 + 40px);
+  }
+}
+
 /* Large screens (1920×1080). */
 @media (min-width: 1600px) and (min-height: 1000px) {
   .game {
@@ -443,10 +484,10 @@
   color: var(--hoss-suit-black);
 }
 
-/* Desktop (≥ 1024px wide): a real table. The felt in the middle with the other three seats around it
+/* Desktop (≥ 1024px wide, held sideways): a real table. The felt in the middle with the other three seats around it
    (badge and card backs), you, your hand and the main button below it, and a side panel on the right
    keeping the game info in view (the ⓘ sheet still holds the settings, rules and leaving). */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .game:not([data-stage="Finished"]) {
     --hand-card-w: 76px;
     --trick-card-w: 76px;
@@ -588,6 +629,14 @@
   }
 }
 
+/* A small desktop or a tablet held sideways (iPad mini, 1133px): a slightly wider side panel, so its TRICKS line keeps
+   to one row. */
+@media (min-width: 1024px) and (max-width: 1199px) and (orientation: landscape) {
+  .game:not([data-stage="Finished"]) {
+    --side-w: 332px;
+  }
+}
+
 /* Large desktop (1920×1080). */
 @media (min-width: 1600px) and (min-height: 1000px) {
   .game:not([data-stage="Finished"]) {
@@ -600,7 +649,7 @@
 }
 
 /* Desktop: the ⓘ sheet drops down from its button on the right instead of across the whole table. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .game ::deep .sheet {
     left: auto;
     width: 460px;

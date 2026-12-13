@@ -9,7 +9,7 @@
 }
 
 /* Desktop: the table columns only (the side panel keeps its own space). */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .reactions {
     grid-column: 1 / 4;
     grid-row: 1 / -1;

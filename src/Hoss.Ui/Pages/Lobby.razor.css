@@ -123,3 +123,48 @@ h1 {
     padding: 8px;
   }
 }
+
+/* Short phones (iPhone SE in Safari 375×553, 360×640): the lobby still fits without scrolling, the name field and
+   both JOIN buttons included. Less air, a slimmer code panel, no helper line under the name (the JOIN buttons say
+   it), and the seats' own compaction (TeamPanel). */
+@media (max-height: 700px) {
+  .lobby {
+    gap: 6px;
+    padding: 4px 16px 8px;
+  }
+
+  .code-panel {
+    gap: 2px;
+    padding: 8px;
+  }
+
+  .code {
+    font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
+  }
+
+  .name {
+    gap: 4px;
+  }
+
+  .lobby ::deep .name-field .mud-input-control-helper-container {
+    display: none;
+  }
+
+  .lobby ::deep .name-field .mud-input-outlined input {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .table {
+    row-gap: 4px;
+    padding: 8px;
+  }
+
+  .lobby-status {
+    font-size: calc(17px * var(--hoss-label-scale));
+  }
+
+  .lobby ::deep button.ready {
+    height: 50px;
+  }
+}
