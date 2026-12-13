@@ -267,8 +267,18 @@ Local dev uses the `master` database of the compose container (Polecat won't cre
 in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `ConnectionStrings:Hoss` from
 the environment — any string works, it never connects.
 
-CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, and a
-codegen drift check (`codegen write` then `git diff --exit-code`).
+CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
+codegen drift check (`codegen write` then `git diff --exit-code`), and the coverage gate.
+
+**Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
+`Hoss`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
+`tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
+the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
+shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
+report. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
+element silently drops assemblies or empties the report, which a diff gate reads as "covered". The gate therefore
+fails when a report is missing, near-empty, or lacks an assembly from the Include list. Locally: `bash
+tests/scripts/coverage.sh` (`FAST=1` skips WebTests/Docker, `FAIL_UNDER=80` overrides; reports in `coverage-report/`).
 
 The separate **`e2e`** job in the same workflow runs `tests/Hoss.E2eTests` (`--filter Category=E2E`) in
 parallel with build/test, so it never lengthens that loop. It installs Chromium with the Playwright
