@@ -247,7 +247,6 @@
 @media (max-height: 760px) {
   .landing {
     padding-top: clamp(12px, 3dvh, 24px);
-    padding-bottom: 12px;
   }
 
   .logo {
@@ -338,15 +337,30 @@
   }
 
   .form {
-    gap: 6px;
+    gap: 4px;
   }
 
   .landing.resuming .logo {
     margin-bottom: 6px;
+    font-size: max(var(--hoss-display-min), calc(24px * var(--hoss-display-scale)));
   }
 
   .resume {
     row-gap: 4px;
+    padding: 8px 12px;
+  }
+
+  .resume-facts {
+    column-gap: 8px;
+  }
+
+  .resume-stage {
+    font-size: 16px;
+  }
+
+  .resume-score {
+    gap: 4px;
+    font-size: 15px;
   }
 
   .tagline {
