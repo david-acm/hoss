@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Placeholder mark: a plain "H" drawn with rectangles (no font needed). Replace with the real logo. -->
-<svg width="456" height="456" viewBox="0 0 456 456" xmlns="http://www.w3.org/2000/svg">
-  <g fill="#F3E7C9">
-    <rect x="138" y="118" width="52" height="220" rx="6" />
-    <rect x="266" y="118" width="52" height="220" rx="6" />
-    <rect x="186" y="202" width="84" height="48" />
-  </g>
-</svg>
