@@ -16,11 +16,15 @@ public static class InboxKey
   public const int MinLength = 32;
 
   /// <summary>Whether a key is configured at all: unset, blank or too short is off.</summary>
-  public static bool IsOn(string? configured) => throw new NotImplementedException();
+  public static bool IsOn(string? configured) => configured?.Trim().Length >= MinLength;
 
   /// <summary>
   /// Whether <paramref name="given"/> opens the inbox. Both sides are hashed first and the hashes compared in constant
   /// time, so neither the content nor the length of the configured key shows in how long a wrong guess takes.
   /// </summary>
-  public static bool Opens(string? configured, string? given) => throw new NotImplementedException();
+  public static bool Opens(string? configured, string? given) =>
+    IsOn(configured) && !string.IsNullOrEmpty(given)
+    && CryptographicOperations.FixedTimeEquals(Hash(configured!.Trim()), Hash(given.Trim()));
+
+  private static byte[] Hash(string key) => SHA256.HashData(Encoding.UTF8.GetBytes(key));
 }
