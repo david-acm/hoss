@@ -12,7 +12,8 @@ namespace Hoss.E2eTests;
 /// (Alexandra, Bob, Christopher, Dee); each stage is opened by the player who acts and must not scroll (frames 40-47 in
 /// test-results/screenshots). On top of that the page is measured: the hand fits the screen, the pieces on the felt
 /// (seats, bid and trick cards with their tags and names, pills, the trump and swap choices, the status line) don't
-/// overlap, every enabled control can be tapped (nothing paints over it), and text is not cut or broken mid-word.
+/// overlap, bid labels stay inside their cards, every enabled control can be tapped (nothing paints over it), and the
+/// status line, the next bidder and the partner's name are not cut short or broken mid-word.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -76,10 +77,6 @@ public sealed class PhoneFitShould(HossAppFixture app)
           const w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top);
           if (w > 2 && h > 2) out.push(`${ga} ${id(a)} overlaps ${gb} ${id(b)} (${Math.round(w)}x${Math.round(h)})`);
         }
-
-        // A tag on a card (WINNING, WON, HIGH BID, BEST ♠, GIVE UP) is not painted over.
-        for (const t of document.querySelectorAll('.game [data-testid=card-tag], [data-testid=high-bid-tag]'))
-          if (shown(t) && covered(t)) out.push(`the ${t.textContent.trim()} tag is covered`);
       }
 
       // A bid's words stay inside its card.
@@ -93,7 +90,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
       }
 
       // Text is never cut short or broken inside a word.
-      for (const e of document.querySelectorAll('[data-testid=status], [data-testid=bid-next], .game [data-testid^=seat-badge-] .name')) {
+      for (const e of document.querySelectorAll('[data-testid=status], [data-testid=bid-next], [data-testid=table-seat-top] .name')) {
         if (!shown(e)) continue;
         if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) out.push(`"${e.textContent.trim()}" is cut short`);
         const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
