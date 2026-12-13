@@ -30,7 +30,8 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
   [InlineData(1)]
   [InlineData(2)]
   [InlineData(3)]
-  public async Task Answer_injected_conflicts_with_409_and_retry_once(int conflicts)
+  [InlineData(6)]
+  public async Task Answer_injected_conflicts_with_409_and_retry_quietly(int conflicts)
   {
     var (gameId, ann, bob) = await LobbyAsync();
     var before = await LedgerAsync(gameId);
@@ -41,22 +42,23 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
     var statuses = ReadyStatuses(bob);
     output.WriteLine($"{conflicts} injected conflict(s), first tap: [{string.Join(", ", statuses.Select(s => (int)s))}], " +
       $"error \"{bob.Session.Error}\", {ErrorLines().Count} Error-level line(s)");
-    if (conflicts == 1)
+    if (conflicts <= 5)
     {
-      statuses.Should().Equal([HttpStatusCode.Conflict, HttpStatusCode.OK], "the one retry recovers from a single conflict");
+      statuses.Should().Equal([.. Enumerable.Repeat(HttpStatusCode.Conflict, conflicts), HttpStatusCode.OK],
+        "GameSession re-reads and sends a collided command again, up to five times, without a word");
       bob.Session.Error.Should().BeNull();
-      (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1);
     }
     else
     {
-      statuses.Should().Equal([HttpStatusCode.Conflict, HttpStatusCode.Conflict], "GameSession sends a command at most twice");
-      bob.Session.Error.Should().Be(ConflictMessage, "a second conflict is shown, not swallowed");
+      statuses.Should().Equal(Enumerable.Repeat(HttpStatusCode.Conflict, 6), "GameSession sends a command at most six times");
+      bob.Session.Error.Should().Be(ConflictMessage, "a conflict that outlasts the retries is shown, not swallowed");
       SteadyState.NothingAppended(before, await LedgerAsync(gameId));
 
       await bob.ReadyAsync();   // the player taps again, as the message asks
       bob.Session.Error.Should().BeNull();
     }
 
+    ErrorLines().Should().BeEmpty("a routine 409 is not an error");
     (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1, "the ready lands exactly once");
     await AssertSteadyStateAsync(gameId, [ann, bob]);
   }
@@ -88,11 +90,10 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
 
       await Task.WhenAll(players.Select(p => p.ReadyAsync()));   // seat order
 
-      foreach (var player in players)
-        tally.Add(player, player.Http.Exchanges.Where(e => e.Request.EndsWith("/ready")).Select(e => e.Status));
       var gaveUp = players.Where(p => p.Session.Error == ConflictMessage).ToList();
-      foreach (var player in gaveUp)
-        await player.ReadyAsync();   // they tap again, as the message asks
+      foreach (var player in players)
+        tally.Add(player.Http.Exchanges.Where(e => e.Request.EndsWith("/ready")).Select(e => e.Status), gaveUp: gaveUp.Contains(player) ? 1 : 0);
+      gaveUp.Select(p => p.Name).Should().BeEmpty("GameSession retries a collided ready quietly until it lands (#95)");
 
       (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(4, "every seat is ready exactly once");
       await AssertSteadyStateAsync(gameId, [.. players]);
@@ -127,16 +128,19 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
     var everyone = peopleAt.Concat(mixedAt).ToArray();
 
     var rounds = 0;
+    var gaveUp = 0;
     var clock = Stopwatch.StartNew();
     while (clock.Elapsed < StormFor)
     {
       var round = rounds++;
-      await Task.WhenAll(everyone.Select(p => StormMoveAsync(p, round)));   // seat order, both tables at once
+      foreach (var sawConflict in await Task.WhenAll(everyone.Select(p => StormMoveAsync(p, round))))   // seat order, both tables at once
+        gaveUp += sawConflict ? 1 : 0;
     }
 
     var tally = new Tally();
     foreach (var player in everyone)
-      tally.Add(player, player.Http.Exchanges.Where(e => e.Request.StartsWith("POST", StringComparison.Ordinal)).Select(e => e.Status));
+      tally.Add(player.Http.Exchanges.Where(e => e.Request.StartsWith("POST", StringComparison.Ordinal)).Select(e => e.Status), gaveUp: 0);
+    tally.GaveUp(gaveUp);
     var server = Fixture.Responses.All.Where(e => e.Request.StartsWith("POST", StringComparison.Ordinal))
       .GroupBy(e => (int)e.Status).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}");
     output.WriteLine($"Storm of {StormFor.TotalSeconds:0}s, {rounds} rounds: {tally}");
@@ -194,9 +198,10 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
 
   /// <summary>
   /// One seat's move in a storm round: the mover makes its legal move (twice at once, a double tap, every other round);
-  /// everyone else sends what their stage invites, out of turn (a deal, a bid, trump, a skip, a card, a ready).
+  /// everyone else sends what their stage invites, out of turn (a deal, a bid, trump, a skip, a card, a ready). Returns
+  /// whether the player was left with the "try again" message.
   /// </summary>
-  private static async Task StormMoveAsync(ChaosPlayer player, int round)
+  private static async Task<bool> StormMoveAsync(ChaosPlayer player, int round)
   {
     if (player.HasLegalMove)
     {
@@ -204,7 +209,7 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
         await Task.WhenAll(player.MoveAsync(), player.MoveAsync());
       else
         await player.MoveAsync();
-      return;
+      return player.Session.Error == ConflictMessage;
     }
 
     switch (player.View?.Stage)
@@ -228,6 +233,8 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
         await player.ReadyAsync();
         break;
     }
+
+    return player.Session.Error == ConflictMessage;
   }
 
   // --- Tables ---
@@ -315,40 +322,46 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
   }
 
   /// <summary>
-  /// Commands as the players' <c>GameSession</c>s sent them: every status seen, how many commands met a conflict, and of
-  /// those how many the one retry turned into an answer (200 or 400) and how many got a second 409 (shown to the player).
-  /// A 409 is always followed by the same command's resend, the next POST that player sent.
+  /// Commands as the players' <c>GameSession</c>s sent them: every status seen on the wire, how many 409s, about how many
+  /// commands met one (a 409 not right after another of the same player's; a double tap blurs this), and how many were
+  /// left with the "try again" message (counted by the caller from <c>GameSession.Error</c>).
   /// </summary>
   private sealed class Tally
   {
     private readonly Dictionary<int, int> _statuses = [];
-    private int _sent;
+    private int _answered;
+    private int _conflicts;
     private int _conflicted;
     private int _gaveUp;
 
-    public void Add(ChaosPlayer player, IEnumerable<HttpStatusCode> posts)
+    public void Add(IEnumerable<HttpStatusCode> posts, int gaveUp)
     {
-      var list = posts.ToList();
-      for (var i = 0; i < list.Count; i++)
+      var previous = HttpStatusCode.OK;
+      foreach (var status in posts)
       {
-        _statuses[(int)list[i]] = _statuses.GetValueOrDefault((int)list[i]) + 1;
-        _sent++;
-        if (list[i] != HttpStatusCode.Conflict)
-          continue;
-        _conflicted++;
-        if (i + 1 < list.Count)
+        _statuses[(int)status] = _statuses.GetValueOrDefault((int)status) + 1;
+        if (status == HttpStatusCode.Conflict)
         {
-          i++;
-          _statuses[(int)list[i]] = _statuses.GetValueOrDefault((int)list[i]) + 1;
-          if (list[i] == HttpStatusCode.Conflict)
-            _gaveUp++;
+          _conflicts++;
+          if (previous != HttpStatusCode.Conflict)
+            _conflicted++;
         }
+        else
+          _answered++;
+        previous = status;
       }
+
+      _gaveUp += gaveUp;
     }
 
-    public override string ToString() =>
-      $"{_sent} commands; statuses on the wire {{{string.Join(", ", _statuses.OrderBy(s => s.Key).Select(s => $"{s.Key}: {s.Value}"))}}}; " +
-      $"{_conflicted} met a 409, {_conflicted - _gaveUp} recovered by the retry, {_gaveUp} got a second 409 " +
-      $"({(_sent == 0 ? 0 : 100.0 * _gaveUp / _sent):0.00}% of commands)";
+    public void GaveUp(int count) => _gaveUp += count;
+
+    public override string ToString()
+    {
+      var commands = _answered + _gaveUp;
+      return $"{commands} commands; statuses on the wire {{{string.Join(", ", _statuses.OrderBy(s => s.Key).Select(s => $"{s.Key}: {s.Value}"))}}}; " +
+        $"{_conflicts} 409s, about {_conflicted} commands met one, {_gaveUp} left with \"try again\" " +
+        $"({(commands == 0 ? 0 : 100.0 * _gaveUp / commands):0.00}% of commands)";
+    }
   }
 }

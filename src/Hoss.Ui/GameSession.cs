@@ -26,8 +26,10 @@ namespace Hoss.Ui;
 /// shown is dropped, by <see cref="GameResponse.Version"/>), and a command that loses to another command on the same
 /// game (409: nothing was written, so it is re-read and sent once more, see <see cref="SendAsync"/>).
 /// </summary>
-public sealed class GameSession(HttpClient http)
+public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 {
+  private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
   /// <summary>The name typed on the landing page, carried to the lobby.</summary>
   public string Name { get; set; } = "";
 
