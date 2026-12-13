@@ -42,7 +42,8 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
-                              CardBacks, BidCards, Crown, TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
+                              CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
+                              app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
                               ReplaceSeat, LeaveGuard), Layout/FeedbackButton (every screen, top-right corner:
                               ScoreBar and the info sheet keep that corner free; FeedbackShould checks it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
