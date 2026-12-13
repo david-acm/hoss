@@ -54,6 +54,12 @@
   }
 }
 
+@media (max-width: 379px) {
+  .tagline {
+    letter-spacing: .01em;
+  }
+}
+
 .fan {
   --card-w: 60px;
   display: flex;
@@ -163,8 +169,15 @@
 }
 
 .landing.resuming .logo {
-  --logo-h: clamp(64px, 12dvh, 130px);
+  --logo-h: clamp(52px, 7dvh, 110px);
   margin-bottom: clamp(8px, 2dvh, 30px);
+}
+
+/* With the way back on top, a desktop still has room for a mid-sized plaque under the card. */
+@media (min-width: 720px) and (min-height: 900px) {
+  .landing.resuming .logo {
+    --logo-h: clamp(90px, 11dvh, 130px);
+  }
 }
 
 /* On a phone the BACK TO YOUR GAME card would reach the feedback button in the top-right corner: the sign goes first,
@@ -280,7 +293,7 @@
   }
 
   .logo {
-    --logo-h: clamp(96px, 17dvh, 130px);
+    --logo-h: clamp(80px, 13dvh, 130px);
   }
 
   .tagline {
