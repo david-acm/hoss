@@ -80,6 +80,19 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
   }
 
   /// <summary>
+  /// After a restart or a kill: once the bots have played on, each person's page reads the table again, as a real one
+  /// does when it reloads (a Blazor Server circuit, its hub client included, dies with the process; the reconnect modal
+  /// reloads the page). A <see cref="ChaosPlayer"/> outlives the stop instead, and its hub reconnects only on SignalR's
+  /// backoff (0, 2, 10, 30 s), so without this it would miss whatever the new host did in its first seconds.
+  /// </summary>
+  protected async Task PagesReloadAsync(int gameId, params ChaosPlayer[] players)
+  {
+    await SteadyState.SettleAsync(() => ReadServerAsync(gameId), Pushes, []);
+    foreach (var player in players)
+      await player.RefreshAsync();
+  }
+
+  /// <summary>
   /// Plays the game from where it is, every person moving as their page allows (<see cref="ChaosPlayer.MoveAsync"/>) and
   /// the bots on their own, until <paramref name="done"/> holds for the ledger. Converges before every move.
   /// </summary>

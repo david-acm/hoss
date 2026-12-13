@@ -141,9 +141,23 @@ public sealed class ChaosAppFixture : IAsyncLifetime
     bots.DealDelay = _dealDelay;
   }
 
+  /// <summary>
+  /// Starts a host and returns once its bot recovery (#92) has sent the turns due at start, so an experiment that goes on
+  /// to make a bot due knows the start's sweep is behind it, not racing it.
+  /// </summary>
   private async Task<IAlbaHost> StartHostAsync()
   {
     HostsStarted++;
+    var earlier = Logs.All.Where(IsRecovery).ToHashSet<object>(ReferenceEqualityComparer.Instance);
+    var host = await StartAsync();
+    (await Logs.WaitForAsync(e => IsRecovery(e) && !earlier.Contains(e), ChaosHold.Patience)).Should().NotBeEmpty("the new host's bot recovery ran");
+    return host;
+  }
+
+  private static bool IsRecovery(LogEntry entry) => entry.Category == typeof(BotRecovery).FullName;
+
+  private async Task<IAlbaHost> StartAsync()
+  {
     return await AlbaHost.For<Program>(builder => builder.ConfigureServices(services =>
     {
       services.ConfigurePolecat(opts => opts.Connection(_connectionString));   // last Connection() wins

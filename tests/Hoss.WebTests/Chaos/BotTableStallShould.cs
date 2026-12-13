@@ -34,7 +34,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await Fixture.RestartAsync();
 
     await BotMovesWithNobodyAskingAsync(gameId, ready);
-    await PageReloadsAsync(gameId, ann);
+    await PagesReloadAsync(gameId, ann);
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 
@@ -47,7 +47,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await Fixture.KillAsync();
 
     await BotMovesWithNobodyAskingAsync(gameId, ready);
-    await PageReloadsAsync(gameId, ann);
+    await PagesReloadAsync(gameId, ann);
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 
@@ -91,7 +91,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await BotMovesWithNobodyAskingAsync(gameId, ready);
     (await Fixture.Logs.WaitForAsync(e => e.Category == "Hoss.Features.Bots.BotRecovery" && Equals(e.Properties.GetValueOrDefault("BotTurns"), 1), ChaosHold.Patience))
       .Should().ContainSingle("the start logs one line counting the bot turns it sent again (docs/telemetry.md)");
-    await PageReloadsAsync(gameId, ann);
+    await PagesReloadAsync(gameId, ann);
     await ConvergeAsync(gameId, ann);
     await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, [ann]);
     SteadyState.Consistent(await LedgerAsync(gameId));
@@ -202,7 +202,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
 
     await BotMovesWithNobodyAskingAsync(gameId, scored.Version);
     (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(2);
-    await PageReloadsAsync(gameId, ann);
+    await PagesReloadAsync(gameId, ann);
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 
@@ -266,18 +266,6 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     var started = TimeProvider.System.GetTimestamp();
     await SteadyState.BotMovesAsync(() => ReadStoreAsync(gameId), Pushes, [], version);
     output.WriteLine($"The bot due at v{version} moved {TimeProvider.System.GetElapsedTime(started).TotalSeconds:0.0}s after the new host started");
-  }
-
-  /// <summary>
-  /// After a restart or a kill the person's page reloads (the reconnect modal reloads a page whose circuit the new server
-  /// does not know), once the bots have played on to them. Their hub reconnects on its own backoff (0, 2, 10, 30 s), so
-  /// a page kept alive across a stop may hear nothing for up to ~40 s; that is the realtime client's question, not the
-  /// bots', and these experiments read the table as a reload would.
-  /// </summary>
-  private async Task PageReloadsAsync(int gameId, ChaosPlayer player)
-  {
-    await SteadyState.SettleAsync(() => ReadStoreAsync(gameId), Pushes, []);
-    await player.RefreshAsync();
   }
 
   private async Task<GameResponse> ReadStoreAsync(int gameId)
