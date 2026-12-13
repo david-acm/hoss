@@ -24,6 +24,7 @@ add_pack() { # add_pack <tfm_sdk> <pack version> <xcode> [underscore-only]
     printf '<Project><PropertyGroup>\n\t\t<_RecommendedXcodeVersion>%s</_RecommendedXcodeVersion>\n</PropertyGroup></Project>\n' "$3" \
       > "$dir/Microsoft.iOS.Sdk.Versions.props"
   else                                      # how the 27.x packs spell it
+    # shellcheck disable=SC2016 # $(RecommendedXcodeVersion) is MSBuild text, written as is
     printf '<Project><PropertyGroup>\n\t\t<RecommendedXcodeVersion>%s</RecommendedXcodeVersion>\n\t\t<_RecommendedXcodeVersion>$(RecommendedXcodeVersion)</_RecommendedXcodeVersion>\n</PropertyGroup></Project>\n' "$3" \
       > "$dir/Microsoft.iOS.Sdk.Versions.props"
   fi
