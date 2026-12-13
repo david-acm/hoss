@@ -97,3 +97,28 @@
     height: 84px;
   }
 }
+
+/* A short felt (a phone in Safari, an iPhone SE): the bid winner's own "bid 4" is on the felt's edge already, so
+   only the title stays over their suits, and the suit buttons are lower. */
+@container (max-height: 380px) {
+  .trump-choice {
+    gap: 8px;
+  }
+
+  .title + .bid {
+    display: none;
+  }
+
+  .suits {
+    gap: 6px;
+  }
+
+  .suit {
+    height: 46px;
+  }
+
+  .tile {
+    width: 36px;
+    height: 36px;
+  }
+}

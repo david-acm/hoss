@@ -64,6 +64,7 @@
 }
 
 .reconnect-banner button {
+  min-height: 44px;   /* a tap target */
   margin-top: 4px;
   padding: 10px 22px;
   border: 0;

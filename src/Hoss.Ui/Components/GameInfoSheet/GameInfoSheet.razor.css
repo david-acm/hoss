@@ -369,6 +369,8 @@ h2 {
   font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
   letter-spacing: .06em;
   cursor: pointer;
+  /* Opening the confirmation focuses STAY, which scrolls it into view: keep the whole box in view with it. */
+  scroll-margin: 24px;
 }
 
 .leave-buttons .leave {

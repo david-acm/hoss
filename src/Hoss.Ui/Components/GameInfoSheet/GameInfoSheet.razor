@@ -135,7 +135,7 @@
         <div class="leave-confirm" role="group" aria-label="Leave the game?" data-testid="leave-confirm-box">
           <p class="leave-text" data-testid="leave-confirm-text">Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.</p>
           <div class="leave-buttons">
-            <button type="button" class="stay" data-testid="leave-cancel" @onclick="() => _confirmLeave = false">STAY</button>
+            <button type="button" class="stay" data-testid="leave-cancel" @ref="_stay" @onclick="() => _confirmLeave = false">STAY</button>
             <button type="button" class="leave" data-testid="leave-confirm" @onclick="ConfirmLeave">LEAVE</button>
           </div>
         </div>
@@ -174,14 +174,28 @@
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
 
   private bool _confirmLeave;
+  private bool _focusStay;
+  private ElementReference _stay;
 
   /// <summary>A seated player is asked first (leaving frees their seat for a bot); anyone else just goes home.</summary>
   private void Leave()
   {
     if (View.Seated && View.Stage is not (GameStage.Lobby or GameStage.Finished))
-      _confirmLeave = !_confirmLeave;
+      _focusStay = _confirmLeave = !_confirmLeave;
     else
       Navigation.NavigateTo("/");
+  }
+
+  /// <summary>
+  /// The question opens at the foot of the sheet, below the fold on a short phone: focusing STAY (the safe answer)
+  /// scrolls it into view and puts the keyboard on it.
+  /// </summary>
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!_focusStay)
+      return;
+    _focusStay = false;
+    await _stay.FocusAsync();
   }
 
   private Task ConfirmLeave()

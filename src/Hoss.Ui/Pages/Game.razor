@@ -13,7 +13,7 @@
 
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
-<div class="game" data-testid="game" data-stage="@View?.Stage">
+<div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? "open" : null)">
   @if (View is { Stage: GameStage.Finished } won)
   {
     <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" />
@@ -53,7 +53,7 @@
       }
     </div>
 
-    <div class="felt" data-testid="table">
+    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "")" data-testid="table">
       @* Thin strips in the team colours: yours along the top and bottom (your partner and you), theirs on the sides. *@
       <span class="felt-edge edge-top us" data-testid="felt-edge-top" aria-hidden="true"></span>
       <span class="felt-edge edge-bottom us" data-testid="felt-edge-bottom" aria-hidden="true"></span>

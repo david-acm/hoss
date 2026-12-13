@@ -2,8 +2,8 @@
    --trick-inset, each by its player's seat. Sized in card widths (--card-w), like a played card. */
 .bid-area {
   /* As wide as a played card, but three rows of bids (top, sides, bottom: card, name, the crown) must fit the felt's
-     height between the insets: on a phone the bid pad leaves less (the felt is a size container while bidding). */
-  --card-w: min(var(--trick-card-w, 60px), max(44px, (100cqh - 193px) / 4.2));
+     height between the insets: on a phone the table sets --bid-card-w from the felt's own size (Game.razor.css). */
+  --card-w: var(--bid-card-w, min(var(--trick-card-w, 60px), max(44px, (100cqh - 193px) / 4.2)));
   position: absolute;
   inset: var(--trick-inset, 0);
   z-index: 2;
@@ -137,27 +137,50 @@
   letter-spacing: .06em;
   color: var(--hoss-text-muted);
   white-space: nowrap;
+  max-width: 100%;   /* a long name ends in an ellipsis, never in the next spot */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* The seat to bid: an empty dashed spot naming it. */
 .next {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: var(--card-w);
+  width: max(var(--card-w), 42px);   /* a little wider than a small card, still inside its spot: "NEXT" fits on a line */
   height: calc(var(--card-w) * 1.4);
-  padding: 2px;
+  padding: 1px;
   border: 2px dashed var(--hoss-lines);
   border-radius: var(--hoss-radius-card);
   font-family: var(--hoss-font-label);
   font-weight: 600;
   font-size: calc(max(12px, var(--card-w) * .14) * var(--hoss-label-scale));
-  line-height: 1.15;
+  line-height: 1.05;
   letter-spacing: .04em;
   color: var(--hoss-text-muted);
   text-align: center;
-  overflow-wrap: anywhere;
+}
+
+/* The name of the seat to bid on its own line, cut with an ellipsis rather than broken letter by letter. */
+.next .who {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A short felt (a phone with the bid pad open): the names under the cards go; the seats say who. */
+@container (max-height: 399px) {
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* ---- Motion: as TrickArea's cards (hoss-card-motion.js measures the seats and arms data-armed). ---- */
