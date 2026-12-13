@@ -207,8 +207,11 @@ nothing released; the closest in-process crash) and `StartSecondInstanceAsync` (
 keyed by game: `Pushes` (`ChaosHubContext`: hold, duplicate or fail the push), `Notifications` (hold `GameChanged` on the
 push or bot-driver chain before it reads the snapshot), `Bots` (hold or fail a `BotTurn`), `Commits` (Polecat listener:
 hold the commit, fail it with a database error or a `ConcurrencyException`), `Loads` (fail a handler's read of the game:
-a session logger on the handler's own session, since Wolverine never takes handler sessions from the container) and, per
-player, `ClientHttpFaults` (hold or lose a response after the server answered). A `ChaosPlayer` is one circuit: the real
+a session logger on the handler's own session, since Wolverine never takes handler sessions from the container; `FailRead`
+fails one viewer's `GET /api/games/{id}`) and, per player, `ClientHttpFaults` (hold or lose a response after the server
+answered). The database itself (#96): `PauseDatabaseAsync` (`docker pause` on the SQL Server container, an auto-paused
+database as the app sees it) and `ScaleToZeroAsync` + `StartFromZero` (requests wait for the new host, as the platform
+holds them); the chaos host uses production's connection settings (Connect Timeout=90, no pool blocking period). A `ChaosPlayer` is one circuit: the real
 `GameSession`, `GameHubClient` (its one test hook, `ConfigureConnection`, points SignalR at the in-memory server) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
 so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
@@ -359,7 +362,10 @@ summary is one component, `Components/HowHossWorks`, shared by the info sheet an
 
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
-only takes the replica out of rotation). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
+only takes the replica out of rotation; it answers 503 at its 8 s timeout even when the database hangs). **Database
+faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavailable` ProblemDetails
+(`Features/DatabaseUnavailable`), which the page words as "The game server is busy"; `ServerlessResume` adds
+SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume. **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).

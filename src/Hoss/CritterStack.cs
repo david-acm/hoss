@@ -24,7 +24,7 @@ public static class CritterStack
     services
       .AddPolecat(opts =>
       {
-        opts.Connection(connectionString);
+        opts.Connection(ServerlessResume.WithRetries(connectionString));   // rides out an auto-paused database (#96)
         opts.DatabaseSchemaName = "hoss";
         opts.Events.StreamIdentity = StreamIdentity.AsString;            // "hoss-{code}"
         opts.Projections.Snapshot<HossGame>(SnapshotLifecycle.Inline);   // read-your-own-writes, no daemon

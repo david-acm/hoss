@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+
 namespace Hoss;
 
 /// <summary>
@@ -17,5 +19,13 @@ public static class ServerlessResume
   /// <paramref name="connectionString"/> with <see cref="RetryCount"/> and <see cref="RetryInterval"/>, unless it names its
   /// own <c>ConnectRetryCount</c> or <c>ConnectRetryInterval</c> (those win). Everything else is kept as written.
   /// </summary>
-  public static string WithRetries(string connectionString) => throw new NotImplementedException();
+  public static string WithRetries(string connectionString)
+  {
+    var settings = new SqlConnectionStringBuilder(connectionString);
+    if (!settings.ShouldSerialize(nameof(SqlConnectionStringBuilder.ConnectRetryCount)))
+      settings.ConnectRetryCount = RetryCount;
+    if (!settings.ShouldSerialize(nameof(SqlConnectionStringBuilder.ConnectRetryInterval)))
+      settings.ConnectRetryInterval = RetryInterval;
+    return settings.ConnectionString;
+  }
 }
