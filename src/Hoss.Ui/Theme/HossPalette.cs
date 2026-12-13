@@ -133,13 +133,24 @@ public sealed record HossPalette
   /// <summary>The pop's easing: a weighty settle on wood, a snappier overshoot on neon.</summary>
   public required string MotionReactionEase { get; init; }
 
-  // The logo (Components/Logo): the Iron Marker plaque, its ink in Primary, HOSS in FontDisplay, the line in FontLabel.
-  public string LogoRim { get; init; } = "";
-  public string LogoField { get; init; } = "";
-  public string LogoGlow { get; init; } = "";
-  public string LogoTitleSize { get; init; } = "";
-  public string LogoLineSize { get; init; } = "";
-  public string LogoLineSpacing { get; init; } = "";
+  // The logo (Components/Logo): the Iron Marker plaque. Its lettering, frame and rules are in Primary, HOSS in
+  // FontDisplay and the line under it in FontLabel; the sizes are in the plaque's own units (it is 272 wide).
+  /// <summary>The plaque's cast rim (brass on wood, hot pink on neon).</summary>
+  public required string LogoRim { get; init; }
+
+  /// <summary>The plaque's field, behind the lettering.</summary>
+  public required string LogoField { get; init; }
+
+  /// <summary>A filter around the whole plaque: none on wood, a pink neon glow on neon.</summary>
+  public required string LogoGlow { get; init; }
+
+  /// <summary>HOSS on its arc, in plaque units (a wide pixel face needs less).</summary>
+  public required string LogoTitleSize { get; init; }
+
+  /// <summary>"BID BIG. GO HOSS." under the rule, in plaque units.</summary>
+  public required string LogoLineSize { get; init; }
+
+  public required string LogoLineSpacing { get; init; }
 
   // Type
   /// <summary>Body text and controls.</summary>
