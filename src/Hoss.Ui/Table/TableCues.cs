@@ -137,7 +137,7 @@ public static class TableCues
       var order = TableMotion.DealStep(after, after.MySeat, 0);
       for (var i = 0; i < after.Hand.Count; i++)
       {
-        var at = timing.DealStep * (i * Seat.Count + order) + timing.DealFlight;
+        var at = timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight;
         tones.Add(new(Sound.Deal, at));
         buzzes.Add(new(Pattern.Deal, at));
       }
