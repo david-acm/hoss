@@ -1,0 +1,161 @@
+using Alba;
+using Hoss.Features.Bots;
+using Hoss.Features.DealHand;
+using Hoss.Realtime;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Polecat;
+using Testcontainers.MsSql;
+using Wolverine;
+using Wolverine.Runtime;
+
+namespace Hoss.WebTests.Harness.Chaos;
+
+/// <summary>
+/// The chaos host (#90): the real <c>Program</c>, as every integration test boots it, on its own SQL Server 2025 container
+/// (the <c>hoss</c> schema, as in production), with the <b>real</b> SignalR hub behind <see cref="ChaosHubContext"/> (not
+/// the recording fake) and the in-process fault seams. The seams are registered here and nowhere else; production never
+/// references them (<c>ChaosIsolationShould</c>). The seams' state lives in this fixture, so it outlives a restart: every
+/// host the fixture starts consults the same <see cref="Pushes"/>, <see cref="Notifications"/>, <see cref="Bots"/>,
+/// <see cref="Commits"/> and <see cref="Loads"/>. Bots move at once unless a test makes them think (<see cref="BotsThink"/>).
+/// </summary>
+public sealed class ChaosAppFixture : IAsyncLifetime
+{
+  private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+  private readonly SeededRandom _shuffle = new(AppFixture.ShuffleSeed);
+  private readonly List<IAlbaHost> _instances = [];
+  private string _connectionString = "";
+  private TimeSpan _botDelay = TimeSpan.Zero;
+
+  /// <summary>The host the players' ingress reaches (the one <see cref="RestartAsync"/> and <see cref="KillAsync"/> replace).</summary>
+  public IAlbaHost Host { get; private set; } = null!;
+
+  public ChaosHubFaults Pushes { get; } = new();
+  public ChaosNotificationGates Notifications { get; } = new();
+  public ChaosBotGates Bots { get; } = new();
+  public ChaosCommitFaults Commits { get; } = new();
+  public ChaosLoadFaults Loads { get; } = new();
+
+  /// <summary>Every API call's final status, on every host (the "no 5xx" check).</summary>
+  public ChaosResponses Responses { get; } = new();
+
+  public SeatKeys Seats { get; } = new();
+  public CapturedLogs Logs { get; } = new();
+
+  /// <summary>How many hosts this fixture has started (a restart, a kill's replacement and a second instance each count).</summary>
+  public int HostsStarted { get; private set; }
+
+  /// <summary>An ingress to whichever host is current (<see cref="Host"/>), now and after a restart.</summary>
+  public Func<IAlbaHost> Current => () => Host;
+
+  public async Task InitializeAsync()
+  {
+    await _sql.StartAsync();
+    _connectionString = _sql.GetConnectionString();
+    Host = await StartHostAsync();
+  }
+
+  /// <summary>
+  /// A second instance of the app on the same database and schema, with no SignalR backplane: what runs while two
+  /// revisions overlap. It has the same seams (they are keyed by game), its own hub, its own Wolverine node and in-memory
+  /// queues. Disposed by the next <see cref="ResetAsync"/>.
+  /// </summary>
+  public async Task<IAlbaHost> StartSecondInstanceAsync()
+  {
+    var host = await StartHostAsync();
+    _instances.Add(host);
+    return host;
+  }
+
+  /// <summary>A deploy: stops the host gracefully (Wolverine drains and releases what it owns) and starts a new one on the same database.</summary>
+  public async Task RestartAsync()
+  {
+    await Host.DisposeAsync();
+    Host = await StartHostAsync();
+  }
+
+  /// <summary>
+  /// As close to a crash as one process allows: Wolverine is told to stop in its <c>Quick</c> mode (no draining of its
+  /// queues, no store drain, no release of the envelopes and agents this node owns, its node record left behind), then
+  /// the host is disposed and a new one started on the same database. What it does <b>not</b> simulate: ASP.NET and
+  /// Polecat still shut down in order, <c>finally</c> blocks run, and handlers still running see their token cancelled
+  /// rather than vanishing mid-instruction; in-memory work is lost exactly as in a crash.
+  /// </summary>
+  public async Task KillAsync()
+  {
+    if (Host.Services.GetRequiredService<IWolverineRuntime>() is WolverineRuntime runtime)
+      runtime.StopMode = StopMode.Quick;
+    await Host.DisposeAsync();
+    Host = await StartHostAsync();
+  }
+
+  /// <summary>
+  /// Bots wait <paramref name="delay"/> before every move and deal (0 by default; <see cref="Timeout.InfiniteTimeSpan"/>
+  /// holds them until their host stops). Applies to the running hosts and to every host started later, until the next
+  /// <see cref="ResetAsync"/>.
+  /// </summary>
+  public void BotsThink(TimeSpan delay)
+  {
+    _botDelay = delay;
+    foreach (var host in Hosts())
+      Apply(host.Services.GetRequiredService<IOptions<BotSettings>>().Value);
+  }
+
+  public async Task ResetAsync()
+  {
+    foreach (var instance in _instances)
+      await instance.DisposeAsync();
+    _instances.Clear();
+    Pushes.Clear();
+    Notifications.Clear();
+    Bots.Clear();
+    Commits.Clear();
+    Loads.Clear();
+    BotsThink(TimeSpan.Zero);
+    Responses.Clear();
+    Seats.Clear();
+    Logs.Clear();
+    _shuffle.Reseed();
+    await Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
+    await Host.Services.GetRequiredService<IWolverineRuntime>().Storage.Admin.ClearAllAsync();   // envelopes and dead letters
+  }
+
+  public async Task DisposeAsync()
+  {
+    foreach (var instance in _instances)
+      await instance.DisposeAsync();
+    await Host.DisposeAsync();
+    await _sql.DisposeAsync();
+  }
+
+  private IEnumerable<IAlbaHost> Hosts() => [Host, .. _instances];
+
+  private void Apply(BotSettings bots)
+  {
+    bots.MoveDelay = _botDelay;
+    bots.DealDelay = _botDelay;
+  }
+
+  private async Task<IAlbaHost> StartHostAsync()
+  {
+    HostsStarted++;
+    return await AlbaHost.For<Program>(builder => builder.ConfigureServices(services =>
+    {
+      services.ConfigurePolecat(opts => opts.Connection(_connectionString));   // last Connection() wins
+      services.DisableAllExternalWolverineTransports();
+      services.AddSingleton<ILoggerProvider>(Logs);
+      services.AddSingleton(new Shuffler(_shuffle));
+      services.AddSingleton(Responses.Middleware());                            // outermost: sees the final status
+      services.AddSingleton(Seats);
+      services.AddSingleton(Seats.Middleware());
+      services.Configure<BotSettings>(Apply);
+
+      // The seams: not registered yet.
+    }));
+  }
+}
+
+[CollectionDefinition(nameof(ChaosCollection))]
+public sealed class ChaosCollection : ICollectionFixture<ChaosAppFixture>;

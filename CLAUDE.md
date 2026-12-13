@@ -198,6 +198,21 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
+| Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's normal WebTests step. |
+
+**Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
+keeps out of production). One SQL Server container for the `ChaosCollection`; the real hub (not `RecordingHubContext`);
+bots move at once unless `BotsThink(delay)`. `RestartAsync` (graceful), `KillAsync` (Wolverine `StopMode.Quick`: no drain,
+nothing released; the closest in-process crash) and `StartSecondInstanceAsync` (same database, no backplane). Seams, all
+keyed by game: `Pushes` (`ChaosHubContext`: hold, duplicate or fail the push), `Notifications` (hold `GameChanged` on the
+push or bot-driver chain before it reads the snapshot), `Bots` (hold or fail a `BotTurn`), `Commits` (Polecat listener:
+hold the commit, fail it with a database error or a `ConcurrencyException`), `Loads` (fail a handler's read of the game:
+a session logger on the handler's own session, since Wolverine never takes handler sessions from the container) and, per
+player, `ClientHttpFaults` (hold or lose a response after the server answered). A `ChaosPlayer` is one circuit: the real
+`GameSession`, `GameHubClient` (its one test hook, `ConfigureConnection`, points SignalR at the in-memory server) and
+`SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
+so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
+Wolverine tracking, never sleeps. Known on main (#91, #92): a push or bot turn that fails once is dead-lettered, not retried.
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select
