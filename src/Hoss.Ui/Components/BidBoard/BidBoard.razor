@@ -1,14 +1,9 @@
 @namespace Hoss.Ui.Components
 @* The middle of the felt while bids go round. The bids themselves are cards in each seat's spot (BidCards, the high
-   bid crowned); here only the bidder's own situation, when it has one (a Hoss to overcall, a stuck dealer), and the
-   bidding order along the bottom. *@
+   bid crowned) and what the bidder must do is on the line above the hand (StatusDetail); here only the bidding order,
+   along the bottom. *@
 
 <div class="bid-board" data-testid="bidding">
-  @if (Note is { } note)
-  {
-    <p class="note" data-testid="bid-note">@note</p>
-  }
-
   @if (View.BidOrder is { } order)
   {
     <span class="order" data-testid="bid-order">@order</span>
@@ -18,10 +13,4 @@
 @code {
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
-
-  /// <summary>The one short line for the bidder's own situation.</summary>
-  private string? Note => !View.IsMyBid ? null
-    : View.HighBid is { Bid: Bid.Hoss } ? "Only you, the dealer, can still bid."
-    : View.IsDealer && View.HighBid is null && View.Game.Bids.Count > 0 ? "Everyone passed. You must bid."
-    : null;
 }

@@ -291,6 +291,7 @@ public sealed class TableView
     {
       { Bid: Bid.Hoss } => "Overcall or pass",
       { } high => $"Beat {(int)high.Bid}",
+      _ when IsDealer && Game.Bids.Count > 0 => "Everyone passed. You must bid.",
       _ => null,
     },
     _ => null,

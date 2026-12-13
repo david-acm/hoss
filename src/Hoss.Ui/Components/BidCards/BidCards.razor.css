@@ -156,6 +156,7 @@
   line-height: 1.15;
   letter-spacing: .04em;
   color: var(--hoss-text-muted);
+  text-align: center;
   overflow-wrap: anywhere;
 }
 

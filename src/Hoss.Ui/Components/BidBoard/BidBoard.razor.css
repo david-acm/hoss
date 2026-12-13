@@ -11,16 +11,6 @@
   text-align: center;
 }
 
-.note {
-  margin: 0;
-  max-width: 13em;
-  font-family: var(--hoss-font);
-  font-weight: 500;
-  font-size: 15px;
-  line-height: 1.35;
-  color: var(--hoss-text);
-}
-
 .order {
   position: absolute;
   left: 12px;
