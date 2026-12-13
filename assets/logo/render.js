@@ -32,19 +32,32 @@ const glyphs = {
     [625, -500], [250, -500], [250, -125], [0, -125]] },
 };
 
-const outlinedH = (theme, fill) => {
+const outlinedH = (theme, fill, y0) => {
   const { size, advance, points } = glyphs[theme];
-  const s = size / 1000, x0 = 50 - advance * s / 2, y0 = 76;
+  const s = size / 1000, x0 = 50 - advance * s / 2;
   const n = v => +v.toFixed(2);
   return `<path fill="${fill}" d="M${points.map(([x, y]) => `${n(x0 + x * s)},${n(y0 + y * s)}`).join(' L')}Z"/>`;
 };
 
-// icon-wood.svg / icon-neon.svg with the <text> H replaced by its outline; fullBleed squares the outer corners (iOS).
+// The wooden table (the wood theme's Background), behind the plaque on Apple's full-bleed icons.
+const table = '#3A2416';
+// Apple masks its icons with rounded corners (about 22% of the side): the plaque's square bottom corners stay inside
+// that mask when the plaque is drawn at 84% in the middle of the square.
+const iosPlaque = 'translate(8 8) scale(0.84)';
+
+// icon-wood.svg / icon-neon.svg with the <text> H replaced by its outline (at the master's baseline); fullBleed sets
+// the arched plaque, smaller, on an opaque square of the table's colour (iOS).
 const outlinedIcon = (theme, fullBleed = false) => {
   let svg = fs.readFileSync(path.join(here, `icon-${theme}.svg`), 'utf8').trim();
-  const fill = svg.match(/<text[^>]*fill="([^"]+)"/)[1];
-  svg = svg.replace(/<text[^>]*>H<\/text>/, outlinedH(theme, fill));
-  if (fullBleed) svg = svg.replace('<rect width="100" height="100" rx="22"', '<rect width="100" height="100"');
+  const text = svg.match(/<text[^>]*>H<\/text>/)[0];
+  const fill = text.match(/fill="([^"]+)"/)[1], baseline = +text.match(/ y="([^"]+)"/)[1];
+  svg = svg.replace(text, outlinedH(theme, fill, baseline));
+  if (fullBleed) {
+    const open = svg.indexOf('>') + 1;
+    const plaque = svg.slice(open, svg.lastIndexOf('</svg>')).replace(/(<(?:path|circle)\b[^>]*?)(\/?>)/g,
+      (_, element, end) => `${element} transform="${iosPlaque}"${end}`);
+    svg = `${svg.slice(0, open)}<rect width="100" height="100" fill="${table}"/>${plaque}</svg>`;
+  }
   return svg + '\n';
 };
 
