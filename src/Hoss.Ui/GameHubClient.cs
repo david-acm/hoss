@@ -73,39 +73,33 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
   /// <summary>
   /// Back in the game's group after a reconnect (or a restart of a closed connection): start it if it is closed, join,
-  /// and retry on <see cref="RetryDelay"/> until that works or the page leaves; then the page re-reads. A connection
-  /// SignalR is reconnecting again is left to SignalR, which comes back here once it is through.
+  /// and retry on <see cref="RetryDelay"/> until that works or the page leaves; then the page re-reads. While SignalR is
+  /// reconnecting again the join fails at once and is retried; SignalR's own <c>Reconnected</c> comes back here too.
   /// </summary>
   private async Task RejoinAsync(HubConnection connection, int gameId, CancellationToken live)
   {
-    for (var retry = 0; ; retry++)
+    try
     {
-      try
+      for (var retry = 0; ; retry++)
       {
-        if (connection.State == HubConnectionState.Reconnecting)
-          return;
-        if (connection.State == HubConnectionState.Disconnected)
-          await connection.StartAsync(live);
-        await connection.InvokeAsync("JoinGame", gameId, live);
-        break;
-      }
-      catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException && !live.IsCancellationRequested)
-      {
-        logger.LogWarning("Live updates for game {GameId} are down (attempt {Attempt}): {Reason}", gameId, retry + 1, ex.Message);
-      }
-      catch (OperationCanceledException) when (live.IsCancellationRequested)
-      {
-        return;
-      }
+        try
+        {
+          if (connection.State == HubConnectionState.Disconnected)
+            await connection.StartAsync(live);
+          await connection.InvokeAsync("JoinGame", gameId, live);
+          break;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException && !live.IsCancellationRequested)
+        {
+          logger.LogWarning("Live updates for game {GameId} are down (attempt {Attempt}): {Reason}", gameId, retry + 1, ex.Message);
+        }
 
-      try
-      {
         await Task.Delay(RetryDelay(retry), live);
       }
-      catch (OperationCanceledException)
-      {
-        return;
-      }
+    }
+    catch (Exception) when (live.IsCancellationRequested)
+    {
+      return;   // the page left: nothing to rejoin, nothing to re-read
     }
 
     await RaiseGameChangedAsync();

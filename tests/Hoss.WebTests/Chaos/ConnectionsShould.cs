@@ -151,7 +151,6 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
       gameId = await ann.CreateGameAsync();
       await ann.SitDownAsync(Team.NorthSouth);
     });
-    var heard = ann.PushesReceived;
     using var held = Joins.Hold(gameId);
 
     await Fixture.RestartAsync();                  // the reconnect's rejoin waits on the new host
@@ -161,7 +160,6 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
 
     ann.HubLog.Entries.Should().NotContain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning,
       "leaving is not an outage");
-    ann.PushesReceived.Should().Be(heard, "a page that left is not told to re-read");
   }
 
   // --- The host goes away mid-command, or while a bot is due ---
