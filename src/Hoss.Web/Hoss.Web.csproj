@@ -6,5 +6,6 @@
   <ItemGroup>
     <!-- Wolverine 7 ships no runtime compiler: Dynamic codegen (Development, tests) needs this. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
+    <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" />
   </ItemGroup>
 </Project>
