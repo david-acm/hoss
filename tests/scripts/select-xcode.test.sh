@@ -10,8 +10,13 @@ PASS=0; FAILED=0
 setup() {
   WORK="$(mktemp -d)"
   # Records the directory it is given (its last argument), as `sudo xcode-select -s <dir>` takes it.
-  printf '#!/usr/bin/env bash\nfor a; do last="$a"; done; printf %%s "$last" > "%s/selected"\n' "$WORK" > "$WORK/record"
+  cat > "$WORK/record" <<'SH'
+#!/usr/bin/env bash
+for a; do last="$a"; done
+printf %s "$last" > "$RECORD_TO"
+SH
   chmod +x "$WORK/record"
+  export RECORD_TO="$WORK/selected"
 }
 add_pack() { # add_pack <tfm_sdk> <pack version> <xcode> [underscore-only]
   local dir="$WORK/packs/Microsoft.iOS.Sdk.$1/$2/targets"; mkdir -p "$dir"
