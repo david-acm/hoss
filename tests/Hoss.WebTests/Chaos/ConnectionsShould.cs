@@ -187,18 +187,8 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     ann.PushesReceived.Should().Be(heard, "Ann's hub is on the other instance, which never hears of it");
     ann.Session.Game!.Version.Should().BeLessThan(committed);
 
-    await ann.RefreshAsync();                       // what heals it today: Ann's own next read (after her own command)
+    await ann.RefreshAsync();                       // accepted (ADR 0006): Ann catches up on her own next read
     await AssertSteadyStateAsync(gameId, [ann, bob]);
-  }
-
-  [Fact(Skip = "#97: needs a SignalR backplane (or a periodic re-read): a proposal for the owner, not made here")]
-  public async Task Hear_of_a_move_committed_on_the_other_instance()
-  {
-    var (gameId, ann, bob, second) = await LobbyAcrossTwoInstancesAsync();
-
-    await second.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => bob.ReadyAsync());
-
-    await ConvergeAsync(gameId, ann);
   }
 
   // --- Seat tokens across tabs, a return and a rematch (ADR 0005) ---

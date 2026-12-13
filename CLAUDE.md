@@ -152,7 +152,8 @@ A dropped connection never escapes `GameSession` (#97): a command with no answer
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
 `GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
 every reconnect rejoins `game-{id}` (retrying a failed join) and re-reads. Pushes are per instance (no backplane):
-`maxReplicas: 1` is what keeps every player of a game on one hub (`ConnectionsShould` proves what a second instance misses). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
+`maxReplicas: 1` is what keeps every player of a game on one hub ([ADR 0006](docs/decisions/0006-one-app-copy.md):
+one app copy, no backplane; `ConnectionsShould` proves what a second instance misses until the player's next read). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;
 the push itself is asserted against `Harness/RecordingHubContext` (no SignalR client package).
 
 ### Domain rules of thumb
