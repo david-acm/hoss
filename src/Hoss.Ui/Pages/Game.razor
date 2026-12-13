@@ -238,10 +238,10 @@
       return;
     _loaded = (GameId, PlayerId);
 
-    await Session.LoadAsync(GameId, PlayerId);
+    await Session.LoadAsync(GameId, PlayerId, await Memory.TokenForAsync(GameId, PlayerId));
     BackToLobbyIfNotStarted();
     if (InProgress && Session.Me is { } me)
-      await Memory.RememberAsync(GameId, me.PlayerId, me.Name);
+      await Memory.RememberAsync(GameId, me.PlayerId, me.Name, Session.Token);
     TrackMotion();
     CatchSummary();
 
@@ -459,7 +459,7 @@
       if (rematch is { } gameId)
       {
         if (!watching && Session.Me is { } seated)
-          await Memory.RememberAsync(gameId, seated.PlayerId, seated.Name);   // the old game is over: the new one is the way back
+          await Memory.RememberAsync(gameId, seated.PlayerId, seated.Name, Session.Token);   // the old game is over: the new one is the way back
         Navigation.NavigateTo(!watching && Session.PlayerId is { } me ? $"/games/{gameId}?playerId={me}" : $"/games/{gameId}");
       }
     }

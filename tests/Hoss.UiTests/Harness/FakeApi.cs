@@ -22,6 +22,9 @@ public sealed class FakeApi : HttpMessageHandler
 
   public List<(HttpMethod Method, string PathAndQuery, string? Body)> Requests { get; } = [];
 
+  /// <summary>The seat token (<c>X-Hoss-Seat</c>) each request carried, in request order; null when it sent none.</summary>
+  public List<(HttpMethod Method, string PathAndQuery, string? Token)> SeatTokens { get; } = [];
+
   public void Reply(HttpMethod method, string path, object body) =>
     _replies[(method, path)] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
 
@@ -63,6 +66,8 @@ public sealed class FakeApi : HttpMessageHandler
     var path = request.RequestUri!.AbsolutePath;
     var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
     Requests.Add((request.Method, request.RequestUri.PathAndQuery, body));
+    SeatTokens.Add((request.Method, request.RequestUri.PathAndQuery,
+      request.Headers.TryGetValues(Hoss.Domain.SeatToken.Header, out var tokens) ? tokens.Single() : null));
 
     if (_conflicts.TryGetValue((request.Method, path), out var left) && left > 0)
     {

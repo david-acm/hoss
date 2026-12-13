@@ -10,7 +10,7 @@ namespace Hoss.WebTests.Slices;
 public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
 {
   [Fact]
-  public async Task Seat_the_player_and_append_PlayerJoined()
+  public async Task Seat_the_player_and_append_PlayerJoinedV2_with_the_hash_of_the_seat_token_it_returns()
   {
     var gameId = await Host.CreateGameAsync();
     await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
@@ -21,9 +21,11 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
       s.StatusCodeShouldBeOk();
     });
 
-    (await result.ReadAsJsonAsync<JoinGameResponse>()).Should()
-      .Be(new JoinGameResponse(gameId, PlayerId: 2, Team.NorthSouth, Seat: 2));
-    (await EventsOf(gameId)).Last().Should().Be(new V1.PlayerJoined(new PlayerId(2), "Bob", Team.NorthSouth, new Seat(2)));
+    var joined = (await result.ReadAsJsonAsync<JoinGameResponse>())!;
+    joined.Should().Be(new JoinGameResponse(gameId, PlayerId: 2, Team.NorthSouth, Seat: 2, joined.SeatToken));
+    joined.SeatToken.Should().MatchRegex("^[A-Za-z0-9_-]{22}$");
+    (await EventsOf(gameId)).Last().Should()
+      .Be(new V2.PlayerJoinedV2(new PlayerId(2), "Bob", Team.NorthSouth, new Seat(2), SeatToken.Hash(joined.SeatToken)));
     (await SnapshotOf(gameId))!.Version.Should().Be(3);
     tracked.SingleGameChanged().Should().Be(new GameChanged(gameId));
   }

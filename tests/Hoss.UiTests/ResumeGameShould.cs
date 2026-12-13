@@ -19,9 +19,14 @@ public sealed class ResumeGameShould : UiTest
 {
   private const int Ana = 1, Rematch = 5150;
 
-  private void Remembered(int gameId = Code, int playerId = Ana, string name = "Ana") =>
+  private const string AnasToken = "tok-ana";
+
+  private void Remembered(int gameId = Code, int playerId = Ana, string name = "Ana", string? token = null) =>
     JSInterop.Setup<string?>("localStorage.getItem", SeatMemory.StorageKey)
-      .SetResult(JsonSerializer.Serialize(new RememberedSeat(gameId, playerId, name), JsonSerializerOptions.Web));
+      .SetResult(JsonSerializer.Serialize(new RememberedSeat(gameId, playerId, name, token), JsonSerializerOptions.Web));
+
+  private IEnumerable<string?> TokensSentTo(string pathAndQueryStart) =>
+    Api.SeatTokens.Where(r => r.PathAndQuery.StartsWith(pathAndQueryStart, StringComparison.Ordinal)).Select(r => r.Token);
 
   private IReadOnlyList<RememberedSeat> Written() =>
     [.. JSInterop.Invocations["localStorage.setItem"]
@@ -206,7 +211,7 @@ public sealed class ResumeGameShould : UiTest
   public void RememberTheSeatTakenInTheLobby()
   {
     Api.Game = Game(Code);
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, Ana, Team.NorthSouth, 0));
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, Ana, Team.NorthSouth, 0, AnasToken));
     Session.Name = "Ana";
     Navigation.NavigateTo($"/games/{Code}");
     var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code));
@@ -216,7 +221,7 @@ public sealed class ResumeGameShould : UiTest
     Api.Game = Game(Code, Player(Ana, "Ana", 0));
     cut.Find("[data-testid=join-NorthSouth]").Click();
 
-    cut.WaitForAssertion(() => Written().Should().Contain(new RememberedSeat(Code, Ana, "Ana")));
+    cut.WaitForAssertion(() => Written().Should().Contain(new RememberedSeat(Code, Ana, "Ana", AnasToken)));
   }
 
   [Fact]
@@ -224,7 +229,7 @@ public sealed class ResumeGameShould : UiTest
   {
     const int bots = 777001;
     Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(bots));
-    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players", new JoinGameResponse(bots, Ana, Team.NorthSouth, 0));
+    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players", new JoinGameResponse(bots, Ana, Team.NorthSouth, 0, AnasToken));
     Api.Reply(HttpMethod.Post, $"/api/games/{bots}/bots", new { gameId = bots, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
     Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players/{Ana}/ready", new { gameId = bots, playerId = Ana });
     Api.Game = Game(bots, Player(Ana, "Ana", 0));
@@ -234,7 +239,8 @@ public sealed class ResumeGameShould : UiTest
     cut.Find("[data-testid=play-bots-Easy]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{bots}/play?playerId={Ana}"));
-    Written().Should().Contain(new RememberedSeat(bots, Ana, "Ana"));
+    Written().Should().Contain(new RememberedSeat(bots, Ana, "Ana", AnasToken));
+    TokensSentTo($"/api/games/{bots}/players/{Ana}/ready").Should().Equal(AnasToken);
   }
 
   [Fact]
@@ -256,13 +262,81 @@ public sealed class ResumeGameShould : UiTest
   [Fact]
   public void RememberTheRematchInstead()
   {
+    Remembered(token: AnasToken);
     var cut = Table(Won());
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Ana}/rematch", new RematchResponse(Code, Rematch));
 
     cut.Find("[data-testid=play-again]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{Rematch}?playerId={Ana}"));
-    Written().Should().Equal(new RememberedSeat(Rematch, Ana, "Ana"));
+    Written().Should().Equal([new RememberedSeat(Rematch, Ana, "Ana", AnasToken)], "the rematch seat opens with the same token");
+  }
+
+  // The seat's token (docs/decisions/0005-seat-tokens.md)
+
+  [Fact]
+  public void SendTheTokenFromTheJoinWithEveryCallOfTheSeat()
+  {
+    Api.Game = Game(Code);
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players", new JoinGameResponse(Code, Ana, Team.NorthSouth, 0, AnasToken));
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Ana}/ready", new { gameId = Code, playerId = Ana });
+    Session.Name = "Ana";
+    Navigation.NavigateTo($"/games/{Code}");
+    var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=join-NorthSouth]"));
+    Api.Game = Game(Code, Player(Ana, "Ana", 0));
+    cut.Find("[data-testid=join-NorthSouth]").Click();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=ready]"));
+
+    cut.Find("[data-testid=ready]").Click();
+
+    cut.WaitForAssertion(() => TokensSentTo($"/api/games/{Code}/players/{Ana}/ready").Should().Equal(AnasToken));
+    TokensSentTo($"/api/games/{Code}?playerId={Ana}").Should().NotBeEmpty().And.OnlyContain(t => t == AnasToken);
+  }
+
+  [Fact]
+  public void SendTheRememberedTokenWhenTheTableOpensAfterAReload()
+  {
+    Remembered(token: AnasToken);
+    Table(AnasTurnToFollowSpades());
+
+    TokensSentTo($"/api/games/{Code}?playerId={Ana}").Should().NotBeEmpty().And.OnlyContain(t => t == AnasToken);
+    Written().Should().Equal(new RememberedSeat(Code, Ana, "Ana", AnasToken));
+  }
+
+  [Fact]
+  public void LookAtTheRememberedGameWithItsToken()
+  {
+    Remembered(token: AnasToken);
+    Api.Game = AnasTurnToFollowSpades();
+
+    var cut = Landing();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    TokensSentTo($"/api/games/{Code}?playerId={Ana}").Should().Equal(AnasToken);
+  }
+
+  [Fact]
+  public void ResumeASeatRememberedBeforeSeatTokensWithoutOne()
+  {
+    Remembered();
+    Api.Game = AnasTurnToFollowSpades();
+    var landing = Landing();
+    landing.WaitForAssertion(() => landing.Find("[data-testid=resume-card]"));
+
+    Table(AnasTurnToFollowSpades());
+
+    Api.SeatTokens.Should().NotBeEmpty().And.OnlyContain(r => r.Token == null);
+  }
+
+  [Fact]
+  public void NotSendAnotherSeatsRememberedToken()
+  {
+    Remembered(playerId: 2, name: "Ben", token: "tok-ben");
+
+    Table(AnasTurnToFollowSpades());
+
+    Api.SeatTokens.Should().NotBeEmpty().And.OnlyContain(r => r.Token == null);
   }
 
   // Guarding the way out

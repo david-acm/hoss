@@ -102,5 +102,5 @@ public class LeftSeatShould
   [Fact]
   public void Seat_the_player_who_left_again_in_the_rematch_when_no_bot_took_their_seat() =>
     Hoss.Features.Rematch.RematchDecider.NewGame(Given(Won(Left(Dee, 3))), new GameId(777_777))
-      .Should().ContainEquivalentOf(new V1.PlayerJoined(Dee, "Dee", Team.EastWest, new Seat(3)));
+      .Should().ContainEquivalentOf(new V2.PlayerJoinedV2(Dee, "Dee", Team.EastWest, new Seat(3), SeatTokenHash: null));
 }

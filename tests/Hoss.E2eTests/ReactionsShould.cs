@@ -22,7 +22,7 @@ public sealed class ReactionsShould(HossAppFixture app)
   [InlineData("neon")]
   public async Task ShoutByTheSeatAndBurstOutInTheCentre(string theme)
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var suffix = theme == "wood" ? "" : "-neon";
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"09-reaction-seat{suffix}", "/", async page =>
@@ -52,12 +52,13 @@ public sealed class ReactionsShould(HossAppFixture app)
   [Fact]
   public async Task ShoutOverTheHandSummary()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "11-reaction-hand-end", "/", async page =>
     {
       var (code, ids) = await DealtGameAsync(api);
       var last = await PlayAllButTheLastCardAsync(api, code, ids);
+      await SeatBook.RememberIn(page, $"/games/{code}/play?playerId={ids[0]}");
       await page.GotoAsync($"/games/{code}/play?playerId={ids[0]}");
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Playing");
 
@@ -75,7 +76,7 @@ public sealed class ReactionsShould(HossAppFixture app)
   [Fact]
   public async Task BurstAtTheEndOfAHandClearOfTheTopSeat()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "12-reaction-hoss-end", "/", async page =>
     {
@@ -98,7 +99,7 @@ public sealed class ReactionsShould(HossAppFixture app)
   [Fact]
   public async Task OnlyFadeUnderReducedMotion()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce });
     var page = await context.NewPageAsync();
     var (code, ids) = await DealtGameAsync(api);
@@ -113,6 +114,7 @@ public sealed class ReactionsShould(HossAppFixture app)
 
   private static async Task OpenAsAliceAsync(IPage page, string code, IReadOnlyDictionary<int, int> ids)
   {
+    await SeatBook.RememberIn(page, $"/games/{code}/play?playerId={ids[0]}");
     await page.GotoAsync($"/games/{code}/play?playerId={ids[0]}");
     await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Bidding");
   }

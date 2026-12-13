@@ -28,6 +28,9 @@ public sealed class HossAppFixture : IAsyncLifetime
 
   public IBrowser Browser { get; private set; } = null!;
 
+  /// <summary>An API client that sends each seat's token with that seat's calls (<see cref="SeatBook"/>).</summary>
+  public HttpClient Api() => SeatBook.Client(BaseUrl);
+
   public async Task InitializeAsync()
   {
     var external = Environment.GetEnvironmentVariable(BaseUrlVariable);
