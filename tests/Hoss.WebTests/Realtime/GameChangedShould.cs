@@ -27,7 +27,7 @@ public class GameChangedShould(AppFixture fixture) : IntegrationTest(fixture)
       gameId,
       [new PlayerView(1, "Ann", Team.NorthSouth, 0, Ready: false, Cards: 0)],
       EveryoneReady: false,
-      Hand: []));
+      Hand: []) { Version = 2 }, "the push carries the stream version, as every view does");
   }
 
   [Fact]
