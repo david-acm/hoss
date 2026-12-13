@@ -34,6 +34,14 @@
   box-shadow: var(--hoss-ring);
 }
 
+.lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
 /* At most two lines: a long line ("CAROL LEFT · WAITING FOR A BOT" on a phone) wraps instead of losing its end. */
 .text {
   min-width: 0;
@@ -51,6 +59,34 @@
 
 .text.error {
   color: var(--hoss-error);
+}
+
+/* Your move: one filled banner, the only filled thing on the line, so it reads first. */
+.text.your-move {
+  padding: 3px 10px;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  letter-spacing: .04em;
+}
+
+/* Someone else's move: plain text, quieter than a banner, naming whom we wait for. */
+.text.waiting {
+  font-weight: 600;
+  color: var(--hoss-text);
+}
+
+/* The second line: who is winning the trick, or what your move needs. Body face (suit glyphs). */
+.detail {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.15;
+  color: var(--hoss-text-muted);
 }
 
 /* Your turn: the ring closes in on your badge, the line nudges once, then the ring breathes softly

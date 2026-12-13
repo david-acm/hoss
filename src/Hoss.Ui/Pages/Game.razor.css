@@ -192,7 +192,6 @@
   border-color: var(--hoss-primary);
   background: var(--hoss-primary);
   color: var(--hoss-primary-contrast);
-  box-shadow: var(--hoss-card-shadow);
 }
 
 .actions .main.swap {
@@ -201,11 +200,34 @@
   color: var(--hoss-secondary-contrast);
 }
 
+/* Not your move yet (or nothing chosen): the main button stays quiet, an outline only, so the one control that
+   does take the move (your hand, the bid pad) is what stands out. Once it can be pressed it fills and rings. */
 .actions .main:disabled {
   border-color: var(--hoss-action-disabled-background);
-  background: var(--hoss-action-disabled-background);
+  background: var(--hoss-clear);
   color: var(--hoss-action-disabled);
   cursor: default;
+}
+
+.actions .main:not(:disabled) {
+  box-shadow: var(--hoss-ring);
+  animation: main-ready var(--hoss-motion-pop) var(--hoss-motion-ease-spring);
+}
+
+.actions .main.swap:not(:disabled) {
+  box-shadow: var(--hoss-ring-discard);
+}
+
+@keyframes main-ready {
+  from { transform: scale(.96); }
+  60% { transform: scale(1.03); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions .main:not(:disabled) {
+    animation: none;
+  }
 }
 
 .actions button:focus-visible {

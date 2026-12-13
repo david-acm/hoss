@@ -12,7 +12,7 @@ public enum SeatPosition
   Right,
 }
 
-/// <summary>One card spot in the trick area. <paramref name="Placeholder"/> is the empty "your card" spot.</summary>
+/// <summary>One card spot in the trick area. <paramref name="Placeholder"/> is the empty "your card" spot; <paramref name="Ours"/>: played by the viewer's team.</summary>
 public sealed record TrickSlot(SeatPosition Position, int Seat, string Label, Card? Card, string? Tag = null, bool Placeholder = false, bool Ours = false);
 
 /// <summary>A bid as the sheet lists it: "Ben 2", "Cy pass", with the winning one marked.</summary>
@@ -179,11 +179,10 @@ public sealed class TableView
       if (current is { Plays.Count: 0 } && Game.LastTrick is { } last)
         return [.. last.Plays.Select(p => Slot(p, last.Leader, p.Seat == last.WonBy ? "WON" : null))];
 
-      var plays = current?.Plays ?? [];
-      var high = plays.Count >= 2 && Trump is { } trump ? plays[Trumps.WinningPlay([.. plays.Select(p => p.Card)], trump)].Seat : (int?)null;
-      var slots = plays.Select(p => Slot(p, current!.Leader, p.Seat == high ? "HIGH" : null)).ToList();
-      if (IsMyTurn && plays.Count > 0)
-        slots.Add(new TrickSlot(SeatPosition.Bottom, MySeat, "YOU", Card: null, Placeholder: true));
+      var winning = WinningSeat;
+      var slots = CurrentPlays.Select(p => Slot(p, current!.Leader, p.Seat == winning ? "WINNING" : null)).ToList();
+      if (IsMyTurn && CurrentPlays.Count > 0)
+        slots.Add(new TrickSlot(SeatPosition.Bottom, MySeat, "YOU", Card: null, Placeholder: true, Ours: true));
       return slots;
     }
   }
@@ -201,34 +200,75 @@ public sealed class TableView
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
 
-  /// <summary>The one short line under the table.</summary>
+  /// <summary>
+  /// The one line above the hand: on your move exactly what to do ("YOUR BID", "PICK A CARD TO PLAY"), otherwise
+  /// whom the table waits for ("Waiting for Dee to bid").
+  /// </summary>
   public string Status => Stage switch
   {
     GameStage.Lobby => "WAITING FOR PLAYERS",
     GameStage.Finished => Game.Winner == Us ? "WE WON THE GAME" : "THEY WON THE GAME",
     _ when IsAway => At(MySeat) is { Bot: not null } standIn ? $"YOU LEFT · {standIn.Name.ToUpperInvariant()} PLAYS YOUR SEAT" : "YOU LEFT THE GAME",
     _ when Game.CurrentSeat is { } seat && Waits(seat) => $"{Upper(seat)} LEFT · WAITING FOR A BOT",
-    GameStage.ReadyToDeal => IsDealer ? "YOUR DEAL" : $"WAITING FOR {Upper(Game.Dealer)} TO DEAL",
-    GameStage.Bidding when !IsTurnOfMe => $"{Upper(Game.CurrentSeat)} IS BIDDING",
-    GameStage.Bidding when HighBid is { Bid: Bid.Hoss } => "OVERCALL OR PASS",
-    GameStage.Bidding => HighBid is { } high ? $"YOUR BID · BEAT {(int)high.Bid}" : "YOUR BID",
-    GameStage.SelectingTrump => IsTurnOfMe ? "PICK TRUMP" : $"{Upper(Game.CurrentSeat)} IS NAMING TRUMP",
-    GameStage.Exchanging when IsAskingPartner => "ASK + GIVE UP 1 CARD",
-    GameStage.Exchanging when IsGivingCard => "PICK ANY CARD TO GIVE",
-    GameStage.Exchanging => $"WAITING FOR {Upper(Game.CurrentSeat)}",
+    _ when IsMyMove => YourMove,
     GameStage.Playing when Seated && IsSittingOut(MySeat) => "YOU SIT OUT THIS HAND",
-    GameStage.Playing when IsMyTurn => Led is null ? "YOUR TURN · LEAD" : MustFollow ? $"YOUR TURN · FOLLOW {CardText.Symbol(Led.Value)}" : "YOUR TURN",
-    GameStage.Playing => $"WAITING FOR {Upper(Game.CurrentSeat)}",
+    _ => WaitingFor,
+  };
+
+  private string YourMove => Stage switch
+  {
+    GameStage.Bidding => "YOUR BID",
+    GameStage.SelectingTrump => "NAME TRUMP",
+    GameStage.Exchanging => IsAskingPartner ? "ASK & GIVE UP A CARD" : $"GIVE A CARD TO {LoneName}",
+    GameStage.Playing => "PICK A CARD TO PLAY",
+    _ => Game.LastHand is null ? "DEAL" : "NEXT HAND",
+  };
+
+  private string WaitingFor => (Stage == GameStage.ReadyToDeal ? Game.Dealer : Game.CurrentSeat, Stage) switch
+  {
+    ({ } seat, GameStage.Bidding) => $"Waiting for {NameOf(seat)} to bid",
+    ({ } seat, GameStage.SelectingTrump) => $"Waiting for {NameOf(seat)} to name trump",
+    ({ } seat, GameStage.Exchanging) => $"Waiting for {NameOf(seat)} to swap",
+    ({ } seat, GameStage.Playing) => $"Waiting for {NameOf(seat)} to play",
+    ({ } seat, GameStage.ReadyToDeal) => $"Waiting for {NameOf(seat)} to deal",
     _ => "",
   };
 
-  public bool IsMyMove => throw new NotImplementedException();
+  /// <summary>The table waits on the viewer: their bid, naming trump, their side of the swap, their card, or their deal.</summary>
+  public bool IsMyMove => IsMyTurn || IsMyBid || NamesTrump || IsAskingPartner || IsGivingCard || (Stage == GameStage.ReadyToDeal && IsDealer);
 
-  public string? StatusDetail => throw new NotImplementedException();
+  /// <summary>The second, smaller line: who is winning the trick in progress, else what the move needs ("Beat 3", "Follow ♠").</summary>
+  public string? StatusDetail => Stage switch
+  {
+    GameStage.Playing when WinningLine is { } winning => winning,
+    GameStage.Playing when IsMyTurn => FollowHint,
+    GameStage.Bidding when IsMyBid => HighBid switch
+    {
+      { Bid: Bid.Hoss } => "Overcall or pass",
+      { } high => $"Beat {(int)high.Bid}",
+      _ => null,
+    },
+    _ => null,
+  };
 
-  public int? WinningSeat => throw new NotImplementedException();
+  /// <summary>The seat whose card wins the trick in progress so far (by <see cref="Trumps.WinningPlay"/>), once two cards are down.</summary>
+  public int? WinningSeat => Stage == GameStage.Playing && CurrentPlays.Count >= 2 && Trump is { } trump
+    ? CurrentPlays[Trumps.WinningPlay([.. CurrentPlays.Select(p => p.Card)], trump)].Seat
+    : null;
 
-  public IReadOnlySet<Card> BeatsPartner => throw new NotImplementedException();
+  /// <summary>"Your team is winning this trick" when you or your partner hold it, else "Dee is winning with A♠".</summary>
+  public string? WinningLine => WinningSeat is not { } seat ? null
+    : Seated && IsUs(seat) ? "Your team is winning this trick"
+    : $"{NameOf(seat)} is winning with {CardText.Short(CurrentPlays.First(p => p.Seat == seat).Card)}";
+
+  /// <summary>
+  /// On your turn with your partner winning the trick: the cards you may play that would take it from them
+  /// (Guided mode hints them). Empty otherwise.
+  /// </summary>
+  public IReadOnlySet<Card> BeatsPartner =>
+    IsMyTurn && WinningSeat == SeatAt(SeatPosition.Top) && Trump is { } trump
+      ? Playable.Where(c => Trumps.WinningPlay([.. CurrentPlays.Select(p => p.Card), c], trump) == CurrentPlays.Count).ToHashSet()
+      : new HashSet<Card>();
 
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
@@ -299,8 +339,10 @@ public sealed class TableView
 
   private Card? LedCard => Game.CurrentTrick?.Plays.FirstOrDefault()?.Card;
 
+  private IReadOnlyList<PlayView> CurrentPlays => Game.CurrentTrick?.Plays ?? [];
+
   private TrickSlot Slot(PlayView play, int leader, string? tag) =>
-    new(PositionOf(play.Seat), play.Seat, NameOf(play.Seat).ToUpperInvariant() + (play.Seat == leader ? " · LED" : ""), play.Card, tag);
+    new(PositionOf(play.Seat), play.Seat, NameOf(play.Seat).ToUpperInvariant() + (play.Seat == leader ? " · LED" : ""), play.Card, tag, Ours: IsUs(play.Seat));
 
   private string Upper(int? seat) => seat is { } s ? NameOf(s).ToUpperInvariant() : "";
 

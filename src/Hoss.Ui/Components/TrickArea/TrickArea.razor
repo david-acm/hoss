@@ -2,7 +2,7 @@
 @inject ThemeService Themes
 @inject TimeProvider Clock
 @* The cards on the table, each on the side of the player who played it (you at the bottom), with who led,
-   the card winning so far (HIGH) or the one that took the trick (WON), and your empty spot on your turn.
+   the card winning so far (WINNING) or the one that took the trick (WON), crowned in its team's colour,, and your empty spot on your turn.
    data-place is that side, seen from the viewer.
 
    Motion comes from comparing what was on the felt before with what is there now (never from the server):
@@ -190,7 +190,7 @@
     var arriving = arrivals.TryGetValue(slot.Card!, out var arrival);
     <div class="card-motion @css" data-arrive-from="@(arriving ? Place(arrival.From) : null)"
          style="@(arriving && arrival.Delay > TimeSpan.Zero ? $"--arrive-delay: {Ms(arrival.Delay)}ms" : null)">
-      <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" />
+      <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" Ours="slot.Ours" />
     </div>
   };
 
