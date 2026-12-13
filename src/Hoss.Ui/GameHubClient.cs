@@ -15,13 +15,12 @@ namespace Hoss.Ui;
 /// Once connected it stays connected for as long as the page is open (#97): a dropped connection is retried on SignalR's
 /// schedule and then every 30 s, never given up; after every reconnect it rejoins the game's group (retrying a failed
 /// join) and raises <see cref="GameChanged"/> so the page catches up on what it missed.
+/// The hub is at the <see cref="ApiAddress"/>: the page's own origin unless the host set another.
 /// Methods are virtual so component tests can stand in for the socket.
 /// </summary>
 public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger, ApiAddress? api = null) : IAsyncDisposable
 {
   public const string HubPath = "hubs/game";
-
-  protected ApiAddress? Api => api;
 
   private static readonly TimeSpan[] Schedule = [TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
 
@@ -36,7 +35,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
     var live = _live = new CancellationTokenSource();
     var connection = new HubConnectionBuilder()
-      .WithUrl(navigation.ToAbsoluteUri(HubPath), ConfigureConnection)
+      .WithUrl(new Uri((api ?? ApiAddress.SameOrigin).For(navigation), HubPath), ConfigureConnection)
       .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 
