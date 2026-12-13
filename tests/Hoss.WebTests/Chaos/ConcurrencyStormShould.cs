@@ -349,6 +349,6 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
     public override string ToString() =>
       $"{_sent} commands; statuses on the wire {{{string.Join(", ", _statuses.OrderBy(s => s.Key).Select(s => $"{s.Key}: {s.Value}"))}}}; " +
       $"{_conflicted} met a 409, {_conflicted - _gaveUp} recovered by the retry, {_gaveUp} got a second 409 " +
-      $"({(_sent == 0 ? 0 : 100.0 * _gaveUp / _sent):0.0}% of commands)";
+      $"({(_sent == 0 ? 0 : 100.0 * _gaveUp / _sent):0.00}% of commands)";
   }
 }
