@@ -8,7 +8,8 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The request/response records are the slices' own (no generated client). -->
-    <ProjectReference Include="../Hoss/Hoss.csproj" />
+    <!-- The request/response records are the slices' own (no generated client), in Hoss.Shared; never Hoss itself,
+         which needs the ASP.NET Core shared framework (docs/decisions/0008-shared-contracts.md, PortableUiShould). -->
+    <ProjectReference Include="../Hoss.Shared/Hoss.Shared.csproj" />
   </ItemGroup>
 </Project>

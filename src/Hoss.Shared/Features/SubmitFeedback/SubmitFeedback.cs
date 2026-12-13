@@ -14,4 +14,11 @@ public record SubmitFeedback(
   GameStage? Stage = null,
   string? Theme = null,
   string? Viewport = null,
-  string? UserAgent = null);
+  string? UserAgent = null)
+{
+  /// <summary>The most a message may hold once trimmed (the form counts down to it; the decider rejects longer).</summary>
+  public const int MaxMessageLength = 1000;
+
+  /// <summary>Context strings (page, theme, viewport, user agent) are clipped to this; they are filled in by the app, not typed.</summary>
+  public const int MaxContextLength = 512;
+}

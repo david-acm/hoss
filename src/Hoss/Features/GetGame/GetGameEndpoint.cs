@@ -20,7 +20,7 @@ public static class GetGameEndpoint
     if (game is null)
       return TypedResults.NotFound();
 
-    var viewer = playerId is { } id && game.Player(new PlayerId(id)) is { } seat && SeatToken.Proves(seat, seatToken) ? seat.Id : (PlayerId?)null;
+    var viewer = playerId is { } id && game.Player(new PlayerId(id)) is { } seat && seat.Proves(seatToken) ? seat.Id : (PlayerId?)null;
     return TypedResults.Ok(GameView.For(game, viewer));
   }
 }

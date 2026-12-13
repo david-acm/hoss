@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 using static Hoss.Domain.HossEvents;
 
@@ -23,6 +25,17 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
   /// seat tokens. Never leaves the server: <c>GameView</c> does not show it.
   /// </summary>
   public string? SeatTokenHash { get; init; }
+
+  /// <summary>
+  /// Whether <paramref name="token"/> proves the caller holds this seat. A seat with a token needs that token. A seat
+  /// taken before tokens existed has none and stays open, so games in progress at the deploy keep working; a bot's own
+  /// seat has none either, but nobody acts for a bot over HTTP.
+  /// </summary>
+  public bool Proves(string? token) =>
+    SeatTokenHash is not { } hash
+      ? Bot is null || Left
+      : !string.IsNullOrEmpty(token)
+        && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(SeatToken.Hash(token)));
 
   /// <summary>The player left and no bot took the seat: it waits, and nobody moves for it.</summary>
   [JsonIgnore]

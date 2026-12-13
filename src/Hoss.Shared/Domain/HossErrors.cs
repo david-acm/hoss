@@ -2,7 +2,7 @@ namespace Hoss.Domain;
 
 /// <summary>
 /// Validation-as-events: a decider returns one of these instead of throwing. The endpoint maps the
-/// first one to a 400 ProblemDetails and appends nothing, and <see cref="HossGame"/> has no Apply for
+/// first one to a 400 ProblemDetails and appends nothing, and <c>HossGame</c> has no Apply for
 /// them, so they are inert on replay.
 /// </summary>
 public interface IHossError;

@@ -7,7 +7,7 @@ namespace Hoss.Domain;
 /// <summary>
 /// Writes an int-wrapping value type as a bare JSON number, so events, the snapshot and HTTP DTOs
 /// all store <c>3</c> rather than <c>{"value":3}</c>. As a dictionary key it is the number as a string
-/// (<c>{"2": ...}</c>), which is how <see cref="HossGame.Hands"/> is keyed by seat.
+/// (<c>{"2": ...}</c>), which is how <c>HossGame.Hands</c> is keyed by seat.
 /// </summary>
 public abstract class IntValueJsonConverter<T>(Func<int, T> wrap, Func<T, int> unwrap) : JsonConverter<T>
 {

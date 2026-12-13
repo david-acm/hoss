@@ -20,12 +20,18 @@ single implementation. Plain records and enums.
 ## Structure
 
 ```
-src/Hoss/                     core: domain + slices (references Polecat/Wolverine, ASP.NET shared framework)
-  Domain/                     shared kernel: Card, Suit, Rank, Deck, Trumps (pure bar/trick/follow-suit
-                              functions), Team, Seat, PlayerId, GameId, HossGame (snapshot), HossEvents (V1, V2),
-                              HossErrors (IHossError + error records), SeatToken (new/hash/proves)
-  Features/<Slice>/           one folder per slice: <Command>.cs, <Command>Decider.cs, <Command>Endpoint.cs,
-                              <Command>Response.cs
+src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the server and the UI share, same namespaces
+  Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
+                              HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
+                              records), SeatToken (header/new/hash)
+  Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
+                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles
+src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
+                              shared framework)
+  Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
+                              token), HossEvents (V1, V2), FeedbackEvents
+  Features/<Slice>/           one folder per slice: <Command>Decider.cs, <Command>Endpoint.cs (its records are in
+                              Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
@@ -37,7 +43,8 @@ src/Hoss/                     core: domain + slices (references Polecat/Wolverin
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
                               BotSeated/PlayerLeft/FeedbackSubmitted (docs/telemetry.md)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
-src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPanel, Game = the table at
+src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
+                              in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
                               TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
@@ -56,7 +63,10 @@ src/Hoss.Ui/                  Razor Class Library: Pages/ (Home, Lobby, TeamPane
                               state + HTTP calls), GameSettings (sound, vibration, guided, reactions), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
-                              GameSession sends the token on every call, set in one place, UseSeat)
+                              GameSession sends the token on every call, set in one place, UseSeat),
+                              HossUi.AddHossUi(apiAddress, openLink): ApiAddress (API + hub at the page's origin unless a
+                              host sets the server's) and ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              the host's opener in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
@@ -107,7 +117,8 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 
 ## Slice anatomy
 
-1. **Command** — a record. Body-carrying commands double as the HTTP body (`JoinGame`).
+1. **Command** — a record in `src/Hoss.Shared/Features/<Slice>/` (with its HTTP body record, if separate). Body-carrying
+   commands double as the HTTP body (`JoinGame`).
 2. **Decider** — `public static IReadOnlyList<object> Decide(command, HossGame state)`. Pure: no Polecat,
    Wolverine, ASP.NET, clock or randomness. Randomness/ids are chosen at the endpoint and passed in.
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
@@ -116,7 +127,7 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
    `Rejection.From(events, gameId, log)` (the endpoint takes an `ILogger<Rejection> log`; it logs the rule),
    an **empty** `new Events()` and `null`; otherwise `new Events(events)` and `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
    streams use `PolecatOps.StartStream<HossGame>`.
-4. **Response** — a record of primitives/enums in the slice folder.
+4. **Response** — a record of primitives/enums in the slice's `src/Hoss.Shared` folder (the UI reads it too).
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
    (happy path + one representative 400) in `tests/Hoss.WebTests/Slices/`.
 6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
@@ -350,7 +361,7 @@ CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUni
 codegen drift check (`codegen write` then `git diff --exit-code`), and the coverage gate.
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
-`Hoss`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
+`Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
 `tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
 the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
 shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
