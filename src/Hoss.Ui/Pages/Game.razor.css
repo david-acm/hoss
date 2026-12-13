@@ -302,7 +302,7 @@
 @media (max-width: 1023px), (orientation: portrait) {
   .game:not([data-stage="Finished"]) {
     --side-seat-w: clamp(78px, calc(25vw - 16px), 104px);   /* the opponents' badges keep more of a name where there is room */
-    --felt-side-clear: calc(var(--side-seat-w) + 14px);
+    --felt-side-clear: calc(var(--side-seat-w) + 18px);   /* a side card's WINNING tag overhangs its card */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto auto;
@@ -489,7 +489,10 @@
     --side-seat-w: 160px;   /* a long name (Christopher) whole at the zoomed size */
   }
 
+  /* The cards keep the tablet's size: the phone's felt-sized cards (and bid cards) are for phones. */
   .game .felt {
+    --trick-card-w: min(128px, calc((100vw - 120px) / 6.4));
+    --bid-card-w: initial;
     --trick-inset: 72px var(--felt-side-clear) 52px;
     margin: 22px 0 16px;
   }

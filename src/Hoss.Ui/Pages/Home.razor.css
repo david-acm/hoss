@@ -145,24 +145,15 @@
   margin-bottom: clamp(8px, 2dvh, 30px);
 }
 
-/* On a phone the BACK TO YOUR GAME card starts below the feedback button in the top-right corner (12px + 44px);
-   the logo gives that room back so the page still fits. A wider screen keeps the corner clear by itself. */
+/* On a phone the BACK TO YOUR GAME card would reach the feedback button in the top-right corner: the sign goes first,
+   in the strip beside the button, and the card starts below both. */
 @media (max-width: 539px) {
-  .landing.resuming {
-    padding-top: 60px;
-  }
-
-  .landing.resuming .resume {
-    gap: 6px;
-    margin-bottom: 8px;
-    padding-top: 12px;
-  }
-
   .landing.resuming .logo {
-    padding-top: 4px;
-    padding-bottom: 2px;
-    margin-bottom: 8px;
-    font-size: max(var(--hoss-display-min), calc(32px * var(--hoss-display-scale)));
+    order: -1;
+    display: flex;
+    align-items: center;
+    min-height: 44px;   /* the button's height, in either theme's face */
+    box-sizing: border-box;
   }
 }
 
