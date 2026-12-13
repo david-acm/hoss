@@ -8,7 +8,8 @@ namespace Hoss.E2eTests;
 
 /// <summary>
 /// The feedback button every screen carries. HotDice's first placement sat on top of Pass Turn (farkle #401); here
-/// the button's box is checked against every control and the hand on every screen — landing, lobby, each game stage, the hand summary and the won screen — at the three viewports in both themes, and it must add no scroll. The game
+/// the button's box is checked against every control and the hand on every screen — landing, lobby, each game stage,
+/// the open info sheet, the hand summary and the won screen — at the three viewports in both themes, and it must add no scroll. The game
 /// is driven through the API (as in <see cref="SummaryShould"/>) and each screen is opened by the player who acts.
 /// </summary>
 [Collection(nameof(E2eCollection))]
@@ -80,6 +81,11 @@ public sealed class FeedbackShould(HossAppFixture app)
     await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/trump", new { suit = "Spades" });
     game = await GameAsync(api, code);
     await AssertClearAsync("playing", Table(code, ids[game.CurrentSeat!.Value]), p => p.Locator("[data-testid=play]").WaitForAsync());
+    await AssertClearAsync("game-info-sheet", Table(code, ids[game.CurrentSeat!.Value]), async p =>
+    {
+      await p.ClickAsync("[data-testid=game-info]");
+      await p.Locator("[data-testid=game-info-sheet]").WaitForAsync();
+    });
 
     await PlayHandAsync(api, code, ids);
     await AssertClearAsync("hand-summary", Table(code, ids[0]), p => p.Locator("[data-testid=next-hand]").WaitForAsync());
