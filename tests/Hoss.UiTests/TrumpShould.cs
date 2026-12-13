@@ -53,7 +53,7 @@ public sealed class TrumpShould : UiTest
 
     cut.Find("[data-testid=trump-title]").TextContent.Should().Be("NAME TRUMP");
     cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("YOU WON THE BID AT 4");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("PICK TRUMP");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("NAME TRUMP");
     cut.Find("[data-testid=my-badge]").ClassList.Should().Contain("turn");
   }
 
@@ -130,7 +130,7 @@ public sealed class TrumpShould : UiTest
 
     cut.FindAll("[data-testid=trump-title]").Should().BeEmpty("the status line already says who is naming trump");
     cut.Find("[data-testid=trump-bid]").TextContent.Should().Be("BEN · BID 2");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("BEN IS NAMING TRUMP");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("Waiting for Ben to name trump");
     cut.FindAll("[data-testid^=trump-suit-]").Should().BeEmpty();
     cut.FindAll("[data-testid=confirm-trump]").Should().BeEmpty();
     cut.FindAll("[data-testid=hand] [data-testid^=card-]").Should().HaveCount(6, "everyone holds their cards while trump is named");

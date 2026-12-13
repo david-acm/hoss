@@ -48,7 +48,7 @@ public sealed class TableViewBiddingShould
 
   [Fact]
   public void AskTheBidderToBeatTheHighBid() =>
-    TableView.For(AnasBidToBeatThree(), Ana).Status.Should().Be("YOUR BID · BEAT 3");
+    TableView.For(AnasBidToBeatThree(), Ana).StatusDetail.Should().Be("Beat 3");
 
   [Fact]
   public void AskTheFirstBidderForABid() =>
@@ -56,9 +56,9 @@ public sealed class TableViewBiddingShould
 
   [Fact]
   public void AskTheDealerToOvercallTheOtherTeamsHoss() =>
-    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).Status.Should().Be("OVERCALL OR PASS");
+    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).StatusDetail.Should().Be("Overcall or pass");
 
   [Fact]
   public void SayWhoIsBiddingToEveryoneElse() =>
-    TableView.For(AnasBidToBeatThree(), Ben).Status.Should().Be("ANA IS BIDDING");
+    TableView.For(AnasBidToBeatThree(), Ben).Status.Should().Be("Waiting for Ana to bid");
 }

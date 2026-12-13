@@ -84,7 +84,7 @@ public sealed class GameShould : UiTest
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
 
     cut.FindAll("[data-testid=deal]").Should().BeEmpty();
-    cut.Find("[data-testid=status]").TextContent.Should().Be("WAITING FOR DEE TO DEAL");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("Waiting for Dee to deal");
   }
 
   [Fact]
@@ -95,9 +95,10 @@ public sealed class GameShould : UiTest
     TextOf(cut.Find("[data-testid=trump-pill]")).Should().Be("Hearts is trump");
     TextOf(cut.Find("[data-testid=asked-pill]")).Should().Be("Spades were asked");
     cut.Find("[data-testid=trick-left] [data-testid=card-QS]").Should().NotBeNull();
-    cut.Find("[data-testid=trick-right] [data-testid=card-tag]").TextContent.Should().Be("HIGH");
+    cut.Find("[data-testid=trick-right] [data-testid=card-tag]").TextContent.Should().Be("WINNING");
     cut.Find("[data-testid=need]").TextContent.Should().Be("NEED 4");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR TURN · FOLLOW ♠︎");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("PICK A CARD TO PLAY");
+    TextOf(cut.Find("[data-testid=status-detail]")).Should().Be("Dee is winning with A♠︎");
   }
 
   [Fact]
@@ -163,7 +164,7 @@ public sealed class GameShould : UiTest
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
 
     cut.FindAll("[data-testid=hand] button").Should().BeEmpty();
-    cut.Find("[data-testid=status]").TextContent.Should().Be("WAITING FOR BEN");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("Waiting for Ben to play");
     cut.Find("[data-testid=play]").HasAttribute("disabled").Should().BeTrue();
   }
 

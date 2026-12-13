@@ -13,7 +13,7 @@ public enum SeatPosition
 }
 
 /// <summary>One card spot in the trick area. <paramref name="Placeholder"/> is the empty "your card" spot.</summary>
-public sealed record TrickSlot(SeatPosition Position, int Seat, string Label, Card? Card, string? Tag = null, bool Placeholder = false);
+public sealed record TrickSlot(SeatPosition Position, int Seat, string Label, Card? Card, string? Tag = null, bool Placeholder = false, bool Ours = false);
 
 /// <summary>A bid as the sheet lists it: "Ben 2", "Cy pass", with the winning one marked.</summary>
 public sealed record BidLine(string Name, string Bid, bool High);
@@ -221,6 +221,14 @@ public sealed class TableView
     GameStage.Playing => $"WAITING FOR {Upper(Game.CurrentSeat)}",
     _ => "",
   };
+
+  public bool IsMyMove => throw new NotImplementedException();
+
+  public string? StatusDetail => throw new NotImplementedException();
+
+  public int? WinningSeat => throw new NotImplementedException();
+
+  public IReadOnlySet<Card> BeatsPartner => throw new NotImplementedException();
 
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;

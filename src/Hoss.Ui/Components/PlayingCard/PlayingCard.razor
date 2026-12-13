@@ -44,6 +44,12 @@ else
 
   /// <summary>An inline hint above the card, announced politely: "Follow ♠".</summary>
   [Parameter]
+  public string? Note { get; set; }
+
+  [Parameter]
+  public bool Ours { get; set; }
+
+  [Parameter]
   public string? Hint { get; set; }
 
   /// <summary>
