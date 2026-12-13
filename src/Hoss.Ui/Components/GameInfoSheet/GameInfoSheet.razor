@@ -119,13 +119,7 @@
       </button>
       @if (_rules)
       {
-        <ul class="rules" data-testid="rules">
-          <li>Four players in two teams; partners sit across. 24 cards, 9 to A; six each.</li>
-          <li>Bid once each, starting left of the dealer: pass, 1–6 tricks, or Hoss (play alone for all 6). If everyone passes, the dealer must bid.</li>
-          <li>The high bidder names trump. The jack of trump (right bar) is highest, then the other jack of that colour (left bar, which counts as trump), then A K Q 10 9 of trump.</li>
-          <li>Follow the suit that was asked if you can. Highest trump wins, otherwise the highest card of the suit asked.</li>
-          <li>Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. Hoss is ±12 (Double Hoss ±24), and the first trick the other team takes ends it at once. First to 31 wins.</li>
-        </ul>
+        <HowHossWorks />
       }
       <button type="button" class="row" data-testid="leave-game" aria-expanded="@(_confirmLeave ? "true" : "false")" @onclick="Leave">
         <span class="row-title">Leave game</span><span class="chevron @(_confirmLeave ? "up" : "")" aria-hidden="true">›</span>
@@ -141,6 +135,7 @@
         </div>
       }
     </div>
+    <LegalLinks NewTab="true" data-testid="sheet-legal-links" />
     <div class="handle" aria-hidden="true"></div>
   </section>
 }

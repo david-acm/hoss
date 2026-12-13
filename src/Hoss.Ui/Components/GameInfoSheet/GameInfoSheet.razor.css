@@ -313,14 +313,6 @@ h2 {
   transform: rotate(-90deg);
 }
 
-.rules {
-  margin: 8px 0;
-  padding-left: 20px;
-  color: var(--hoss-text-muted);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
 .handle {
   width: 44px;
   height: 5px;

@@ -1,2 +1,184 @@
 @page "/privacy"
-@* Stub: the policy comes in the next commit. *@
+@using Hoss.Features.SubmitFeedback
+@* The privacy policy, written from what the code does (docs/privacy-inventory.md cites the code for each line).
+   Facts only the owner can give come from OwnerDetails. Any change to what Hoss collects, stores, logs or sends to
+   a third party updates this page and the inventory in the same change (PrivacyInventoryShould guards the browser
+   storage and third-party loads). *@
+
+<PageTitle>Hoss · Privacy policy</PageTitle>
+
+<LegalPage>
+  <h1>Privacy policy</h1>
+  <p class="lead">
+    Effective <OwnerValue Value="@OwnerDetails.EffectiveDate" Label="@OwnerDetails.EffectiveDateLabel" />.
+    Applies to the Hoss website.
+  </p>
+
+  @if (OwnerDetails.Missing.Count > 0)
+  {
+    <p class="draft" role="note" data-testid="privacy-draft">
+      <strong>Draft.</strong> This policy is not final until the owner provides: @string.Join("; ", OwnerDetails.Missing).
+    </p>
+  }
+
+  <p>
+    Hoss is a card game for four players. It keeps as little as the game needs to work and to fix problems. There
+    are no accounts, no ads, nothing is sold, and nothing follows you to other sites.
+  </p>
+
+  <section data-testid="privacy-who">
+    <h2>Who we are</h2>
+    <p>
+      Hoss is run by <OwnerValue Value="@OwnerDetails.OperatorName" Label="@OwnerDetails.OperatorNameLabel" />.
+      For anything about this policy or your data, email
+      <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />.
+    </p>
+  </section>
+
+  <section data-testid="privacy-names">
+    <h2>The name you play under</h2>
+    <p>
+      To create or join a game you type a name. It is stored with that game on our server and shown to everyone at
+      the table. Anyone who opens the game with its code can see the names, the scores and the cards that have been
+      played, so treat a game as public: if you'd rather not show your real name, play under a nickname. When a
+      finished game is played again (a rematch), the new game starts with the same names.
+    </p>
+  </section>
+
+  <section data-testid="privacy-seat">
+    <h2>Your seat's key</h2>
+    <p>
+      When you take a seat, the server gives your browser a random seat key, once. Your browser sends it with every
+      move, so nobody else can play your cards. The server keeps only a SHA-256 hash of the key, never the key
+      itself, and the key is not tied to who you are.
+    </p>
+  </section>
+
+  <section data-testid="privacy-games">
+    <h2>Games you play</h2>
+    <p>
+      Every step of a game (taking a seat, getting ready, dealing, each bid, naming trump, each card played, leaving
+      or returning to a seat, a bot taking a seat, a rematch) is recorded with the time it happened, in a database on
+      Microsoft Azure. That history is the game: every player's screen is built from it. While a game page is open
+      your browser keeps a live connection to our server, which carries the game's updates and your taps on the page.
+    </p>
+  </section>
+
+  <section data-testid="privacy-feedback">
+    <h2>Feedback you send</h2>
+    <p>If you use the feedback button, we store, with the time you sent it:</p>
+    <ul>
+      <li data-field="@nameof(SubmitFeedback.Message)">the message you typed (up to 1000 characters);</li>
+      <li data-field="@nameof(SubmitFeedback.Category)">the kind you picked: bug, idea or other;</li>
+      <li data-field="@nameof(SubmitFeedback.Page)">the page you were on (its address without anything after a question mark);</li>
+      <li data-field="@nameof(SubmitFeedback.GameId)">the game's code, if you were at a table;</li>
+      <li data-field="@nameof(SubmitFeedback.Stage)">the stage that game was at (bidding, playing, …);</li>
+      <li data-field="@nameof(SubmitFeedback.Theme)">the look you use (wooden table or neon);</li>
+      <li data-field="@nameof(SubmitFeedback.Viewport)">the size of your browser window;</li>
+      <li data-field="@nameof(SubmitFeedback.UserAgent)">your browser's user agent (the name and version of the browser and operating system).</li>
+    </ul>
+    <p>
+      Your name and seat are not sent with it. The message is never written to our logs or diagnostics: only its
+      kind, the game code and the stage are. Please don't put personal details in feedback.
+    </p>
+  </section>
+
+  <section data-testid="privacy-device">
+    <h2>What your browser keeps</h2>
+    <p>Hoss keeps two things in your browser's local storage, and nothing else:</p>
+    <ul>
+      <li>
+        <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
+        your seat, your name and your seat's key), so the home page can take you back to it. It is removed when that
+        game is over or you press "Forget it".
+      </li>
+      <li>
+        <code data-key="@HossThemeProvider.StorageKey">@HossThemeProvider.StorageKey</code>: the look you picked
+        (wooden table or neon).
+      </li>
+    </ul>
+    <p>The Sound, Guided and Reactions switches are not stored: they reset when the page is reloaded.</p>
+  </section>
+
+  <section data-testid="privacy-cookies">
+    <h2>Cookies</h2>
+    <p>
+      Hoss sets one cookie, ASP.NET Core's antiforgery cookie (<code>.AspNetCore.Antiforgery.…</code>): a random value
+      that protects the site against forged requests from other sites. It ends when you close the browser. Microsoft
+      Azure, which hosts the site, also sets a cookie that keeps your browser on the same server for the length of a
+      game. There are no advertising, analytics or tracking cookies.
+    </p>
+  </section>
+
+  <section data-testid="privacy-telemetry">
+    <h2>Diagnostics</h2>
+    <p>
+      To keep the game running we use Microsoft Application Insights. Our server records the requests it handles (the
+      address asked for, the time, how long it took, the result and the browser's user agent), its calls to the
+      database, errors, and a few log lines: a game created or won, a bot taking a seat, a player leaving, a move the
+      rules refused (by the rule's name), and feedback sent (by its kind). These carry the game's code and a seat
+      number, never your name, and never the text of your feedback. Microsoft may receive your IP address with this
+      data and uses it to estimate a rough location (country and city); by default it does not keep the address. The
+      browser sends nothing to Application Insights itself: there is no tracking script in the page.
+    </p>
+  </section>
+
+  <section data-testid="privacy-third-parties">
+    <h2>Who else handles data</h2>
+    <ul>
+      <li>
+        <strong>Microsoft Azure</strong> hosts the site, its database and the diagnostics (region:
+        <OwnerValue Value="@OwnerDetails.HostingRegion" Label="@OwnerDetails.HostingRegionLabel" />).
+      </li>
+      <li><strong>Microsoft Application Insights</strong> receives the diagnostics described above.</li>
+    </ul>
+    <p>
+      The page's fonts are served by Hoss itself, as are its scripts and styles: your browser fetches nothing from a
+      font or script service, so no other company sees your visit. GitHub sees your visit only if you follow a link to
+      it. We don't sell or share data with anyone else, except where the law requires it.
+    </p>
+  </section>
+
+  <section data-testid="privacy-not-collected">
+    <h2>What we don't collect</h2>
+    <p>
+      No account, email address or password. No precise location, contacts, photos, microphone or camera, payment
+      details or advertising identifiers. Connections between your browser and our server are encrypted (HTTPS).
+    </p>
+  </section>
+
+  <section data-testid="privacy-retention">
+    <h2>How long we keep it</h2>
+    <p>
+      Games, names and feedback:
+      <OwnerValue Value="@OwnerDetails.GameDataRetention" Label="@OwnerDetails.GameDataRetentionLabel" />.
+      Diagnostics and server logs:
+      <OwnerValue Value="@OwnerDetails.TelemetryRetention" Label="@OwnerDetails.TelemetryRetentionLabel" />.
+    </p>
+  </section>
+
+  <section data-testid="privacy-rights">
+    <h2>Your choices and rights</h2>
+    <p>
+      You can play under any name, and clear what your browser keeps with "Forget it" on the home page or in your
+      browser's settings. To ask what we hold about you, or to have the names in a game or your feedback removed,
+      email <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />
+      with the game's code and the name you played under, so we can find it. Requests are handled by hand. This
+      policy is governed by the law of
+      <OwnerValue Value="@OwnerDetails.Jurisdiction" Label="@OwnerDetails.JurisdictionLabel" />.
+    </p>
+  </section>
+
+  <section data-testid="privacy-children">
+    <h2>Children</h2>
+    <p><OwnerValue Value="@OwnerDetails.Audience" Label="@OwnerDetails.AudienceLabel" /></p>
+  </section>
+
+  <section data-testid="privacy-changes">
+    <h2>Changes to this policy</h2>
+    <p>
+      If what Hoss collects changes, this page and its effective date change with it. Questions? See
+      <a href="/support">Support</a>.
+    </p>
+  </section>
+</LegalPage>

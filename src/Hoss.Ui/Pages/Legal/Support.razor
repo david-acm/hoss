@@ -1,2 +1,66 @@
 @page "/support"
-@* Stub: the page comes in the next commit. *@
+@* The support page: how to report a problem, what to put in it, the rules, and who to write to. The contact
+   address is an owner fact (OwnerDetails). *@
+
+<PageTitle>Hoss · Support</PageTitle>
+
+<LegalPage>
+  <h1>Support</h1>
+  <p>Stuck, found a bug, or have an idea? Here's how to reach us. You don't need an account for any of it.</p>
+
+  <section data-testid="support-feedback">
+    <h2>Send feedback from the game</h2>
+    <p>
+      Press the feedback button (the speech bubble in the top-right corner of every screen), pick bug, idea or other,
+      write what happened and press SEND. If you are at a table it adds the game's code and stage, so we can find the
+      game; it never adds your name. What it sends is listed in the <a href="/privacy">privacy policy</a>.
+    </p>
+  </section>
+
+  <section data-testid="support-include">
+    <h2>What to tell us</h2>
+    <ul>
+      <li>what you did, what you expected, and what happened instead;</li>
+      <li>the game code, if it was during a game (it is in the lobby and on the home page's "Back to your game");</li>
+      <li>the device and browser, and whether you use the wooden table or neon look.</li>
+    </ul>
+  </section>
+
+  <section data-testid="support-rules">
+    <h2>How Hoss works</h2>
+    <p>The same summary as the game's ⓘ menu:</p>
+    <HowHossWorks />
+    <p>
+      The full rules, with every decision about the corner cases:
+      <a href="https://github.com/david-acm/hoss/blob/main/docs/rules.md" target="_blank" rel="noopener noreferrer">docs/rules.md</a>.
+    </p>
+  </section>
+
+  <section data-testid="support-faq">
+    <h2>Common questions</h2>
+    <h3>How do friends join my game?</h3>
+    <p>Give them the game code from the lobby. They type their name and the code under "Join a friend" on the home page.</p>
+    <h3>I closed the page. Is my game gone?</h3>
+    <p>
+      No. Open Hoss again in the same browser and press "Resume" on the home page: your seat has waited for you. While
+      you are away, a player at the table can give your seat to a bot, and you can take it back when you return.
+    </p>
+  </section>
+
+  <section data-testid="support-issues">
+    <h2>Report a bug on GitHub</h2>
+    <p>
+      Hoss is open source. You can
+      <a href="https://github.com/david-acm/hoss/issues" target="_blank" rel="noopener noreferrer">open an issue on GitHub</a>
+      (a free GitHub account is needed; what you post there is public).
+    </p>
+  </section>
+
+  <section data-testid="support-contact">
+    <h2>Email</h2>
+    <p>
+      For privacy questions, or anything you'd rather not post publicly, email
+      <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />.
+    </p>
+  </section>
+</LegalPage>
