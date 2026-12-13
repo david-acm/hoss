@@ -52,7 +52,7 @@ public sealed class TurnCuesShould(HossAppFixture app)
       await page.ClickAsync("[data-testid=close-game-info]");
       await Assertions.Expect(page.Locator("[data-testid=game-info-sheet]")).ToHaveCountAsync(0);
       await Assertions.Expect(page.Locator("[data-testid=status-detail]")).ToHaveTextAsync("Your team is winning this trick");
-      await Assertions.Expect(page.Locator("[data-testid=trick-area] .win-us [data-testid=crown]")).ToHaveCountAsync(1);
+      await Assertions.Expect(page.Locator("[data-testid=table] [data-testid=trick-area] [data-testid^=trick-] .win-us [data-testid=crown]")).ToHaveCountAsync(1);
       await Assertions.Expect(page.Locator("[data-testid=hand] [data-testid=card-note]")).ToHaveCountAsync(hinted);
     }, theme);
   }
@@ -69,7 +69,7 @@ public sealed class TurnCuesShould(HossAppFixture app)
     {
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
       await Assertions.Expect(page.Locator("[data-testid=status-detail]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(" is winning with "));
-      await Assertions.Expect(page.Locator("[data-testid=trick-area] .win-them [data-testid=crown]")).ToHaveCountAsync(1);
+      await Assertions.Expect(page.Locator("[data-testid=table] [data-testid=trick-area] [data-testid^=trick-] .win-them [data-testid=crown]")).ToHaveCountAsync(1);
     }, theme);
   }
 
@@ -99,10 +99,11 @@ public sealed class TurnCuesShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// Bids one (spades trump) and plays until the third player of a trick is to play with the leader (their
-  /// partner) winning so far, or an opponent winning. The second card is chosen to lose (or win) on purpose;
-  /// for the partner case a trick where the third player can beat their partner is preferred. Returns the table,
-  /// that player and how many of their cards would beat the partner.
+  /// Bids one (spades trump), then plays trick by trick. At the start of each trick it looks at the next three
+  /// hands and picks a lead and a second card so that the leader (the third player's partner) is winning, with a
+  /// card the third player could beat if possible, or so that the second player (an opponent) is winning. When no
+  /// such pair exists the trick is played out and the next one tried. Returns the table, the third player (to
+  /// play next) and how many of their cards would beat their partner.
   /// </summary>
   private static async Task<(Table Table, int Viewer, int Hinted)> PlayUntilAsync(HttpClient api, bool partnerWinning)
   {
@@ -113,34 +114,45 @@ public sealed class TurnCuesShould(HossAppFixture app)
     (await api.PostAsJsonAsync($"/api/games/{table.Code}/players/{order[0]}/trump", new { suit = "Spades" })).EnsureSuccessStatusCode();
 
     const Suit trump = Suit.Spades;
-    for (var move = 0; move < 23; move++)
+    for (var trick = 0; trick < 6; trick++)
     {
-      var game = await ReadAsync(await api.GetAsync($"/api/games/{table.Code}"));
-      var player = table.BySeat[game.GetProperty("currentSeat").GetInt32()];
-      var hand = (await ReadAsync(await api.GetAsync($"/api/games/{table.Code}?playerId={player}"))).GetProperty("hand")
-        .EnumerateArray().Select(c => Card.Parse(c.GetString()!)).ToList();
-      var plays = game.TryGetProperty("currentTrick", out var trick) && trick.ValueKind == JsonValueKind.Object
-        ? trick.GetProperty("plays").EnumerateArray().Select(p => Card.Parse(p.GetProperty("card").GetString()!)).ToList()
-        : [];
-      var legal = Trumps.LegalPlays(hand, plays.FirstOrDefault(), trump);
+      var leader = (await ReadAsync(await api.GetAsync($"/api/games/{table.Code}"))).GetProperty("currentSeat").GetInt32();
+      var players = Enumerable.Range(0, 4).Select(i => table.BySeat[(leader + i) % 4]).ToArray();
+      var hands = new List<List<Card>>();
+      foreach (var player in players)
+        hands.Add([.. (await ReadAsync(await api.GetAsync($"/api/games/{table.Code}?playerId={player}"))).GetProperty("hand")
+          .EnumerateArray().Select(c => Card.Parse(c.GetString()!))]);
 
-      if (plays.Count == 2)
+      var choices =
+        from lead in hands[0]
+        from second in Trumps.LegalPlays(hands[1], lead, trump)
+        let leaderWins = Trumps.WinningPlay([lead, second], trump) == 0
+        where leaderWins == partnerWinning
+        let beating = Trumps.LegalPlays(hands[2], lead, trump).Count(c => Trumps.WinningPlay([lead, second, c], trump) == 2)
+        orderby partnerWinning ? (beating > 0 ? 0 : 1) : 0
+        select (Lead: lead, Second: second, Beating: beating);
+
+      if (choices.FirstOrDefault() is { Lead: not null } pick)
       {
-        var leaderWins = Trumps.WinningPlay(plays, trump) == 0;
-        var beating = legal.Count(c => Trumps.WinningPlay([.. plays, c], trump) == 2);
-        var lastChance = hand.Count == 1;
-        if (leaderWins == partnerWinning && (!partnerWinning || beating > 0 || lastChance))
-          return (table, player, partnerWinning ? beating : 0);
+        await PlayAsync(api, table, players[0], pick.Lead);
+        await PlayAsync(api, table, players[1], pick.Second);
+        return (table, players[2], partnerWinning ? pick.Beating : 0);
       }
 
-      var card = plays.Count == 1
-        ? legal.OrderBy(c => Trumps.WinningPlay([.. plays, c], trump) == 0 == partnerWinning ? 0 : 1).First()
-        : legal[0];
-      (await api.PostAsJsonAsync($"/api/games/{table.Code}/players/{player}/cards", new { card = card.ToString() })).EnsureSuccessStatusCode();
+      Card? led = null;
+      for (var i = 0; i < 4; i++)
+      {
+        var card = Trumps.LegalPlays(hands[i], led, trump)[0];
+        led ??= card;
+        await PlayAsync(api, table, players[i], card);
+      }
     }
 
-    throw new InvalidOperationException("The hand ended before the wanted trick came up.");
+    throw new InvalidOperationException("No trick in the hand could be set up as wanted.");
   }
+
+  private static async Task PlayAsync(HttpClient api, Table table, int player, Card card) =>
+    (await api.PostAsJsonAsync($"/api/games/{table.Code}/players/{player}/cards", new { card = card.ToString() })).EnsureSuccessStatusCode();
 
   private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
   {
