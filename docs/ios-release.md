@@ -52,12 +52,16 @@ Set secrets from a file or stdin, never as a command-line value: `gh secret set 
    the team is the App Store seller and owns the app. An Apple Account can be on several teams, so check the team
    switcher (top right of the Developer portal and App Store Connect) before creating anything. The Paid Apps
    agreement isn't needed for TestFlight.
-2. Developer portal → Identifiers: App ID `com.davidacm.hoss` (explicit, no capabilities).
-3. App Store Connect → Apps → New app: iOS, name **Hoss**, English (U.S.), bundle id `com.davidacm.hoss`, SKU `hoss-ios`.
+2. Developer portal → Identifiers: App ID `com.davidacm.hoss` (explicit, no capabilities beyond In-App Purchase, which
+   Apple turns on for every App ID).
+3. App Store Connect → Apps → New app: iOS, English (U.S.), bundle id `com.davidacm.hoss`, SKU `hoss-ios`. The store
+   name must be unique and **Hoss** was taken, so the record is **Hoss: Card Game**. The name under the icon comes
+   from the app (`ApplicationTitle`, "Hoss"), not from this record; the store name can change before a public release.
 4. Certificates: an **Apple Distribution** certificate (CSR from Keychain Access); export it with its private key as a
    `.p12` with a strong random password. Profiles: an **App Store Connect** distribution profile for `com.davidacm.hoss`
    with that certificate.
-5. App Store Connect → Users and Access → Integrations → App Store Connect API → **Team key**, role **Developer** (the
+5. App Store Connect → Users and Access → Integrations → App Store Connect API: the owner clicks **Request Access**
+   once (it accepts Apple's API terms). Then a **Team key**, role **Developer** (the
    least role that uploads builds; use App Manager only if Apple refuses the upload). Note the Key ID and the Issuer ID.
    **The `.p8` downloads once.**
 6. TestFlight → Internal Testing → a group (`Hoss team`) with **automatic distribution** on, and the owner as tester.
@@ -68,6 +72,24 @@ Set secrets from a file or stdin, never as a command-line value: `gh secret set 
 3. The secrets and variables in the table above. Then delete the local `.p8`, `.p12`, `.mobileprovision` and every
    base64 copy (`rm -P` on macOS); keep the `.p12` password and the `.p12` itself in a password manager if you want to
    reuse the certificate.
+
+## Current setup
+
+None of these is secret; the key, certificate and profile themselves are, and live only in the GitHub environments.
+
+| What | Value |
+|---|---|
+| Apple team | David Chaparro Montenegro (Individual), Team ID `S742ZD4BF2` |
+| App Store Connect app | **Hoss: Card Game**, Apple ID `6846854536`, SKU `hoss-ios` |
+| Bundle ID | `com.davidacm.hoss` |
+| Distribution certificate | Apple Distribution, id `SRPP6R42GN`, expires **2027-12-13** |
+| Provisioning profile | **Hoss App Store** (App Store), id `8KGKHUT3P9`, expires **2027-12-13** |
+| API key | **Hoss GitHub TestFlight**, Team key, role Developer, Key ID `2Y3PY6KS32` |
+| Issuer ID | `daa56025-d1af-42ab-aa48-9ac93e455bfe` |
+| TestFlight group | **Hoss team** (internal, automatic distribution), the owner as tester |
+
+The certificate and the profile expire together on 2027-12-13: rotate both before then ([Rotation](#rotation)). The
+`.p12` and its password were not kept outside GitHub, so rotation means a new certificate, not a re-export.
 
 ## Releasing
 
