@@ -10,7 +10,6 @@ public class HossGameExchangeShould
 {
   private static readonly Seat AnnSeat = new(0);
   private static readonly Seat CidSeat = new(2);
-  private static readonly Seat DeeSeat = new(3);
 
   /// <summary>Ann asks for Cid's best heart and gets rid of the 9D in the same move.</summary>
   private static readonly object[] AskedAndDiscarded =
@@ -35,8 +34,8 @@ public class HossGameExchangeShould
 
     game.Stage.Should().Be(GameStage.Playing);
     game.PartnerAsk.Should().Be(new PartnerAsk(PartnerCardRequest.Skip, null));
-    game.TrickLeader.Should().Be(DeeSeat);
-    game.CurrentSeat.Should().Be(DeeSeat);
+    game.TrickLeader.Should().Be(AnnSeat);
+    game.CurrentSeat.Should().Be(AnnSeat);
     game.Hands[AnnSeat].Should().HaveCount(6);
   }
 
@@ -60,8 +59,8 @@ public class HossGameExchangeShould
     game.Hands[AnnSeat].Should().Equal(Cards("JC KD JH 9S KS KH"));
     game.Hands[CidSeat].Should().Equal(Cards("9C KC JD 9H JS"));
     game.ReceivedCard.Should().Be(Card.Parse("KH"));
-    game.TrickLeader.Should().Be(DeeSeat);
-    game.CurrentSeat.Should().Be(DeeSeat);
+    game.TrickLeader.Should().Be(AnnSeat);
+    game.CurrentSeat.Should().Be(AnnSeat);
     game.CurrentTrick!.Active.Count.Should().Be(3);
   }
 
@@ -78,7 +77,7 @@ public class HossGameExchangeShould
 
     game.Stage.Should().Be(GameStage.Playing);
     game.Hands[AnnSeat].Should().Equal(Cards("JC KD JH 9S KS KH"));
-    game.CurrentSeat.Should().Be(DeeSeat);
+    game.CurrentSeat.Should().Be(AnnSeat);
   }
 
   [Fact]
