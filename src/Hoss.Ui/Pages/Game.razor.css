@@ -21,7 +21,8 @@
   padding: 8px 0 0 4px;
 }
 
-/* The painted HOSS sign from the home page, smaller; desktop only (the phone's top bar is the score). */
+/* A small painted HOSS sign in the display face (the landing page has the full plaque, Components/Logo); desktop only
+   (the phone's top bar is the score). */
 .top-logo {
   display: none;
 }

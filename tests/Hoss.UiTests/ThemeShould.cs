@@ -184,6 +184,17 @@ public sealed class ThemeShould : UiTest
     Contrast(p.Sparkle, p.Background).Should().BeGreaterThanOrEqualTo(3, "the game-won crown (a graphic, 3:1)");
   }
 
+  /// <summary>The logo's lettering on its field, and the plaque against the page it hangs on.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheLogoReadable(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.Primary, p.LogoField).Should().BeGreaterThanOrEqualTo(Text, $"HOSS and the line on the plaque in {name}");
+    Contrast(p.LogoRim, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the plaque's rim on the page in {name} (a graphic, 3:1)");
+  }
+
   [Theory]
   [MemberData(nameof(Themes))]
   public void KeepSuitsAndRanksReadableOnTheCardFace(string name)

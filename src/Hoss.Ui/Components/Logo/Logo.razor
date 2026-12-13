@@ -1,0 +1,33 @@
+@namespace Hoss.Ui.Components
+@* The Hoss logo, "Iron Marker": a cast-iron historical-marker plaque with an arched top, a spade in the crest, HOSS on a
+   gentle arc and the line BID BIG. GO HOSS. under a curved rule. Drawn without its post, so it floats as a heading.
+   Every colour, face and size comes from the theme (--hoss-logo-*, --hoss-primary, the display and label faces); the
+   masters and the app icons are in assets/logo. It fills its box's width unless the page sizes it. *@
+
+<svg class="hoss-logo @Class" data-testid="logo" viewBox="64 56 272 200" role="img" aria-label="Hoss">
+  <path class="rim" d="M66,98 Q200,18 334,98 L334,254 L66,254Z" />
+  <path class="field" d="M76,106 Q200,34 324,106 L324,244 L76,244Z" />
+  <path class="frame" d="M86,114 Q200,50 314,114 L314,234 L86,234Z" />
+  <circle class="ink" cx="98" cy="124" r="3.2" />
+  <circle class="ink" cx="302" cy="124" r="3.2" />
+  <circle class="ink" cx="96" cy="224" r="3.2" />
+  <circle class="ink" cx="304" cy="224" r="3.2" />
+  <path class="ink" transform="translate(200 82) scale(0.8)"
+        d="M0,-10 C-12,0 -9,7 -3,5.4 C-2,5 -1.2,4.2 -0.8,3.4 L-3,10 L3,10 L0.8,3.4 C1.2,4.2 2,5 3,5.4 C9,7 12,0 0,-10Z" />
+  <defs>
+    <path id="@_arc" d="M104,180 A380,380 0 0 1 296,180" />
+  </defs>
+  <text class="title"><textPath href="#@_arc" startOffset="50%">HOSS</textPath></text>
+  <path class="rule" d="M130,196 A380,380 0 0 1 270,196" />
+  <text class="line" data-testid="logo-line" x="200" y="220">BID BIG. GO HOSS.</text>
+</svg>
+
+@code {
+  private static int _count;
+
+  /// <summary>The arc HOSS follows: an id of its own, so two logos on one page never share a path.</summary>
+  private readonly string _arc = $"hoss-logo-arc-{Interlocked.Increment(ref _count)}";
+
+  /// <summary>Extra classes for the page that places it.</summary>
+  [Parameter] public string? Class { get; set; }
+}
