@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Hoss.Features.Bots;
+using Hoss.Features.FeedbackInbox;
 using Polecat;
 using Testcontainers.MsSql;
 
@@ -23,6 +24,9 @@ public sealed class HossAppFixture : IAsyncLifetime
   private MsSqlContainer? _sql;
   private HostFactory? _factory;
   private IPlaywright? _playwright;
+
+  /// <summary>The feedback inbox's key on the local host (a live site has its own, which the tests never know).</summary>
+  public const string InboxKey = "e2e-inbox-key-0123456789-abcdefghijklmnopqrstuvwxyz";
 
   public string BaseUrl { get; private set; } = "";
 
@@ -76,6 +80,7 @@ public sealed class HossAppFixture : IAsyncLifetime
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
+        services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
         {
           bots.MoveDelay = TimeSpan.FromMilliseconds(150);
