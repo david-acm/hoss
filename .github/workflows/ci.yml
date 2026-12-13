@@ -37,6 +37,12 @@ jobs:
           shellcheck infra/scripts/owner-setup.sh tests/scripts/owner-setup.test.sh tests/scripts/fakes/*
           bash tests/scripts/owner-setup.test.sh
 
+      # The deploy's free-offer exit (prod's database moving to Basic), against the same fake az.
+      - name: Script tests (leave-free-tier.sh)
+        run: |
+          shellcheck infra/scripts/leave-free-tier.sh tests/scripts/leave-free-tier.test.sh
+          bash tests/scripts/leave-free-tier.test.sh
+
       - name: Script tests (coverage gate)
         run: |
           shellcheck tests/scripts/coverage.sh tests/scripts/coverage-gate.sh tests/scripts/coverage-gate.test.sh

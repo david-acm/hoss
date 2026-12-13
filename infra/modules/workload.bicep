@@ -23,6 +23,9 @@ param sqlAdminLogin string
 @description('Minimum replicas of the web app (0 = scale to zero).')
 param minReplicas int
 
+@description('Seconds without traffic before the last replica is removed (scale cooldownPeriod; see main.bicep).')
+param scaleToZeroAfterSeconds int
+
 @description('Database SKU: FreeServerless, Serverless or Basic (see main.bicep).')
 param databaseSku string
 
@@ -152,7 +155,12 @@ resource sqlAllowAzure 'Microsoft.Sql/servers/firewallRules@2025-01-01' = {
 }
 
 // FreeServerless / Serverless: General Purpose serverless, 0.5-1 vCore, auto-pause after
-// 15 idle minutes (the minimum, and fixed for the free offer). Basic: 5 DTU, always on.
+// 15 idle minutes (the minimum, and fixed for the free offer). Basic: 5 DTU, always on, 2 GB.
+// The Basic branch sends no serverless or free-offer property (minCapacity, autoPauseDelay, useFreeLimit,
+// freeLimitExhaustionBehavior): none applies to a DTU database. A free-offer database can't change tier in
+// the same update that leaves the offer, so the pipeline turns its free limit off in a separate update just
+// before this deploy (infra/scripts/leave-free-tier.sh); this PUT then scales a paid serverless database
+// to Basic in place: same server, same name, same data.
 var isServerless = databaseSku != 'Basic'
 var isFree = databaseSku == 'FreeServerless'
 
@@ -293,6 +301,9 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
       ]
       scale: {
         minReplicas: minReplicas
+        // How long the app waits without traffic before it goes from its last replica to zero (Container Apps
+        // default 300 s; it applies only to that last step). Needs Microsoft.App 2025-01-01 or later.
+        cooldownPeriod: scaleToZeroAfterSeconds
         // One replica: SignalR has no backplane, so every player of a game must share it.
         maxReplicas: 1
       }
