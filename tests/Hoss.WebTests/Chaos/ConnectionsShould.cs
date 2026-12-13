@@ -116,6 +116,54 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 
+  [Fact]
+  public async Task Start_the_connection_again_when_the_server_closes_it_for_good()
+  {
+    var ann = Player("Ann");
+    var gameId = 0;
+    await TrackAsync(async () =>
+    {
+      gameId = await ann.CreateGameAsync();
+      await ann.SitDownAsync(Team.NorthSouth);
+    });
+    var joined = Joins.JoinsFor(gameId);
+    Joins.RefuseConnections();
+
+    await Fixture.RestartAsync();                  // the reconnect is accepted, then closed with no reconnect allowed
+    await TrackAsync(() => Host.AddBotAsync(gameId, Team.EastWest, BotLevel.Easy));
+
+    await ConvergeAsync(gameId, ann);
+    Joins.Refusals.Should().Be(1);
+    Joins.JoinsFor(gameId).Should().BeGreaterThan(joined, "the closed connection was started again and rejoined the group");
+    var heard = ann.PushesReceived;
+    await TrackAsync(() => Host.AddBotAsync(gameId, Team.NorthSouth, BotLevel.Easy));
+    await ann.WaitForPushesAsync(heard + 1);
+    await AssertSteadyStateAsync(gameId, [ann]);
+  }
+
+  [Fact]
+  public async Task Stop_rejoining_quietly_when_the_page_leaves_mid_rejoin()
+  {
+    var ann = Player("Ann");
+    var gameId = 0;
+    await TrackAsync(async () =>
+    {
+      gameId = await ann.CreateGameAsync();
+      await ann.SitDownAsync(Team.NorthSouth);
+    });
+    var heard = ann.PushesReceived;
+    using var held = Joins.Hold(gameId);
+
+    await Fixture.RestartAsync();                  // the reconnect's rejoin waits on the new host
+    await held.Reached;
+    await ann.Hub.DisconnectAsync();               // the page leaves while it waits
+    held.Release();
+
+    ann.HubLog.Entries.Should().NotContain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning,
+      "leaving is not an outage");
+    ann.PushesReceived.Should().Be(heard, "a page that left is not told to re-read");
+  }
+
   // --- The host goes away mid-command, or while a bot is due ---
 
   [Fact]
