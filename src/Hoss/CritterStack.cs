@@ -72,6 +72,9 @@ public static class CritterStack
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
     });
 
+    // #92: on start, every game whose turn is a bot's gets that bot's turn again, so no table waits for good.
+    services.AddHostedService<BotRecovery>();
+
     return services;
   }
 }

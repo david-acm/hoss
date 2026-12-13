@@ -124,10 +124,14 @@ public static class SteadyState
     throw new InvalidOperationException("The bots kept moving for 200 moves without a person to move.");
   }
 
-  /// <summary>Waits until the server's table moves past <paramref name="version"/> (a due bot moved).</summary>
-  public static async Task BotMovesAsync(Func<Task<GameResponse>> readServer, ChaosHubFaults pushes, IReadOnlyCollection<ChaosPlayer> players, long version)
+  /// <summary>
+  /// Waits until the server's table moves past <paramref name="version"/> (a due bot moved), within <paramref name="within"/>
+  /// (<see cref="ConvergenceWindow"/> by default; longer for a recovery after a restart).
+  /// </summary>
+  public static async Task BotMovesAsync(Func<Task<GameResponse>> readServer, ChaosHubFaults pushes, IReadOnlyCollection<ChaosPlayer> players, long version, TimeSpan? within = null)
   {
-    using var window = new CancellationTokenSource(ConvergenceWindow);
+    var limit = within ?? ConvergenceWindow;
+    using var window = new CancellationTokenSource(limit);
     while (true)
     {
       var changed = AnyChangeAsync(players, pushes, window.Token);
@@ -141,7 +145,7 @@ public static class SteadyState
       catch (OperationCanceledException) when (window.IsCancellationRequested)
       {
         (await readServer()).Version.Should().BeGreaterThan(version,
-          $"the bot on seat {server.CurrentSeat} was to move at v{version} and must move within {ConvergenceWindow.TotalSeconds:0}s");
+          $"the bot on seat {server.CurrentSeat} was to move at v{version} and must move within {limit.TotalSeconds:0}s");
         return;
       }
     }

@@ -171,6 +171,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
     await WaitForAsync(async () => (await LedgerAsync(gameId)).Count<V1.HandDealt>() == 1, "the due bot deals after the stop");
     await WaitForAsync(() => Task.FromResult(Pushes.SentFor(gameId).Any(v => v >= committed)), "the committed table is pushed after the stop");
     output.WriteLine($"Delivered {started.Elapsed.TotalSeconds:0.0}s after the new host started; sent {string.Join(",", Pushes.SentFor(gameId))}");
+    await PagesReloadAsync(gameId, ann);   // the start's bot recovery (#92) can move the bots before Ann's hub reconnects
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 

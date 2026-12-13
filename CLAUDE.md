@@ -130,7 +130,8 @@ A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After
 default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
-(`BotMoves`). Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
+(`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
+stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.

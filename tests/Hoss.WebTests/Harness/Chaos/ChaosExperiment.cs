@@ -82,6 +82,19 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
   }
 
   /// <summary>
+  /// After a restart or a kill: once the bots have played on, each person's page reads the table again, as a real one
+  /// does when it reloads (a Blazor Server circuit, its hub client included, dies with the process; the reconnect modal
+  /// reloads the page). A <see cref="ChaosPlayer"/> outlives the stop instead, and its hub reconnects only on SignalR's
+  /// backoff (0, 2, 10, 30 s), so without this it would miss whatever the new host did in its first seconds.
+  /// </summary>
+  protected async Task PagesReloadAsync(int gameId, params ChaosPlayer[] players)
+  {
+    await SteadyState.SettleAsync(() => ReadServerAsync(gameId), Pushes, []);
+    foreach (var player in players)
+      await player.RefreshAsync();
+  }
+
+  /// <summary>
   /// Plays the game from where it is, every person moving as their page allows (<see cref="ChaosPlayer.MoveAsync"/>) and
   /// the bots on their own, until <paramref name="done"/> holds for the ledger. Converges before every move.
   /// </summary>
@@ -95,9 +108,24 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
       await ConvergeAsync(gameId, players);
       var mover = players.FirstOrDefault(p => p.HasLegalMove);
       if (mover is not null)
+      {
         await mover.MoveAsync();
-      else
-        await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, players);
+        continue;
+      }
+
+      // No page offers a move. A bot may have moved since the players converged, handing the turn to a person whose
+      // page has not heard yet: converge again (and check done) rather than call that table stuck. A bot to move is
+      // waited for; only a person to move whose page shows this very version and offers nothing is a stuck table.
+      var server = await ReadServerAsync(gameId);
+      if (players.Any(p => p.Session.Game?.Version != server.Version) || done(await LedgerAsync(gameId)))
+        continue;
+      if (server.CurrentSeat is { } seat && server.Players.Single(p => p.Seat == seat).Bot is not null)
+      {
+        await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, players, server.Version);
+        continue;
+      }
+
+      await SteadyState.NoStuckTableAsync(() => ReadServerAsync(gameId), Pushes, players);
     }
 
     throw new InvalidOperationException($"Game {gameId} did not get there in 500 moves: {await LedgerAsync(gameId)}");
