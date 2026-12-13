@@ -1,11 +1,11 @@
 # iOS release: GitHub to TestFlight
 
 How the iOS app (`src/Hoss.Shell`) gets from a merge to an internal tester's phone, what it needs, and what to do when
-it breaks. The decision behind the placeholder app and keeping the shell out of `Hoss.sln` is
-[ADR 0007](decisions/0007-ios-shell-placeholder.md). Adapted from `david-acm/farkle`'s pipeline, made leaner.
+it breaks. The decision behind the first (placeholder) app and keeping the shell out of `Hoss.sln` is
+[ADR 0007](decisions/0007-ios-shell-placeholder.md); the app now runs the game ([The game in the app](#the-game-in-the-app)). Adapted from `david-acm/farkle`'s pipeline, made leaner.
 
 ```
-push to main touching src/Hoss.Shell/** or the iOS pipeline, or Actions → "iOS release (TestFlight)" → Run workflow
+push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or the iOS pipeline, or Actions → "iOS release (TestFlight)" → Run workflow
   plan        ubuntu, no secrets       the variables are set and well-formed; `testflight` has a required reviewer and
                                        deploys from main only; `ios-signing` deploys from main only. Otherwise it FAILS:
                                        nothing is built or uploaded.
@@ -157,51 +157,55 @@ xcrun simctl launch booted com.davidacm.hoss
 
 App Store Connect asks this per app, not per build; TestFlight internal testing doesn't need it.
 
-- **The placeholder app** (today): **Data Not Collected.** It makes no network calls and stores nothing.
-- **With the game** (from [`privacy-inventory.md`](privacy-inventory.md)), a draft to review when it ships:
+The app now runs the game, so the placeholder's **Data Not Collected** no longer holds. A draft from
+[`privacy-inventory.md`](privacy-inventory.md), matching `Platforms/iOS/Resources/PrivacyInfo.xcprivacy` (keep the two
+in step); the owner reviews it and submits the answers:
   - *User Content → Other User Content*: the player name typed to join a table (shown to the table; not linked to an
     identity; not tracking; purpose: App Functionality).
+  - *User Content → Gameplay Content*: the game itself (seats, bids, trump, cards played, scores), stored on the server
+    and shown to everyone who opens the game by its code (App Functionality; not linked; not tracking).
   - *User Content → Customer Support*: the optional feedback message, with its context (page, game, stage, theme,
     viewport, device user agent) (App Functionality; not linked; not tracking).
-  - *Diagnostics → Performance Data / Other Diagnostic Data*: server-side request telemetry (status, duration, user
-    agent) in Application Insights, only where enabled (App Functionality / Analytics; not linked; not tracking).
+  - *Diagnostics → Other Diagnostic Data*: server-side request telemetry (path, status, duration, the app's user agent;
+    errors) in Application Insights, only where enabled (App Functionality; not linked; not tracking). The manifest
+    declares this one; the owner decides whether to also tick *Performance Data* or the *Analytics* purpose.
   - Not collected: contact info, location, identifiers, purchases, usage tracking, contacts, health, financial info.
   - Stored on the device (the seat and its token, the theme in the web view's localStorage) is not "collected" in
     Apple's sense, since it never leaves the device except as the game's own calls.
+  - "Linked to the user": no, there are no accounts; the name is whatever the player types. "Tracking": no.
+  - The privacy policy URL for the listing: `https://<site>/privacy` (it now covers the app: section "The iOS app");
+    support URL: `https://<site>/support`. The owner's details in `OwnerDetails.cs` must be filled in first, or both
+    pages show draft placeholders.
 
-## Next: the game screens
+## The game in the app
 
-The next step (another task) puts `Hoss.Ui` into this app. What that work needs, found while building this pipeline:
+The app runs the game's own screens: `Hoss.Ui` in a `BlazorWebView` ([ADR 0008](decisions/0008-shared-contracts.md)
+made `Hoss.Ui` independent of the server core, which has no iOS runtime).
 
-1. **Project references.** `Hoss.Ui` references `src/Hoss` (the server core), which has `<FrameworkReference
-   Include="Microsoft.AspNetCore.App" />` plus Polecat and Wolverine. ASP.NET Core has no iOS runtime pack, so the shell
-   most likely can't reference `Hoss.Ui` as it is (expected from how the SDK resolves framework references; not yet
-   proven by a build). What the UI uses from `Hoss` is `Hoss.Domain` (pure: no server usings) and the request/response
-   records in `Features/*` (`GameResponse`, `JoinGame`, `SubmitFeedback`, …, next to their Wolverine endpoints). A
-   likely fix is a pure project (domain + those records, same namespaces, so no wire or stored-event change) that both
-   `Hoss` and `Hoss.Ui` reference. That is a sizeable refactor: ask the owner first.
-2. **The API address.** `HossUi.cs` sets `GameSession`'s `HttpClient.BaseAddress` from `NavigationManager.BaseUri`, and
-   `GameHubClient` builds the hub URL with `navigation.ToAbsoluteUri("hubs/game")`. In a `BlazorWebView` that is the
-   web view's own origin (`app://0.0.0.1/`), not the server. Both need one host-supplied base address (production:
-   `https://ca-hoss-web-prod.proudriver-b3ea80e9.centralus.azurecontainerapps.io`, configurable), with the web app
-   keeping its current behaviour.
-3. **What `App.razor` does that `wwwroot/index.html` must do:** load `_content/Hoss.Ui/hoss-card-motion.js` **before**
-   `_framework/blazor.webview.js`, MudBlazor's CSS and JS, and the scoped CSS bundle (`Hoss.Shell.styles.css` here,
-   not `Hoss.Web.styles.css`); `<meta name="color-scheme" content="dark">`; the root component becomes `Hoss.Ui`'s
-   `Routes`.
-4. **Server-only pieces:** `Layout/ReconnectModal` is Blazor Server's circuit reconnect UI (no circuit in a web view;
-   `GameSession`'s `Unreachable`/`AnswerLost` already cover a lost network). The feedback inbox page is the owner's and
-   needs no place in the app.
-5. **Links:** the privacy and support pages open in a new tab (`target="_blank"`) from the landing page and the info
-   sheet. In a web view, decide whether they open inside the app or in Safari (an external link opens Safari).
-6. **Privacy, in the same PR:** the feedback's `UserAgent` becomes WKWebView's; the seat token and theme live in the
-   web view's localStorage; the app calls the production API. Update `privacy-inventory.md`, `Privacy.razor`, the
-   `PrivacyInfo.xcprivacy` manifest, and the App Privacy answers above.
-7. **Server side:** the .NET `HttpClient` and SignalR client in the app are not browsers, so CORS doesn't apply;
-   `UseAntiforgery` only guards form posts. The platform's session-affinity cookie isn't kept by a plain `HttpClient`,
-   which is fine with one replica ([ADR 0006](decisions/0006-one-app-copy.md)). Check the hub's WebSocket from a phone
-   network.
-8. **Pipeline:** add `src/Hoss.Ui/**` and `src/Hoss/**` (or the new pure project) to the paths of `ios-release.yml` and
-   `ios-shell.yml`. The shell is not in `Hoss.sln`, so `security.yml`'s vulnerable-package scan doesn't see it: with
-   the local maui-ios 10.0.20 workload, restore warns NU1903 on `Microsoft.Extensions.Validation` 10.0.0 (transitive,
-   from `Microsoft.AspNetCore.Components.WebView.Maui`); check it on the current workload.
+- **Server:** `HossApiAddress` in `Hoss.Shell.csproj` (production by default; `-p:HossApiAddress=https://…` for another
+  site) becomes `AddHossUi(apiAddress, …)` in `MauiProgram`: the API calls and the SignalR hub go there. The .NET
+  `HttpClient` and SignalR client are not browsers, so CORS doesn't apply, and `UseAntiforgery` only guards form posts.
+  One app copy ([ADR 0006](decisions/0006-one-app-copy.md)) means no session affinity is needed.
+- **Page:** `wwwroot/index.html` does what `Hoss.Web`'s `App.razor` does on the web: MudBlazor's CSS, the scoped-CSS
+  bundle (`Hoss.Shell.styles.css`), `hoss-card-motion.js` before `blazor.webview.js`, MudBlazor's JS, dark colour
+  scheme. The root component is `Hoss.Ui`'s `Routes`, plus `HeadOutlet`. No Blazor Server reconnect modal: a lost
+  network is `GameSession`'s `Unreachable`/`AnswerLost` message, and the hub client reconnects on its own.
+- **Links out:** privacy, support (from the table) and GitHub open in Safari through `Launcher` (the `openLink` of
+  `AddHossUi`), at the site's address. From the landing page, privacy and support open inside the app.
+- **Safe area:** `MainPage` has `SafeAreaEdges="Container"`: the web view stays clear of the notch, the status bar and
+  the home indicator, and the page's colour (the wooden table's ground) fills those strips. `index.html` does not use
+  `viewport-fit=cover`, so the game's CSS needs no `env(safe-area-inset-*)`. Status-bar text is light
+  (`UIUserInterfaceStyle` Dark).
+- **Not in the app:** the feedback inbox (`/feedback-inbox`) has no link and the app has no address bar, so it can't be
+  reached.
+- **Icon and launch screen:** `Resources/AppIcon/appicon.svg` and `Resources/Splash/splash.svg` are copies of
+  `src/Hoss.Web/wwwroot/icons/icon-ios.svg` (the Iron Marker, full-bleed; iOS rounds the corners) and `icon-wood.svg`
+  (rounded, on the wooden ground), each with a size added. MAUI names an asset after its file and rejects hyphens, so
+  the site's files can't be used in place: **copy them again when the logo changes**. The iOS workflows also run for
+  `src/Hoss.Web/wwwroot/icons/**`, so a logo change on main still starts a build.
+- **Pipeline:** `ios-shell.yml` and `ios-release.yml` also run for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons, so **every
+  merged change to the game's screens starts a TestFlight release run that waits for approval.** Reject the deployment
+  when you don't want that build.
+- **Still to check on a device:** the hub's WebSocket from a phone network; the package scan doesn't see the shell
+  (outside `Hoss.sln`): `Hoss.Ui` now brings `Microsoft.Extensions.Validation` 10.0.16 directly, which should lift the
+  NU1903 on 10.0.0 seen with the maui-ios 10.0.20 workload.

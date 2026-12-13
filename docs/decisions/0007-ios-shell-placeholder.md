@@ -22,6 +22,6 @@ both in one change makes each failure harder to place.
 ## Consequences
 - `dotnet build Hoss.sln` and the test suites never build the shell. Its compile check is the `iOS shell` PR job.
 - The game step must solve the API base address (`HossUi.cs` uses `NavigationManager.BaseUri`, which is the web view
-  inside the app) and `Hoss.Ui`'s reference to the server core; `docs/ios-release.md#next-the-game-screens` lists
-  what is known.
+  inside the app) and `Hoss.Ui`'s reference to the server core; ADR 0008 and
+  `docs/ios-release.md#the-game-in-the-app` say how that was done.
 - The real icon replaces two SVGs in `src/Hoss.Shell/Resources`; nothing else changes.

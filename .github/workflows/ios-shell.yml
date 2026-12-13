@@ -8,6 +8,9 @@ on:
     branches: [main]
     paths:
       - src/Hoss.Shell/**
+      - src/Hoss.Ui/**
+      - src/Hoss.Shared/**
+      - src/Hoss.Web/wwwroot/icons/**
       - .github/workflows/ios-*.yml
       - .github/actions/setup-maui/**
       - .github/scripts/select-xcode.sh

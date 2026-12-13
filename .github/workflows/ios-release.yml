@@ -13,7 +13,9 @@ on:
     branches: [main]
     paths:
       - src/Hoss.Shell/**
-      # Later, with the game in the app: - src/Hoss.Ui/** (and src/Hoss for the shared records)
+      - src/Hoss.Ui/**
+      - src/Hoss.Shared/**
+      - src/Hoss.Web/wwwroot/icons/**
       - .github/workflows/ios-release.yml
       - .github/workflows/ios-build.yml
       - .github/actions/setup-maui/**

@@ -29,6 +29,9 @@
         <string>UIInterfaceOrientationLandscapeLeft</string>
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
+    <!-- The game is dark (both themes): light status-bar text over the wooden ground, and dark system controls. -->
+    <key>UIUserInterfaceStyle</key>
+    <string>Dark</string>
     <!-- Export compliance, confirmed by the owner (2026-12-13): the app uses no encryption of its own, only the
          operating system's HTTPS, which is exempt. Declaring it here keeps App Store Connect from holding every
          TestFlight build for the question. Revisit before adding any other cryptography. -->
