@@ -50,7 +50,7 @@ public sealed class FeedbackShould(HossAppFixture app)
   [Fact]
   public async Task CoverNothingOnAnyScreenAtAnyViewportInEitherTheme()
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
 
     await AssertClearAsync("landing", "/", p => p.Locator("[data-testid=create-game]").WaitForAsync());
 
@@ -108,7 +108,7 @@ public sealed class FeedbackShould(HossAppFixture app)
   [InlineData("neon")]
   public async Task ShowTheButtonAndItsDialogAtTheTable(string theme)
   {
-    using var api = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+    using var api = app.Api();
     var (code, player) = await HossDeclaredAsync(api);
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"10-feedback-button-{theme}", Table(code, player), async page =>
@@ -156,6 +156,7 @@ public sealed class FeedbackShould(HossAppFixture app)
           ReducedMotion = ReducedMotion.Reduce,   // nothing moving under the button while it is measured
         });
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+        await SeatBook.RememberIn(context, path);   // the seat's token, as the browser that took the seat holds it
         var page = await context.NewPageAsync();
         await page.GotoAsync(path);
         await ready(page);
