@@ -70,9 +70,10 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
-src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView), today a placeholder screen with the real
-                              identity (com.davidacm.hoss); NOT in Hoss.sln (macOS + maui-ios only; ADR 0007). Hosting
-                              Hoss.Ui is the next step: docs/ios-release.md#next-the-game-screens
+src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
+                              wwwroot/index.html loads what App.razor loads on the web; the API/hub address is the
+                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher).
+                              NOT in Hoss.sln (macOS + maui-ios only; ADR 0007): docs/ios-release.md#the-game-in-the-app
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
@@ -407,8 +408,8 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 
 **iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
-(`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it or its pipeline (no other PR runs a macOS
-job). **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
+(`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs
+a macOS job), so **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
 `plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
 has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
 `ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment

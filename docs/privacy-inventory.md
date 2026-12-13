@@ -56,6 +56,28 @@ Insights browser script.
   confirms it in `OwnerDetails.TelemetryRetention`.
 - Container console logs also go to the Container Apps environment.
 
+## In the iOS app (`src/Hoss.Shell`)
+
+The app runs the same pages (`Hoss.Ui`) in a web view and talks to the same server, so everything above about the
+server and telemetry holds for it too. What differs:
+
+- **Server address:** `HossApiAddress` in `Hoss.Shell.csproj` (the production site), read by `MauiProgram.ServerAddress`.
+  The game's API calls and the game hub (`/hubs/game`) go there; there is no Blazor circuit (`/_blazor`) in the app.
+- **Storage:** `hoss-seat` and `hoss-theme` are kept in the web view's localStorage, inside the app's own data; deleting
+  the app removes them. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
+  cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
+  cookie, as a browser does.
+- **User agent:** a feedback note's `UserAgent` is the web view's; the server's request telemetry records the .NET HTTP
+  client's (and SignalR's) user agent.
+- **Links out:** privacy, support and GitHub links open in Safari (`Launcher`, the `openLink` of `AddHossUi`), where
+  Safari's own policy applies. The app's page loads nothing from another site (`wwwroot/index.html`, pinned by
+  `PrivacyInventoryShould.LoadNoScriptStyleOrFontFromAnotherSiteInTheIosApp`).
+- **Permissions:** none asked (no camera, location, contacts, notifications, tracking).
+- **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),
+  Gameplay Content (moves), Customer Support (feedback) and Other Diagnostic Data (server telemetry), each not linked to
+  the user, not used for tracking, purpose App Functionality. The App Store Connect answers are a draft in
+  [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted); the owner submits them.
+
 ## Third parties
 
 - **Microsoft Azure**: Container Apps (the site), Azure SQL (the event store), Application Insights / Log Analytics.
