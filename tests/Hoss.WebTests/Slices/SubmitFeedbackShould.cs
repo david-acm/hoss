@@ -32,6 +32,21 @@ public class SubmitFeedbackShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Need_no_seat_token_and_keep_none_that_comes_along()
+  {
+    var (result, _) = await TrackScenarioAsync(s =>
+    {
+      s.WithRequestHeader(SeatToken.Header, "a-seat-token");
+      s.Post.Json(new SubmitFeedback("Hello")).ToUrl("/api/feedback");
+      s.StatusCodeShouldBeOk();
+    });
+
+    var feedbackId = (await result.ReadAsJsonAsync<SubmitFeedbackResponse>())!.FeedbackId;
+    (await FeedbackEventsOf(feedbackId)).Should().Equal(
+      new V1.FeedbackSubmitted(feedbackId, "Hello", FeedbackCategory.Other, null, null, null, null, null, null));
+  }
+
+  [Fact]
   public async Task Answer_400_problem_details_and_store_nothing_for_an_empty_message()
   {
     var (result, _) = await TrackScenarioAsync(s =>

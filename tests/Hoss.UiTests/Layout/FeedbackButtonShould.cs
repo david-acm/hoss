@@ -5,6 +5,8 @@ using Hoss.Features.GetGame;
 using Hoss.Features.SubmitFeedback;
 using Hoss.Ui.Layout;
 using Hoss.UiTests.Harness;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Hoss.UiTests.Layout;
 
@@ -105,6 +107,48 @@ public class FeedbackButtonShould : UiTest
     cut.WaitForAssertion(() => cut.Find("[data-testid=feedback-error]").GetAttribute("role").Should().Be("alert"));
     cut.Find("#feedback-message").GetAttribute("value").Should().Be("Cards overlap");
     cut.FindAll("[data-testid=feedback-thanks]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Keep_the_text_when_the_server_cannot_be_reached()
+  {
+    Api.Unreachable(HttpMethod.Post, Feedback);
+    var cut = Render<FeedbackButton>();
+
+    cut.Find("[data-testid=feedback-button]").Click();
+    cut.Find("#feedback-message").Input("Offline?");
+    cut.Find("[data-testid=feedback-send]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=feedback-error]").Should().NotBeNull());
+    cut.Find("#feedback-message").GetAttribute("value").Should().Be("Offline?");
+  }
+
+  [Fact]
+  public void Send_without_the_browser_context_when_the_browser_cannot_be_asked()
+  {
+    JSInterop.SetupModule("./_content/Hoss.Ui/Layout/FeedbackButton.razor.js")
+      .Setup<FeedbackButton.BrowserContext>("browserContext").SetException(new JSException("No browser here"));
+    Navigation.NavigateTo("/");
+    Api.Reply(HttpMethod.Post, Feedback, new SubmitFeedbackResponse(Guid.NewGuid()));
+    var cut = Render<FeedbackButton>();
+
+    cut.Find("[data-testid=feedback-button]").Click();
+    cut.Find("#feedback-message").Input("Hi");
+    cut.Find("[data-testid=feedback-send]").Click();
+
+    cut.WaitForAssertion(() => Api.BodyOf<SubmitFeedback>(HttpMethod.Post, Feedback).Should().Be(
+      new SubmitFeedback("Hi", null, "/", null, null, "wood", null, null)));
+  }
+
+  [Fact]
+  public void Close_on_escape()
+  {
+    var cut = Render<FeedbackButton>();
+
+    cut.Find("[data-testid=feedback-button]").Click();
+    cut.Find("[data-testid=feedback-dialog]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+    cut.FindAll("[data-testid=feedback-dialog]").Should().BeEmpty();
   }
 
   [Fact]

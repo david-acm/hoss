@@ -38,6 +38,10 @@ public sealed class FakeApi : HttpMessageHandler
   public void Reply(HttpMethod method, string path, HttpStatusCode status) =>
     _replies[(method, path)] = () => new HttpResponseMessage(status);
 
+  /// <summary>Requests to <paramref name="path"/> never reach a server: the call throws, as when the network is down.</summary>
+  public void Unreachable(HttpMethod method, string path) =>
+    _replies[(method, path)] = () => throw new HttpRequestException("The server can't be reached.");
+
   /// <summary>
   /// The next <paramref name="times"/> requests to <paramref name="path"/> lose a race with another command:
   /// 409 Conflict, as Wolverine answers when the stream moved under them. Later ones get the usual reply.
