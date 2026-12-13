@@ -30,7 +30,7 @@ public sealed class FeedbackShould(HossAppFixture app)
       const hits = b => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
       const watched = 'button, a[href], input, textarea, select, [role=button], [data-testid=hand], [data-testid=bid-pad], '
         + '[data-testid=game-score], [data-testid=status], [data-testid^=seat-badge-], [data-testid=bid-cards] [data-place], [data-testid=won-bid], '
-        + '[data-testid=game-code]';
+        + '[data-testid=game-code], [data-testid=resume-card]';
       const covered = [...document.querySelectorAll(watched)]
         .filter(e => !button.contains(e) && !e.contains(button))
         .filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })
@@ -64,6 +64,8 @@ public sealed class FeedbackShould(HossAppFixture app)
     }
 
     await AssertClearAsync("lobby", $"/games/{code}?playerId={ids[0]}", p => p.Locator("[data-testid=ready]").WaitForAsync());
+    await AssertClearAsync("landing-resume", "/", p => p.Locator("[data-testid=resume-card]").WaitForAsync(),
+      new Dictionary<string, string> { ["hoss-seat"] = SeatBook.Stored(code, ids[0]) });
 
     foreach (var id in ids.Values)
       await PostAsync(api, $"/api/games/{code}/players/{id}/ready", null);
@@ -145,7 +147,7 @@ public sealed class FeedbackShould(HossAppFixture app)
   }
 
   /// <summary>Opens <paramref name="path"/> in each theme at each viewport and checks the button covers nothing.</summary>
-  private async Task AssertClearAsync(string screen, string path, Func<IPage, Task> ready)
+  private async Task AssertClearAsync(string screen, string path, Func<IPage, Task> ready, IReadOnlyDictionary<string, string>? storage = null)
   {
     foreach (var theme in Themes)
       foreach (var (name, width, height) in Screens.Viewports)
@@ -158,6 +160,8 @@ public sealed class FeedbackShould(HossAppFixture app)
         });
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
         await SeatBook.RememberIn(context, path);   // the seat's token, as the browser that took the seat holds it
+        foreach (var (key, value) in storage ?? new Dictionary<string, string>())
+          await context.AddInitScriptAsync($"localStorage.setItem({JsonSerializer.Serialize(key)}, {JsonSerializer.Serialize(value)});");
         var page = await context.NewPageAsync();
         await page.GotoAsync(path);
         await ready(page);

@@ -100,7 +100,7 @@
 
 .category {
   flex: 1 1 0;
-  height: 40px;
+  height: 44px;
   border: 1.5px solid var(--hoss-banner-muted);
   border-radius: var(--hoss-radius-pill);
   background: var(--hoss-clear);

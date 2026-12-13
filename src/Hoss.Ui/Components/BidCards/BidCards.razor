@@ -19,7 +19,14 @@
       <div class="slot @place" @key="@($"{place}:{slot.Bid ?? slot.Next}")" data-place="@place" data-testid="bid-@place">
         @if (slot.Next is { } next)
         {
-          <span class="next" data-testid="bid-next">@next</span>
+          <span class="next" data-testid="bid-next">@if (next.EndsWith(NextSuffix, StringComparison.Ordinal))
+            {
+              <span class="who">@next[..^NextSuffix.Length]</span>@NextSuffix
+            }
+            else
+            {
+              @next
+            }</span>
         }
         else
         {
@@ -48,6 +55,9 @@ else if (_collecting.Count > 0)
 }
 
 @code {
+  // "BOB BIDS NEXT": the name gets its own line (TableView.BidSlots).
+  private const string NextSuffix = " BIDS NEXT";
+
   private bool _mounted;
   private bool _sawBidding;
   private int _collectKey;

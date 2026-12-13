@@ -16,6 +16,18 @@ public static class Screens
     ("large", 1920, 1080),
   ];
 
+  /// <summary>
+  /// Short and narrow phones in portrait (the visible area with the browser's own bars): iPhone SE in Safari, a small
+  /// Android, iPhone 15 in Safari and a folded Galaxy Z Fold cover screen.
+  /// </summary>
+  public static readonly (string Name, int Width, int Height)[] Phones =
+  [
+    ("se-safari", 375, 553),
+    ("android-small", 360, 640),
+    ("iphone-safari", 393, 659),
+    ("fold", 344, 882),
+  ];
+
   public static string Directory { get; } = Path.Combine(RepositoryRoot(), "test-results", "screenshots");
 
   /// <summary>
@@ -23,10 +35,12 @@ public static class Screens
   /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before; so is each
   /// <paramref name="storage"/> entry (localStorage key and value), and the token of the seat the path opens.
   /// A page that may <paramref name="scroll"/> (the privacy policy, support) is only held to the viewport's width.
+  /// <paramref name="viewports"/> replaces the three supported ones (e.g. <see cref="Phones"/>).
   /// </summary>
   public static Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
-    string? theme = null, IReadOnlyDictionary<string, string>? storage = null, bool scroll = false) =>
-    CaptureAtAsync(browser, baseUrl, step, path, prepare, Viewports, theme, storage, touch: false, scroll: scroll);
+    string? theme = null, IReadOnlyDictionary<string, string>? storage = null, bool scroll = false,
+    IEnumerable<(string Name, int Width, int Height)>? viewports = null) =>
+    CaptureAtAsync(browser, baseUrl, step, path, prepare, viewports ?? Viewports, theme, storage, touch: false, scroll: scroll);
 
   /// <summary>
   /// <see cref="CaptureAsync"/> at the given <paramref name="viewports"/>, on a touch screen unless <paramref name="touch"/> is off. The browser holds the seat

@@ -1,12 +1,13 @@
 @namespace Hoss.Ui.Components
 @* The bids as one grid: PASS 1 2 3 / 4 5 6 HOSS. Only the legal ones can be tapped; the rest stay in place,
-   dashed. A tap places the bid. The dealer's Double Hoss overcall gets its own full-width button. *@
+   dashed. A tap places the bid. The dealer's Double Hoss overcall gets its own full-width button; on a short phone
+   the bids that can't be made then step aside, so PASS and DOUBLE HOSS share one row. *@
 
-<div class="bid-pad" data-testid="bid-pad" role="group" aria-label="Your bid">
+<div class="bid-pad @(Legal.Contains(Bid.DoubleHoss) ? "overcall" : "")" data-testid="bid-pad" role="group" aria-label="Your bid">
   @foreach (var bid in Grid)
   {
     var legal = Legal.Contains(bid);
-    <button type="button" class="bid @(bid is Bid.Pass or Bid.Hoss ? "word" : "") @(bid == Bid.Hoss && legal ? "hoss" : "")"
+    <button type="button" class="bid @(bid is Bid.Pass or Bid.Hoss ? "word" : "") @(bid == Bid.Hoss && legal ? "hoss" : "") @(legal ? "" : "illegal")"
             data-testid="bid-@bid" disabled="@(!legal || Busy)" aria-label="@Label(bid)"
             @onclick="() => OnBid.InvokeAsync(bid)">@Text(bid)</button>
   }

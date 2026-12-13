@@ -145,6 +145,18 @@
   margin-bottom: clamp(8px, 2dvh, 30px);
 }
 
+/* On a phone the BACK TO YOUR GAME card would reach the feedback button in the top-right corner: the sign goes first,
+   in the strip beside the button, and the card starts below both. */
+@media (max-width: 539px) {
+  .landing.resuming .logo {
+    order: -1;
+    display: flex;
+    align-items: center;
+    min-height: 44px;   /* the button's height, in either theme's face */
+    box-sizing: border-box;
+  }
+}
+
 .resume {
   width: 100%;
   display: flex;

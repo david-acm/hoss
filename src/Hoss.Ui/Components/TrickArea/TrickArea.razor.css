@@ -87,6 +87,23 @@
   transform: translateY(-50%);
 }
 
+/* A name never reaches into the next spot: past its card's width it ends in an ellipsis. */
+.fill .label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A short felt (a phone): the names under the cards go; each card already lies by its player's seat. */
+@container (max-height: 399px) {
+  .fill .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 /* ---- Card motion ------------------------------------------------------------------------------------
    Timings and easing are theme tokens (--hoss-motion-*). The animations move the .card-motion wrapper with
    the individual translate / rotate / scale properties, so the slots' own transforms stay as they are.

@@ -1,7 +1,8 @@
 /* The table screen: one column that always fits the viewport (100dvh, no scroll) — score bar, the other
    three seats, the felt, the status line, your hand and the action bar. Sizes grow on larger screens. */
 .game {
-  --hand-card-w: 56px;
+  /* Six cards and their gaps across the narrowest phone (344px), and a little smaller on a short one. */
+  --hand-card-w: min(56px, calc((100vw - 50px) / 6), calc(100dvh * .085));
   --trick-card-w: 60px;
   position: relative;
   display: flex;
@@ -186,6 +187,11 @@
   flex: none;
 }
 
+/* Under the hand summary the line has nothing to add, and on a short phone it would show between the summary's panels. */
+.game[data-summary] ::deep .status-line {
+  visibility: hidden;
+}
+
 .hand-row {
   --card-w: var(--hand-card-w);
   position: relative;
@@ -295,8 +301,8 @@
    edge and your hand is below. The trick spreads over the felt between them, each card by its player's seat. */
 @media (max-width: 1023px), (orientation: portrait) {
   .game:not([data-stage="Finished"]) {
-    --side-seat-w: 78px;
-    --felt-side-clear: calc(var(--side-seat-w) + 10px);
+    --side-seat-w: clamp(78px, calc(25vw - 16px), 104px);   /* the opponents' badges keep more of a name where there is room */
+    --felt-side-clear: calc(var(--side-seat-w) + 18px);   /* a side card's WINNING tag overhangs its card */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto auto;
@@ -308,11 +314,35 @@
   .hand-row { grid-area: hand; }
   .actions { grid-area: actions; }
 
-  /* Half a badge of margin above the felt and a little below: the top seat and your tag sit on the rim. */
+  /* Half a badge of margin above the felt and a little below: the top seat and your tag sit on the rim.
+     The felt is a size container: the cards on it (TrickArea, BidCards) are sized from its own height and width, so
+     a short phone (or a tall bid pad) gets smaller cards rather than cards on top of each other. The four spots sit
+     between the insets: top, bottom, and the side seats' width on the left and right. */
   .felt {
-    --trick-inset: 54px var(--felt-side-clear) 38px;
+    --inset-top: 54px;
+    --inset-bottom: 38px;
+    --trick-inset: var(--inset-top) var(--felt-side-clear) var(--inset-bottom);
+    /* Room for the spots, and each spot's name under its card (13px label + gap); on a short felt the names go (the
+       seats say who), so --spot-label is 0 below 400px of felt. */
+    --spot-h: calc(100cqh - var(--inset-top) - var(--inset-bottom));
+    --spot-w: calc(100cqw - 2 * var(--felt-side-clear));
+    --spot-label: clamp(0px, (100cqh - 399px) * 1000, 19px);
+    /* The larger of two layouts that both keep the spots apart: three rows (the side cards between the top and bottom
+       ones, with a tag above any card, and clear of each other), or two rows with the side cards beside the top and
+       bottom ones. */
+    --trick-card-w: clamp(34px, max(
+      min(60px, var(--spot-w) / 2.9, (var(--spot-h) - 3 * var(--spot-label) - 52px) / 4.2),
+      min(60px, var(--spot-w) / 4.5, (var(--spot-h) - 2 * var(--spot-label) - 20px) / 2.8)), 60px);
+    --bid-card-w: var(--trick-card-w);
+    container-type: size;
     grid-area: felt;
     margin: 17px 0 13px;
+  }
+
+  /* While a trick is played the trump and asked pills run along the top: the top card and its WINNING tag start below. */
+  .game[data-stage="Playing"] .felt {
+    --inset-top: 66px;
+    --inset-bottom: calc(36px + var(--spot-label) * 2);   /* the tricks line may take two lines on a narrow felt */
   }
 
   .seat {
@@ -320,10 +350,11 @@
     z-index: 4;
   }
 
+  /* The seat across sits on the felt's top edge, above the opponents on the sides: its name has the whole edge. */
   .seat-top {
     align-self: start;
     justify-self: center;
-    max-width: calc(100% - 2 * var(--felt-side-clear));
+    max-width: calc(100% - 20px);
   }
 
   .seat-left,
@@ -375,10 +406,16 @@
     top: 23px;
   }
 
-  /* While bids go round the bid cards sit in the trick spots: the bid order gets the felt's width under your spot. */
+  /* While bids go round the bid cards sit in the trick spots: the bid order gets the felt's width under your spot
+     (and gives it up on a short felt, where the seats' turn ring and the spots say whose bid is next). */
   .game[data-stage="Bidding"] .felt {
-    --trick-inset: 54px var(--felt-side-clear) 62px;
-    container-type: size;   /* the bid cards shrink to fit a felt the bid pad made short (BidCards) */
+    --inset-top: 34px;
+    --inset-bottom: calc(18px + var(--spot-label) * 2);
+  }
+
+  /* A seat that someone left, across the table: "Replace with a bot" hangs under its badge, so the top spot starts lower. */
+  .game .felt.top-replace {
+    --inset-top: 92px;
   }
 
   .game[data-stage="Bidding"] .scene {
@@ -399,6 +436,33 @@
 
   .tricks {
     bottom: 16px;
+  }
+}
+
+/* Short phones (an iPhone SE or a 15 in Safari, a 360×640 Android): a lower action bar leaves the felt more room. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .actions {
+    min-height: 48px;
+    padding: 6px 2px 10px;
+  }
+
+  .actions button {
+    height: 48px;
+  }
+
+  .felt {
+    margin-bottom: 10px;
+  }
+
+  /* Naming trump and the swap: the opponents step down only to the felt's lower corners, so the choices keep the
+     felt's height (TrumpChoice and SwapPanel compact themselves on a short felt). */
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
+    margin-bottom: 30px;
+  }
+
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {
+    padding-bottom: 62px;
   }
 }
 
@@ -425,7 +489,10 @@
     --side-seat-w: 160px;   /* a long name (Christopher) whole at the zoomed size */
   }
 
+  /* The cards keep the tablet's size: the phone's felt-sized cards (and bid cards) are for phones. */
   .game .felt {
+    --trick-card-w: min(128px, calc((100vw - 120px) / 6.4));
+    --bid-card-w: initial;
     --trick-inset: 72px var(--felt-side-clear) 52px;
     margin: 22px 0 16px;
   }
