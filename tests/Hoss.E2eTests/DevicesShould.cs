@@ -1,0 +1,183 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// Hoss on the screens people hold, in a real browser: a phone turned sideways is asked to turn upright (the table
+/// does not fit a 390px-tall strip), the landing page and the lobby fit a short phone (Safari's bars up) without
+/// scrolling, and a tablet held upright gets a table scaled up for it: big cards, a felt that is not a tall slot,
+/// nothing on top of anything, and the ⓘ and feedback buttons side by side.
+/// </summary>
+[Collection(nameof(E2eCollection))]
+[Trait("Category", "E2E")]
+public sealed class DevicesShould(HossAppFixture app)
+{
+  [Theory]
+  [InlineData(852, 393, true, "wood")]    // iPhone 15 sideways
+  [InlineData(734, 343, true, "neon")]    // the same in Safari, its bars up
+  [InlineData(1180, 820, false, "wood")]  // iPad Air sideways: the desktop table
+  [InlineData(1280, 800, false, "neon")]  // a laptop
+  [InlineData(390, 844, false, "wood")]   // a phone upright
+  public async Task AskOnlyAPhoneHeldSidewaysToTurnUpright(int width, int height, bool sideways, string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var (lobby, seated) = await LobbyWithOnePlayerAsync(api);
+    var table = $"/games/{code}/play?playerId={viewer}";
+
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl,
+      ViewportSize = new() { Width = width, Height = height },
+      HasTouch = true,
+    });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+
+    foreach (var (path, ready, name) in new[]
+             {
+               ("/", "[data-testid=create-game]", "landing"),
+               ($"/games/{lobby}?playerId={seated}", "[data-testid=ready]", "lobby"),
+               (table, "[data-testid=hand] button[data-testid^=card-]", "table"),
+             })
+    {
+      var page = await context.NewPageAsync();
+      await SeatBook.RememberIn(page, path);   // each page holds its own seat
+      await page.GotoAsync(path);
+      await page.Locator(ready).First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+      var hint = page.Locator("[data-testid=rotate-hint]");
+      if (sideways)
+      {
+        await Assertions.Expect(hint).ToBeVisibleAsync();
+        await Assertions.Expect(hint).ToContainTextAsync("TURN YOUR PHONE UPRIGHT");
+        var box = (await hint.BoundingBoxAsync())!;
+        (box.X, box.Y, box.Width, box.Height).Should().Be((0, 0, width, height), "the card covers the whole screen");
+        System.IO.Directory.CreateDirectory(Screens.Directory);
+        await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"10-rotate-{name}-{theme}-{width}x{height}.png") });
+      }
+      else
+      {
+        await Assertions.Expect(hint).ToBeHiddenAsync();
+      }
+    }
+  }
+
+  public static TheoryData<string, int, int, string> ShortPhones() => new()
+  {
+    { "se-safari", 375, 553, "wood" },
+    { "se-safari", 375, 553, "neon" },
+    { "android-short", 360, 640, "wood" },
+    { "android-short", 360, 640, "neon" },
+  };
+
+  [Theory]
+  [MemberData(nameof(ShortPhones))]
+  public Task FitTheLandingPageOnAShortPhone(string device, int width, int height, string theme) =>
+    Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-{theme}", "/", async page =>
+    {
+      await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
+      await Assertions.Expect(page.Locator("[data-testid=create-game]")).ToBeEnabledAsync();
+      await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, [(device, width, height)], theme);
+
+  [Theory]
+  [MemberData(nameof(ShortPhones))]
+  public async Task FitTheLandingPageWithTheWayBackToAGameOnAShortPhone(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-resume-{theme}", "/", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, [(device, width, height)], theme, seatOf: $"/games/{code}/play?playerId={viewer}");
+  }
+
+  [Theory]
+  [MemberData(nameof(ShortPhones))]
+  public async Task FitTheLobbyOnAShortPhone(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    var (lobby, seated) = await LobbyWithOnePlayerAsync(api);
+
+    // A newcomer: the name field and both teams' JOIN buttons.
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"12-lobby-joining-{theme}", $"/games/{lobby}", async page =>
+    {
+      await page.Locator("input[placeholder='Your name']").FillAsync("Bob");
+      await Assertions.Expect(page.Locator("[data-testid=join-EastWest]")).ToBeEnabledAsync();
+    }, [(device, width, height)], theme);
+
+    // A seated player: the ADD BOT choices and I'M READY.
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"12-lobby-seated-{theme}", $"/games/{lobby}?playerId={seated}", page =>
+      Assertions.Expect(page.Locator("[data-testid=ready]")).ToBeEnabledAsync(), [(device, width, height)], theme);
+  }
+
+  [Theory]
+  [InlineData("ipad-mini", 744, 1133, "wood")]
+  [InlineData("ipad-air", 820, 1180, "neon")]
+  [InlineData("android-tab", 800, 1280, "wood")]
+  [InlineData("ipad-pro-13", 1032, 1376, "neon")]
+  public async Task ScaleTheTableUpForATabletHeldUpright(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"13-tablet-{theme}", $"/games/{code}/play?playerId={viewer}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
+      var fit = await page.EvaluateAsync<JsonElement>(Measure);
+
+      fit.GetProperty("handCard").GetDouble().Should().BeGreaterThanOrEqualTo(80, "a tablet's cards are bigger than a phone's");
+      fit.GetProperty("trickCard").GetDouble().Should().BeGreaterThanOrEqualTo(80);
+      fit.GetProperty("feltRatio").GetDouble().Should().BeInRange(0.7, 1.5, "the felt is a table, not a tall slot");
+      fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
+      fit.GetProperty("cornerGap").GetDouble().Should().BeInRange(0, 16, "the ⓘ button sits next to the feedback button");
+      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(4, "the ⓘ and feedback buttons are on one line");
+    }, [(device, width, height)], theme);
+  }
+
+  /// <summary>Card sizes, the felt's width/height, overlapping controls and the ⓘ/feedback corner, measured in the page.</summary>
+  private const string Measure = """
+    () => {
+      const box = s => document.querySelector(s)?.getBoundingClientRect();
+      const groups = {
+        seat: '[data-testid^=seat-badge-]', pill: '[data-testid=trump-pill],[data-testid=asked-pill]',
+        tricks: '[data-testid=tricks-line]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
+        hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', score: '[data-testid=game-score]',
+        info: '[data-testid=game-info]', feedback: '[data-testid=feedback-button]',
+        trick: '[data-testid=trick-area] [data-testid^=trick-]:not([data-testid=trick-area]):not([data-testid=trick-caption])',
+      };
+      const items = Object.entries(groups).flatMap(([g, s]) => [...document.querySelectorAll(s)]
+        .filter(e => e.getBoundingClientRect().width > 1).map(e => [g, e]));
+      const overlaps = [];
+      for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+        const [ga, a] = items[i], [gb, b] = items[j];
+        if (ga === gb || a.contains(b) || b.contains(a)) continue;
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        if (Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) > 2 && Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) > 2)
+          overlaps.push(`${ga} ${a.dataset.testid ?? a.textContent.trim()} over ${gb} ${b.dataset.testid ?? b.textContent.trim()}`);
+      }
+      const felt = box('[data-testid=table]'), info = box('[data-testid=game-info]'), feedback = box('[data-testid=feedback-button]');
+      return {
+        handCard: box('[data-testid=hand] button[data-testid^=card-]').width,
+        trickCard: box('[data-testid=trick-area] .playing-card').width,
+        feltRatio: felt.width / felt.height,
+        overlaps,
+        cornerGap: feedback.left - info.right,
+        cornerRise: Math.abs(feedback.top - info.top),
+      };
+    }
+    """;
+
+  /// <summary>A lobby with one player seated (and the token learnt): the code and that player.</summary>
+  private static async Task<(int Code, int PlayerId)> LobbyWithOnePlayerAsync(HttpClient api)
+  {
+    var created = await api.PostAsync("/api/games", content: null);
+    created.EnsureSuccessStatusCode();
+    var code = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("gameId").GetInt32();
+    var joined = await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = "Alexandra", team = "NorthSouth" });
+    joined.EnsureSuccessStatusCode();
+    return (code, (await joined.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("playerId").GetInt32());
+  }
+}
