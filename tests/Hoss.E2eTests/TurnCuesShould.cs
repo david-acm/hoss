@@ -50,8 +50,44 @@ public sealed class TurnCuesShould(HossAppFixture app)
       await page.ClickAsync("[data-testid=game-info]");
       await page.ClickAsync("[data-testid=switch-vibration]");
       await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "false");
-      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
     }, theme);
+  }
+
+  [Fact]
+  public async Task PlayTheSoundsWithoutAnAudioErrorOnceSoundIsOn()
+  {
+    using var api = app.Api();
+    var table = await DealtAsync(api);
+    var bidder = table.BySeat[(table.Dealer + 1) % 4];
+    var next = table.BySeat[(table.Dealer + 2) % 4];
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "29-turn-sound-on", table.Path(next), async page =>
+    {
+      var errors = new List<string>();
+      var feedbackLoaded = false;
+      page.Console += (_, message) =>
+      {
+        if (message.Type is "error" or "warning" && message.Text.Contains("audio", StringComparison.OrdinalIgnoreCase))
+          errors.Add(message.Text);
+      };
+      page.PageError += (_, error) => errors.Add(error);
+      page.Request += (_, request) => feedbackLoaded |= request.Url.EndsWith("hoss-feedback.js", StringComparison.Ordinal);
+
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync($"Waiting for {table.Names[bidder]} to bid");
+      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=switch-sound]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
+      await page.ClickAsync("[data-testid=close-game-info]");
+
+      // The bid lands with a tok and it is this player's move: the page sends both to hoss-feedback.js.
+      (await api.PostAsJsonAsync($"/api/games/{table.Code}/players/{bidder}/bids", new { bid = "One" })).EnsureSuccessStatusCode();
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
+      await page.WaitForFunctionAsync("() => performance.getEntriesByType('resource').some(e => e.name.endsWith('hoss-feedback.js'))");
+
+      feedbackLoaded.Should().BeTrue();
+      errors.Should().BeEmpty("the sounds are best effort and never throw or warn");
+    }, viewports: [Screens.Viewports[0]]);
   }
 
   [Theory]

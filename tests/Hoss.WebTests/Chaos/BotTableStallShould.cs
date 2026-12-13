@@ -216,10 +216,15 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     var tables = new List<(int GameId, int Ann)>();
     for (var i = 0; i < games; i++)
     {
+      // Ann bids first, so each table stops at her bid right after the one deal. Sitting on seat 0, she bid third: when
+      // her partner bot (seat 2, first to bid) called Hoss and skipped the card ask, she sat out, the bots played the hand
+      // without her, were set at the first trick and dealt the next hand (CI on #112).
       var gameId = await Host.CreateGameAsync();
-      var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
-      foreach (var team in new[] { Team.NorthSouth, Team.EastWest, Team.EastWest })
+      await Host.AddBotAsync(gameId, Team.NorthSouth, BotLevel.Easy);   // seat 0
+      var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);    // seat 2, left of the first dealer (seat 1)
+      foreach (var team in new[] { Team.EastWest, Team.EastWest })
         await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+      ann.Seat.Should().Be(HossGame.FirstDealer.Next().Number, "Ann is the first to bid");
       tables.Add((gameId, ann.PlayerId));
     }
 

@@ -36,7 +36,7 @@ Nothing deletes games or feedback automatically today.
 | Azure Container Apps session-affinity cookie | cookie set by the platform | `stickySessions: { affinity: 'sticky' }` in `infra/modules/workload.bicep` (SignalR state is per replica) | a routing value | Platform-defined |
 
 Not stored: `GameSettings` (Sound, Vibration, Guided, Reactions) is per circuit and resets on reload. No other sessionStorage, no
-IndexedDB, no `document.cookie` in our code. `hoss-turn-cue.js` (audio tone, vibration) and `hoss-card-motion.js`
+IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
 (measuring seats) send nothing. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
 

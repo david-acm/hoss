@@ -6,8 +6,11 @@ namespace Hoss.Ui;
 /// </summary>
 public sealed class GameSettings
 {
-  /// <summary>A short tone when it becomes your move (hoss-turn-cue.js).</summary>
-  public bool Sound { get; private set; } = true;
+  /// <summary>
+  /// Soft sounds for the cards, tricks, bids, your move and the one success / fail of a hand or game
+  /// (hoss-feedback.js, docs/sound-and-haptics.md). Off until the player turns it on.
+  /// </summary>
+  public bool Sound { get; private set; }
 
   /// <summary>Guided mode: cards you can't play are faded, lowered and locked (standard: dimmed, dashed, hint on tap).</summary>
   public bool Guided { get; private set; }
@@ -15,7 +18,7 @@ public sealed class GameSettings
   /// <summary>Reactions: short shouts from the table ("Aha!", "Set!") when something happens.</summary>
   public bool Reactions { get; private set; } = true;
 
-  /// <summary>A short vibration when it becomes your move, on a touch phone (hoss-turn-cue.js).</summary>
+  /// <summary>On a touch phone: a light tap per card landing (your dealt cards, every card played), your move, a win or a loss (hoss-feedback.js).</summary>
   public bool Vibration { get; private set; } = true;
 
   public event Action? Changed;

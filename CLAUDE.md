@@ -231,6 +231,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
 | Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's normal WebTests step. |
+| Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job tables the seeds run, passed and failed, with each failing seed's invariant and repro. Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
 
 **Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
 keeps out of production). One SQL Server container for the `ChaosCollection`; the real hub (not `RecordingHubContext`);
@@ -250,7 +251,7 @@ pool blocking period). A `ChaosPlayer` is one circuit: the real
 makes it reconnect at once) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
 so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
-Wolverine tracking, never sleeps. `ChaosTable` stages a game at an exact moment (its events appended to the store, as `Seeded` does) so a race can be set up on a known card or seat change; `SeatRacesShould` (#93) races bot moves, seat changes, the end of a hand, rematch presses and the last seat that way, in both orders. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
+Wolverine tracking, never sleeps. `ChaosTable` stages a game at an exact moment (its events appended to the store, as `Seeded` does) so a race can be set up on a known card or seat change; `SeatRacesShould` (#93) races bot moves, seat changes, the end of a hand, rematch presses and the last seat that way, in both orders. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. `Deals` (`ChaosDeals`) is the hosts' shuffle: the tests' seeded stream by default, or, keyed by a run's seed (`KeyBy`), the same deck for every shuffle until a deal commits, so a raced or retried deal never changes the game. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select
@@ -294,7 +295,11 @@ TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), o
 (that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
-outline). Your move arriving plays `wwwroot/hoss-turn-cue.js` (a tone with Sound on, a short vibration on a phone with Vibration on).
+outline). **Sound and vibration** ([`docs/sound-and-haptics.md`](docs/sound-and-haptics.md)): `Table/TableCues` reads each change
+like the motion does (one moment per change, nothing on first look, so a catch-up never bursts) and `Game.razor` sends it
+after the render to `wwwroot/hoss-feedback.js`, which synthesizes every sound with Web Audio (no audio files) and
+vibrates: a light tap per card landing (your dealt cards, every card played, on the motion's own timings), your move,
+win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). Sound is off by default, Vibration on.
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`

@@ -24,7 +24,6 @@ namespace Hoss.WebTests.Harness.Chaos;
 public sealed class ChaosAppFixture : IAsyncLifetime
 {
   private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
-  private readonly SeededRandom _shuffle = new(AppFixture.ShuffleSeed);
   private readonly List<IAlbaHost> _instances = [];
   private string _connectionString = "";
   private TimeSpan _botDelay = TimeSpan.Zero;
@@ -39,6 +38,9 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   public ChaosCommitFaults Commits { get; } = new();
   public ChaosLoadFaults Loads { get; } = new();
   public ChaosHubJoins Joins { get; } = new();
+
+  /// <summary>The deals' randomness: the tests' seeded stream, or a deck keyed by a run's seed (<see cref="ChaosDeals.KeyBy"/>).</summary>
+  public ChaosDeals Deals { get; } = new();
 
   /// <summary>The app unreachable through <see cref="Current"/> (players' HTTP and hub traffic) while an outage is on.</summary>
   public ChaosOutage Outage { get; } = new();
@@ -213,7 +215,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
     Responses.Clear();
     Seats.Clear();
     Logs.Clear();
-    _shuffle.Reseed();
+    Deals.Reset();
     await Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
     await Host.Services.GetRequiredService<IWolverineRuntime>().Storage.Admin.ClearAllAsync();   // envelopes and dead letters
   }
@@ -283,7 +285,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
       services.ConfigurePolecat(opts => opts.Connection(_connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();
       services.AddSingleton<ILoggerProvider>(Logs);
-      services.AddSingleton(new Shuffler(_shuffle));
+      services.AddSingleton(new Shuffler(Deals));
       services.AddSingleton(Responses.Middleware());                            // outermost: sees the final status
       services.AddSingleton(Seats);
       services.AddSingleton(Seats.Middleware());
@@ -299,6 +301,7 @@ public sealed class ChaosAppFixture : IAsyncLifetime
       services.ConfigurePolecat(opts =>
       {
         opts.Listeners.Add(Commits);
+        opts.Listeners.Add(Deals);
         opts.Logger = Loads.StoreLogger(opts.Logger);
       });
       services.Configure<HubOptions>(opts => opts.AddFilter(Joins.Filter));

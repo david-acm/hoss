@@ -29,6 +29,9 @@ public sealed class ChaosHubFaults
   /// <summary>Every push for the game goes out twice, back to back.</summary>
   public void Duplicate(int gameId) => _duplicates[gameId] = true;
 
+  /// <summary>Pushes for the game go out once again.</summary>
+  public void StopDuplicating(int gameId) => _duplicates.TryRemove(gameId, out _);
+
   /// <summary>The next <paramref name="times"/> pushes for the game throw <see cref="HubException"/>, as a failing send would.</summary>
   public void Fail(int gameId, int times = 1) => _failures[gameId] = new ChaosCountdown(times);
 
