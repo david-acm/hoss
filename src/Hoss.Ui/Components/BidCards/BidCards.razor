@@ -1,0 +1,147 @@
+@namespace Hoss.Ui.Components
+@inject ThemeService Themes
+@inject TimeProvider Clock
+@* The bids on the felt, played like cards: each seat's latest bid is a card in that seat's trick spot (the same spots
+   as TrickArea's, data-place seen from the viewer), a big number with BID under it and the player's name below; a pass
+   is a dull card reading PASS; the high bid is crowned HIGH BID in its team's colour; the seat to bid has an empty
+   dashed spot (YOUR BID / BOB BIDS NEXT). A new bid flies in from its seat (data-arrive-from).
+
+   When bidding ends the cards are gathered to the winner's side like a taken trick (data-collect-to, the CardMotion
+   timings; hoss-card-motion.js measures the seat): the last bid lands, the cards are held a moment, then go. Only a
+   table that saw the bidding gathers; one first shown afterwards draws nothing. *@
+
+@if (GatherTo is null && Slots.Count > 0)
+{
+  <div class="bid-area" data-testid="bid-cards">
+    @foreach (var slot in Slots)
+    {
+      var place = Place(slot.Position);
+      <div class="slot @place" @key="@($"{place}:{slot.Bid ?? slot.Next}")" data-place="@place" data-testid="bid-@place">
+        @if (slot.Next is { } next)
+        {
+          <span class="next" data-testid="bid-next">@next</span>
+        }
+        else
+        {
+          @CardOf(slot)
+          <span class="label">@slot.Name</span>
+        }
+      </div>
+    }
+  </div>
+}
+else if (_collecting.Count > 0)
+{
+  <div class="bid-area">
+    <div class="collect" @key="_collectKey" data-testid="bid-collect" data-collect-to="@Place(_collectTo)"
+         style="--collect-delay: @((long)_collectDelay.TotalMilliseconds)ms" aria-hidden="true">
+      @foreach (var slot in _collecting)
+      {
+        var place = Place(slot.Position);
+        <div class="slot @place" @key="place" data-place="@place">
+          @CardOf(slot)
+          <span class="label">@slot.Name</span>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@code {
+  private bool _mounted;
+  private bool _sawBidding;
+  private int _collectKey;
+  private IReadOnlyList<BidSlot> _collecting = [];
+  private SeatPosition _collectTo;
+  private TimeSpan _collectDelay;
+  private DateTimeOffset _collectEnds;
+
+  /// <summary>Each seat's bid, or the next bidder's empty spot (<see cref="TableView.BidSlots"/>).</summary>
+  [Parameter, EditorRequired]
+  public IReadOnlyList<BidSlot> Slots { get; set; } = [];
+
+  /// <summary>Bidding is over: the winner's side, where the cards are gathered (<see cref="TableView.BidsGatherTo"/>).</summary>
+  [Parameter]
+  public SeatPosition? GatherTo { get; set; }
+
+  /// <summary>The seats whose bid just landed: their card flies in from the seat.</summary>
+  [Parameter]
+  public IReadOnlySet<int> Placed { get; set; } = new HashSet<int>();
+
+  /// <summary>The high bid just changed: its crown pops.</summary>
+  [Parameter]
+  public bool Raised { get; set; }
+
+  protected override void OnParametersSet()
+  {
+    var now = Clock.GetUtcNow();
+    if (GatherTo is not { } to)
+    {
+      (_mounted, _sawBidding, _collecting) = (true, true, []);
+      return;
+    }
+
+    var motion = CardMotion.For(Themes.Current.Palette);
+    if (_mounted && _sawBidding)
+    {
+      // Bidding just ended: the last bid lands, the cards are held, then gathered to the winner.
+      var landing = Slots.Any(s => Placed.Contains(s.Seat)) ? motion.Play : TimeSpan.Zero;
+      (_collecting, _collectTo, _collectKey) = (Slots, to, _collectKey + 1);
+      _collectDelay = landing + motion.Hold;
+      _collectEnds = now + _collectDelay + motion.Collect;
+    }
+    else if (_collecting.Count > 0 && now > _collectEnds + motion.Play)
+    {
+      _collecting = [];   // long gone (it ends hidden anyway)
+    }
+
+    (_mounted, _sawBidding) = (true, false);
+  }
+
+  private RenderFragment CardOf(BidSlot slot) => __builder =>
+  {
+    var words = slot.Bid is { } bid && !slot.Passed && !char.IsDigit(bid[0]);
+    var classes = string.Join(' ', new[]
+    {
+      "bid-card",
+      slot.Passed ? "passed" : null,
+      slot.High ? $"high {(slot.Us ? "us" : "them")}" : null,
+      words ? "words" : null,
+    }.Where(c => c is not null));
+    <div class="card-motion" data-arrive-from="@(Placed.Contains(slot.Seat) ? Place(slot.Position) : null)">
+      <div class="@classes" role="img" aria-label="@Label(slot)">
+        @if (slot.High)
+        {
+          <span class="tag" data-testid="high-bid-tag" data-emphasis="@(Raised && GatherTo is null ? "true" : null)"><Crown />HIGH BID</span>
+        }
+        <span class="value">@if (words)
+          {
+            foreach (var word in slot.Bid!.Split(' '))
+            {
+              <span class="word">@word</span>
+            }
+          }
+          else
+          {
+            @slot.Bid
+          }</span>
+        @if (!slot.Passed)
+        {
+          <span class="caption">BID</span>
+        }
+      </div>
+    </div>
+  };
+
+  /// <summary>"Ben bid 3, the high bid", "Cy passed": a name and bid read in sentence case.</summary>
+  private static string Label(BidSlot slot)
+  {
+    var name = Sentence(slot.Name);
+    return slot.Passed ? $"{name} passed" : $"{name} bid {Sentence(slot.Bid!)}{(slot.High ? ", the high bid" : "")}";
+  }
+
+  private static string Sentence(string upper) =>
+    System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(upper.ToLowerInvariant());
+
+  private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
+}

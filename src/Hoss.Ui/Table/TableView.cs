@@ -15,6 +15,13 @@ public enum SeatPosition
 /// <summary>One card spot in the trick area. <paramref name="Placeholder"/> is the empty "your card" spot; <paramref name="Ours"/>: played by the viewer's team.</summary>
 public sealed record TrickSlot(SeatPosition Position, int Seat, string Label, Card? Card, string? Tag = null, bool Placeholder = false, bool Ours = false);
 
+/// <summary>
+/// One seat's spot on the felt while bids go round, where its card would be played: its latest <paramref name="Bid"/>
+/// ("3", "HOSS", "DOUBLE HOSS", "PASS"), the high one crowned in its team's colour (<paramref name="Us"/>); or, for the
+/// seat to bid, no bid and <paramref name="Next"/> ("YOUR BID", "BOB BIDS NEXT").
+/// </summary>
+public sealed record BidSlot(SeatPosition Position, int Seat, string Name, string? Bid, bool Passed = false, bool High = false, bool Us = false, string? Next = null);
+
 /// <summary>A bid as the sheet lists it: "Ben 2", "Cy pass", with the winning one marked.</summary>
 public sealed record BidLine(string Name, string Bid, bool High);
 
@@ -157,15 +164,53 @@ public sealed class TableView
   /// <summary>The highest bid so far, or null while everyone has passed.</summary>
   public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
 
-  /// <summary>A seat's bid for its badge while bidding: "BID 2", "PASS", "HOSS!", the high one starred; "—" before it bids.</summary>
-  public string BidTag(int seat) => Game.Bids.LastOrDefault(b => b.Seat == seat) is not { } bid ? "—"
-    : bid.Bid switch
+  /// <summary>
+  /// Each seat's latest bid as a card in its spot on the felt, in bidding order (from left of the dealer), the high bid
+  /// crowned; while bids go round the seat to bid has an empty spot instead. Once bidding is over: every bid, the
+  /// winning one crowned, for gathering to the winner (<see cref="BidsGatherTo"/>). None outside a hand.
+  /// </summary>
+  public IReadOnlyList<BidSlot> BidSlots
+  {
+    get
     {
-      Bid.Pass => "PASS",
-      Bid.Hoss => "HOSS!",
-      Bid.DoubleHoss => "DOUBLE HOSS!",
-      _ => $"BID {(int)bid.Bid}",
-    } + (bid == HighBid && bid.Bid is not (Bid.Hoss or Bid.DoubleHoss) ? " ★" : "");
+      if (Stage is not (GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing) || Game.Dealer is not { } dealer)
+        return [];
+
+      var high = Game.WinningBid ?? HighBid;
+      var next = Stage == GameStage.Bidding ? Game.CurrentSeat : null;
+      var slots = new List<BidSlot>();
+      foreach (var seat in Enumerable.Range(1, Seat.Count).Select(i => (dealer + i) % Seat.Count))
+      {
+        if (seat == next)
+          slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), null, Next: Seated && seat == MySeat ? "YOUR BID" : $"{Upper(seat)} BIDS NEXT"));
+        else if (Game.Bids.LastOrDefault(b => b.Seat == seat) is { } bid)
+        {
+          var crowned = high is { } h && h.Seat == seat && h.Bid == bid.Bid;
+          slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), BidWord(bid.Bid), Passed: bid.Bid == Bid.Pass,
+            High: crowned, Us: crowned && IsUs(seat)));
+        }
+      }
+
+      return slots;
+    }
+  }
+
+  /// <summary>Where the bid cards are gathered once bidding is over: the bid winner's side; null while bids go round.</summary>
+  public SeatPosition? BidsGatherTo => Stage != GameStage.Bidding && Game.WinningBid is { } won ? PositionOf(won.Seat) : null;
+
+  private static string BidWord(Bid bid) => bid switch
+  {
+    Bid.Pass => "PASS",
+    Bid.Hoss => "HOSS",
+    Bid.DoubleHoss => "DOUBLE HOSS",
+    _ => ((int)bid).ToString(),
+  };
+
+  /// <summary>The bid winner's small tag once the bids are gathered, for the rest of the hand: "bid 4"; null for the other seats.</summary>
+  public string? WinningBidTag(int seat) =>
+    Stage is GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing && Game.WinningBid is { } won && won.Seat == seat
+      ? $"bid {BidText(won.Bid)}"
+      : null;
 
   /// <summary>The cards on the table: the trick in progress, or (between tricks) the one just taken.</summary>
   public IReadOnlyList<TrickSlot> TrickSlots
@@ -246,6 +291,7 @@ public sealed class TableView
     {
       { Bid: Bid.Hoss } => "Overcall or pass",
       { } high => $"Beat {(int)high.Bid}",
+      _ when IsDealer && Game.Bids.Count > 0 => "Everyone passed. You must bid.",
       _ => null,
     },
     _ => null,

@@ -33,7 +33,8 @@ public sealed class BiddingShould(HossAppFixture app)
     await alice.ClickAsync("[data-testid=bid-Three]");
 
     await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
-    await Assertions.Expect(bob.Locator("[data-testid=high-bid]")).ToContainTextAsync("ALICE · THEM");
+    await Assertions.Expect(bob.Locator("[data-testid=bid-right] .bid-card.high .value")).ToHaveTextAsync("3");
+    await Assertions.Expect(bob.Locator("[data-testid=bid-right] .label")).ToHaveTextAsync("ALICE");
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "06-bidding-your-bid", $"/games/{code}/play?playerId={ids["Bob"]}", page =>
       Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID"));
     await bob.ClickAsync("[data-testid=bid-Four]");
@@ -41,6 +42,7 @@ public sealed class BiddingShould(HossAppFixture app)
     // The dealer's 4 wins: every page leaves bidding for naming trump.
     foreach (var page in pages.Values)
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "SelectingTrump");
+    await Assertions.Expect(alice.Locator("[data-testid=bid-collect]")).ToHaveAttributeAsync("data-collect-to", "left");
     await Assertions.Expect(bob.Locator("[data-testid=status]")).ToHaveTextAsync("NAME TRUMP");
   }
 

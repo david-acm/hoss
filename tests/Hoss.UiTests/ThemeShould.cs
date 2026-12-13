@@ -117,6 +117,18 @@ public sealed class ThemeShould : UiTest
         Contrast(colour, back).Should().BeGreaterThanOrEqualTo(Text, $"{fore} on the {ground} in {name}");
   }
 
+  /// <summary>The team strips along the felt's edges: a graphic, so 3:1 on the felt; and each strip reads as its team's own.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void EdgeTheFeltInTeamColoursThatStandOutFromIt(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.FeltEdgeUs, p.TableBase).Should().BeGreaterThanOrEqualTo(3, $"your team's edge on the felt in {name}");
+    Contrast(p.FeltEdgeThem, p.TableBase).Should().BeGreaterThanOrEqualTo(3, $"their team's edge on the felt in {name}");
+    p.FeltEdgeUs.Should().NotBe(p.FeltEdgeThem);
+  }
+
   /// <summary>The WINNING / WON tag on the trick's best card is filled with its team's colour.</summary>
   [Theory]
   [MemberData(nameof(Themes))]
@@ -126,6 +138,17 @@ public sealed class ThemeShould : UiTest
 
     Contrast(p.Background, p.TeamUs).Should().BeGreaterThanOrEqualTo(Text, "the tag on our winning card");
     Contrast(p.Background, p.TeamThem).Should().BeGreaterThanOrEqualTo(Text, "the tag on their winning card");
+  }
+
+  /// <summary>A bid card: its "BID" caption on the card face and a pass on its dull face (the HIGH BID tag shares the WINNING tag's colours).</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheBidCardsReadable(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.CardInkMuted, p.CardFace).Should().BeGreaterThanOrEqualTo(Text, $"the BID caption in {name}");
+    Contrast(p.SuitBlack, p.CardPassed).Should().BeGreaterThanOrEqualTo(Text, $"PASS on a passed bid in {name}");
   }
 
   /// <summary>The hand result: its headline, points and line on the banner, and the change chips on the score panel.</summary>

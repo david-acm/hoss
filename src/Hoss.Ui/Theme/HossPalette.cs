@@ -59,10 +59,20 @@ public sealed record HossPalette
   public required string TeamUs { get; init; }
   public required string TeamThem { get; init; }
 
+  /// <summary>The thin strips along the felt's edges: yours top and bottom (you and your partner), theirs on the sides. Subtle; 3:1 on the felt.</summary>
+  public required string FeltEdgeUs { get; init; }
+  public required string FeltEdgeThem { get; init; }
+
   // Cards
   public required string CardFace { get; init; }
   public required string CardEdge { get; init; }
   public required string CardShadow { get; init; }
+
+  /// <summary>Quiet text on the card face: the "BID" under a bid card's number.</summary>
+  public required string CardInkMuted { get; init; }
+
+  /// <summary>A passed bid's card: a dull face, PASS in <see cref="SuitBlack"/>.</summary>
+  public required string CardPassed { get; init; }
 
   /// <summary>The face-down pattern: a CSS background.</summary>
   public required string CardBack { get; init; }

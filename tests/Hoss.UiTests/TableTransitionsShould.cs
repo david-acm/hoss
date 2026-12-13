@@ -41,7 +41,7 @@ public sealed class TableTransitionsShould : UiTest
 
     cut.FindAll("[data-motion]").Should().BeEmpty();
     cut.FindAll("[data-enter]").Should().BeEmpty();
-    cut.FindAll(".seat-bid.pop, .arrived, .counting, [data-emphasis]").Should().BeEmpty();
+    cut.FindAll("[data-arrive-from], [data-collect-to], .arrived, .counting, [data-emphasis]").Should().BeEmpty();
   }
 
   [Fact]
@@ -75,14 +75,35 @@ public sealed class TableTransitionsShould : UiTest
   }
 
   [Fact]
-  public async Task PopANewBidAtItsSeatAndEmphasiseTheHighBid()
+  public async Task PlayEachNewBidOntoTheFeltFromItsSeat()
   {
     var cut = Open(Bidding(dealer: 0, current: 2, (1, Bid.Two)));
 
     await PushAsync(cut, AnasBidToBeatThree());
 
-    cut.FindAll(".seat-bid.pop").Select(b => b.TextContent).Should().Equal("PASS", "BID 3 ★");
-    cut.Find("[data-testid=high-bid]").GetAttribute("data-emphasis").Should().Be("true");
+    cut.FindAll("[data-testid=bid-cards] [data-arrive-from]").Select(m => (m.GetAttribute("data-arrive-from"), m.QuerySelector(".value")!.TextContent))
+      .Should().Equal(("top", "PASS"), ("right", "3"));
+  }
+
+  [Fact]
+  public async Task GatherTheBidsToTheWinnerWhenBiddingEnds()
+  {
+    var bidding = Bidding(dealer: 3, current: 3, (0, Bid.Four), (1, Bid.Pass), (2, Bid.Pass));
+    var cut = Open(bidding);
+
+    await PushAsync(cut, Bidding(dealer: 3, current: 0, (0, Bid.Four), (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)) with
+    {
+      Stage = GameStage.SelectingTrump,
+      WinningBid = new BidView(1, 0, Bid.Four),
+    });
+
+    var gather = cut.Find("[data-testid=bid-collect]");
+    gather.GetAttribute("data-collect-to").Should().Be("bottom", "Ana won the bid");
+    gather.GetAttribute("aria-hidden").Should().Be("true");
+    gather.QuerySelectorAll(".bid-card").Select(c => c.QuerySelector(".value")!.TextContent).Should().Equal("4", "PASS", "PASS", "PASS");
+    gather.QuerySelector("[data-place=right] [data-arrive-from]")!.GetAttribute("data-arrive-from").Should().Be("right", "Dee's pass lands before it goes");
+    cut.FindAll("[data-testid=bid-cards]").Should().BeEmpty();
+    cut.FindAll("[data-testid=bid-next]").Should().BeEmpty();
   }
 
   [Fact]
