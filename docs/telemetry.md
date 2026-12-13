@@ -43,6 +43,11 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   (both empty when it was sent away from a table). **Never the text the player typed**; read that from the event
   store (below).
 
+- **The database did not answer:** one Warning per API call that a database exception ended (the 503
+  `DatabaseUnavailable` ProblemDetails, #96), written by `Features/DatabaseUnavailable`. Category
+  `Hoss.Features.DatabaseUnavailable`; properties `Method` and `Path`, plus the exception. A burst of these right after
+  an idle spell is the serverless database resuming; a steady stream is an outage.
+
 Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
 `tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
 game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add

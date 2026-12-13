@@ -109,7 +109,7 @@ public sealed class GameSession(HttpClient http)
 
   /// <summary>
   /// Re-reads the game: after our own commands, and when the hub says it changed. Leaves a command's
-  /// error showing.
+  /// error showing; a failed re-read keeps the table shown and its error lasts until a re-read succeeds.
   /// </summary>
   public async Task RefreshAsync(CancellationToken ct = default)
   {
@@ -125,10 +125,22 @@ public sealed class GameSession(HttpClient http)
       return;
     }
 
-    if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
+    if (!await Succeeded(response, ct))
+    {
+      _readError = Error;   // a read that failed: the next good read takes its error away (#96)
+      return;
+    }
+
+    if (Error is not null && Error == _readError)
+      Error = null;
+    _readError = null;
+    if (await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
       Game = read;
     Notify();
   }
+
+  /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
+  private string? _readError;
 
   /// <summary>A reply that finished after a newer one: it would put the table back in time.</summary>
   private bool IsOlderThanShown(GameResponse read) =>
@@ -438,6 +450,7 @@ public sealed class GameSession(HttpClient http)
     nameof(SeatNotLeft) => "A bot already took that seat.",
     nameof(PlayerNotLeft) => "You're already in your seat.",
     SeatGuard.Title => "That seat was taken on another browser.",
+    DatabaseUnavailable.Title => "The game server is busy. Try again in a moment.",
     _ => null,
   };
 
