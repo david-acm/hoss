@@ -47,7 +47,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
-                              TablePills, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
+                              TrumpMark, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
                               app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,

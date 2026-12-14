@@ -60,6 +60,28 @@ button.playing-card {
   justify-content: center;
 }
 
+/* A trump card (both bars included): a band along its foot, a position cue as well as a colour, with an edge that
+   stands out from the face (3:1). While trump is being named it previews, dashed, on the cards that would be trump. */
+.trump-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: max(4px, calc(var(--w) * var(--hoss-trump-band-size)));
+  box-sizing: border-box;
+  border-top: 1px solid var(--hoss-trump-band-edge);
+  border-bottom-left-radius: var(--hoss-radius-card);
+  border-bottom-right-radius: var(--hoss-radius-card);
+  background: var(--hoss-trump-band);
+  box-shadow: var(--hoss-trump-band-glow);
+  pointer-events: none;
+}
+
+[data-trump="preview"] .trump-band {
+  border-top-style: dashed;
+  opacity: .85;
+}
+
 .bar,
 .tag {
   position: absolute;

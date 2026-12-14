@@ -55,6 +55,18 @@ public sealed partial class MotionStylesShould
     offences.Should().BeEmpty();
   }
 
+  /// <summary>The trump watermark's one-time reveal (scale and fade) is a plain fade with reduced motion.</summary>
+  [Fact]
+  public void RevealTheTrumpWithAPlainFadeUnderReducedMotion()
+  {
+    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "TrumpMark", "TrumpMark.razor.css"));
+    var reduced = css[css.IndexOf("prefers-reduced-motion: reduce", StringComparison.Ordinal)..];
+
+    css.Should().Contain("[data-reveal]").And.Contain("scale");
+    reduced.Should().Contain("[data-reveal]").And.Contain("trump-mark-fade");
+    reduced.Should().NotContain("scale");
+  }
+
   [Fact]
   public void TakeEveryDurationAndDelayFromTheMotionTokens()
   {
