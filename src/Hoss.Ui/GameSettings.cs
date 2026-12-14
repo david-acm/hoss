@@ -22,7 +22,12 @@ public sealed class GameSettings
   /// <summary>On a touch phone: a light tap per card landing (your dealt cards, every card played), your move, a win or a loss (hoss-feedback.js).</summary>
   public bool Vibration { get; private set; } = true;
 
+  /// <summary>Background music, one tune per theme (hoss-music.js). Off until the player turns it on.</summary>
+  public bool Music { get; private set; }
+
   public event Action? Changed;
+
+  public void SetMusic(bool on) => throw new NotImplementedException();
 
   public void SetVibration(bool on)
   {
