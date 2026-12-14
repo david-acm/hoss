@@ -193,11 +193,10 @@ jobs:
 
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
-        env:
-          RETRY_TRX_DIR: test-results/trx   # e2e.trx (and e2e-retry.trx after a retry) go into the uploaded results
         run: >
           bash tests/scripts/test-retry.sh e2e dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=E2E
-          --logger "console;verbosity=normal" --results-directory test-results/trx
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx"
+          --results-directory test-results/trx
 
       # The deploy job's API smoke script against this build's host on a local SQL Server 2025
       # (the E2E build above already built src/Hoss.Web in Release).

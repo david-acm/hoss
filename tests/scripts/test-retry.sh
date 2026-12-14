@@ -3,14 +3,15 @@
 #
 #   bash tests/scripts/test-retry.sh <label> dotnet test <project> [args...]
 #
-# - The first run gets a TRX logger at $RETRY_TRX_DIR/<label>.trx (default: a temporary directory); the failed tests are
-#   read from it. The rerun keeps the command's own --filter and ANDs it with the failed tests
-#   ("(<filter>)&(FullyQualifiedName~Ns.Class.Method|...)"), drops --collect/--settings (so it writes no second coverage
-#   report: the coverage gate counts reports) and writes $RETRY_TRX_DIR/<label>-retry.trx.
+# - The failed tests are read from the run's console output ("  Failed Ns.Class.Method(args) [12 ms]", printed at every
+#   verbosity). The wrapper adds no logger: a TRX logger copies the run's attachments (the coverage report) into its own
+#   folder, which would double the reports the coverage gate counts.
+# - The rerun keeps the command's own --filter and ANDs it with the failed tests
+#   ("(<filter>)&(FullyQualifiedName~Ns.Class.Method|...)"), and drops --collect/--settings (no second coverage report).
 # - A rerun that passes: exit 0, one ::warning:: per retried test, and a table in $GITHUB_STEP_SUMMARY. A rerun that fails:
 #   the job fails, with the same table. Either way the retried tests are listed, so a flake is never silent.
-# - No retry when the TRX lists no failed test (a build error, a crashed host) or more than $RETRY_MAX (default 5) failed:
-#   that is a break, not a flake. The first run's exit code is returned.
+# - No retry when the output names no failed test (a build error, a crashed host) or more than $RETRY_MAX (default 5)
+#   failed: that is a break, not a flake. The first run's exit code is returned.
 set -uo pipefail
 
 if [[ $# -lt 3 || $2 != dotnet ]]; then
@@ -20,40 +21,21 @@ fi
 label=$1
 shift
 max=${RETRY_MAX:-5}
-trx_dir=${RETRY_TRX_DIR:-$(mktemp -d)}
-mkdir -p "$trx_dir"
-trx_dir=$(cd "$trx_dir" && pwd)
-first_trx="$trx_dir/$label.trx"
-retry_trx="$trx_dir/$label-retry.trx"
-rm -f "$first_trx" "$retry_trx"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
-"$@" --logger "trx;LogFilePath=$first_trx"
-code=$?
+"$@" 2>&1 | tee "$work/first.log"
+code=${PIPESTATUS[0]}
 [[ $code -eq 0 ]] && exit 0
 
 # Failed tests as Namespace.Class.Method, one per line, deduplicated (a theory's cases share one method).
 failed_tests() {
-  [[ -f $1 ]] || return 0
-  python3 - "$1" <<'PY'
-import sys, xml.etree.ElementTree as ET
-ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
-root = ET.parse(sys.argv[1]).getroot()
-methods = {u.get("id"): u.find("t:TestMethod", ns) for u in root.iterfind(".//t:UnitTest", ns)}
-seen = []
-for r in root.iterfind(".//t:UnitTestResult", ns):
-    if r.get("outcome") != "Failed":
-        continue
-    m = methods.get(r.get("testId"))
-    name = f'{m.get("className")}.{m.get("name")}' if m is not None else r.get("testName", "").split("(")[0]
-    if name and name not in seen:
-        seen.append(name)
-print("\n".join(seen))
-PY
+  sed -nE 's/^[[:space:]]*Failed ([A-Za-z_][A-Za-z0-9_.]*)(\(.*\))? \[[^]]*\][[:space:]]*$/\1/p' "$1" | awk '!seen[$0]++'
 }
 
-mapfile -t failed < <(failed_tests "$first_trx")
+mapfile -t failed < <(failed_tests "$work/first.log")
 if [[ ${#failed[@]} -eq 0 ]]; then
-  echo "test-retry: $label failed (exit $code) and its TRX lists no failed test: not retried" >&2
+  echo "test-retry: $label failed (exit $code) and names no failed test: not retried" >&2
   exit "$code"
 fi
 if [[ ${#failed[@]} -gt $max ]]; then
@@ -83,9 +65,9 @@ narrowed="($only)"
 [[ -n $filter ]] && narrowed="($filter)&$narrowed"
 
 echo "test-retry: $label: retrying ${#failed[@]} failed test(s) once: ${failed[*]}" >&2
-"${rerun[@]}" --filter "$narrowed" --logger "trx;LogFilePath=$retry_trx"
-rerun_code=$?
-mapfile -t still < <(failed_tests "$retry_trx")
+"${rerun[@]}" --filter "$narrowed" 2>&1 | tee "$work/rerun.log"
+rerun_code=${PIPESTATUS[0]}
+mapfile -t still < <(failed_tests "$work/rerun.log")
 
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 {

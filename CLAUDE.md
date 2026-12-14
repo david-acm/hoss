@@ -341,9 +341,9 @@ inject seams); one behaviour per test, `…Should` classes with sentence-named m
 setup; no shared mutable state; pick the lowest layer that can catch the bug.
 
 **Flaky tests (#14).** Every CI test step runs through `tests/scripts/test-retry.sh`: when tests fail, it reruns only
-those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the first run's TRX, without
-coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
-summary; a second failure fails the job. A run with no TRX failures (a build error, a crashed host) or more than
+those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the `Failed …` lines of the
+first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
+summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
 `RETRY_MAX` (5) failures is not retried. The retry is a signal, not a fix: **a test that needed a retry twice in a week
 moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`) with an issue naming the
 runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
