@@ -37,8 +37,8 @@ public sealed class TrumpShould(HossAppFixture app)
     await chooser.ClickAsync("[data-testid=trump-suit-Spades]");
     await chooser.ClickAsync("[data-testid=confirm-trump]");
 
-    await Assertions.Expect(chooser.Locator("[data-testid=trump-pill]")).ToHaveTextAsync("Spades is trump");
-    await Assertions.Expect(watcher.Locator("[data-testid=trump-pill]")).ToHaveTextAsync("Spades is trump");
+    await Assertions.Expect(chooser.Locator("[data-testid=trump-mark]")).ToHaveAttributeAsync("aria-label", "Spades is trump");
+    await Assertions.Expect(watcher.Locator("[data-testid=trump-mark]")).ToHaveAttributeAsync("aria-label", "Spades is trump");
   }
 
   /// <summary>

@@ -45,7 +45,7 @@ public sealed class SummaryShould(HossAppFixture app)
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "07-hand-summary", $"/games/{code}/play?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
-      await Assertions.Expect(page.Locator("[data-testid=summary-line]")).ToContainTextAsync("bid 1 · took");
+      await Assertions.Expect(page.Locator("[data-testid=summary-line]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 1 \u2660\uFE0E · took"));   // with the hand's trump, spades
       await Assertions.Expect(page.Locator("[data-testid=next-hand]")).ToBeFocusedAsync();
     });
 
