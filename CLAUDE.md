@@ -434,8 +434,12 @@ asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK r
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`
 (`infra/env/dev.bicepparam`: same subscription and region as prod, its own registry/app/free database, scale to
-zero), which holds whatever was deployed last. Prod (`deploy.yml`, push to `main`) and dev share the deploy job in
-`deploy-azure.yml`; dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
+zero), which holds whatever was deployed last. Prod (`deploy.yml`, push to `main`) and dev share the deploy jobs in
+`deploy-azure.yml` (plan, then infrastructure, image build and, for prod, the CI wait in parallel, then the roll: prod
+rolls only once CI's `CI result` is green on the commit, `.github/scripts/wait-for-ci.sh`, and skips Bicep and the
+database user when `infra/` and the deploy inputs are unchanged since the last recorded deploy,
+`.github/scripts/deploy-plan.sh`; both tested by `tests/scripts/deploy-gate.test.sh` in deploy.yml's `scripts` job;
+docs/deploy.md#how-a-deploy-runs); dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
 prod in none (subject stays the `main` branch), each in its own `concurrency` group. Owner setup:
 `infra/scripts/owner-setup.sh --dev`. Docs: [`docs/deploy.md`](docs/deploy.md#the-dev-environment).
 

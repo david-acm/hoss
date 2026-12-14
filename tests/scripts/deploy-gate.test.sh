@@ -179,7 +179,7 @@ applied() { # applied <run id> <sha> [fingerprint]: that run recorded the infras
 }
 plan() { run deploy-plan.sh TARGET=prod EVENT=push FULL=false RUN_ID=77 SHA="$(head_sha)" MIN_REPLICAS= DATABASE_SKU= "$@"; }
 fingerprint() { # the fingerprint deploy-plan.sh computes for the default inputs
-  run deploy-plan.sh TARGET=dev EVENT=push FULL=false RUN_ID=77 SHA="$(head_sha)" MIN_REPLICAS= DATABASE_SKU=
+  run deploy-plan.sh TARGET=prod EVENT=schedule FULL=false RUN_ID=77 SHA="$(head_sha)" MIN_REPLICAS= DATABASE_SKU=
   output fingerprint
 }
 prod_setup() { setup; make_repo; self_run; FP="$(fingerprint)"; : > "$GITHUB_OUTPUT"; : > "$FAKE_LOG"; }
