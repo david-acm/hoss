@@ -8,7 +8,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPT="$ROOT/.github/scripts/sql-image.sh"
-REF='mcr.microsoft.com/mssql/server:2025-latest@sha256:aaaa'
+REF='registry.example.com/db/server:1-latest@sha256:aaaa'   # not the real image: SqlServerImageShould keeps that in tests/sql/Dockerfile
 pass=0
 fail=0
 
@@ -23,7 +23,7 @@ case "$1 ${2:-}" in
     IFS=';' read -r -a pulls <<< "${FAKE_PULLS:-ok}"
     case "${pulls[$((n - 1))]:-ok}" in
       ok) touch "$FAKE_DIR/present"; echo "pulled $2" ;;
-      fail) echo "Error response from daemon: Get \"https://mcr.microsoft.com/v2/\": net/http: TLS handshake timeout" >&2; exit 1 ;;
+      fail) echo "Error response from daemon: Get \"https://registry.example.com/v2/\": net/http: TLS handshake timeout" >&2; exit 1 ;;
       hang) sleep 30 ;;
     esac ;;
   "image inspect") [ -f "$FAKE_DIR/present" ] || { echo "Error: No such image: $3" >&2; exit 1; } ;;
@@ -84,7 +84,7 @@ t_a_pull_that_hangs_is_cut_off_and_tried_again() {
 t_a_pull_that_never_works_fails_naming_the_registry() {
   FAKE_PULLS='fail;hang' run pull
   [ "$code" = 1 ] && [ "$(calls pull)" = 2 ] \
-    && says "::error title=SQL Server image::could not pull $REF from mcr.microsoft.com (2 attempts of up to 1 s)" \
+    && says "::error title=SQL Server image::could not pull $REF from registry.example.com (2 attempts of up to 1 s)" \
     && says 'TLS handshake timeout'
 }
 
@@ -96,9 +96,9 @@ t_save_names_the_image_by_its_tag_so_a_load_restores_the_digest() {
 }
 
 t_save_tags_an_untagged_reference() {
-  printf 'FROM mcr.microsoft.com/mssql/server@sha256:aaaa\n' > "$WORK/Dockerfile"
+  printf 'FROM registry.example.com/db/server@sha256:aaaa\n' > "$WORK/Dockerfile"
   run save "$WORK/image.tar"
-  [ "$code" = 0 ] && [ "$(cat "$WORK/image.tar")" = 'mcr.microsoft.com/mssql/server:cached' ]
+  [ "$code" = 0 ] && [ "$(cat "$WORK/image.tar")" = 'registry.example.com/db/server:cached' ]
 }
 
 t_load_from_the_cache_never_pulls() {
