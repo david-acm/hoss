@@ -35,7 +35,7 @@ public sealed class LobbyBotsShould : UiTest
     var cut = Open();
 
     cut.WaitForAssertion(() => cut.FindAll("[data-testid^=add-bot-]").Should().HaveCount(2));
-    TextOf(cut.Find("[data-testid=seat-1] [data-testid=add-bot-EastWest]")).Should().Be("+ ADD BOT");
+    TextOf(cut.Find("[data-testid=seat-1] [data-testid=add-bot-EastWest]")).Should().Be("ADD BOT");
     cut.Find("[data-testid=seat-1] [data-testid=add-bot-EastWest]").GetAttribute("aria-label").Should().Be("Add a bot to the other team");
     cut.Find("[data-testid=seat-2] [data-testid=add-bot-NorthSouth]").GetAttribute("aria-label").Should().Be("Add a bot to your team");
     cut.FindAll("[data-testid=seat-3] [data-testid^=add-bot-]").Should().BeEmpty("one offer per team: the bot takes its first free seat");
