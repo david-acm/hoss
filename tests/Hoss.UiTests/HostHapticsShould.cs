@@ -159,4 +159,43 @@ public sealed class HostHapticsShould : UiTest
     module.Invocations.Should().NotContain(i => i.Identifier == "play");
     _felt.Should().BeEmpty();
   }
+
+  [Fact]
+  public async Task Hand_vibration_back_to_the_browser_when_the_page_closes()
+  {
+    InTheApp();
+    var module = Feedback();
+    Render<HostHaptics>();
+
+    await DisposeComponentsAsync();
+
+    module.Invocations.Where(i => i.Identifier == "useHost").Select(i => i.Arguments[0])
+      .Should().HaveCount(2).And.EndWith((object?)null, "the module forgets the relay");
+  }
+
+  [Fact]
+  public async Task Close_quietly_when_the_page_is_already_gone()
+  {
+    InTheApp();
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("useHost", i => i.Arguments[0] is not null).SetVoidResult();
+    module.SetupVoid("useHost", i => i.Arguments[0] is null).SetException(new JSDisconnectedException("gone"));
+    Render<HostHaptics>();
+
+    var close = async () => await DisposeComponentsAsync();
+
+    await close.Should().NotThrowAsync();
+  }
+
+  [Fact]
+  public void Stay_quiet_when_the_page_cannot_take_the_relay()
+  {
+    InTheApp();
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("useHost", _ => true).SetException(new JSException("no module"));
+
+    var render = () => Render<HostHaptics>();
+
+    render.Should().NotThrow();
+  }
 }
