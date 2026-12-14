@@ -1,0 +1,83 @@
+name: TestFlight processing
+
+# After an iOS release run has uploaded a build (ios-release.yml), wait until App Store Connect has processed it and
+# TestFlight can give it to the internal testers (.github/scripts/asc-build-check.sh, up to 30 minutes).
+# On Linux, outside the release's concurrency group: the next release need not wait for Apple, and no macOS minutes are
+# spent waiting. The key comes from its own environment, `testflight-status` (no reviewer, main only, a copy of
+# ASC_API_KEY_P8): see docs/ios-release.md#the-processing-check. Until that environment exists, `gate` fails and says so.
+on:
+  workflow_run:
+    workflows: ['iOS release (TestFlight)']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'The build number (CFBundleVersion) to check: the release run''s number'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Gate
+    # Only a release run on main that uploaded (a successful run); a manual run on main.
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # read the environment's protection
+    outputs:
+      bundle_id: ${{ steps.gate.outputs.bundle_id }}
+      build_number: ${{ steps.version.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      # The environment must exist, protected, before the check job names it: GitHub would create it on first use with
+      # no branch rule and no secret.
+      - name: Check the environment
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ENVIRONMENTS: testflight-status:no
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+        run: bash .github/scripts/ios-release-plan.sh
+
+      - name: Build number
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number || inputs.build_number }}
+        run: bash .github/scripts/ios-version.sh
+
+  check:
+    name: Wait until TestFlight can give it to testers
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40              # up to 30 minutes of Apple's processing (ASC_PROCESSING_TIMEOUT_SECONDS)
+    environment: testflight-status   # main only, no reviewer; holds a copy of ASC_API_KEY_P8
+    concurrency:
+      group: testflight-status-${{ needs.gate.outputs.build_number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Wait for Apple's processing
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          KEY_ENVIRONMENT: testflight-status
+          BUNDLE_ID: ${{ needs.gate.outputs.bundle_id }}
+          BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
+          WAIT_SECONDS: ${{ vars.ASC_PROCESSING_TIMEOUT_SECONDS || '1800' }}
+        run: bash .github/scripts/asc-build-check.sh

@@ -145,22 +145,174 @@
   background: var(--hoss-raised);
 }
 
-.bots-row {
+/* The two ways to play: big tiles, an icon, the mode in the display face and one short line. Filled gold, or outlined
+   while BACK TO YOUR GAME holds the one filled button. */
+.tile {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px 10px 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.bots-row ::deep .bots {
-  flex: 1 1 0;
-  min-width: 0;
-  height: 52px;
-  background: var(--hoss-raised);
+.tile.filled {
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-card-shadow);
 }
 
-.bots-row ::deep .bots .bot-marker {
-  margin-right: 8px;
+.tile.outlined {
+  background: var(--hoss-surface);
   color: var(--hoss-primary);
-  font-size: 20px;
+}
+
+.tile:disabled {
+  cursor: default;
+  opacity: .7;
+}
+
+.tile:focus-visible,
+.join-link:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.tile-icon {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+/* A soft disc behind the icon, in the tile's own ink. */
+.tile-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary-contrast);
+  opacity: .14;
+}
+
+.tile.outlined .tile-icon::before {
+  background: var(--hoss-primary);
+}
+
+.tile-icon svg {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.tile-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tile-title {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  line-height: 1.15;
+}
+
+.tile-sub {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  line-height: 1.2;
+}
+
+.tile.outlined .tile-sub {
+  color: var(--hoss-text-muted);
+}
+
+.chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone: the title keeps one row and clears the chevron, neon's wide pixel face included (PLAY WITH FRIENDS is
+   about 240px there at its 14px floor): tighter insets and spacing, and on a narrow tile the chevron steps aside. */
+.tile {
+  container-type: inline-size;
+}
+
+@media (max-width: 419px) {
+  .tile {
+    gap: 10px;
+    padding-left: 10px;
+    padding-right: 6px;
+  }
+
+  .tile-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tile-title {
+    letter-spacing: 0;
+  }
+
+  .chevron {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@container (max-width: 340px) {
+  .chevron {
+    display: none;
+  }
+}
+
+/* "Your name first": a tap on a tile without a name points at the field. */
+.name-first {
+  margin: -4px 0 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  color: var(--hoss-primary);
+}
+
+/* Have a code? JOIN A GAME: a quiet line that opens the code field in its place. */
+.join-link {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.join-link-action {
+  margin-left: 4px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--hoss-primary);
 }
 
 /* Back to your game: on top while a remembered game is still going. The fan steps aside so nothing scrolls. */
@@ -319,8 +471,10 @@
     margin-top: 0;
   }
 
-  .bots-row ::deep .bots {
-    height: 48px;
+  .tile {
+    min-height: 64px;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 
   .or {

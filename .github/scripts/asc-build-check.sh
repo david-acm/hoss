@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# After testflight-upload.sh: wait until App Store Connect has processed the build and TestFlight can give it to testers.
+# After testflight-upload.sh (testflight-status.yml, on Linux, once the release run has uploaded): wait until App Store Connect has processed the build and TestFlight can give it to testers.
 # altool succeeding only means Apple received the file. Uses the App Store Connect API with a short-lived ES256 token
 # minted from the same API key (openssl + python3, on every runner). Adapted from david-acm/farkle.
 #
@@ -8,6 +8,7 @@
 #   BUNDLE_ID      the app's bundle id (IOS_BUNDLE_ID)
 #   BUILD_NUMBER   CFBundleVersion of the upload
 #   WAIT_SECONDS   how long to wait for processing (default 1800); POLL_SECONDS between reads (default 60)
+#   KEY_ENVIRONMENT  the GitHub environment that holds ASC_API_KEY_P8, for the error message (default testflight-status)
 # Outputs: processing_state, beta_state (stdout and $GITHUB_OUTPUT); a line in $GITHUB_STEP_SUMMARY.
 # The key is copied owner-only to a temp dir that is deleted on exit. Tested by tests/scripts/ios-release.test.sh
 # (fake curl; a throwaway key, and the token's signature is verified).
@@ -21,9 +22,10 @@ ASC_API_KEY_P8="${ASC_API_KEY_P8:-}"
 BUNDLE_ID="${BUNDLE_ID:-}"
 BUILD_NUMBER="${BUILD_NUMBER:-}"
 WAIT_SECONDS="${WAIT_SECONDS:-1800}"
+KEY_ENVIRONMENT="${KEY_ENVIRONMENT:-testflight-status}"
 POLL_SECONDS="${POLL_SECONDS:-60}"
 
-[ -n "$ASC_API_KEY_P8" ] || die "ASC_API_KEY_P8 is empty: it is a secret of the 'testflight' environment (docs/ios-release.md)"
+[ -n "$ASC_API_KEY_P8" ] || die "ASC_API_KEY_P8 is empty: set it as a secret of the '$KEY_ENVIRONMENT' environment (docs/ios-release.md#the-processing-check)"
 [[ "$ASC_KEY_ID" =~ ^[A-Za-z0-9]+$ ]] || die "ASC_KEY_ID must be alphanumeric"
 [[ "$ASC_ISSUER_ID" =~ ^[A-Za-z0-9-]+$ ]] || die "ASC_ISSUER_ID must be a UUID"
 [[ "$BUNDLE_ID" =~ ^[A-Za-z0-9.-]+$ ]] || die "invalid BUNDLE_ID '$BUNDLE_ID'"
@@ -87,7 +89,7 @@ while :; do
     FAILED|INVALID) die "App Store Connect processing of build $BUILD_NUMBER ended $state: see Apple's email and the build in App Store Connect" ;;
   esac
   if [ "$(date -u +%s)" -ge "$deadline" ]; then
-    die "build $BUILD_NUMBER is still $state after ${WAIT_SECONDS}s. It may still arrive: check TestFlight before starting a new run"
+    die "build $BUILD_NUMBER was uploaded and is still $state at Apple after ${WAIT_SECONDS}s. Apple usually finishes on its own and TestFlight then offers it to the testers: look in TestFlight, and do not re-run the release for this (Apple refuses the same build number again)"
   fi
   echo "Build $BUILD_NUMBER: $state, waiting ${POLL_SECONDS}s..."
   sleep "$POLL_SECONDS"

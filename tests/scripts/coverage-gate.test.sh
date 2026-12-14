@@ -100,6 +100,39 @@ t_changed_lines_covered_pass() {
   exit_is 0 && says '100%'
 }
 
+t_fewer_reports_than_expected_fail() {
+  # CI's coverage job merges every shard's report: a shard whose upload went missing must not read as "covered".
+  setup; report a Hoss Hoss/Thing.cs 1:1; report b Hoss Hoss/Thing.cs 2:1; BASE='' gate MIN_LINES=1 EXPECT_REPORTS=3
+  exit_is 1 && says '2 report(s), expected 3'
+}
+
+t_more_reports_than_expected_fail() {
+  setup; report a Hoss Hoss/Thing.cs 1:1; report b Hoss Hoss/Thing.cs 2:1; BASE='' gate MIN_LINES=1 EXPECT_REPORTS=1
+  exit_is 1 && says '2 report(s), expected 1'
+}
+
+t_the_expected_report_count_passes() {
+  setup; report a Hoss Hoss/Thing.cs 1:1; report b Hoss Hoss/Thing.cs 2:1; BASE='' gate MIN_LINES=1 EXPECT_REPORTS=2
+  exit_is 0
+}
+
+t_a_report_that_covers_nothing_fails_with_a_count() {
+  # The other reports measure enough together, but one shard ran no test (a filter that selects nothing).
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1; report b Hoss Hoss/Thing.cs 1:0 2:0; BASE='' gate MIN_LINES=1 EXPECT_REPORTS=2
+  exit_is 1 && says 'covers no line' && says '/b/coverage.cobertura.xml'
+}
+
+t_an_empty_shard_report_fails_with_a_count() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1; empty_report; BASE='' gate MIN_LINES=1 EXPECT_REPORTS=2
+  exit_is 1 && says 'covers no line' && says '/empty/coverage.cobertura.xml'
+}
+
+t_without_a_count_a_report_that_covers_nothing_is_merged() {
+  # Locally (tests/scripts/coverage.sh) the count is not set and the merged guards apply as before.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1; report b Hoss Hoss/Thing.cs 1:0 2:0; BASE='' gate MIN_LINES=1
+  exit_is 0
+}
+
 t_runsettings_keeps_one_list_per_element() {
   # The gotcha itself: a second <Include>/<Exclude> silently empties the report.
   WORK="$(mktemp -d)"; : > "$WORK/log"
@@ -117,6 +150,12 @@ check "the summary merges reports per assembly" t_summary_merges_reports_per_ass
 check "changed lines below the threshold fail, with HTML and markdown reports" t_changed_lines_below_threshold_fail
 check "FAIL_UNDER overrides the threshold" t_fail_under_overrides_threshold
 check "fully covered changed lines pass" t_changed_lines_covered_pass
+check "fewer reports than EXPECT_REPORTS fail" t_fewer_reports_than_expected_fail
+check "more reports than EXPECT_REPORTS fail" t_more_reports_than_expected_fail
+check "the EXPECT_REPORTS count passes" t_the_expected_report_count_passes
+check "with EXPECT_REPORTS, a report that covers nothing fails and is named" t_a_report_that_covers_nothing_fails_with_a_count
+check "with EXPECT_REPORTS, an empty report fails and is named" t_an_empty_shard_report_fails_with_a_count
+check "without EXPECT_REPORTS, a report that covers nothing is merged as before" t_without_a_count_a_report_that_covers_nothing_is_merged
 check "coverage.runsettings keeps one list per element" t_runsettings_keeps_one_list_per_element
 
 echo "coverage-gate.test.sh: $PASS passed, $FAILED failed"

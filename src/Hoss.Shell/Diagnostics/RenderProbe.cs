@@ -57,7 +57,7 @@ internal static class RenderProbe
         appChildren: app ? app.childElementCount : -1,
         appHtmlLength: app ? app.innerHTML.length : -1,
         theme: !!document.getElementById('hoss-theme'),
-        landing: !!document.querySelector('[data-testid="create-game"]'),
+        landing: !!document.querySelector('[data-testid="play-friends"]'),
         errorUi: errorUi ? getComputedStyle(errorUi).display : 'missing',
         bodyBackground: getComputedStyle(document.body).backgroundColor,
         styleSheets: document.styleSheets.length,

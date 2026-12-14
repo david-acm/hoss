@@ -1,6 +1,6 @@
 @* One partnership and its two seats. Once the viewer sits, the teams are US and THEM; before that each is named by
    its players ("TEAM ALICE & CAROL", or "OPEN TEAM"). The join button seats you at the team's lowest free seat;
-   ADD BOT (Easy or Medium), offered on that seat, puts a bot there instead. A bot seat shows its marker and level.
+   + ADD BOT, offered on that seat to a seated player, asks the level (BotLevelSheet) and puts a bot there instead. A bot seat shows its marker and level.
    The panel's children (name, two seats, join) sit on the lobby's shared grid rows, so seats line up across teams. *@
 
 <div class="team-panel @(Us ? "us" : "them")" data-testid="@($"team-{Team}")">
@@ -16,19 +16,13 @@
         <span class="player-name muted">Empty seat</span>
         @if (firstFree && ShowAddBot)
         {
-          <span class="add-bot-caption" id="@($"add-bot-{Team}")">ADD BOT</span>
-          <div class="add-bot" role="group" aria-labelledby="@($"add-bot-{Team}")">
-            @foreach (var level in Levels)
-            {
-              <MudButton Variant="Variant.Outlined"
-                         Color="Color.Primary"
-                         Disabled="AddBotDisabled"
-                         Class="add-bot-level"
-                         aria-label="@($"Add an {level} bot to {BotTarget}")"
-                         data-testid="@($"add-bot-{Team}-{level}")"
-                         OnClick="() => OnAddBot.InvokeAsync(level)">@level</MudButton>
-            }
-          </div>
+          <MudButton Variant="Variant.Outlined"
+                     Color="Color.Primary"
+                     Disabled="AddBotDisabled"
+                     Class="add-bot"
+                     aria-label="@($"Add a bot to {BotTarget}")"
+                     data-testid="@($"add-bot-{Team}")"
+                     OnClick="() => OnAddBot.InvokeAsync()"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>ADD BOT</MudButton>
         }
       }
       else
@@ -93,11 +87,9 @@
   [Parameter]
   public bool AddBotDisabled { get; set; }
 
-  /// <summary>Seat a bot of the chosen level on this team.</summary>
+  /// <summary>Seat a bot on this team (the lobby asks which level).</summary>
   [Parameter]
-  public EventCallback<BotLevel> OnAddBot { get; set; }
-
-  private static readonly BotLevel[] Levels = Enum.GetValues<BotLevel>();
+  public EventCallback OnAddBot { get; set; }
 
   /// <summary>Where a joiner or a bot would sit: the team's lowest free seat (the server picks the same one).</summary>
   private int? FirstFreeSeat => Seat.Of(Team).Select(s => (int?)s.Number).FirstOrDefault(n => Players.All(p => p.Seat != n));

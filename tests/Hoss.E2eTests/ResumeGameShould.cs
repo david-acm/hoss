@@ -21,7 +21,8 @@ public sealed class ResumeGameShould(HossAppFixture app)
     page.Dialog += async (_, dialog) => await dialog.AcceptAsync();   // the browser's own "leave site?" prompt
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
-    await page.ClickAsync("[data-testid=play-bots-Easy]");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=bot-level-Easy]");
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
     var table = new Uri(page.Url).PathAndQuery;

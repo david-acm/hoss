@@ -77,6 +77,23 @@ public sealed class ResumeGameShould : UiTest
   }
 
   [Fact]
+  public void MakeResumeTheOnlyFilledButtonAndOutlineBothTiles()
+  {
+    Remembered();
+    Api.Game = AnasTurnToFollowSpades();
+
+    var cut = Landing();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.Find("[data-testid=resume-game]").ClassList.Should().Contain("mud-button-filled");
+    foreach (var tile in new[] { "play-friends", "play-bots" })
+    {
+      cut.Find($"[data-testid={tile}]").ClassList.Should().Contain("outlined").And.NotContain("filled");
+    }
+    cut.FindAll(".mud-button-filled").Should().ContainSingle();
+  }
+
+  [Fact]
   public void CountTheScoreFromThePlayersOwnTeam()
   {
     Remembered(playerId: 2, name: "Ben");
@@ -236,7 +253,8 @@ public sealed class ResumeGameShould : UiTest
     var cut = Render<Home>();
     cut.Find("input[placeholder='Your name']").Input("Ana");
 
-    cut.Find("[data-testid=play-bots-Easy]").Click();
+    cut.Find("[data-testid=play-bots]").Click();
+    cut.Find("[data-testid=bot-level-Easy]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{bots}/play?playerId={Ana}"));
     Written().Should().Contain(new RememberedSeat(bots, Ana, "Ana", AnasToken));
