@@ -111,6 +111,69 @@ jobs:
     secrets:
       FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
 
+  # The image just released, scanned for known vulnerabilities (docs/deploy.md#image-scan). Report only, like
+  # security.yml: it starts after the roll (never in its `needs`), and neither findings nor a failed scan turn the
+  # deploy red (continue-on-error, exit-code 0), since new advisories appear after the code was written. It builds the
+  # same Dockerfile at the same commit on the runner rather than pulling `hoss-web:<sha>` from ACR, so it needs no
+  # Azure or registry credentials; the base images are tag-pinned, so this is the image the roll used unless MCR
+  # re-published that tag in between. Findings go to the job summary and to the Security tab (category container-image).
+  # Severities and unfixed findings: the repository variables IMAGE_SCAN_SEVERITY (default HIGH,CRITICAL) and
+  # IMAGE_SCAN_IGNORE_UNFIXED ('true' leaves out findings with no fix yet; default false).
+  image-scan:
+    name: Image vulnerability scan
+    needs: deploy
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.deploy.outputs.fqdn != '' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write   # the SARIF upload
+    env:
+      SEVERITY: ${{ vars.IMAGE_SCAN_SEVERITY || 'HIGH,CRITICAL' }}
+      IGNORE_UNFIXED: ${{ vars.IMAGE_SCAN_IGNORE_UNFIXED == 'true' }}
+    steps:
+      # The commit that was rolled: a rollback rolls its image_tag's commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.image_tag || github.sha }}
+
+      - name: Build the image (the same Dockerfile and commit)
+        run: docker build -t hoss-web:scan .
+
+      # Trivy's own version is pinned by `version` (Dependabot bumps the action's SHA, not this input).
+      - name: Scan with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: 'true'
+          TRIVY_DISABLE_TELEMETRY: 'true'
+        with:
+          version: v0.77.0
+          scan-type: image
+          image-ref: hoss-web:scan
+          scanners: vuln
+          severity: ${{ env.SEVERITY }}
+          ignore-unfixed: ${{ env.IGNORE_UNFIXED }}
+          format: json
+          output: trivy.json
+          exit-code: '0'
+
+      - name: Findings to the job summary
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/image-scan-summary.sh trivy.json
+
+      # The same findings as SARIF, from the JSON (no second scan), for the Security tab.
+      - name: SARIF for code scanning
+        id: sarif
+        if: ${{ hashFiles('trivy.json') != '' }}
+        run: trivy convert --format sarif --output trivy.sarif trivy.json
+
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ steps.sarif.outcome == 'success' }}
+        with:
+          sarif_file: trivy.sarif
+          category: container-image
+
   # Where each change went (docs/release-notes.md): once prod rolled, every PR merged since the previous prod roll that
   # changed what the image or the infrastructure is built from gets its Production line in its one where-it-shipped
   # comment (and the issues it closes), and the released:prod label. Not for a rollback (an older image) or a run that
