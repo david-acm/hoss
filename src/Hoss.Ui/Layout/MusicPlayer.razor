@@ -1,2 +1,65 @@
 @namespace Hoss.Ui.Layout
-@* Background music (stub). *@
+@implements IAsyncDisposable
+@inject GameSettings Settings
+@inject ThemeService Themes
+@inject IJSRuntime JS
+@* The background music (docs/sound-and-haptics.md#music). In MainLayout, so it plays on every page: the landing page, the
+   lobby and the table. It tells wwwroot/hoss-music.js which tune is wanted (the theme's, with Music on) or none; the
+   module fetches it, starts it on the player's first tap, loops it, cross-fades on a theme change, fades out while the
+   page is hidden and ducks under the cues. With Music off (the default) the module is never even loaded. Renders
+   nothing. *@
+
+@code {
+  // What the module was last told (null: no tune, which it starts with). Set before the call, so a change arriving
+  // while it is on its way is not told twice; a call that failed leaves Unknown, so the next change tells it again.
+  private const string Unknown = "?";
+  private IJSObjectReference? _music;
+  private string? _told;
+
+  private string? Wanted => Settings.Music ? ThemeMusic.For(Themes.Current.Name) : null;
+
+  protected override void OnInitialized()
+  {
+    Settings.Changed += OnChanged;
+    Themes.Changed += OnChanged;
+  }
+
+  private void OnChanged() => _ = InvokeAsync(TellAsync);
+
+  protected override Task OnAfterRenderAsync(bool firstRender) => TellAsync();
+
+  private async Task TellAsync()
+  {
+    var wanted = Wanted;
+    if (wanted == _told)
+      return;
+    _told = wanted;
+    try
+    {
+      _music ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-music.js");
+      await _music.InvokeVoidAsync("want", [wanted]);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to tell (prerendering, a lost circuit, no audio): the next change tells it again.
+      _told = Unknown;
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    Settings.Changed -= OnChanged;
+    Themes.Changed -= OnChanged;
+    if (_music is null)
+      return;
+    try
+    {
+      await _music.InvokeVoidAsync("want", [null]);
+      await _music.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is gone, and the music with it.
+    }
+  }
+}

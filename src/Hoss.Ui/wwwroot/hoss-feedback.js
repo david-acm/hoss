@@ -7,6 +7,9 @@
 // player's music instead of stopping it. Elsewhere there is no such switch to read: they play at the media volume. A host with native haptics
 // (the iOS app, whose WKWebView has no navigator.vibrate) registers a relay with useHost; play then hands it each
 // pattern when it is due, on the same timers, instead of navigator.vibrate.
+//
+// For other audio on the page (hoss-music.js): audioContext() is the one shared AudioContext, and onCue(callback)
+// reports each cue as it is scheduled, so music can duck under it.
 
 const MASTER = 0.35;
 let audio = null;
@@ -14,6 +17,7 @@ let master = null;
 let noiseBuffer = null;
 let wanted = false;
 let host = null;
+const listeners = new Set();
 
 // The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move, and the feedback
 // ladder (docs/sound-and-haptics.md): wins rise (short taps that get longer), losses fall (long, then shorter, or one
@@ -64,6 +68,28 @@ function context(create) {
   // Suspended (made before a tap) or, on iOS, interrupted (a call, the app in the background): resume it.
   if (audio.state !== 'running' && audio.state !== 'closed') audio.resume().catch(() => {});
   return audio;
+}
+
+/**
+ * The page's one AudioContext, shared with other audio (hoss-music.js), or null while there is none. With `create`
+ * it is made if the page has had a tap (call it from the tap to be sure). Made here it already has the ambient
+ * session on iOS (the silent switch mutes it); connect to its `destination` at your own level.
+ */
+export function audioContext(create = false) {
+  try {
+    return context(create && (navigator.userActivation?.hasBeenActive ?? true));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calls back with { sound, theme, start, end } (seconds on audioContext()'s clock) for every cue as it is scheduled,
+ * so music can duck under it. Returns the function that stops the calls.
+ */
+export function onCue(callback) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
 }
 
 // Browsers start audio only from a user gesture: once sound is wanted, the next tap or key creates or resumes it.
@@ -215,7 +241,17 @@ export function sound(name, timbre, delay = 0) {
   try {
     const ctx = context(navigator.userActivation?.hasBeenActive ?? true);
     if (!ctx || ctx.state !== 'running' || !sounds[name]) return;
-    sounds[name](ctx.currentTime + delay, timbre);
+    const start = ctx.currentTime + delay;
+    sounds[name](start, timbre);
+    // Each sound has died away within 750 ms (the fanfare and the fall), the others well under it.
+    const heard = { sound: name, theme: timbre, start, end: start + (name === 'fanfare' || name === 'fall' ? 0.75 : 0.4) };
+    listeners.forEach(listener => {
+      try {
+        listener(heard);
+      } catch {
+        // A listener's own failure never stops a sound.
+      }
+    });
   } catch {
     // No audio here.
   }

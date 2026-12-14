@@ -31,7 +31,7 @@ Nothing deletes games or feedback automatically today.
 |---|---|---|---|---|
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
 | `hoss-bot-level` | localStorage | `src/Hoss.Ui/BotLevelMemory.cs` | `Easy` or `Medium`: the level picked last in the bot level sheet (landing page's PLAY WITH BOTS, lobby's + ADD BOT), marked LAST TIME | Browser settings |
-| `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`) | `{"sound":bool,"vibration":bool}`: the Sound and Vibration switches, written only when the player flips one; nothing stored means both on | Browser settings |
+| `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`) | `{"sound":bool,"vibration":bool,"music":bool}`: the Sound, Vibration and Music switches, written only when the player flips one; nothing stored means Sound and Vibration on and Music off (a value without `music`, stored before there was music, also keeps it off) | Browser settings |
 | `hoss-whats-new` | localStorage | `src/Hoss.Ui/WhatsNewMemory.cs` (written by `Components/WhatsNewList` when the notes are shown, and by the landing page when its "New since you last played" card is dismissed) | the ids of the newest day's release notes seen, space-separated (e.g. `2026-12-14-celebrations 2026-12-14-swap-asks-trump`); no player data | Browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
 | `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
@@ -40,7 +40,9 @@ Nothing deletes games or feedback automatically today.
 
 Not stored: Guided and Reactions (`GameSettings`) are per circuit and reset on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
+(measuring seats) send nothing. `hoss-music.js` (the Music switch, off by default) fetches one of two music files,
+`/_content/Hoss.Ui/music/<tune>.ogg` or `.m4a`, from Hoss's own server (in the iOS app, from the app's own bundle),
+only once Music is on; the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
 (`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
@@ -90,8 +92,8 @@ server and telemetry holds for it too. What differs:
   Region: the `location` parameter (`infra/env/*.bicepparam`, default `eastus2`); the owner confirms it in
   `OwnerDetails.HostingRegion`.
 - **None in the page**: fonts are self-hosted woff2 (`src/Hoss.Ui/wwwroot/fonts`, `Theme/HossFonts.cs`); MudBlazor's
-  CSS/JS and Blazor's script come from our own host (`src/Hoss.Web/Components/App.razor`). No Google Fonts, no CDN, no
-  analytics or ad scripts.
+  CSS/JS and Blazor's script come from our own host (`src/Hoss.Web/Components/App.razor`), and so does the music
+  (`src/Hoss.Ui/wwwroot/music`). No Google Fonts, no CDN, no music or analytics or ad scripts.
 - **GitHub**: only when a player follows the support page's links (issues, `docs/rules.md`).
 
 ## Not collected

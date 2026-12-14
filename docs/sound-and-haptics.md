@@ -128,12 +128,12 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 ## Settings
 
 - **Sound: on by default** (it was off; before that, on).
-- **Remembered on this device.** Sound and Vibration are kept in localStorage under `hoss-settings`
-  (`{"sound":false,"vibration":true}`, `SettingsMemory`), in the browser and in the iOS app's web view alike.
+- **Remembered on this device.** Sound, Vibration and Music are kept in localStorage under `hoss-settings`
+  (`{"sound":false,"vibration":true,"music":true}`, `SettingsMemory`), in the browser and in the iOS app's web view alike.
   `Layout/SettingsKeeper` (in `MainLayout`, so on every page) reads it back on the page's first render, before the
   table can play a cue (a table plays nothing on its first look), and writes it whenever the player flips either
-  switch. Nothing stored means the defaults (both on); a key with only one switch keeps the other's default; a value
-  that is not ours is ignored. Guided and Reactions stay per visit. Listed on the privacy page and in
+  switch. Nothing stored means the defaults (Sound and Vibration on, Music off); a missing field keeps its default (a
+  value stored before Music existed keeps Music off); a value that is not ours is ignored. Guided and Reactions stay per visit. Listed on the privacy page and in
   `docs/privacy-inventory.md`; pinned by `SettingsKeeperShould`.
 - **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
@@ -144,6 +144,57 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
   before the page has had a gesture (`navigator.userActivation.hasBeenActive`); a sound before that is skipped
   silently. A context that is suspended, or interrupted on iOS (a call, the app in the background), is resumed on the
   next sound or tap. Nothing in the module throws.
+
+## Music
+
+The owner's decisions (2026-12-14): one quiet tune per theme, pre-rendered from our own melodies, playing everywhere,
+behind a switch of its own that is off by default.
+
+| Theme | Tune | Loop |
+|---|---|---|
+| Wooden table | **"Brass Rail Waltz"**: a slow 3/4 waltz in D. Mountain dulcimer melody over its drone strings, a low guitar bass on 1, autoharp strums on 2 and 3; a fiddle joins with a counter-line for the second eight bars. | 16 bars, 32.75 s |
+| Neon | **"Night Shift"**: relaxed chiptune in A minor, 96 bpm. Stepped-triangle bass, a thin pulse arpeggio through a ping-pong echo, a pulse lead with a soft octave layer, a pulse-width pad, kick, noise snare and hats; the lead rests for bars 9 to 12 while a high counter-arpeggio answers. | 16 bars, 40 s |
+
+- **Files:** `src/Hoss.Ui/wwwroot/music/<tune>.ogg` (Opus 64 kb/s) and `.m4a` (AAC 96 kb/s), 340 to 510 KB each,
+  in `Hoss.Ui`'s static assets, so the iOS app bundles them. `hoss-music.js` fetches one only once Music is on (Opus
+  where the browser says it plays it, else AAC, else the other) and decodes it once. A decoded loop holds about 12 to
+  15 MB; only the tunes that may play again soon stay decoded.
+- **Seamless loop:** the tune is the same every pass, so `tools/music/render.py` renders three passes and keeps the
+  middle one (its start carries the first pass's ringing and reverb). Each file holds that loop plus half a second of
+  the same music either side, so the codec's edges and the AAC encoder's priming never reach the loop point; an
+  `AudioBufferSourceNode` loops one loop's length inside it. The loop point is where both decoded formats repeat most
+  exactly (just before the downbeat, where the plucks have died down), found by the render script and written into
+  `hoss-music.js` (`seams`); measured in Edge's own decoder the step there is under 0.01 of full scale, smaller than
+  the music's ordinary sample-to-sample movement. The loop lengths are whole samples at 44.1 and 48 kHz.
+- **Where:** everywhere: the landing page, the lobby and the table (`Layout/MusicPlayer` is in `MainLayout`). It tells
+  the module the theme's tune (`ThemeMusic.For`) with Music on, `null` with it off; with Music off the module is not
+  even loaded.
+- **Starting:** browsers start audio only after a gesture. A page that has had one (the switch's own tap, a page
+  reached by tapping) starts at once; a reloaded page starts on the first tap or key. Fade in 1.5 s.
+- **Level:** one fixed level, no slider: the files are at -16 LUFS and play at a gain of 0.045, about -43 LUFS, the
+  level the owner heard in the prototype (8 to 10 dB under the cues). The device volume does the rest.
+- **Ducking:** under every cue but the card flicks and the bid tok (`deal`, `card`, `collect`, `bid`), the music drops
+  to 0.45 (about -7 dB) for the cue's length and comes back over about half a second. The module hears each cue
+  through `hoss-feedback.js`'s `onCue`; with Sound off there are no cues and nothing ducks.
+- **Theme change:** the old tune fades out while the new one fades in (1.5 s cross-fade); each tune resumes where it
+  last stopped.
+- **Hidden page:** fades out over 0.6 s when the page is hidden (`visibilitychange`: another tab, the app in the
+  background) and back in, where it left off, when it is shown.
+- **iPhone:** the music plays through the cues' own `AudioContext` (`hoss-feedback.js` `audioContext()`), made with the
+  ambient audio session (below), so the ring/silent switch mutes it and it mixes with the player's own music or podcast
+  instead of stopping it; the iOS app's `AVAudioSession` is ambient too. No `<audio>` element, so no lock-screen
+  controls.
+- **Sound and Music are independent:** music without the clicks, or the reverse; both off, nothing plays.
+- **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, off by
+  default, old values), `GameInfoSheetShould` (the switch), `MusicFilesShould` (both formats shipped, sizes, the
+  loop length the score was rendered to), and in a real browser `MusicShould` (plays once turned on, swaps with the
+  theme, plays on the landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue;
+  the module's `state()` reports what plays).
+- **Regenerating:** `python3 tools/music/render.py` (numpy and scipy in a scratch virtualenv, ffmpeg with libopus; see
+  `tools/music/requirements.txt`) rewrites the four files and the seams; the scores are `tools/music/scores.py`.
+  The output is byte-for-byte the same on every run with the same ffmpeg.
+- **Not yet checked on a real device:** the silent switch muting the music, mixing with the player's own audio and the
+  app going to the background, on an iPhone; playback on an Android phone.
 
 ## Silent mode, per platform
 
@@ -175,6 +226,8 @@ is a little brighter on neon. The theme's name is passed with each call; there a
 - `src/Hoss.Ui/wwwroot/hoss-feedback.js`: the synthesis and the patterns; schedules each tone on the audio clock and
   each vibration with a timer, then vibrates through the browser or hands the pattern to the host's relay.
 - `src/Hoss.Ui/Haptics.cs`, `src/Hoss.Ui/Layout/HostHaptics.razor`: the host haptics hook and its relay (the iOS app).
+- `src/Hoss.Ui/Layout/MusicPlayer.razor`, `src/Hoss.Ui/Theme/ThemeMusic.cs`, `src/Hoss.Ui/wwwroot/hoss-music.js`: the
+  music (above); `tools/music/`: its scores and renderer.
 
 ## The iOS app
 
@@ -217,8 +270,11 @@ Vibration switch:
 
 ## Licensing
 
-Every sound is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
-oscillators and filtered noise). There are no audio files, no samples or recordings, and no third-party audio assets.
+Every cue is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
+oscillators and filtered noise): no audio files, no samples or recordings, no third-party audio assets. The music files
+(`src/Hoss.Ui/wwwroot/music`) are our own work too: both melodies were written for Hoss (no traditional or borrowed
+tune), and `tools/music/render.py` synthesizes every note itself (plucked strings and the fiddle by physical modelling,
+the chiptune voices as plain waveforms and a noise register), with no samples, loops or presets from anywhere else.
 The success and fail motifs are two plain intervals chosen for this game (a rising fifth, a falling major third), not
 a tune from any game, jingle or song; the bigger rungs only add a note to them (an octave, the root), and the game's
-four notes are a plain major arpeggio. The sounds are covered by the repository's own license.
+four notes are a plain major arpeggio. The sounds and the music are covered by the repository's own license.

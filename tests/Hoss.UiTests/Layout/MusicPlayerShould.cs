@@ -72,7 +72,7 @@ public sealed class MusicPlayerShould : UiTest
 
     cut.InvokeAsync(() => Settings.SetMusic(false));
 
-    cut.WaitForAssertion(() => Asked(module).Should().Equal("brass-rail-waltz", null));
+    cut.WaitForAssertion(() => Asked(module).Should().Equal(new object?[] { "brass-rail-waltz", null }));
   }
 
   [Fact]
