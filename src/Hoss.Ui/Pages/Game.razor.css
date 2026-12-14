@@ -59,6 +59,21 @@
   box-shadow: var(--hoss-table-shadow);
 }
 
+/* The felt's brass frame (wood; none on neon): a band of sheen over the rim and the felt's outer edge, the dark inner
+   edge of the table shadow showing inside it. Drawn as a ring (the content box masked out), it never catches a tap. */
+.felt::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 5px;
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-table-frame);
+  -webkit-mask: linear-gradient(var(--hoss-text) 0 0) content-box, linear-gradient(var(--hoss-text) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
 /* The felt's content for the stage; positioned like the felt itself, so it lays out as before. */
 .scene {
   position: absolute;
@@ -283,6 +298,13 @@
 
 .actions .main.swap:not(:disabled) {
   box-shadow: var(--hoss-ring-discard);
+}
+
+/* The live main button in polished brass: the face and bevel, then the ring standing off it across a dark gap (wood). */
+.actions .main:not(:disabled):not(.swap) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-ring-live);
 }
 
 @keyframes main-ready {
@@ -668,13 +690,17 @@
   .top-logo {
     display: block;
     padding: 6px 14px 4px 18px;
-    border-top: 3px double var(--hoss-primary);
-    border-bottom: 3px double var(--hoss-primary);
+    border-top: 3px double var(--hoss-brass-ink);
+    border-bottom: 3px double var(--hoss-brass-ink);
     font-family: var(--hoss-font-display);
     font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
     line-height: 1;
     letter-spacing: .12em;
-    color: var(--hoss-primary);
+    /* Brass lettering: the button face clipped to the letters (flat yellow on neon). */
+    background: var(--hoss-brass-face);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: var(--hoss-clear);
   }
 
   /* The hand summary sits over the felt (with the seat above it), not the whole window: centred on the

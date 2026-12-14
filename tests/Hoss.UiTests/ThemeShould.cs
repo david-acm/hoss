@@ -181,18 +181,106 @@ public sealed class ThemeShould : UiTest
     Contrast(p.BannerMuted, p.BannerBase).Should().BeGreaterThanOrEqualTo(Text, "the hand number on the banner");
     Contrast(p.Background, p.Success).Should().BeGreaterThanOrEqualTo(Text, "a gained-points chip");
     Contrast(p.Background, p.Error).Should().BeGreaterThanOrEqualTo(Text, "a lost-points chip");
-    Contrast(p.Sparkle, p.Background).Should().BeGreaterThanOrEqualTo(3, "the game-won crown (a graphic, 3:1)");
+    Contrast(p.Sparkle, p.Background).Should().BeGreaterThanOrEqualTo(3, "the sparkles (a graphic, 3:1)");
   }
 
-  /// <summary>The logo's lettering on its field, and the plaque against the page it hangs on.</summary>
+  /// <summary>
+  /// The logo's lettering on its field, every stop of its brass gradient included, and the plaque against the page it
+  /// hangs on, every stop of the rim's sheen included.
+  /// </summary>
   [Theory]
   [MemberData(nameof(Themes))]
   public void KeepTheLogoReadable(string name)
   {
     var p = HossThemes.All.Single(t => t.Name == name).Palette;
 
-    Contrast(p.Primary, p.LogoField).Should().BeGreaterThanOrEqualTo(Text, $"HOSS and the line on the plaque in {name}");
-    Contrast(p.LogoRim, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the plaque's rim on the page in {name} (a graphic, 3:1)");
+    foreach (var (stop, colour) in LetterStops(p))
+      Contrast(colour, p.LogoField).Should().BeGreaterThanOrEqualTo(Text, $"HOSS at its {stop} stop on the plaque in {name}");
+    Contrast(p.BrassInk, p.LogoField).Should().BeGreaterThanOrEqualTo(Text, $"the line under HOSS on the plaque in {name}");
+    foreach (var (stop, colour) in new[] { ("highlight", p.LogoRimHi), ("base", p.LogoRim), ("shade", p.LogoRimLo) })
+      Contrast(colour, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the plaque's rim at its {stop} on the page in {name} (a graphic, 3:1)");
+  }
+
+  /// <summary>The text on a brass-faced button (PLAY, CONTINUE, PLAY AGAIN, the landing tiles) on every stop of the face.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTextOnBrassReadable(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    var stops = Colours(p.BrassFace);
+    stops.Should().NotBeEmpty($"the brass face in {name} is drawn in colours");
+    foreach (var stop in stops)
+      Contrast(p.PrimaryContrast, stop).Should().BeGreaterThanOrEqualTo(Text, $"button text on the brass face at {stop} in {name}");
+  }
+
+  /// <summary>The game-won crown in brass on the page, and the felt's brass frame between the page and the felt (graphics, 3:1).</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheBrassGraphicsVisible(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    foreach (var (stop, colour) in LetterStops(p))
+      Contrast(colour, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the game-won crown at its {stop} stop in {name}");
+    foreach (var stop in Colours(p.TableFrame))
+      Contrast(stop, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the felt's frame at {stop} on the page in {name}");
+  }
+
+  /// <summary>
+  /// The turn ring is the brightest, most saturated brass on the table, whatever brass sits around it, and stands out
+  /// on the felt; the seat whose turn it is takes its border in the same colour.
+  /// </summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheTurnRingTheBrightestBrass(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    p.Ring.Should().Contain(p.RingColour, "the ring is drawn in its colour");
+    p.RingLive.Should().Contain(p.RingColour, "the live button's ring is the same ring");
+    Luminance(p.RingColour).Should().BeGreaterThanOrEqualTo(Luminance(p.Brass), $"the ring is no darker than the brass in {name}");
+    Saturation(p.RingColour).Should().BeGreaterThanOrEqualTo(Saturation(p.Brass), $"the ring is no duller than the brass in {name}");
+    Contrast(p.RingColour, p.TableBase).Should().BeGreaterThanOrEqualTo(3, $"the ring on the felt in {name}");
+  }
+
+  /// <summary>On wood a live main button's ring stands 2px off its brass face, across a gap in the surface colour (owner decision).</summary>
+  [Fact]
+  public void RingTheLiveButtonAcrossADarkGapOnWood()
+  {
+    var p = HossThemes.Wood.Palette;
+
+    p.RingLive.Should().StartWith($"0 0 0 2px {p.Surface}, 0 0 0 5px {p.RingColour}");
+  }
+
+  /// <summary>Wood's brass is polished metal: a highlight lighter than its base, a shade darker, a face and a frame that vary.</summary>
+  [Fact]
+  public void PolishTheBrassOnWood()
+  {
+    var p = HossThemes.Wood.Palette;
+
+    Luminance(p.BrassHi).Should().BeGreaterThan(Luminance(p.Brass));
+    Luminance(p.BrassLo).Should().BeLessThan(Luminance(p.Brass));
+    Luminance(p.LogoRimHi).Should().BeGreaterThan(Luminance(p.LogoRim));
+    Luminance(p.LogoRimLo).Should().BeLessThan(Luminance(p.LogoRim));
+    Colours(p.BrassFace).Distinct().Should().HaveCountGreaterThan(2, "the face is a gradient with a step");
+    Colours(p.TableFrame).Distinct().Should().HaveCountGreaterThan(2, "the frame is a sheen");
+    p.BrassOutline.Should().MatchRegex("^#[0-9A-F]{6}$");
+  }
+
+  /// <summary>Neon is left exactly as it was (owner decision): every brass token is its flat yellow, no outline, frame or bevel.</summary>
+  [Fact]
+  public void LeaveNeonFlat()
+  {
+    var p = HossThemes.Neon.Palette;
+
+    new[] { p.Brass, p.BrassHi, p.BrassLight, p.BrassShade, p.BrassLo, p.BrassInk, p.BrassEdge, p.BrassFace, p.RingColour }
+      .Should().AllBe(p.Primary);
+    new[] { p.LogoRimHi, p.LogoRimLo }.Should().AllBe(p.LogoRim);
+    p.BrassOutline.Should().Be("none");
+    p.TableFrame.Should().Be("none");
+    p.BrassBevel.Should().Be("0 0 #0000", "an empty shadow, so it can lead a box-shadow list");
+    p.RingLive.Should().Be(p.Ring);
   }
 
   [Theory]
@@ -364,6 +452,24 @@ public sealed class ThemeShould : UiTest
       if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
+  }
+
+  /// <summary>The logo's lettering (and the crown's) from top to foot.</summary>
+  private static (string Stop, string Colour)[] LetterStops(HossPalette p) =>
+    [("highlight", p.BrassHi), ("light", p.BrassLight), ("base", p.Brass), ("shade", p.BrassShade)];
+
+  /// <summary>Every opaque #RRGGBB colour in a CSS value (a gradient's stops).</summary>
+  private static string[] Colours(string css) =>
+    [.. Regex.Matches(css, "#[0-9A-Fa-f]{6}(?![0-9A-Fa-f])").Select(m => m.Value)];
+
+  /// <summary>HSL saturation of a #RRGGBB colour (0-1).</summary>
+  private static double Saturation(string hex)
+  {
+    double Channel(int i) => int.Parse(hex.AsSpan(1 + 2 * i, 2), NumberStyles.HexNumber) / 255.0;
+    var (r, g, b) = (Channel(0), Channel(1), Channel(2));
+    var (max, min) = (Math.Max(r, Math.Max(g, b)), Math.Min(r, Math.Min(g, b)));
+    var light = (max + min) / 2;
+    return max == min ? 0 : (max - min) / (1 - Math.Abs(2 * light - 1));
   }
 
   /// <summary>WCAG contrast ratio of two #RRGGBB colours.</summary>
