@@ -110,7 +110,6 @@ public static class Screens
     await page.Locator("[data-testid=trump-mark] svg").WaitForAsync(new() { Timeout = 10_000 });
     await page.EvaluateAsync("document.fonts.ready");
     var mark = await page.EvaluateAsync<JsonElement>(TrumpMarkFree);
-    Console.WriteLine($"trump mark, {what}, {page.ViewportSize!.Width}x{page.ViewportSize.Height}: {mark.GetProperty("size")}px, {mark.GetProperty("free").GetDouble():P0} free");
     mark.GetProperty("present").GetBoolean().Should().BeTrue($"trump is shown on the felt for {what}");
     mark.GetProperty("free").GetDouble().Should().BeGreaterThanOrEqualTo(0.6,
       $"most of the trump watermark ({mark.GetProperty("size")}px) stays uncovered for {what} at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
