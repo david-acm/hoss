@@ -10,6 +10,7 @@
                  Motion="@MotionOf(card)"
                  MotionIndex="@(Dealt ? i * Seat.Count + DealOrder : null)"
                  Trump="Trump"
+                 PreviewTrump="PreviewTrump"
                  State="StateOf(card)"
                  Tag="@TagOf?.Invoke(card)"
                  Note="@NoteOf?.Invoke(card)"
@@ -26,6 +27,10 @@
 
   [Parameter]
   public Suit? Trump { get; set; }
+
+  /// <summary>The suit the bid winner has tapped while naming trump: its trump cards preview the band (not re-sorted).</summary>
+  [Parameter]
+  public Suit? PreviewTrump { get; set; }
 
   /// <summary>The cards that may be played now; null while it isn't your turn (no taps).</summary>
   [Parameter]

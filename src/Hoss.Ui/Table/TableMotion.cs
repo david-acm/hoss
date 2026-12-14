@@ -71,7 +71,7 @@ public sealed record TableMotion
   public (SeatPosition From, SeatPosition To)? HandedOver { get; init; }
 
   public bool Equals(TableMotion? other) =>
-    other is not null && Hand == other.Hand && Dealt == other.Dealt && SceneEntered == other.SceneEntered
+    other is not null && Hand == other.Hand && Dealt == other.Dealt && TrumpRevealed == other.TrumpRevealed && SceneEntered == other.SceneEntered
     && ActionEntered == other.ActionEntered && BidsPlaced.SetEquals(other.BidsPlaced) && HighBidRaised == other.HighBidRaised
     && TurnArrived == other.TurnArrived && ScoreUsFrom == other.ScoreUsFrom && ScoreThemFrom == other.ScoreThemFrom
     && BigSwing == other.BigSwing && Discarded == other.Discarded && Received == other.Received && HandedOver == other.HandedOver;
@@ -92,6 +92,12 @@ public sealed record TableMotion
     // The deal: a new hand in bidding. It keeps going through the first bids and ends with bidding.
     var dealt = newHand && after.Stage == GameStage.Bidding;
     motion = motion with { Dealt = dealt || (sameHand && current.Dealt && after.Stage == GameStage.Bidding) };
+
+    // Trump appears on the felt once, when it is named; it stays revealed (and still) until it goes with the hand.
+    if (after.TrumpShown is null)
+      motion = motion with { TrumpRevealed = false };
+    else if (before.TrumpShown is null)
+      motion = motion with { TrumpRevealed = true };
 
     if (after.Stage != before.Stage)
       motion = motion with { SceneEntered = true };
