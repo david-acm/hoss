@@ -135,6 +135,32 @@
   top: 4%;
 }
 
+/* An emoji after the words: the system's colour-emoji face, a touch larger than the words (more on neon's small
+   pixel face), upright, unspaced and without neon's glow (which would halo a colour glyph). */
+.emoji {
+  margin-left: .3em;
+  font-family: var(--hoss-font-emoji);
+  font-size: var(--hoss-reaction-emoji-size);
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+/* An emoji alone: big and upright. It is not the display face, so its size doesn't follow --hoss-display-scale
+   (neon's 0.62 would shrink it to a speck). */
+.solo {
+  padding: 2px 10px 0;
+  font-family: var(--hoss-font-emoji);
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+.burst.solo {
+  font-size: 52px;
+}
+
 .sr {
   position: absolute;
   width: 1px;
@@ -215,6 +241,14 @@
 
   .bottom {
     bottom: 250px;
+  }
+
+  .solo {
+    font-size: 34px;
+  }
+
+  .burst.solo {
+    font-size: 68px;
   }
 
   .burst {

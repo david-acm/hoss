@@ -228,9 +228,10 @@ public sealed partial class CardMotionShould : UiTest
   {
     var motion = CardMotion.For(HossThemes.All.Single(t => t.Name == name).Palette);
 
-    motion.Play.TotalMilliseconds.Should().BeInRange(250, 450, "a single card move is quick, never slowing the game");
-    motion.Collect.TotalMilliseconds.Should().BeInRange(250, 450);
-    motion.Hold.TotalMilliseconds.Should().BeInRange(600, 800, "the taken trick stays readable for about 700 ms");
+    // At the owner's pace (1.2) a card's flight is still about the 100–500 ms of UI motion (docs/ux-research.md).
+    motion.Play.TotalMilliseconds.Should().BeInRange(250, 520, "a single card move is quick, never slowing the game");
+    motion.Collect.TotalMilliseconds.Should().BeInRange(250, 540);
+    motion.Hold.TotalMilliseconds.Should().BeInRange(600, 900, "the taken trick stays readable for under a second");
     motion.Stagger.Should().BeLessThan(motion.Play);
   }
 
