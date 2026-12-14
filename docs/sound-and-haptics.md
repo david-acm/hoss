@@ -26,7 +26,8 @@ with the animation. Later still: "Sound on by default; when the phone is in sile
 ## Event table
 
 All timings are from the moment the change is on screen, using the theme's own motion tokens (`CardMotion`,
-`HossMotion.DealStep`/`Deal`/`Count`), the same ones the animations use.
+`HossMotion.DealStep`/`Deal`/`Count`), the same ones the animations use. They already include the table's motion
+pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay on the cards.
 
 | Event (what the view change shows) | Sound | Vibration | Why |
 |---|---|---|---|
@@ -56,6 +57,7 @@ Shout → sound, from the viewer's side (`TableCues.OutcomeOf`, pinned by `Table
 | `GameWon` / `GameLost` | success / fail |
 | `HossCalled`, `DoubleHoss`, `StuckDealer` | none |
 
+The sound goes by the shout's moment and mood, never its words: an emoji shout sounds like any other.
 The outcome sound follows the Sound switch, not the Reactions switch: it marks what happened, the shout is its
 words. With Reactions off, the same tricks still get their success sound.
 

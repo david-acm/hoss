@@ -44,6 +44,23 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Wording.** No teaching or explainer sentences on game screens; the rules live only in the sheet's "How
   Hoss works". Short state lines are fine ("Everyone passed. You must bid.").
 - **Sound.** No sound icon in the status line; sound is a switch in the sheet.
+- **Motion pace.** The table's motion runs at **1.2** times the durations the themes are designed with, in both
+  themes (`MotionPace.Table`). One pace scales the card flight, the trick's hold and collect, the deal, the scenes,
+  the pops and the score count-up together, so the CSS and every C# timing (the card queue, the summary's wait, the
+  sound and vibration taps) stay in step. Tap feedback, the reduced-motion fades, the ambient loops, the shouts'
+  pop and the easings keep their designed lengths. Under reduced motion only the waits grow (a taken trick is
+  still held 1.2 times as long before it fades): reading time, not movement. A wood card flight is 504 ms, about
+  the 100–500 ms of UI motion.
+- **Shouts.**
+  - A shout holds **1.8 s** (it was 1.2 s), then fades in 0.35 s as before.
+  - A long shout by a seat wraps to two balanced lines inside its bubble; nothing runs out of a bubble at any seat,
+    theme or supported size.
+  - **Emoji.** About one shout in seven is an emoji alone (😎, 🙈, 🎉…) and one in four has one after its words
+    ("Told you so! 😏", including the owner's own words). The rest stay words. Only Unicode 6–11 single code
+    points with emoji presentation of their own, none culturally loaded (no 👍, 👌, 🙏, 💀), and groans laugh at
+    yourself, never at the other side. An emoji alone is read out as words in the shout's spirit ("Carol: Too
+    cool!"), never by its Unicode name; an emoji after words is not read out. The emoji are drawn in the system's
+    colour-emoji face. A shout's sound depends on its moment, not on its words.
 - **Hard constraints.**
   - No scrolling at 390×844, 1280×800 or 1920×1080.
   - Targets of at least 44 px.
