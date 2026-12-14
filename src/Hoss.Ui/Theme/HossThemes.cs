@@ -12,6 +12,7 @@ public static class HossThemes
   private const string Nap = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27f%27%20x%3D%270%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20stitchTiles%3D%27stitch%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%272%27%20seed%3D%273%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200.16%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27160%27%20height%3D%27160%27%20filter%3D%27url%28%23f%29%27%2F%3E%3C%2Fsvg%3E\")";
   private const string Planks = "repeating-linear-gradient(180deg, transparent 0 166px, #00000061 166px 168px, #FFE2B412 168px 169px), linear-gradient(100deg, #FFD6A012, #00000024 60%, #FFD6A00A)";
   private const string Zilla = "'Zilla Slab', Georgia, serif";
+  private const string Emoji = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
 
   /// <summary>
   /// "Wooden table" (the default): a walnut table with a green felt inset, ivory cards, brass accents and
@@ -79,6 +80,7 @@ public static class HossThemes
     LogoLineSize = "15.5px",
     LogoLineSpacing = "2.4px",
     ReactionTilt = "-3deg",
+    ReactionEmojiSize = "1.15em",
     MotionReactionIn = "380ms",
     MotionReactionOut = "340ms",
     MotionReactionEase = "cubic-bezier(.3, 1.35, .6, 1)",
@@ -86,6 +88,7 @@ public static class HossThemes
     FontDisplay = "'Alfa Slab One', " + Zilla,
     FontLabel = Zilla,
     FontRank = Zilla,
+    FontEmoji = Emoji,
     RankWeight = "700",
     LabelScale = "1",
     DisplayScale = "1",
@@ -173,6 +176,7 @@ public static class HossThemes
     LogoLineSize = "21px",
     LogoLineSpacing = "2px",
     ReactionTilt = "0deg",
+    ReactionEmojiSize = "1.4em",
     MotionReactionIn = "220ms",
     MotionReactionOut = "220ms",
     MotionReactionEase = "cubic-bezier(.2, 1.8, .4, 1)",
@@ -180,6 +184,7 @@ public static class HossThemes
     FontDisplay = "'Press Start 2P', monospace",
     FontLabel = "VT323, monospace",
     FontRank = "Inter, system-ui, sans-serif",
+    FontEmoji = Emoji,
     RankWeight = "800",
     LabelScale = "1.3",
     DisplayScale = "0.62",

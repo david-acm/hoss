@@ -127,6 +127,9 @@ public sealed record HossPalette
   /// <summary>How long a bubble takes to pop in (a CSS time).</summary>
   public required string MotionReactionIn { get; init; }
 
+  /// <summary>An emoji after a shout's words, relative to them (a wide pixel face needs it bigger to read).</summary>
+  public required string ReactionEmojiSize { get; init; }
+
   /// <summary>How long a bubble takes to fade out (a CSS time; at most ReactionStage.Fade).</summary>
   public required string MotionReactionOut { get; init; }
 
@@ -158,6 +161,12 @@ public sealed record HossPalette
 
   /// <summary>Logo, headings, score numbers and main buttons.</summary>
   public required string FontDisplay { get; init; }
+
+  /// <summary>
+  /// An emoji in a shout: the system's colour-emoji faces (none is self-hosted), so a platform with a black-and-white
+  /// emoji glyph in some fallback font still draws the colour one.
+  /// </summary>
+  public required string FontEmoji { get; init; }
 
   /// <summary>The status line, labels, tags and table captions.</summary>
   public required string FontLabel { get; init; }
