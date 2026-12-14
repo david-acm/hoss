@@ -82,10 +82,14 @@ public sealed class RacesShould : UiTest
     cut.Find("[data-testid=ready]").Click();
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=seat-0] [data-testid=ready-chip]").TextContent.Should().Contain("Ready"));
+    retry.SetResult();
+
+    // The chip can turn Ready on the re-read alone: wait for the retried command itself.
+    cut.WaitForAssertion(() =>
+      Api.Requests.SkipWhile(r => r.Method != HttpMethod.Post).Select(r => (r.Method, r.PathAndQuery)).Take(3).Should().Equal(
+        (HttpMethod.Post, Ready), (HttpMethod.Get, $"/api/games/{Code}?playerId=1"), (HttpMethod.Post, Ready)));
     Session.Error.Should().BeNull();
     cut.FindAll("[data-testid=error]").Should().BeEmpty();
-    Api.Requests.SkipWhile(r => r.Method != HttpMethod.Post).Select(r => (r.Method, r.PathAndQuery)).Take(3).Should().Equal(
-      (HttpMethod.Post, Ready), (HttpMethod.Get, $"/api/games/{Code}?playerId=1"), (HttpMethod.Post, Ready));
   }
 
   [Fact]
