@@ -1,0 +1,73 @@
+/* Laid over the trick area's box (--trick-inset, as TrickArea's Fill), behind everything on the felt: it comes first
+   in the felt and takes no taps. */
+.trump-mark {
+  position: absolute;
+  inset: var(--trick-inset, 0);
+  pointer-events: none;
+}
+
+.trump-mark.suit-red {
+  color: var(--hoss-trump-mark-red);
+}
+
+.trump-mark.suit-black {
+  color: var(--hoss-trump-mark-black);
+}
+
+/* The open felt between the top and bottom trick spots (each a card, its name under it and, for the bottom one, the
+   WINNING tag over it), across the trick area's width. The suit is a square centred there: as tall as that gap and a
+   little more (its tips may reach under those two cards' names and the WON tag), at most the room's width plus a
+   little of the clear felt either side (short of the side seats), and never large. On a phone the side cards lie over
+   its left and right; a clear majority of it stays free (PhoneFitShould). */
+.room {
+  --spot-clear: calc(var(--trick-card-w, 60px) * 1.4 + var(--spot-label, 19px) + 10px);
+  position: absolute;
+  top: var(--spot-clear);
+  bottom: var(--spot-clear);
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+
+.room ::deep .suit-icon {
+  flex: none;
+  width: min(calc(100cqw + 32px), 160cqh, 260px);
+  height: min(calc(100cqw + 32px), 160cqh, 260px);
+  overflow: visible;
+  fill: var(--hoss-trump-mark-fill);
+  stroke: currentColor;
+  stroke-width: var(--hoss-trump-mark-line);
+  stroke-linejoin: round;
+  filter: var(--hoss-trump-mark-glow);
+}
+
+/* A large desktop: the room grows with the cards, the suit a little with it. */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .room ::deep .suit-icon {
+    width: min(calc(100cqw + 32px), 160cqh, 320px);
+    height: min(calc(100cqw + 32px), 160cqh, 320px);
+  }
+}
+
+/* Named just now: the suit settles into the felt once. */
+.trump-mark[data-reveal] .room {
+  animation: trump-mark-reveal calc(var(--hoss-motion-scene) * 1.6) var(--hoss-motion-ease-out) backwards;
+}
+
+@keyframes trump-mark-reveal {
+  from { opacity: 0; transform: scale(1.15); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trump-mark[data-reveal] .room {
+    animation: trump-mark-fade calc(var(--hoss-motion-quick) * 2) linear backwards;
+  }
+}
+
+@keyframes trump-mark-fade {
+  from { opacity: 0; }
+}

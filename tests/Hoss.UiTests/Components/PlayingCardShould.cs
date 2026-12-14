@@ -27,8 +27,8 @@ public sealed class PlayingCardShould : UiTest
   }
 
   [Theory]
-  [InlineData("JH", "R", "Jack of hearts, right bar")]
-  [InlineData("JD", "L", "Jack of diamonds, left bar")]
+  [InlineData("JH", "R", "Jack of hearts, right bar, trump")]
+  [InlineData("JD", "L", "Jack of diamonds, left bar, trump")]
   public void BadgeTheBarsOnceTrumpIsNamed(string card, string badge, string label)
   {
     var cut = Card(card, Suit.Hearts);

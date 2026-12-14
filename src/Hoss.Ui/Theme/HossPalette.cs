@@ -120,6 +120,37 @@ public sealed record HossPalette
   /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
   public required string RingDiscard { get; init; }
 
+  // Trump on the table (design option C): a watermark of the trump suit on the felt, a band on every trump card.
+  /// <summary>
+  /// The trump watermark of a red suit on the felt (#RRGGBBAA): pressed into the felt on wood (a darker imprint), a faint
+  /// outline on neon. Quiet by design: 1.15:1 to 1.6:1 on <see cref="TableBase"/>, so cards, the crown and the ring win.
+  /// </summary>
+  public required string TrumpMarkRed { get; init; }
+
+  /// <summary>The trump watermark of a black suit on the felt (#RRGGBBAA), as quiet as the red one.</summary>
+  public required string TrumpMarkBlack { get; init; }
+
+  /// <summary>The watermark's fill: <c>currentColor</c> (an imprint) or <c>none</c> (an outline).</summary>
+  public required string TrumpMarkFill { get; init; }
+
+  /// <summary>The watermark's outline width in the suit's 24-unit drawing (0 for none).</summary>
+  public required string TrumpMarkLine { get; init; }
+
+  /// <summary>A filter on the watermark: none on wood, a faint bloom on neon.</summary>
+  public required string TrumpMarkGlow { get; init; }
+
+  /// <summary>The band along the foot of every trump card (both bars included).</summary>
+  public required string TrumpBand { get; init; }
+
+  /// <summary>The band's 1px top edge: 3:1 on the card face, so the band shows even where its fill is close to the face.</summary>
+  public required string TrumpBandEdge { get; init; }
+
+  /// <summary>The band's height as a share of the card's width (a number).</summary>
+  public required string TrumpBandSize { get; init; }
+
+  /// <summary>The band's glow (box-shadow): none on wood, a short bloom on neon.</summary>
+  public required string TrumpBandGlow { get; init; }
+
   // Reactions (the table's shouts) and their motion
   /// <summary>The bubble's slant: a hand-painted sign leans a little on wood; neon stands straight.</summary>
   public required string ReactionTilt { get; init; }

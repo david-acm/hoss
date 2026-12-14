@@ -82,9 +82,11 @@ h2 {
 .us { color: var(--hoss-team-us); }
 .them { color: var(--hoss-team-them); }
 
+/* HAND, DEALER, TRUMP, TRICK: the trump's whole name (with its suit) and the trick take what they need; the dealer's
+   name gives way first. */
 .facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 8px;
   padding: 12px 0;
   border-top: 1px solid var(--hoss-lines);
@@ -104,6 +106,31 @@ h2 {
 .facts > div > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.trump-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trump-fact .suit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.trump-fact .suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.trump-fact .suit-black {
+  color: var(--hoss-suit-black);
 }
 
 .bids {
