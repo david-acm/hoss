@@ -3,7 +3,9 @@
 # --settings coverage.runsettings`. CI's build-test job and tests/scripts/coverage.sh both run it.
 #
 # 1. Guard: fails when there is no report, when an expected assembly is in no report, or when all reports
-#    together measure fewer than MIN_LINES lines. A repeated <Include> in coverage.runsettings silently drops
+#    together measure fewer than MIN_LINES lines. With EXPECT_REPORTS (CI's coverage job, which merges the reports of
+#    parallel jobs and shards) it also fails unless there are exactly that many reports and each covers a line: a shard
+#    whose upload went missing, or whose filter selected no test, must not read as "covered". A repeated <Include> in coverage.runsettings silently drops
 #    assemblies (Coverlet 10 keeps the first) or empties the report, and a diff gate reads missing as "covered".
 # 2. Summary: line coverage per assembly, merged across the reports (a line counts once if any suite hits it).
 # 3. With a base ref: diff-cover over the lines this branch adds or changes. Files absent from every report
@@ -11,7 +13,8 @@
 #
 # Usage: coverage-gate.sh <coverage-dir> [base-ref]
 # Env:   FAIL_UNDER (changed-lines threshold, %), MIN_LINES, REPORT_DIR (summary.md, diff.md, diff.html),
-#        EXPECT_ASSEMBLIES (comma list; default: the [Name]* entries of coverage.runsettings' Include)
+#        EXPECT_ASSEMBLIES (comma list; default: the [Name]* entries of coverage.runsettings' Include),
+#        EXPECT_REPORTS (the number of reports; unset: any number, merged)
 set -euo pipefail
 
 COV_DIR="${1:?usage: coverage-gate.sh <coverage-dir> [base-ref]}"
@@ -31,14 +34,22 @@ if [ "${#reports[@]}" -eq 0 ]; then
   echo "coverage-gate: no coverage.cobertura.xml under '$COV_DIR' (did the tests run with --collect:\"XPlat Code Coverage\"?)" >&2
   exit 1
 fi
+if [ -n "${EXPECT_REPORTS:-}" ] && [ "${#reports[@]}" != "$EXPECT_REPORTS" ]; then
+  echo "coverage-gate: ${#reports[@]} report(s), expected $EXPECT_REPORTS (EXPECT_REPORTS): a test job or shard uploaded none, or one too many:" >&2
+  printf '  %s\n' "${reports[@]}" >&2
+  exit 1
+fi
 mkdir -p "$REPORT_DIR"
 
-python3 - "$MIN_LINES" "$EXPECT_ASSEMBLIES" "$REPORT_DIR/summary.md" "${reports[@]}" <<'PY'
+python3 - "$MIN_LINES" "$EXPECT_ASSEMBLIES" "$REPORT_DIR/summary.md" "${EXPECT_REPORTS:-}" "${reports[@]}" <<'PY'
 import os, sys, xml.etree.ElementTree as ET
-min_lines, expected, out, paths = int(sys.argv[1]), sys.argv[2].split(","), sys.argv[3], sys.argv[4:]
+min_lines, expected, out, counted, paths = int(sys.argv[1]), sys.argv[2].split(","), sys.argv[3], sys.argv[4], sys.argv[5:]
 lines = {}  # package -> {(file, line): covered}
+idle = []   # reports that cover no line
 for path in paths:
     root = ET.parse(path).getroot()
+    if not any(int(line.get("hits", "0")) > 0 for line in root.iter("line")):
+        idle.append(path)
     sources = [s.text or "" for s in root.iter("source")] or [""]
     for package in root.iter("package"):
         seen = lines.setdefault(package.get("name"), {})
@@ -59,6 +70,9 @@ print(text)
 if total < min_lines:
     sys.exit(f"coverage-gate: near-empty coverage, {total} line(s) measured (MIN_LINES={min_lines}). "
              "A repeated <Include>/<Exclude> in coverage.runsettings does this: keep one comma-separated list per element.")
+if counted and idle:
+    sys.exit("coverage-gate: " + ", ".join(idle) + " covers no line: its tests did not run (a shard filter that "
+             "selects nothing?) or Coverlet measured nothing.")
 missing = [name for name in expected if name and name not in lines]
 if missing:
     sys.exit(f"coverage-gate: {', '.join(missing)} measured by no report. Check coverage.runsettings has one "
