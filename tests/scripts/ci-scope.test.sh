@@ -35,6 +35,7 @@ declare -A FILES=(
   [ios-pipeline]=".github/workflows/ios-build.yml .github/scripts/ios-version.sh"
   [ios-render-workflow]=".github/workflows/ios-render.yml"
   [render-needed-script]=".github/scripts/ios-render-needed.sh"
+  [ios-actions]=".github/actions/ios-signed-ipa/action.yml"
   [tests]="tests/Hoss.Tests/Domain/TrumpsShould.cs tests/Hoss.WebTests/Slices/PlayCardShould.cs"
   [nuget-bump]="Directory.Packages.props"
   [actions-bump]=".github/workflows/ci.yml .github/workflows/ios-build.yml .github/workflows/deploy-azure.yml"
@@ -47,6 +48,7 @@ declare -A CI=(
   [docs]="" [claude-md]="" [assets-readme]="" [infra-bicep]=""
   [server]=all [shared]=all [ui]=all [shell]=all [icons]=all
   [ci-workflow]=all [deploy-script]=all [ios-pipeline]=all [ios-render-workflow]=all [render-needed-script]=all
+  [ios-actions]=all
   [nuget-bump]=all [actions-bump]=all
   [infra-scripts]="build-test smoke-scripts sql-image"
   [tests]="build-test chaos coverage e2e smoke-scripts sql-image"
@@ -60,10 +62,10 @@ SQL_JOBS="build-test chaos e2e smoke-scripts"
 # The kinds that start each workflow (on the event named), every other kind must not.
 declare -A STARTS=(
   [deploy.yml:push]="server shared ui icons infra-bicep infra-scripts deploy-script nuget-bump actions-bump dockerfile"
-  [ios-release.yml:push]="shared ui shell icons ios-pipeline ios-render-workflow actions-bump"
-  [ios-shell.yml:pull_request]="shared ui shell icons ios-pipeline ios-render-workflow render-needed-script actions-bump"
+  [ios-release.yml:push]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions actions-bump"
+  [ios-shell.yml:pull_request]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions render-needed-script actions-bump"
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
-                               ios-render-workflow render-needed-script tests nuget-bump actions-bump dockerfile contracts"
+                               ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts"
   [ci.yml:pull_request]="${!FILES[*]}"
   [ci.yml:push]="${!FILES[*]}"
 )
