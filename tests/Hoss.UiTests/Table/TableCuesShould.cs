@@ -83,7 +83,7 @@ public sealed class TableCuesShould
   {
     var cue = Cue(BeforeTrick(), TrumpedTheAce());
 
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)));
     cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Success, Ms(1100)));
     cue.CollectEnds.Should().Be(Ms(1500));
   }
@@ -130,7 +130,7 @@ public sealed class TableCuesShould
 
     var opens = Timing.Cards.TakenTrick;
     cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Success, opens), new Tone(Sound.Count, opens + Ms(700)));
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.HandWon, opens));
   }
 
   [Fact]
@@ -144,8 +144,8 @@ public sealed class TableCuesShould
   }
 
   [Theory]
-  [InlineData(Team.NorthSouth, Sound.Success, Pattern.Win)]
-  [InlineData(Team.EastWest, Sound.Fail, Pattern.Loss)]
+  [InlineData(Team.NorthSouth, Sound.Fanfare, Pattern.Win)]
+  [InlineData(Team.EastWest, Sound.Fall, Pattern.Loss)]
   public void SoundAndBuzzTheEndOfTheGame(Team winner, Sound sound, Pattern pattern)
   {
     var cue = Cue(BeforeTrick(10), Won(winner));
@@ -241,6 +241,115 @@ public sealed class TableCuesShould
     timing.DealFlight.Should().Be(Ms(320));
     timing.Count.Should().Be(Ms(720));
   }
+
+  [Fact]
+  public void BuzzEveryTrickYourTeamTakesEvenWhenNobodyShouts()
+  {
+    // Cy (Ana's partner) takes it with the A♠; a hand where the table stays quiet about it (the coin in Reactions).
+    var hand = Enumerable.Range(1, 40).First(h =>
+      Reactions.Detect(TableView.For(BeforePartnersTrick(h), Ana), TableView.For(PartnersTrick(h), Ana)).Count == 0);
+
+    var cue = Cue(BeforePartnersTrick(hand), PartnersTrick(hand));
+
+    cue.Tones.Should().Contain(new Tone(Sound.Collect, Ms(1100)), "the sound stays a treat for a shout");
+    cue.Buzzes.Should().Contain(new Buzz(Pattern.TrickWon, Ms(1100)));
+  }
+
+  [Fact]
+  public void BuzzSoftlyWhenTheyTakeATrickYourTeamNeeded()
+  {
+    Cue(BeforeTrick(), BensTrick()).Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickLost, Ms(1100)));
+  }
+
+  [Fact]
+  public void LeaveATrickTheyTakeOnTheirOwnBidAsATap()
+  {
+    var theirs = (GameResponse g) => g with { WinningBid = new BidView(2, 1, Bid.Four) };
+
+    Cue(theirs(BeforeTrick()), theirs(BensTrick())).Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+  }
+
+  [Theory]
+  [InlineData(Bid.Hoss, Pattern.Hoss)]
+  [InlineData(Bid.DoubleHoss, Pattern.DoubleHoss)]
+  public void RollTheBidTokIntoAHossCall(Bid bid, Pattern pattern)
+  {
+    var before = Dealt(GameStage.Bidding, dealer: 3, current: 1);
+    var after = before with { CurrentSeat = 2, Bids = [new(2, 1, bid)] };
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Hoss, TimeSpan.Zero));
+    cue.Buzzes.Should().Equal(new Buzz(pattern, TimeSpan.Zero));
+  }
+
+  [Theory]
+  [InlineData(0, 12, Sound.SuccessBig, Pattern.BigWon)]
+  [InlineData(1, 12, Sound.FailBig, Pattern.BigLost)]
+  public void PlayTheBigOutcomeForAHossHand(int bidder, int points, Sound sound, Pattern pattern)
+  {
+    var before = Playing(["9C"], current: 0, leader: 1, plays: []);
+
+    var cue = Cue(before, Scored(bidder: bidder, bid: Bid.Hoss, taken: 6, points: points, lone: bidder, northSouth: 18, eastWest: 24));
+
+    cue.Tones.Should().Equal(new Tone(sound, TimeSpan.Zero), new Tone(Sound.Count, Ms(700)));
+    cue.Buzzes.Should().Equal(new Buzz(pattern, TimeSpan.Zero));
+  }
+
+  [Theory]
+  [InlineData(0, -4, 14, 24, Pattern.HandLost)]
+  [InlineData(1, -4, 18, 20, Pattern.HandWon)]
+  [InlineData(1, 4, 18, 28, Pattern.TrickLost)]
+  public void BuzzTheHandFromYourTeamsSide(int bidder, int points, int northSouth, int eastWest, Pattern pattern)
+  {
+    var before = Playing(["9C"], current: 0, leader: 1, plays: []);
+
+    var cue = Cue(before, Scored(bidder: bidder, taken: points < 0 ? 2 : 4, points: points, northSouth: northSouth, eastWest: eastWest));
+
+    cue.Buzzes.Should().Equal(new Buzz(pattern, TimeSpan.Zero));
+  }
+
+  [Fact]
+  public void BuzzTheHandsLastTrickWhenYourTeamTookIt()
+  {
+    // Cy's A♣ takes the sixth trick; the hand's own verdict follows as the summary opens.
+    var lastTrick = new TrickView(1, [new(1, Card.Parse("KC")), new(2, Card.Parse("AC")), new(3, Card.Parse("10C")), new(0, Card.Parse("9C"))], WonBy: 2);
+    var before = Playing(["9C"], current: 0, leader: 1, plays: [(1, "KC"), (2, "AC"), (3, "10C")]);
+
+    var cue = Cue(before, Scored(bidder: 0, points: 5) with { LastTrick = lastTrick });
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.HandWon, Timing.Cards.TakenTrick));
+  }
+
+  [Fact]
+  public void GiveASpectatorThePlainOutcomeOfTheGame()
+  {
+    var cue = TableCues.For(TableView.For(BeforeTrick(10), null), TableView.For(Won(), null), Timing);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Success, TimeSpan.Zero));
+    cue.Buzzes.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void GiveASpectatorOnlyTheTaps()
+  {
+    var cue = TableCues.For(TableView.For(BeforeTrick(), null), TableView.For(TrumpedTheAce(), null), Timing);
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+  }
+
+  [Fact]
+  public void KeepAMomentsPatternOverATapItWouldMergeWith()
+  {
+    TableCues.Merge([new(Pattern.Card, Ms(300)), new(Pattern.BigWon, Ms(310))]).Should().Equal(new Buzz(Pattern.BigWon, Ms(300)));
+  }
+
+  /// <summary>Hand <paramref name="hand"/>: Ben led Q♠, Cy played A♠, Dee 9♠; Ana to play.</summary>
+  private static GameResponse BeforePartnersTrick(int hand) =>
+    Playing(hand: ["10S", "KS"], current: 0, leader: 1, plays: [(1, "QS"), (2, "AS"), (3, "9S")]) with { HandNumber = hand };
+
+  /// <summary>Ana follows with 10♠: Cy's A♠ takes it.</summary>
+  private static GameResponse PartnersTrick(int hand) => AfterTrick(hand, [(1, "QS"), (2, "AS"), (3, "9S"), (0, "10S")], wonBy: 2);
 
   /// <summary>Trick 2 of hand <paramref name="hand"/>, hearts trump: Ben led A♠, Cy 9♠, Dee K♠; Ana to play.</summary>
   private static GameResponse BeforeTrick(int hand = 9) =>
