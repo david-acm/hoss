@@ -434,11 +434,16 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 **iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
 (`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs
-a macOS job), so **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
+a macOS job); the slow **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page
+shown) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change (`ios-render-needed.sh`), on
+main beside every signed build (the TestFlight upload needs it green) and nightly. So **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
 `plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
 has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
 `ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment
-`testflight`: waits for the owner's approval, uploads with `altool` and the API key, waits for Apple's processing).
+`testflight`: needs build and render green, waits for the owner's approval, uploads with `altool` and the API key). Apple's
+processing is then checked by **TestFlight processing** (`testflight-status.yml`, `workflow_run`, Linux, environment
+`testflight-status` with a copy of the key, outside the `ios-release` lock; its `gate` fails until that environment
+exists, main only: docs/ios-release.md#the-processing-check).
 The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
 asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
