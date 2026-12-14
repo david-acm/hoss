@@ -14,6 +14,8 @@ COPY ["src/Hoss.Ui/Hoss.Ui.csproj", "src/Hoss.Ui/"]
 RUN dotnet restore "src/Hoss.Web/Hoss.Web.csproj"
 
 COPY src/ src/
+# What's new: Hoss.Ui embeds the release notes at build time (Hoss.Ui.csproj).
+COPY release-notes/ release-notes/
 # No --no-restore here: in .NET 10, _framework/blazor.web.js ships in the
 # Microsoft.AspNetCore.App.Internal.Assets package, which restore only adds once it can
 # see the Razor sources. Restoring from the .csproj files alone misses it, and the image

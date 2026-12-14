@@ -112,6 +112,21 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     screen. Random, never the same twice in a row; no screen flashes; reduced motion is a still seal. They follow
     Reactions.
 
+- **What's new** (2026-12-14): customer-friendly release notes inside the app, the same on the web and in the iOS app.
+  - Source: one `release-notes/<YYYY-MM-DD>-<slug>.md` per user-facing change (front matter `id`, `title`,
+    `audience: players | testers`; one or two plain sentences). Only `players` notes are shown, newest first; they are
+    built into `Hoss.Ui`, so reading them needs no server and works offline in the app.
+  - Where: a quiet "What's new" link at the landing page's foot (beside Privacy and Support), a folded "What's new" row
+    in the game info sheet (under How Hoss works), and once, on the landing page, a "New since you last played" card in
+    the fan's place, naming the newest note ("· and 2 more"). Never mid-game, and not while BACK TO YOUR GAME is shown
+    (one card at a time). The whole line opens the notes; ✕ dismisses. Either way the card does not come back until
+    a newer note ships.
+  - The notes open in a sheet (a bottom sheet on a phone, a centred dialog on a wide screen) that scrolls inside itself:
+    each note's day, a NEW tag for the ones this device had not seen, its title and words.
+  - Remembered per device in one localStorage value, `hoss-whats-new` (the newest day's note ids). A device that
+    can't keep it never gets the card (it could not be dismissed for good); the link and the row still work.
+  - Short phones (≤ 600px tall): the card takes the tagline's place too and its line keeps one row.
+
 ### Status after the table foundation (#12)
 
 - **Built:**
