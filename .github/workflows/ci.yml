@@ -24,14 +24,23 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
-      # Full history: the coverage gate diffs this branch against the PR's base.
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+
+      # The E2E and Chaos shards below list their classes by hand (balanced by measured time); this fails when a
+      # class tagged E2E or Chaos is in no shard, in two, or a listed class no longer exists.
+      - name: Script tests (test shards)
+        run: |
+          shellcheck tests/scripts/test-shards.sh tests/scripts/test-shards.test.sh
+          bash tests/scripts/test-shards.test.sh
 
       # Fast, and needs no .NET: the owner setup script against fake az/gh (tests/scripts/fakes).
       - name: Script tests (owner-setup.sh)
@@ -55,6 +64,12 @@ jobs:
         run: |
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
+
+      # The one pre-push command (CLAUDE.md), against a fake dotnet.
+      - name: Script tests (prepush.sh)
+        run: |
+          shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
+          bash tests/scripts/prepush.test.sh
 
       # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
       - name: Script tests (iOS release)
@@ -89,11 +104,12 @@ jobs:
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
 
-      # Category=Chaos runs here; the seeded exploratory run (Category=ChaosExplore, #98) never runs per PR: it is the
-      # nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
+      # Category=Chaos runs in the parallel `chaos` shards below; the seeded exploratory run (Category=ChaosExplore,
+      # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         run: >
-          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=ChaosExplore" --logger "console;verbosity=normal"
+          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
+          --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: Generated code is current (codegen write + drift check)
@@ -108,13 +124,102 @@ jobs:
             exit 1
           }
 
-      # Coverage of the three suites above (coverage.runsettings). Always: fails on a missing or near-empty
-      # report, and writes per-assembly line coverage. On a PR also gates the lines it adds or changes
-      # (diff-cover; the threshold is FAIL_UNDER in tests/scripts/coverage-gate.sh). Reproduce locally:
-      # bash tests/scripts/coverage.sh
+      # The three reports above (unit, bUnit, non-chaos WebTests) go to the `coverage` job, which gates them together
+      # with the chaos shards' reports.
+      - name: Upload coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-build-test-${{ github.run_id }}
+          path: coverage/
+          retention-days: 1
+          if-no-files-found: error
+
+  chaos:
+    name: Chaos (${{ matrix.shard }})
+    # Category=Chaos (#90), out of Build & test and in parallel shards: the experiments are the slowest WebTests.
+    # Each shard is its own ChaosCollection (one SQL Server container, one host), so no class depends on another
+    # having run first. The classes are balanced by their measured time on CI; tests/scripts/test-shards.sh (Build &
+    # test) fails when a Chaos class is in no shard or in two.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1   # ~107 s
+            chaos_classes: BotTableStallShould
+          - shard: 2   # ~104 s
+            chaos_classes: DatabaseFaultsShould ConnectionsShould
+          - shard: 3   # ~108 s
+            chaos_classes: ConcurrencyStormShould GameChangedDeliveryShould SeatRacesShould OrderingShould ChaosHostShould ChaosPlayerShould ChaosSeamsShould ChaosIsolationShould
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build integration tests
+        run: dotnet build tests/Hoss.WebTests -c Release
+
+      - name: Chaos experiments (SQL Server 2025 via Testcontainers)
+        env:
+          CLASSES: ${{ matrix.chaos_classes }}
+        run: |
+          # shellcheck disable=SC2086 # one word per class
+          filter="Category=Chaos&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
+          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "$filter" --logger "console;verbosity=normal" \
+            --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      - name: Upload coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: coverage/
+          retention-days: 1
+          if-no-files-found: error
+
+  coverage:
+    name: Coverage gate
+    # After every suite: merges Build & test's three reports and the chaos shards' (EXPECT_REPORTS: 3 + one per chaos
+    # shard; a missing or empty one fails). Always: fails on a missing or near-empty report, and writes per-assembly
+    # line coverage. On a PR also gates the lines it adds or changes (diff-cover; the threshold is FAIL_UNDER in
+    # tests/scripts/coverage-gate.sh). Reproduce locally: bash tests/scripts/coverage.sh
+    needs: [build-test, chaos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Full history: the gate diffs this branch against the PR's base. The reports name sources by the same
+      # workspace path the test jobs had.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download coverage data
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-data-*-${{ github.run_id }}
+          path: coverage
+
       - name: Coverage gate (changed lines)
         env:
           BASE_REF: ${{ github.base_ref }}
+          EXPECT_REPORTS: 6
         run: bash tests/scripts/coverage-gate.sh coverage ${BASE_REF:+"origin/$BASE_REF"}
 
       - name: Coverage summary
@@ -131,10 +236,23 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
-    name: E2E (Playwright)
-    # Parallel to build-test (no `needs`), so the browser tests never lengthen the main loop.
+    name: E2E (Playwright, ${{ matrix.shard }})
+    # Parallel to build-test (no `needs`), so the browser tests never lengthen the main loop. Three shards, each with
+    # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
+    # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Seconds of tests per shard on CI (#126's run), plus ~30 s of host and browser start-up each.
+          - shard: 1   # ~91 s
+            e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould
+          - shard: 2   # ~87 s
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould
+          - shard: 3   # ~92 s
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -144,6 +262,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
 
       - name: NuGet cache
         uses: actions/cache@v6
@@ -178,26 +301,59 @@ jobs:
 
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
-        run: >
-          dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=E2E
-          --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx"
-          --results-directory test-results/trx
-
-      # The deploy job's API smoke script against this build's host on a local SQL Server 2025
-      # (the E2E build above already built src/Hoss.Web in Release).
-      - name: Deploy smoke scripts (wait-ready.sh + smoke-api.sh against a local host)
+        env:
+          CLASSES: ${{ matrix.e2e_classes }}
         run: |
-          shellcheck infra/scripts/smoke-api.sh infra/scripts/wait-ready.sh tests/scripts/smoke-api.test.sh
-          bash tests/scripts/smoke-api.test.sh
+          # shellcheck disable=SC2086 # one word per class
+          filter="Category=E2E&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
+          dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "$filter" \
+            --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx" \
+            --results-directory test-results/trx
 
       - name: Upload screenshots and test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-results-${{ github.run_id }}
+          name: e2e-results-${{ github.run_id }}-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
           if-no-files-found: warn
+
+  smoke-scripts:
+    name: Deploy smoke scripts
+    # The deploy job's API smoke script (wait-ready.sh + smoke-api.sh) against this build's host on a local SQL Server
+    # 2025. Its own small job, parallel to the rest, so it never waits for a browser test.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build the host
+        run: dotnet build src/Hoss.Web -c Release
+
+      - name: Deploy smoke scripts (wait-ready.sh + smoke-api.sh against a local host)
+        run: |
+          shellcheck infra/scripts/smoke-api.sh infra/scripts/wait-ready.sh tests/scripts/smoke-api.test.sh
+          bash tests/scripts/smoke-api.test.sh
 
   image:
     name: Container image
@@ -229,7 +385,7 @@ jobs:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
     # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped.
-    needs: [build-test, e2e, image]
+    needs: [build-test, chaos, coverage, e2e, smoke-scripts, image]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
