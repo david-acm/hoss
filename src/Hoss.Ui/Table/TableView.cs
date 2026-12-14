@@ -327,6 +327,9 @@ public sealed class TableView
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
 
+  /// <summary>What the lone player asks their partner for unless they choose otherwise: the best trump.</summary>
+  public PartnerAsk? DefaultAsk => throw new NotImplementedException();
+
   /// <summary>The partner sitting out, asked for a card and now to give one (any card: the ask is a request).</summary>
   public bool IsGivingCard => Seated && Stage == GameStage.Exchanging && Game.SittingOut == MySeat
     && Game.PartnerAsk is not null && Game.CurrentSeat == MySeat;

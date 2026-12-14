@@ -159,14 +159,24 @@ public sealed class PhoneFitShould(HossAppFixture app)
       await BidAsync(api, code, ids, bid);
     await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
 
-    // Every ask can be tapped (the trump pill once sat on BEST ♠), and the card to give up too.
+    // The ask defaults to the best trump: the card to give up is all there is to pick.
     await CaptureAsync("42-phone-swap-ask", Table(code, ids[0]), async page =>
     {
       await Screens.AssertTrumpMarkClearAsync(page, "the Hoss swap");
-      foreach (var suit in new[] { "Spades", "Hearts", "Diamonds", "Clubs" })
-        await page.ClickAsync($"[data-testid=ask-{suit}]", new() { Timeout = 5_000 });
-      await page.ClickAsync("[data-testid=ask-best-card]", new() { Timeout = 5_000 });
-      await page.ClickAsync("[data-testid=ask-Spades]", new() { Timeout = 5_000 });
+      await page.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync(new() { Timeout = 5_000 });
+      await Assertions.Expect(page.Locator("[data-testid=swap]")).ToBeEnabledAsync();
+    });
+
+    // Every other ask can be tapped behind the quiet link (the trump pill once sat on BEST ♠), and the card to give up
+    // too; the frame keeps the other asks open.
+    await CaptureAsync("42-phone-swap-ask-other", Table(code, ids[0]), async page =>
+    {
+      foreach (var ask in new[] { "Spades", "Hearts", "Diamonds", "Clubs", "best-card" })
+      {
+        await page.ClickAsync("[data-testid=ask-other]", new() { Timeout = 5_000 });
+        await page.ClickAsync($"[data-testid=ask-{ask}]", new() { Timeout = 5_000 });
+      }
+      await page.ClickAsync("[data-testid=ask-other]", new() { Timeout = 5_000 });
       await page.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync(new() { Timeout = 5_000 });
       await Assertions.Expect(page.Locator("[data-testid=swap]")).ToBeEnabledAsync();
     });
