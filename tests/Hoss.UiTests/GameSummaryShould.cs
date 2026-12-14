@@ -201,6 +201,18 @@ public sealed class GameSummaryShould : UiTest
     cut.Find("[data-testid=won-last-hand]").TextContent.Should().Be("YOUR HOSS · TOOK ALL 6 · +12");
   }
 
+  /// <summary>The winners' crown is drawn in brass: its stroke is a gradient inside the crown's own drawing.</summary>
+  [Fact]
+  public void CrownTheWinnersInBrass()
+  {
+    var cut = Open(Won(Team.NorthSouth));
+
+    var crown = cut.Find("[data-testid=game-won] svg.crown");
+    var paint = crown.GetAttribute("stroke") ?? "";
+    paint.Should().MatchRegex(@"^url\(#[\w-]+\)$");
+    crown.QuerySelector($"defs linearGradient#{paint[5..^1]}").Should().NotBeNull("the gradient is the crown's own");
+  }
+
   [Fact]
   public void TellTheLosersWhoWon()
   {

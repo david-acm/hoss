@@ -38,7 +38,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
-                              (plays the move through the human slices' deciders, BotMoves), BotSettings
+                              (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
                               BotSeated/PlayerLeft/FeedbackSubmitted (docs/telemetry.md)
@@ -87,7 +87,7 @@ contracts/                    the app's API contract (ADR 0009): app-api.json (w
                               app-api.released.json (what the latest released app build sends), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
-                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's pre-pull and compose
+                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's image cache and compose
 ```
 
 **Seat tokens ([ADR 0005](docs/decisions/0005-seat-tokens.md)):** `JoinGame` returns the seat's secret
@@ -151,8 +151,9 @@ other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/dec
 
 ### Bots ([ADR 0003](docs/decisions/0003-bots.md))
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
-`BotDriverHandler` checks `BotTurn.Due(game)`, waits `Bots:MoveDelay` (default 800 ms; `Bots:DealDelay`,
-default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
+`BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
+`Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
+`Bots:DealDelay`, default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
@@ -340,7 +341,7 @@ deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its see
 per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
 (`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
-The test host sets `Bots:MoveDelay` and `Bots:DealDelay` to 0, so a tracked request runs every bot move
+The test host sets `Bots:MoveDelay` (a fixed delay) and `Bots:DealDelay` to 0, so a tracked request runs every bot move
 it triggers before it returns.
 
 Seat tokens in the tests: the Alba harness's `Harness/SeatKeys` remembers the token of every seat `Api.JoinAsync`
@@ -415,7 +416,12 @@ unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codeg
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
 time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a class tagged `E2E` or `Chaos` is in no
 shard, in two, or a listed class no longer exists, so a new test class goes into the lightest shard in the same PR.
-`Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+**SQL Server image cache:** the jobs that start SQL Server (Build & test, Chaos, E2E, Deploy smoke scripts) need a
+first **SQL Server image** job and never pull from mcr.microsoft.com themselves: it keeps the pinned image of
+`tests/sql/Dockerfile` in `actions/cache` as a `docker save` tarball keyed by the exact reference, pulling (bounded,
+retried, `::error::` naming the registry) only on a miss; each job restores and loads it in the background
+(`.github/actions/sql-image`) and waits for it before its tests (`.github/scripts/sql-image.sh`, tested by
+`tests/scripts/sql-image.test.sh`). `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
 **`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
 only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left

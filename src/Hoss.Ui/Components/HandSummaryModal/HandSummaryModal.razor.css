@@ -99,6 +99,12 @@
   cursor: pointer;
 }
 
+.main:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
+}
+
 .main:disabled {
   border-color: var(--hoss-action-disabled-background);
   background: var(--hoss-action-disabled-background);
