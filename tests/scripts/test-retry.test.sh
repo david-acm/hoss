@@ -77,6 +77,10 @@ check "the test output is shown" says 'Failed Ns.A.First [12 ms]'
 check "a retried test is a warning" says '::warning title=Flaky test retried::Ns.A.First failed, then was rerun once (e2e)'
 check "the summary lists it as passed on the rerun" has '| `Ns.A.First` | failed | passed |' "$CASE/summary"
 
+run trx "fail:Ns.A.First;pass" -- e2e dotnet test tests/Hoss.E2eTests --logger "trx;LogFileName=e2e.trx" --results-directory r
+check "the rerun's own TRX does not overwrite the first run's" \
+  bash -c "sed -n 2p '$CASE/log' | grep -qF 'trx;LogFileName=e2e-retry.trx'"
+
 run nofilter "fail:Ns.A.First,Ns.B.Second;pass" -- web dotnet test tests/Hoss.WebTests
 check "without a filter the rerun filters on the failed tests alone" \
   has '--filter (FullyQualifiedName~Ns.A.First|FullyQualifiedName~Ns.B.Second)' "$CASE/log"
