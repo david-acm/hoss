@@ -117,6 +117,28 @@ public sealed class TurnCuesShould(HossAppFixture app)
     }, viewports: [Screens.Viewports[0]]);
   }
 
+  [Fact]
+  public async Task RememberSoundOffAfterAReload()
+  {
+    using var api = app.Api();
+    var table = await DealtAsync(api);
+    var bidder = table.BySeat[(table.Dealer + 1) % 4];
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "29-sound-remembered", table.Path(bidder), async page =>
+    {
+      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=switch-sound]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+      await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-settings') === '{\"sound\":false,\"vibration\":true}'");
+
+      await page.ReloadAsync();
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
+      await page.ClickAsync("[data-testid=game-info]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+      await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "true");
+    }, viewports: [Screens.Viewports[0]]);
+  }
+
   // (Playwright's evaluate counts as a user gesture in Chromium, so "nothing before the first tap" is left to the module's
   // own userActivation check; these check the session type and that the sound plays without an error.)
   [Fact]
