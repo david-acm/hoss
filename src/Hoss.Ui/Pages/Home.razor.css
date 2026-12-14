@@ -744,8 +744,8 @@
 @media (min-width: 720px) {
   .foot {
     position: fixed;
-    left: 16px;
-    bottom: 4px;
+    left: calc(16px + var(--hoss-safe-left));
+    bottom: calc(4px + var(--hoss-safe-bottom));
     margin: 0;
   }
 }

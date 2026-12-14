@@ -10,12 +10,23 @@
 {
   <MudThemeProvider Theme="Themes.Current.MudTheme" />
   <style id="hoss-fonts">@HossFonts.Css</style>
-  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @HossMotion.Registrations</style>
+  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; @SafeInsets } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @HossMotion.Registrations</style>
+  @* Safari tints its bars (and the area round the notch) with the theme's ground. *@
+  <HeadContent><meta name="theme-color" content="@Themes.Current.Palette.Background" /></HeadContent>
   @ChildContent
 }
 
 @code {
   public const string StorageKey = "hoss-theme";
+
+  /// <summary>
+  /// The page is drawn edge to edge (viewport-fit=cover, in Safari and in the app): its ground fills an iPhone's notch /
+  /// Dynamic Island band and home-indicator band, and the content keeps clear of them by these insets
+  /// (MainLayout's padding, the fixed corner button, sheets and overlays). <c>--hoss-safe-area-test-*</c> lets the E2E
+  /// tests stand in for a phone (Chromium reports no safe area); nothing sets it in the game.
+  /// </summary>
+  public static readonly string SafeInsets = string.Concat(new[] { "top", "right", "bottom", "left" }.Select(side =>
+    $"--hoss-safe-{side}: max(env(safe-area-inset-{side}, 0px), var(--hoss-safe-area-test-{side}, 0px)); "));
 
   private bool _known;
 

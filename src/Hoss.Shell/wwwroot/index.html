@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <!-- What Hoss.Web's App.razor does for the web, for the app (docs/decisions/0008-shared-contracts.md). Everything is
-       a local file in the app: nothing is loaded from the network but the game's own API and hub. No viewport-fit=cover:
-       the web view sits inside the safe area (MainPage.xaml). -->
+       a local file in the app: nothing is loaded from the network but the game's own API and hub. viewport-fit=cover:
+       the web view fills the whole screen (MainPage.xaml), the theme's ground runs under the notch and the home
+       indicator, and the content keeps clear of them by the theme's --hoss-safe-* insets (HossThemeProvider). -->
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark" />
   <title>Hoss</title>
   <base href="/" />
