@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What runs for which change (docs/ci-scope.md): .github/scripts/ci-scope.sh (ci.yml's `changes` job) on a fixture file
 # list per kind of change, its --git mode in a throwaway repository, ci.yml's wiring, and the path filters of the
-# workflows that start on their own (deploy.yml, ios-release.yml, ios-shell.yml, security.yml) on the same fixtures.
+# workflows that start on their own (deploy.yml, ios-release.yml, ios-shell.yml, security.yml, iac-scan.yml) on the same fixtures.
 # No GitHub, no .NET: git, bash and python3.
 # Run: bash tests/scripts/ci-scope.test.sh
 set -uo pipefail
@@ -71,6 +71,9 @@ declare -A STARTS=(
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
                                ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts
                                release-script"
+  # The Bicep security scan starts on a PR only when the scan's own files change (none of these kinds); per release it is
+  # called by deploy.yml.
+  [iac-scan.yml:pull_request]=""
   [ci.yml:pull_request]="${!FILES[*]}"
   [ci.yml:push]="${!FILES[*]}"
 )

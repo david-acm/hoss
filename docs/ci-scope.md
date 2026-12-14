@@ -6,7 +6,7 @@ runs the check.
 
 `tests/scripts/ci-scope.test.sh` (in **Build & test**) holds the table below as fixtures: it runs
 `.github/scripts/ci-scope.sh` on each kind of change, checks `ci.yml`'s wiring, and evaluates the path filters of
-`deploy.yml`, `ios-release.yml`, `ios-shell.yml` and `security.yml` the way GitHub does. Change a filter or a rule
+`deploy.yml`, `ios-release.yml`, `ios-shell.yml`, `security.yml` and `iac-scan.yml` the way GitHub does. Change a filter or a rule
 there and the table here in the same PR.
 
 ## The table
@@ -34,6 +34,10 @@ there and the table here in the same PR.
 | NuGet bump (`Directory.Packages.props`) | ✓ all | ✓ | – | – | ✓ |
 | Actions bump (every workflow) | ✓ all | ✓ | ✓ | ✓ | ✓ |
 | Anything else (build-wide files, a new folder) | ✓ all | as its path says | – | – | ✓ |
+
+The **Bicep security scan** (`iac-scan.yml`) starts on a PR only when its own files change (the workflow,
+`ps-rule.yaml`, `.ps-rule/**`, its summary script and test); otherwise `deploy.yml` calls it once per prod release, after
+the roll ([deploy.md](deploy.md#bicep-security-scan)).
 
 Scheduled and manual workflows (`chaos-nightly.yml`, `ios-render.yml` nightly, `testflight-status.yml` after a release,
 `deploy-dev.yml`, the weekly deploy and Security runs) have no path filter: they run on their schedule or when started.

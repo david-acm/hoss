@@ -1,0 +1,55 @@
+# The Bicep security scan's suppressions (ps-rule.yaml, docs/deploy.md#bicep-security-scan): each one is a rule that
+# clashes with a deliberate decision, never a finding nobody has weighed. The Synopsis line is the reason; the scan's job
+# summary lists every group here under "Suppressed in the repo". Remove a group when its decision changes.
+# Layout (the summary script reads it): "# Synopsis:" line, apiVersion, kind, metadata.name, spec.rule list, spec.if.
+---
+# Synopsis: Hoss is a public game site: the container app's ingress must take traffic from the internet (docs/deploy.md).
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: Hoss.PublicGameSite
+spec:
+  rule:
+    - Azure.ContainerApp.ExternalIngress
+  if:
+    type: '.'
+    equals: Microsoft.App/containerApps
+---
+# Synopsis: No private networking (cost): the Container Apps environment has no VNet, so public access stays on (docs/deploy.md).
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: Hoss.NoPrivateNetworkingEnvironment
+spec:
+  rule:
+    - Azure.ContainerApp.PublicAccess
+  if:
+    type: '.'
+    equals: Microsoft.App/managedEnvironments
+---
+# Synopsis: No private networking (cost): the consumption app has no fixed egress IP, so SQL allows Azure services; Entra-only auth is the control.
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: Hoss.NoPrivateNetworkingSql
+spec:
+  rule:
+    - Azure.SQL.AllowAzureAccess
+  if:
+    type: '.'
+    in:
+      - Microsoft.Sql/servers
+      - Microsoft.Sql/servers/firewallRules
+---
+# Synopsis: Basic registry (about $5/month, docs/deploy.md): network rules and export policy need Premium (about $50/month) and private networking.
+apiVersion: github.com/microsoft/PSRule/v1
+kind: SuppressionGroup
+metadata:
+  name: Hoss.BasicRegistry
+spec:
+  rule:
+    - Azure.ACR.Firewall
+    - Azure.ACR.ExportPolicy
+  if:
+    type: '.'
+    equals: Microsoft.ContainerRegistry/registries

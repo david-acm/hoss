@@ -548,6 +548,12 @@ list and its state (uploaded → ready for testers / failed / still processing; 
 `released:testflight` (`release-links.sh`). These steps only warn when GitHub or Apple refuse: they never fail an upload
 or a deploy. Tested by `tests/scripts/release-notes.test.sh` and `release-links.test.sh` (fake `gh`/`curl`), in Build & test.
 
+**Bicep security scan** (`.github/workflows/iac-scan.yml`, [`docs/deploy.md`](docs/deploy.md#bicep-security-scan)): PSRule
+for Azure (`ps-rule.yaml`, baseline `Azure.Pillar.Security`) over `infra/env/*.bicepparam`, once per prod release
+(deploy.yml's `iac-scan` job, after the roll), by hand, and on PRs that change the scan. Report only: job summary +
+code scanning (`iac`), never a gate. A rule that clashes with a deliberate decision is suppressed in
+`.ps-rule/Hoss.Rule.yaml` with its reason; never suppress an unweighed finding, and fixing one is an infra change.
+
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`
 (`infra/env/dev.bicepparam`: same subscription and region as prod, its own registry/app/free database, scale to
