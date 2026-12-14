@@ -8,7 +8,11 @@ public sealed class BotSettings
 {
   public const string Section = "Bots";
 
-  public TimeSpan MoveDelay { get; set; } = TimeSpan.FromMilliseconds(800);
+  public TimeSpan MoveDelayMin { get; set; }
+
+  public TimeSpan MoveDelayMax { get; set; }
+
+  public TimeSpan? MoveDelay { get => null; set { } }
 
   public TimeSpan DealDelay { get; set; } = TimeSpan.FromSeconds(4);
 }

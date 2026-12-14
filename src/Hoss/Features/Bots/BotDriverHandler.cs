@@ -22,13 +22,13 @@ public static class BotDriverHandler
 {
   public const string Queue = "bots";
 
-  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, CancellationToken ct)
+  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, CancellationToken ct)
   {
     var game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(message.GameId), ct);
     if (game is null || BotTurn.Due(game) is not { } turn)
       return null;
 
-    var delay = BotTurn.DelayFor(game, settings.Value);
+    var delay = BotTurn.DelayFor(game, settings.Value, pace);
     if (delay > TimeSpan.Zero)
       await Task.Delay(delay, ct);
     return turn;

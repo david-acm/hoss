@@ -33,6 +33,5 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits
   /// <see cref="BotSettings.MoveDelay"/>.
   /// </summary>
-  public static TimeSpan DelayFor(HossGame game, BotSettings settings) =>
-    game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0 ? settings.DealDelay : settings.MoveDelay;
+  public static TimeSpan DelayFor(HossGame game, BotSettings settings, BotPace pace) => throw new NotImplementedException();
 }
