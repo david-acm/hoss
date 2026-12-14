@@ -85,46 +85,46 @@ public sealed record HossPalette
   public required string Ring { get; init; }
 
   /// <summary>The ring's own colour, for a border that goes with it (the seat whose turn it is): the brightest brass on the table.</summary>
-  public string RingColour { get; init; } = "";
+  public required string RingColour { get; init; }
 
   /// <summary>The ring around a live main button (box-shadow): on wood a thin dark gap first, so the ring frames the brass face instead of merging into it.</summary>
-  public string RingLive { get; init; } = "";
+  public required string RingLive { get; init; }
 
   // Brass (design A, "polished brass"): metal that catches the light in a few key places (the logo, the felt's
   // frame, the live main buttons and landing tiles, the game-won crown). Wood draws it with a highlight and a shade;
   // neon maps every brass token to its flat yellow, so it renders as before.
   /// <summary>The metal's base colour.</summary>
-  public string Brass { get; init; } = "";
+  public required string Brass { get; init; }
 
   /// <summary>Where the light catches it.</summary>
-  public string BrassHi { get; init; } = "";
+  public required string BrassHi { get; init; }
 
   /// <summary>Between the highlight and the base: the upper half of the logo's lettering.</summary>
-  public string BrassLight { get; init; } = "";
+  public required string BrassLight { get; init; }
 
   /// <summary>The lettering's foot, its darkest stop (4.5:1 on <see cref="LogoField"/>).</summary>
-  public string BrassShade { get; init; } = "";
+  public required string BrassShade { get; init; }
 
   /// <summary>The metal's shadow: a thin outline or inner edge only, never a fill.</summary>
-  public string BrassLo { get; init; } = "";
+  public required string BrassLo { get; init; }
 
   /// <summary>Bright flat brass for thin lines and small text (the logo's frame, rule and line; the desktop sign's rules).</summary>
-  public string BrassInk { get; init; } = "";
+  public required string BrassInk { get; init; }
 
   /// <summary>The border of a brass-faced button.</summary>
-  public string BrassEdge { get; init; } = "";
+  public required string BrassEdge { get; init; }
 
   /// <summary>The thin dark outline around brass lettering and rivets (an SVG paint: a colour, or <c>none</c>).</summary>
-  public string BrassOutline { get; init; } = "";
+  public required string BrassOutline { get; init; }
 
   /// <summary>A brass button's face (a CSS background): a polished bar, lighter on top with a hard step at its middle. <see cref="PrimaryContrast"/> sits on it.</summary>
-  public string BrassFace { get; init; } = "";
+  public required string BrassFace { get; init; }
 
   /// <summary>A brass button's bevel (box-shadow, listed before the button's own): a light top edge, a darker bottom edge.</summary>
-  public string BrassBevel { get; init; } = "";
+  public required string BrassBevel { get; init; }
 
   /// <summary>The felt's frame (a CSS background, or <c>none</c>): a band of brass sheen around the play area.</summary>
-  public string TableFrame { get; init; } = "";
+  public required string TableFrame { get; init; }
 
   // The hand-result banner (the hand summary modal and the game-won screen)
   /// <summary>The result card as drawn (a parchment gradient, or a flat panel): a CSS background.</summary>
@@ -213,10 +213,10 @@ public sealed record HossPalette
   public required string LogoRim { get; init; }
 
   /// <summary>Where the light catches the rim (the start of its sheen).</summary>
-  public string LogoRimHi { get; init; } = "";
+  public required string LogoRimHi { get; init; }
 
   /// <summary>The rim's shade, its darkest stop (3:1 on the page).</summary>
-  public string LogoRimLo { get; init; } = "";
+  public required string LogoRimLo { get; init; }
 
   /// <summary>The plaque's field, behind the lettering.</summary>
   public required string LogoField { get; init; }

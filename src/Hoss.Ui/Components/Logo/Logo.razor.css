@@ -6,9 +6,19 @@
   filter: var(--hoss-logo-glow);
 }
 
+/* The gradients' stops: polished brass on wood, one flat colour on neon. */
+.rim-hi { stop-color: var(--hoss-logo-rim-hi); }
+.rim-base { stop-color: var(--hoss-logo-rim); }
+.rim-lo { stop-color: var(--hoss-logo-rim-lo); }
+.brass-hi { stop-color: var(--hoss-brass-hi); }
+.brass-light { stop-color: var(--hoss-brass-light); }
+.brass { stop-color: var(--hoss-brass); }
+.brass-shade { stop-color: var(--hoss-brass-shade); }
+.brass-lo { stop-color: var(--hoss-brass-lo); }
+
+/* The rim's fill is its sheen (the fill attribute); a thin dark edge outside it. */
 .rim {
-  fill: var(--hoss-logo-rim);
-  stroke: var(--hoss-primary);
+  stroke: var(--hoss-brass-lo);
   stroke-width: 2;
 }
 
@@ -18,22 +28,31 @@
 
 .frame {
   fill: var(--hoss-clear);
-  stroke: var(--hoss-primary);
+  stroke: var(--hoss-brass-ink);
   stroke-width: 1.5;
 }
 
-.ink {
-  fill: var(--hoss-primary);
+.rivet {
+  stroke: var(--hoss-brass-outline);
+  stroke-width: .6;
+}
+
+.spade {
+  stroke: var(--hoss-brass-outline);
+  stroke-width: 1.1;
+  paint-order: stroke;
 }
 
 .rule {
   fill: var(--hoss-clear);
-  stroke: var(--hoss-primary);
+  stroke: var(--hoss-brass-ink);
   stroke-width: 2;
 }
 
 .title {
-  fill: var(--hoss-primary);
+  stroke: var(--hoss-brass-outline);
+  stroke-width: .9;
+  paint-order: stroke;
   font-family: var(--hoss-font-display);
   font-weight: 400;
   font-size: var(--hoss-logo-title-size);
@@ -41,7 +60,7 @@
 }
 
 .line {
-  fill: var(--hoss-primary);
+  fill: var(--hoss-brass-ink);
   font-family: var(--hoss-font-label);
   font-weight: 700;
   font-size: var(--hoss-logo-line-size);

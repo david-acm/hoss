@@ -51,7 +51,7 @@ public sealed partial class LogoShould : UiTest
 
     Gradient(cut, ".rim").TagName.Should().BeEquivalentTo("linearGradient");
     Gradient(cut, "text.title").TagName.Should().BeEquivalentTo("linearGradient");
-    Gradient(cut, ".spade").Should().BeSameAs(Gradient(cut, "text.title"), "the spade is lettered like HOSS");
+    Gradient(cut, ".spade").Id.Should().Be(Gradient(cut, "text.title").Id, "the spade is lettered like HOSS");
     var rivets = cut.FindAll("circle.rivet");
     rivets.Should().HaveCount(4);
     rivets.Should().OnlyContain(r => Gradient(cut, r).TagName.Equals("radialGradient", StringComparison.OrdinalIgnoreCase), "the rivets are domed");

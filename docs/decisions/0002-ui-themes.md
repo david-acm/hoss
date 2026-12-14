@@ -23,7 +23,13 @@ mechanism: the theme tokens in `src/Hoss.Ui/Theme`, and a test that forbids hard
     black and red suit colours, the focus ring;
   - fonts: display, label, rank, and the base family;
   - radii: including the pill and the card;
-  - shadows.
+  - shadows;
+  - brass (design A, "polished brass"): `Brass`, `BrassHi`, `BrassLight`, `BrassShade`, `BrassLo`, `BrassInk`, the
+    button face and bevel, the felt's frame, the logo rim's sheen stops, and the turn ring's own colour
+    (`RingColour`, wood's brightest brass) with `RingLive`, its ring across a dark gap around a live main button.
+    Wood draws them as metal (a highlight and a shade); neon maps each to its flat value (`Primary`, `LogoRim`,
+    `none`), so it renders as before. `ThemeShould` checks every stop (text on the face, the logo's lettering and
+    rim, the crown, the frame) and that the ring stays the brightest, most saturated brass.
 - Wood grain, planks and felt are CSS gradients plus an inline SVG noise data URI. There are no image files.
 - A second test (`KeepClearOfMudBlazorsGlobalColourClasses`) keeps component CSS from using class names such
   as `.black` or `.red`. MudBlazor defines those globally as background utilities, and one of them once

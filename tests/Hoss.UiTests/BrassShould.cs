@@ -59,13 +59,13 @@ public sealed partial class BrassShould
     Rule(file, selector).Should().Contain("border-color: var(--hoss-ring-colour)");
   }
 
-  /// <summary>The body of the first rule whose selector list is exactly <paramref name="selector"/>.</summary>
+  /// <summary>The bodies of every rule (at any breakpoint) whose selector list is exactly <paramref name="selector"/>.</summary>
   private static string Rule(string file, string selector)
   {
     var css = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
-    var match = Regex.Match(css, $@"(?:^|[}}\n])\s*{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
-    match.Success.Should().BeTrue($"{file} has a rule for {selector}");
-    return Whitespace().Replace(match.Groups["body"].Value, " ");
+    var matches = Regex.Matches(css, $@"(?:^|[}}\n])\s*{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
+    matches.Should().NotBeEmpty($"{file} has a rule for {selector}");
+    return Whitespace().Replace(string.Join(" ", matches.Select(m => m.Groups["body"].Value)), " ");
   }
 
   [GeneratedRegex(@"\s+")]

@@ -6,8 +6,14 @@ crest, HOSS set in a straight horizontal line (Alfa Slab One), a level gold rule
 (`drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)`). The app icon is the plain rounded-square plaque with
 one H, unchanged by the straight lettering.
 
+Wood's plaque is polished brass (design A): the rim a sheen (`#FFEDB8` to `#9C7536`, a thin `#6E4A18` edge), HOSS
+and the spade a vertical brass gradient (`#FFEDB8`, `#F0C866`, `#D4A548`, `#CC9A3E`; every stop 4.5:1 on the field)
+with a thin dark outline, domed rivets, and the frame, rule and line in bright brass `#F2D27E`. The neon plaque and
+both app icons are unchanged. `marker-wood.png` was re-rendered alone (render.js's marker step).
+
 In the app the logo is `src/Hoss.Ui/Components/Logo`, drawn from these masters with the theme's tokens
-(`--hoss-logo-*`) and without the post, so it floats as a heading.
+(`--hoss-logo-*`, `--hoss-brass-*`; the gradients are the plaque's own, ids unique per instance) and without the post,
+so it floats as a heading.
 
 | File | What it is |
 |---|---|
