@@ -132,8 +132,18 @@
   animation: shake var(--hoss-motion-move) ease-in-out var(--hoss-motion-enter);
 }
 
+/* The next deal closes it on its own: a quick plain fade that takes no taps, so the deal plays in the clear. */
+.modal-scrim[data-leave] {
+  animation: scrim-out var(--hoss-motion-quick) var(--hoss-motion-ease-in) forwards;
+  pointer-events: none;
+}
+
 @keyframes scrim-in {
   from { opacity: 0; }
+}
+
+@keyframes scrim-out {
+  to { opacity: 0; }
 }
 
 @keyframes rise {
@@ -162,6 +172,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .summary { animation: scrim-in var(--hoss-motion-quick) linear; }
+  .modal-scrim[data-leave] { animation: scrim-out var(--hoss-motion-quick) linear forwards; }
   .points,
   .big .points,
   .set .banner { animation: none; }

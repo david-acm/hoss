@@ -15,6 +15,9 @@ public sealed class GameSummaryShould : UiTest
   /// <summary>The scored hands here were played with hearts trump (Tables.Scored).</summary>
   private static readonly string Hearts = Hoss.Ui.Table.CardText.Symbol(Suit.Hearts);
 
+  /// <summary>How long the summary takes to fade out (the theme's quick motion).</summary>
+  private static readonly TimeSpan Quick = Hoss.Ui.Table.StageTiming.For(Hoss.Ui.Theme.HossThemes.All[0]).Quick;
+
   private IRenderedComponent<Game> Open(GameResponse game, int playerId = Ana)
   {
     Api.Game = game;
@@ -107,17 +110,6 @@ public sealed class GameSummaryShould : UiTest
   }
 
   [Fact]
-  public void OfferTheNextHandOnceItIsDealt()
-  {
-    var cut = Open(Scored(dealer: 3));
-    Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
-
-    cut.InvokeAsync(Hub.PushGameChangedAsync);
-
-    cut.WaitForAssertion(() => cut.Find("[data-testid=next-hand]").TextContent.Trim().Should().Be("NEXT HAND"));
-  }
-
-  [Fact]
   public void KeepTheReadyToDealChipOffTheFeltWhileTheSummaryIsUp()
   {
     var cut = Open(Scored(dealer: 3));
@@ -163,19 +155,85 @@ public sealed class GameSummaryShould : UiTest
     cut.Find("[data-testid=deal]").Should().NotBeNull("closing without dealing must not strand the table");
   }
 
+  // Owner decision: the next deal closes the summary on every screen, so a player who has not pressed CONTINUE yet
+  // sees the deal play instead of coming back to bidding already under way.
   [Fact]
-  public void StayOpenUntilReadEvenIfTheNextHandIsDealt()
+  public async Task FadeOutWhenTheNextHandIsDealt()
   {
     var cut = Open(Scored(dealer: 3));
     Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
 
-    cut.InvokeAsync(Hub.PushGameChangedAsync);
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Bidding"));
-    cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("WE MADE IT!");
-    cut.Find("[data-testid=next-hand]").Click();
-    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().Be("closing");
+    cut.Find("[data-testid=hand-summary-scrim]").GetAttribute("data-leave").Should().Be("fade");
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeTrue("the summary is on its way out");
+    cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("WE MADE IT!", "it fades as it was, nothing replays");
+  }
+
+  [Fact]
+  public async Task CloseOnceItHasFadedWhenTheNextHandIsDealt()
+  {
+    var cut = Open(Scored(dealer: 3));
+    Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Bidding"));
+
+    await cut.InvokeAsync(() => Clock.Advance(Quick));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty());
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().BeNull();
     Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post, "only the dealer deals, and only before the deal");
+  }
+
+  [Fact]
+  public async Task LetTheDealPlayAsTheSummaryCloses()
+  {
+    var cut = Open(Scored(dealer: 3));
+    Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
+
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().HaveCount(2, "the new hand is dealt in front of the player"));
+  }
+
+  [Fact]
+  public async Task StayClosedWhenTheDealtHandIsReadAgain()
+  {
+    var cut = Open(Scored(dealer: 3));
+    Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Bidding"));
+    await cut.InvokeAsync(() => Clock.Advance(Quick));
+
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+    await cut.InvokeAsync(() => Clock.Advance(Quick));
+
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task StayOpenWhenTheScoredHandIsReadAgain()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("WE MADE IT!");
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().Be("open");
+  }
+
+  [Fact]
+  public async Task NotReopenOnceClosedWhenTheScoredHandIsReadAgain()
+  {
+    var cut = Open(Scored(dealer: 3));
+    cut.Find("[data-testid=next-hand]").Click();
+
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().BeNull();
   }
 
   [Fact]
