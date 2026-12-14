@@ -16,8 +16,53 @@ permissions:
   contents: read
 
 jobs:
+  sql-image:
+    name: SQL Server image
+    # The SQL Server 2025 image every test job starts (tests/sql/Dockerfile, pinned by digest), cached as a `docker save`
+    # tarball keyed by that exact reference: a hit only checks the cache is there; a miss (a new digest, or the entry
+    # evicted after 7 days unused) pulls it once here, bounded (2 x 12 min, then a ::error:: naming the registry), and
+    # saves it. The jobs that start SQL Server need this one and load the tarball (.github/actions/sql-image), so a slow
+    # mcr.microsoft.com costs one pull per image instead of one per job, and none on most runs. Main's entry is read
+    # by every PR; a PR's own entry (a Dependabot digest bump) only by that PR.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.image.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            tests/sql
+
+      - name: Image and cache key
+        id: image
+        run: echo "key=$(bash .github/scripts/sql-image.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cached already?
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/sql-image
+          key: ${{ steps.image.outputs.key }}
+          lookup-only: true
+
+      - name: Pull and save the image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash .github/scripts/sql-image.sh pull
+          bash .github/scripts/sql-image.sh save "$RUNNER_TEMP/sql-image/image.tar"
+
+      - name: Cache the image
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/sql-image
+          key: ${{ steps.image.outputs.key }}
+
   build-test:
     name: Build & test
+    needs: [sql-image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -30,10 +75,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
-      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
-      - name: Pre-pull the SQL Server image (background)
-        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
 
       # The E2E and Chaos shards below list their classes by hand (balanced by measured time); this fails when a
       # class tagged E2E or Chaos is in no shard, in two, or a listed class no longer exists.
@@ -64,6 +111,12 @@ jobs:
         run: |
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
+
+      # CI's SQL Server image cache (the `sql-image` job and .github/actions/sql-image), against a fake docker.
+      - name: Script tests (sql-image.sh)
+        run: |
+          shellcheck .github/scripts/sql-image.sh tests/scripts/sql-image.test.sh
+          bash tests/scripts/sql-image.test.sh
 
       # The one pre-push command (CLAUDE.md), against a fake dotnet.
       - name: Script tests (test-retry.sh)
@@ -110,6 +163,9 @@ jobs:
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
 
       # Category=Chaos runs in the parallel `chaos` shards below; the seeded exploratory run (Category=ChaosExplore,
       # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
@@ -169,6 +225,7 @@ jobs:
     # Each shard is its own ChaosCollection (one SQL Server container, one host), so no class depends on another
     # having run first. The classes are balanced by their measured time on CI; tests/scripts/test-shards.sh (Build &
     # test) fails when a Chaos class is in no shard or in two.
+    needs: [sql-image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -191,10 +248,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
-      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
-      - name: Pre-pull the SQL Server image (background)
-        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
 
       - name: NuGet cache
         uses: actions/cache@v6
@@ -205,6 +264,9 @@ jobs:
 
       - name: Build integration tests
         run: dotnet build tests/Hoss.WebTests -c Release
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
 
       - name: Chaos experiments (SQL Server 2025 via Testcontainers)
         env:
@@ -266,9 +328,10 @@ jobs:
 
   e2e:
     name: E2E (Playwright, ${{ matrix.shard }})
-    # Parallel to build-test (no `needs`), so the browser tests never lengthen the main loop. Three shards, each with
+    # Parallel to build-test (it needs only the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
+    needs: [sql-image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -292,10 +355,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
-      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
-      - name: Pre-pull the SQL Server image (background)
-        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
 
       - name: NuGet cache
         uses: actions/cache@v6
@@ -328,6 +393,9 @@ jobs:
         if: steps.browser-cache.outputs.cache-hit == 'true'
         run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install-deps chromium
 
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
+
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
         env:
@@ -352,6 +420,7 @@ jobs:
     name: Deploy smoke scripts
     # The deploy job's API smoke script (wait-ready.sh + smoke-api.sh) against this build's host on a local SQL Server
     # 2025. Its own small job, parallel to the rest, so it never waits for a browser test.
+    needs: [sql-image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -364,10 +433,12 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
-      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
-      - name: Pre-pull the SQL Server image (background)
-        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
 
       - name: NuGet cache
         uses: actions/cache@v6
@@ -378,6 +449,9 @@ jobs:
 
       - name: Build the host
         run: dotnet build src/Hoss.Web -c Release
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
 
       - name: Deploy smoke scripts (wait-ready.sh + smoke-api.sh against a local host)
         run: |
@@ -414,7 +488,7 @@ jobs:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
     # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped.
-    needs: [build-test, chaos, coverage, e2e, smoke-scripts, image]
+    needs: [sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
