@@ -26,8 +26,44 @@ public static class Celebrations
   public static IReadOnlyList<string> GameWins { get; } = ["trophy", "fan", "finale"];
 
   /// <summary>The celebration for the change, or null; <paramref name="last"/> is the one shown last (never repeated).</summary>
-  public static CelebrationCue? For(TableView? before, TableView after, string? last) => throw new NotImplementedException();
+  public static CelebrationCue? For(TableView? before, TableView after, string? last)
+  {
+    if (Impact.For(before, after) is not { Side: Side.Good, Tier: Tier.Big or Tier.Game } impact || after.Game.LastHand is not { } hand)
+      return null;
+
+    var game = impact.Tier == Tier.Game;
+    var seed = Reactions.Seed(after.Game.GameId, hand.HandNumber, CelebrationMoment, Reactions.CentreKey,
+      game ? ReactionKind.GameWon : ReactionKind.BigSwing);
+    var name = Pick(game ? GameWins : BigWins, seed, last);
+    return new(name, game ? "" : LabelOf(hand, after.Us), CardsOf(hand.Trump), hand.HandNumber);
+  }
 
   /// <summary>One of <paramref name="list"/> for <paramref name="seed"/>, never <paramref name="last"/>.</summary>
-  public static string Pick(IReadOnlyList<string> list, uint seed, string? last) => throw new NotImplementedException();
+  public static string Pick(IReadOnlyList<string> list, uint seed, string? last)
+  {
+    var choices = list.Where(name => name != last).ToList();
+    return choices[(int)(seed % (uint)choices.Count)];
+  }
+
+  // The celebration's own slot in the moment's seed (the reactions use 0-6 for tricks, 100+ bids, 200 hand, 300 game).
+  private const int CelebrationMoment = 400;
+
+  /// <summary>The seal's word: your Hoss made, theirs set, or the lead swinging your way.</summary>
+  private static string LabelOf(Features.GetGame.HandResultView hand, Team us) => hand.WinningBid.Bid switch
+  {
+    Bid.Hoss or Bid.DoubleHoss when hand.BiddingTeam != us => "SET 'EM!",
+    Bid.Hoss => "HOSS!",
+    Bid.DoubleHoss => "DOUBLE HOSS!",
+    _ => "SWING!",
+  };
+
+  /// <summary>The hand's best cards in its trump: the right bar, the left bar, then ace, king, queen and ten.</summary>
+  private static IReadOnlyList<CelebrationCard> CardsOf(Suit trump) =>
+  [
+    .. new[]
+    {
+      new Card(Rank.Jack, trump), new Card(Rank.Jack, Trumps.SameColour(trump)), new Card(Rank.Ace, trump),
+      new Card(Rank.King, trump), new Card(Rank.Queen, trump), new Card(Rank.Ten, trump),
+    }.Select(card => new CelebrationCard(CardText.Short(card), CardText.IsRed(card.Suit))),
+  ];
 }

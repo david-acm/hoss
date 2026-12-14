@@ -11,6 +11,10 @@
   {
     <Sparkles Count="7" Burst="true" />
   }
+  @if (Celebration is { } cue)
+  {
+    <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
+  }
   <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
   <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
@@ -52,6 +56,10 @@
 
   [Parameter]
   public bool Busy { get; set; }
+
+  /// <summary>The game-won celebration to play around the headline (a win seen happen, with Reactions on), or null.</summary>
+  [Parameter]
+  public CelebrationCue? Celebration { get; set; }
 
   private bool Ours => View.Game.Winner == View.Us;
 
