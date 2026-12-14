@@ -75,6 +75,9 @@ public sealed class RacesShould : UiTest
     Api.Reply(HttpMethod.Post, Ready, new ReadyUpResponse(Code, 1, false));
     var cut = Open(playerId: 1);
     Api.Game = Game(Code, Player(1, "Alice", 0, ready: true));
+    // The re-read after the 409 already shows Alice ready; the retried command is still on its way (as on a busy CI
+    // runner, where the check below once ran in that gap).
+    var retry = Api.HoldBeforeArrival(HttpMethod.Post, Ready, nth: 2);
 
     cut.Find("[data-testid=ready]").Click();
 
