@@ -1,0 +1,98 @@
+name: Bicep security scan
+
+# PSRule for Azure over the Bicep (docs/deploy.md#bicep-security-scan): public access, TLS, auditing and diagnostics,
+# local auth, managed identity, secrets in deployments. REPORT ONLY, like security.yml: findings go to the job summary
+# and to code scanning (category `iac`), never to a red check, and this is never a required check or in a deploy's
+# `needs` path to the roll. Rules that clash with a deliberate decision are suppressed in .ps-rule/Hoss.Rule.yaml with
+# the reason.
+#
+# When it runs: once per production release (deploy.yml's `iac-scan` job calls it after the roll, on the commit
+# deployed), by hand (workflow_dispatch), and on a PR that changes the scan itself, so a new suppression or setting is
+# seen working before it merges. Not on every infra PR: deploy.yml's Bicep build + lint is that PR's check.
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/iac-scan.yml'
+      - '.github/scripts/iac-scan-summary.sh'
+      - 'tests/scripts/iac-scan.test.sh'
+      - 'ps-rule.yaml'
+      - '.ps-rule/**'
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: PSRule for Azure (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write   # the SARIF upload to code scanning
+    env:
+      # What the parameter files read from the environment. Placeholders, so the expansion covers what prod deploys:
+      # a container image (empty skips the app), a budget email (empty skips the budget) and an inbox key (empty
+      # leaves its secret out). Nothing is deployed and nothing calls Azure.
+      SQL_ADMIN_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+      CONTAINER_IMAGE: crhossscan.azurecr.io/hoss-web:scan
+      BUDGET_ALERT_EMAIL: owner@example.invalid
+      FEEDBACK_INBOX_KEY: placeholder-not-a-secret-placeholder-not-a-secret
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Summary script tests
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          shellcheck .github/scripts/iac-scan-summary.sh tests/scripts/iac-scan.test.sh
+          bash tests/scripts/iac-scan.test.sh
+
+      # The hosted runner has the Bicep CLI on PATH, which PSRule uses to expand the .bicepparam files.
+      - name: Bicep CLI
+        run: bicep --version
+
+      # ps-rule.yaml holds the baseline, the inputs (infra/env/*.bicepparam) and the expansion settings. A failed rule
+      # makes this step fail (PSRule's assert, with an "assertions failed" annotation); continue-on-error keeps the job
+      # green: the findings are in the summary below.
+      - name: PSRule for Azure
+        id: psrule
+        continue-on-error: true
+        uses: microsoft/ps-rule@46451b8f5258c41beb5ae69ed7190ccbba84112c # v2.9.0
+        with:
+          modules: PSRule.Rules.Azure
+          baseline: Azure.Pillar.Security
+          option: ps-rule.yaml
+          outcome: Fail,Error
+          outputFormat: Sarif
+          outputPath: reports/iac-scan.sarif
+          summary: false
+
+      # Also in the log, so the table is readable where the summary is not (the API, a downloaded log).
+      - name: Job summary
+        if: ${{ always() }}
+        run: bash .github/scripts/iac-scan-summary.sh summary reports/iac-scan.sarif .ps-rule/Hoss.Rule.yaml | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare the SARIF for code scanning
+        id: sarif
+        if: ${{ always() && hashFiles('reports/iac-scan.sarif') != '' }}
+        run: |
+          bash .github/scripts/iac-scan-summary.sh upload reports/iac-scan.sarif reports/iac-scan.upload.sarif
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # Never fails the job: a refused upload (code scanning off, a SARIF it rejects) is a warning in the log.
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ always() && steps.sarif.outputs.ready == 'true' }}
+        continue-on-error: true
+        with:
+          sarif_file: reports/iac-scan.upload.sarif
+          category: iac
+
+      - name: Keep the report
+        if: ${{ always() && hashFiles('reports/iac-scan.sarif') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: iac-scan-${{ github.run_id }}
+          path: reports/
+          retention-days: 30
