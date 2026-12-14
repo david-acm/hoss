@@ -317,7 +317,10 @@ and `TableView` (rules come from `Trumps`, never a copy) rather than restating t
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
 `Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
-Wolverine's codegen rejects a factory-registered service (service location is not allowed).
+Wolverine's codegen rejects a factory-registered service (service location is not allowed). The E2E host deals one
+deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its seed, since the E2E collection has no
+per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
+(`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
 The test host sets `Bots:MoveDelay` and `Bots:DealDelay` to 0, so a tracked request runs every bot move
 it triggers before it returns.

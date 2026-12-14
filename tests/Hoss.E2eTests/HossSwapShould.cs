@@ -6,7 +6,8 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The Hoss swap in a real browser: the lobby, the deal, the bids and trump go through the API (their
 /// screens are elsewhere). Ana (seat 0) calls Hoss and names spades; she asks Cy (seat 2, sitting out) for
-/// his best card while giving up a card (always a suggestion, whatever the unseeded deal), Cy gives a card, and Ana sees it in her hand tagged FROM CY.
+/// his best spade while giving up a card (the E2E deal is seeded, #122: Cy holds spades, so his best one is suggested and
+/// GIVE is ready), Cy gives a card, and Ana sees it in her hand tagged FROM CY.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -34,7 +35,7 @@ public sealed class HossSwapShould(HossAppFixture app)
     var cy = await OpenAsync($"/games/{code}/play?playerId={ids["Cy"]}");
     await Assertions.Expect(cy.Locator("[data-testid=exchange-waiting]")).ToContainTextAsync("Deciding on a swap with you");
 
-    await ana.ClickAsync("[data-testid=ask-best-card]");
+    await ana.ClickAsync("[data-testid=ask-Spades]");
     var discard = ana.Locator("[data-testid=hand] button[data-testid^=card-]").Last;
     var discarded = (await discard.GetAttributeAsync("data-testid"))!;
     await discard.ClickAsync();

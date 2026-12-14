@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Hoss.Features.Bots;
+using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Polecat;
 using Testcontainers.MsSql;
@@ -81,6 +83,8 @@ public sealed class HossAppFixture : IAsyncLifetime
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
+        services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
+        services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
         {
           bots.MoveDelay = TimeSpan.FromMilliseconds(150);
