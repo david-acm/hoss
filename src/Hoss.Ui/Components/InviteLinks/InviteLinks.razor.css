@@ -1,0 +1,72 @@
+/* INVITE (filled) and COPY LINK (outlined) side by side under the code; COPY LINK alone where there's no share sheet. */
+.invite-links {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.invite,
+.copy {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(15px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.invite {
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.copy {
+  background: var(--hoss-raised);
+  color: var(--hoss-primary);
+}
+
+.invite svg,
+.copy svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.invite:focus-visible,
+.copy:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Short phones (Lobby's compaction). */
+@media (max-height: 700px) {
+  .invite,
+  .copy {
+    min-height: 44px;
+  }
+}
+
+/* A phone (neon's wide pixel face needs every pixel of a 390px row): the two labels keep one row without their icons. */
+@media (max-width: 419px) {
+  .invite,
+  .copy {
+    padding: 0 6px;
+    letter-spacing: .02em;
+  }
+
+  .invite svg,
+  .copy svg {
+    display: none;
+  }
+}

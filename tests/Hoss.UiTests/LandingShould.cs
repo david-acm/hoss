@@ -1,44 +1,96 @@
-using Hoss.Features.CreateGame;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests;
 
+/// <summary>
+/// The landing page: a name, then two ways to play (PLAY WITH FRIENDS, PLAY WITH BOTS), and a quiet link for a
+/// player who was given a code. The tiles never sit disabled: a tap without a name asks for it.
+/// </summary>
 public sealed class LandingShould : UiTest
 {
-  [Fact]
-  public void KeepCreateAndJoinDisabledUntilANameIsEntered()
+  private IRenderedComponent<Home> Named(string name)
   {
     var cut = Render<Home>();
-
-    cut.Find("[data-testid=create-game]").HasAttribute("disabled").Should().BeTrue();
-    cut.Find("[data-testid=join-by-code]").HasAttribute("disabled").Should().BeTrue();
-
-    cut.Find("input[placeholder='Your name']").Input("Alice");
-
-    cut.Find("[data-testid=create-game]").HasAttribute("disabled").Should().BeFalse();
+    cut.Find("input[placeholder='Your name']").Input(name);
+    return cut;
   }
 
   [Fact]
-  public void CreateAGameAndOpenItsLobby()
+  public void OfferExactlyTwoWaysToPlay()
   {
-    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(123456));
     var cut = Render<Home>();
 
-    cut.Find("input[placeholder='Your name']").Input("Alice");
-    cut.Find("[data-testid=create-game]").Click();
+    cut.FindAll("[data-testid^=play-]").Select(e => e.GetAttribute("data-testid")).Should().Equal("play-friends", "play-bots");
+    TextOf(cut.Find("[data-testid=play-friends]")).Should().Contain("PLAY WITH FRIENDS").And.Contain("New table · invite by code");
+    TextOf(cut.Find("[data-testid=play-bots]")).Should().Contain("PLAY WITH BOTS").And.Contain("Deal now · Easy or Medium");
+  }
 
-    cut.WaitForAssertion(() => Navigation.Uri.Should().Be("http://localhost/games/123456"));
-    Session.Name.Should().Be("Alice");
+  [Fact]
+  public void KeepTheCodeFieldOutOfTheWayUntilAskedFor()
+  {
+    var cut = Render<Home>();
+
+    cut.FindAll("input[placeholder='Game code']").Should().BeEmpty();
+    cut.FindAll("[data-testid=join-by-code]").Should().BeEmpty();
+    TextOf(cut.Find("[data-testid=show-join]")).Should().Be("Have a code? JOIN A GAME");
+  }
+
+  [Fact]
+  public void KeepBothTilesEnabledWithoutAName()
+  {
+    var cut = Render<Home>();
+
+    cut.Find("[data-testid=play-friends]").HasAttribute("disabled").Should().BeFalse();
+    cut.Find("[data-testid=play-bots]").HasAttribute("disabled").Should().BeFalse();
+  }
+
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  public void AskForTheNameFirstWhenATileIsTappedWithoutOne(string tile)
+  {
+    var cut = Render<Home>();
+    cut.FindAll("[data-testid=name-first]").Should().BeEmpty();
+
+    cut.Find($"[data-testid={tile}]").Click();
+
+    TextOf(cut.Find("[data-testid=name-first]")).Should().Be("Your name first");
+    cut.FindAll("[data-testid=bot-level-sheet]").Should().BeEmpty();
+    Api.Requests.Should().BeEmpty();
+    Navigation.Uri.Should().Be("http://localhost/");
+  }
+
+  [Fact]
+  public void DropTheNameNudgeOnceANameIsTyped()
+  {
+    var cut = Render<Home>();
+    cut.Find("[data-testid=play-friends]").Click();
+
+    cut.Find("input[placeholder='Your name']").Input("Alice");
+
+    cut.FindAll("[data-testid=name-first]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OpenTheCodeFieldInPlaceFromTheJoinLink()
+  {
+    var cut = Render<Home>();
+
+    cut.Find("[data-testid=show-join]").Click();
+
+    cut.Find("input[placeholder='Game code']");
+    cut.Find("[data-testid=join-by-code]").HasAttribute("disabled").Should().BeTrue("there is no code yet");
+    cut.FindAll("[data-testid=show-join]").Should().BeEmpty();
   }
 
   [Fact]
   public void OpenTheLobbyOfTheCodeEntered()
   {
-    var cut = Render<Home>();
+    var cut = Named("Bob");
+    cut.Find("[data-testid=show-join]").Click();
 
-    cut.Find("input[placeholder='Your name']").Input("Bob");
     cut.Find("input[placeholder='Game code']").Input("654321");
     cut.Find("[data-testid=join-by-code]").Click();
 
@@ -47,13 +99,34 @@ public sealed class LandingShould : UiTest
   }
 
   [Fact]
+  public void AskForTheNameFirstWhenJoiningByCodeWithoutOne()
+  {
+    var cut = Render<Home>();
+    cut.Find("[data-testid=show-join]").Click();
+    cut.Find("input[placeholder='Game code']").Input("654321");
+
+    cut.Find("[data-testid=join-by-code]").Click();
+
+    TextOf(cut.Find("[data-testid=name-first]")).Should().Be("Your name first");
+    Navigation.Uri.Should().Be("http://localhost/");
+  }
+
+  [Fact]
+  public void FillBothTilesWhenThereIsNoGameToGoBackTo()
+  {
+    var cut = Render<Home>();
+
+    cut.Find("[data-testid=play-friends]").ClassList.Should().Contain("filled");
+    cut.Find("[data-testid=play-bots]").ClassList.Should().Contain("filled");
+  }
+
+  [Fact]
   public void SayWhenTheGameCouldNotBeCreated()
   {
     Api.Reply(HttpMethod.Post, "/api/games", System.Net.HttpStatusCode.InternalServerError);
-    var cut = Render<Home>();
+    var cut = Named("Alice");
 
-    cut.Find("input[placeholder='Your name']").Input("Alice");
-    cut.Find("[data-testid=create-game]").Click();
+    cut.Find("[data-testid=play-friends]").Click();
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("went wrong"));
     Navigation.Uri.Should().Be("http://localhost/");
@@ -64,10 +137,9 @@ public sealed class LandingShould : UiTest
   {
     // The iOS app opens on this page with no network: "the table shows where things stand" would mean nothing here.
     Api.Unreachable(HttpMethod.Post, "/api/games");
-    var cut = Render<Home>();
+    var cut = Named("Alice");
 
-    cut.Find("input[placeholder='Your name']").Input("Alice");
-    cut.Find("[data-testid=create-game]").Click();
+    cut.Find("[data-testid=play-friends]").Click();
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Be(GameSession.Unreachable));
     Navigation.Uri.Should().Be("http://localhost/");
@@ -90,5 +162,14 @@ public sealed class LandingShould : UiTest
 
     links.QuerySelector("a[href='/privacy']")!.TextContent.Should().Be("Privacy");
     links.QuerySelector("a[href='/support']")!.TextContent.Should().Be("Support");
+  }
+
+  [Fact]
+  public void NotOfferTheOldCreateAndLevelButtons()
+  {
+    var cut = Render<Home>();
+
+    cut.FindAll("[data-testid=create-game]").Should().BeEmpty();
+    cut.FindAll("[data-testid^=play-bots-]").Should().BeEmpty();
   }
 }

@@ -53,61 +53,68 @@
   <div class="form">
     <label class="field-label" for="name">YOUR NAME</label>
     <MudTextField @bind-Value="Session.Name"
+                  @ref="_nameField"
                   InputId="name"
                   Placeholder="Your name"
                   Variant="Variant.Outlined"
                   Immediate="true"
                   MaxLength="30"
                   Class="field" />
+    @if (_nameFirst && NoName)
+    {
+      <p class="name-first" role="alert" data-testid="name-first">Your name first</p>
+    }
 
-    <MudButton FullWidth="true"
-               Variant="Variant.Filled"
-               Color="Color.Primary"
-               Size="Size.Large"
-               Class="main"
-               data-testid="create-game"
-               Disabled="@(NoName || _busy)"
-               OnClick="CreateAsync">Create game</MudButton>
+    <button type="button" class="tile @TileLook" data-testid="play-friends" disabled="@_busy" @onclick="PlayWithFriendsAsync">
+      <span class="tile-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="8" r="3.5" /><circle cx="16.5" cy="9" r="3" /><path d="M1.5 19c0-3.6 3.1-6 7-6s7 2.4 7 6v1h-14z" /><path d="M16.5 13.5c3.4 0 6 2 6 5.2V20h-5.2v-1c0-2.1-.8-3.9-2.3-5.2.5-.2 1-.3 1.5-.3z" /></svg>
+      </span>
+      <span class="tile-text">
+        <span class="tile-title">PLAY WITH FRIENDS</span>
+        <span class="tile-sub">New table · invite by code</span>
+      </span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
 
-    <div class="or" id="play-bots"><span></span>OR PLAY WITH BOTS<span></span></div>
+    <button type="button" class="tile @TileLook" data-testid="play-bots" disabled="@_busy" @onclick="AskTheLevelAsync">
+      <span class="tile-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3" /><rect x="4" y="6" width="16" height="13" rx="3" /><path d="M9 11.5v1M15 11.5v1M9.5 16h5" /></svg>
+      </span>
+      <span class="tile-text">
+        <span class="tile-title">PLAY WITH BOTS</span>
+        <span class="tile-sub">Deal now · Easy or Medium</span>
+      </span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
 
-    <div class="bots-row" role="group" aria-labelledby="play-bots">
-      @foreach (var level in Levels)
-      {
+    @if (_joining)
+    {
+      <div class="or"><span></span><label for="code">HAVE A CODE?</label><span></span></div>
+      <div class="join-row">
+        <div class="code-field">
+          <MudNumericField T="int?"
+                           @bind-Value="_code"
+                           InputId="code"
+                           Placeholder="Game code"
+                           Variant="Variant.Outlined"
+                           Immediate="true"
+                           HideSpinButtons="true"
+                           Class="field"
+                           Min="0" />
+        </div>
         <MudButton Variant="Variant.Outlined"
-                   Color="Color.Primary"
+                   Color="Color.Secondary"
                    Size="Size.Large"
-                   Class="bots"
-                   aria-label="@($"Play with three {level} bots")"
-                   data-testid="@($"play-bots-{level}")"
-                   Disabled="@(NoName || _busy)"
-                   OnClick="() => PlayWithBotsAsync(level)"><BotMarker Level="level" />@level</MudButton>
-      }
-    </div>
-
-    <div class="or"><span></span>OR JOIN A FRIEND<span></span></div>
-
-    <label class="field-label" for="code">GAME CODE</label>
-    <div class="join-row">
-      <div class="code-field">
-        <MudNumericField T="int?"
-                         @bind-Value="_code"
-                         InputId="code"
-                         Placeholder="Game code"
-                         Variant="Variant.Outlined"
-                         Immediate="true"
-                         HideSpinButtons="true"
-                         Class="field"
-                         Min="0" />
+                   Class="quiet"
+                   data-testid="join-by-code"
+                   Disabled="@(_code is not > 0)"
+                   OnClick="JoinAsync">Join</MudButton>
       </div>
-      <MudButton Variant="Variant.Outlined"
-                 Color="Color.Secondary"
-                 Size="Size.Large"
-                 Class="quiet"
-                 data-testid="join-by-code"
-                 Disabled="@(NoName || _code is not > 0)"
-                 OnClick="Join">Join</MudButton>
-    </div>
+    }
+    else
+    {
+      <button type="button" class="join-link" data-testid="show-join" @onclick="() => _joining = true">Have a code? <span class="join-link-action">JOIN A GAME</span></button>
+    }
 
     @if (Session.Error is { } error)
     {
@@ -120,16 +127,27 @@
   </footer>
 </div>
 
+@if (_askingLevel)
+{
+  <BotLevelSheet Title="PLAY WITH BOTS"
+                 Line="You and a bot partner against two bots."
+                 Busy="_busy"
+                 OnPick="PlayWithBotsAsync"
+                 OnClose="() => _askingLevel = false" />
+}
+
 @code {
   private static readonly (Card Card, string Turn)[] Fan =
   [
     (Card.Parse("JH"), "t1"), (Card.Parse("JD"), "t2"), (Card.Parse("AH"), "t3"), (Card.Parse("KS"), "t4"),
   ];
 
-  private static readonly BotLevel[] Levels = [BotLevel.Easy, BotLevel.Medium];
-
   private int? _code;
   private bool _busy;
+  private bool _joining;
+  private bool _askingLevel;
+  private bool _nameFirst;
+  private MudTextField<string>? _nameField;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
 
   /// <summary>
@@ -193,13 +211,35 @@
 
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
 
-  private async Task CreateAsync()
+  /// <summary>
+  /// While a game is going, BACK TO YOUR GAME keeps the one filled button and the tiles step back to outlines.
+  /// </summary>
+  private string TileLook => _resume is null ? "filled" : "outlined";
+
+  /// <summary>Every way in needs a name: without one, a tap points at the field instead of doing nothing.</summary>
+  private async Task<bool> NamedAsync()
   {
+    if (!NoName)
+      return true;
+    _nameFirst = true;
+    if (_nameField is not null)
+      await _nameField.FocusAsync();
+    return false;
+  }
+
+  /// <summary>A new table with this person seated on US, then its lobby (where the code and the invite are).</summary>
+  private async Task PlayWithFriendsAsync()
+  {
+    if (!await NamedAsync())
+      return;
     _busy = true;
     try
     {
-      if (await Session.CreateGameAsync() is { } gameId)
-        Navigation.NavigateTo($"/games/{gameId}");
+      if (await Session.PlayWithFriendsAsync() is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
+      }
     }
     finally
     {
@@ -207,9 +247,16 @@
     }
   }
 
+  private async Task AskTheLevelAsync()
+  {
+    if (await NamedAsync())
+      _askingLevel = true;
+  }
+
   /// <summary>A table of three <paramref name="level"/> bots (partner and both opponents), straight to the cards.</summary>
   private async Task PlayWithBotsAsync(BotLevel level)
   {
+    _askingLevel = false;
     _busy = true;
     try
     {
@@ -225,5 +272,9 @@
     }
   }
 
-  private void Join() => Navigation.NavigateTo($"/games/{_code}");
+  private async Task JoinAsync()
+  {
+    if (await NamedAsync())
+      Navigation.NavigateTo($"/games/{_code}");
+  }
 }
