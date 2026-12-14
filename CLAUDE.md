@@ -56,7 +56,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
-                              shouts found by comparing the view before/after, ReactionWords, ReactionStage),
+                              shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
@@ -327,7 +328,9 @@ Guided mode tags the legal cards that would beat your partner's winning card PAR
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
 then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
-collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The hand
+collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). Both themes run their
+event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
+tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
 summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed

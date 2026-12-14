@@ -231,15 +231,26 @@ public sealed class TableCuesShould
     merged.Should().Equal(new Buzz(Pattern.Turn, Ms(300)));
   }
 
+  /// <summary>A shout's sound comes from its moment, never its words: an emoji alone sounds like the words.</summary>
+  [Fact]
+  public void SoundAShoutByItsMomentWhateverItSays()
+  {
+    TableCues.OutcomeOf(new Reaction(ReactionKind.TrickWon, 0, ReactionMood.Cheer, Shout.Only("😎", "Too cool!")), Team.NorthSouth)
+      .Should().Be(TableCues.OutcomeOf(new Reaction(ReactionKind.TrickWon, 0, ReactionMood.Cheer, "Aha!"), Team.NorthSouth));
+    TableCues.OutcomeOf(new Reaction(ReactionKind.Set, null, ReactionMood.Groan, Shout.Only("😵", "Knocked out!")), Team.NorthSouth)
+      .Should().Be(TableCues.OutcomeOf(new Reaction(ReactionKind.Set, null, ReactionMood.Groan, "Ouch!"), Team.NorthSouth));
+  }
+
   [Fact]
   public void ReadTheTimingsFromTheTheme()
   {
-    var timing = CueTiming.For(Hoss.Ui.Theme.HossThemes.All[0]);
+    var theme = Hoss.Ui.Theme.HossThemes.All[0];
+    var timing = CueTiming.For(theme);
 
-    timing.Cards.Should().Be(CardMotion.For(Hoss.Ui.Theme.HossThemes.All[0].Palette));
-    timing.DealStep.Should().Be(Ms(38));
-    timing.DealFlight.Should().Be(Ms(320));
-    timing.Count.Should().Be(Ms(720));
+    timing.Cards.Should().Be(CardMotion.For(theme.Palette));
+    timing.DealStep.Should().Be(CardMotion.Ms(theme.Motion.DealStep));
+    timing.DealFlight.Should().Be(CardMotion.Ms(theme.Motion.Deal));
+    timing.Count.Should().Be(CardMotion.Ms(theme.Motion.Count));
   }
 
   [Fact]

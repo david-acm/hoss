@@ -114,11 +114,11 @@ public sealed class ReactionsShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// Every word a seat can say, at every seat spot, in both themes and at every supported size (the three viewports
-  /// and the small phones): the words stay inside their bubble and the bubble stays on the table. A long shout wraps
-  /// to a second line rather than running out of its bubble or off the screen. Each bubble is drawn with the real
-  /// markup, CSS and fonts (a copy of a live shout, given the words and the spot), one at a time. The frame shows the
-  /// longest words at the side seats and at yours.
+  /// Every shout a seat can say, at every seat spot, in both themes and at every supported size (the three viewports
+  /// and the small phones): the words (and an emoji after them) stay inside their bubble and the bubble stays on the
+  /// table. A long shout wraps to a second line rather than running out of its bubble or off the screen. Each bubble
+  /// is drawn with the real markup, CSS and fonts (a copy of a live shout, given the shout and the spot), one at a
+  /// time. The frame shows the longest shouts at the side seats and at yours.
   /// </summary>
   [Theory]
   [InlineData("wood")]
@@ -126,26 +126,50 @@ public sealed class ReactionsShould(HossAppFixture app)
   public async Task KeepEveryShoutInsideItsBubble(string theme)
   {
     using var api = app.Api();
-    var words = SeatWords.SelectMany(list => list.Words).Distinct().ToArray();
-    var longest = words.OrderByDescending(w => w.Length).Take(3).ToArray();
+    var shouts = SeatWords.SelectMany(list => list.Shouts).Distinct().Select(Staged).ToArray();
+    var longest = SeatWords.SelectMany(list => list.Shouts).OrderByDescending(s => s.Text.Length).Take(3).Select(Staged).ToArray();
     var misses = new List<string>();
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"13-reaction-long-{theme}", "/", async page =>
     {
-      var (code, ids) = await DealtGameAsync(api);
-      await OpenAsAliceAsync(page, code, ids);
-      await PostAsync(api, $"/api/games/{code}/players/{ids[2]}/bids", new { bid = "Hoss" });
-      await Assertions.Expect(page.Locator("[data-testid=reaction]")).ToBeVisibleAsync();
-      await page.EvaluateAsync(StageShouts);
+      await StageAsync(api, page);
 
       var size = page.ViewportSize!;
-      foreach (var miss in await page.EvaluateAsync<string[]>("w => window.__fits(['left', 'right', 'top', 'bottom'], w)", words))
+      foreach (var miss in await page.EvaluateAsync<string[]>("s => window.__fits(['left', 'right', 'top', 'bottom'], s)", shouts))
         misses.Add($"{theme} {size.Width}x{size.Height}: {miss}");
 
-      await page.EvaluateAsync("w => { window.__hideLive(); window.__shout('left', 'groan', w[0]); window.__shout('right', 'tease', w[1]); window.__shout('bottom', 'cheer', w[2]); }", longest);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('right', 'tease', s[1]); window.__shout('bottom', 'cheer', s[2]); }", longest);
     }, theme, viewports: [.. Screens.Viewports, .. Screens.Phones]);
 
     string.Join(Environment.NewLine, misses).Should().BeEmpty("a shout must fit its bubble and the bubble the table");
+  }
+
+  /// <summary>
+  /// Shouts with an emoji, drawn with the real markup, CSS and the system's colour-emoji face: words with an emoji
+  /// after them and an emoji alone by the seats, then an emoji alone bursting out in the centre.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task ShowEmojiInTheShouts(string theme)
+  {
+    using var api = app.Api();
+    object[] seats = [Staged(Shout.Say("My poor card!", "😭")), Staged(Shout.Only("😎", "Too cool!")), Staged(Shout.Say("Told you so!", "😏"))];
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"14-reaction-emoji-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('right', 'cheer', s[1]); window.__shout('bottom', 'cheer', s[2]); }", seats);
+      await Assertions.Expect(page.Locator("[data-staged] .emoji")).ToHaveCountAsync(2);
+      await Assertions.Expect(page.Locator("[data-staged].solo [role=img]")).ToHaveAttributeAsync("aria-label", "Too cool!");
+    }, theme);
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"15-reaction-emoji-burst-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('centre', 'cheer', s); }", Staged(Shout.Only("🎉", "Party time!")));
+      await Assertions.Expect(page.Locator("[data-staged].burst.solo")).ToBeVisibleAsync();
+    }, theme);
   }
 
   /// <summary>The lists a seat says (in a bubble by the seat); the rest burst out in the centre.</summary>
@@ -155,10 +179,24 @@ public sealed class ReactionsShould(HossAppFixture app)
     StuckDealerWords.Dealer, HandMadeWords.Bidder,
   ];
 
+  private static object Staged(Shout shout) => new { text = shout.Text, words = shout.Words, emoji = shout.Emoji, spoken = shout.Spoken };
+
+  /// <summary>Alice's table with Dave's live answer to Carol's Hoss on it, copied as the template for staged shouts.</summary>
+  private static async Task StageAsync(HttpClient api, IPage page)
+  {
+    var (code, ids) = await DealtGameAsync(api);
+    await OpenAsAliceAsync(page, code, ids);
+    await PostAsync(api, $"/api/games/{code}/players/{ids[2]}/bids", new { bid = "Hoss" });
+    await Assertions.Expect(page.Locator("[data-testid=reaction]")).ToBeVisibleAsync();
+    await page.EvaluateAsync(StageShouts);
+  }
+
   /// <summary>
-  /// Copies a live shout into a template (its scoped CSS attribute included). <c>__shout(spot, mood, text)</c> adds a
-  /// still bubble at a seat spot; <c>__fits(spots, words)</c> draws each word at each spot, one at a time, and returns
-  /// the ones whose words run past the bubble or whose bubble (unrotated) leaves the shouts' layer.
+  /// Copies a live shout into a template (its scoped CSS attribute included). <c>__shout(spot, mood, shout)</c> adds a
+  /// still bubble at a seat spot (or a burst for 'centre'), built as ReactionBubble builds one: the words, a word joiner
+  /// and the emoji in its own hidden span, or an emoji alone as a named picture. <c>__fits(spots, shouts)</c> draws
+  /// each shout at each spot, one at a time, and returns the ones whose words run past the bubble or whose bubble
+  /// (unrotated) leaves the shouts' layer.
   /// </summary>
   private const string StageShouts = """
     () => {
@@ -166,29 +204,43 @@ public sealed class ReactionsShould(HossAppFixture app)
       const template = layer.querySelector('[data-testid=reaction]').cloneNode(true);
       template.querySelector('.sr')?.remove();
       template.removeAttribute('data-id');
+      const scope = [...template.attributes].find(a => a.name.startsWith('b-')).name;
       window.__hideLive = () => layer.querySelectorAll('[data-testid=reaction]:not([data-staged])').forEach(e => e.style.visibility = 'hidden');
-      window.__shout = (spot, mood, text) => {
+      window.__shout = (spot, mood, shout) => {
         const bubble = template.cloneNode(true);
-        bubble.className = `reaction seat ${spot} ${mood}`;
+        const alone = shout.emoji && !shout.words;
+        bubble.className = `reaction ${spot === 'centre' ? 'burst' : `seat ${spot}`} ${mood}${alone ? ' solo' : ''}`;
         bubble.dataset.spot = spot;
         bubble.dataset.staged = '';
         bubble.style.animation = 'none';
-        bubble.querySelector('.words').textContent = text;
+        const words = bubble.querySelector('.words');
+        words.textContent = alone ? shout.emoji : shout.words;
+        if (alone) {
+          words.setAttribute('role', 'img');
+          words.setAttribute('aria-label', shout.spoken);
+        } else if (shout.emoji) {
+          const emoji = document.createElement('span');
+          emoji.setAttribute(scope, '');
+          emoji.className = 'emoji';
+          emoji.setAttribute('aria-hidden', 'true');
+          emoji.textContent = shout.emoji;
+          words.append('\u2060', emoji);
+        }
         layer.appendChild(bubble);
         return bubble;
       };
-      window.__fits = (spots, words) => {
+      window.__fits = (spots, shouts) => {
         const misses = [];
         const table = layer.getBoundingClientRect();
         for (const spot of spots)
-          for (const text of words) {
-            const bubble = window.__shout(spot, 'cheer', text);
+          for (const shout of shouts) {
+            const bubble = window.__shout(spot, 'cheer', shout);
             bubble.style.transform = 'var(--shift)';
             const past = bubble.scrollWidth - bubble.clientWidth;
             const box = bubble.getBoundingClientRect();
             const out = Math.max(table.left - box.left, box.right - table.right, 0);
             if (past > 0 || out > 0.5)
-              misses.push(`${spot} "${text}": ${past}px past its bubble, ${Math.round(out)}px off the table`);
+              misses.push(`${spot} "${shout.text}": ${past}px past its bubble, ${Math.round(out)}px off the table`);
             bubble.remove();
           }
         return misses;

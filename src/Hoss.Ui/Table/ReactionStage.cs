@@ -14,7 +14,7 @@ public sealed record ShownReaction(long Id, Reaction Reaction, DateTimeOffset Si
 /// </summary>
 public sealed class ReactionStage
 {
-  public static readonly TimeSpan Hold = TimeSpan.FromMilliseconds(1200);
+  public static readonly TimeSpan Hold = TimeSpan.FromMilliseconds(1800);   // the owner: long enough to read (was 1200)
   public static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(350);
 
   private readonly List<ShownReaction> _shown = [];

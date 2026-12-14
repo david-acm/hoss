@@ -42,7 +42,7 @@ public sealed partial class MotionStylesShould
     Ms(motion.Move).Should().BeInRange(250, 450);
     Ms(motion.Deal).Should().BeInRange(200, 450);
     // 24 cards, one round at a time: the last leaves 23 steps after the first and lands a flight later.
-    (23 * Ms(motion.DealStep) + Ms(motion.Deal)).Should().BeLessThan(1300);
+    (23 * Ms(motion.DealStep) + Ms(motion.Deal)).Should().BeLessThan(1500);
   }
 
   [Fact]
