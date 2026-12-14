@@ -163,9 +163,10 @@
 }
 
 .tile.filled {
-  background: var(--hoss-primary);
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
   color: var(--hoss-primary-contrast);
-  box-shadow: var(--hoss-card-shadow);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
 }
 
 .tile.outlined {

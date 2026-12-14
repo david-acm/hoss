@@ -37,10 +37,15 @@
   color: var(--hoss-text-muted);
 }
 
+/* The winners' crown is stroked in brass (its own gradient, the stroke attribute); the losers' stays muted. */
 .crown {
   flex: none;
-  stroke: var(--hoss-sparkle);
 }
+
+.brass-hi { stop-color: var(--hoss-brass-hi); }
+.brass-light { stop-color: var(--hoss-brass-light); }
+.brass { stop-color: var(--hoss-brass); }
+.brass-shade { stop-color: var(--hoss-brass-shade); }
 
 .theirs .crown {
   stroke: var(--hoss-text-muted);
@@ -134,6 +139,12 @@
   background: var(--hoss-primary);
   color: var(--hoss-primary-contrast);
   box-shadow: var(--hoss-card-shadow);
+}
+
+.actions .main:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
 }
 
 .actions .main:disabled {

@@ -16,7 +16,15 @@
     <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
   }
   <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
-  <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#@(_crown))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <defs>
+      <linearGradient id="@_crown" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20">
+        <stop class="brass-hi" offset="0" />
+        <stop class="brass-light" offset=".42" />
+        <stop class="brass" offset=".58" />
+        <stop class="brass-shade" offset="1" />
+      </linearGradient>
+    </defs>
     <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
   </svg>
   <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? "WE WIN!" : "THEY WIN")</h1>
@@ -44,6 +52,11 @@
 </section>
 
 @code {
+  private static int _crowns;
+
+  // The crown's brass gradient (the logo's lettering) is its own: an id unique to this screen.
+  private readonly string _crown = $"hoss-crown-{Interlocked.Increment(ref _crowns)}";
+
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
 
