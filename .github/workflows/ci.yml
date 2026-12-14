@@ -222,12 +222,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - shard: 1   # ~106 s
+          # Seconds of tests per shard on CI (#126's run), plus ~30 s of host and browser start-up each.
+          - shard: 1   # ~91 s
             e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould
-          - shard: 2   # ~103 s
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould SummaryShould HossSwapShould TrumpShould LogoShould
-          - shard: 3   # ~103 s
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould LegalPagesShould BiddingShould DesktopShould
+          - shard: 2   # ~87 s
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould
+          - shard: 3   # ~92 s
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
