@@ -179,6 +179,29 @@ public sealed class GameSummaryShould : UiTest
   }
 
   [Fact]
+  public async Task StayOpenWhenTheScoredHandIsReadAgain()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("WE MADE IT!");
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().Be("open");
+  }
+
+  [Fact]
+  public async Task NotReopenOnceClosedWhenTheScoredHandIsReadAgain()
+  {
+    var cut = Open(Scored(dealer: 3));
+    cut.Find("[data-testid=next-hand]").Click();
+
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().BeNull();
+  }
+
+  [Fact]
   public void NotShowASummaryBeforeAnyHandIsScored()
   {
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
