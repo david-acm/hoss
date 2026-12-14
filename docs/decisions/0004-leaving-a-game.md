@@ -51,6 +51,7 @@ sets `Bot` to its level on the *same* `SeatedPlayer`, so it plays under the seat
 - With no person left at the table the game simply stays paused; nothing times out.
 - There is no authentication (as before): a request carrying the id of a seat a bot holds acts for that seat.
   The UI never sends one: the player who left sees the table without a hand and COME BACK TO YOUR SEAT.
-- UI: "Leave game" in the info sheet asks first; the seat badge shows LEFT; people at the table get
+- UI: the table's own round "Leave game" button, beside the ⓘ in the top bar (only for a seated player in a game in
+  play), asks first (STAY / LEAVE in a centred dialog; it used to be a row in the info sheet); the seat badge shows LEFT; people at the table get
   "Replace with a bot" (Easy / Medium) under it; the status line reads "<NAME> LEFT · WAITING FOR A BOT" at the
   paused move. Reopening the game URL (or the home page's way back to a game) shows COME BACK TO YOUR SEAT.
