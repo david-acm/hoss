@@ -52,6 +52,12 @@ jobs:
           shellcheck tests/scripts/coverage.sh tests/scripts/coverage-gate.sh tests/scripts/coverage-gate.test.sh
           bash tests/scripts/coverage-gate.test.sh
 
+      # The one pre-push command (CLAUDE.md), against a fake dotnet.
+      - name: Script tests (prepush.sh)
+        run: |
+          shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
+          bash tests/scripts/prepush.test.sh
+
       # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
       - name: Script tests (iOS release)
         run: |

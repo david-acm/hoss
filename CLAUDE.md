@@ -338,7 +338,10 @@ setup; no shared mutable state; pick the lowest layer that can catch the bug.
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
 Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
-classes you added or touched (the red/green commits still prove the new behaviour locally). The **full** WebTests
+classes you added or touched (the red/green commits still prove the new behaviour locally). One command does all of
+it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, codegen drift, shellcheck on the
+scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
+adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
 only: CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
@@ -368,7 +371,7 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, test shards, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test shards, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, and last **Coverage gate**, which needs Build & test and the chaos shards. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
