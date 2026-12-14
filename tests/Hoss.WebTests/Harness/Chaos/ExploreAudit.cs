@@ -42,7 +42,8 @@ public static class ExploreAudit
   {
     var errors = responses.Where(e => e.Request.Contains("/api/", StringComparison.Ordinal) && (int)e.Status >= 500).ToList();
     using var scope = new AssertionScope("server errors");
-    errors.Should().OnlyContain(e => e.Status == HttpStatusCode.ServiceUnavailable, "a database fault is a 503, never a 500");
+    // Not OnlyContain: FluentAssertions fails it on an empty collection, and a run with no server error is the usual case.
+    errors.Where(e => e.Status != HttpStatusCode.ServiceUnavailable).Should().BeEmpty("a database fault is a 503, never a 500");
     errors.Count.Should().BeLessThanOrEqualTo(budget, $"only the injected faults answer with a server error ({string.Join(", ", errors)})");
   }
 
