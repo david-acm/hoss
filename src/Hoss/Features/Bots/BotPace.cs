@@ -6,6 +6,10 @@ namespace Hoss.Features.Bots;
 /// </summary>
 public sealed class BotPace(Random random)
 {
-  /// <summary>A wait drawn uniformly from [<paramref name="min"/>, <paramref name="max"/>].</summary>
-  public TimeSpan Between(TimeSpan min, TimeSpan max) => throw new NotImplementedException(random.ToString());
+  /// <summary>
+  /// A wait drawn uniformly from [<paramref name="min"/>, <paramref name="max"/>]. A range of one value (or an
+  /// inverted one) is <paramref name="min"/>, without a draw.
+  /// </summary>
+  public TimeSpan Between(TimeSpan min, TimeSpan max) =>
+    max <= min ? min : min + TimeSpan.FromTicks(random.NextInt64(max.Ticks - min.Ticks + 1));
 }
