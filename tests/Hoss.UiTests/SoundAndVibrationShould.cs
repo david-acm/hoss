@@ -126,6 +126,22 @@ public sealed class SoundAndVibrationShould : UiTest
   }
 
   [Fact]
+  public void KeepTheTableAndAskAgainWhenTheAudioCannotBeReadied()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("play", _ => true).SetVoidResult();
+    module.SetupVoid("want", _ => true).SetException(new Microsoft.JSInterop.JSException("no audio here"));
+    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
+    cut.WaitForAssertion(() => module.VerifyInvoke("want"));
+
+    Api.Game = AnasTurnToFollowSpades();
+    Push(cut, Hub);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]").ClassList.Should().Contain("your-move"));
+    cut.WaitForAssertion(() => module.Invocations["want"].Count.Should().BeGreaterThan(1, "it was never told, so it is told on the next render"));
+  }
+
+  [Fact]
   public void LeaveTheAudioAloneWhileSoundIsOff()
   {
     Settings.SetSound(false);
