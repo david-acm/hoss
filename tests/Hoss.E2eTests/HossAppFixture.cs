@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Ui.Theme;
 using Polecat;
 using Testcontainers.MsSql;
 
@@ -32,6 +33,31 @@ public sealed class HossAppFixture : IAsyncLifetime
   public const string InboxKey = "e2e-inbox-key-0123456789-abcdefghijklmnopqrstuvwxyz";
 
   public string BaseUrl { get; private set; } = "";
+
+  /// <summary>
+  /// The season every page opens in: none by default, so a frame looks the same all year; <c>HOSS_E2E_SEASON</c>
+  /// (christmas | none | calendar) changes it for a run, and <see cref="InSeason"/> for one test.
+  /// </summary>
+  public static readonly Season? DefaultSeason = Environment.GetEnvironmentVariable("HOSS_E2E_SEASON")?.Trim().ToLowerInvariant() switch
+  {
+    "christmas" => Season.Christmas,
+    "calendar" => null,
+    _ => Season.None,
+  };
+
+  /// <summary>Pages opened until the result is disposed show <paramref name="season"/> (the local host only).</summary>
+  public IDisposable InSeason(Season season)
+  {
+    var calendar = _factory?.Services.GetRequiredService<SeasonCalendar>()
+      ?? throw new InvalidOperationException("The season can only be forced on the local host.");
+    calendar.Forced = season;
+    return new Restore(() => calendar.Forced = DefaultSeason);
+  }
+
+  private sealed class Restore(Action undo) : IDisposable
+  {
+    public void Dispose() => undo();
+  }
 
   public IBrowser Browser { get; private set; } = null!;
 
@@ -84,6 +110,7 @@ public sealed class HossAppFixture : IAsyncLifetime
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
+        services.AddSingleton(new SeasonCalendar(TimeProvider.System) { Forced = DefaultSeason });   // InSeason forces one
         services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
