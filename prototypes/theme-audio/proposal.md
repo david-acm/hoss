@@ -4,6 +4,7 @@ Exploration only. Nothing here is in the app. Prototype code is on branch `claud
 (`prototypes/theme-audio/`); no PR.
 
 **Listen first:**
+- On a phone: the private listening page https://claude.ai/artifact/9Zf57MbTeYRsJ7j97tYJew (recordings at the top, live buttons below).
 - Listening page: `demo.html` (open it in a browser; every button plays live, synthesized in the page).
 - Renders for a phone, in `renders/`:
   - `reel-today-all-cues.mp3`, `reel-wood-all-cues.mp3`, `reel-neon-all-cues.mp3`: the 13 cues in a row, about 1 s
