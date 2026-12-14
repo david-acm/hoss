@@ -158,6 +158,33 @@ One-time setup (the owner):
 External testers (Beta App Review), the App Privacy answers, the age rating and the App Store release are the
 owner's, by hand in App Store Connect.
 
+5. **When a build goes to the App Store** (or a TestFlight build testers will keep installed), record what it sends as
+   the server's baseline ([ADR 0009](decisions/0009-app-api-compatibility.md)), from a checkout of the commit the build
+   was made from (its run's commit), and bring the file to `main` in a PR:
+
+   ```bash
+   git worktree add ../hoss-release <commit> && cd ../hoss-release
+   HOSS_APP_API_RELEASE="App Store 1.0 (build 9, <commit>)" HOSS_APP_API=write \
+     dotnet test tests/Hoss.WebTests --filter "FullyQualifiedName~AppApiContractShould"
+   # copy contracts/app-api.released.json into a branch of main and open a PR
+   ```
+
+   The PR's **App API compatibility** step then checks the server against that build.
+
+## When the app goes live
+
+Once people install the app from the App Store, the server must keep serving the requests of the build they have, until
+they update ([ADR 0009](decisions/0009-app-api-compatibility.md); #137 broke TestFlight build 6's PLAY WITH BOTS).
+
+1. Record the released build's baseline (step 5 of [Releasing](#releasing)).
+2. In the same PR, change the last line of `contracts/app-live` from `off` to `on`. That one switch turns on the rule
+   in `CLAUDE.md` and the check: from then on a PR that breaks a request of the released build fails **Build & test**.
+3. Before that PR, read the **App API compatibility** section of a recent Build & test job summary: anything it lists
+   would fail every PR once the switch is on. Fix each with a compatibility route (or record a newer baseline whose
+   build no longer sends it).
+4. When an old build is no longer supported (an App Store minimum version, or nobody runs it), record the newer
+   baseline; the compatibility routes only it used can then go.
+
 ## Versioning
 
 - `CFBundleVersion` (`ApplicationVersion`) = **`github.run_number` of `ios-release.yml`**. It only goes up, and App

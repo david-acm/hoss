@@ -114,10 +114,32 @@ jobs:
       # Category=Chaos runs in the parallel `chaos` shards below; the seeded exploratory run (Category=ChaosExplore,
       # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
+        id: integration
+        env:
+          APP_API_REPORT: ${{ runner.temp }}/app-api-compatibility.md
         run: >
           bash tests/scripts/test-retry.sh web dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
           --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      # The App API compatibility check (docs/decisions/0009-app-api-compatibility.md) runs in the integration tests above
+      # (tests/Hoss.WebTests/AppApi): every request of the released app build (contracts/app-api.released.json) must still
+      # work on this server. contracts/app-live is the switch: off, a break is reported here and never fails; on, the
+      # test fails the step above. This step publishes the report, and fails if the check did not run.
+      - name: App API compatibility
+        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
+        env:
+          APP_API_REPORT: ${{ runner.temp }}/app-api-compatibility.md
+        run: |
+          if [ ! -f "$APP_API_REPORT" ]; then
+            echo "::error::No App API compatibility report: AppApiCheckShould did not run (see the integration tests)"
+            exit 1
+          fi
+          cat "$APP_API_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          cat "$APP_API_REPORT"
+          if grep -q 'would break on this server' "$APP_API_REPORT"; then
+            echo "::warning title=App API compatibility::$(grep -m1 'would break on this server' "$APP_API_REPORT" | tr -d '*') (see the job summary)"
+          fi
 
       - name: Generated code is current (codegen write + drift check)
         env:

@@ -1,0 +1,279 @@
+{
+  "requests": [
+    {
+      "calls": [
+        "ReadFeedbackInboxAsync"
+      ],
+      "method": "GET",
+      "route": "/api/feedback",
+      "query": [
+        "category",
+        "page"
+      ],
+      "headers": [
+        "X-Hoss-Inbox-Key"
+      ]
+    },
+    {
+      "calls": [
+        "ReadFeedbackInboxAsync"
+      ],
+      "method": "GET",
+      "route": "/api/feedback",
+      "query": [
+        "page"
+      ],
+      "headers": [
+        "X-Hoss-Inbox-Key"
+      ]
+    },
+    {
+      "calls": [
+        "SendFeedbackAsync"
+      ],
+      "method": "POST",
+      "route": "/api/feedback",
+      "query": [],
+      "headers": [],
+      "body": {
+        "message": "string?",
+        "category": "enum(Bug|Idea|Other)?",
+        "page": "string?",
+        "gameId": "integer?",
+        "stage": "enum(Lobby|ReadyToDeal|Bidding|SelectingTrump|Playing|Finished|Exchanging)?",
+        "theme": "string?",
+        "viewport": "string?",
+        "userAgent": "string?"
+      }
+    },
+    {
+      "calls": [
+        "CreateGameAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games",
+      "query": [],
+      "headers": []
+    },
+    {
+      "calls": [
+        "LoadAsync"
+      ],
+      "method": "GET",
+      "route": "/api/games/{gameId}",
+      "query": [],
+      "headers": []
+    },
+    {
+      "calls": [
+        "AddBotAsync",
+        "AskPartnerCardAsync",
+        "DealAsync",
+        "GivePartnerCardAsync",
+        "JoinAsync",
+        "LeaveAsync",
+        "LoadAsync",
+        "PeekAsync",
+        "PlaceBidAsync",
+        "PlayCardAsync",
+        "ReadyAsync",
+        "RefreshAsync",
+        "ReplaceWithBotAsync",
+        "ReturnToSeatAsync",
+        "SelectTrumpAsync"
+      ],
+      "method": "GET",
+      "route": "/api/games/{gameId}",
+      "query": [
+        "playerId"
+      ],
+      "headers": [
+        "X-Hoss-Seat"
+      ]
+    },
+    {
+      "calls": [
+        "DealAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/hands",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "playerId": "integer"
+      }
+    },
+    {
+      "calls": [
+        "JoinAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players",
+      "query": [],
+      "headers": [],
+      "body": {
+        "name": "string",
+        "team": "enum(NorthSouth|EastWest)"
+      }
+    },
+    {
+      "calls": [
+        "PlaceBidAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/bids",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)"
+      }
+    },
+    {
+      "calls": [
+        "AddBotAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/bots",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "team": "enum(NorthSouth|EastWest)",
+        "level": "enum(Easy|Medium)"
+      }
+    },
+    {
+      "calls": [
+        "PlayCardAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/cards",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "card": "card"
+      }
+    },
+    {
+      "calls": [
+        "GivePartnerCardAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/given-card",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "card": "card"
+      }
+    },
+    {
+      "calls": [
+        "LeaveAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/leave",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ]
+    },
+    {
+      "calls": [
+        "AskPartnerCardAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/partner-card",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "request": "enum(Skip|BestCard|BestOf)",
+        "suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "discard": "card?"
+      }
+    },
+    {
+      "calls": [
+        "ReadyAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/ready",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ]
+    },
+    {
+      "calls": [
+        "RematchAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/rematch",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ]
+    },
+    {
+      "calls": [
+        "ReplaceWithBotAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/replace-with-bot",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "seat": "integer",
+        "level": "enum(Easy|Medium)"
+      }
+    },
+    {
+      "calls": [
+        "ReturnToSeatAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/return",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ]
+    },
+    {
+      "calls": [
+        "SelectTrumpAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/trump",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat"
+      ],
+      "body": {
+        "suit": "enum(Clubs|Diamonds|Hearts|Spades)"
+      }
+    }
+  ],
+  "hub": {
+    "route": "/hubs/game",
+    "invokes": [
+      {
+        "method": "JoinGame",
+        "args": [
+          "integer"
+        ]
+      }
+    ]
+  }
+}
