@@ -48,7 +48,8 @@ public static class Screens
   /// </summary>
   public static async Task CaptureAtAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
     IEnumerable<(string Name, int Width, int Height)> viewports, string? theme = null,
-    IReadOnlyDictionary<string, string>? storage = null, string? seatOf = null, bool touch = true, bool scroll = false)
+    IReadOnlyDictionary<string, string>? storage = null, string? seatOf = null, bool touch = true, bool scroll = false,
+    SafeArea? safeArea = null)
   {
     System.IO.Directory.CreateDirectory(Directory);
     foreach (var (name, width, height) in viewports)
@@ -64,6 +65,8 @@ public static class Screens
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
       foreach (var (key, value) in storage ?? new Dictionary<string, string>())
         await context.AddInitScriptAsync($"localStorage.setItem({JsonSerializer.Serialize(key)}, {JsonSerializer.Serialize(value)});");
+      if (safeArea is not null)
+        await context.AddInitScriptAsync(safeArea.Script);
       var page = await context.NewPageAsync();
       await page.GotoAsync(path);
       await prepare(page);
@@ -114,6 +117,70 @@ public static class Screens
     mark.GetProperty("free").GetDouble().Should().BeGreaterThanOrEqualTo(0.6,
       $"most of the trump watermark ({mark.GetProperty("size")}px) stays uncovered for {what} at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
     mark.GetProperty("over").EnumerateArray().Select(e => e.GetString()).Should().BeEmpty($"the watermark covers nothing for {what}");
+  }
+
+  /// <summary>
+  /// An iPhone's unsafe bands, which Chromium never reports: the notch / Dynamic Island (or the status bar) on top and
+  /// the home indicator below. <see cref="Script"/> stands in for <c>env(safe-area-inset-*)</c> through the theme's
+  /// test hook (<c>--hoss-safe-area-test-*</c>, HossThemeProvider) and draws each band's edge as a dashed line, so a
+  /// frame shows where the phone's hardware is.
+  /// </summary>
+  public sealed record SafeArea(int Top, int Bottom)
+  {
+    /// <summary>The iPhone 15/16 Pro held upright (393×852): the Dynamic Island band and the home indicator.</summary>
+    public static SafeArea DynamicIsland { get; } = new(59, 34);
+
+    public string Script => $$"""
+      document.addEventListener('DOMContentLoaded', () => {
+        const root = document.documentElement.style;
+        root.setProperty('--hoss-safe-area-test-top', '{{Top}}px');
+        root.setProperty('--hoss-safe-area-test-bottom', '{{Bottom}}px');
+        for (const [edge, size] of [['top', {{Top}}], ['bottom', {{Bottom}}]]) {
+          if (!size) continue;
+          const line = document.createElement('div');
+          line.dataset.safeAreaGuide = edge;
+          line.style.cssText = 'position:fixed;left:0;right:0;height:0;border-top:1px dashed #ff00ff;'
+            + 'z-index:2147483647;pointer-events:none;' + edge + ':' + size + 'px';
+          document.body.appendChild(line);
+        }
+      });
+      """;
+  }
+
+  /// <summary>
+  /// Every control (button, link, field) and every line of text on the page, as laid out now, that reaches into the
+  /// unsafe bands: above <c>top</c> or below the viewport's height less <c>bottom</c>. Decoration (aria-hidden) and
+  /// backgrounds may go there; nothing a player taps or reads may.
+  /// </summary>
+  public const string InSafeAreaBands = """
+    ([top, bottom]) => {
+      const floor = innerHeight - bottom, found = [];
+      const inBand = r => r.width > 1 && r.height > 1 && (r.top < top - .5 || r.bottom > floor + .5);
+      const shown = e => !e.closest('[aria-hidden=true], [data-safe-area-guide]') && getComputedStyle(e).visibility !== 'hidden';
+      const where = r => `${Math.round(r.top)}..${Math.round(r.bottom)}`;
+      for (const e of document.querySelectorAll('button, a[href], input, textarea, select, [role=button]')) {
+        const r = e.getBoundingClientRect();
+        if (shown(e) && inBand(r)) found.push(`control ${e.dataset.testid ?? e.textContent.trim().slice(0, 30)} at ${where(r)}`);
+      }
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const parent = n.parentElement;
+        if (!n.textContent.trim() || !parent || parent.closest('script, style') || !shown(parent)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const r = [...range.getClientRects()].find(inBand);
+        if (r) found.push(`text "${n.textContent.trim().slice(0, 30)}" at ${where(r)}`);
+      }
+      return found;
+    }
+    """;
+
+  /// <summary>Checks <see cref="InSafeAreaBands"/>: nothing a player taps or reads sits in the notch or home-indicator band.</summary>
+  public static async Task AssertClearOfSafeAreaAsync(IPage page, SafeArea insets, string what)
+  {
+    await page.EvaluateAsync("document.fonts.ready");
+    var found = await page.EvaluateAsync<string[]>(InSafeAreaBands, new[] { insets.Top, insets.Bottom });
+    found.Should().BeEmpty($"{what} keeps its controls and text out of the {insets.Top}px top and {insets.Bottom}px bottom bands");
   }
 
   /// <summary>Width and height from the PNG IHDR chunk.</summary>
