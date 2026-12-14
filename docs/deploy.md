@@ -142,6 +142,7 @@ push to main
   ci      ─┘              waits for CI's verdict on the same commit (wait-for-ci.sh)        as long as CI
   roll                    az containerapp update, /health/ready, API smoke test            ~1 min
   live-smoke              the browser smoke test against the live site                     ~1.7 min
+  image-scan              Trivy scan of the released image (report only; deploy.yml)    a few min
 ```
 
 1. **validate** and **scripts.** `az bicep build` (which runs the linter; the security rules in
@@ -201,6 +202,7 @@ push to main
    `SmokeShould` from `tests/Hoss.E2eTests` in headless Chromium against `https://<fqdn>`
    (`HOSS_BASE_URL`). It turns the run red but cannot stop or undo the deploy. Screenshots + TRX:
    artifact `live-smoke-<run id>`, 7 days.
+4. **Image vulnerability scan** (job `image-scan` in `deploy.yml`, once prod rolled; see [below](#image-scan)).
 
 **Timing** (from the runs of 12-14 Dec 2026). Before the gate, the deploy job took about 4.3 minutes
 (median; Bicep 1.2, image 2.0) and rolled whatever CI said. Now the image and the infrastructure are ready
@@ -224,6 +226,35 @@ steps when nothing changed. `skip_ci_wait` rolls without waiting for CI: emergen
 **Rolling back:** Run workflow → `image_tag = <older sha>` (the full 40-character SHA of a `main` commit).
 This skips the build and rolls to that tag, once CI on that commit is confirmed green (it was, if it ever
 deployed); `skip_ci_wait` skips that check.
+
+## Image scan
+
+Every production release (a push that rolled prod, a manual run, a rollback, the weekly full run) ends with a
+**container image vulnerability scan**: `deploy.yml`'s `image-scan` job, once the deploy (roll and smoke tests) has finished.
+Like `security.yml` it is **a report, not a gate**: it is not in the roll's `needs`, it is `continue-on-error`, and
+Trivy runs with `exit-code: 0`, so neither a finding nor a failed scan holds up, fails or undoes a deploy (new
+advisories are published after the code was written). It does not run for dev deploys or pull requests.
+
+- **What is scanned.** The job builds the repo's `Dockerfile` at the commit that was rolled (the `image_tag` commit on
+  a rollback) on the runner and scans that, rather than pulling `hoss-web:<sha>` from the registry: no Azure login or
+  registry token in a job that does not need one. The base images are pinned by tag (`sdk:10.0.405`,
+  `aspnet:10.0.16`), so it is the rolled image's content unless MCR re-published the tag in between (a rebuilt tag
+  only ever carries newer OS packages).
+- **How.** [Trivy](https://trivy.dev) through `aquasecurity/trivy-action` (pinned to a commit SHA; Dependabot bumps
+  it), Trivy itself pinned by the action's `version` input, OS packages and .NET libraries (`--scanners vuln`).
+- **Where the findings go.** The job summary: a table of severity, package, installed → fixed version, advisory and
+  where it was found, CRITICAL first, with a `::warning::` annotation when there are any
+  (`.github/scripts/image-scan-summary.sh`, tested by `tests/scripts/image-scan.test.sh` in Build & test, which also
+  checks that the job stays report only). The same findings as SARIF in **Security → Code scanning**, category
+  `container-image`; an alert closes by itself once a later release's scan no longer finds it.
+- **Settings** (repository variables, both optional): `IMAGE_SCAN_SEVERITY` (default `HIGH,CRITICAL`; e.g.
+  `MEDIUM,HIGH,CRITICAL`) and `IMAGE_SCAN_IGNORE_UNFIXED` (`true` leaves out findings with no fix released yet;
+  default: they are listed as "no fix yet").
+- **Acting on a finding.** An OS package (Ubuntu, in the `aspnet` base image) is fixed by a newer base image tag:
+  Dependabot's weekly docker PR, or bump the `aspnet` tag in the `Dockerfile` by hand. A .NET library is fixed by a NuGet
+  bump or a pin in `Directory.Packages.props` (the `Vulnerable NuGet packages` job in `security.yml` reports those too).
+- **Locally.** `docker build -t hoss-web:scan .` then `trivy image --scanners vuln --severity HIGH,CRITICAL
+  hoss-web:scan` (or `--format json -o trivy.json` and `bash .github/scripts/image-scan-summary.sh trivy.json`).
 
 ## The dev environment
 
