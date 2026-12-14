@@ -24,8 +24,9 @@ public sealed class MotionPaceShould
   [Fact]
   public void RunEveryThemeAtTheOwnersPace()
   {
-    MotionPace.Table.Should().Be(1.2);
-    HossThemes.All.Should().OnlyContain(t => t.Pace == MotionPace.Table);
+    MotionPace.Table.Should().BeApproximately(1.2, 1e-9);
+    foreach (var theme in HossThemes.All)
+      theme.Pace.Should().BeApproximately(MotionPace.Table, 1e-9, theme.Name);
   }
 
   [Theory]
@@ -35,7 +36,7 @@ public sealed class MotionPaceShould
     var theme = Theme(name);
     var paced = theme.Paced(1.5);
 
-    paced.Pace.Should().Be(theme.Pace * 1.5);
+    paced.Pace.Should().BeApproximately(theme.Pace * 1.5, 1e-9);
     foreach (var token in typeof(HossPalette).GetProperties().Where(p => p.PropertyType == typeof(string)))
       Expect(token.Name, (string)token.GetValue(theme.Palette)!, (string)token.GetValue(paced.Palette)!, PalettePaced.Contains(token.Name));
     foreach (var token in typeof(HossMotion).GetProperties().Where(p => p.PropertyType == typeof(string)))

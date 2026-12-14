@@ -29,6 +29,7 @@ public sealed class ShoutShould
   {
     Shout shout = "Aha!";
 
-    (shout.Words, shout.Emoji, shout.Alone, shout.Text, shout.Spoken).Should().Be(("Aha!", (string?)null, false, "Aha!", "Aha!"));
+    shout.Emoji.Should().BeNull();
+    (shout.Words, shout.Alone, shout.Text, shout.Spoken).Should().Be(("Aha!", false, "Aha!", "Aha!"));
   }
 }

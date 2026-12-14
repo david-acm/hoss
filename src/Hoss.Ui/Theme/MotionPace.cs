@@ -18,7 +18,7 @@ public static class MotionPace
   /// <summary><paramref name="theme"/> with its event motion <paramref name="pace"/> times as long.</summary>
   public static HossTheme Paced(this HossTheme theme, double pace)
   {
-    if (pace == 1)
+    if (Math.Abs(pace - 1) < 1e-9)
       return theme;
 
     string S(string token) => Scale(token, pace);
