@@ -67,6 +67,19 @@ public sealed partial class MotionStylesShould
     reduced.Should().NotContain("scale");
   }
 
+  /// <summary>The next deal fades the hand summary out (opacity only), the same plain fade with reduced motion.</summary>
+  [Fact]
+  public void FadeTheHandSummaryOutPlainly()
+  {
+    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "HandSummaryModal", "HandSummaryModal.razor.css"));
+    var reduced = css[css.IndexOf("prefers-reduced-motion: reduce", StringComparison.Ordinal)..];
+    var leave = css[css.IndexOf("@keyframes scrim-out", StringComparison.Ordinal)..];
+
+    css.Should().Contain(".modal-scrim[data-leave]");
+    leave[..leave.IndexOf('}')].Should().Contain("opacity").And.NotContain("transform");
+    reduced.Should().Contain(".modal-scrim[data-leave]").And.Contain("scrim-out");
+  }
+
   [Fact]
   public void TakeEveryDurationAndDelayFromTheMotionTokens()
   {

@@ -50,7 +50,10 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - An expressive modal first: "WE MADE IT! +5" / "SET! −4" / the other team's result.
   - Then one short line ("You bid 4 · took 5"), the game score with this hand's change, and a single
     "NEXT HAND" button.
-  - With reduced motion: no burst, no shake, no count-up.
+  - It closes by itself on every screen when the next hand is dealt (a quick fade), so a player still reading it sees
+    the deal instead of coming back to bidding already under way. A summary the deal overtakes before it opened (the
+    last trick or a big win's celebration still on the felt) never opens.
+  - With reduced motion: no burst, no shake, no count-up; it still fades out on the deal.
 - **Wording.** No teaching or explainer sentences on game screens; the rules live only in the sheet's "How
   Hoss works". Short state lines are fine ("Everyone passed. You must bid.").
 - **Sound.** No sound icon in the status line; sound is a switch in the sheet.
