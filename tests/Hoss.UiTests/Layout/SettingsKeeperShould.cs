@@ -85,6 +85,41 @@ public sealed class SettingsKeeperShould : UiTest
   }
 
   [Fact]
+  public void KeepTheDefaultsWithoutStorage()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", SettingsMemory.StorageKey).SetException(new Microsoft.JSInterop.JSException("no storage"));
+
+    Render<SettingsKeeper>();
+
+    Settings.Sound.Should().BeTrue();
+    Settings.Vibration.Should().BeTrue();
+  }
+
+  [Fact]
+  public void KeepTheChoiceForTheVisitWhenItCannotBeWritten()
+  {
+    Stored(null);
+    JSInterop.SetupVoid("localStorage.setItem", _ => true).SetException(new Microsoft.JSInterop.JSException("quota"));
+    var cut = Render<SettingsKeeper>();
+
+    cut.InvokeAsync(() => Settings.SetVibration(false));
+
+    cut.WaitForAssertion(() => JSInterop.VerifyInvoke("localStorage.setItem"));
+    Settings.Vibration.Should().BeFalse();
+  }
+
+  [Fact]
+  public void ReadTheChoiceOncePerPage()
+  {
+    Stored(null);
+    var cut = Render<SettingsKeeper>();
+
+    cut.Render();
+
+    JSInterop.Invocations.Count(i => i.Identifier == "localStorage.getItem").Should().Be(1);
+  }
+
+  [Fact]
   public void SitInTheLayoutOfEveryPage()
   {
     File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"))
