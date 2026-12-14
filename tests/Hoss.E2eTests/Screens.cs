@@ -179,7 +179,13 @@ public static class Screens
   public static async Task AssertClearOfSafeAreaAsync(IPage page, SafeArea insets, string what)
   {
     await page.EvaluateAsync("document.fonts.ready");
-    var found = await page.EvaluateAsync<string[]>(InSafeAreaBands, new[] { insets.Top, insets.Bottom });
+    // Measured where things come to rest: a sheet sliding up starts below the screen.
+    await page.EvaluateAsync("""
+      () => Promise.all(document.getAnimations()
+        .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(a => a.finished.catch(() => null)))
+      """);
+    var found =await page.EvaluateAsync<string[]>(InSafeAreaBands, new[] { insets.Top, insets.Bottom });
     found.Should().BeEmpty($"{what} keeps its controls and text out of the {insets.Top}px top and {insets.Bottom}px bottom bands");
   }
 
