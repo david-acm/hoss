@@ -340,6 +340,18 @@ collection** and `ResetAllData` before each test. Docker must be running.
 inject seams); one behaviour per test, `…Should` classes with sentence-named methods; builders over inline
 setup; no shared mutable state; pick the lowest layer that can catch the bug.
 
+**Flaky tests (#14).** Every CI test step runs through `tests/scripts/test-retry.sh`: when tests fail, it reruns only
+those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the first run's TRX, without
+coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
+summary; a second failure fails the job. A run with no TRX failures (a build error, a crashed host) or more than
+`RETRY_MAX` (5) failures is not retried. The retry is a signal, not a fix: **a test that needed a retry twice in a week
+moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`) with an issue naming the
+runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
+flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
+before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
+unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
+ask (#110: every own-move banner counts).
+
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
 Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
@@ -376,7 +388,7 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
 codegen drift check (`codegen write` then `git diff --exit-code`), the coverage gate, and the script tests (owner setup,
-coverage gate, prepush, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
+coverage gate, prepush, test-retry, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,

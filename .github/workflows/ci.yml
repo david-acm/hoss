@@ -54,6 +54,11 @@ jobs:
           bash tests/scripts/coverage-gate.test.sh
 
       # The one pre-push command (CLAUDE.md), against a fake dotnet.
+      - name: Script tests (test-retry.sh)
+        run: |
+          shellcheck tests/scripts/test-retry.sh tests/scripts/test-retry.test.sh
+          bash tests/scripts/test-retry.test.sh
+
       - name: Script tests (prepush.sh)
         run: |
           shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
@@ -80,14 +85,16 @@ jobs:
       - name: Build
         run: dotnet build Hoss.sln --no-restore -c Release
 
+      # Every test step goes through test-retry.sh: a failed test is rerun once, alone; a pass on the rerun is a
+      # warning and a row in the job summary, a second failure fails the job (the flaky-test policy, CLAUDE.md).
       - name: Unit tests
         run: >
-          dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: UI component tests (bUnit)
         run: >
-          dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh ui dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
@@ -96,7 +103,7 @@ jobs:
       # nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         run: >
-          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=ChaosExplore" --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh web dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=ChaosExplore" --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: Generated code is current (codegen write + drift check)
@@ -186,10 +193,11 @@ jobs:
 
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
+        env:
+          RETRY_TRX_DIR: test-results/trx   # e2e.trx (and e2e-retry.trx after a retry) go into the uploaded results
         run: >
-          dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=E2E
-          --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx"
-          --results-directory test-results/trx
+          bash tests/scripts/test-retry.sh e2e dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=E2E
+          --logger "console;verbosity=normal" --results-directory test-results/trx
 
       # The deploy job's API smoke script against this build's host on a local SQL Server 2025
       # (the E2E build above already built src/Hoss.Web in Release).
