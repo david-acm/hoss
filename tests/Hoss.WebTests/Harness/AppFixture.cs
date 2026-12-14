@@ -1,3 +1,4 @@
+using Hoss.Testing;
 using Alba;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
@@ -17,7 +18,7 @@ namespace Hoss.WebTests.Harness;
 public sealed class AppFixture : IAsyncLifetime
 {
   // Polecat uses the native json column type, which needs SQL Server 2025.
-  private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+  private readonly MsSqlContainer _sql = new MsSqlBuilder(SqlServerImage.Name).Build();
 
   /// <summary>Every deal in the tests shuffles with this seed, so a dealt hand is the same on every run.</summary>
   public const int ShuffleSeed = 2026;

@@ -10,6 +10,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 SCRIPT="$ROOT/infra/scripts/smoke-api.sh"
 WAIT_READY="$ROOT/infra/scripts/wait-ready.sh"
 CONFIGURATION="${HOSS_SMOKE_CONFIGURATION:-Release}"
+SQL_IMAGE="$(sed -n 's/^FROM //p' "$ROOT/tests/sql/Dockerfile")"   # the tests' one pinned SQL Server image
 PASS=0; FAILED=0
 WORK="$(mktemp -d)"
 SQL_CONTAINER=""; HOST_PID=""
@@ -28,7 +29,7 @@ start_host() {
   sql_port="$(free_port)"
   SQL_CONTAINER="hoss-smoke-sql-$$"
   docker run -d --name "$SQL_CONTAINER" -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$password" \
-    -p "127.0.0.1:${sql_port}:1433" mcr.microsoft.com/mssql/server:2025-latest > /dev/null || return 1
+    -p "127.0.0.1:${sql_port}:1433" "$SQL_IMAGE" > /dev/null || return 1
   for _ in $(seq 1 90); do
     docker logs "$SQL_CONTAINER" 2>&1 | grep -q 'SQL Server is now ready for client connections' && break
     sleep 2

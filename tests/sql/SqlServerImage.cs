@@ -9,5 +9,10 @@ internal static class SqlServerImage
 {
   public static string Name { get; } = Read();
 
-  private static string Read() => throw new NotImplementedException();
+  private static string Read()
+  {
+    var dockerfile = Path.Combine(AppContext.BaseDirectory, "sql", "Dockerfile");
+    var from = File.ReadLines(dockerfile).Select(line => line.Trim()).FirstOrDefault(line => line.StartsWith("FROM "));
+    return from?["FROM ".Length..].Trim() ?? throw new InvalidOperationException($"{dockerfile} has no FROM line");
+  }
 }
