@@ -52,9 +52,13 @@
   }
 }
 
-/* Named just now: the suit settles into the felt once. */
+/* Named just now: the suit settles into the felt once, after what is still leaving the felt (--enter-delay). */
+.trump-mark[data-reveal] {
+  --enter-delay: 0ms; /* none unless the bids are still going to the winner (set inline) */
+}
+
 .trump-mark[data-reveal] .room {
-  animation: trump-mark-reveal calc(var(--hoss-motion-scene) * 1.6) var(--hoss-motion-ease-out) backwards;
+  animation: trump-mark-reveal calc(var(--hoss-motion-scene) * 1.6) var(--hoss-motion-ease-out) var(--enter-delay) backwards;
 }
 
 @keyframes trump-mark-reveal {
@@ -64,7 +68,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .trump-mark[data-reveal] .room {
-    animation: trump-mark-fade calc(var(--hoss-motion-quick) * 2) linear backwards;
+    animation: trump-mark-fade calc(var(--hoss-motion-quick) * 2) linear var(--enter-delay) backwards;
   }
 }
 

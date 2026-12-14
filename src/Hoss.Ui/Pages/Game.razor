@@ -58,7 +58,7 @@
          stage scene, so it stays put (and still) from the swap into play and under the summary. *@
       @if (view.TrumpShown is { } shown)
       {
-        <TrumpMark Suit="shown" Reveal="_motion.TrumpRevealed" @key="(view.Game.HandNumber, shown)" />
+        <TrumpMark Suit="shown" Reveal="_motion.TrumpRevealed" Delay="_trumpWait" @key="(view.Game.HandNumber, shown)" />
       }
       @* Thin strips in the team colours: yours along the top and bottom (your partner and you), theirs on the sides. *@
       <span class="felt-edge edge-top us" data-testid="felt-edge-top" aria-hidden="true"></span>
@@ -79,8 +79,9 @@
       {
         <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" />
       }
-      @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in. *@
-      <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)">
+      @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in, once what was
+         leaving it has gone (--enter-delay). *@
+      <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)" style="@Waits(_sceneWait)">
       @if (view.Stage == GameStage.Playing)
       {
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
@@ -153,11 +154,11 @@
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
               Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)"
-              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="_motion.Received" />
+              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
       }
     </div>
 
-    <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)">
+    <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)" style="@Waits(_actionWait)">
       @if (view.IsAway)
       {
         <button type="button" class="main" data-testid="come-back" disabled="@_busy" @onclick="ComeBackAsync">COME BACK TO YOUR SEAT</button>
@@ -305,6 +306,7 @@
     var before = view is not null && _motionView is { } shown && shown.Game.GameId == view.Game.GameId && shown.MySeat == view.MySeat ? shown : null;
     _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
+    Sequence(before, view);
     _previousView = before;
     Celebrate(before, view);
 
@@ -324,6 +326,46 @@
     if (!cue.IsEmpty)
       _cue = cue;
   }
+
+  // A stage change plays in order: what leaves the table (the deal, the bids gathered to the winner, the swap's card)
+  // keeps it busy until _tableFreeAt, and each entrance new with a change (the scene, the action, the trump mark)
+  // waits until then. A wait is set once, with its change, so a re-read never retimes an entrance already running.
+  private DateTimeOffset _tableFreeAt;
+  private TimeSpan _sceneWait;
+  private TimeSpan _actionWait;
+  private TimeSpan _trumpWait;
+
+  // The partner's card lands in the lone player's hand once: its motion is drawn only while it plays, so a card
+  // drawn afresh later (it takes taps again, or stops taking them) never lands a second time.
+  private DateTimeOffset _receivedUntil;
+
+  private Card? ReceivedNow => Clock.GetUtcNow() < _receivedUntil ? _motion.Received : null;
+
+  private void Sequence(TableView? before, TableView? view)
+  {
+    if (view is null || before is null)
+    {
+      (_sceneWait, _actionWait, _trumpWait) = (TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
+      return;
+    }
+
+    var now = Clock.GetUtcNow();
+    var timing = StageTiming.For(Themes.Current);
+    if (TableMotion.Busy(before, view, _motion, timing) is var busy && now + busy > _tableFreeAt)
+      _tableFreeAt = now + busy;
+    var wait = _tableFreeAt > now ? _tableFreeAt - now : TimeSpan.Zero;
+
+    if (view.Stage != before.Stage)
+      _sceneWait = wait;
+    if (TableMotion.ActionOf(view) != TableMotion.ActionOf(before))
+      _actionWait = wait;
+    if (view.TrumpShown is not null && before.TrumpShown is null)
+      _trumpWait = wait;
+    if (TableMotion.JustReceived(before, view))
+      _receivedUntil = now + timing.Received;
+  }
+
+  private static string? Waits(TimeSpan wait) => wait > TimeSpan.Zero ? $"--enter-delay: {(long)wait.TotalMilliseconds}ms" : null;
 
   private bool _moveArrived;
   private TableCue? _cue;

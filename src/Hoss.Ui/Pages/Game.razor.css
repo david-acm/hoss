@@ -757,23 +757,30 @@
 
 /* ---- Table transitions (TableMotion). Every one has its reduced-motion version at the end. ---- */
 
-/* A new stage slides onto the felt (one table, not a page swap), and the action area rises with it. */
+/* A new stage slides onto the felt (one table, not a page swap), and the action area rises with it, once what was
+   leaving the table has gone (--enter-delay, Game.razor: the deal, the bids gathered, the swap's card). While it
+   waits it is hidden, so nothing can be tapped before it shows. */
+.scene[data-enter],
+.actions[data-enter] {
+  --enter-delay: 0ms; /* none unless something is still leaving the table (set inline) */
+}
+
 .scene[data-enter] {
-  animation: scene-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+  animation: scene-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) var(--enter-delay) backwards;
 }
 
 .actions[data-enter] {
-  animation: actions-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) calc(var(--hoss-motion-quick) * .5) backwards;
+  animation: actions-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) calc(var(--enter-delay) + var(--hoss-motion-quick) * .5) backwards;
 }
 
 @keyframes scene-in {
-  from { transform: translateX(7%) scale(.98); opacity: 0; filter: blur(2px); }
-  to { transform: none; opacity: 1; filter: none; }
+  from { transform: translateX(7%) scale(.98); opacity: 0; filter: blur(2px); visibility: hidden; }
+  to { transform: none; opacity: 1; filter: none; visibility: visible; }
 }
 
 @keyframes actions-in {
-  from { transform: translateY(22px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateY(22px); opacity: 0; visibility: hidden; }
+  to { transform: none; opacity: 1; visibility: visible; }
 }
 
 /* The lone player's discard leaves from the middle of the hand. */
@@ -810,10 +817,11 @@
 @media (prefers-reduced-motion: reduce) {
   .scene[data-enter],
   .actions[data-enter] {
-    animation: fade-in var(--hoss-motion-quick) linear backwards;
+    animation: fade-in var(--hoss-motion-quick) linear var(--enter-delay) backwards;
   }
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
+  from { opacity: 0; visibility: hidden; }
+  to { visibility: visible; }
 }
