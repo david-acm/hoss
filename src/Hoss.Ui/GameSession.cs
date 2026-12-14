@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
 using Hoss.Features;
+using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
@@ -224,16 +225,16 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
-  /// Seats a <paramref name="level"/> bot on <paramref name="team"/>'s first free seat. The bot is ready at once;
-  /// this browser stays who it was. Returns whether the server seated it.
+  /// Seats a <paramref name="level"/> bot on <paramref name="team"/>'s first free seat, from this browser's seat (only a
+  /// seated person adds a bot). The bot is ready at once; this browser stays who it was. Returns whether the server seated it.
   /// </summary>
   public async Task<bool> AddBotAsync(Team team, BotLevel level, CancellationToken ct = default)
   {
-    if (GameId is not { } gameId)
+    if (GameId is not { } gameId || PlayerId is not { } me)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/bots", new AddBotBody(team, level), ct), ct);
+    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bots", new AddBotRequest(team, level), ct), ct);
     var seated = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return seated;
@@ -506,7 +507,6 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     nameof(PlayerNameRequired) => "Enter your name first.",
     nameof(PlayerNameTaken) => "Someone at this table already has that name.",
     nameof(TeamFull) => "That team is full.",
-    "BotsNeedAHuman" => "A person has to take the last seat.",
     nameof(PlayerNotInGame) => "You're not seated in this game.",
     nameof(PlayerAlreadyReady) => "You're already ready.",
     nameof(NotDealer) => "Only the dealer deals.",
@@ -542,7 +542,4 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private void Notify() => Changed?.Invoke();
 
   private sealed record Problem(string? Title);
-
-  /// <summary>The body of <c>POST /api/games/{id}/bots</c> (the bots slice's request, by the contract).</summary>
-  private sealed record AddBotBody(Team Team, BotLevel Level);
 }

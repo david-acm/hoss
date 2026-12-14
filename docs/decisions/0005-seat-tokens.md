@@ -36,7 +36,8 @@ returns the public view (card counts), as it does with no `playerId`.
 - A seat taken before this change has no hash and stays open, so games in progress at the deploy keep working.
   It never gains a token: only a join issues one, and nobody could be handed a new one safely.
 - A bot's own seat (`BotSeated`) has no hash and is closed: nobody moves for a bot over HTTP. `BotTurnHandler`
-  calls the deciders directly, so bots are unaffected. `AddBot` stays open: it is a lobby action by anyone present.
+  calls the deciders directly, so bots are unaffected. `AddBot` is a seat move too
+  (`/players/{playerId}/bots`): only a seated person, with their token, adds a bot.
 
 **A rematch keeps each person's token.** The new game seats each person with the same hash (`RematchDecider.NewGame`),
 so the token their browser already holds opens the new seat; there is no safe way to hand the other three a fresh

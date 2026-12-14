@@ -10,16 +10,16 @@ using Wolverine.Runtime;
 
 namespace Internal.Generated.WolverineHandlers
 {
-    // START: POST_api_games_gameId_bots
+    // START: POST_api_games_gameId_players_playerId_bots
     [global::System.CodeDom.Compiler.GeneratedCode("JasperFx", "1.0.0")]
-    public sealed class POST_api_games_gameId_bots : Wolverine.Http.HttpHandler
+    public sealed class POST_api_games_gameId_players_playerId_bots : Wolverine.Http.HttpHandler
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> _loggerOfRejection;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_games_gameId_bots(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> loggerOfRejection, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_games_gameId_players_playerId_bots(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> loggerOfRejection, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _loggerOfRejection = loggerOfRejection;
@@ -34,9 +34,21 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.Runtime.RequestIdMiddleware.Apply(httpContext, messageContext);
             // Building the Polecat session
             await using var documentSession = _outboxedSessionFactory.OpenSession(messageContext);
-            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Hoss.Features.AddBot.AddBotEndpoint").SetTag("http.route", "/api/games/{gameId:int}/bots").SetTag("http.request.method", "POST");
+            Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Hoss.Features.AddBot.AddBotEndpoint").SetTag("http.route", "/api/games/{gameId:int}/players/{playerId:int}/bots").SetTag("http.request.method", "POST");
             try
             {
+                string playerId_rawValue = (string?)httpContext.GetRouteValue("playerId");
+                int playerId = default;
+
+                if (playerId_rawValue != null && int.TryParse(playerId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out playerId))
+                {
+                }
+                else
+                {
+                    httpContext.Response.StatusCode = 404;
+                    return;
+                }
+
                 string gameId_rawValue = (string?)httpContext.GetRouteValue("gameId");
                 int gameId = default;
 
@@ -49,10 +61,21 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
+                var result_of_StreamId = Hoss.Features.AddBot.AddBotEndpoint.StreamId(gameId);
+                // Loading Polecat aggregate as part of the aggregate handler workflow
+                var stream_game = await documentSession.Events.FetchForWriting<Hoss.Domain.HossGame>(result_of_StreamId, httpContext.RequestAborted);
+                var seatToken = ReadSingleHeaderValue(httpContext, "X-Hoss-Seat");
+                var problemDetails1 = Hoss.Features.SeatGuard.Before(playerId, stream_game.Aggregate, seatToken);
+                // Evaluate whether the processing should stop if there are any problems
+                if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
+                {
+                    await WriteProblems(problemDetails1, httpContext).ConfigureAwait(false);
+                    return;
+                }
+
                 // Reading the request body via JSON deserialization
                 var (request, jsonContinue) = await ReadNonNullJsonAsync<Hoss.Features.AddBot.AddBotRequest>(httpContext);
                 if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
-                var result_of_StreamId = Hoss.Features.AddBot.AddBotEndpoint.StreamId(gameId);
                 // GH-5947: a write with no identity to load by is refused before the load
                 var game_IdentityIsMissing = System.String.IsNullOrEmpty(result_of_StreamId);
                 // GH-5947: 400 for a write with no aggregate identity
@@ -62,8 +85,6 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                // Loading Polecat aggregate as part of the aggregate handler workflow
-                var stream_game = await documentSession.Events.FetchForWriting<Hoss.Domain.HossGame>(result_of_StreamId, httpContext.RequestAborted);
                 Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("wolverine.stream.id", result_of_StreamId);
                 Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("wolverine.stream.type", "Hoss.Domain.HossGame");
                 // 404 if this required object is null
@@ -75,7 +96,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfAddBotResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.AddBot.AddBotEndpoint.Post(gameId, request, stream_game.Aggregate, _loggerOfRejection);
+                (var resultsOfOkOfAddBotResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.AddBot.AddBotEndpoint.Post(gameId, playerId, request, stream_game.Aggregate, _loggerOfRejection);
 
                 if (events != null)
                 {
@@ -150,7 +171,7 @@ namespace Internal.Generated.WolverineHandlers
         }
     }
 
-    // END: POST_api_games_gameId_bots
+    // END: POST_api_games_gameId_players_playerId_bots
     
     
 }

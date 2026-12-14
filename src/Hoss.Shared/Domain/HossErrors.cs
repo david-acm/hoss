@@ -59,9 +59,6 @@ public record NoDiscardOnSkip(PlayerId PlayerId) : IHossError;
 /// <summary>The level is not one of <see cref="BotLevel"/>.</summary>
 public record UnknownBotLevel(BotLevel Level) : IHossError;
 
-/// <summary>A bot may take the last free seat only when a human is seated: no all-bot games run unattended.</summary>
-public record BotsNeedAHuman : IHossError;
-
 /// <summary>Leaving, a stand-in bot and coming back exist only while a game is in play (not in the lobby, not once it is won).</summary>
 public record GameNotInPlay(GameStage Stage) : IHossError;
 
