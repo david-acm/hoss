@@ -16,7 +16,7 @@
 <div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? "open" : null)">
   @if (View is { Stage: GameStage.Finished } won)
   {
-    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" />
+    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration" />
   }
   else
   {
@@ -116,6 +116,11 @@
           <span class="won-bid" data-testid="won-bid"><span class="who">@MyName(view)</span> @mine@BidSuit(view)</span>
         }
       </div>
+      @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
+      @if (_celebrating is { } big)
+      {
+        <Celebration Cue="big" OnDone="CelebrationDone" @key="big" />
+      }
       @if (_motion.HandedOver is { } handover)
       {
         <div class="handover" data-testid="handover" data-from="@Place(handover.From)" data-to="@Place(handover.To)" @key="handover">
@@ -215,7 +220,7 @@
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions View="View" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
+  <TableReactions View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -300,6 +305,8 @@
     var before = view is not null && _motionView is { } shown && shown.Game.GameId == view.Game.GameId && shown.MySeat == view.MySeat ? shown : null;
     _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
+    _previousView = before;
+    Celebrate(before, view);
 
     // Your move arriving (not the table opening on it): the banner nudges.
     _moveArrived = before is { IsMyMove: false } && view is { IsMyMove: true };
@@ -564,6 +571,14 @@
       _summary = HandSummary.For(view);
       _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
       _countAfterTrick = _summaryWaits;
+      // A big win celebrates first, as the summary would open, and holds the hand's shout until the summary does.
+      if (_summaryWaits && _celebrationNext is { } big && big.Hand == hand.HandNumber)
+      {
+        _celebrationPending = big;
+        _lastCelebration = big.Name;
+        _shoutHeld = _previousView;
+      }
+      _celebrationNext = null;
       if (_summaryWaits)
         _ = OpenSummaryAfterTheLastTrickAsync(hand.HandNumber);
     }
@@ -579,7 +594,13 @@
       {
         if (_summaryHand != hand)
           return;
-        _summaryWaits = false;
+        if (_celebrationPending is { } big && big.Hand == hand)
+        {
+          _celebrating = big;
+          _celebrationPending = null;
+        }
+        else
+          _summaryWaits = false;
         StateHasChanged();
       });
     }
@@ -587,6 +608,39 @@
     {
       // The player left the table meanwhile.
     }
+  }
+
+  // The special celebrations (Table/Celebrations), with Reactions on: a big win's plays over the felt once the hand's last
+  // trick has gone, then the summary opens; the game's plays on the game-won screen. Never on a first look or a catch-up.
+  private CelebrationCue? _celebrationNext;
+  private CelebrationCue? _celebrationPending;
+  private CelebrationCue? _celebrating;
+  private CelebrationCue? _gameCelebration;
+  private string? _lastCelebration;
+  private TableView? _previousView;
+  // While a celebration has the floor, the table's shouts wait on the view before the hand was scored.
+  private TableView? _shoutHeld;
+
+  private void Celebrate(TableView? before, TableView? view)
+  {
+    if (view is null || !Settings.Reactions || Celebrations.For(before, view, _lastCelebration) is not { } cue)
+      return;
+    if (Celebrations.GameWins.Contains(cue.Name))
+    {
+      _gameCelebration = cue;
+      _lastCelebration = cue.Name;
+    }
+    else
+      _celebrationNext = cue;
+  }
+
+  /// <summary>The big win's celebration is over (its time, or a tap): the summary opens and the shout bursts out.</summary>
+  private void CelebrationDone()
+  {
+    _celebrating = null;
+    _shoutHeld = null;
+    _summaryWaits = false;
+    StateHasChanged();
   }
 
   /// <summary>Closes the summary; the dealer deals the next hand from it.</summary>

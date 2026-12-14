@@ -104,6 +104,11 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     status banner, **no sound**; any tap or your next move resets it; it pauses while the page is hidden; reduced
     motion is a still outline.
   - Switches: sound follows Sound, vibration follows Vibration. Silent on first look and on catch-up, as before.
+  - Celebrations ([`docs/sound-and-haptics.md`](sound-and-haptics.md#celebrations)): all nine kept. Big wins: Seal
+    slam, Brass burst, Card fountain, Team fireworks, Felt shine, Crown drop, on the felt first (under 2 s, a tap skips
+    it), then the hand summary, only on those hands. Game won: Crown rain, Victory fan, Fireworks finale, on the won
+    screen. Random, never the same twice in a row; no screen flashes; reduced motion is a still seal. They follow
+    Reactions.
 
 ### Status after the table foundation (#12)
 

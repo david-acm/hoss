@@ -1,0 +1,65 @@
+@namespace Hoss.Ui.Components
+@using Hoss.Ui.Table
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* One special celebration (Table/Celebrations): a layer over the felt, or over the game-won hero, that
+   wwwroot/hoss-celebrate.js draws into. It is clipped to the layer, never takes a tap (a tap skips it), has no flashes
+   and, with reduced motion, is a still seal. OnDone fires when it is over (its time, or a tap). *@
+
+<div class="celebration" data-testid="@TestId" data-celebration="@Cue.Name" data-label="@Cue.Label" aria-hidden="true" @ref="_layer"></div>
+
+@code {
+  [Parameter, EditorRequired]
+  public CelebrationCue Cue { get; set; } = null!;
+
+  /// <summary>A selector for what a game celebration frames (the headline), in the layer's parent.</summary>
+  [Parameter]
+  public string? Anchor { get; set; }
+
+  [Parameter]
+  public string TestId { get; set; } = "celebration";
+
+  [Parameter]
+  public EventCallback OnDone { get; set; }
+
+  private ElementReference _layer;
+  private CelebrationCue? _played;
+  private IJSObjectReference? _module;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (ReferenceEquals(_played, Cue))
+      return;
+    _played = Cue;
+    try
+    {
+      _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-celebrate.js");
+      await _module.InvokeVoidAsync("play", _layer, Cue.Name, new
+      {
+        label = Cue.Label,
+        cards = Cue.Cards.Select(c => new { text = c.Text, red = c.Red }).ToArray(),
+        anchor = Anchor,
+      });
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to draw in: it is simply over.
+    }
+    await OnDone.InvokeAsync();
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (_module is null)
+      return;
+    try
+    {
+      await _module.InvokeVoidAsync("stop");
+      await _module.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+    {
+      // The page is gone, and the celebration with it.
+    }
+  }
+}

@@ -27,6 +27,7 @@ public sealed record HossMotion
     Count = "720ms",
     Breathe = "2400ms",
     Twinkle = "2400ms",
+    Celebrate = "1800ms",
     EaseOut = "cubic-bezier(.2, .75, .25, 1)",
     EaseIn = "cubic-bezier(.5, 0, .75, .25)",
     EaseSpring = "cubic-bezier(.3, 1.35, .55, 1)",
@@ -47,6 +48,7 @@ public sealed record HossMotion
     Count = "540ms",
     Breathe = "1500ms",
     Twinkle = "1600ms",
+    Celebrate = "1500ms",
     EaseOut = "cubic-bezier(.16, 1, .3, 1)",
     EaseIn = "cubic-bezier(.6, 0, .9, .3)",
     EaseSpring = "cubic-bezier(.34, 1.7, .5, 1)",
@@ -85,6 +87,9 @@ public sealed record HossMotion
 
   /// <summary>One twinkle of the celebration stars.</summary>
   public required string Twinkle { get; init; }
+
+  /// <summary>One special celebration (a big win, the game): hoss-celebrate.js scales its motion to this.</summary>
+  public required string Celebrate { get; init; }
 
   /// <summary>Things arriving: fast start, soft landing.</summary>
   public required string EaseOut { get; init; }
