@@ -31,6 +31,7 @@ jobs:
       smoke-scripts: ${{ steps.scope.outputs['smoke-scripts'] }}
       image: ${{ steps.scope.outputs['image'] }}
       sql-image: ${{ steps.scope.outputs['sql-image'] }}
+      release-notes: ${{ steps.scope.outputs['release-notes'] }}
     steps:
       # Two commits: on a PR the merge commit and its first parent (the base it is merged into); on a push, the script
       # fetches the push's `before` commit itself.
@@ -171,6 +172,14 @@ jobs:
           bash tests/scripts/prepush.test.sh
 
       # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
+      # The release notes (docs/release-notes.md): the note check, the notes since the last release, the previous
+      # released commit, and where a change shipped (PR comments and labels, the TestFlight pre-release, What to Test).
+      - name: Script tests (release notes and links)
+        run: |
+          shellcheck tests/scripts/release-notes.test.sh tests/scripts/release-links.test.sh
+          bash tests/scripts/release-notes.test.sh
+          bash tests/scripts/release-links.test.sh
+
       - name: Script tests (iOS release)
         run: |
           shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh tests/scripts/ios-screen-check.test.sh
@@ -531,12 +540,30 @@ jobs:
             || { echo "::error::the image does not route _framework/blazor.web.js"; exit 1; }
           echo "blazor.web.js is in the image and routed"
 
+  release-notes:
+    name: Release notes
+    # Every release-notes/*.md is a note the in-app "What's new" screen and the TestFlight notes can read
+    # (docs/release-notes.md). Seconds, no .NET; runs when a note changes (a note-only PR runs only this) or with every job.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['release-notes'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            release-notes
+
+      - name: Every note's front matter
+        run: bash .github/scripts/release-notes-check.sh
+
   result:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
     # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
     # skip is one the `changes` job asked for (docs/ci-scope.md).
-    needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image]
+    needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

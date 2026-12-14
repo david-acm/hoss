@@ -44,6 +44,9 @@ on:
       fqdn:
         description: 'The app FQDN, once it rolled'
         value: ${{ jobs.roll.outputs.fqdn }}
+      rolled_at:
+        description: 'When the app rolled (UTC), for the where-it-shipped links'
+        value: ${{ jobs.roll.outputs.rolled_at }}
 
 permissions:
   id-token: write
@@ -359,6 +362,7 @@ jobs:
     outputs:
       # Set once the app has rolled; the live-smoke job runs only when it is.
       fqdn: ${{ steps.roll.outputs.fqdn }}
+      rolled_at: ${{ steps.roll.outputs.rolled_at }}
     steps:
       - uses: actions/checkout@v7
 
@@ -414,8 +418,11 @@ jobs:
           fi
           fqdn=$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" \
             --query properties.configuration.ingress.fqdn -o tsv)
-          echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
-          echo "image=$CONTAINER_IMAGE" >> "$GITHUB_OUTPUT"
+          {
+            echo "fqdn=$fqdn"
+            echo "image=$CONTAINER_IMAGE"
+            echo "rolled_at=$(date -u '+%Y-%m-%d %H:%M UTC')"
+          } >> "$GITHUB_OUTPUT"
 
       # The readiness gate: /health/ready answers 200 once the app has started (it applies its schema at
       # startup) and can reach the event store. Allows for scale-from-zero plus a serverless database

@@ -144,5 +144,6 @@ jobs:
           {
             echo "### Build $BUILD_NUMBER uploaded to App Store Connect"
             echo "Apple processes it next (usually 5-30 minutes). The **TestFlight processing** workflow starts when this run"
-            echo "ends and reports when TestFlight can give it to testers."
+            echo "ends: it sets the build's What to Test from release-notes/, opens the pre-release testflight-build-$BUILD_NUMBER"
+            echo "with the PRs in it, and reports when TestFlight can give it to testers (docs/release-notes.md)."
           } >> "$GITHUB_STEP_SUMMARY"

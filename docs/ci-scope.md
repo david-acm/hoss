@@ -17,6 +17,7 @@ there and the table here in the same PR.
 |---|---|---|---|---|---|
 | Docs only (`docs/**`, any `*.md`, ADRs, pictures) | – | – | – | – | – |
 | `CLAUDE.md` only | – | – | – | – | – |
+| Release notes (`release-notes/*.md`) | Release notes, Build & test, SQL Server image | – | – | – | – |
 | `assets/**/README.md`, `assets/**` pictures | – | – | – | – | – |
 | Server code (`src/Hoss/**`, `src/Hoss.Web/**`) | ✓ all | ✓ | – | – | ✓ |
 | `src/Hoss.Shared/**` | ✓ all | ✓ | ✓ | ✓ | ✓ |
@@ -47,7 +48,8 @@ Its first job, **What changed** (`changes`), lists the changed files (a PR: the 
 
 | A changed file under | needs |
 |---|---|
-| `*.md` anywhere; pictures under `docs/` or `assets/` | nothing |
+| `release-notes/` | Release notes (the note check) and Build & test (the app builds the notes in), SQL Server image |
+| `*.md` anywhere else; pictures under `docs/` or `assets/` | nothing |
 | `infra/` `.bicep`, `.bicepparam`, `.sql` | nothing (deploy.yml's Bicep build + lint checks them on the PR) |
 | `infra/scripts/` | Build & test (their script tests), Deploy smoke scripts, SQL Server image |
 | `Dockerfile`, `.dockerignore` | Container image |
