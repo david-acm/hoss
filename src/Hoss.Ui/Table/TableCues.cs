@@ -30,6 +30,21 @@ public enum Sound
 
   /// <summary>Your move.</summary>
   Turn,
+
+  /// <summary>A Hoss called: the bid tok four times, quickening.</summary>
+  Hoss,
+
+  /// <summary>A big win: the success motif and one note further (C5 G5 C6).</summary>
+  SuccessBig,
+
+  /// <summary>A big loss: the fail motif and one note lower (G4 E♭4 C4).</summary>
+  FailBig,
+
+  /// <summary>The game won: four notes up (C5 E5 G5 C6).</summary>
+  Fanfare,
+
+  /// <summary>The game lost: a slow fall (G4 E♭4 C4).</summary>
+  Fall,
 }
 
 /// <summary>The vibration patterns (navigator.vibrate), defined in hoss-feedback.js.</summary>
@@ -44,11 +59,38 @@ public enum Pattern
   /// <summary>Your move: waiting for your input.</summary>
   Turn,
 
-  /// <summary>Your team won the game: a rising pattern.</summary>
+  /// <summary>Your team won the game: the longest rising pattern.</summary>
   Win,
 
-  /// <summary>Your team lost the game: one longer buzz.</summary>
+  /// <summary>Your team lost the game: a long falling pattern.</summary>
   Loss,
+
+  /// <summary>Your move has waited: a light tick-tock (the idle reminder).</summary>
+  Nudge,
+
+  /// <summary>Your team took a trick: a light tap, then a firmer one.</summary>
+  TrickWon,
+
+  /// <summary>They took a trick that hurts: one soft buzz.</summary>
+  TrickLost,
+
+  /// <summary>A Hoss called: taps that quicken.</summary>
+  Hoss,
+
+  /// <summary>A Double Hoss: the Hoss roll and two more taps.</summary>
+  DoubleHoss,
+
+  /// <summary>Your team made its bid, or set theirs: three rising taps.</summary>
+  HandWon,
+
+  /// <summary>Your team was set: falling.</summary>
+  HandLost,
+
+  /// <summary>A big win (a Hoss made or set, the lead swinging your way): rising, ending long.</summary>
+  BigWon,
+
+  /// <summary>A big loss: long, then shorter.</summary>
+  BigLost,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>

@@ -1,0 +1,17 @@
+@namespace Hoss.Ui.Components
+@using Hoss.Ui.Table
+
+@code {
+  public static IReadOnlyList<TimeSpan> Schedule => throw new NotImplementedException();
+
+  public static string? MoveOf(TableView? view) => throw new NotImplementedException();
+
+  [Parameter]
+  public string? Move { get; set; }
+
+  [Parameter]
+  public EventCallback<int> OnNudge { get; set; }
+
+  [JSInvokable]
+  public Task Nudged(int reminder) => throw new NotImplementedException();
+}
