@@ -24,7 +24,7 @@ internal static class NativeHaptics
 
   private static int _played;
 
-  // Created on first use, on the main thread, and kept: a generator is cheap to fire and slow to make.
+  // Created on first use, on the main thread, for the app's page, and kept: a generator is cheap to fire and slow to make.
   private static UIImpactFeedbackGenerator? _light;
   private static UIImpactFeedbackGenerator? _medium;
   private static UINotificationFeedbackGenerator? _notification;
@@ -40,17 +40,21 @@ internal static class NativeHaptics
 
   private static void Play(string pattern)
   {
+    if (pattern is not ("deal" or "card" or "turn" or "win" or "loss"))
+    {
+      DeviceLog.Write(LogLevel.Warning, $"haptic: no native feel for '{pattern}'");
+      return;
+    }
     var feel = pattern switch
     {
-      "deal" or "card" => Impact(ref _light, UIImpactFeedbackStyle.Light, "a light impact"),
       "turn" => Knock(),
       "win" => Notify(UINotificationFeedbackType.Success, "the success notification"),
       "loss" => Notify(UINotificationFeedbackType.Error, "the error notification"),
-      _ => null,
+      _ => Impact(ref _light, UIImpactFeedbackStyle.Light, "a light impact"),
     };
     if (feel is null)
     {
-      DeviceLog.Write(LogLevel.Warning, $"haptic: no native feel for '{pattern}'");
+      DeviceLog.Write(LogLevel.Warning, $"haptic: no view to play '{pattern}' for yet");
       return;
     }
     Interlocked.Increment(ref _played);
@@ -58,24 +62,48 @@ internal static class NativeHaptics
       DeviceLog.Write(LogLevel.Debug, $"haptic: {pattern} ({feel})");
   }
 
-  private static string Impact(ref UIImpactFeedbackGenerator? generator, UIImpactFeedbackStyle style, string feel)
+  private static string? Impact(ref UIImpactFeedbackGenerator? generator, UIImpactFeedbackStyle style, string feel)
   {
-    generator ??= new UIImpactFeedbackGenerator(style);
+    generator ??= NewImpact(style);
+    if (generator is null)
+      return null;
     generator.ImpactOccurred();
     return feel;
   }
 
-  private static string Knock()
+  // iOS 17.5 ties a generator to the view it plays for (the constructors are obsolete there); earlier, the constructor.
+  private static UIImpactFeedbackGenerator? NewImpact(UIImpactFeedbackStyle style)
   {
-    Impact(ref _medium, UIImpactFeedbackStyle.Medium, "");
-    DispatchQueue.MainQueue.DispatchAfter(new DispatchTime(DispatchTime.Now, KnockGapNanoseconds),
-      () => Impact(ref _medium, UIImpactFeedbackStyle.Medium, ""));
-    return "two medium impacts, 95 ms apart";
+    if (OperatingSystem.IsIOSVersionAtLeast(17, 5))
+      return View() is { } view ? UIImpactFeedbackGenerator.GetFeedbackGenerator(style, view) : null;
+    return new UIImpactFeedbackGenerator(style);
   }
 
-  private static string Notify(UINotificationFeedbackType type, string feel)
+  private static UINotificationFeedbackGenerator? NewNotification()
   {
-    _notification ??= new UINotificationFeedbackGenerator();
+    if (OperatingSystem.IsIOSVersionAtLeast(17, 5))
+      return View() is { } view ? UINotificationFeedbackGenerator.GetFeedbackGenerator(view) : null;
+    return new UINotificationFeedbackGenerator();
+  }
+
+  /// <summary>The app's page (the web view's window), which the haptics play for.</summary>
+  private static UIView? View() => Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController()?.View;
+
+  private static string? Knock()
+  {
+    const string feel = "two medium impacts, 95 ms apart";
+    if (Impact(ref _medium, UIImpactFeedbackStyle.Medium, feel) is null)
+      return null;
+    DispatchQueue.MainQueue.DispatchAfter(new DispatchTime(DispatchTime.Now, KnockGapNanoseconds),
+      () => Impact(ref _medium, UIImpactFeedbackStyle.Medium, feel));
+    return feel;
+  }
+
+  private static string? Notify(UINotificationFeedbackType type, string feel)
+  {
+    _notification ??= NewNotification();
+    if (_notification is null)
+      return null;
     _notification.NotificationOccurred(type);
     return feel;
   }

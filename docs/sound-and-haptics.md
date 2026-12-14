@@ -113,7 +113,8 @@ Vibration switch:
 | `loss` | one 260 ms buzz | `UINotificationFeedbackGenerator` error |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing
-  else needs a permission. An unknown name is logged as a warning and not played.
+  else needs a permission. An unknown name is logged as a warning and not played. From iOS 17.5 the generators are
+  made for the app's view (`GetFeedbackGenerator`, the constructors are obsolete there); before, with the constructors.
 - **Proof on a simulator.** A simulator has no haptic engine, so `NativeHaptics` logs every pattern it plays at Debug
   (`haptic: turn (two medium impacts, 95 ms apart)`; a phone logs warnings only). CI's "iOS app renders"
   (`ios-shell.yml`) runs the Release build with `HOSS_RENDER_PROBE=1`: after the landing page renders, `RenderProbe`
