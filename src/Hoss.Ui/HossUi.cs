@@ -43,6 +43,7 @@ public static class HossUi
     services.AddScoped<WhatsNewMemory>();
     services.TryAddSingleton(_ => WhatsNew.ReleaseNotes.Embedded());   // What's new: the notes built into Hoss.Ui
     services.AddScoped(_ => new ThemeService(HossThemes.All));
+    services.TryAddSingleton(sp => new SeasonCalendar(sp.GetRequiredService<TimeProvider>()));   // Christmas from Dec 1 to Jan 6
     services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue and the session's retry pauses
     return services;
   }

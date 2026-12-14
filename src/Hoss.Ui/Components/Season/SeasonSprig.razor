@@ -1,0 +1,35 @@
+@namespace Hoss.Ui.Components
+@* A small seasonal ornament for a corner: a sprig of holly with three berries on wood (folk), a glowing neon star on
+   neon (arcade). Decoration only (aria-hidden); nothing out of season. The place that sets it positions it. *@
+
+@if (Season is { } look)
+{
+  @if (look.Style == SeasonStyle.Folk)
+  {
+    <svg class="season-sprig holly @Class" viewBox="0 0 40 28" aria-hidden="true" data-testid="@TestId" data-season="@look.Name" data-style="@look.StyleName">
+      <path class="leaf" transform="translate(19 16) rotate(198)" d="@SeasonArt.HollyLeaf" />
+      <path class="leaf dark" transform="translate(21 16) rotate(-22)" d="@SeasonArt.HollyLeaf" />
+      <circle class="berry" cx="17.6" cy="17.4" r="2.7" />
+      <circle class="berry" cx="22.6" cy="17.6" r="2.7" />
+      <circle class="berry" cx="20.1" cy="13.6" r="2.7" />
+    </svg>
+  }
+  else
+  {
+    <svg class="season-sprig star @Class" viewBox="0 0 24 24" aria-hidden="true" data-testid="@TestId" data-season="@look.Name" data-style="@look.StyleName">
+      <path d="@SeasonArt.Star" />
+    </svg>
+  }
+}
+
+@code {
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  [Parameter]
+  public string? TestId { get; set; }
+
+  /// <summary>Extra classes for the place that sets it.</summary>
+  [Parameter]
+  public string? Class { get; set; }
+}

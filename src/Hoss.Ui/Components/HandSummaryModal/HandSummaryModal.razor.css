@@ -183,3 +183,12 @@
   .banner { padding: 20px 16px 16px; gap: 8px; }
   .points { font-size: max(var(--hoss-display-min), calc(42px * var(--hoss-display-scale))); }
 }
+
+/* In season: a sprig of holly or a neon star tucked in the banner's top-left corner. */
+.banner ::deep .season-sprig.corner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  width: 42px;
+  height: auto;
+}

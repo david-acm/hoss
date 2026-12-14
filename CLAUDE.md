@@ -284,7 +284,14 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). Display-face sizes are written
 `max(var(--hoss-display-min), calc(Npx * var(--hoss-display-scale)))` so a pixel face never drops below 14px
 (`TypographyShould` checks every CSS file); suit glyphs inside a display-face label go through `SuitText` (body
-face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. **Seasons:** `Theme/HossSeason.cs` —
+`SeasonCalendar` (singleton, the injected `TimeProvider`'s local date: Christmas Dec 1 to Jan 6; `Forced` is the hook
+the tests and the E2E fixture's `InSeason` use; the E2E host defaults to no season, `HOSS_E2E_SEASON` changes it) and
+each theme's `ChristmasPalette` (`--hoss-xmas-*`, laid over the theme by `HossThemeProvider` only in season, plus the
+snowy card back). The provider cascades a `SeasonLook` (null out of season, `Folk` on wood, `Arcade` on neon) to the
+few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall` (landing and lobby, behind the page
+at z-index -1, none at the table: it shows through dimmed cards), `SeasonSprig` (the felt's top-left corner, the hand
+summary) and the snowflakes by the game-won crown. A decoration draws nothing without the cascade. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Every stage has its screen: bidding (bids are played like cards: `BidCards` lays each seat's latest bid

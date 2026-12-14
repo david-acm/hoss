@@ -1,0 +1,32 @@
+@namespace Hoss.Ui.Components
+@* A light snowfall behind the page in season: sixteen flakes drifting down the page ground, under everything else
+   (z-index -1: cards, buttons and text paint over them), never taking a tap. Pure CSS, transforms only; with reduced
+   motion (and in screenshots) they rest where they are. Soft white on wood, neon tubes on neon (--hoss-xmas-snow*).
+   Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <div class="snowfall" aria-hidden="true" data-testid="snowfall" data-season="@look.Name" data-style="@look.StyleName">
+    @foreach (var f in Flakes)
+    {
+      <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
+        <path d="@SeasonArt.Snowflake" />
+      </svg>
+    }
+  </div>
+}
+
+@code {
+  /// <summary>Where each flake rests (x %, y vh), its size (px), how long a fall takes and how far it sways: fixed, so every page load looks the same.</summary>
+  internal static readonly (int X, int Y, int Size, int Seconds, int Offset, int Sway)[] Flakes =
+  [
+    (3, 12, 18, 19, 3, 18), (10, 64, 13, 23, 11, -14), (17, 30, 16, 21, 7, 12), (23, 88, 12, 26, 15, -10),
+    (30, 6, 14, 24, 2, 16), (36, 50, 20, 20, 9, -18), (43, 76, 13, 25, 17, 12), (50, 22, 15, 22, 5, -12),
+    (56, 92, 18, 19, 13, 16), (62, 40, 12, 27, 4, -16), (69, 68, 17, 21, 10, 14), (75, 14, 14, 24, 8, -12),
+    (82, 56, 19, 23, 6, 14), (88, 84, 13, 20, 14, -12), (93, 34, 16, 25, 1, 10), (97, 70, 12, 22, 12, -14),
+  ];
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

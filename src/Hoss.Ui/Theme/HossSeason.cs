@@ -25,10 +25,11 @@ public sealed class SeasonCalendar(TimeProvider clock)
   public Season? Forced { get; set; }
 
   /// <summary>The season to show now.</summary>
-  public Season Today => throw new NotImplementedException($"{clock}");
+  public Season Today => Forced ?? For(DateOnly.FromDateTime(clock.GetLocalNow().DateTime));
 
   /// <summary>The season on a given day.</summary>
-  public static Season For(DateOnly day) => throw new NotImplementedException();
+  public static Season For(DateOnly day) =>
+    day.Month == 12 || (day.Month == 1 && day.Day <= 6) ? Season.Christmas : Season.None;
 }
 
 /// <summary>

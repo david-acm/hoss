@@ -31,10 +31,13 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// Declarations for a <c>:root</c> rule laid over <see cref="CssVariables"/> while a season is on: the season's own
   /// tokens as <c>--hoss-xmas-{kebab-name}</c>, and the theme tokens it replaces (the card backs). Empty out of season.
   /// </summary>
-  public string SeasonCss(Season season) => throw new NotImplementedException();
+  public string SeasonCss(Season season) => season == Season.Christmas && Christmas is { } xmas
+    ? $"{BuildCss("--hoss-xmas-", xmas)} --hoss-card-back: var(--hoss-xmas-card-back);"
+    : "";
 
   /// <summary>The look cascaded to the page's decorations for <paramref name="season"/>; null when there is none.</summary>
-  public SeasonLook? LookFor(Season season) => throw new NotImplementedException();
+  public SeasonLook? LookFor(Season season) =>
+    season == Season.Christmas && Christmas is { } xmas ? new SeasonLook(season, xmas.Style) : null;
 
   /// <summary>A large desktop (1920×1080): the chrome (seat badges, score, side panel, status) is zoomed up.</summary>
   public const string LargeDesktop = "(min-width: 1600px) and (min-height: 1000px)";
