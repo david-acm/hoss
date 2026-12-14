@@ -32,6 +32,7 @@ Nothing deletes games or feedback automatically today.
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
 | `hoss-bot-level` | localStorage | `src/Hoss.Ui/BotLevelMemory.cs` | `Easy` or `Medium`: the level picked last in the bot level sheet (landing page's PLAY WITH BOTS, lobby's + ADD BOT), marked LAST TIME | Browser settings |
 | `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`) | `{"sound":bool,"vibration":bool}`: the Sound and Vibration switches, written only when the player flips one; nothing stored means both on | Browser settings |
+| `hoss-whats-new` | localStorage | `src/Hoss.Ui/WhatsNewMemory.cs` (written by `Components/WhatsNewList` when the notes are shown, and by the landing page when its "New since you last played" card is dismissed) | the ids of the newest day's release notes seen, space-separated (e.g. `2026-12-14-celebrations 2026-12-14-swap-asks-trump`); no player data | Browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
 | `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
 | `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
@@ -39,7 +40,8 @@ Nothing deletes games or feedback automatically today.
 
 Not stored: Guided and Reactions (`GameSettings`) are per circuit and reset on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
+(measuring seats) send nothing. What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
+time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
 (`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
 
@@ -66,7 +68,7 @@ server and telemetry holds for it too. What differs:
 
 - **Server address:** `HossApiAddress` in `Hoss.Shell.csproj` (the production site), read by `MauiProgram.ServerAddress`.
   The game's API calls and the game hub (`/hubs/game`) go there; there is no Blazor circuit (`/_blazor`) in the app.
-- **Storage:** `hoss-seat`, `hoss-bot-level`, `hoss-settings` and `hoss-theme` are kept in the web view's localStorage, inside the app's own data; deleting
+- **Storage:** `hoss-seat`, `hoss-bot-level`, `hoss-settings`, `hoss-whats-new` and `hoss-theme` are kept in the web view's localStorage, inside the app's own data; deleting
   the app removes them. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
   cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
   cookie, as a browser does.

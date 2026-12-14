@@ -1,0 +1,47 @@
+@namespace Hoss.Ui.Components
+@using System.Globalization
+@* What's new: the players' release notes built into the app (WhatsNew/ReleaseNotes), newest first, each with its day,
+   its title and its words; the ones this device had not seen are tagged NEW. Showing them counts as seeing them: the
+   newest day's ids are remembered (WhatsNewMemory), so the landing page's "New since you last played" card is not
+   offered again. In the What's new sheet (landing page) and the game info sheet's "What's new" row. *@
+@inject ReleaseNotes Notes
+@inject WhatsNewMemory Memory
+
+<ol class="whats-new-list" data-testid="whats-new-list">
+  @foreach (var note in Notes.All)
+  {
+    <li class="note" data-testid="whats-new-note" data-id="@note.Id">
+      <div class="note-head">
+        @if (note.Date is { } date)
+        {
+          <span class="note-date" data-testid="note-date">@date.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture)</span>
+        }
+        @if (_new.Contains(note.Id))
+        {
+          <span class="note-new" data-testid="note-new">NEW</span>
+        }
+      </div>
+      <h3 class="note-title" data-testid="note-title">@note.Title</h3>
+      <div class="note-body" data-testid="note-body">
+        @foreach (var paragraph in note.Paragraphs)
+        {
+          <p>@paragraph</p>
+        }
+      </div>
+    </li>
+  }
+</ol>
+
+@code {
+  private HashSet<string> _new = [];
+
+  protected override async Task OnInitializedAsync()
+  {
+    if (await Memory.RecallAsync() is not { } seen)
+      return;
+    _new = [.. Notes.NewSince(seen).Select(n => n.Id)];
+    // Only when something was new: a device that saw a newer build's notes (the web ahead of the app) keeps that mark.
+    if (_new.Count > 0)
+      await Memory.RememberAsync(Notes.SeenMark);
+  }
+}

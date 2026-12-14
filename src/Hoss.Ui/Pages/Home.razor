@@ -2,10 +2,12 @@
 @inject GameSession Session
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
+@inject ReleaseNotes Notes
+@inject WhatsNewMemory SeenNotes
 
 <PageTitle>Hoss</PageTitle>
 
-<div class="landing @(_resume is null ? "" : "resuming")">
+<div class="landing @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
   @if (_resume is { } resume)
   {
     var us = resume.Game.Players.First(p => p.PlayerId == resume.Seat.PlayerId).Team;
@@ -40,7 +42,26 @@
     <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
   }
 
-  @if (_resume is null)
+  @if (_resume is null && _news.Count > 0)
+  {
+    @* New since you last played: once, in the fan's place, while this device has not seen the newest notes. *@
+    <section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
+      <div class="news-head">
+        <h2 class="news-title" id="news-title">NEW SINCE YOU LAST PLAYED</h2>
+        <button type="button" class="news-dismiss" aria-label="Dismiss what's new" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OpenWhatsNew">
+        <span class="news-headline" data-testid="whats-new-headline">@_news[0].Title@if (_news.Count > 1)
+        {
+          <span class="news-more">&nbsp;· and @(_news.Count - 1) more</span>
+        }</span>
+        <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </section>
+  }
+  else if (_resume is null)
   {
   <div class="fan" aria-hidden="true">
     @foreach (var (card, turn) in Fan)
@@ -123,9 +144,19 @@
   </div>
 
   <footer class="foot">
+    @if (Notes.All.Count > 0)
+    {
+      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">What's new</button>
+      <span class="foot-dot" aria-hidden="true">·</span>
+    }
     <LegalLinks data-testid="legal-links" />
   </footer>
 </div>
+
+@if (_whatsNew)
+{
+  <WhatsNewSheet OnClose="() => _whatsNew = false" />
+}
 
 @if (_askingLevel)
 {
@@ -149,12 +180,23 @@
   private bool _nameFirst;
   private MudTextField<string>? _nameField;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
+  private IReadOnlyList<ReleaseNote> _news = [];
+  private bool _whatsNew;
+
+  protected override async Task OnInitializedAsync()
+  {
+    await RecallTheGameAsync();
+    // New since you last played: only without a way back to a game (one card at a time), and only on a device that
+    // can remember the card was seen (WhatsNewMemory), so it is offered once.
+    if (_resume is null && Notes.All.Count > 0 && await SeenNotes.RecallAsync() is { } seen)
+      _news = Notes.NewSince(seen);
+  }
 
   /// <summary>
   /// The game this browser was seated in, offered while it is still going. A game that is over or gone, or no longer
   /// has this player, is forgotten without a word; if the server can't say right now, it is kept for next time.
   /// </summary>
-  protected override async Task OnInitializedAsync()
+  private async Task RecallTheGameAsync()
   {
     if (await Memory.RecallAsync() is not { } seat)
       return;
@@ -178,6 +220,19 @@
     _resume = (seat, game);
     if (string.IsNullOrWhiteSpace(Session.Name))
       Session.Name = seat.Name;
+  }
+
+  /// <summary>What's new: the sheet opens and the card is done (the sheet's list remembers the notes as seen).</summary>
+  private void OpenWhatsNew()
+  {
+    _news = [];
+    _whatsNew = true;
+  }
+
+  private async Task DismissNewsAsync()
+  {
+    _news = [];
+    await SeenNotes.RememberAsync(Notes.SeenMark);
   }
 
   /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>

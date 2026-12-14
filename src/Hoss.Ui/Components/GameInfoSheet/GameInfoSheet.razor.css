@@ -329,3 +329,8 @@ h2 {
   outline-color: var(--hoss-text);
   outline-offset: 2px;
 }
+
+/* What's new, unfolded under its row: the notes in the sheet's own scroll. */
+.news {
+  padding: 10px 4px 4px;
+}

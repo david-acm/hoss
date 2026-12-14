@@ -1,11 +1,12 @@
 @namespace Hoss.Ui.Components
 @* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
    trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
-   Guided / Reactions / Theme switches and how Hoss works. Rules live only here. Leaving the game is the table's own
+   Guided / Reactions / Theme switches, how Hoss works and what's new (the release notes, folded). Rules live only here. Leaving the game is the table's own
    button beside the ⓘ (ScoreBar, LeaveConfirm), not a row here. *@
 @implements IDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
+@inject ReleaseNotes Notes
 
 @if (Open)
 {
@@ -125,6 +126,18 @@
       {
         <HowHossWorks />
       }
+      @if (Notes.All.Count > 0)
+      {
+        <button type="button" class="row" aria-expanded="@(_news ? "true" : "false")" data-testid="whats-new-row" @onclick="() => _news = !_news">
+          <span class="row-title">What's new</span><span class="chevron @(_news ? "up" : "")" aria-hidden="true">›</span>
+        </button>
+        @if (_news)
+        {
+          <div class="news">
+            <WhatsNewList />
+          </div>
+        }
+      }
     </div>
     <LegalLinks NewTab="true" data-testid="sheet-legal-links" />
     <div class="handle" aria-hidden="true"></div>
@@ -133,6 +146,7 @@
 
 @code {
   private bool _rules;
+  private bool _news;
 
   [Parameter]
   public bool Open { get; set; }

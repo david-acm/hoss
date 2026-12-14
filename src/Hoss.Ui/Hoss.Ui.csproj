@@ -12,4 +12,9 @@
          which needs the ASP.NET Core shared framework (docs/decisions/0008-shared-contracts.md, PortableUiShould). -->
     <ProjectReference Include="../Hoss.Shared/Hoss.Shared.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- What's new: the release notes (release-notes/<date>-<slug>.md at the repository root, one per user-facing change)
+         built into the UI, so the web and the iOS app show them with no server call (WhatsNew/ReleaseNotes). -->
+    <EmbeddedResource Include="../../release-notes/*.md" LogicalName="ReleaseNotes/%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
 </Project>
