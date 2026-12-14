@@ -59,7 +59,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     var gameId = await Host.CreateGameAsync();
     var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
     foreach (var team in new[] { Team.NorthSouth, Team.EastWest, Team.EastWest })
-      await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+      await Host.AddBotAsync(gameId, ann.PlayerId, team, BotLevel.Easy);
 
     // Ann readies and closes the page: no circuit, no hub connection; the bot dealer is thinking when the app scales to zero.
     var ready = await BotThinkingAsync(gameId, () => ReadyAsync(Host, gameId, ann.PlayerId));
@@ -219,11 +219,11 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
       // Ann bids first, so each table stops at her bid right after the one deal. Sitting on seat 0, she bid third: when
       // her partner bot (seat 2, first to bid) called Hoss and skipped the card ask, she sat out, the bots played the hand
       // without her, were set at the first trick and dealt the next hand (CI on #112).
-      var gameId = await Host.CreateGameAsync();
-      await Host.AddBotAsync(gameId, Team.NorthSouth, BotLevel.Easy);   // seat 0
+      // Only a seated person adds a bot, so the bot on seat 0 (ahead of Ann) is appended straight to the store.
+      var gameId = await Host.SeedGameAsync(800_000 + i, [new V1.BotSeated(new PlayerId(1), "Ada", Team.NorthSouth, new Seat(0), BotLevel.Easy)]);
       var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);    // seat 2, left of the first dealer (seat 1)
       foreach (var team in new[] { Team.EastWest, Team.EastWest })
-        await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+        await Host.AddBotAsync(gameId, ann.PlayerId, team, BotLevel.Easy);
       ann.Seat.Should().Be(HossGame.FirstDealer.Next().Number, "Ann is the first to bid");
       tables.Add((gameId, ann.PlayerId));
     }

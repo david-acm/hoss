@@ -15,11 +15,11 @@ public static class AddBotEndpoint
   [WolverinePost("/api/games/{gameId:int}/bots")]
   public static (Results<Ok<AddBotResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
     int gameId,
-    AddBot command,
+    AddBotRequest request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
     ILogger<Rejection> log)
   {
-    var events = AddBotDecider.Decide(command, game);
+    var events = AddBotDecider.Decide(new AddBot(new PlayerId(0), request.Team, request.Level), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 

@@ -78,7 +78,7 @@ public static class ExploreAudit
     var rest = request[prefix.Length..];
     if (rest == "/players")
       return "join";
-    if (rest is "/bots" or "/hands")
+    if (rest == "/hands")
       return rest[1..];
     var segments = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
     return segments is ["players", _, var action] && Commands.Contains(action) ? action : null;

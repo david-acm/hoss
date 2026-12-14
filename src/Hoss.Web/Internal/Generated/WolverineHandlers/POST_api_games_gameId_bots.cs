@@ -50,7 +50,7 @@ namespace Internal.Generated.WolverineHandlers
                 }
 
                 // Reading the request body via JSON deserialization
-                var (command, jsonContinue) = await ReadNonNullJsonAsync<Hoss.Features.AddBot.AddBot>(httpContext);
+                var (request, jsonContinue) = await ReadNonNullJsonAsync<Hoss.Features.AddBot.AddBotRequest>(httpContext);
                 if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
                 var result_of_StreamId = Hoss.Features.AddBot.AddBotEndpoint.StreamId(gameId);
                 // GH-5947: a write with no identity to load by is refused before the load
@@ -75,7 +75,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfAddBotResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.AddBot.AddBotEndpoint.Post(gameId, command, stream_game.Aggregate, _loggerOfRejection);
+                (var resultsOfOkOfAddBotResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.AddBot.AddBotEndpoint.Post(gameId, request, stream_game.Aggregate, _loggerOfRejection);
 
                 if (events != null)
                 {

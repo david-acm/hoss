@@ -28,6 +28,7 @@ public class SeatTokensShould(AppFixture fixture) : IntegrationTest(fixture)
     { "leave", null },
     { "replace-with-bot", """{"seat":1,"level":"Easy"}""" },
     { "return", null },
+    { "bots", """{"team":"EastWest","level":"Easy"}""" },
   };
 
   [Theory]
@@ -105,8 +106,8 @@ public class SeatTokensShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Answer_403_for_a_move_made_for_a_bot_over_http()
   {
     var gameId = await Host.CreateGameAsync();
-    await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
-    var bot = await Host.AddBotAsync(gameId, Team.EastWest, BotLevel.Easy);
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+    var bot = await Host.AddBotAsync(gameId, ann.PlayerId, Team.EastWest, BotLevel.Easy);
 
     await Host.Scenario(s =>
     {

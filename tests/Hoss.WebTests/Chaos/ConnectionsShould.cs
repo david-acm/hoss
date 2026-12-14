@@ -108,7 +108,7 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
 
     await Fixture.RestartAsync();                  // Ann's hub reconnects to the new host, whose JoinGame fails once
     await failed;
-    await TrackAsync(() => Host.AddBotAsync(gameId, Team.EastWest, BotLevel.Easy));
+    await TrackAsync(() => AddBotAsync(ann, gameId, Team.EastWest));
 
     await ConvergeAsync(gameId, ann);
     ann.HubLog.Entries.Should().Contain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning,
@@ -130,13 +130,13 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     Joins.RefuseConnections();
 
     await Fixture.RestartAsync();                  // the reconnect is accepted, then closed with no reconnect allowed
-    await TrackAsync(() => Host.AddBotAsync(gameId, Team.EastWest, BotLevel.Easy));
+    await TrackAsync(() => AddBotAsync(ann, gameId, Team.EastWest));
 
     await ConvergeAsync(gameId, ann);
     Joins.Refusals.Should().Be(1);
     Joins.JoinsFor(gameId).Should().BeGreaterThan(joined, "the closed connection was started again and rejoined the group");
     var heard = ann.PushesReceived;
-    await TrackAsync(() => Host.AddBotAsync(gameId, Team.NorthSouth, BotLevel.Easy));
+    await TrackAsync(() => AddBotAsync(ann, gameId, Team.NorthSouth));
     await ann.WaitForPushesAsync(heard + 1);
     await AssertSteadyStateAsync(gameId, [ann]);
   }
@@ -346,4 +346,8 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await Host.SeedGameAsync(Seeded, withTokens);
     return tokens;
   }
+
+  /// <summary>A bot added from <paramref name="player"/>'s seat outside their page (a request the page did not make).</summary>
+  private async Task AddBotAsync(ChaosPlayer player, int gameId, Team team) =>
+    await Host.AddBotAsync(gameId, player.PlayerId!.Value, team, BotLevel.Easy, await player.Memory.TokenForAsync(gameId, player.PlayerId));
 }

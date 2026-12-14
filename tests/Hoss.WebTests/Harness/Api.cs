@@ -37,12 +37,18 @@ public static class Api
   /// <summary>The seat tokens this host's helpers hold (<see cref="SeatKeys"/>).</summary>
   public static SeatKeys Seats(this IAlbaHost host) => host.Services.GetRequiredService<SeatKeys>();
 
-  public static async Task<AddBotResponse> AddBotAsync(this IAlbaHost host, int gameId, Team team, BotLevel level)
+  /// <summary>
+  /// <paramref name="by"/>, a person seated at the table, seats a bot. The harness sends the seat's token when it knows
+  /// it (<see cref="SeatKeys"/>); pass <paramref name="token"/> for a seat taken some other way (a page's own join).
+  /// </summary>
+  public static async Task<AddBotResponse> AddBotAsync(this IAlbaHost host, int gameId, int by, Team team, BotLevel level, string? token = null)
   {
     IScenarioResult? result = null;
     await host.ExecuteAndWaitAsync(async () => result = await host.Scenario(s =>
     {
-      s.Post.Json(new AddBot(team, level)).ToUrl($"/api/games/{gameId}/bots");
+      s.Post.Json(new AddBotRequest(team, level)).ToUrl($"/api/games/{gameId}/players/{by}/bots");
+      if (token is not null)
+        s.WithRequestHeader(SeatToken.Header, token);
       s.StatusCodeShouldBeOk();
     }));
     return (await result!.ReadAsJsonAsync<AddBotResponse>())!;

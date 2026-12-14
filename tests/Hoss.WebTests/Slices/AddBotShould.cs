@@ -14,11 +14,12 @@ public class AddBotShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Seat_the_bot_ready_and_append_BotSeated()
   {
     var gameId = await Host.CreateGameAsync();
-    await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
 
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
-      s.Post.Json(new AddBot(Team.EastWest, BotLevel.Medium)).ToUrl($"/api/games/{gameId}/bots");
+      s.Post.Json(new AddBotRequest(Team.EastWest, BotLevel.Medium)).ToUrl($"/api/games/{gameId}/players/{ann.PlayerId}/bots");
+      s.WithRequestHeader(SeatToken.Header, ann.SeatToken);
       s.StatusCodeShouldBeOk();
     });
 
@@ -32,21 +33,39 @@ public class AddBotShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Answer_400_problem_details_and_append_nothing_when_a_bot_would_fill_a_table_without_a_human()
+  public async Task Answer_403_and_append_nothing_without_the_seat_token()
   {
     var gameId = await Host.CreateGameAsync();
-    foreach (var team in new[] { Team.NorthSouth, Team.EastWest, Team.NorthSouth })
-      await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
 
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
-      s.Post.Json(new AddBot(Team.EastWest, BotLevel.Easy)).ToUrl($"/api/games/{gameId}/bots");
+      s.Post.Json(new AddBotRequest(Team.EastWest, BotLevel.Easy)).ToUrl($"/api/games/{gameId}/players/{ann.PlayerId}/bots");
+      s.WithRequestHeader(SeatToken.Header, "");
+      s.StatusCodeShouldBe(403);
+      s.ContentTypeShouldBe("application/problem+json");
+    });
+
+    (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(SeatGuard.Title);
+    (await EventsOf(gameId)).Should().HaveCount(2);
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task Answer_400_problem_details_and_append_nothing_for_a_bot_added_by_someone_not_seated()
+  {
+    var gameId = await Host.CreateGameAsync();
+    await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+
+    var (result, tracked) = await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new AddBotRequest(Team.EastWest, BotLevel.Easy)).ToUrl($"/api/games/{gameId}/players/9/bots");
       s.StatusCodeShouldBe(400);
       s.ContentTypeShouldBe("application/problem+json");
     });
 
-    (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(BotsNeedAHuman));
-    (await EventsOf(gameId)).Should().HaveCount(4);
+    (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(PlayerNotInGame));
+    (await EventsOf(gameId)).Should().HaveCount(2);
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 }

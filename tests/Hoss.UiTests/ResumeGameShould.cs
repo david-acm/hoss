@@ -247,7 +247,7 @@ public sealed class ResumeGameShould : UiTest
     const int bots = 777001;
     Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(bots));
     Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players", new JoinGameResponse(bots, Ana, Team.NorthSouth, 0, AnasToken));
-    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/bots", new { gameId = bots, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
+    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players/{Ana}/bots", new { gameId = bots, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
     Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players/{Ana}/ready", new { gameId = bots, playerId = Ana });
     Api.Game = Game(bots, Player(Ana, "Ana", 0));
     var cut = Render<Home>();

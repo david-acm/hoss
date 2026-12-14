@@ -31,7 +31,7 @@ public sealed class BotLevelSheetShould : UiTest
     Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(Code));
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players",
       new { gameId = Code, playerId = 1, name = "Alice", team = "NorthSouth", seat = 0 });
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/bots",
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/1/bots",
       new { gameId = Code, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/1/ready", new { gameId = Code, playerId = 1 });
     Api.Game = Game(Code, Player(1, "Alice", 0));
@@ -141,7 +141,7 @@ public sealed class BotLevelSheetShould : UiTest
     cut.Find("[data-testid=bot-level-Medium]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId=1"));
-    Api.BodyOf<System.Text.Json.JsonElement>(HttpMethod.Post, $"/api/games/{Code}/bots").GetProperty("level").GetString().Should().Be("Medium");
+    Api.BodyOf<System.Text.Json.JsonElement>(HttpMethod.Post, $"/api/games/{Code}/players/1/bots").GetProperty("level").GetString().Should().Be("Medium");
   }
 
   [Fact]
