@@ -5,6 +5,8 @@ name: iOS shell
 #   iOS shell         a cheap compile: an unsigned simulator build.
 #   iOS app renders   the app built Release (linked like the TestFlight build) runs on a simulator and must show the
 #                     landing page: build 2c5b3ba reached TestFlight showing only the brown ground (#17).
+#                     Then a turn cue sent through the page's hoss-feedback.js must reach the native haptics
+#                     ("haptic: turn" in the app's log): TestFlight builds never vibrated (#17).
 
 on:
   pull_request:

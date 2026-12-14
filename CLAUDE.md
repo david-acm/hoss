@@ -64,15 +64,17 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
-                              HossUi.AddHossUi(apiAddress, openLink): ApiAddress (API + hub at the page's origin unless a
-                              host sets the server's) and ExternalLinks (Components/ExternalLink: a new tab on the web,
-                              the host's opener in the app)
+                              HossUi.AddHossUi(apiAddress, openLink, haptic): ApiAddress (API + hub at the page's origin unless a
+                              host sets the server's), ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              the host's opener in the app) and Haptics (Layout/HostHaptics: the browser vibrates on the
+                              web, the host's native haptics in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
                               wwwroot/index.html loads what App.razor loads on the web; the API/hub address is the
-                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher).
+                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher);
+                              vibration cues play as UIKit haptics (Platforms/iOS/NativeHaptics).
                               NOT in Hoss.sln (macOS + maui-ios only; ADR 0007): docs/ios-release.md#the-game-in-the-app
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
@@ -300,6 +302,10 @@ like the motion does (one moment per change, nothing on first look, so a catch-u
 after the render to `wwwroot/hoss-feedback.js`, which synthesizes every sound with Web Audio (no audio files) and
 vibrates: a light tap per card landing (your dealt cards, every card played, on the motion's own timings), your move,
 win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). Sound is off by default, Vibration on.
+In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
+instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
+shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug (checked by CI's
+"iOS app renders").
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`

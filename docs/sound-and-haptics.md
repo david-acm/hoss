@@ -62,8 +62,8 @@ words. With Reactions off, the same tricks still get their success sound.
 
 - **Sound: off by default** (it was on). The switches are per circuit and not stored (Privacy: nothing new kept in
   the browser), so there is no earlier choice to carry over: every page load starts with Sound off.
-- **Vibration: on by default**, as before. It only acts on a touch screen (`pointer: coarse`) with
-  `navigator.vibrate`.
+- **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
+  `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
 - Both stay in the game info sheet. Both off: `Game.razor` makes no call at all.
 - **Audio unlock:** browsers start Web Audio only after a user gesture. `hoss-feedback.js` creates the `AudioContext`
   only once the page has had a gesture (`navigator.userActivation.hasBeenActive`) and Sound is wanted, and resumes a
@@ -84,14 +84,41 @@ is a little brighter on neon. The theme's name is passed with each call; there a
 - `src/Hoss.Ui/Pages/Game.razor`: computes the cue where it computes the motion, and sends it after the render
   (`OnAfterRenderAsync`), so the taps start with the animations they follow.
 - `src/Hoss.Ui/wwwroot/hoss-feedback.js`: the synthesis and the patterns; schedules each tone on the audio clock and
-  each vibration with a timer.
+  each vibration with a timer, then vibrates through the browser or hands the pattern to the host's relay.
+- `src/Hoss.Ui/Haptics.cs`, `src/Hoss.Ui/Layout/HostHaptics.razor`: the host haptics hook and its relay (the iOS app).
 
 ## The iOS app
 
-iOS Safari has no `navigator.vibrate`, so on an iPhone browser the vibrations do nothing. The coming iOS app hosts
-the same `Hoss.Ui`; it can map the five patterns (`deal`, `card`, `turn`, `win`, `loss`) to native haptics
-(`UIImpactFeedbackGenerator` light for the taps, `UINotificationFeedbackGenerator` success / error for win and loss)
-by answering the same `play(tones, buzzes, timbre)` call in its own JS bridge. Not built yet.
+iOS Safari and the app's WKWebView have no `navigator.vibrate`, so the browser path does nothing on an iPhone. The
+app (`src/Hoss.Shell`) plays the same patterns with UIKit's haptics instead, at the same moments and behind the same
+Vibration switch:
+
+- **One scheduler.** `Game.razor` sends the app exactly the cue it sends the web (`play(tones, buzzes, timbre)`), and
+  `hoss-feedback.js` schedules each pattern at its `at` on the same timers, with the same reduced-motion rule. Only the
+  last step differs: when a host relay is registered (`useHost`), the module hands it each pattern as it is due instead
+  of calling `navigator.vibrate`.
+- **The relay.** `AddHossUi(..., haptic)` takes an optional `Func<string, Task>` (`Haptics`), like `openLink`.
+  `Layout/HostHaptics` (in `MainLayout`, so it is registered before any table cue) hands itself to `useHost` on its
+  first render when the host passed a hook, and its `[JSInvokable] Vibrate(pattern)` calls the hook, only with
+  Vibration on. On the web nothing is registered. First load and catch-up stay silent exactly as on the web: no cue
+  is sent then. `HostHapticsShould` pins this.
+- **The native side.** `Hoss.Shell/Platforms/iOS/NativeHaptics` maps each name:
+
+| Pattern | Web (`navigator.vibrate`) | iOS app |
+|---|---|---|
+| `deal` | 12 ms tap per card | `UIImpactFeedbackGenerator` light impact per card |
+| `card` | 12 ms tap | light impact |
+| `turn` | double knock (35, 60, 35 ms) | two medium impacts, 95 ms apart (the knock's tap + pause) |
+| `win` | rising pattern (20, 50, 30, 50, 60 ms) | `UINotificationFeedbackGenerator` success |
+| `loss` | one 260 ms buzz | `UINotificationFeedbackGenerator` error |
+
+  iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing
+  else needs a permission. An unknown name is logged as a warning and not played.
+- **Proof on a simulator.** A simulator has no haptic engine, so `NativeHaptics` logs every pattern it plays at Debug
+  (`haptic: turn (two medium impacts, 95 ms apart)`; a phone logs warnings only). CI's "iOS app renders"
+  (`ios-shell.yml`) runs the Release build with `HOSS_RENDER_PROBE=1`: after the landing page renders, `RenderProbe`
+  sends a turn cue to `hoss-feedback.js`'s `play` until a pattern is played, and `ios-render-check.sh` fails unless
+  `haptic: turn` appears in the app's log.
 
 ## Licensing
 
