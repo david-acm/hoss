@@ -90,14 +90,15 @@ public sealed class GameInfoSheetShould : UiTest
   }
 
   [Fact]
-  public void SwitchSoundOnFromOff()
+  public void SwitchSoundOffFromOn()
   {
     var cut = Sheet();
-    cut.Find("[data-testid=switch-sound]").GetAttribute("aria-checked").Should().Be("false", "sound is off until the player turns it on");
+    cut.Find("[data-testid=switch-sound]").GetAttribute("aria-checked").Should().Be("true", "sound is on until the player turns it off");
 
     cut.Find("[data-testid=switch-sound]").Click();
 
-    Settings.Sound.Should().BeTrue();
+    Settings.Sound.Should().BeFalse();
+    cut.Find("[data-testid=switch-sound]").GetAttribute("aria-checked").Should().Be("false");
   }
 
   [Fact]
@@ -112,7 +113,7 @@ public sealed class GameInfoSheetShould : UiTest
     vibration.Click();
 
     Settings.Vibration.Should().BeFalse();
-    Settings.Sound.Should().BeFalse("sound is its own switch");
+    Settings.Sound.Should().BeTrue("sound is its own switch");
     cut.Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
   }
 

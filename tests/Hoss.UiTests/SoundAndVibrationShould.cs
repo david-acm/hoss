@@ -9,7 +9,8 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// The table's sounds and vibrations reach hoss-feedback.js behind the Sound and Vibration switches. What each change
-/// sounds like is TableCuesShould's; here: the defaults, the switches, and no burst on a catch-up.
+/// sounds like is TableCuesShould's; here: the defaults (both on), the switches, readying the audio for the first tap,
+/// and no burst on a catch-up.
 /// </summary>
 public sealed class SoundAndVibrationShould : UiTest
 {
@@ -20,6 +21,7 @@ public sealed class SoundAndVibrationShould : UiTest
   {
     var module = JSInterop.SetupModule(Module);
     module.SetupVoid("play", _ => true).SetVoidResult();
+    module.SetupVoid("want", _ => true).SetVoidResult();
     return module;
   }
 
@@ -35,17 +37,30 @@ public sealed class SoundAndVibrationShould : UiTest
   private static void Push(IRenderedComponent<Game> cut, FakeHub hub) => cut.InvokeAsync(hub.PushGameChangedAsync);
 
   [Fact]
-  public void StartWithSoundOffAndVibrationOn()
+  public void StartWithSoundAndVibrationOn()
   {
     var settings = new GameSettings();
 
-    settings.Sound.Should().BeFalse("audio is off until the player turns it on");
+    settings.Sound.Should().BeTrue("sound is on until the player turns it off (an iPhone's silent switch mutes it)");
     settings.Vibration.Should().BeTrue();
+  }
+
+  [Fact]
+  public void KeepSoundOffOnceThePlayerTurnedItOff()
+  {
+    var settings = new GameSettings();
+
+    settings.SetSound(false);
+    settings.SetVibration(true);
+    settings.SetGuided(true);
+
+    settings.Sound.Should().BeFalse("a choice the player made stays made: only the starting value changed");
   }
 
   [Fact]
   public void SendOnlyTheVibrationWhileSoundIsOff()
   {
+    Settings.SetSound(false);
     var module = Feedback();
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
 
@@ -59,9 +74,8 @@ public sealed class SoundAndVibrationShould : UiTest
   }
 
   [Fact]
-  public void SendTheSoundOnceItIsOn()
+  public void SendTheSoundWithoutThePlayerTurningItOn()
   {
-    Settings.SetSound(true);
     var module = Feedback();
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
 
@@ -77,6 +91,7 @@ public sealed class SoundAndVibrationShould : UiTest
   [Fact]
   public void CallNothingWithBothSwitchesOff()
   {
+    Settings.SetSound(false);
     Settings.SetVibration(false);
     var module = Feedback();
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
@@ -91,18 +106,51 @@ public sealed class SoundAndVibrationShould : UiTest
   [Fact]
   public void PlayNothingWhenTheTableOpens()
   {
-    Settings.SetSound(true);
     var module = Feedback();
 
     Open(AnasTurnToFollowSpades());
 
-    module.Invocations.Should().BeEmpty();
+    module.Invocations.Should().NotContain(i => i.Identifier == "play");
+  }
+
+  [Fact]
+  public void ReadyTheAudioForThePlayersFirstTapWhenTheTableOpens()
+  {
+    // Browsers start audio only in a tap: told sound is wanted, hoss-feedback.js starts it on the first one, so the
+    // first sound after it plays instead of being dropped.
+    var module = Feedback();
+
+    var cut = Open(AnasTurnToFollowSpades());
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("want").Arguments.Should().Equal(true));
+  }
+
+  [Fact]
+  public void LeaveTheAudioAloneWhileSoundIsOff()
+  {
+    Settings.SetSound(false);
+    var module = Feedback();
+
+    Open(AnasTurnToFollowSpades());
+
+    module.Invocations.Should().NotContain(i => i.Identifier == "want");
+  }
+
+  [Fact]
+  public void StopWantingTheAudioWhenThePlayerTurnsSoundOff()
+  {
+    var module = Feedback();
+    var cut = Open(AnasTurnToFollowSpades());
+    cut.WaitForAssertion(() => module.VerifyInvoke("want"));
+
+    cut.InvokeAsync(() => Settings.SetSound(false));
+
+    cut.WaitForAssertion(() => module.Invocations["want"].Select(i => i.Arguments[0]).Should().Equal(true, false));
   }
 
   [Fact]
   public void PlayOneMomentWhenAReconnectCatchesUpANewHand()
   {
-    Settings.SetSound(true);
     var module = Feedback();
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 2 });
 
