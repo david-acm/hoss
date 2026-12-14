@@ -7,8 +7,8 @@ public static class PlayCardDecider
 {
   /// <summary>
   /// The seat to play next plays a card it holds, following the led effective suit if it can (rule 7).
-  /// A complete trick goes to its highest card, whose seat leads next. After the sixth trick — or, for a
-  /// hand played alone, the first trick the defenders take (decision 12) — only the bidding team scores
+  /// A complete trick goes to its highest card, whose seat leads next. After the sixth trick — or as soon
+  /// as the bidding team is set, the remaining cards unplayed (decision 12) — only the bidding team scores
   /// (rules 1–3, 5) and the game ends at 31 or more (rule 9); otherwise the deal moves on (HandScored
   /// applies <see cref="HossGame.NextHand"/>).
   /// </summary>

@@ -9,7 +9,7 @@
   z-index: 40;   /* above the hand summary (30) and the table's shouts (35); below dialogs */
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .feedback-corner {
     top: calc(6px + 4px * var(--hoss-zoom));
     right: 20px;
@@ -100,7 +100,7 @@
 
 .category {
   flex: 1 1 0;
-  height: 40px;
+  height: 44px;
   border: 1.5px solid var(--hoss-banner-muted);
   border-radius: var(--hoss-radius-pill);
   background: var(--hoss-clear);

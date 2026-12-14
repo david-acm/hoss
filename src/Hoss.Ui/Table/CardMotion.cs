@@ -16,7 +16,8 @@ public sealed record CardMotion(TimeSpan Play, TimeSpan Stagger, TimeSpan Hold, 
   public static CardMotion For(HossPalette palette) => new(
     Ms(palette.MotionCardPlay), Ms(palette.MotionCardStagger), Ms(palette.MotionTrickHold), Ms(palette.MotionTrickCollect));
 
-  private static TimeSpan Ms(string token) => token.EndsWith("ms", StringComparison.Ordinal)
+  /// <summary>A motion token ("420ms") as a duration.</summary>
+  public static TimeSpan Ms(string token) => token.EndsWith("ms", StringComparison.Ordinal)
     ? TimeSpan.FromMilliseconds(double.Parse(token[..^2], CultureInfo.InvariantCulture))
     : throw new FormatException($"A motion duration is written in ms: '{token}'.");
 }

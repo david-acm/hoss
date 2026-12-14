@@ -129,6 +129,23 @@ public sealed class ThemeShould : UiTest
     p.FeltEdgeUs.Should().NotBe(p.FeltEdgeThem);
   }
 
+  /// <summary>
+  /// Neon's team strips are quiet (owner decision): dimmer than the team colours themselves, and no brighter than
+  /// 4.5:1 on the felt, yet still a clear cyan and a clear pink, far apart in hue.
+  /// </summary>
+  [Fact]
+  public void KeepNeonsFeltEdgesQuietButTellTheTeamsApart()
+  {
+    var p = HossThemes.Neon.Palette;
+
+    Contrast(p.FeltEdgeUs, p.TableBase).Should().BeLessThan(Contrast(p.TeamUs, p.TableBase), "your edge is dimmer than your team colour");
+    Contrast(p.FeltEdgeThem, p.TableBase).Should().BeLessThan(Contrast(p.TeamThem, p.TableBase), "their edge is dimmer than their team colour");
+    Contrast(p.FeltEdgeUs, p.TableBase).Should().BeLessThanOrEqualTo(Text, "your edge stays understated on the felt");
+    Contrast(p.FeltEdgeThem, p.TableBase).Should().BeLessThanOrEqualTo(Text, "their edge stays understated on the felt");
+    Hue(p.FeltEdgeUs).Should().BeInRange(170, 200, "your edge is still cyan");
+    Hue(p.FeltEdgeThem).Should().BeInRange(300, 340, "their edge is still pink");
+  }
+
   /// <summary>The WINNING / WON tag on the trick's best card is filled with its team's colour.</summary>
   [Theory]
   [MemberData(nameof(Themes))]
@@ -165,6 +182,17 @@ public sealed class ThemeShould : UiTest
     Contrast(p.Background, p.Success).Should().BeGreaterThanOrEqualTo(Text, "a gained-points chip");
     Contrast(p.Background, p.Error).Should().BeGreaterThanOrEqualTo(Text, "a lost-points chip");
     Contrast(p.Sparkle, p.Background).Should().BeGreaterThanOrEqualTo(3, "the game-won crown (a graphic, 3:1)");
+  }
+
+  /// <summary>The logo's lettering on its field, and the plaque against the page it hangs on.</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheLogoReadable(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Contrast(p.Primary, p.LogoField).Should().BeGreaterThanOrEqualTo(Text, $"HOSS and the line on the plaque in {name}");
+    Contrast(p.LogoRim, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the plaque's rim on the page in {name} (a graphic, 3:1)");
   }
 
   [Theory]
@@ -312,6 +340,18 @@ public sealed class ThemeShould : UiTest
   {
     var (la, lb) = (Luminance(a), Luminance(b));
     return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+  }
+
+  /// <summary>Hue of a #RRGGBB colour in degrees (0-360).</summary>
+  private static double Hue(string hex)
+  {
+    double Channel(int i) => int.Parse(hex.AsSpan(1 + 2 * i, 2), NumberStyles.HexNumber) / 255.0;
+    var (r, g, b) = (Channel(0), Channel(1), Channel(2));
+    var (max, min) = (Math.Max(r, Math.Max(g, b)), Math.Min(r, Math.Min(g, b)));
+    if (max == min)
+      return 0;
+    var h = max == r ? (g - b) / (max - min) % 6 : max == g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
+    return (h * 60 + 360) % 360;
   }
 
   private static double Luminance(string hex)

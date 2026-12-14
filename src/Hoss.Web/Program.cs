@@ -1,11 +1,13 @@
 using Hoss;
 using Hoss.Features;
+using Hoss.Features.FeedbackInbox;
 using Hoss.Realtime;
 using Hoss.Ui;
 using Hoss.Web;
 using Hoss.Web.Components;
 using JasperFx;
 using JasperFx.CodeGeneration;
+using Microsoft.Extensions.Options;
 using Wolverine.Http;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,9 +38,21 @@ builder.Services.AddHossUi();
 var app = builder.Build();
 
 app.MapHossHealth();
+// A database fault on an API call is a 503 the page can explain, not a 500 (#96).
+DatabaseUnavailable.Guard(app);
 // Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).
 app.MapWolverineEndpoints(opts => opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards));
 app.MapHub<GameHub>("/hubs/game");
+
+// The owner's feedback inbox page is a plain 404, like any unknown path, while the inbox is off (no key configured).
+app.Use(async (context, next) =>
+{
+  if (context.Request.Path.StartsWithSegments(FeedbackInboxSettings.PagePath)
+      && !InboxKey.IsOn(context.RequestServices.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey))
+    context.Response.StatusCode = StatusCodes.Status404NotFound;
+  else
+    await next();
+});
 
 app.UseAntiforgery();
 app.MapStaticAssets();

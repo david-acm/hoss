@@ -22,3 +22,19 @@
   letter-spacing: .06em;
   color: var(--hoss-text-muted);
 }
+
+/* A narrow phone: tighter letters, so four long names still make one line. */
+@media (max-width: 400px) {
+  .order {
+    font-size: calc(12px * var(--hoss-label-scale));
+    letter-spacing: .02em;
+  }
+}
+
+/* A short felt (a phone with the bid pad open): the order gives its room to the bid cards; the seats' turn ring and
+   the next bidder's spot still say whose bid it is. */
+@container (max-height: 399px) {
+  .order {
+    display: none;
+  }
+}

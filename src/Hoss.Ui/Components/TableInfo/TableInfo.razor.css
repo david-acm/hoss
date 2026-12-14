@@ -161,3 +161,8 @@ h2 {
 .points ::deep .count {
   transform-origin: right center;
 }
+
+/* The tricks line keeps to one row in the panel (Game.razor.css widens the narrowest one a little): closer gaps. */
+.block ::deep .tricks-line {
+  gap: 4px;
+}

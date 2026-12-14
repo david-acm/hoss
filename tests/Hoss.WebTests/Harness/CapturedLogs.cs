@@ -10,24 +10,58 @@ namespace Hoss.WebTests.Harness;
 public sealed class CapturedLogs : ILoggerProvider
 {
   private readonly ConcurrentQueue<LogEntry> _entries = new();
+  private TaskCompletionSource _logged = NewSignal();
 
   public IReadOnlyList<LogEntry> For<TCategory>() =>
     [.. _entries.Where(e => e.Category == typeof(TCategory).FullName)];
 
+  public IReadOnlyList<LogEntry> All => [.. _entries];
+
   public void Clear() => _entries.Clear();
 
-  public ILogger CreateLogger(string categoryName) => new Logger(categoryName, _entries);
+  /// <summary>
+  /// Waits for an entry matching <paramref name="match"/> (one written after the action a test tracked returned, such as
+  /// an error policy's own line), up to <paramref name="patience"/>; returns the matching entries either way.
+  /// </summary>
+  public async Task<IReadOnlyList<LogEntry>> WaitForAsync(Func<LogEntry, bool> match, TimeSpan patience)
+  {
+    using var window = new CancellationTokenSource(patience);
+    while (true)
+    {
+      var logged = Volatile.Read(ref _logged).Task;   // taken before looking, so no entry is missed
+      if (_entries.Any(match))
+        return [.. _entries.Where(match)];
+      try
+      {
+        await logged.WaitAsync(window.Token);
+      }
+      catch (OperationCanceledException) when (window.IsCancellationRequested)
+      {
+        return [.. _entries.Where(match)];
+      }
+    }
+  }
+
+  public ILogger CreateLogger(string categoryName) => new Logger(categoryName, this);
+
+  private void Add(LogEntry entry)
+  {
+    _entries.Enqueue(entry);
+    Interlocked.Exchange(ref _logged, NewSignal()).TrySetResult();
+  }
+
+  private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
   public void Dispose() { }
 
-  private sealed class Logger(string category, ConcurrentQueue<LogEntry> entries) : ILogger
+  private sealed class Logger(string category, CapturedLogs logs) : ILogger
   {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
     public bool IsEnabled(LogLevel logLevel) => true;
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-      entries.Enqueue(new LogEntry(category, logLevel, state is IEnumerable<KeyValuePair<string, object?>> pairs
+      logs.Add(new LogEntry(category, logLevel, state is IEnumerable<KeyValuePair<string, object?>> pairs
         ? pairs.ToDictionary(p => p.Key, p => p.Value)
         : new Dictionary<string, object?>()));
   }

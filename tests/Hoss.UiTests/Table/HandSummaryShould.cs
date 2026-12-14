@@ -26,6 +26,15 @@ public sealed class HandSummaryShould
     (summary.Headline, summary.Points, summary.Line).Should().Be(("SET!", "−4", "You bid 4 · took 3"));
   }
 
+  // Owner decision 12 (2026-12-13): a set hand ends at once, so an ordinary bid set early counts only the tricks played.
+  [Fact]
+  public void CountOnlyTheTricksPlayedWhenABidIsSetEarly()
+  {
+    var summary = HandSummary.For(TableView.For(Scored(bidder: 0, bid: Bid.Five, taken: 2, points: -5, played: 4), Ana))!;
+
+    (summary.Headline, summary.Points, summary.Line).Should().Be(("SET!", "−5", "You bid 5 · took 2 of 4"));
+  }
+
   [Fact]
   public void NameThePartnerWhoBidForUs()
   {

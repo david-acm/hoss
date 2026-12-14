@@ -1,0 +1,67 @@
+using System.Collections.Concurrent;
+using Hoss.Domain;
+using JasperFx;
+using Polecat;
+using Polecat.Services;
+
+namespace Hoss.WebTests.Harness.Chaos;
+
+/// <summary>
+/// Faults a game's commit just before Polecat writes it (<see cref="IDocumentSessionListener.BeforeSaveChangesAsync"/>,
+/// the hook <c>Telemetry.GameMilestones</c> uses for its after-commit side): hold it (SQL Server slow or locked), fail it
+/// with a database error (<see cref="ChaosDatabaseException"/>, SQL Server unreachable) or with the
+/// <see cref="ConcurrencyException"/> an optimistic-concurrency conflict raises. Only sessions appending to that game's
+/// stream are touched, whoever appends (an endpoint or a bot turn); other games and Wolverine's own storage carry on.
+/// Counts every commit attempt per game, faulted ones included.
+/// </summary>
+public sealed class ChaosCommitFaults : IDocumentSessionListener
+{
+  private readonly ConcurrentDictionary<string, ConcurrentQueue<ChaosHold>> _holds = new();
+  private readonly ConcurrentDictionary<string, (ChaosCountdown Countdown, Func<Exception> Create)> _failures = new();
+  private readonly ConcurrentDictionary<string, int> _attempts = new();
+
+  /// <summary>Holds the next commit to the game's stream until released.</summary>
+  public ChaosHold Hold(int gameId)
+  {
+    var hold = new ChaosHold();
+    _holds.GetOrAdd(GameId.StreamKeyFor(gameId), _ => new()).Enqueue(hold);
+    return hold;
+  }
+
+  /// <summary>The next <paramref name="times"/> commits to the game's stream fail as if SQL Server were unreachable.</summary>
+  public void FailWithDatabaseError(int gameId, int times = 1) =>
+    _failures[GameId.StreamKeyFor(gameId)] = (new ChaosCountdown(times), () => new ChaosDatabaseException($"Injected: the commit to game {gameId} failed"));
+
+  /// <summary>The next <paramref name="times"/> commits to the game's stream lose an optimistic-concurrency race.</summary>
+  public void FailWithConcurrencyConflict(int gameId, int times = 1) =>
+    _failures[GameId.StreamKeyFor(gameId)] = (new ChaosCountdown(times), () => new ConcurrencyException($"Injected: game {gameId} was appended to concurrently"));
+
+  /// <summary>Commits to the game's stream that reached Polecat (faulted ones included).</summary>
+  public int AttemptsFor(int gameId) => _attempts.GetValueOrDefault(GameId.StreamKeyFor(gameId));
+
+  /// <summary>Commits to the game's stream that failed by injection.</summary>
+  public int FailuresFor(int gameId) => _failures.TryGetValue(GameId.StreamKeyFor(gameId), out var f) ? f.Countdown.Fired : 0;
+
+  public void Clear()
+  {
+    foreach (var hold in _holds.Values.SelectMany(q => q))
+      hold.Release();
+    _holds.Clear();
+    _failures.Clear();
+    _attempts.Clear();
+  }
+
+  public async Task BeforeSaveChangesAsync(IDocumentSession session, CancellationToken token)
+  {
+    foreach (var key in session.PendingChanges.Streams.Select(s => s.Key).OfType<string>().Distinct())
+    {
+      _attempts.AddOrUpdate(key, 1, (_, n) => n + 1);
+      if (_holds.TryGetValue(key, out var holds) && holds.TryDequeue(out var hold))
+        await hold.WaitAsync(token);
+      if (_failures.TryGetValue(key, out var failure) && failure.Countdown.TryFire())
+        throw failure.Create();
+    }
+  }
+
+  public Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token) => Task.CompletedTask;
+}

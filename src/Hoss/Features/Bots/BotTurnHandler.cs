@@ -17,8 +17,16 @@ namespace Hoss.Features.Bots;
 /// </summary>
 public static class BotTurnHandler
 {
-  /// <summary>A human (or another turn) wrote to the stream first: drop the turn, the next GameChanged reschedules.</summary>
-  public static void Configure(HandlerChain chain) => chain.OnException<ConcurrencyException>().Discard();
+  /// <summary>
+  /// A human (or another turn) wrote to the stream first: drop the turn, the next GameChanged reschedules. That race is
+  /// routine, so Wolverine's "failed to process" line for a bot turn is a Warning, not an Error (#95). A turn that
+  /// really fails still ends in the error queue, which Wolverine logs at Error.
+  /// </summary>
+  public static void Configure(HandlerChain chain)
+  {
+    chain.OnException<ConcurrencyException>().Discard();
+    chain.FailureLogLevel = LogLevel.Warning;
+  }
 
   public static (Events, GameChanged?) Handle(
     BotTurn turn,

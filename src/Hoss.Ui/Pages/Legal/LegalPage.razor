@@ -1,0 +1,13 @@
+@* The frame of the privacy policy and support pages: a readable column on a theme surface, the way home at the top
+   (kept clear of the feedback button in the corner). Unlike the game screens these pages scroll down. *@
+<div class="legal">
+  <article class="legal-page">
+    <a class="home" href="/">← HOSS</a>
+    @ChildContent
+  </article>
+</div>
+
+@code {
+  [Parameter, EditorRequired]
+  public RenderFragment ChildContent { get; set; } = null!;
+}

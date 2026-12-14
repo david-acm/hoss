@@ -60,3 +60,24 @@
   outline-color: var(--hoss-text);
   outline-offset: 2px;
 }
+
+/* A short phone: lower buttons (still 44px), and the dealer answering a Hoss sees only PASS and DOUBLE HOSS, on one
+   row, so the felt keeps room for the bids on it. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .bid-pad {
+    gap: 6px;
+  }
+
+  .bid,
+  .bid.double {
+    height: 44px;
+  }
+
+  .overcall .bid.illegal {
+    display: none;
+  }
+
+  .overcall .bid.double {
+    grid-column: 2 / 5;
+  }
+}

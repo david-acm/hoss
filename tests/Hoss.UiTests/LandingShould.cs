@@ -1,4 +1,5 @@
 using Hoss.Features.CreateGame;
+using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
 
@@ -56,5 +57,38 @@ public sealed class LandingShould : UiTest
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("went wrong"));
     Navigation.Uri.Should().Be("http://localhost/");
+  }
+
+  [Fact]
+  public void SayTheServerCannotBeReachedWhenAGameCannotBeCreatedOffline()
+  {
+    // The iOS app opens on this page with no network: "the table shows where things stand" would mean nothing here.
+    Api.Unreachable(HttpMethod.Post, "/api/games");
+    var cut = Render<Home>();
+
+    cut.Find("input[placeholder='Your name']").Input("Alice");
+    cut.Find("[data-testid=create-game]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Be(GameSession.Unreachable));
+    Navigation.Uri.Should().Be("http://localhost/");
+  }
+
+  [Fact]
+  public void TitleThePageWithTheHossLogo()
+  {
+    var title = Render<Home>().Find("h1");
+
+    var logo = title.QuerySelector("[data-testid=logo]")!;
+    logo.GetAttribute("role").Should().Be("img");
+    logo.GetAttribute("aria-label").Should().Be("Hoss");
+  }
+
+  [Fact]
+  public void LinkToThePrivacyPolicyAndSupportAtTheFoot()
+  {
+    var links = Render<Home>().Find("[data-testid=legal-links]");
+
+    links.QuerySelector("a[href='/privacy']")!.TextContent.Should().Be("Privacy");
+    links.QuerySelector("a[href='/support']")!.TextContent.Should().Be("Support");
   }
 }

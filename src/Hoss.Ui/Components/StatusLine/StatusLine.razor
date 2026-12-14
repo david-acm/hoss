@@ -7,7 +7,7 @@
 <div class="status-line">
   @if (Name is not null)
   {
-    <span class="me @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"><TeamMarker Us="true" />@Name.ToUpperInvariant()@(Out ? " " : "")@if (Out)
+    <span class="me @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
     {
       <span class="out-tag">SITS OUT</span>
     }</span>

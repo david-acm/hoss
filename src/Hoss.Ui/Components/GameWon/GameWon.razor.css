@@ -163,6 +163,14 @@
   .won, .hero { gap: 12px; }
 }
 
+/* A short phone (an iPhone SE in Safari, a 360×640 Android): tighter, without the crown, so PLAY AGAIN stays on screen. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .won { padding: 12px 8px; gap: 10px; }
+  .hero { padding-top: 4px; gap: 8px; }
+  .crown { display: none; }
+  .actions button { height: 48px; }
+}
+
 /* Wide screens: the headline, score and buttons on the left, the hand-by-hand table on the right. */
 @media (min-width: 900px) {
   .won {

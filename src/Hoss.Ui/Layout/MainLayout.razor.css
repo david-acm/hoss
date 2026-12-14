@@ -4,3 +4,11 @@
   font-family: var(--hoss-font);
   font-variant-numeric: lining-nums;
 }
+
+/* A phone held sideways (Layout/RotateHint covers the screen): the page under the card stays put, one screen tall. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .hoss-page {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
