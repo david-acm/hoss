@@ -67,9 +67,14 @@ internal sealed class ChaosGateTable
   private readonly ConcurrentDictionary<(int GameId, ChaosChain Chain), ConcurrentQueue<ChaosHold>> _holds = new();
   private readonly ConcurrentDictionary<(int GameId, ChaosChain Chain), int> _started = new();
 
+  // Every hold handed out, reached or not: a reached hold has left its queue, and Clear must still let its step go, or the
+  // step keeps its handler's slot (a BotTurn queue slot) for the rest of the host's life.
+  private readonly ConcurrentQueue<ChaosHold> _issued = new();
+
   public ChaosHold Hold(int gameId, ChaosChain chain)
   {
     var hold = new ChaosHold();
+    _issued.Enqueue(hold);
     _holds.GetOrAdd((gameId, chain), _ => new()).Enqueue(hold);
     return hold;
   }
@@ -78,7 +83,7 @@ internal sealed class ChaosGateTable
 
   public void Clear()
   {
-    foreach (var hold in _holds.Values.SelectMany(q => q))
+    while (_issued.TryDequeue(out var hold))
       hold.Release();
     _holds.Clear();
     _started.Clear();
