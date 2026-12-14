@@ -89,7 +89,8 @@ public sealed class HostHapticsShould : UiTest
     foreach (var pattern in Enum.GetValues<Hoss.Ui.Table.Pattern>())
       await relay.Vibrate(pattern.ToString().ToLowerInvariant());
 
-    _felt.Should().Equal("deal", "card", "turn", "win", "loss");
+    _felt.Should().Equal("deal", "card", "turn", "win", "loss", "nudge", "trickwon", "tricklost", "hoss", "doublehoss", "handwon",
+      "handlost", "bigwon", "biglost");
   }
 
   [Fact]
