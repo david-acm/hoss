@@ -142,6 +142,7 @@ push to main
   ci      ─┘              waits for CI's verdict on the same commit (wait-for-ci.sh)        as long as CI
   roll                    az containerapp update, /health/ready, API smoke test            ~1 min
   live-smoke              the browser smoke test against the live site                     ~1.7 min
+  iac-scan                the Bicep security scan, report only (beside live-smoke)          ~2 min
   image-scan              Trivy scan of the released image (report only; deploy.yml)    a few min
 ```
 
@@ -202,7 +203,9 @@ push to main
    `SmokeShould` from `tests/Hoss.E2eTests` in headless Chromium against `https://<fqdn>`
    (`HOSS_BASE_URL`). It turns the run red but cannot stop or undo the deploy. Screenshots + TRX:
    artifact `live-smoke-<run id>`, 7 days.
-4. **Image vulnerability scan** (job `image-scan` in `deploy.yml`, once prod rolled; see [below](#image-scan)).
+4. **Bicep security scan** (job `iac-scan`, once the app rolled, beside `live-smoke`): the
+   [scan below](#bicep-security-scan) on the commit this run deployed. Report only.
+5. **Image vulnerability scan** (job `image-scan` in `deploy.yml`, once prod rolled; see [below](#image-scan)).
 
 **Timing** (from the runs of 12-14 Dec 2026). Before the gate, the deploy job took about 4.3 minutes
 (median; Bicep 1.2, image 2.0) and rolled whatever CI said. Now the image and the infrastructure are ready
@@ -226,6 +229,34 @@ steps when nothing changed. `skip_ci_wait` rolls without waiting for CI: emergen
 **Rolling back:** Run workflow → `image_tag = <older sha>` (the full 40-character SHA of a `main` commit).
 This skips the build and rolls to that tag, once CI on that commit is confirmed green (it was, if it ever
 deployed); `skip_ci_wait` skips that check.
+
+## Bicep security scan
+
+**PSRule for Azure** (Microsoft's rules for the Well-Architected Framework, baseline `Azure.Pillar.Security`) reads
+`infra/env/prod.bicepparam` and `dev.bicepparam`, expands each with `infra/main.bicep` and `modules/workload.bicep` the
+way a deploy would, and checks the resources: public network access, minimum TLS, Entra-only auth, local auth,
+auditing and diagnostic logs, Defender, managed identity, secrets in deployment history. It complements **validate**
+(the Bicep linter checks the code; this checks the configured resources).
+
+- **Workflow:** `.github/workflows/iac-scan.yml`, the action `microsoft/ps-rule` pinned to a commit (v2.9.0) with the
+  `PSRule.Rules.Azure` module from the PowerShell Gallery (newest release, `>=1.47.0` per `ps-rule.yaml`, so new rules
+  show up as they ship, like CodeQL's queries).
+- **When:** once per prod release (`deploy.yml`'s `iac-scan` job, after the roll, on the deployed commit; a
+  rollback or the weekly full run is a release too), by hand (Actions → Bicep security scan → Run workflow), and on a
+  PR that changes the scan's own files. Not on every infra PR.
+- **Report only**, like `security.yml`: never a required check, never in the roll's `needs`, and a finding never turns
+  the job red (PSRule's step is `continue-on-error`; its "assertions failed" annotation is expected). Read the job
+  summary: one row per finding (rule, resource, level, fix) and the suppressions. The same findings go to the
+  Security tab under the code-scanning category `iac`; the SARIF is kept as the artifact `iac-scan-<run id>`, 30 days.
+  The parameter files read placeholders for the image, budget email and inbox key, so the app, budget and inbox
+  secret are in the expansion; nothing calls Azure.
+- **Suppressions:** a rule that clashes with a deliberate decision is suppressed in `.ps-rule/Hoss.Rule.yaml`, one
+  suppression group per decision, its `# Synopsis:` line the reason (shown in the summary): the public game site
+  (external ingress), no private networking (Container Apps environment public access, SQL "allow Azure services"),
+  the Basic registry (no network rules or export policy without Premium). Reliability and cost rules are not in the
+  baseline, so the one replica (ADR 0006), scale to zero and the database SKUs need no suppression. A real finding is
+  either fixed in the Bicep (an infra change: the owner decides) or, once decided against, suppressed there with
+  the reason. Never suppress a finding nobody has weighed.
 
 ## Image scan
 

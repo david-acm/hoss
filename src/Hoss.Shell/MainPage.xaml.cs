@@ -33,6 +33,10 @@ public partial class MainPage : ContentPage
     blazorWebView.BlazorWebViewInitialized += (_, e) =>
     {
       DeviceLog.Write(LogLevel.Information, "web view initialized");
+      // Edge to edge: the page lays itself out under the bars and keeps clear of them with env(safe-area-inset-*)
+      // (viewport-fit=cover). Without this the scroll view also insets its content by the safe area, which pushes
+      // the page down and lets it scroll by the height of the bars.
+      e.WebView.ScrollView.ContentInsetAdjustmentBehavior = UIKit.UIScrollViewContentInsetAdjustmentBehavior.Never;
       if (RenderProbe.Enabled)
         RenderProbe.Start(e.WebView, Dispatcher);
     };

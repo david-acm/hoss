@@ -191,6 +191,45 @@ public sealed class DevicesShould(HossAppFixture app)
     }, [("ipad-mini-sideways", 1133, 744)]);
   }
 
+  /// <summary>
+  /// The app (and Safari, edge to edge) draws under an iPhone's notch / Dynamic Island and home indicator: the theme's
+  /// ground fills those bands, and nothing a player taps or reads goes there. iPhone 15/16 Pro (59px / 34px) in both
+  /// themes, and an iPhone SE's status bar (20px, no home indicator). Every screen still fits without scrolling.
+  /// </summary>
+  [Theory]
+  [InlineData("iphone-pro-app", 393, 852, 59, 34, "wood")]
+  [InlineData("iphone-pro-app", 393, 852, 59, 34, "neon")]
+  [InlineData("iphone-se-app", 375, 667, 20, 0, "wood")]
+  public async Task KeepControlsAndTextOutOfTheNotchAndHomeIndicatorBands(string device, int width, int height, int top, int bottom,
+    string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var (lobby, seated) = await LobbyWithOnePlayerAsync(api);
+    var insets = new Screens.SafeArea(top, bottom);
+
+    foreach (var (name, path, prepare) in new (string, string, Func<IPage, Task>)[]
+             {
+               ("landing", "/", page => Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeVisibleAsync()),
+               ("bot-sheet", "/", async page =>
+               {
+                 await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
+                 await page.ClickAsync("[data-testid=play-bots]");
+                 await Assertions.Expect(page.Locator("[data-testid=bot-level-Easy]")).ToBeVisibleAsync();
+               }),
+               ("lobby", $"/games/{lobby}?playerId={seated}", page => Assertions.Expect(page.Locator("[data-testid=ready]")).ToBeEnabledAsync()),
+               ("table", $"/games/{code}/play?playerId={viewer}",
+                 page => Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY")),
+             })
+    {
+      await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"14-safe-area-{name}-{theme}", path, async page =>
+      {
+        await prepare(page);
+        await Screens.AssertClearOfSafeAreaAsync(page, insets, $"the {name} on an {device}");
+      }, [(device, width, height)], theme, safeArea: insets);
+    }
+  }
+
   /// <summary>Card sizes, the felt's width/height, overlapping controls and the ⓘ/feedback corner, measured in the page.</summary>
   private const string Measure = """
     () => {

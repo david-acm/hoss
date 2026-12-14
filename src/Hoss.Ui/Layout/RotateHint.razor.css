@@ -14,7 +14,8 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 24px;
+    padding: calc(24px + var(--hoss-safe-top)) calc(24px + var(--hoss-safe-right)) calc(24px + var(--hoss-safe-bottom))
+      calc(24px + var(--hoss-safe-left));
     box-sizing: border-box;
     background: var(--hoss-page);
     color: var(--hoss-text);

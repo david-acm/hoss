@@ -239,3 +239,15 @@ jobs:
         run: |
           LINE="deployed by [CD - Deploy run $RUN_NUMBER]($RUN_URL) · ${ROLLED_AT:-$(date -u '+%Y-%m-%d %H:%M UTC')} · \`${SHA:0:7}\`" \
             bash .github/scripts/release-links.sh
+
+  # The Bicep security scan (iac-scan.yml, docs/deploy.md#bicep-security-scan), once per prod release: after the roll,
+  # on the commit this run deployed. Report only (job summary + code scanning, category `iac`); nothing needs it, and its
+  # result never stops or undoes the deploy, which has already finished.
+  iac-scan:
+    name: Bicep security scan
+    needs: deploy
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.deploy.outputs.fqdn != '' }}
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/iac-scan.yml
