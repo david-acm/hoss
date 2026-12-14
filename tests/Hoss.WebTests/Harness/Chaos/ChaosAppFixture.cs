@@ -1,3 +1,4 @@
+using Hoss.Testing;
 using Alba;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
@@ -23,7 +24,7 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// </summary>
 public sealed class ChaosAppFixture : IAsyncLifetime
 {
-  private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+  private readonly MsSqlContainer _sql = new MsSqlBuilder(SqlServerImage.Name).Build();
   private readonly List<IAlbaHost> _instances = [];
   private string _connectionString = "";
   private TimeSpan _botDelay = TimeSpan.Zero;

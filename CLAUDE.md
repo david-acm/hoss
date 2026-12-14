@@ -80,6 +80,8 @@ tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeH
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
 docker-compose.yml            SQL Server 2025 for local dev
+tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
+                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's pre-pull and compose
 ```
 
 **Seat tokens ([ADR 0005](docs/decisions/0005-seat-tokens.md)):** `JoinGame` returns the seat's secret
