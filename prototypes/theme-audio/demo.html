@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoss theme audio: listening page (prototype)</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; background: #2a1e14; color: #f3e6cf; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 22px 0 6px; color: #e2b867; }
+  p.note { margin: 4px 0 10px; color: #cdbb9c; max-width: 60em; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #8a6a3f; background: #4a3522; color: #f3e6cf; cursor: pointer; }
+  button:hover { background: #5c4430; }
+  button.neon { border-color: #22d3ee; background: #101a2e; color: #c6f6ff; }
+  button.today { border-color: #777; background: #333; color: #ddd; }
+  button.on { outline: 2px solid #e2b867; }
+  table { border-collapse: collapse; margin-top: 6px; }
+  td, th { padding: 4px 8px; border-bottom: 1px solid #4a3522; text-align: left; vertical-align: middle; }
+  th { color: #e2b867; font-weight: 600; }
+  label { margin-right: 12px; }
+  .row { margin: 8px 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  code { color: #ffd892; }
+</style>
+</head>
+<body>
+<h1>Hoss theme audio: listening page</h1>
+<p class="note">A scratch prototype, not part of the app. Every sound is synthesized live in this page with Web Audio (no files).
+Tap any button (the first tap starts audio). Use headphones or a phone speaker at a normal volume: the levels match today's game.</p>
+
+<h2>1. Every cue, side by side</h2>
+<p class="note"><b>Today</b> = the wooden table as it sounds on main (card sounds plus triangle beeps).
+<b>Wood (proposed)</b> = the same card sounds; the beeps become wood, brass and plucked strings.
+<b>Neon</b> = today's neon set, unchanged (the beeps live here now).</p>
+<table id="cues"><thead><tr><th>Cue</th><th>When it plays</th><th>Today (wood)</th><th>Wood (proposed)</th><th>Neon</th></tr></thead><tbody></tbody></table>
+
+<h2>2. Wood alternatives to compare</h2>
+<div class="grid" id="alts"></div>
+
+<h2>3. Background music</h2>
+<p class="note">All four tunes are our own, written for Hoss. They loop without a gap (the scheduler plays bar after bar).</p>
+<div class="grid" id="music"></div>
+<div class="row">
+  <button id="stop">Stop music (fade out)</button>
+  <label>Music volume <input id="vol" type="range" min="0" max="1.2" step="0.05" value="0.5"></label>
+  <label><input id="duck" type="checkbox" checked> Duck music under the big cues</label>
+</div>
+
+<h2>4. A table moment: music + cues together</h2>
+<p class="note">About 26 s: a deal, bids, a Hoss call, your turn, tricks, a success, a fail, a big hand, the fanfare.</p>
+<div class="grid" id="scenes"></div>
+
+<script type="module">
+import { createEngine, scene } from './theme-audio.js';
+
+let engine = null;
+function e() {
+  if (!engine) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {}
+    engine = createEngine(ctx, ctx.destination, { musicVolume: +document.getElementById('vol').value });
+  }
+  if (engine.ctx.state !== 'running') engine.ctx.resume();
+  return engine;
+}
+
+const cues = [
+  ['deal', 'each of your six dealt cards lands'],
+  ['card', 'a card lands on the felt'],
+  ['collect', 'a trick is gathered (no shout for you)'],
+  ['bid', 'any bid is placed'],
+  ['count', 'the score lands after a hand'],
+  ['turn', 'your move arrives'],
+  ['success', 'a shout for your team; a hand made'],
+  ['fail', 'your ace/king trumped; a hand lost'],
+  ['hoss', 'Hoss or Double Hoss called'],
+  ['successbig', 'a big hand for you'],
+  ['failbig', 'a big hand against you'],
+  ['fanfare', 'game won'],
+  ['fall', 'game lost'],
+];
+const tbody = document.querySelector('#cues tbody');
+for (const [name, when] of cues) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><code>${name}</code></td><td>${when}</td>`;
+  for (const [set, cls] of [['today', 'today'], ['wood', ''], ['neon', 'neon']]) {
+    const td = document.createElement('td');
+    const b = document.createElement('button');
+    b.textContent = '▶';
+    b.className = cls;
+    b.onclick = () => { const x = e(); x.play(set, name, x.ctx.currentTime + 0.02); };
+    td.append(b);
+    tr.append(td);
+  }
+  tbody.append(tr);
+}
+
+for (const name of ['turn (alt: counter bell)', 'turn (alt: dulcimer pair)', 'count (alt: chip clink)', 'bid (alt: knock)']) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { const x = e(); x.play('wood', name, x.ctx.currentTime + 0.02); };
+  document.getElementById('alts').append(b);
+}
+
+const tracks = [
+  ['woodWaltz', 'Wood A: Brass Rail Waltz', ''],
+  ['woodAir', 'Wood B: Porch Light Air', ''],
+  ['neonNight', 'Neon A: Night Shift', 'neon'],
+  ['neonLounge', 'Neon B: Arcade Lounge', 'neon'],
+];
+const musicButtons = [];
+for (const [id, label, cls] of tracks) {
+  const b = document.createElement('button');
+  b.textContent = '▶ ' + label;
+  b.className = cls;
+  b.onclick = () => { e().startMusic(id); musicButtons.forEach(m => m.classList.toggle('on', m === b)); };
+  musicButtons.push(b);
+  document.getElementById('music').append(b);
+}
+document.getElementById('stop').onclick = () => { engine?.stopMusic(1.5); musicButtons.forEach(m => m.classList.remove('on')); };
+document.getElementById('vol').oninput = ev => engine?.setMusicVolume(+ev.target.value);
+document.getElementById('duck').onchange = ev => engine?.setDucking(ev.target.checked);
+
+for (const [set, id, label, cls] of [
+  ['wood', 'woodWaltz', 'Wood cues + Waltz', ''],
+  ['wood', 'woodAir', 'Wood cues + Porch Air', ''],
+  ['neon', 'neonNight', 'Neon cues + Night Shift', 'neon'],
+  ['neon', 'neonLounge', 'Neon cues + Arcade Lounge', 'neon'],
+  ['today', null, 'Today, no music (for comparison)', 'today'],
+]) {
+  const b = document.createElement('button');
+  b.textContent = '▶ ' + label;
+  b.className = cls;
+  b.onclick = () => {
+    const x = e();
+    const t0 = x.ctx.currentTime + 0.1;
+    if (id) x.startMusic(id, t0, 1.5); else x.stopMusic(0.5);
+    scene.forEach(([t, n]) => x.play(set, n, t0 + t));
+    if (id) setTimeout(() => x.stopMusic(2), 26000);
+  };
+  document.getElementById('scenes').append(b);
+}
+</script>
+</body>
+</html>
