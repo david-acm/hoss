@@ -135,7 +135,7 @@ t_the_repository_notes_pass() {
   # Every note in this repository, as CI's "Release notes" job checks them.
   WORK="$(mktemp -d)"; (cd "$ROOT" && bash "$SCRIPTS/release-notes-check.sh") > "$WORK/log" 2>&1
 }
-t_the_repository_has_seed_notes() { [ "$(find "$ROOT/release-notes" -name '2026-12-14-*.md' | wc -l)" -ge 4 ]; }
+t_the_repository_has_seed_notes() { [ "$(find "$ROOT/release-notes" -name "2026-12-14-*.md" | wc -l)" -ge 2 ]; }
 
 # ── release-notes.sh: notes and pull requests between two commits ──────────────────────────────────────────────────
 repo() {

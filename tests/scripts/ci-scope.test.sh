@@ -56,7 +56,7 @@ declare -A CI=(
   [tests]="build-test chaos coverage e2e smoke-scripts sql-image"
   [dockerfile]="image"
   [contracts]="build-test sql-image"
-  [release-note]="release-notes"
+  [release-note]="release-notes build-test sql-image"
   [release-script]=all
 )
 ALL_JOBS="build-test chaos coverage e2e smoke-scripts image sql-image release-notes"

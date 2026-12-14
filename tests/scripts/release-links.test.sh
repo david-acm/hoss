@@ -374,7 +374,7 @@ jobs = {k: '\n'.join(v) for k, v in jobs.items()}
 def perms(job):
     m = re.search(r'^    permissions:\n((?:      .*\n?)+)', jobs[job], re.M)
     return dict(re.findall(r'^      ([a-z-]+): (\w+)', m.group(1), re.M)) if m else None
-try: ok = bool(eval(sys.argv[2]))
+try: ok = bool(eval("(" + sys.argv[2] + ")"))
 except Exception as e: ok = False; print('error:', repr(e))
 if not ok: print('expected:', sys.argv[2]); print('jobs:', list(jobs))
 sys.exit(0 if ok else 1)
