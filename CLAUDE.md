@@ -66,6 +66,10 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
+                              WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
+                              notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
+                              WhatsNewMemory (the notes this device has seen, localStorage hoss-whats-new),
+                              Components/WhatsNewList + WhatsNewSheet (the landing page's What's new),
                               HossUi.AddHossUi(apiAddress, openLink, share, haptic): ApiAddress (API + hub at the page's origin
                               unless a host sets the server's), ExternalLinks (Components/ExternalLink: a new tab on the web,
                               the host's opener in the app), Sharing (the lobby's INVITE: the browser's Web Share
@@ -84,6 +88,8 @@ tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Har
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
+release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers):
+                              the app's What's new shows the players' ones
 contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
                               app-api.released.json (what the latest released app build sends), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
@@ -464,6 +470,15 @@ Reproduce locally: `dotnet build tests/Hoss.E2eTests -c Release && pwsh
 tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotnet test tests/Hoss.E2eTests
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
+
+**What's new** ([`docs/ux-research.md`](docs/ux-research.md)): the release notes in `release-notes/` are embedded in
+`Hoss.Ui` at build time (an `EmbeddedResource` in `Hoss.Ui.csproj`; the Dockerfile copies the folder), parsed by the pure
+`WhatsNew/ReleaseNoteParser`: no endpoint, no server call, so the iOS app has them offline. Only `audience: players`
+notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
+sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
+never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
+dismissing the card writes it). The contract for a note (front matter, file name = id) is the release pipeline's;
+`ReleaseNotesShould` checks every players' note of the folder is built in.
 
 **Privacy policy and support** (`/privacy`, `/support`: `src/Hoss.Ui/Pages/Legal/`, linked from the landing page's
 foot and the game info sheet, which opens them in a new tab): written from what the code collects, listed with code

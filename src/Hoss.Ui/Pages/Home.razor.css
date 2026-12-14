@@ -571,9 +571,172 @@
   }
 }
 
-/* Privacy and support, quietly at the foot. */
+/* New since you last played (What's new): in the fan's place, once, while this device has not seen the newest notes.
+   A quiet card like BACK TO YOUR GAME's, with a brass edge on wood; the whole line under the title opens the notes. */
+.news {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: clamp(14px, 3dvh, 30px) 0 clamp(14px, 3dvh, 26px);
+  padding: 2px 4px 2px 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.news-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.news-title {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+  letter-spacing: .08em;
+  color: var(--hoss-primary);
+}
+
+.news-dismiss {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.news-dismiss svg {
+  width: 18px;
+  height: 18px;
+}
+
+.news-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 0 10px 4px 0;
+  border: 0;
+  background: var(--hoss-clear);
+  font: inherit;
+  text-align: left;
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.news-headline {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.news-more {
+  font-weight: 600;
+  color: var(--hoss-text-muted);
+}
+
+.news-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--hoss-primary);
+}
+
+.news-dismiss:focus-visible,
+.news-open:focus-visible,
+.whats-new-link:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Short screens: the card's own air goes first, then (the shortest, where the fan steps aside) a smaller sign. */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .news {
+    margin: 10px 0 12px;
+  }
+}
+
+@media (max-height: 600px) {
+  .news {
+    margin: 4px 0 8px;
+  }
+
+  .landing.news-shown .logo {
+    --logo-h: 64px;
+  }
+
+  /* The card says what the tagline would: the line steps out of sight (still read out), and the headline keeps one
+     row (neon's wide face would take two). */
+  .landing.news-shown .tagline {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .news-headline {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* What's new, privacy and support, quietly at the foot. */
 .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   margin-top: 2px;
+}
+
+.whats-new-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.whats-new-link:hover {
+  color: var(--hoss-text);
+}
+
+.foot-dot {
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--hoss-text-muted);
 }
 
 /* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of

@@ -31,7 +31,7 @@
     <p>
       The Hoss app for iPhone and iPad is the same game as the website, in an app: it plays on the same server and
       sends the same things, described below (your name, your moves and any feedback you send). Where this policy
-      says "your browser", in the app it means the app itself. The app keeps the same four things on your device, in
+      says "your browser", in the app it means the app itself. The app keeps the same five things on your device, in
       its own storage, and removing the app removes them. It asks for no permissions (no location, contacts, photos,
       camera or microphone) and contains no advertising or analytics code. The privacy policy, support page and GitHub
       links open in Safari.
@@ -97,7 +97,7 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps four things in your browser's local storage, and nothing else:</p>
+    <p>Hoss keeps five things in your browser's local storage, and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
@@ -111,6 +111,12 @@
       <li>
         <code data-key="@SettingsMemory.StorageKey">@SettingsMemory.StorageKey</code>: whether you turned Sound and
         Vibration on or off, so the game remembers it on this device. It is only written once you flip one of them.
+      </li>
+      <li>
+        <code data-key="@WhatsNewMemory.StorageKey">@WhatsNewMemory.StorageKey</code>: which of the "What's new" notes
+        this device has already seen (their names, such as <code>2026-12-14-swap-asks-trump</code>), so the home page
+        shows "New since you last played" only once. It is written when you open What's new or dismiss that card. The
+        notes themselves come with Hoss; reading them sends nothing.
       </li>
       <li>
         <code data-key="@HossThemeProvider.StorageKey">@HossThemeProvider.StorageKey</code>: the look you picked
