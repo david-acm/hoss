@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for test-retry.sh against a fake dotnet: each call follows the next entry of FAKE_RUNS (';'-separated):
-#   pass | fail:<Ns.Class.Method>,... (a TRX with those failed, exit 1) | crash (exit 1, no TRX)
+#   pass | fail:<Ns.Class.Method>,... (prints those as failed, exit 1; a trailing ~ prints a theory's arguments) |
+#   crash (a build error: exit 1, no failed test)
 # and logs its arguments, one call per line, to FAKE_LOG.
 # shellcheck disable=SC2016  # the expected summary lines hold literal backticks
 set -uo pipefail
@@ -20,30 +21,17 @@ echo "$n" > "$FAKE_COUNT"
 printf '%s\n' "$*" >> "$FAKE_LOG"
 IFS=';' read -r -a runs <<< "$FAKE_RUNS"
 run=${runs[$((n - 1))]:-pass}
-trx=""
-for arg in "$@"; do
-  # Like VSTest's TRX logger: LogFileName (an absolute one wins over the results directory); it has no LogFilePath.
-  case $arg in trx\;LogFileName=*) trx=${arg#trx;LogFileName=} ;; esac
-done
-write_trx() {   # $1 = comma-separated failed tests ("" = one passing test)
-  {
-    echo '<?xml version="1.0" encoding="utf-8"?>'
-    echo '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"><Results>'
-    i=0
-    IFS=',' read -r -a failed <<< "$1"
-    for t in "${failed[@]}"; do i=$((i + 1)); echo "<UnitTestResult testId=\"id$i\" testName=\"${t##*.}(x: 1)\" outcome=\"Failed\" />"; done
-    echo '<UnitTestResult testId="ok" testName="Passing" outcome="Passed" />'
-    echo '</Results><TestDefinitions>'
-    i=0
-    for t in "${failed[@]}"; do i=$((i + 1)); echo "<UnitTest id=\"id$i\"><TestMethod className=\"${t%.*}\" name=\"${t##*.}\" /></UnitTest>"; done
-    echo '<UnitTest id="ok"><TestMethod className="Ns.Ok" name="Passing" /></UnitTest>'
-    echo '</TestDefinitions></TestRun>'
-  } > "$trx"
-}
+# Prints what `dotnet test` prints: one "  Failed <display name> [time]" line per failed case (a theory's display name
+# carries its arguments), then the totals.
+echo "Test run for Fake.dll"
 case $run in
-  pass) [[ -n $trx ]] && write_trx ""; exit 0 ;;
-  fail:*) write_trx "${run#fail:}"; exit 1 ;;
-  crash) exit 1 ;;
+  pass) echo "Passed!  - Failed:     0, Passed:     3"; exit 0 ;;
+  fail:*)
+    IFS=',' read -r -a failed <<< "${run#fail:}"
+    for t in "${failed[@]}"; do echo "  Failed ${t//\~/(theme: \"wood\", n: 1)} [12 ms]"; echo "  Error Message:"; echo "   boom"; done
+    echo "Failed!  - Failed:     ${#failed[@]}, Passed:     2"
+    exit 1 ;;
+  crash) echo "error CS1002: ; expected"; exit 1 ;;
 esac
 FAKE
 chmod +x "$WORK/bin/dotnet"
@@ -59,7 +47,7 @@ run() {
   mkdir -p "$CASE"
   : > "$CASE/summary"
   OUT=$(env PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
-    GITHUB_STEP_SUMMARY="$CASE/summary" RETRY_TRX_DIR="$CASE/trx" "${env[@]}" bash "$SCRIPT" "$@" 2>&1)
+    GITHUB_STEP_SUMMARY="$CASE/summary" "${env[@]}" bash "$SCRIPT" "$@" 2>&1)
   CODE=$?
   CALLS=$(cat "$CASE/count" 2>/dev/null || echo 0)
 }
@@ -75,7 +63,7 @@ says() { grep -qF -- "$1" <<< "$OUT"; }
 run green "pass" -- unit dotnet test tests/Hoss.Tests --no-build
 check "a passing run exits 0 and runs once" test "$CODE" -eq 0 -a "$CALLS" -eq 1
 check "a passing run writes no summary" test ! -s "$CASE/summary"
-check "the first run writes its TRX where asked" test -f "$CASE/trx/unit.trx"
+check "the wrapper adds no logger (a TRX logger copies the coverage report)" bash -c "! grep -qF -- '--logger' '$CASE/log'"
 
 run flaky "fail:Ns.A.First;pass" -- e2e dotnet test tests/Hoss.E2eTests --no-build --filter "Category=E2E" \
   --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory out
@@ -84,7 +72,8 @@ check "the rerun keeps the filter and adds only the failed test" \
   has '--filter (Category=E2E)&(FullyQualifiedName~Ns.A.First)' "$CASE/log"
 check "the rerun drops coverage" bash -c "! sed -n 2p '$CASE/log' | grep -qE -- '--collect|--settings'"
 check "the rerun keeps the other arguments" bash -c "sed -n 2p '$CASE/log' | grep -qF -- '--results-directory out'"
-check "the rerun writes its own TRX" test -f "$CASE/trx/e2e-retry.trx"
+check "the rerun adds no logger either" bash -c "! grep -qF -- '--logger' '$CASE/log'"
+check "the test output is shown" says 'Failed Ns.A.First [12 ms]'
 check "a retried test is a warning" says '::warning title=Flaky test retried::Ns.A.First failed, then was rerun once (e2e)'
 check "the summary lists it as passed on the rerun" has '| `Ns.A.First` | failed | passed |' "$CASE/summary"
 
@@ -97,7 +86,7 @@ check "--filter=X and --collect X forms are handled" \
   has '--filter (Category=Chaos)&(FullyQualifiedName~Ns.A.First)' "$CASE/log"
 check "the separate --collect value is dropped too" bash -c "! sed -n 2p '$CASE/log' | grep -qF 'XPlat'"
 
-run theory "fail:Ns.A.First,Ns.A.First;pass" -- ui dotnet test tests/Hoss.UiTests
+run theory "fail:Ns.A.First~,Ns.A.First~;pass" -- ui dotnet test tests/Hoss.UiTests
 check "a theory's failed cases rerun the method once" \
   has '--filter (FullyQualifiedName~Ns.A.First)' "$CASE/log"
 
@@ -112,8 +101,8 @@ check "the flaky one is listed as passed" has '| `Ns.A.First` | failed | passed 
 check "the broken one is listed as failed" has '| `Ns.B.Second` | failed | failed |' "$CASE/summary"
 
 run crash "crash" -- web dotnet test tests/Hoss.WebTests
-check "a run with no TRX (build error, crash) is not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
-check "it says why" says 'lists no failed test: not retried'
+check "a run that names no failed test (build error, crash) is not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
+check "it says why" says 'names no failed test: not retried'
 
 run many "fail:N.A.a,N.A.b,N.A.c;pass" RETRY_MAX=2 -- web dotnet test tests/Hoss.WebTests
 check "more failures than RETRY_MAX are a break, not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
