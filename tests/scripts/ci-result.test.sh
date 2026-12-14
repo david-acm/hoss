@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Tests for .github/scripts/ci-result.sh (the "CI result" job: the one check main's ruleset requires, #121) on
+# hand-written `needs` JSON, and the guard that it needs every other job of ci.yml. jq, no GitHub.
+# Run: bash tests/scripts/ci-result.test.sh
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+SCRIPT="$ROOT/.github/scripts/ci-result.sh"
+PASS=0; FAILED=0
+
+# needs <job>=<result>... : the JSON of `toJSON(needs)` for those jobs.
+needs() {
+  local pair json="{}"
+  for pair in "$@"; do json="$(jq -c --arg k "${pair%%=*}" --arg r "${pair#*=}" '. + {($k): {result: $r, outputs: {}}}' <<< "$json")"; done
+  echo "$json"
+}
+
+run() { WORK="$(mktemp -d)"; NEEDS="$1" GITHUB_STEP_SUMMARY="$WORK/summary.md" bash "$SCRIPT" "${@:2}" > "$WORK/log" 2>&1; echo $? > "$WORK/exit"; }
+exit_is() { [ "$(cat "$WORK/exit")" = "$1" ]; }
+says() { grep -q -- "$1" "$WORK/log"; }
+
+check() {
+  local name="$1"; shift
+  if "$@"; then PASS=$((PASS+1)); else FAILED=$((FAILED+1)); echo "FAIL: $name"; sed 's/^/    | /' "$WORK/log" 2>/dev/null; fi
+  rm -rf "$WORK"
+}
+
+t_all_success_passes() {
+  run "$(needs build-test=success e2e=success image=success)"
+  exit_is 0 && says 'every CI job passed'
+}
+
+t_a_failure_fails_and_is_named() {
+  run "$(needs build-test=success e2e=failure image=success)"
+  exit_is 1 && says 'e2e: failure' && ! says 'build-test: failure'
+}
+
+t_a_cancelled_job_fails() {
+  # A cancelled run is no result: main's merged commit must never count as green without its tests.
+  run "$(needs build-test=cancelled e2e=success)"
+  exit_is 1 && says 'build-test: cancelled'
+}
+
+t_a_skipped_job_passes() {
+  # A job skipped by its own `if` (or because a job it needs failed, which then fails this check by itself).
+  run "$(needs build-test=success coverage=skipped)"
+  exit_is 0
+}
+
+t_every_job_skipped_fails() {
+  # Nothing ran: no evidence either way.
+  run "$(needs build-test=skipped e2e=skipped)"
+  exit_is 1 && says 'no CI job ran'
+}
+
+t_no_needs_fails() {
+  run "{}"
+  exit_is 1
+}
+
+t_writes_a_summary_table() {
+  run "$(needs build-test=success e2e=failure)"
+  grep -q '| e2e | failure |' "$WORK/summary.md" && grep -q '| build-test | success |' "$WORK/summary.md"
+}
+
+t_ci_result_needs_every_other_job() {
+  # A job left out of `needs` could fail while "CI result" (the required check) stays green.
+  WORK="$(mktemp -d)"; bash "$SCRIPT" --check-needs "$ROOT/.github/workflows/ci.yml" > "$WORK/log" 2>&1; echo $? > "$WORK/exit"
+  exit_is 0
+}
+
+t_check_needs_catches_a_missing_job() {
+  WORK="$(mktemp -d)"
+  cat > "$WORK/ci.yml" <<'YML'
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+  e2e:
+    runs-on: ubuntu-latest
+  result:
+    name: CI result
+    needs: [build-test]
+    if: always()
+YML
+  bash "$SCRIPT" --check-needs "$WORK/ci.yml" > "$WORK/log" 2>&1; echo $? > "$WORK/exit"
+  exit_is 1 && says 'e2e'
+}
+
+check "every job succeeding passes" t_all_success_passes
+check "a failed job fails and is named" t_a_failure_fails_and_is_named
+check "a cancelled job fails" t_a_cancelled_job_fails
+check "a skipped job passes" t_a_skipped_job_passes
+check "every job skipped fails" t_every_job_skipped_fails
+check "no needs fails" t_no_needs_fails
+check "a summary table lists every job" t_writes_a_summary_table
+check "ci.yml's CI result needs every other job" t_ci_result_needs_every_other_job
+check "--check-needs catches a job missing from needs" t_check_needs_catches_a_missing_job
+
+echo "ci-result.test.sh: $PASS passed, $FAILED failed"
+[ "$FAILED" = 0 ]
