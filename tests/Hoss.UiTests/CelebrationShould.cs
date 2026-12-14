@@ -75,6 +75,36 @@ public sealed class CelebrationShould : UiTest
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the summary opens after the celebration");
   }
 
+  /// <summary>A deal that comes in before the summary could open (a bot dealer, a slow screen) leaves it unopened: it never opens over the new hand.</summary>
+  [Fact]
+  public async Task NotOpenASummaryTheNextDealOvertook()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, FourMadeOnTheLastTrick());
+
+    await PushAsync(cut, Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS") with { HandNumber = 10 });
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
+    cut.Find("[data-testid=game]").GetAttribute("data-summary").Should().BeNull();
+  }
+
+  /// <summary>A big win's celebration still plays to its end when the next deal overtakes it; only the summary is dropped.</summary>
+  [Fact]
+  public async Task FinishACelebrationTheNextDealOvertook()
+  {
+    var module = Celebrate();
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+    cut.WaitForElement("[data-testid=celebration]");
+
+    await PushAsync(cut, Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS") with { HandNumber = 10 });
+
+    cut.FindAll("[data-testid=celebration]").Should().ContainSingle("the deal does not cut it short");
+    module.Invocations["play"].Should().ContainSingle("nothing replays");
+  }
+
   [Fact]
   public async Task OpenTheSummaryOnceTheCelebrationIsOver()
   {
