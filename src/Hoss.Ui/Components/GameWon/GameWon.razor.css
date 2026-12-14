@@ -255,3 +255,14 @@
     animation: won-fade var(--hoss-motion-quick) linear backwards;
   }
 }
+
+/* In season: a snowflake on each side of the crown, outside its box. */
+.crown {
+  overflow: visible;
+}
+
+.crown .season path {
+  stroke: var(--hoss-xmas-snow);
+  stroke-width: 2.4;
+  filter: var(--hoss-xmas-snow-glow);
+}

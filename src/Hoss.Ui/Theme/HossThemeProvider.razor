@@ -1,9 +1,11 @@
 @* The current theme on the page: MudBlazor's palette, the --hoss-* variables for scoped CSS, the
    self-hosted font faces, and the page ground. The choice is kept per browser (localStorage).
    Nothing is painted, the page included, until the stored choice is read: rendering the default first
-   flashed the wooden table at players who picked neon. *@
+   flashed the wooden table at players who picked neon. In season (SeasonCalendar, read once per circuit) the season's
+   tokens are laid over the theme's and its look cascades to the page's decorations (null out of season). *@
 @implements IDisposable
 @inject ThemeService Themes
+@inject SeasonCalendar Calendar
 @inject IJSRuntime JS
 
 @if (_known)
@@ -13,7 +15,13 @@
   <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; @SafeInsets } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @HossMotion.Registrations</style>
   @* Safari tints its bars (and the area round the notch) with the theme's ground. *@
   <HeadContent><meta name="theme-color" content="@Themes.Current.Palette.Background" /></HeadContent>
-  @ChildContent
+  @if (Themes.Current.SeasonCss(_season) is { Length: > 0 } season)
+  {
+    <style id="hoss-season" data-season="@_season.ToString().ToLowerInvariant()">:root { @season }</style>
+  }
+  <CascadingValue Value="Themes.Current.LookFor(_season)">
+    @ChildContent
+  </CascadingValue>
 }
 
 @code {
@@ -29,6 +37,7 @@
     $"--hoss-safe-{side}: max(env(safe-area-inset-{side}, 0px), var(--hoss-safe-area-test-{side}, 0px)); "));
 
   private bool _known;
+  private Season _season;
 
   /// <summary>The page, rendered once its theme is known.</summary>
   [Parameter]
@@ -36,6 +45,7 @@
 
   protected override async Task OnInitializedAsync()
   {
+    _season = Calendar.Today;
     Themes.Changed += OnChanged;
 
     // Interactive Server without prerender: JS is reachable before the first paint, so the stored theme is

@@ -407,7 +407,7 @@ jobs:
           - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally)
             e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould
           - shard: 2   # ~87 s
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould
           - shard: 3   # ~92 s
             e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould
     env:

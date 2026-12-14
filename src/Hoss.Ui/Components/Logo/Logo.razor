@@ -4,7 +4,9 @@
    Polished brass: a sheen on the rim, HOSS and the spade in a brass gradient with a thin dark outline, domed rivets. The
    gradients are this plaque's own (ids unique per instance); their stops, and every other colour, face and size, come
    from the theme (--hoss-brass-*, --hoss-logo-*, the display and label faces), so neon's flat stops draw it flat. The
-   masters and the app icons are in assets/logo. It fills its box's width unless the page sizes it. *@
+   masters and the app icons are in assets/logo. It fills its box's width unless the page sizes it.
+   In season (the cascaded SeasonLook) the plaque dresses up: on wood snow rests on its arched top with a sprig of holly
+   on the left shoulder; on neon a string of blinking lights hangs along the arch (masters: assets/logo/marker-*-christmas.svg). *@
 
 <svg class="hoss-logo @Class" data-testid="logo" viewBox="64 56 272 200" role="img" aria-label="Hoss">
   <defs>
@@ -34,6 +36,36 @@
   <circle class="rivet" fill="url(#@(_id)-rivet)" cx="302" cy="124" r="3.2" />
   <circle class="rivet" fill="url(#@(_id)-rivet)" cx="96" cy="224" r="3.2" />
   <circle class="rivet" fill="url(#@(_id)-rivet)" cx="304" cy="224" r="3.2" />
+  @if (Season is { } look)
+  {
+    <g class="season @look.StyleName" data-testid="logo-season" data-season="@look.Name" data-style="@look.StyleName">
+    @if (look.Style == SeasonStyle.Folk)
+    {
+      <path class="snow" d="M100.8,80.9 Q200.0,21.1 299.2,80.9 Q288.1,80.1 277.1,72.8 Q266.1,72.5 255.1,66.3 Q244.1,67.1 233.1,61.9 Q222.0,63.9 211.0,59.8 Q200.0,62.8 189.0,59.8 Q178.0,63.9 166.9,61.9 Q155.9,67.1 144.9,66.3 Q133.9,72.5 122.9,72.8 Q111.9,80.1 100.8,81.4Z" />
+      <g class="holly" transform="translate(90 49.6) scale(1.4)">
+        <path class="leaf" transform="translate(19 16) rotate(198)" d="@SeasonArt.HollyLeaf" />
+        <path class="leaf dark" transform="translate(21 16) rotate(-22)" d="@SeasonArt.HollyLeaf" />
+        <circle class="berry" cx="17.6" cy="17.4" r="2.7" />
+        <circle class="berry" cx="22.6" cy="17.6" r="2.7" />
+        <circle class="berry" cx="20.1" cy="13.6" r="2.7" />
+      </g>
+    }
+    else
+    {
+      <path class="wire" d="M92.8,82.6 Q103.5,87.0 114.2,73.4 Q125.0,78.8 135.7,66.2 Q146.4,72.7 157.1,61.1 Q167.8,68.6 178.6,58.0 Q189.3,66.5 200.0,57.0 Q210.7,66.5 221.4,58.0 Q232.2,68.6 242.9,61.1 Q253.6,72.7 264.3,66.2 Q275.0,78.8 285.8,73.4 Q296.5,87.0 307.2,82.6" />
+        <ellipse class="bulb b1" cx="103.5" cy="85.0" rx="3.4" ry="4.9" transform="rotate(-23.3 103.5 85.0)" />
+        <ellipse class="bulb b2" cx="125.0" cy="76.8" rx="3.4" ry="4.9" transform="rotate(-18.5 125.0 76.8)" />
+        <ellipse class="bulb b3" cx="146.4" cy="70.7" rx="3.4" ry="4.9" transform="rotate(-13.4 146.4 70.7)" />
+        <ellipse class="bulb b4" cx="167.8" cy="66.6" rx="3.4" ry="4.9" transform="rotate(-8.2 167.8 66.6)" />
+        <ellipse class="bulb b1" cx="189.3" cy="64.5" rx="3.4" ry="4.9" transform="rotate(-2.7 189.3 64.5)" />
+        <ellipse class="bulb b2" cx="210.7" cy="64.5" rx="3.4" ry="4.9" transform="rotate(2.7 210.7 64.5)" />
+        <ellipse class="bulb b3" cx="232.2" cy="66.6" rx="3.4" ry="4.9" transform="rotate(8.2 232.2 66.6)" />
+        <ellipse class="bulb b4" cx="253.6" cy="70.7" rx="3.4" ry="4.9" transform="rotate(13.4 253.6 70.7)" />
+        <ellipse class="bulb b1" cx="275.0" cy="76.8" rx="3.4" ry="4.9" transform="rotate(18.5 275.0 76.8)" />
+        <ellipse class="bulb b2" cx="296.5" cy="85.0" rx="3.4" ry="4.9" transform="rotate(23.3 296.5 85.0)" />
+    }
+    </g>
+  }
   <path class="spade" fill="url(#@(_id)-letter)" transform="translate(200 82) scale(0.8)"
         d="M0,-10 C-12,0 -9,7 -3,5.4 C-2,5 -1.2,4.2 -0.8,3.4 L-3,10 L3,10 L0.8,3.4 C1.2,4.2 2,5 3,5.4 C9,7 12,0 0,-10Z" />
   <text class="title" fill="url(#@(_id)-letter)" x="200" y="180">HOSS</text>
@@ -46,6 +78,10 @@
 
   // Each plaque's gradients get their own ids: two plaques on one page must not paint from each other's.
   private readonly string _id = $"hoss-logo-{Interlocked.Increment(ref _plaques)}";
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
 
   /// <summary>Extra classes for the page that places it.</summary>
   [Parameter] public string? Class { get; set; }

@@ -9,7 +9,7 @@ using MudBlazor.Utilities;
 
 namespace Hoss.UiTests;
 
-public sealed class ThemeShould : UiTest
+public sealed partial class ThemeShould : UiTest
 {
   private static readonly HossTheme Other = HossThemes.Default with { Name = "other" };
 

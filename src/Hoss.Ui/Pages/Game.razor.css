@@ -826,3 +826,13 @@
   from { opacity: 0; visibility: hidden; }
   to { visibility: visible; }
 }
+
+/* In season: a small ornament pinned in the felt's top-left corner, clear of the seats, the trick and the team strips. */
+.felt ::deep .season-sprig.felt-corner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 1;
+  width: calc(32px * var(--hoss-zoom));
+  height: auto;
+}
