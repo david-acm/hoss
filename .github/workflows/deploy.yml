@@ -9,8 +9,11 @@ name: CD - Deploy
 on:
   push:
     branches: [main]
+    # What the image or the infrastructure is built from (docs/ci-scope.md). Not the iOS app (src/Hoss.Shell: not in the
+    # image), docs, tests or CI-only workflows: those never roll prod or run the live smoke.
     paths:
       - 'src/**'
+      - '!src/Hoss.Shell/**'
       - 'infra/**'
       - 'Dockerfile'
       - '.dockerignore'

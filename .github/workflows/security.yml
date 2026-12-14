@@ -6,6 +6,16 @@ name: Security
 on:
   pull_request:
     branches: [main]
+    # A PR that only changes prose or pictures has no code to scan (GitHub's advice for avoiding unnecessary scans of
+    # pull requests). Pushes to main and the weekly run still scan every commit; neither job is a required check, so
+    # a PR this skips can still merge (docs/ci-scope.md).
+    paths-ignore:
+      - '**.md'
+      - 'docs/**.png'
+      - 'docs/**.jpg'
+      - 'docs/**.svg'
+      - 'assets/**.png'
+      - 'assets/**.svg'
   push:
     branches: [main]
   schedule:
