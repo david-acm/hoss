@@ -66,6 +66,11 @@ jobs:
           bash tests/scripts/ci-result.test.sh
 
       # The one pre-push command (CLAUDE.md), against a fake dotnet.
+      - name: Script tests (test-retry.sh)
+        run: |
+          shellcheck tests/scripts/test-retry.sh tests/scripts/test-retry.test.sh
+          bash tests/scripts/test-retry.test.sh
+
       - name: Script tests (prepush.sh)
         run: |
           shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
@@ -92,14 +97,16 @@ jobs:
       - name: Build
         run: dotnet build Hoss.sln --no-restore -c Release
 
+      # Every test step goes through test-retry.sh: a failed test is rerun once, alone; a pass on the rerun is a
+      # warning and a row in the job summary, a second failure fails the job (the flaky-test policy, CLAUDE.md).
       - name: Unit tests
         run: >
-          dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: UI component tests (bUnit)
         run: >
-          dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh ui dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
@@ -108,7 +115,7 @@ jobs:
       # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         run: >
-          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
+          bash tests/scripts/test-retry.sh web dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
           --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
@@ -183,7 +190,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # one word per class
           filter="Category=Chaos&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
-          dotnet test tests/Hoss.WebTests --no-build -c Release --filter "$filter" --logger "console;verbosity=normal" \
+          bash tests/scripts/test-retry.sh chaos dotnet test tests/Hoss.WebTests --no-build -c Release --filter "$filter" --logger "console;verbosity=normal" \
             --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: Upload coverage data
@@ -306,7 +313,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # one word per class
           filter="Category=E2E&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
-          dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "$filter" \
+          bash tests/scripts/test-retry.sh e2e dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "$filter" \
             --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx" \
             --results-directory test-results/trx
 

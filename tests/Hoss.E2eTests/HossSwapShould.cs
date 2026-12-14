@@ -6,7 +6,8 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The Hoss swap in a real browser: the lobby, the deal, the bids and trump go through the API (their
 /// screens are elsewhere). Ana (seat 0) calls Hoss and names spades; she asks Cy (seat 2, sitting out) for
-/// his best card while giving up a card (always a suggestion, whatever the unseeded deal), Cy gives a card, and Ana sees it in her hand tagged FROM CY.
+/// his best spade while giving up a card (the E2E deal is seeded, #122: Cy holds spades, so his best one is suggested and
+/// GIVE is ready), Cy gives a card, and Ana sees it in her hand tagged FROM CY.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -34,7 +35,7 @@ public sealed class HossSwapShould(HossAppFixture app)
     var cy = await OpenAsync($"/games/{code}/play?playerId={ids["Cy"]}");
     await Assertions.Expect(cy.Locator("[data-testid=exchange-waiting]")).ToContainTextAsync("Deciding on a swap with you");
 
-    await ana.ClickAsync("[data-testid=ask-best-card]");
+    await ana.ClickAsync("[data-testid=ask-Spades]");
     var discard = ana.Locator("[data-testid=hand] button[data-testid^=card-]").Last;
     var discarded = (await discard.GetAttributeAsync("data-testid"))!;
     await discard.ClickAsync();
@@ -56,6 +57,24 @@ public sealed class HossSwapShould(HossAppFixture app)
     await Assertions.Expect(ana.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(6);
     await Assertions.Expect(ana.Locator($"[data-testid=hand] [data-testid={given}] [data-testid=card-tag]")).ToHaveTextAsync("FROM CY");
     await Assertions.Expect(cy.Locator("[data-testid=status]")).ToHaveTextAsync("YOU SIT OUT THIS HAND");
+  }
+
+  [Fact]
+  public async Task DealTheSameCardsInEveryGame()
+  {
+    // The swap screens above depend on who holds what (#122): the E2E host deals one seeded deck, whatever ran before.
+    using var api = app.Api();
+    var (first, firstIds) = await HossDeclaredAsync(api);
+    var (second, secondIds) = await HossDeclaredAsync(api);
+
+    foreach (var name in new[] { "Ana", "Ben", "Cy", "Dee" })
+      (await HandAsync(api, second, secondIds[name])).Should().Equal(await HandAsync(api, first, firstIds[name]), $"{name}'s cards");
+  }
+
+  private static async Task<string[]> HandAsync(HttpClient api, int code, int playerId)
+  {
+    var game = await api.GetFromJsonAsync<JsonElement>($"/api/games/{code}?playerId={playerId}");
+    return [.. game.GetProperty("hand").EnumerateArray().Select(card => card.GetString()!)];
   }
 
   private async Task<IPage> OpenAsync(string path)

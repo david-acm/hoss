@@ -319,7 +319,10 @@ and `TableView` (rules come from `Trumps`, never a copy) rather than restating t
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
 `Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
-Wolverine's codegen rejects a factory-registered service (service location is not allowed).
+Wolverine's codegen rejects a factory-registered service (service location is not allowed). The E2E host deals one
+deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its seed, since the E2E collection has no
+per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
+(`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
 The test host sets `Bots:MoveDelay` and `Bots:DealDelay` to 0, so a tracked request runs every bot move
 it triggers before it returns.
@@ -336,6 +339,18 @@ collection** and `ResetAllData` before each test. Docker must be running.
 **Test hygiene:** deterministic only (no `DateTime.Now`, `Random`, `Thread.Sleep` in tests — poll/track,
 inject seams); one behaviour per test, `…Should` classes with sentence-named methods; builders over inline
 setup; no shared mutable state; pick the lowest layer that can catch the bug.
+
+**Flaky tests (#14).** Every CI test step runs through `tests/scripts/test-retry.sh`: when tests fail, it reruns only
+those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the `Failed …` lines of the
+first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
+summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
+`RETRY_MAX` (5) failures is not retried. The retry is a signal, not a fix: **a test that needed a retry twice in a week
+moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`) with an issue naming the
+runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
+flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
+before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
+unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
+ask (#110: every own-move banner counts).
 
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
@@ -373,7 +388,7 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test shards, CI result, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
