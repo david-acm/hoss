@@ -2,8 +2,9 @@
 # clashes with a deliberate decision, never a finding nobody has weighed. The Synopsis line is the reason; the scan's job
 # summary lists every group here under "Suppressed in the repo". Remove a group when its decision changes.
 # Layout (the summary script reads it): "# Synopsis:" line, apiVersion, kind, metadata.name, spec.rule list, spec.if.
+# Match on the expanded resource's `type` field (PSRule 2.9's `type: '.'` selector did not match expanded Bicep resources).
 ---
-# Synopsis: Hoss is a public game site: the container app's ingress must take traffic from the internet (docs/deploy.md).
+# Synopsis: Hoss is a public game site: the container app takes traffic from the whole internet, no IP allow list (docs/deploy.md).
 apiVersion: github.com/microsoft/PSRule/v1
 kind: SuppressionGroup
 metadata:
@@ -11,8 +12,9 @@ metadata:
 spec:
   rule:
     - Azure.ContainerApp.ExternalIngress
+    - Azure.ContainerApp.RestrictIngress
   if:
-    type: '.'
+    field: type
     equals: Microsoft.App/containerApps
 ---
 # Synopsis: No private networking (cost): the Container Apps environment has no VNet, so public access stays on (docs/deploy.md).
@@ -24,7 +26,7 @@ spec:
   rule:
     - Azure.ContainerApp.PublicAccess
   if:
-    type: '.'
+    field: type
     equals: Microsoft.App/managedEnvironments
 ---
 # Synopsis: No private networking (cost): the consumption app has no fixed egress IP, so SQL allows Azure services; Entra-only auth is the control.
@@ -36,7 +38,7 @@ spec:
   rule:
     - Azure.SQL.AllowAzureAccess
   if:
-    type: '.'
+    field: type
     in:
       - Microsoft.Sql/servers
       - Microsoft.Sql/servers/firewallRules
@@ -51,5 +53,5 @@ spec:
     - Azure.ACR.Firewall
     - Azure.ACR.ExportPolicy
   if:
-    type: '.'
+    field: type
     equals: Microsoft.ContainerRegistry/registries
