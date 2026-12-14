@@ -14,7 +14,7 @@
     <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
   </ItemGroup>
   <ItemGroup Label="UI">
-    <PackageVersion Include="MudBlazor" Version="9.4.0" />
+    <PackageVersion Include="MudBlazor" Version="9.15.0" />
     <!-- MudBlazor 9.4 brings Components.Web 10.0.1, whose Microsoft.Extensions.Validation 10.0.1 has a high
          advisory (GHSA-rqwp-67g9-2w53); referencing the current servicing release lifts it. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
@@ -24,12 +24,12 @@
     <PackageVersion Include="Alba" Version="9.0.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <!-- Coverage for the new-code gate (coverage.runsettings, tests/scripts/coverage.sh). -->
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
-    <PackageVersion Include="bunit" Version="2.9.0" />
+    <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.0" />
     <!-- Already in the graph through Alba; referenced directly by the E2E host (real Kestrel).
          Keep on the same servicing release as the other ASP.NET packages. -->
