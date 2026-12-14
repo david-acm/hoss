@@ -1,0 +1,99 @@
+/* Like LeaveGuard's question: a centred card over a scrim, above the feedback button (40) and below the reconnect
+   modal. The card zooms with the chrome on a large desktop. */
+.leave-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--hoss-scrim);
+  animation: leave-fade var(--hoss-motion-quick) linear;
+}
+
+.leave-place {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.leave {
+  width: min(360px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px 18px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  text-align: center;
+  pointer-events: auto;
+  zoom: var(--hoss-zoom);
+  animation: leave-fade var(--hoss-motion-quick) linear;
+}
+
+.leave-text {
+  margin: 0;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.leave-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.stay,
+.go {
+  flex: 1 1 0;
+  height: 52px;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(15px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.stay {
+  border: 2px solid var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.go {
+  border: 2px solid var(--hoss-banner-muted);
+  background: var(--hoss-clear);
+  color: var(--hoss-banner-text);
+}
+
+.go:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.stay:focus-visible,
+.go:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-banner-text);
+  outline-offset: 2px;
+}
+
+@keyframes leave-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leave-scrim,
+  .leave { animation: none; }
+}
