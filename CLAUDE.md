@@ -98,7 +98,8 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
 `{name, team}` → `{gameId, playerId, team, seat, seatToken}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
-seated at the table adds one, with the seat's token, so no table of four bots forms), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
+`BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner, who then leads the first trick),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and

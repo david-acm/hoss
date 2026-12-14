@@ -6,12 +6,17 @@ namespace Hoss.Features.AddBot;
 public static class AddBotDecider
 {
   /// <summary>
-  /// A person seated at the table adds the bot (a bot's id, or a player who left, cannot), so no table of four bots
-  /// ever forms. The same seating as JoinGame (the lowest free seat of the chosen team, the next id in join order),
-  /// with a bot name nobody at the table has.
+  /// The same seating as JoinGame (the lowest free seat of the chosen team, the next id in join order), with a bot
+  /// name nobody at the table has. A bot may not take the last free seat unless a human is seated, so no table of
+  /// four bots ever plays on its own; it is judged first, since a seated caller would always be that human. Then only
+  /// a person seated at the table adds a bot (a bot's id, or a player who left, cannot).
   /// </summary>
   public static IReadOnlyList<object> Decide(AddBot command, HossGame state)
   {
+    var lastSeat = state.Players.Count == Seat.Count - 1;
+    if (lastSeat && state.Players.All(p => p.Bot is not null))
+      return [new BotsNeedAHuman()];
+
     switch (state.Player(command.By))
     {
       case null:
