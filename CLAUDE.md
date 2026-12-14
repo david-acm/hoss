@@ -64,15 +64,17 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
-                              HossUi.AddHossUi(apiAddress, openLink): ApiAddress (API + hub at the page's origin unless a
-                              host sets the server's) and ExternalLinks (Components/ExternalLink: a new tab on the web,
-                              the host's opener in the app)
+                              HossUi.AddHossUi(apiAddress, openLink, share): ApiAddress (API + hub at the page's origin unless a
+                              host sets the server's), ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              the host's opener in the app) and Sharing (the lobby's INVITE: the browser's Web Share
+                              API on the web, the host's share sheet in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
                               wwwroot/index.html loads what App.razor loads on the web; the API/hub address is the
-                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher).
+                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher), INVITE opens
+                              the iOS share sheet (Share).
                               NOT in Hoss.sln (macOS + maui-ios only; ADR 0007): docs/ios-release.md#the-game-in-the-app
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
@@ -151,9 +153,13 @@ stop, a crash or a dead-lettered turn never leaves a bot table waiting; the vers
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
-The landing page's **PLAY WITH BOTS** (Easy / Medium) is one `GameSession.PlayWithBotsAsync(level)`: it composes
-the existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up)
-and opens the table; the opposing bot on seat 1 deals. Mixed tables use the lobby's ADD BOT. The E2E host runs bots
+The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
+level in `Components/BotLevelSheet` (EASY / MEDIUM; the last level highlighted and tagged LAST TIME through
+`BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
+existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
+the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
+then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
+`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet). The E2E host runs bots
 with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)

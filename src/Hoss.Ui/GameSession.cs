@@ -85,6 +85,21 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
+  /// PLAY WITH FRIENDS: opens a game and seats <see cref="Name"/> on North-South (the first player's team means
+  /// nothing yet, so it isn't asked). Returns the game code, or null with <see cref="Error"/> set.
+  /// </summary>
+  public async Task<int?> PlayWithFriendsAsync(CancellationToken ct = default)
+  {
+    if (await CreateGameAsync(ct) is not { } gameId)
+      return null;
+
+    GameId = gameId;
+    PlayerId = null;
+    Game = null;
+    return await JoinAsync(Team.NorthSouth, ct) is null ? null : gameId;
+  }
+
+  /// <summary>
   /// One tap to a table of bots: opens a game, seats <see cref="Name"/> on North-South, a <paramref name="level"/>
   /// bot as partner and two on East-West, then readies up. Returns the game code, or null with <see cref="Error"/> set.
   /// </summary>

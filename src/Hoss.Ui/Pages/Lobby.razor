@@ -7,7 +7,7 @@
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
 
-<LeaveGuard Active="Seated" GameId="GameId" />
+<LeaveGuard Active="@(Seated && _botTeam is null)" GameId="GameId" />
 
 <div class="lobby" data-testid="lobby">
   <div class="lobby-header">
@@ -21,6 +21,7 @@
   <div class="code-panel">
     <span class="caption">GAME CODE · SHARE WITH 3 FRIENDS</span>
     <span class="code" data-testid="game-code">@GameId</span>
+    <InviteLinks GameId="GameId" />
   </div>
 
   @if (Session.Game is { } game)
@@ -52,9 +53,9 @@
                    ShowJoin="@(Session.Me is null)"
                    JoinDisabled="@(string.IsNullOrWhiteSpace(Session.Name) || _busy)"
                    OnJoin="JoinAsync"
-                   ShowAddBot="true"
+                   ShowAddBot="@(Session.Me is not null)"
                    AddBotDisabled="_busy"
-                   OnAddBot="level => AddBotAsync(team, level)" />
+                   OnAddBot="() => _botTeam = team" />
       }
     </div>
   }
@@ -79,6 +80,15 @@
   }
 </div>
 
+@if (_botTeam is { } botTeam)
+{
+  <BotLevelSheet Title="ADD A BOT"
+                 Line="@($"Sits with {(botTeam == Session.Me?.Team ? "US" : "THEM")} · ready at once.")"
+                 Busy="_busy"
+                 OnPick="level => AddBotAsync(botTeam, level)"
+                 OnClose="() => _botTeam = null" />
+}
+
 @code {
   /// <summary>Your team first once you sit; before that the seating order.</summary>
   private Team[] Teams => Session.Me?.Team == Team.EastWest ? [Team.EastWest, Team.NorthSouth] : [Team.NorthSouth, Team.EastWest];
@@ -87,6 +97,9 @@
   private bool _toTable;
   private int? _listening;
   private bool _busy;
+
+  /// <summary>The team whose + ADD BOT was tapped: the level sheet is open for it.</summary>
+  private Team? _botTeam;
 
   [Parameter]
   public int GameId { get; set; }
@@ -154,6 +167,7 @@
 
   private async Task AddBotAsync(Team team, BotLevel level)
   {
+    _botTeam = null;
     _busy = true;
     try
     {

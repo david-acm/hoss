@@ -85,32 +85,35 @@
   gap: 4px 10px;
 }
 
-/* ADD BOT on the team's first free seat: one tap per level, each a 44px target, wrapping on a phone. */
-.add-bot-caption {
-  font-family: var(--hoss-font-label);
-  font-weight: 700;
-  font-size: calc(12px * var(--hoss-label-scale));
-  letter-spacing: .06em;
-  color: var(--hoss-text-muted);
-}
-
-.add-bot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Each level keeps at least its label's width plus some padding (the spare width of the row is shared out
-   on top); when the two don't fit side by side they stack rather than squeeze the label against the border. */
-.add-bot ::deep .add-bot-level {
-  flex: 1 1 0;
-  min-width: fit-content;
+/* + ADD BOT on the team's first free seat: one 44px button, the level is asked in a sheet. */
+.seat ::deep .add-bot {
   min-height: 44px;
-  padding: 4px 5px;
-  /* Small chips, not main buttons: the body face (MEDIUM does not fit in the display face). */
-  font-family: var(--hoss-font);
-  font-weight: 700;
-  letter-spacing: .03em;
+  padding-left: 4px;
+  padding-right: 4px;
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(13px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+.seat ::deep .add-bot .plus {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+}
+
+/* A narrow phone (360px, neon's wide pixel face): the label keeps its row without the plus. */
+@media (max-width: 379px) {
+  .seat ::deep .add-bot {
+    padding-left: 4px;
+    padding-right: 4px;
+    letter-spacing: .02em;
+  }
+
+  .seat ::deep .add-bot .plus {
+    display: none;
+  }
 }
 
 /* Short phones (Lobby's compaction): an empty seat that offers ADD BOT drops its "Empty seat" line (the dashed edge
