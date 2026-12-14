@@ -13,7 +13,8 @@ set -euo pipefail
 
 FALLBACK_URI="infra/modules/workload.bicep"
 
-# One TSV row per failed result: level, rule name, help URI, resource, fix. Rule metadata sits in the driver
+# One TSV row per failed result: level, rule name, help URI, resource, fix. The resource is the location's logical
+# location: `logicalLocations[0]` as PSRule 2.9 writes it (SARIF 2.1), or a single `logicalLocation`. Rule metadata sits in the driver
 # (PSRule's own rules) or in the extension the result's toolComponent points at (PSRule.Rules.Azure).
 rows() {
   jq -r '
@@ -27,7 +28,7 @@ rows() {
     | [ (if (.level // "warning") == "none" then "rule error" else (.level // "warning") end),
         ($r.name // $id // "?"),
         ($r.helpUri // ""),
-        (.locations[0].logicalLocation.name // "?"),
+        ((.locations[0].logicalLocations[0] // .locations[0].logicalLocation).name // "?"),
         ((.message.text // $r.shortDescription.text // "") | gsub("[\r\n\t]+"; " ")) ]
     | @tsv' "$1"
 }
@@ -88,11 +89,12 @@ upload() {
     .runs[] |= (
       .results = [ (.results // [])[]
         | (.rule.id // .ruleId) as $id
-        | (.locations[0].logicalLocation.fullyQualifiedName // .locations[0].logicalLocation.name // "") as $target
+        | (.locations[0].logicalLocations[0] // .locations[0].logicalLocation // {}) as $logical
+        | ($logical.fullyQualifiedName // $logical.name // "") as $target
         | if ((.locations // []) | map(select(.physicalLocation.artifactLocation.uri != null)) | length) == 0
           then .locations = [ { physicalLocation: { artifactLocation: { uri: $uri },
                                                     region: { startLine: 1 } },
-                                logicalLocation: (.locations[0].logicalLocation // { name: $target }) } ]
+                                logicalLocations: [ $logical ] } ]
           else . end
         | .partialFingerprints = ((.partialFingerprints // {}) + { "hossTarget/v1": ($id + "|" + $target) }) ]
     )' "$1" > "$2"

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016 # the backticks in single quotes are markdown, not command substitution
 # Tests for .github/scripts/iac-scan-summary.sh (the Bicep security scan's job summary and code-scanning upload) on a
-# SARIF shaped like PSRule 2.9's: rules from PSRule.Rules.Azure sit in tool.extensions, results point at them by index.
+# SARIF shaped like PSRule 2.9's: rules from PSRule.Rules.Azure sit in tool.extensions, results point at them by index,
+# the resource is the location's logicalLocations[0] (a single logicalLocation is read too).
 # Also checks the repo's own ps-rule.yaml and .ps-rule suppressions parse into the summary. No PSRule, no Azure.
 # Run: bash tests/scripts/iac-scan.test.sh
 set -uo pipefail
@@ -33,10 +34,10 @@ cat > "$WORK/scan.sarif" <<'JSON'
     { "rule": { "id": "AZR-000183", "toolComponent": { "index": 0 } }, "kind": "fail", "level": "error",
       "message": { "text": "Consider configuring auditing for the server." },
       "locations": [ { "physicalLocation": { "artifactLocation": { "uri": "infra/env/dev.bicepparam" }, "region": { "startLine": 1 } },
-                       "logicalLocation": { "name": "sql-hoss-dev-def456", "fullyQualifiedName": "Microsoft.Sql/servers/sql-hoss-dev-def456" } } ] },
+                       "logicalLocations": [ { "name": "sql-hoss-dev-def456", "fullyQualifiedName": "Microsoft.Sql/servers/sql-hoss-dev-def456" } ] } ] },
     { "rule": { "id": "AZR-000325", "toolComponent": { "index": 0 } }, "kind": "fail", "level": "warning",
       "message": { "text": "Disable local auth." },
-      "locations": [ { "logicalLocation": { "name": "appi-hoss-prod", "fullyQualifiedName": "Microsoft.Insights/components/appi-hoss-prod" } } ] },
+      "locations": [ { "logicalLocations": [ { "name": "appi-hoss-prod", "fullyQualifiedName": "Microsoft.Insights/components/appi-hoss-prod" } ] } ] },
     { "rule": { "id": "AZR-000183", "toolComponent": { "index": 0 } }, "kind": "pass", "level": "none",
       "message": { "text": "passed" }, "locations": [ { "logicalLocation": { "name": "passing-thing" } } ] }
   ] } ] }
@@ -97,9 +98,12 @@ t_upload_adds_locations_and_fingerprints() {
   jq -e '[.runs[].results[] | .locations[0].physicalLocation.artifactLocation.uri] ==
          ["infra/env/prod.bicepparam","infra/env/dev.bicepparam","infra/modules/workload.bicep","infra/modules/workload.bicep"]' "$WORK/up.sarif" >> "$WORK/out" &&
     jq -e '[.runs[].results[] | .partialFingerprints["hossTarget/v1"]] | unique | length == 4' "$WORK/up.sarif" >> "$WORK/out" &&
-    jq -e '.runs[].results[2].locations[0].logicalLocation.name == "appi-hoss-prod"' "$WORK/up.sarif" >> "$WORK/out"
+    jq -e '.runs[].results[2].locations[0].logicalLocations[0].name == "appi-hoss-prod"' "$WORK/up.sarif" >> "$WORK/out"
 }
 check "upload: every result has a file location and a per-resource fingerprint" t_upload_adds_locations_and_fingerprints
+
+t_no_unknown_resources() { summary "$WORK/scan.sarif" "$WORK/groups.yaml" && ! grep -qF '| `?` |' "$WORK/out" && grep -qF '`appi-hoss-prod`' "$WORK/out"; }
+check "every row names its resource, in either logical-location form" t_no_unknown_resources
 
 t_repo_suppressions_parse() {
   summary "$WORK/empty.sarif" "$ROOT/.ps-rule/Hoss.Rule.yaml" || return 1
