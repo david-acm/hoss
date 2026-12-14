@@ -160,55 +160,13 @@ public sealed class GameInfoSheetShould : UiTest
   }
 
   [Fact]
-  public void LeaveTheGameForTheLandingPageWhenWatching()
+  public void LeaveTheLeavingToTheTablesOwnButton()
   {
-    Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), null)))
-      .Find("[data-testid=leave-game]").Click();
+    // Leaving has its own button beside the ⓘ (ScoreBar): one place for it, not a second one in the sheet.
+    var cut = Sheet();
 
-    Navigation.Uri.Should().Be("http://localhost/");
-  }
-
-  [Fact]
-  public void AskBeforeAPlayerLeavesTheGame()
-  {
-    Navigation.NavigateTo($"/games/{Code}/play?playerId=1");
-    var left = 0;
-    var cut = Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), 1))
-      .Add(s => s.OnLeave, () => left++));
-
-    cut.Find("[data-testid=leave-game]").Click();
-
-    TextOf(cut.Find("[data-testid=leave-confirm-text]")).Should()
-      .Be("Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.");
-    left.Should().Be(0);
-    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
-  }
-
-  [Fact]
-  public void LeaveOnlyOnceThePlayerConfirms()
-  {
-    var left = 0;
-    var cut = Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), 1))
-      .Add(s => s.OnLeave, () => left++));
-
-    cut.Find("[data-testid=leave-game]").Click();
-    cut.Find("[data-testid=leave-confirm]").Click();
-
-    left.Should().Be(1);
-  }
-
-  [Fact]
-  public void StayAtTheTableWhenThePlayerThinksBetterOfIt()
-  {
-    var left = 0;
-    var cut = Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), 1))
-      .Add(s => s.OnLeave, () => left++));
-
-    cut.Find("[data-testid=leave-game]").Click();
-    cut.Find("[data-testid=leave-cancel]").Click();
-
+    cut.FindAll("[data-testid=leave-game]").Should().BeEmpty();
     cut.FindAll("[data-testid=leave-confirm]").Should().BeEmpty();
-    left.Should().Be(0);
   }
 
   [Fact]

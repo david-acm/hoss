@@ -23,7 +23,7 @@
   <header class="top">
     <span class="top-logo" data-testid="top-logo" aria-hidden="true">HOSS</span>
     <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" UsFrom="_motion.ScoreUsFrom" ThemFrom="_motion.ScoreThemFrom" Big="_motion.BigSwing" AfterTrick="_countAfterTrick"
-              SheetOpen="_sheetOpen" OnToggle="ToggleSheet" />
+              SheetOpen="_sheetOpen" OnToggle="ToggleSheet" CanLeave="CanLeave" LeaveOpen="_confirmLeave" OnLeave="AskToLeave" />
   </header>
 
   @if (View is { } view)
@@ -198,7 +198,8 @@
 
     <aside class="side" aria-label="Game info"><TableInfo View="view" Motion="_motion" AfterTrick="_countAfterTrick" /></aside>
 
-    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" OnLeave="LeaveAsync" View="view" />
+    <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
+    <LeaveConfirm Open="_confirmLeave && CanLeave" Busy="_busy" OnStay="StayAtTheTable" OnLeave="LeaveAsync" />
 
     @if (_summary is { } summary && !_summaryWaits)
     {
@@ -449,6 +450,19 @@
   }
 
   private LeaveGuard? _guard;
+  private bool _confirmLeave;
+
+  /// <summary>A seated player in a game in play may leave it (the Leave game button beside the ⓘ).</summary>
+  private bool CanLeave => View is { Seated: true, Stage: not (GameStage.Lobby or GameStage.Finished) };
+
+  /// <summary>The Leave game button asks first (LeaveConfirm): leaving frees the seat for a bot, so never on one tap.</summary>
+  private void AskToLeave()
+  {
+    _sheetOpen = false;
+    _confirmLeave = !_confirmLeave;
+  }
+
+  private void StayAtTheTable() => _confirmLeave = false;
 
   /// <summary>Leaves the game (the seat waits for a bot or for this player) and goes home; on a refusal the error shows at the table.</summary>
   private async Task LeaveAsync()
@@ -458,11 +472,11 @@
     {
       if (await Session.LeaveAsync())
       {
-        _guard?.Release();   // already confirmed in the info sheet: don't ask a second time
+        _guard?.Release();   // already confirmed in LeaveConfirm: don't ask a second time
         Navigation.NavigateTo("/");
       }
       else
-        _sheetOpen = false;
+        _confirmLeave = false;
     }
     finally
     {

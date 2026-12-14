@@ -1,0 +1,122 @@
+using System.Net;
+using System.Net.Http.Json;
+using Hoss.Domain;
+using Hoss.Features.CreateGame;
+using Hoss.Features.JoinGame;
+using Hoss.Features.SubmitFeedback;
+using Hoss.Ui;
+
+namespace Hoss.WebTests.AppApi;
+
+/// <summary>
+/// Writes the app's side of the contract from the code itself: drives every API call of <see cref="GameSession"/> (the
+/// one class of <c>Hoss.Ui</c> that talks to the server, in the website and in the iOS app alike) against a recording
+/// handler, and keeps one entry per distinct request shape. Route values become <c>{gameId}</c>/<c>{playerId}</c>; a body
+/// is described from the request record the call serializes (<see cref="JsonShape"/>).
+/// </summary>
+public static class AppApiRecorder
+{
+  private const int Game = 4711;
+  private const int Player = 3;
+
+  /// <summary>The calls that only compose others (they send nothing of their own).</summary>
+  public static readonly IReadOnlySet<string> Composites = new HashSet<string>
+  {
+    nameof(GameSession.PlayWithFriendsAsync),
+    nameof(GameSession.PlayWithBotsAsync),
+  };
+
+  public static async Task<AppApiContract> RecordAsync()
+  {
+    var handler = new Recorder();
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("http://app.test/") };
+    var session = new GameSession(http) { Name = "Ana" };
+
+    // Not seated yet: the landing page.
+    await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
+    await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
+    await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
+    await handler.As(nameof(GameSession.CreateGameAsync), () => session.CreateGameAsync());
+    await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, playerId: null));
+    await handler.As(nameof(GameSession.JoinAsync), () => session.JoinAsync(Team.NorthSouth));
+
+    // Seated, with the seat's token.
+    await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, Player, Recorder.Token));
+    await handler.As(nameof(GameSession.RefreshAsync), () => session.RefreshAsync());
+    await handler.As(nameof(GameSession.PeekAsync), () => session.PeekAsync(Game, Player, Recorder.Token));
+    await handler.As(nameof(GameSession.AddBotAsync), () => session.AddBotAsync(Team.EastWest, BotLevel.Medium));
+    await handler.As(nameof(GameSession.ReadyAsync), () => session.ReadyAsync());
+    await handler.As(nameof(GameSession.DealAsync), () => session.DealAsync());
+    await handler.As(nameof(GameSession.PlaceBidAsync), () => session.PlaceBidAsync(Bid.Three));
+    await handler.As(nameof(GameSession.SelectTrumpAsync), () => session.SelectTrumpAsync(Suit.Spades));
+    await handler.As(nameof(GameSession.AskPartnerCardAsync),
+      () => session.AskPartnerCardAsync(new PartnerAsk(PartnerCardRequest.BestOf, Suit.Hearts), Card.Parse("9C")));
+    await handler.As(nameof(GameSession.GivePartnerCardAsync), () => session.GivePartnerCardAsync(Card.Parse("JS")));
+    await handler.As(nameof(GameSession.PlayCardAsync), () => session.PlayCardAsync(Card.Parse("AS")));
+    await handler.As(nameof(GameSession.LeaveAsync), () => session.LeaveAsync());
+    await handler.As(nameof(GameSession.ReplaceWithBotAsync), () => session.ReplaceWithBotAsync(2, BotLevel.Easy));
+    await handler.As(nameof(GameSession.ReturnToSeatAsync), () => session.ReturnToSeatAsync());
+    await handler.As(nameof(GameSession.RematchAsync), () => session.RematchAsync());
+
+    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"])]));
+  }
+
+  /// <summary>The <see cref="GameSession"/> calls <see cref="RecordAsync"/> must drive: every public method returning a task.</summary>
+  public static IEnumerable<string> ApiCalls() =>
+    typeof(GameSession).GetMethods()
+      .Where(m => m.DeclaringType == typeof(GameSession) && typeof(Task).IsAssignableFrom(m.ReturnType) && !Composites.Contains(m.Name))
+      .Select(m => m.Name)
+      .Distinct();
+
+  private sealed class Recorder : HttpMessageHandler
+  {
+    public const string Token = "seat-token";
+
+    private readonly List<(string Call, AppRequest Request)> _sent = [];
+    private string _call = "";
+
+    public async Task As(string call, Func<Task> act)
+    {
+      _call = call;
+      await act();
+    }
+
+    public IReadOnlyList<AppRequest> Shapes() =>
+    [
+      .. _sent
+        .GroupBy(s => Key(s.Request))
+        .Select(g => g.First().Request with { Calls = [.. g.Select(s => s.Call).Distinct().Order(StringComparer.Ordinal)] })
+        .OrderBy(r => r.Route, StringComparer.Ordinal).ThenBy(r => r.Method, StringComparer.Ordinal).ThenBy(Key, StringComparer.Ordinal),
+    ];
+
+    private static string Key(AppRequest r) =>
+      $"{r.Method} {r.Route} ?{string.Join("&", r.Query)} [{string.Join(",", r.Headers)}] {(r.Body is null ? "-" : string.Join(",", r.Body.Select(f => $"{f.Key}:{f.Value}")))}";
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+      var uri = request.RequestUri!;
+      var route = "/" + string.Join("/", uri.AbsolutePath.Trim('/').Split('/').Select(s => s switch
+      {
+        "4711" => "{gameId}",
+        "3" => "{playerId}",
+        _ => s,
+      }));
+      var query = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=')[0]).Order(StringComparer.Ordinal);
+      var headers = request.Headers.Select(h => h.Key).Order(StringComparer.Ordinal);
+      var body = request.Content is JsonContent json ? JsonShape.FieldsOf(json.ObjectType!) : null;
+      _sent.Add((_call, new AppRequest([], request.Method.Method, route, [.. query], [.. headers], body)));
+      return Task.FromResult(Reply(request.Method, route));
+    }
+
+    private static HttpResponseMessage Reply(HttpMethod method, string route) => (method.Method, route) switch
+    {
+      // Reads answer 404: the calls only need to be sent, and a 404 leaves the session as it was.
+      ("GET", _) => new HttpResponseMessage(HttpStatusCode.NotFound),
+      ("POST", "/api/games") => Ok(new CreateGameResponse(Game)),
+      ("POST", "/api/games/{gameId}/players") => Ok(new JoinGameResponse(Game, Player, Team.NorthSouth, 1, Token)),
+      _ => Ok(new { }),
+    };
+
+    private static HttpResponseMessage Ok(object body) => new(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
+  }
+}

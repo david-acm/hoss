@@ -52,8 +52,9 @@
   width: 12px;
 }
 
-.info {
-  margin-left: auto;
+/* The round buttons at the bar's right end (Leave game, ⓘ): the feedback button's size and look. The first of them
+   takes the free space, so they sit together at the right end even when the score itself is hidden (desktop). */
+.corner {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -69,13 +70,17 @@
   cursor: pointer;
 }
 
-.info.open {
+.score + .corner {
+  margin-left: auto;
+}
+
+.corner.open {
   border-color: var(--hoss-primary);
   background: var(--hoss-primary);
   color: var(--hoss-primary-contrast);
 }
 
-.info:focus-visible {
+.corner:focus-visible {
   outline-width: 3px;
   outline-style: solid;
   outline-color: var(--hoss-text);

@@ -1,12 +1,11 @@
 @namespace Hoss.Ui.Components
 @* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
    trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
-   Guided / Reactions / Theme switches, how Hoss works, and leaving the game (a seated player confirms first:
-   their seat waits for a bot or for them). Rules live only here. *@
+   Guided / Reactions / Theme switches and how Hoss works. Rules live only here. Leaving the game is the table's own
+   button beside the ⓘ (ScoreBar, LeaveConfirm), not a row here. *@
 @implements IDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
-@inject NavigationManager Navigation
 
 @if (Open)
 {
@@ -126,19 +125,6 @@
       {
         <HowHossWorks />
       }
-      <button type="button" class="row" data-testid="leave-game" aria-expanded="@(_confirmLeave ? "true" : "false")" @onclick="Leave">
-        <span class="row-title">Leave game</span><span class="chevron @(_confirmLeave ? "up" : "")" aria-hidden="true">›</span>
-      </button>
-      @if (_confirmLeave)
-      {
-        <div class="leave-confirm" role="group" aria-label="Leave the game?" data-testid="leave-confirm-box">
-          <p class="leave-text" data-testid="leave-confirm-text">Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.</p>
-          <div class="leave-buttons">
-            <button type="button" class="stay" data-testid="leave-cancel" @ref="_stay" @onclick="() => _confirmLeave = false">STAY</button>
-            <button type="button" class="leave" data-testid="leave-confirm" @onclick="ConfirmLeave">LEAVE</button>
-          </div>
-        </div>
-      }
     </div>
     <LegalLinks NewTab="true" data-testid="sheet-legal-links" />
     <div class="handle" aria-hidden="true"></div>
@@ -154,10 +140,6 @@
   [Parameter]
   public EventCallback OnClose { get; set; }
 
-  /// <summary>The seated player confirmed leaving the game.</summary>
-  [Parameter]
-  public EventCallback OnLeave { get; set; }
-
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
 
@@ -172,37 +154,6 @@
   private Task Close() => OnClose.InvokeAsync();
 
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
-
-  private bool _confirmLeave;
-  private bool _focusStay;
-  private ElementReference _stay;
-
-  /// <summary>A seated player is asked first (leaving frees their seat for a bot); anyone else just goes home.</summary>
-  private void Leave()
-  {
-    if (View.Seated && View.Stage is not (GameStage.Lobby or GameStage.Finished))
-      _focusStay = _confirmLeave = !_confirmLeave;
-    else
-      Navigation.NavigateTo("/");
-  }
-
-  /// <summary>
-  /// The question opens at the foot of the sheet, below the fold on a short phone: focusing STAY (the safe answer)
-  /// scrolls it into view and puts the keyboard on it.
-  /// </summary>
-  protected override async Task OnAfterRenderAsync(bool firstRender)
-  {
-    if (!_focusStay)
-      return;
-    _focusStay = false;
-    await _stay.FocusAsync();
-  }
-
-  private Task ConfirmLeave()
-  {
-    _confirmLeave = false;
-    return OnLeave.InvokeAsync();
-  }
 
   private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
