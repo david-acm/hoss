@@ -63,6 +63,37 @@ t_writes_a_summary_table() {
   grep -q '| e2e | failure |' "$WORK/summary.md" && grep -q '| build-test | success |' "$WORK/summary.md"
 }
 
+# scoped <changes outputs as job=true|false,...> <job>=<result>...: needs JSON with the `changes` job (ci-scope.sh) first.
+scoped() {
+  local outputs="$1" pair json; shift
+  json="$(jq -c -n --arg o "$outputs" '{changes: {result: "success", outputs: ($o | split(",") | map(split("=") | {(.[0]): .[1]}) | add)}}')"
+  for pair in "$@"; do json="$(jq -c --arg k "${pair%%=*}" --arg r "${pair#*=}" '. + {($k): {result: $r, outputs: {}}}' <<< "$json")"; done
+  echo "$json"
+}
+
+t_a_job_not_needed_by_the_change_passes_skipped() {
+  # A docs-only change: `changes` says no job is needed, every job is skipped by its `if`, the check is green.
+  run "$(scoped 'build-test=false,e2e=false' build-test=skipped e2e=skipped)"
+  exit_is 0 && says 'build-test: skipped (not needed for this change)'
+}
+
+t_a_job_the_change_needs_must_not_be_skipped() {
+  # `changes` said the job is needed, yet it was skipped (an `if` gone wrong): no evidence, so red.
+  run "$(scoped 'build-test=true,e2e=true' build-test=success e2e=skipped)"
+  exit_is 1 && says 'e2e: skipped although this change needs it'
+}
+
+t_a_failed_changes_job_fails() {
+  # Without a scope every gated job is skipped: that must never read as green.
+  run "$(jq -c '.changes.result = "failure"' <<< "$(scoped 'build-test=true' build-test=skipped)")"
+  exit_is 1 && says 'changes: failure'
+}
+
+t_a_cancelled_job_the_change_does_not_need_still_fails() {
+  run "$(scoped 'build-test=true,e2e=false' build-test=success e2e=cancelled)"
+  exit_is 1 && says 'e2e: cancelled'
+}
+
 t_ci_result_needs_every_other_job() {
   # A job left out of `needs` could fail while "CI result" (the required check) stays green.
   WORK="$(mktemp -d)"; bash "$SCRIPT" --check-needs "$ROOT/.github/workflows/ci.yml" > "$WORK/log" 2>&1; echo $? > "$WORK/exit"
@@ -93,6 +124,10 @@ check "a skipped job passes" t_a_skipped_job_passes
 check "every job skipped fails" t_every_job_skipped_fails
 check "no needs fails" t_no_needs_fails
 check "a summary table lists every job" t_writes_a_summary_table
+check "a job the change does not need passes skipped" t_a_job_not_needed_by_the_change_passes_skipped
+check "a job the change needs fails when skipped" t_a_job_the_change_needs_must_not_be_skipped
+check "a failed changes job fails" t_a_failed_changes_job_fails
+check "a cancelled job fails even when not needed" t_a_cancelled_job_the_change_does_not_need_still_fails
 check "ci.yml's CI result needs every other job" t_ci_result_needs_every_other_job
 check "--check-needs catches a job missing from needs" t_check_needs_catches_a_missing_job
 
