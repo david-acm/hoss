@@ -4,8 +4,8 @@ name: iOS shell
 # spend no macOS minutes). The release is ios-release.yml.
 #   iOS shell         a cheap compile (about 2 minutes): an unsigned simulator build. Every PR below.
 #   iOS app renders   the app built Release runs on a simulator and must show the landing page (ios-render.yml, about
-#                     25 minutes). On a PR only when it changes the shell itself, the iOS workflows or setup, or the
-#                     render-check scripts (.github/scripts/ios-render-needed.sh); a Hoss.Ui / Hoss.Shared / icon change
+#                     25 minutes). On a PR only when it changes the shell itself, the iOS workflows, setup or
+#                     composite actions, or the render-check scripts (.github/scripts/ios-render-needed.sh); a Hoss.Ui / Hoss.Shared / icon change
 #                     is render-checked on main before its TestFlight build, and nightly. After the landing page, a
 #                     turn cue sent through the page's hoss-feedback.js must reach the native haptics ("haptic: turn"
 #                     in the app's log): TestFlight builds never vibrated (#17).
@@ -20,6 +20,7 @@ on:
       - src/Hoss.Web/wwwroot/icons/**
       - .github/workflows/ios-*.yml
       - .github/actions/setup-maui/**
+      - .github/actions/ios-*/**
       - .github/scripts/select-xcode.sh
       - .github/scripts/ios-render-check.sh
       - .github/scripts/ios-render-needed.sh
@@ -36,8 +37,6 @@ jobs:
   compile:
     name: iOS shell
     uses: ./.github/workflows/ios-build.yml
-    with:
-      signed: false
 
   scope:
     name: Render check needed?
