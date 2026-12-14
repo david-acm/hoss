@@ -9,7 +9,7 @@
 }
 else if (OnClick.HasDelegate)
 {
-  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-motion="@Motion" style="@MotionStyle"
+  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle"
           aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State is CardState.Selected or CardState.Discard ? "true" : "false")"
           @onclick="() => OnClick.InvokeAsync(Card)">
     @Face(Card)
@@ -17,7 +17,7 @@ else if (OnClick.HasDelegate)
 }
 else
 {
-  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-motion="@Motion" style="@MotionStyle" aria-label="@Label">
+  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle" aria-label="@Label">
     @Face(Card)
   </span>
 }
@@ -27,9 +27,19 @@ else
   [Parameter]
   public Card? Card { get; set; }
 
-  /// <summary>Trump this hand: shows the bar badges.</summary>
+  /// <summary>Trump this hand: shows the bar badges and the trump band (on every trump card, both bars included).</summary>
   [Parameter]
   public Suit? Trump { get; set; }
+
+  /// <summary>The suit the bid winner is about to name: until trump is named, the band previews on what would be trump.</summary>
+  [Parameter]
+  public Suit? PreviewTrump { get; set; }
+
+  /// <summary>"true" on a trump card, "preview" on one that would be trump for the suit being picked, else null.</summary>
+  private string? TrumpMark => Card is not { } card ? null
+    : Trump is { } trump ? (Trumps.IsTrump(card, trump) ? "true" : null)
+    : PreviewTrump is { } preview && Trumps.IsTrump(card, preview) ? "preview"
+    : null;
 
   [Parameter]
   public CardState State { get; set; }
@@ -80,7 +90,7 @@ else
     Winning ? (Ours ? "win-us" : "win-them") : null,
   }.Where(c => c is not null));
 
-  private string Label => CardText.Describe(Card!, Trump) + State switch
+  private string Label => CardText.Describe(Card!, Trump) + (TrumpMark == "true" ? ", trump" : "") + State switch
   {
     CardState.Selected => ", selected",
     CardState.Discard => ", to give up",
@@ -97,6 +107,10 @@ else
       <SuitIcon Suit="card.Suit" Size=".62em" />
     </span>
     <span class="pip"><SuitIcon Suit="card.Suit" Size="1.55em" /></span>
+    @if (TrumpMark is not null)
+    {
+      <span class="trump-band" data-testid="trump-band" aria-hidden="true"></span>
+    }
     @if (CardText.Bar(card, Trump) is { } bar)
     {
       <span class="bar" data-testid="bar">@bar</span>

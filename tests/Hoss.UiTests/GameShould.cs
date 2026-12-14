@@ -92,8 +92,8 @@ public sealed class GameShould : UiTest
   {
     var cut = Open(AnasTurnToFollowSpades());
 
-    TextOf(cut.Find("[data-testid=trump-pill]")).Should().Be("Hearts is trump");
-    TextOf(cut.Find("[data-testid=asked-pill]")).Should().Be("Spades were asked");
+    cut.Find("[data-testid=trump-mark]").GetAttribute("aria-label").Should().Be("Hearts is trump");
+    cut.Find("[data-testid=trick-left]").TextContent.Should().Contain("LED");
     cut.Find("[data-testid=trick-left] [data-testid=card-QS]").Should().NotBeNull();
     cut.Find("[data-testid=trick-right] [data-testid=card-tag]").TextContent.Should().Be("WINNING");
     cut.Find("[data-testid=need]").TextContent.Should().Be("NEED 4");

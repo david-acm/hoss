@@ -206,6 +206,37 @@ public sealed class ThemeShould : UiTest
     Contrast(p.PrimaryContrast, p.Primary).Should().BeGreaterThanOrEqualTo(Text, "the R/L bar badge");
   }
 
+  /// <summary>
+  /// The trump watermark (design option C): visible on the felt for a red and a black suit, but quiet, so a card, the
+  /// WINNING crown and the turn ring always win (between about 1.15:1 and 1.6:1 against the felt).
+  /// </summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void PressTheTrumpIntoTheFeltVisiblyButQuietly(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    foreach (var (suit, ink) in new[] { ("red", p.TrumpMarkRed), ("black", p.TrumpMarkBlack) })
+    {
+      var mark = Contrast(Over(ink, p.TableBase), p.TableBase);
+      mark.Should().BeInRange(1.15, 1.6, $"a {suit} trump on the felt in {name}");
+      mark.Should().BeLessThan(Contrast(p.Primary, p.TableBase), $"the {suit} trump stays below the crown and the ring in {name}");
+      mark.Should().BeLessThan(Contrast(p.CardFace, p.TableBase), $"the {suit} trump stays below the cards in {name}");
+    }
+  }
+
+  /// <summary>The band on a trump card is a graphic: its edge stands out from the card face at 3:1 (WCAG 1.4.11).</summary>
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void BandTrumpCardsVisiblyOnTheCardFace(string name)
+  {
+    var p = HossThemes.All.Single(t => t.Name == name).Palette;
+
+    Math.Max(Contrast(p.TrumpBand, p.CardFace), Contrast(p.TrumpBandEdge, p.CardFace))
+      .Should().BeGreaterThanOrEqualTo(3, $"the trump band on a card in {name}");
+    Contrast(p.TrumpBandEdge, p.CardFace).Should().BeGreaterThanOrEqualTo(3, $"the band's edge on the card face in {name}");
+  }
+
   [Theory]
   [MemberData(nameof(Themes))]
   public void LoadEveryFaceItUsesFromThisLibrary(string name)
@@ -340,6 +371,15 @@ public sealed class ThemeShould : UiTest
   {
     var (la, lb) = (Luminance(a), Luminance(b));
     return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+  }
+
+  /// <summary>A #RRGGBBAA colour laid over an opaque #RRGGBB ground, as the eye sees it (#RRGGBB).</summary>
+  private static string Over(string ink, string ground)
+  {
+    int Channel(string hex, int i) => int.Parse(hex.AsSpan(1 + 2 * i, 2), NumberStyles.HexNumber);
+    var alpha = ink.Length == 9 ? Channel(ink, 3) / 255.0 : 1;
+    return "#" + string.Concat(Enumerable.Range(0, 3).Select(i =>
+      ((int)Math.Round(Channel(ink, i) * alpha + Channel(ground, i) * (1 - alpha))).ToString("X2", CultureInfo.InvariantCulture)));
   }
 
   /// <summary>Hue of a #RRGGBB colour in degrees (0-360).</summary>

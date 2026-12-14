@@ -189,4 +189,53 @@ public sealed class TableMotionShould
 
     again.Should().BeEquivalentTo(bids, "a push re-reading the same table must not cut an animation short");
   }
+
+  [Fact]
+  public void RevealTheTrumpWhenItIsNamed()
+  {
+    var naming = Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH"]) with { WinningBid = new BidView(1, 0, Bid.Four) };
+
+    Between(naming, Playing(["AH"], current: 0, leader: 0, plays: [])).TrumpRevealed.Should().BeTrue();
+  }
+
+  [Fact]
+  public void RevealTheTrumpWhenTheHossSwapStarts()
+  {
+    var naming = Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH"]) with { WinningBid = new BidView(1, 0, Bid.Hoss) };
+
+    Between(naming, HossSwap(["AS"])).TrumpRevealed.Should().BeTrue();
+  }
+
+  [Fact]
+  public void RevealNoTrumpOnTheFirstViewOfATable()
+  {
+    TableMotion.Next(TableMotion.None, null, View(AnasTurnToFollowSpades())).TrumpRevealed.Should().BeFalse();
+  }
+
+  [Fact]
+  public void KeepTheRevealWhilePlayGoesOnAndTheHandIsScored()
+  {
+    var naming = Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH"]) with { WinningBid = new BidView(1, 0, Bid.Four) };
+    var playing = Playing(["AH"], current: 0, leader: 0, plays: []);
+    var revealed = Between(naming, playing);
+
+    var played = Between(playing, playing with { CurrentSeat = 1 }, revealed);
+
+    played.TrumpRevealed.Should().BeTrue("the mark was revealed once and stays as it is; the attribute must not come and go");
+  }
+
+  [Fact]
+  public void RevealNothingWhileNoTrumpIsShown()
+  {
+    Between(Bidding(dealer: 0, current: 2, (1, Bid.Two)), AnasBidToBeatThree()).TrumpRevealed.Should().BeFalse();
+  }
+
+  [Fact]
+  public void ForgetTheRevealWithTheNextDeal()
+  {
+    var naming = Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH"]) with { WinningBid = new BidView(1, 0, Bid.Four) };
+    var revealed = Between(naming, Playing(["AH"], current: 0, leader: 0, plays: []));
+
+    Between(Scored(), Bidding(dealer: 3, current: 0) with { HandNumber = 10 }, revealed).TrumpRevealed.Should().BeFalse();
+  }
 }

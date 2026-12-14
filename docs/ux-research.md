@@ -22,8 +22,16 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - The seat whose turn it is gets an accent ring.
   - A seat that sits out is dimmed and dashed, and reads "OUT".
 - **On the table.**
-  - Two equal, understated pills on one row: "Hearts is trump" and "Spades were asked" ("No suit asked yet"
-    before the first card).
+  - Trump (owner decision, design option C; it replaced the two "Hearts is trump" / "Spades were asked" pills):
+    - the trump suit as a watermark on the felt, pressed in on wood and a faint outline on neon, sized to the open
+      felt between the trick spots so it stays recognisable under a full trick. None while bidding or naming trump;
+      revealed once when trump is named, shown through the Hoss swap and play, and under the hand summary until the
+      next deal (`Components/TrumpMark`, `TableView.TrumpShown`);
+    - a gold band along the foot of every trump card, both bars included, in your hand, the trick and the last trick
+      (the card's label says "trump"); while the bid winner picks a suit it previews on the cards that would be trump;
+    - the suit beside the winning bid ("bid 4 ♦") and in the summary line ("Cy bid 2 ♦ · took 6"), and with its glyph
+      in the desktop side panel.
+    - The suit asked needs no label: the led card's "LED", the follow hint and the dimmed cards say it.
   - Bottom left: "TRICKS ◆ US 0 · ● THEM 1 · NEED 4" ("NEED ALL 6" in a Hoss).
 - **Unplayable cards.**
   - *Standard* (the default): the card stays in place with a light dim and a dashed edge. Tapping it shows

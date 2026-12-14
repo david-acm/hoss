@@ -171,6 +171,7 @@ public sealed class DevicesShould(HossAppFixture app)
       fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
       fit.GetProperty("cornerGap").GetDouble().Should().BeInRange(0, 16, "the ⓘ button sits next to the feedback button");
       fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(4, "the ⓘ and feedback buttons are on one line");
+      await Screens.AssertTrumpMarkClearAsync(page, $"a trick on a {device}");
     }, [(device, width, height)], theme);
   }
 
@@ -195,7 +196,7 @@ public sealed class DevicesShould(HossAppFixture app)
     () => {
       const box = s => document.querySelector(s)?.getBoundingClientRect();
       const groups = {
-        seat: '[data-testid^=seat-badge-]', pill: '[data-testid=trump-pill],[data-testid=asked-pill]',
+        seat: '[data-testid^=seat-badge-]',
         tricks: '[data-testid=tricks-line]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
         hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', score: '[data-testid=game-score]',
         info: '[data-testid=game-info]', feedback: '[data-testid=feedback-button]',
