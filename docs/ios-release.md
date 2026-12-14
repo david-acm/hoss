@@ -19,8 +19,11 @@ push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or t
               — the release run (and its `ios-release` lock) ends here —
 TestFlight processing (testflight-status.yml), started by the release run's success:
   gate        ubuntu, no secrets       `testflight-status` exists and deploys from main only; otherwise it FAILS and says so
-  check       ubuntu, env testflight-status  waits (≤ 30 min) until App Store Connect has processed the build and
-                                       TestFlight says READY_FOR_BETA_TESTING
+  announce    ubuntu, no secrets       the notes since the previous uploaded build, the pre-release testflight-build-<N>,
+                                       each shipped PR's TestFlight line + label (docs/release-notes.md)
+  check       ubuntu, env testflight-status  sets What to Test and the beta description, then waits (≤ 30 min) until
+                                       App Store Connect has processed the build and TestFlight says READY_FOR_BETA_TESTING
+  report      ubuntu, no secrets       the build's final state on the pre-release and the PRs
 ```
 
 PRs that touch the app or the pipeline also get **iOS shell** (`ios-shell.yml`): an unsigned simulator compile (about
@@ -161,6 +164,11 @@ One-time setup (the owner):
 
 3. Check: Actions → **TestFlight processing** → Run workflow on `main` with the number of the last uploaded build
    (the release run's number). Green means the environment and key work.
+
+The same job also writes each build's **What to Test** and the app's beta description through the API
+([release-notes.md](release-notes.md)). That needs a key allowed to edit TestFlight test information: if its step warns
+with a 403, give this environment's key the **App Manager** role (or a key of its own with it); the upload key can stay
+Developer. Those writes only warn: they never fail the check.
 
 ## Releasing
 

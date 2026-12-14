@@ -1,0 +1,12 @@
+Hoss is a four-player trick-taking card game for two teams: bid, name trump, go Hoss, and race to 31.
+
+How to test
+- Play a game with bots: PLAY WITH BOTS, pick Easy or Medium, and play to 31 (or a few hands).
+- Play with friends: PLAY WITH FRIENDS, then INVITE the others; fill empty seats with + ADD BOT.
+- Try going Hoss: win the bid with Hoss, name trump and make the swap.
+- Leave a game and come back, lock the phone mid-hand, or switch apps, and check the table picks up where it was.
+- Each build's "What to Test" lists what changed since the last one: start there.
+
+Sending feedback
+- Take a screenshot in the app and share it with TestFlight, or use the feedback button at the top right of every screen.
+- Say what you did, what you expected and what happened. A screenshot or screen recording helps most.

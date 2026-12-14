@@ -4,7 +4,10 @@
 # counts that skip as a pass (and a skip of a job printed `true` as a failure).
 #
 # Each changed file needs some jobs; the change needs the union. When in doubt, a file needs every job:
-#   *.md anywhere, and pictures under docs/ or assets/ (png, jpg, gif, svg, webp)     nothing
+#   release-notes/** (the player-facing notes, docs/release-notes.md)                 release-notes (their check),
+#                                                                                     build-test (Hoss.Ui builds them in:
+#                                                                                     the app's What's new)
+#   *.md anywhere else, and pictures under docs/ or assets/ (png, jpg, gif, svg, webp) nothing
 #   infra/ Bicep, parameters and SQL (.bicep, .bicepparam, .sql)                      nothing (deploy.yml checks them on
 #                                                                                     the PR: Bicep build + lint)
 #   infra/scripts/**                                                                  build-test (their script tests),
@@ -27,7 +30,7 @@
 # Tested by tests/scripts/ci-scope.test.sh.
 set -euo pipefail
 
-readonly JOBS=(build-test chaos coverage e2e smoke-scripts image sql-image)
+readonly JOBS=(build-test chaos coverage e2e smoke-scripts image sql-image release-notes)
 
 changed_files() {
   local base=""
@@ -52,6 +55,7 @@ else
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     case "$f" in
+      release-notes/*) need[release-notes]=1; need[build-test]=1 ;;
       *.md) ;;
       docs/*.png|docs/*.jpg|docs/*.jpeg|docs/*.gif|docs/*.svg|docs/*.webp) ;;
       assets/*.png|assets/*.jpg|assets/*.jpeg|assets/*.gif|assets/*.svg|assets/*.webp) ;;
