@@ -289,7 +289,8 @@ keeps a small "bid 4" on its badge, `TableView.BidSlots`/`BidsGatherTo`/`Winning
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the ask is the best trump unless
 "Ask for something else" picks another (rule 8), the hand picks the card to give up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others, or until the next hand is
+dealt: then it fades out on every screen, so the deal plays in the clear, and one the deal overtakes never opens) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide, held sideways, the table is a desktop layout (CSS grid in
