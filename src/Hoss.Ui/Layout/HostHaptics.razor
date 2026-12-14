@@ -28,7 +28,7 @@
     }
   }
 
-  /// <summary>One pattern (deal, card, turn, win, loss), now: hoss-feedback.js calls this when it is due.</summary>
+  /// <summary>One pattern (deal, card, turn, nudge, a rung of the feedback ladder), now: hoss-feedback.js calls this when it is due.</summary>
   [JSInvokable]
   public Task Vibrate(string pattern) => Settings.Vibration ? Haptics.PlayAsync(pattern) : Task.CompletedTask;
 

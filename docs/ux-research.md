@@ -95,6 +95,16 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     host's share sheet in the iOS app) and COPY LINK under the code. One "+ ADD BOT" per team's free seat,
     shown only to a seated player, opens the same level sheet.
 
+- **Feedback ladder** (2026-12-14; [`docs/sound-and-haptics.md`](sound-and-haptics.md#the-feedback-ladder)).
+  - Reactions by impact, from your team's side: trick, Hoss called, hand, big, game. Wins rise, losses fall; web
+    vibration patterns and native haptics in the iOS app; one success and one fail voice, a note further per rung.
+  - A trick buzz on **every** trick your team takes, and a softer single buzz for a trick that hurts you (your team
+    holds the bid, or your ace or king trumped). The lead swinging to you counts as big.
+  - Idle reminder: 15, 30 and 60 s into your move's wait, at most three per move; a tick-tock and one breath of the
+    status banner, **no sound**; any tap or your next move resets it; it pauses while the page is hidden; reduced
+    motion is a still outline.
+  - Switches: sound follows Sound, vibration follows Vibration. Silent on first look and on catch-up, as before.
+
 ### Status after the table foundation (#12)
 
 - **Built:**

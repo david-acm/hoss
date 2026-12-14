@@ -127,7 +127,8 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" />
+                Text="@(Session.Error ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
+    <IdleReminder Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
@@ -374,6 +375,17 @@
     {
       // No sound without a browser to play it; the banner and the motion still say it.
     }
+  }
+
+  /// <summary>The idle reminder given last, and the move it was for: a move made, or a new one, starts from none.</summary>
+  private (string? Move, int Count)? _nudge;
+
+  /// <summary>Your move has waited (IdleReminder): the banner breathes once, and with Vibration on a tick-tock; never a sound.</summary>
+  private async Task NudgeAsync(int reminder)
+  {
+    _nudge = (IdleReminder.MoveOf(View), reminder);
+    StateHasChanged();
+    await PlayAsync(new TableCue([], [new Buzz(Pattern.Nudge, TimeSpan.Zero)]));
   }
 
   private sealed record ToneCall(string Sound, int At);

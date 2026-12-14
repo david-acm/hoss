@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CoreFoundation;
 using Hoss.Shell.Diagnostics;
 using Microsoft.Extensions.Logging;
@@ -8,16 +9,18 @@ namespace Hoss.Shell;
 /// <summary>
 /// The table's vibration patterns as UIKit haptics, for the web view that can't vibrate (WKWebView has no
 /// navigator.vibrate). Hoss.Ui calls <see cref="PlayAsync"/> through AddHossUi's haptics hook, as hoss-feedback.js's
-/// scheduler says each pattern is due, and only with the Vibration switch on. The mapping (docs/sound-and-haptics.md):
-/// <c>deal</c>, <c>card</c>: a light impact; <c>turn</c>: two medium impacts 95 ms apart (the web's 35/60/35 ms
-/// knock); <c>win</c>: the success notification; <c>loss</c>: the error notification. iOS plays nothing when the
-/// phone's system haptics are off, in Low Power Mode, or on a device without a Taptic Engine.
+/// scheduler says each pattern is due, and only with the Vibration switch on. The mapping follows the feedback ladder
+/// (docs/sound-and-haptics.md), in the system's own vocabulary: impacts for things landing, notifications for outcomes,
+/// selection ticks for the idle reminder. <c>deal</c>, <c>card</c>: a light impact; <c>turn</c>: two medium impacts
+/// 95 ms apart (the web's 35/60/35 ms knock); <c>nudge</c>: two selection ticks 130 ms apart; <c>trickwon</c>: light,
+/// then rigid 70 ms later; <c>tricklost</c>: one soft impact; <c>hoss</c>: medium impacts quickening, then a heavy one
+/// (<c>doublehoss</c>: two more, ending harder); <c>handwon</c> / <c>handlost</c>: the success / warning notification;
+/// <c>bigwon</c>: success, then a heavy impact; <c>biglost</c>: the error notification; <c>win</c>: success, three heavy
+/// impacts rising, success again; <c>loss</c>: error, then one soft heavy impact. iOS plays nothing when the phone's
+/// system haptics are off, in Low Power Mode, or on a device without a Taptic Engine.
 /// </summary>
 internal static class NativeHaptics
 {
-  /// <summary>The gap between the two knocks of <c>turn</c>: the web pattern's first tap and pause (35 + 60 ms).</summary>
-  private const long KnockGapNanoseconds = 95_000_000;
-
   // Every pattern played is logged at Debug (CI's simulator check, HOSS_LOG_LEVEL=Debug), so a run without a haptic
   // engine still shows that the cue reached UIKit. A phone logs warnings only, so nothing per tap.
   private static readonly bool Logged = DeviceLog.Level() <= LogLevel.Debug;
@@ -25,9 +28,12 @@ internal static class NativeHaptics
   private static int _played;
 
   // Created on first use, on the main thread, for the app's page, and kept: a generator is cheap to fire and slow to make.
-  private static UIImpactFeedbackGenerator? _light;
-  private static UIImpactFeedbackGenerator? _medium;
+  private static readonly Dictionary<UIImpactFeedbackStyle, UIImpactFeedbackGenerator> Impacts = [];
   private static UINotificationFeedbackGenerator? _notification;
+  private static UISelectionFeedbackGenerator? _selection;
+
+  /// <summary>One step of a pattern: <see cref="At"/> ms after its start, a haptic (false when there is no view yet).</summary>
+  private sealed record Step(long At, Func<bool> Play);
 
   /// <summary>How many patterns have been played (the render probe's check that one got through).</summary>
   public static int Played => Volatile.Read(ref _played);
@@ -38,38 +44,84 @@ internal static class NativeHaptics
     return Task.CompletedTask;
   }
 
+  /// <summary>Each pattern's feel (logged) and steps; an unknown name has none.</summary>
+  private static readonly Dictionary<string, (string Feel, Step[] Steps)> Patterns = new()
+  {
+    ["deal"] = ("a light impact", new[] { Impact(0, UIImpactFeedbackStyle.Light) }),
+    ["card"] = ("a light impact", new[] { Impact(0, UIImpactFeedbackStyle.Light) }),
+    ["turn"] = ("two medium impacts, 95 ms apart", new[] { Impact(0, UIImpactFeedbackStyle.Medium), Impact(95, UIImpactFeedbackStyle.Medium) }),
+    ["nudge"] = ("two selection ticks, 130 ms apart", new[] { Select(0), Select(130) }),
+    ["trickwon"] = ("a light impact, then a rigid one", new[] { Impact(0, UIImpactFeedbackStyle.Light), Impact(70, UIImpactFeedbackStyle.Rigid) }),
+    ["tricklost"] = ("a soft impact", new[] { Impact(0, UIImpactFeedbackStyle.Soft, 0.7) }),
+    ["hoss"] = ("medium impacts quickening, then a heavy one", Roll(4).Append(Impact(290, UIImpactFeedbackStyle.Heavy, 0.8)).ToArray()),
+    ["doublehoss"] = ("medium impacts quickening, then a hard heavy one", Roll(6).Append(Impact(380, UIImpactFeedbackStyle.Heavy, 1.0)).ToArray()),
+    ["handwon"] = ("the success notification", new[] { Notify(0, UINotificationFeedbackType.Success) }),
+    ["handlost"] = ("the warning notification", new[] { Notify(0, UINotificationFeedbackType.Warning) }),
+    ["bigwon"] = ("the success notification, then a heavy impact",
+      new[] { Notify(0, UINotificationFeedbackType.Success), Impact(200, UIImpactFeedbackStyle.Heavy, 1.0) }),
+    ["biglost"] = ("the error notification", new[] { Notify(0, UINotificationFeedbackType.Error) }),
+    ["win"] = ("the success notification, three heavy impacts rising, success again", new[]
+    {
+      Notify(0, UINotificationFeedbackType.Success), Impact(220, UIImpactFeedbackStyle.Heavy, 0.6),
+      Impact(330, UIImpactFeedbackStyle.Heavy, 0.8), Impact(440, UIImpactFeedbackStyle.Heavy, 1.0),
+      Notify(640, UINotificationFeedbackType.Success),
+    }),
+    ["loss"] = ("the error notification, then a soft heavy impact",
+      new[] { Notify(0, UINotificationFeedbackType.Error), Impact(300, UIImpactFeedbackStyle.Heavy, 0.5) }),
+  };
+
   private static void Play(string pattern)
   {
-    if (pattern is not ("deal" or "card" or "turn" or "win" or "loss"))
+    if (!Patterns.TryGetValue(pattern, out var found))
     {
       DeviceLog.Write(LogLevel.Warning, $"haptic: no native feel for '{pattern}'");
       return;
     }
-    var feel = pattern switch
-    {
-      "turn" => Knock(),
-      "win" => Notify(UINotificationFeedbackType.Success, "the success notification"),
-      "loss" => Notify(UINotificationFeedbackType.Error, "the error notification"),
-      _ => Impact(ref _light, UIImpactFeedbackStyle.Light, "a light impact"),
-    };
-    if (feel is null)
+    var (feel, steps) = found;
+    if (!steps[0].Play())
     {
       DeviceLog.Write(LogLevel.Warning, $"haptic: no view to play '{pattern}' for yet");
       return;
     }
+    foreach (var step in steps.Skip(1))
+      DispatchQueue.MainQueue.DispatchAfter(new DispatchTime(DispatchTime.Now, step.At * 1_000_000), () => step.Play());
     Interlocked.Increment(ref _played);
     if (Logged)
       DeviceLog.Write(LogLevel.Debug, $"haptic: {pattern} ({feel})");
   }
 
-  private static string? Impact(ref UIImpactFeedbackGenerator? generator, UIImpactFeedbackStyle style, string feel)
+  /// <summary>The Hoss roll: medium impacts at half strength, closer and closer (0, 90, 160, 215, 260, 300 ms).</summary>
+  private static IEnumerable<Step> Roll(int taps) =>
+    new long[] { 0, 90, 160, 215, 260, 300 }.Take(taps).Select(at => Impact(at, UIImpactFeedbackStyle.Medium, 0.5));
+
+  private static Step Impact(long at, UIImpactFeedbackStyle style, double? intensity = null) => new(at, () =>
   {
-    generator ??= NewImpact(style);
-    if (generator is null)
-      return null;
-    generator.ImpactOccurred();
-    return feel;
-  }
+    if (!Impacts.TryGetValue(style, out var generator))
+    {
+      if (NewImpact(style) is not { } made)
+        return false;
+      Impacts[style] = generator = made;
+    }
+    if (intensity is { } strength)
+      generator.ImpactOccurred(new NFloat(strength));
+    else
+      generator.ImpactOccurred();
+    return true;
+  });
+
+  private static Step Notify(long at, UINotificationFeedbackType type) => new(at, () =>
+  {
+    _notification ??= NewNotification();
+    _notification?.NotificationOccurred(type);
+    return _notification is not null;
+  });
+
+  private static Step Select(long at) => new(at, () =>
+  {
+    _selection ??= NewSelection();
+    _selection?.SelectionChanged();
+    return _selection is not null;
+  });
 
   // iOS 17.5 ties a generator to the view it plays for (the constructors are obsolete there); earlier, the constructor.
   private static UIImpactFeedbackGenerator? NewImpact(UIImpactFeedbackStyle style)
@@ -86,25 +138,13 @@ internal static class NativeHaptics
     return new UINotificationFeedbackGenerator();
   }
 
+  private static UISelectionFeedbackGenerator? NewSelection()
+  {
+    if (OperatingSystem.IsIOSVersionAtLeast(17, 5))
+      return View() is { } view ? UISelectionFeedbackGenerator.GetFeedbackGenerator(view) : null;
+    return new UISelectionFeedbackGenerator();
+  }
+
   /// <summary>The app's page (the web view's window), which the haptics play for.</summary>
   private static UIView? View() => Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController()?.View;
-
-  private static string? Knock()
-  {
-    const string feel = "two medium impacts, 95 ms apart";
-    if (Impact(ref _medium, UIImpactFeedbackStyle.Medium, feel) is null)
-      return null;
-    DispatchQueue.MainQueue.DispatchAfter(new DispatchTime(DispatchTime.Now, KnockGapNanoseconds),
-      () => Impact(ref _medium, UIImpactFeedbackStyle.Medium, feel));
-    return feel;
-  }
-
-  private static string? Notify(UINotificationFeedbackType type, string feel)
-  {
-    _notification ??= NewNotification();
-    if (_notification is null)
-      return null;
-    _notification.NotificationOccurred(type);
-    return feel;
-  }
 }

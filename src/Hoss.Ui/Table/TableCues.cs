@@ -30,6 +30,21 @@ public enum Sound
 
   /// <summary>Your move.</summary>
   Turn,
+
+  /// <summary>A Hoss called: the bid tok four times, quickening.</summary>
+  Hoss,
+
+  /// <summary>A big win: the success motif and one note further (C5 G5 C6).</summary>
+  SuccessBig,
+
+  /// <summary>A big loss: the fail motif and one note lower (G4 E♭4 C4).</summary>
+  FailBig,
+
+  /// <summary>The game won: four notes up (C5 E5 G5 C6).</summary>
+  Fanfare,
+
+  /// <summary>The game lost: a slow fall (G4 E♭4 C4).</summary>
+  Fall,
 }
 
 /// <summary>The vibration patterns (navigator.vibrate), defined in hoss-feedback.js.</summary>
@@ -44,11 +59,38 @@ public enum Pattern
   /// <summary>Your move: waiting for your input.</summary>
   Turn,
 
-  /// <summary>Your team won the game: a rising pattern.</summary>
+  /// <summary>Your team won the game: the longest rising pattern.</summary>
   Win,
 
-  /// <summary>Your team lost the game: one longer buzz.</summary>
+  /// <summary>Your team lost the game: a long falling pattern.</summary>
   Loss,
+
+  /// <summary>Your move has waited: a light tick-tock (the idle reminder).</summary>
+  Nudge,
+
+  /// <summary>Your team took a trick: a light tap, then a firmer one.</summary>
+  TrickWon,
+
+  /// <summary>They took a trick that hurts: one soft buzz.</summary>
+  TrickLost,
+
+  /// <summary>A Hoss called: taps that quicken.</summary>
+  Hoss,
+
+  /// <summary>A Double Hoss: the Hoss roll and two more taps.</summary>
+  DoubleHoss,
+
+  /// <summary>Your team made its bid, or set theirs: three rising taps.</summary>
+  HandWon,
+
+  /// <summary>Your team was set: falling.</summary>
+  HandLost,
+
+  /// <summary>A big win (a Hoss made or set, the lead swinging your way): rising, ending long.</summary>
+  BigWon,
+
+  /// <summary>A big loss: long, then shorter.</summary>
+  BigLost,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>
@@ -110,12 +152,20 @@ public static class TableCues
     var gameOver = after.Stage == GameStage.Finished && before.Stage != GameStage.Finished;
     var scored = after.Game.LastHand is { } hand && hand.HandNumber != before.Game.LastHand?.HandNumber;
 
+    var impact = Impact.For(before, after);
+
     if (gameOver)
     {
-      // The game-won screen takes the table's place at once: the outcome and its pattern, nothing else.
+      // The game-won screen takes the table's place at once: the outcome and its pattern, nothing else. A spectator
+      // hears the plain outcome and feels nothing (the ladder is your team's).
       var won = after.Game.Winner == after.Us;
-      tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
-      buzzes.Add(new(won ? Pattern.Win : Pattern.Loss, TimeSpan.Zero));
+      if (impact is { Tier: Tier.Game } game)
+      {
+        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, TimeSpan.Zero));
+        buzzes.Add(new(PatternOf(game), TimeSpan.Zero));
+      }
+      else
+        tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
       return new(tones, buzzes);
     }
 
@@ -123,11 +173,20 @@ public static class TableCues
     {
       // The hand's last cards land, then the summary opens once the trick has gone (Game.razor), with the shout.
       if (sameHand)
-        Land(TakenFresh(before, after), TimeSpan.Zero, timing, tones, buzzes);
+      {
+        var landed = Land(TakenFresh(before, after), TimeSpan.Zero, timing, tones, buzzes);
+        // Every trick your team takes buzzes, the hand's last one too (the hand's own verdict follows as the summary opens).
+        if (Impact.OfTrick(before, after) is { Side: Side.Good })
+          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
+      }
       var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
-      if (Outcome(before, after) is { } outcome)
+      if (impact is { Tier: Tier.Big } big)
+        tones.Add(new(big.Side == Side.Good ? Sound.SuccessBig : Sound.FailBig, opens));
+      else if (Outcome(before, after) is { } outcome)
         tones.Add(new(outcome, opens));
       tones.Add(new(Sound.Count, opens + timing.Count));
+      if (impact is not null)
+        buzzes.Add(new(PatternOf(impact), opens));
       return new(tones, Merge(buzzes));
     }
 
@@ -149,6 +208,8 @@ public static class TableCues
       var landed = Land(fresh, TimeSpan.Zero, timing, tones, buzzes);
       var gathered = landed + timing.Cards.Hold;
       tones.Add(new(Outcome(before, after) ?? Sound.Collect, gathered));
+      if (impact is { Tier: Tier.Trick } trick)
+        buzzes.Add(new(PatternOf(trick), gathered));
       collectEnds = gathered + timing.Cards.Collect;
       // A lead already made waits until the trick is on its way out.
       Land(Plays(after.Game.CurrentTrick).Count, gathered + timing.Cards.Collect / 2, timing, tones, buzzes);
@@ -159,7 +220,15 @@ public static class TableCues
       Land(Plays(after.Game.CurrentTrick).Count(p => !shown.Contains(p.Card)), leadWait, timing, tones, buzzes);
     }
     else if (sameHand && after.Game.Bids.Count > before.Game.Bids.Count)
-      tones.Add(new(Sound.Bid, TimeSpan.Zero));
+    {
+      if (impact is { Tier: Tier.Hoss or Tier.DoubleHoss } hoss)
+      {
+        tones.Add(new(Sound.Hoss, TimeSpan.Zero));
+        buzzes.Add(new(PatternOf(hoss), TimeSpan.Zero));
+      }
+      else
+        tones.Add(new(Sound.Bid, TimeSpan.Zero));
+    }
 
     if (!before.IsMyMove && after.IsMyMove)
     {
@@ -191,7 +260,7 @@ public static class TableCues
     };
   }
 
-  /// <summary>Buzzes in time order, none closer than <see cref="MinTapGap"/> to the one kept before it; your move's pattern (or a win or loss) beats a tap.</summary>
+  /// <summary>Buzzes in time order, none closer than <see cref="MinTapGap"/> to the one kept before it; any pattern beats a tap (your move, a rung of the ladder).</summary>
   public static IReadOnlyList<Buzz> Merge(IEnumerable<Buzz> buzzes)
   {
     var kept = new List<Buzz>();
@@ -211,6 +280,21 @@ public static class TableCues
   }
 
   private static bool IsTap(Pattern pattern) => pattern is Pattern.Deal or Pattern.Card;
+
+  /// <summary>The ladder's pattern for a moment: wins rise, losses fall, a bigger tier is longer.</summary>
+  public static Pattern PatternOf(Impact impact) => (impact.Tier, impact.Side) switch
+  {
+    (Tier.Trick, Side.Good) => Pattern.TrickWon,
+    (Tier.Trick, Side.Bad) => Pattern.TrickLost,
+    (Tier.Hoss, _) => Pattern.Hoss,
+    (Tier.DoubleHoss, _) => Pattern.DoubleHoss,
+    (Tier.Hand, Side.Good) => Pattern.HandWon,
+    (Tier.Hand, Side.Bad) => Pattern.HandLost,
+    (Tier.Big, Side.Good) => Pattern.BigWon,
+    (Tier.Big, Side.Bad) => Pattern.BigLost,
+    (Tier.Game, Side.Good) => Pattern.Win,
+    _ => Pattern.Loss,
+  };
 
   /// <summary>The biggest shout of the change that has a sound.</summary>
   private static Sound? Outcome(TableView before, TableView after) =>
