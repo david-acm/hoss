@@ -110,3 +110,69 @@ jobs:
       wait_for_ci: ${{ inputs.skip_ci_wait != true }}
     secrets:
       FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
+
+  # Where each change went (docs/release-notes.md): once prod rolled, every PR merged since the previous prod roll that
+  # changed what the image or the infrastructure is built from gets its Production line in its one where-it-shipped
+  # comment (and the issues it closes), and the released:prod label. Not for a rollback (an older image) or a run that
+  # did not roll (superseded, CI red). A PR that already has the label is left alone. Never fails the deploy: GitHub
+  # refusing a comment is a warning.
+  released:
+    name: Link the shipped PRs
+    needs: deploy
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && inputs.image_tag == '' && needs.deploy.outputs.fqdn != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read          # the earlier deploy runs and their jobs (the previous prod roll)
+      issues: write          # the comment and label on the issues a PR closes
+      pull-requests: write   # ... and on the PRs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The commits since the previous prod roll
+        id: range
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MODE: prod
+          HEAD_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash .github/scripts/release-base.sh
+
+      - name: The PRs in it
+        id: notes
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+          OUT: ${{ runner.temp }}/notes
+          SINCE: ${{ steps.range.outputs.base_from }}
+          # deploy.yml's push paths: what the image or the infrastructure is built from.
+          PATHS: |
+            src
+            :(exclude)src/Hoss.Shell
+            infra
+            Dockerfile
+            .dockerignore
+            global.json
+            NuGet.config
+            Directory.Build.props
+            Directory.Packages.props
+        run: bash .github/scripts/release-notes.sh
+
+      - name: Production line on each PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CHANNEL: prod
+          PRS: ${{ steps.notes.outputs.prs }}
+          SKIP_LABELLED: 'true'
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ROLLED_AT: ${{ needs.deploy.outputs.rolled_at }}
+          SHA: ${{ github.sha }}
+        run: |
+          LINE="deployed by [CD - Deploy run $RUN_NUMBER]($RUN_URL) · ${ROLLED_AT:-$(date -u '+%Y-%m-%d %H:%M UTC')} · \`${SHA:0:7}\`" \
+            bash .github/scripts/release-links.sh

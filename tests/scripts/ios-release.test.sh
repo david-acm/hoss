@@ -301,6 +301,20 @@ t_check_timeout_says_the_build_is_uploaded_and_still_processing() {
   [ "$(exit_code)" != 0 ] && out | grep -q "uploaded" && out | grep -q "still PROCESSING" && out | grep -qi "do not re-run"
 }
 
+# What the processing check leaves for the report (testflight-status.yml's `report` job) when it fails.
+t_check_reports_a_failed_processing_state() {
+  setup; ready_app; build_state 1 INVALID; check_build
+  [ "$(exit_code)" != 0 ] && [ "$(output processing_state)" = INVALID ]
+}
+t_check_reports_the_state_it_timed_out_in() {
+  setup; ready_app; build_state 1 PROCESSING; check_build WAIT_SECONDS=0
+  [ "$(exit_code)" != 0 ] && [ "$(output processing_state)" = PROCESSING ]
+}
+t_check_reports_the_beta_state_when_not_ready() {
+  setup; ready_app MISSING_EXPORT_COMPLIANCE; build_state 1 VALID; check_build
+  [ "$(exit_code)" != 0 ] && [ "$(output processing_state)" = VALID ] && [ "$(output beta_state)" = MISSING_EXPORT_COMPLIANCE ]
+}
+
 # ── ios-release-secrets.sh ───────────────────────────────────────────────────────────────────────────────────────
 # The release job's first step: every secret it needs is set, before about 40 minutes of macOS go into the builds.
 all_secrets() {

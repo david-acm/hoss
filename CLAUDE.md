@@ -533,6 +533,21 @@ asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK r
 (`tests/scripts/ios-release.test.sh`, `select-xcode.test.sh`; fake `gh`/`xcrun`/`curl`). Build locally:
 `dotnet build src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -r iossimulator-arm64` (a Mac whose Xcode matches the workload).
 
+**Release notes and where a change shipped** ([`docs/release-notes.md`](docs/release-notes.md)): each user-facing PR
+adds `release-notes/<YYYY-MM-DD>-<slug>.md` (front matter `id` = file name, `title` ≤ 60 characters in players' words,
+`audience: players | testers`, optional `testers:` how-to-test line; then one or two plain sentences, no PR numbers);
+CI's **Release notes** job checks every note (`.github/scripts/release-notes-check.sh`; a note-only PR runs it and Build
+& test). Nothing is committed to `main` after a merge: **TestFlight processing** (`testflight-status.yml`) collects the
+notes added and the app PRs merged since the previous successful release run (`release-base.sh`, `release-notes.sh`;
+a PR without a note falls back to its title, TestFlight only), sets the build's **What to Test** and the beta app
+description (`.github/testflight/beta-app-description.txt`) through the App Store Connect API (`asc-test-info.sh`, the
+`testflight-status` key, token from `asc-token.sh`), opens a **pre-release** `testflight-build-<N>` with the notes and PR
+list and its state (uploaded → ready for testers / failed / still processing; `testflight-github.sh`); `deploy.yml`'s
+**released** job does the same for prod after a roll. Each PR and the issues it closes get ONE comment
+(`<!-- hoss-release-status -->`, edited in place, a Production and a TestFlight line) and the labels `released:prod` /
+`released:testflight` (`release-links.sh`). These steps only warn when GitHub or Apple refuse: they never fail an upload
+or a deploy. Tested by `tests/scripts/release-notes.test.sh` and `release-links.test.sh` (fake `gh`/`curl`), in Build & test.
+
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`
 (`infra/env/dev.bicepparam`: same subscription and region as prod, its own registry/app/free database, scale to
