@@ -38,7 +38,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
           return !t || !(e === t || e.contains(t));
         });
       };
-      const modal = document.querySelector('[data-testid=hand-summary], [data-testid=game-info-sheet]');
+      const modal = document.querySelector('[data-testid=hand-summary], [data-testid=game-info-sheet], [data-testid=leave-confirm-box]');
 
       // The hand: every card on the screen.
       for (const c of document.querySelectorAll('[data-testid=hand] .playing-card')) {
@@ -70,6 +70,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
         add('hand', '[data-testid=hand] .playing-card');
         add('actions', '.actions button');
         add('top', '[data-testid=game-score], [data-testid=game-info], [data-testid=feedback-button]');
+        add('leave', '[data-testid=leave-game]');
         for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
           const [ga, a] = groups[i], [gb, b] = groups[j];
           if (ga === gb || a.contains(b) || b.contains(a)) continue;
@@ -218,7 +219,6 @@ public sealed class PhoneFitShould(HossAppFixture app)
     var (code, ids) = await DealAsync(api);
     await CaptureAsync("45-phone-leave-confirm", Table(code, ids[0]), async page =>
     {
-      await page.ClickAsync("[data-testid=game-info]");
       await page.ClickAsync("[data-testid=leave-game]");
       await Assertions.Expect(page.Locator("[data-testid=leave-cancel]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=leave-confirm]")).ToBeInViewportAsync(new() { Ratio = 1 });
