@@ -22,6 +22,9 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 {
   public const string HubPath = "hubs/game";
 
+  /// <summary>The hub method that puts this connection in a game's group (<c>GameHub.JoinGame(int gameId)</c>).</summary>
+  public const string JoinMethod = "JoinGame";
+
   private static readonly TimeSpan[] Schedule = [TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30)];
 
   private HubConnection? _connection;
@@ -48,7 +51,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
     try
     {
       await connection.StartAsync(ct);
-      await connection.InvokeAsync("JoinGame", gameId, ct);
+      await connection.InvokeAsync(JoinMethod, gameId, ct);
       _connection = connection;
     }
     catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException)
@@ -87,7 +90,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
         {
           if (connection.State == HubConnectionState.Disconnected)
             await connection.StartAsync(live);
-          await connection.InvokeAsync("JoinGame", gameId, live);
+          await connection.InvokeAsync(JoinMethod, gameId, live);
           break;
         }
         catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException && !live.IsCancellationRequested)

@@ -82,6 +82,8 @@ tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Har
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
+contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
+                              app-api.released.json (what the latest released app build sends), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
                               bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's pre-pull and compose
@@ -504,6 +506,22 @@ fixture starts no host or SQL container and uses that URL. Each deploy leaves th
 production database. When a route or body the script uses changes, update the script:
 `tests/scripts/smoke-api.test.sh` (CI job `smoke-scripts`) runs it against a local host. How to read a failure:
 [`docs/azure-setup-walkthrough.md`](docs/azure-setup-walkthrough.md).
+
+## The released app's requests keep working ([ADR 0009](docs/decisions/0009-app-api-compatibility.md))
+
+An installed app keeps calling the API it was built with until it is updated (#137 moved AddBot and TestFlight build 6
+got a 404). **Standing rule, enforced once `contracts/app-live` says `on` (the app is live in the App Store): the
+server keeps every request the latest released app build makes working.** A change that removes or renames a route,
+or makes a request's body, query or headers incompatible, keeps the old shape working (e.g. a compatibility route that
+forwards to the slice, through the same decider and seat guard) until no supported app build sends it. While the switch
+is `off` the rule is reported, not enforced.
+- `contracts/app-api.json` is **generated** from `GameSession` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
+  changes what the UI sends refreshes it: `HOSS_APP_API=write dotnet test tests/Hoss.WebTests --filter
+  "FullyQualifiedName~AppApiContractShould"` (`AppApiContractShould` fails when it is stale).
+- `contracts/app-api.released.json` is the baseline, recorded when a build is released (docs/ios-release.md#releasing).
+- **App API compatibility** (`AppApiCheckShould`, in the integration tests; CI's Build & test step of that name
+  publishes the report to the job summary): every released request must still find a route with a compatible query,
+  headers and body (`AppApiCompatibility`), and the hub method. Off: a break is a warning; on: it fails the PR.
 
 ## Standards
 

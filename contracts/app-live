@@ -1,0 +1,5 @@
+# The App API compatibility switch (docs/decisions/0009-app-api-compatibility.md).
+# off: the check runs on every PR and reports what would break the released app, but never fails it.
+# on:  a PR that breaks a request of the released app (contracts/app-api.released.json) fails.
+# Turn it on when the app goes live in the App Store (docs/ios-release.md#when-the-app-goes-live).
+off
