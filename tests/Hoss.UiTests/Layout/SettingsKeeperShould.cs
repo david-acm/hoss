@@ -5,8 +5,9 @@ using Hoss.UiTests.Harness;
 namespace Hoss.UiTests.Layout;
 
 /// <summary>
-/// The Sound and Vibration choices are remembered on this device (localStorage <c>hoss-settings</c>): nothing stored
-/// means the defaults (both on); a stored choice wins when a page loads; flipping a switch writes it.
+/// The Sound, Vibration and Music choices are remembered on this device (localStorage <c>hoss-settings</c>): nothing
+/// stored means the defaults (Sound and Vibration on, Music off); a stored choice wins when a page loads; flipping a
+/// switch writes it.
 /// </summary>
 public sealed class SettingsKeeperShould : UiTest
 {
@@ -70,7 +71,50 @@ public sealed class SettingsKeeperShould : UiTest
 
     cut.InvokeAsync(() => Settings.SetSound(false));
 
-    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":false,"vibration":true}"""));
+    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":false,"vibration":true,"music":false}"""));
+  }
+
+  [Fact]
+  public void KeepMusicOffWhenNothingIsStored()
+  {
+    Stored(null);
+
+    Render<SettingsKeeper>();
+
+    Settings.Music.Should().BeFalse("music is off until the player turns it on");
+  }
+
+  [Fact]
+  public void KeepMusicOffForAChoiceStoredBeforeThereWasMusic()
+  {
+    Stored("""{"sound":false,"vibration":true}""");
+
+    var cut = Render<SettingsKeeper>();
+
+    cut.WaitForAssertion(() => Settings.Sound.Should().BeFalse());
+    Settings.Music.Should().BeFalse();
+  }
+
+  [Fact]
+  public void BringBackMusicTurnedOnOnAnEarlierVisit()
+  {
+    Stored("""{"sound":true,"vibration":true,"music":true}""");
+
+    var cut = Render<SettingsKeeper>();
+
+    cut.WaitForAssertion(() => Settings.Music.Should().BeTrue());
+    Writes().Should().BeEmpty("reading the choice back is not a new choice");
+  }
+
+  [Fact]
+  public void RememberMusicWhenThePlayerTurnsItOn()
+  {
+    Stored(null);
+    var cut = Render<SettingsKeeper>();
+
+    cut.InvokeAsync(() => Settings.SetMusic(true));
+
+    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":true,"vibration":true,"music":true}"""));
   }
 
   [Fact]

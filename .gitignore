@@ -313,3 +313,6 @@ test-results/
 # Coverage gate reports (tests/scripts/coverage.sh)
 coverage-report/
 coverage/
+
+# Python bytecode (tools/music)
+__pycache__/

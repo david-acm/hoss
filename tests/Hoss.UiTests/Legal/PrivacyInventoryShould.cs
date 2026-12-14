@@ -32,6 +32,18 @@ public sealed class PrivacyInventoryShould
   }
 
   [Fact]
+  public void ListEverySettingTheDeviceRemembers()
+  {
+    var inventory = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "privacy-inventory.md"));
+    var row = inventory.Split('\n').Single(l => l.StartsWith("| `hoss-settings`"));
+    var fields = typeof(Hoss.Ui.SettingsMemory.Stored).GetProperties().Select(p => char.ToLowerInvariant(p.Name[0]) + p.Name[1..]);
+
+    foreach (var field in fields)
+      row.Should().Contain($"\"{field}\":bool", "every field hoss-settings holds is listed in docs/privacy-inventory.md");
+    row.Should().Contain("\"music\":bool");
+  }
+
+  [Fact]
   public void LoadNoScriptStyleOrFontFromAnotherSite()
   {
     var app = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "Components", "App.razor"));

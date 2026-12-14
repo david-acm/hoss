@@ -1,7 +1,7 @@
 @namespace Hoss.Ui.Components
 @* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
    trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
-   Guided / Reactions / Theme switches, how Hoss works and what's new (the release notes, folded). Rules live only here. Leaving the game is the table's own
+   Vibration / Music / Guided / Reactions / Theme switches, how Hoss works and what's new (the release notes, folded). Rules live only here. Leaving the game is the table's own
    button beside the ⓘ (ScoreBar, LeaveConfirm), not a row here. *@
 @implements IDisposable
 @inject GameSettings Settings
@@ -98,6 +98,11 @@
               @onclick="() => Settings.SetVibration(!Settings.Vibration)">
         <span class="row-text"><span class="row-title">Vibration</span><span class="muted small">Light taps on a phone as cards land, on your turn and at the end</span></span>
         <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Music ? "true" : "false")" data-testid="switch-music"
+              @onclick="() => Settings.SetMusic(!Settings.Music)">
+        <span class="row-text"><span class="row-title">Music</span><span class="muted small">A quiet tune, one for each theme</span></span>
+        <span class="toggle @(Settings.Music ? "on" : "")"><span class="knob"></span></span>
       </button>
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
               @onclick="() => Settings.SetGuided(!Settings.Guided)">

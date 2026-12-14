@@ -83,6 +83,20 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void SayTheSettingsKeyRemembersSoundVibrationAndMusic()
+  {
+    var item = Render<Privacy>().Find($"[data-key={SettingsMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("Sound").And.Contain("Vibration").And.Contain("Music");
+  }
+
+  [Fact]
+  public void SayTheMusicComesFromHossItself()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("music is served by Hoss itself");
+  }
+
+  [Fact]
   public void SayTheServerKeepsOnlyAHashOfASeatToken()
   {
     TextOf(Render<Privacy>().Find("[data-testid=privacy-seat]")).Should().Contain("SHA-256");

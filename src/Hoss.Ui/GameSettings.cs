@@ -22,7 +22,19 @@ public sealed class GameSettings
   /// <summary>On a touch phone: a light tap per card landing (your dealt cards, every card played), your move, a win or a loss (hoss-feedback.js).</summary>
   public bool Vibration { get; private set; } = true;
 
+  /// <summary>
+  /// Background music, one quiet tune per theme (hoss-music.js, docs/sound-and-haptics.md): on the landing page, the
+  /// lobby and the table. Off until the player turns it on; its own switch, independent of Sound.
+  /// </summary>
+  public bool Music { get; private set; }
+
   public event Action? Changed;
+
+  public void SetMusic(bool on)
+  {
+    Music = on;
+    Changed?.Invoke();
+  }
 
   public void SetVibration(bool on)
   {

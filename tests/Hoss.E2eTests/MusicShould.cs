@@ -1,0 +1,146 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// The background music in a real browser: off by default and nothing fetched; turned on in the game info sheet it
+/// plays the theme's tune (after a tap, as browsers require), loops it seamlessly, swaps it with the theme, is
+/// remembered and plays on the landing page too, fades out while the page is hidden and ducks under a cue.
+/// hoss-music.js reports what it plays through <c>state()</c>, the hook these tests read.
+/// </summary>
+[Collection(nameof(E2eCollection))]
+[Trait("Category", "E2E")]
+public sealed class MusicShould(HossAppFixture app)
+{
+  private const string Hook = "async () => { window.__music = await import('./_content/Hoss.Ui/hoss-music.js'); }";
+
+  private static string Playing(string tune) =>
+    $"() => window.__music && __music.state().track === '{tune}' && __music.state().playing";
+
+  private static readonly Dictionary<string, string> MusicOn = new() { ["hoss-settings"] = """{"sound":true,"vibration":true,"music":true}""" };
+
+  [Fact]
+  public async Task PlayTheThemesTuneOnceTurnedOnAndSwapItWithTheTheme()
+  {
+    using var api = app.Api();
+    var (code, player) = await DealtAsync(api);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "60-music-on", $"/games/{code}/play?playerId={player}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToBeVisibleAsync();
+      await page.EvaluateAsync(Hook);
+      await page.ClickAsync("[data-testid=game-info]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-music]")).ToHaveAttributeAsync("aria-checked", "false");
+
+      await page.ClickAsync("[data-testid=switch-music]");
+
+      await Assertions.Expect(page.Locator("[data-testid=switch-music]")).ToHaveAttributeAsync("aria-checked", "true");
+      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+      await page.WaitForFunctionAsync("() => JSON.parse(localStorage.getItem('hoss-settings')).music === true");
+      var loop = await page.EvaluateAsync<JsonElement>("() => __music.state()");
+      (loop.GetProperty("loopEnd").GetDouble() - loop.GetProperty("loopStart").GetDouble()).Should().BeApproximately(32.75, 0.001);
+      loop.GetProperty("duration").GetDouble().Should().BeApproximately(33.75, 0.05, "the file holds the loop and half a second of it either side");
+
+      await page.ClickAsync("[data-testid=theme-neon]");
+
+      await page.WaitForFunctionAsync(Playing("night-shift"));
+    }, viewports: [Screens.Viewports[0]]);
+  }
+
+  [Fact]
+  public async Task FetchNothingWhileMusicIsOff()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    var fetched = new List<string>();
+    page.Request += (_, request) => { if (request.Url.Contains("/music/")) fetched.Add(request.Url); };
+    await page.GotoAsync("/");
+    await page.Locator("[data-testid=play-friends]").WaitForAsync();
+    await page.EvaluateAsync(Hook);
+
+    await page.Mouse.ClickAsync(2, 2);
+
+    (await page.EvaluateAsync<string?>("() => __music.state().track")).Should().BeNull();
+    fetched.Should().BeEmpty("the music is fetched only once the player turns it on");
+  }
+
+  [Theory]
+  [InlineData("wood", "brass-rail-waltz")]
+  [InlineData("neon", "night-shift")]
+  public async Task PlayOnTheLandingPageOnceRememberedAfterTheFirstTap(string theme, string tune)
+  {
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"61-music-landing-{theme}", "/", async page =>
+    {
+      await page.Locator("[data-testid=play-friends]").WaitForAsync();
+      await page.EvaluateAsync(Hook);
+
+      await page.Mouse.ClickAsync(2, 2);
+
+      await page.WaitForFunctionAsync(Playing(tune));
+    }, viewports: [Screens.Viewports[0]], theme: theme, storage: MusicOn);
+  }
+
+  [Fact]
+  public async Task FadeOutWhileThePageIsHiddenAndComeBack()
+  {
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "62-music-hidden", "/", async page =>
+    {
+      await page.Locator("[data-testid=play-friends]").WaitForAsync();
+      await page.EvaluateAsync(Hook);
+      await page.Mouse.ClickAsync(2, 2);
+      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+
+      await page.EvaluateAsync(Hidden(true));
+      await page.WaitForFunctionAsync("() => __music.state().track === null");
+
+      await page.EvaluateAsync(Hidden(false));
+      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
+  }
+
+  [Fact]
+  public async Task DuckUnderACue()
+  {
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "63-music-duck", "/", async page =>
+    {
+      await page.Locator("[data-testid=play-friends]").WaitForAsync();
+      await page.EvaluateAsync(Hook);
+      await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); __fx.want(true); }");
+      await page.Mouse.ClickAsync(2, 2);
+      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+      (await page.EvaluateAsync<double>("() => __music.state().duck")).Should().Be(1);
+
+      await page.EvaluateAsync("() => __fx.sound('turn', 'wood')");
+
+      await page.WaitForFunctionAsync("() => __music.state().duck < 0.6");
+      await page.WaitForFunctionAsync("() => __music.state().duck > 0.95");
+    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
+  }
+
+  // document.hidden as the page sees it, then the event a browser sends when it changes.
+  private static string Hidden(bool hidden) =>
+    $"() => {{ Object.defineProperty(document, 'hidden', {{ configurable: true, get: () => {(hidden ? "true" : "false")} }}); document.dispatchEvent(new Event('visibilitychange')); }}";
+
+  private static async Task<(int Code, int Player)> DealtAsync(HttpClient api)
+  {
+    var code = (await ReadAsync(await api.PostAsync("/api/games", content: null))).GetProperty("gameId").GetInt32();
+    var bySeat = new Dictionary<int, int>();
+    foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
+    {
+      var joined = await ReadAsync(await api.PostAsJsonAsync($"/api/games/{code}/players", new { name, team }));
+      bySeat[joined.GetProperty("seat").GetInt32()] = joined.GetProperty("playerId").GetInt32();
+    }
+    foreach (var id in bySeat.Values)
+      (await api.PostAsync($"/api/games/{code}/players/{id}/ready", content: null)).EnsureSuccessStatusCode();
+    var dealer = (await ReadAsync(await api.GetAsync($"/api/games/{code}"))).GetProperty("dealer").GetInt32();
+    (await api.PostAsJsonAsync($"/api/games/{code}/hands", new { playerId = bySeat[dealer] })).EnsureSuccessStatusCode();
+    return (code, bySeat[(dealer + 1) % 4]);
+  }
+
+  private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
+  {
+    response.EnsureSuccessStatusCode();
+    return await response.Content.ReadFromJsonAsync<JsonElement>();
+  }
+}
