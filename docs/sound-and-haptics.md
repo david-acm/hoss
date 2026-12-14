@@ -103,6 +103,26 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 - Pinned by `IdleReminderShould` (bUnit: when it runs, what a reminder does to the table) and the E2E
   `IdleReminderShould` (the module on Playwright's fake clock: 15/30/60 s, three at most, a tap, a hidden page).
 
+## Celebrations
+
+**A big win for your team plays one special celebration on the felt; the game won plays one on the won screen.**
+`Table/Celebrations.For(before, after, last)` picks it from the same `Impact` (Good, Big or Game) and the hand's seed
+(`Reactions.Seed`), so every player at the table sees the same one, and never the one shown last time.
+
+- **Big wins** (your Hoss or Double Hoss made, theirs set, the lead swings to you): Seal slam (`stamp`), Brass burst
+  (`burst`), Card fountain (`fountain`, the hand's trump cards), Team fireworks (`fireworks`), Felt shine (`shine`) and
+  Crown drop (`crown`), with the label HOSS! / DOUBLE HOSS! / SET 'EM! / SWING!. It plays **first**, on the felt only
+  (`Components/Celebration`, clipped to the felt's box), under 2 s (`--hoss-motion-celebrate`: 1.8 s wood, 1.5 s neon);
+  the hand summary opens after it, and only on those hands. The hand's shout waits for it too.
+- **Game won**: Crown rain (`trophy`), Victory fan (`fan`) and Fireworks finale (`finale`), in the won screen's hero.
+- `wwwroot/hoss-celebrate.js` draws them (DOM + CSS transforms, theme colours only). **No flashes** (WCAG 2.3.1): nothing
+  lights the whole screen, no bright full-area change. **A tap or key skips it** (a short fade) and the summary opens.
+  **Reduced motion:** a still seal with the label, for the same time; the sound and buzz are the ladder's own.
+- They follow the **Reactions** switch (off: the summary opens as before); sound and buzz stay on Sound and Vibration.
+  First look and catch-up never celebrate (`Impact` is null there).
+- Pinned by `CelebrationsShould` (the pick: when, which, never twice) and `CelebrationShould` (bUnit: the felt plays it
+  before the summary, a skip, Reactions off, the won screen).
+
 ## Settings
 
 - **Sound: on by default** (it was off; before that, on).
