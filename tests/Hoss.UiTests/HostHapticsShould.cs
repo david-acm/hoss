@@ -1,0 +1,162 @@
+using Hoss.Features.GetGame;
+using Hoss.Ui;
+using Hoss.Ui.Layout;
+using Hoss.Ui.Pages;
+using Hoss.UiTests.Harness;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using static Hoss.UiTests.Harness.Tables;
+
+namespace Hoss.UiTests;
+
+/// <summary>
+/// The iOS app's web view has no navigator.vibrate, so a host with native haptics passes a hook to AddHossUi
+/// (<see cref="Haptics"/>). The page keeps one scheduler: Game sends the same cue to hoss-feedback.js as on the web, and
+/// the module hands each pattern, when it is due, to the relay <see cref="HostHaptics"/> registered with it, which calls
+/// the host. On the web nothing is registered and the module vibrates through the browser (docs/sound-and-haptics.md).
+/// </summary>
+public sealed class HostHapticsShould : UiTest
+{
+  private const int Ana = 1;
+  private const string Module = "./_content/Hoss.Ui/hoss-feedback.js";
+
+  private readonly List<string> _felt = [];
+
+  private BunitJSModuleInterop Feedback()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("useHost", _ => true).SetVoidResult();
+    module.SetupVoid("play", _ => true).SetVoidResult();
+    return module;
+  }
+
+  private void InTheApp() => Services.AddSingleton(new Haptics(pattern =>
+  {
+    _felt.Add(pattern);
+    return Task.CompletedTask;
+  }));
+
+  /// <summary>The relay the page registered with hoss-feedback.js (what the module calls back).</summary>
+  private static HostHaptics Relay(BunitJSModuleInterop module) =>
+    ((DotNetObjectReference<HostHaptics>)module.VerifyInvoke("useHost").Arguments[0]!).Value;
+
+  /// <summary>What the module's scheduler does with a cue's buzzes in the app: each pattern, in time order, to the relay.</summary>
+  private static async Task RunTheSchedule(BunitJSModuleInterop module, HostHaptics relay)
+  {
+    var buzzes = (IEnumerable<object>)module.Invocations["play"][^1].Arguments[1]!;
+    foreach (var buzz in buzzes.OrderBy(b => (int)b.GetType().GetProperty("At")!.GetValue(b)!))
+      await relay.Vibrate((string)buzz.GetType().GetProperty("Pattern")!.GetValue(buzz)!);
+  }
+
+  private IRenderedComponent<Game> Open(GameResponse game)
+  {
+    Api.Game = game;
+    Navigation.NavigateTo($"/games/{Code}/play?playerId={Ana}");
+    var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]"));
+    return cut;
+  }
+
+  [Fact]
+  public void Register_the_hosts_haptics_with_the_feedback_module()
+  {
+    InTheApp();
+    var module = Feedback();
+
+    Render<HostHaptics>();
+
+    module.VerifyInvoke("useHost").Arguments[0].Should().BeOfType<DotNetObjectReference<HostHaptics>>();
+  }
+
+  [Fact]
+  public void Leave_vibration_to_the_browser_on_the_web()
+  {
+    var module = Feedback();
+
+    Render<HostHaptics>();
+
+    module.Invocations.Should().NotContain(i => i.Identifier == "useHost", "on the web hoss-feedback.js calls navigator.vibrate itself");
+  }
+
+  [Fact]
+  public async Task Hand_every_pattern_to_the_host_by_its_name()
+  {
+    InTheApp();
+    var module = Feedback();
+    Render<HostHaptics>();
+    var relay = Relay(module);
+
+    foreach (var pattern in Enum.GetValues<Hoss.Ui.Table.Pattern>())
+      await relay.Vibrate(pattern.ToString().ToLowerInvariant());
+
+    _felt.Should().Equal("deal", "card", "turn", "win", "loss");
+  }
+
+  [Fact]
+  public async Task Relay_nothing_while_vibration_is_off()
+  {
+    InTheApp();
+    var module = Feedback();
+    Render<HostHaptics>();
+    Settings.SetVibration(false);
+
+    await Relay(module).Vibrate("turn");
+
+    _felt.Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task Feel_your_move_in_the_app_from_the_same_cue_as_the_web()
+  {
+    InTheApp();
+    var module = Feedback();
+    Render<HostHaptics>();
+    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
+
+    Api.Game = AnasTurnToFollowSpades();
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("play"));
+    var args = module.VerifyInvoke("play").Arguments;
+    args.Should().HaveCount(3, "the app's taps go through the same scheduler as the web's");
+    args[1].Should().BeEquivalentTo(new[] { new { Pattern = "turn", At = 0 } });
+    await RunTheSchedule(module, Relay(module));
+    _felt.Should().Equal("turn");
+  }
+
+  [Fact]
+  public async Task Feel_a_new_deal_in_the_app_as_one_tap_per_card_then_your_move()
+  {
+    InTheApp();
+    var module = Feedback();
+    Render<HostHaptics>();
+    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 2 });
+
+    Api.Game = Dealt(Hoss.Domain.GameStage.Bidding, dealer: 3, current: 0, "9H", "10H", "JH", "QH", "KH", "AH") with
+    {
+      HandNumber = 10, Bids = [],
+    };
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("play"));
+    await RunTheSchedule(module, Relay(module));
+    _felt.Should().Equal("deal", "deal", "deal", "deal", "deal", "deal", "turn");
+  }
+
+  [Fact]
+  public async Task Send_the_app_no_tap_while_vibration_is_off()
+  {
+    InTheApp();
+    Settings.SetVibration(false);
+    var module = Feedback();
+    Render<HostHaptics>();
+    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
+
+    Api.Game = AnasTurnToFollowSpades();
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]").ClassList.Should().Contain("your-move"));
+    module.Invocations.Should().NotContain(i => i.Identifier == "play");
+    _felt.Should().BeEmpty();
+  }
+}
