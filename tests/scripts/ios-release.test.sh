@@ -154,6 +154,24 @@ t_plan_rejects_malformed_ids() {
   [ "$a" != 0 ] && [ "$b" != 0 ] && [ "$c" != 0 ]
 }
 
+# The TestFlight processing check's gate (testflight-status.yml): only its own environment, no reviewer.
+status_gate() { plan ENVIRONMENTS="testflight-status:no"; }
+t_plan_status_gate_passes_with_only_its_environment() {
+  setup; gated_environment testflight-status 0; status_gate
+  [ "$(exit_code)" = 0 ] && ! grep -q "environments/testflight$" "$FAKE_LOG" && ! grep -q "environments/ios-signing" "$FAKE_LOG"
+}
+t_plan_status_gate_fails_clearly_until_the_environment_exists() {
+  setup; status_gate
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'testflight-status' does not exist" && grep -q testflight-status "$GITHUB_STEP_SUMMARY"
+}
+t_plan_status_gate_fails_when_the_environment_deploys_from_any_branch() {
+  setup; gated_environment testflight-status 0
+  printf '{"name":"testflight-status","protection_rules":[],"deployment_branch_policy":null}' \
+    > "$FAKE_API/repos_david-acm_hoss_environments_testflight-status.json"
+  status_gate
+  [ "$(exit_code)" != 0 ] && out | grep -q "main"
+}
+
 # ── testflight-upload.sh ─────────────────────────────────────────────────────────────────────────────────────────────
 P8='-----BEGIN PRIVATE KEY-----
 not-a-real-key
@@ -258,6 +276,31 @@ t_check_deletes_its_copy_of_the_key() {
   check_build
   [ "$(exit_code)" = 0 ] && [ "$(find "${TMPDIR:-/tmp}" -maxdepth 2 -name key.p8 2>/dev/null | wc -l)" = "$before" ]
 }
+
+t_check_names_the_environment_that_lacks_the_key() {
+  setup; ready_app; build_state 1 VALID; check_build ASC_API_KEY_P8=
+  [ "$(exit_code)" != 0 ] && out | grep -q "'testflight-status' environment" && out | grep -q docs/ios-release.md
+}
+t_check_timeout_says_the_build_is_uploaded_and_still_processing() {
+  setup; ready_app; build_state 1 PROCESSING; check_build WAIT_SECONDS=0
+  [ "$(exit_code)" != 0 ] && out | grep -q "uploaded" && out | grep -q "still PROCESSING" && out | grep -qi "do not re-run"
+}
+
+# ── ios-render-needed.sh ─────────────────────────────────────────────────────────────────────────────────────────────
+render_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output render; }
+render_needed_from_stdin() { run ios-render-needed.sh < "$WORK/files"; output render; }
+t_render_runs_when_the_shell_changes() { setup; [ "$(render_needed src/Hoss.Ui/Pages/Home.razor src/Hoss.Shell/MauiProgram.cs)" = true ]; }
+t_render_runs_when_an_ios_workflow_changes() { setup; [ "$(render_needed .github/workflows/ios-build.yml)" = true ]; }
+t_render_runs_when_setup_maui_changes() { setup; [ "$(render_needed .github/actions/setup-maui/action.yml)" = true ]; }
+t_render_runs_when_the_render_check_changes() {
+  setup; [ "$(render_needed .github/scripts/ios-render-check.sh)" = true ] && [ "$(render_needed .github/scripts/ios-screen-check.py)" = true ] &&
+  [ "$(render_needed .github/scripts/select-xcode.sh)" = true ]
+}
+t_render_skipped_for_ui_shared_and_icon_changes() {
+  setup; [ "$(render_needed src/Hoss.Ui/Pages/Game.razor src/Hoss.Shared/Domain/Card.cs src/Hoss.Web/wwwroot/icons/icon.svg)" = false ]
+}
+t_render_skipped_for_unrelated_scripts() { setup; [ "$(render_needed .github/scripts/deploy-plan.sh)" = false ]; }
+t_render_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; [ "$(render_needed_from_stdin)" = true ]; }
 
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
 echo "ios-release: $PASS passed, $FAILED failed"
