@@ -309,7 +309,8 @@ outline). **Sound and vibration** ([`docs/sound-and-haptics.md`](docs/sound-and-
 like the motion does (one moment per change, nothing on first look, so a catch-up never bursts) and `Game.razor` sends it
 after the render to `wwwroot/hoss-feedback.js`, which synthesizes every sound with Web Audio (no audio files) and
 vibrates: a light tap per card landing (your dealt cards, every card played, on the motion's own timings), your move,
-win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). Sound is off by default, Vibration on.
+win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). Sound and Vibration are on by default; on iOS (Safari 17+ and the app) the audio session is ambient, so the silent switch
+mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug (checked by CI's

@@ -3,7 +3,7 @@
 The owner's request: "engaging yet not overwhelming sounds for the animations and reactions. A single success or
 fail sound would do for the reactions. App should also use vibration patterns to communicate dealing, waiting for
 input, win or loss. Audio disabled by default." Later: one light vibration tap per card dealt or played, in step
-with the animation.
+with the animation. Later still: "Sound on by default; when the phone is in silent mode, vibration only."
 
 ## What casual card games do (and what we take from it)
 
@@ -18,8 +18,9 @@ with the animation.
 - **Your move has its own cue**, distinct from everything else, because it asks for input.
 - **Haptics are light taps, not buzzes.** 10–15 ms taps read as texture; long patterns are kept for the rare big
   moments (win, loss). Taps closer than about 40 ms merge into one, or a deal becomes a buzz.
-- **Respect the device.** Sound is off until the player turns it on. On the web a page cannot read the phone's
-  silent switch; iOS Safari usually mutes Web Audio with the ring/silent switch, Android follows the media volume.
+- **Respect the device.** Sound is on, but it follows the phone's own silence where the platform lets it: on iOS the
+  ring/silent switch mutes it (an ambient audio session, below) and the haptics go on, so silent mode is vibration
+  only. A page cannot read the silent switch or the ringer mode itself, so nothing here tries to.
 - **No catch-up bursts.** A reload or a reconnect that catches up on several changes plays at most the latest moment.
 
 ## Event table
@@ -60,14 +61,31 @@ words. With Reactions off, the same tricks still get their success sound.
 
 ## Settings
 
-- **Sound: off by default** (it was on). The switches are per circuit and not stored (Privacy: nothing new kept in
-  the browser), so there is no earlier choice to carry over: every page load starts with Sound off.
+- **Sound: on by default** (it was off; before that, on). The switches are per circuit and not stored (Privacy:
+  nothing kept in the browser), so a choice made in the game info sheet holds for the rest of the visit, across
+  tables and rematches, and a reload starts with Sound on again. Only the starting value changed.
 - **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
 - Both stay in the game info sheet. Both off: `Game.razor` makes no call at all.
-- **Audio unlock:** browsers start Web Audio only after a user gesture. `hoss-feedback.js` creates the `AudioContext`
-  only once the page has had a gesture (`navigator.userActivation.hasBeenActive`) and Sound is wanted, and resumes a
-  suspended one on the next tap or key. A sound before that is skipped silently. Nothing in the module throws.
+- **Audio unlock:** browsers start Web Audio only after a user gesture. With Sound on, the table tells the module so
+  as it opens (`want(true)`; `want(false)` when the player turns Sound off), and the player's first tap or key then
+  creates the `AudioContext` inside that gesture, so the first sound after it plays. The module never creates one
+  before the page has had a gesture (`navigator.userActivation.hasBeenActive`); a sound before that is skipped
+  silently. A context that is suspended, or interrupted on iOS (a call, the app in the background), is resumed on the
+  next sound or tap. Nothing in the module throws.
+
+## Silent mode, per platform
+
+| Platform | What silences the sounds | Vibration |
+|---|---|---|
+| iPhone, Safari 17+ | The ring/silent switch: `hoss-feedback.js` sets `navigator.audioSession.type = 'ambient'` before it makes the `AudioContext`, and ambient audio follows the switch and mixes with the player's music instead of stopping it. | None on the web (Safari has no `navigator.vibrate`). |
+| iPhone, Safari before 17 | No Audio Session API: WebKit's default for Web Audio, which usually follows the switch too (not guaranteed). | None. |
+| The iOS app (`Hoss.Shell`) | The same switch: the app sets its `AVAudioSession` to `Ambient` with `MixWithOthers` at launch (`Platforms/iOS/AmbientAudio.cs`, logged as `audio session: ambient`, checked by CI's "iOS app renders"), and the page sets the ambient type too. | UIKit haptics, regardless of the switch (iOS's own haptics setting still applies). |
+| Android browsers | Nothing to read: there is no web API for the ringer mode, so the sounds play at the media volume (the volume rocker). Silent or vibrate ringer modes don't mute media. | `navigator.vibrate` on a touch screen. |
+| Desktop browsers | The system or tab volume. | None. |
+
+We do not guess silent mode (no probing audio output, no heuristics): where the platform gives no switch, the
+player's own control is the Sound switch in the game info sheet.
 - **Reduced motion:** sounds still play (they are not motion). The deal's cards only fade in then, so the deal is
   **one tap** for the whole deal; a card played still taps once at its arrival time (the fade starts with the same
   delay).
