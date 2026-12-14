@@ -41,6 +41,8 @@ declare -A FILES=(
   [actions-bump]=".github/workflows/ci.yml .github/workflows/ios-build.yml .github/workflows/deploy-azure.yml"
   [dockerfile]="Dockerfile"
   [contracts]="contracts/app-live"
+  [release-note]="release-notes/2026-12-14-swap-asks-trump.md"
+  [release-script]=".github/scripts/release-links.sh"
 )
 
 # ci.yml's jobs each kind needs (the rest are skipped as not needed).
@@ -54,8 +56,10 @@ declare -A CI=(
   [tests]="build-test chaos coverage e2e smoke-scripts sql-image"
   [dockerfile]="image"
   [contracts]="build-test sql-image"
+  [release-note]="release-notes"
+  [release-script]=all
 )
-ALL_JOBS="build-test chaos coverage e2e smoke-scripts image sql-image"
+ALL_JOBS="build-test chaos coverage e2e smoke-scripts image sql-image release-notes"
 # The jobs that start SQL Server: each needs `sql-image` (the cached image), which runs whenever one of them does.
 SQL_JOBS="build-test chaos e2e smoke-scripts"
 
@@ -65,7 +69,8 @@ declare -A STARTS=(
   [ios-release.yml:push]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions actions-bump"
   [ios-shell.yml:pull_request]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions render-needed-script actions-bump"
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
-                               ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts"
+                               ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts
+                               release-script"
   [ci.yml:pull_request]="${!FILES[*]}"
   [ci.yml:push]="${!FILES[*]}"
 )
@@ -84,13 +89,13 @@ done
 t_every_kind_is_in_the_table() { local kind; for kind in "${!FILES[@]}"; do [ -n "${CI[$kind]+x}" ] || { echo "no CI row: $kind"; return 1; }; done; }
 check "every kind of change has a CI row" t_every_kind_is_in_the_table
 
-t_unknown_path_runs_everything() { [ "$(printf 'something/new.txt\n' | bash "$SCRIPT" | grep -c '=true')" = 7 ]; }
+t_unknown_path_runs_everything() { [ "$(printf 'something/new.txt\n' | bash "$SCRIPT" | grep -c '=true')" = 8 ]; }
 check "an unknown path runs every job" t_unknown_path_runs_everything
 
-t_no_list_runs_everything() { [ "$(printf '\n' | bash "$SCRIPT" | grep -c '=true')" = 7 ]; }
+t_no_list_runs_everything() { [ "$(printf '\n' | bash "$SCRIPT" | grep -c '=true')" = 8 ]; }
 check "no file list runs every job" t_no_list_runs_everything
 
-t_docs_plus_code_runs_everything() { [ "$(printf 'docs/deploy.md\nsrc/Hoss/CritterStack.cs\n' | bash "$SCRIPT" | grep -c '=true')" = 7 ]; }
+t_docs_plus_code_runs_everything() { [ "$(printf 'docs/deploy.md\nsrc/Hoss/CritterStack.cs\n' | bash "$SCRIPT" | grep -c '=true')" = 8 ]; }
 check "docs plus code runs every job" t_docs_plus_code_runs_everything
 
 t_coverage_needs_both_reports() {
