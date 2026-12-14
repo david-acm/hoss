@@ -21,6 +21,27 @@ public sealed class ReactionStageShould
     stage.At(T0 + ReactionStage.Hold + ReactionStage.Fade).Should().BeEmpty();
   }
 
+  /// <summary>The owner's decision: a shout holds 1.8 s (it was 1.2 s, too quick to read), then fades as before.</summary>
+  [Fact]
+  public void HoldAShoutLongEnoughToReadIt()
+  {
+    var stage = new ReactionStage();
+    stage.Add([Seat(1)], T0);
+
+    ReactionStage.Hold.Should().Be(TimeSpan.FromMilliseconds(1800));
+    ReactionStage.Fade.Should().Be(TimeSpan.FromMilliseconds(350));
+    stage.At(T0 + TimeSpan.FromMilliseconds(1500)).Should().ContainSingle()
+      .Which.Leaving(T0 + TimeSpan.FromMilliseconds(1500)).Should().BeFalse("a shout still holds after a second and a half");
+  }
+
+  /// <summary>The bubble's CSS fade-out must end before the stage lets it go, whatever the motion pace.</summary>
+  [Fact]
+  public void FinishTheBubblesFadeOutBeforeItGoesInEveryTheme()
+  {
+    foreach (var theme in Hoss.Ui.Theme.HossThemes.All)
+      CardMotion.Ms(theme.Palette.MotionReactionOut).Should().BeLessThanOrEqualTo(ReactionStage.Fade, theme.Name);
+  }
+
   [Fact]
   public void KeepOneBubblePerSeatTheNewestWins()
   {

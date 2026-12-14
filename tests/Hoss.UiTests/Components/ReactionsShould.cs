@@ -62,6 +62,41 @@ public sealed class ReactionsShould : UiTest
   }
 
   [Fact]
+  public void ShowAnEmojiAloneBigAndNameItInWords()
+  {
+    var bubble = Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, Shout.Only("😎", "Too cool!")), SeatPosition.Left, "Ben")
+      .Find("[data-testid=reaction]");
+
+    bubble.ClassList.Should().Contain("solo");
+    var words = bubble.QuerySelector(".words")!;
+    words.TextContent.Should().Be("😎");
+    (words.GetAttribute("role"), words.GetAttribute("aria-label")).Should().Be(("img", "Too cool!"));
+    bubble.QuerySelector(".sr")!.TextContent.Should().Be("Ben: ", "the reader says \"Ben: Too cool!\"");
+  }
+
+  [Fact]
+  public void HideTheEmojiAfterTheWordsFromScreenReaders()
+  {
+    var bubble = Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, Shout.Say("Told you so!", "😏")), SeatPosition.Left)
+      .Find("[data-testid=reaction]");
+
+    bubble.ClassList.Should().NotContain("solo");
+    var emoji = bubble.QuerySelector(".words .emoji")!;
+    (emoji.TextContent, emoji.GetAttribute("aria-hidden")).Should().Be(("😏", "true"));
+    bubble.QuerySelector(".words")!.TextContent.Should().Be("Told you so!\u2060😏", "a word joiner keeps the emoji on the words' line");
+  }
+
+  [Fact]
+  public void DrawPlainWordsWithoutAnEmoji()
+  {
+    var bubble = Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left).Find("[data-testid=reaction]");
+
+    bubble.ClassList.Should().NotContain("solo");
+    bubble.QuerySelector(".emoji").Should().BeNull();
+    bubble.QuerySelector(".words")!.HasAttribute("role").Should().BeFalse();
+  }
+
+  [Fact]
   public void MarkABubbleThatIsFadingOut()
   {
     Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left, leaving: true)
@@ -86,7 +121,7 @@ public sealed class ReactionsShould : UiTest
 
     var bubble = layer.Find("[data-testid=reaction]");
     (bubble.GetAttribute("data-spot"), bubble.GetAttribute("data-kind")).Should().Be(("left", "HossCalled"));
-    HossWords.Opponent.Words.Should().Contain(bubble.QuerySelector(".words")!.TextContent);
+    HossWords.Opponent.Words.Select(Squeeze).Should().Contain(Squeeze(bubble.QuerySelector(".words")!.TextContent));
     TextOf(bubble).Should().StartWith("Ben:");
   }
 
@@ -140,4 +175,7 @@ public sealed class ReactionsShould : UiTest
 
     page.WaitForAssertion(() => page.Find("[data-testid=reactions] [data-testid=reaction]").GetAttribute("data-spot").Should().Be("left"));
   }
+
+  /// <summary>Text without spaces or word joiners, to compare a bubble's words with the list's.</summary>
+  private static string Squeeze(string text) => text.Replace(" ", "").Replace("\u2060", "");
 }

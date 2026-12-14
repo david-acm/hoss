@@ -26,7 +26,8 @@ with the animation. Later still: "Sound on by default; when the phone is in sile
 ## Event table
 
 All timings are from the moment the change is on screen, using the theme's own motion tokens (`CardMotion`,
-`HossMotion.DealStep`/`Deal`/`Count`), the same ones the animations use.
+`HossMotion.DealStep`/`Deal`/`Count`), the same ones the animations use. They already include the table's motion
+pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay on the cards.
 
 | Event (what the view change shows) | Sound | Vibration | Why |
 |---|---|---|---|
@@ -58,6 +59,7 @@ Shout → sound, from the viewer's side (`TableCues.OutcomeOf`, pinned by `Table
 | `GameWon` / `GameLost` | success / fail |
 | `HossCalled`, `DoubleHoss`, `StuckDealer` | none |
 
+The sound goes by the shout's moment and mood, never its words: an emoji shout sounds like any other.
 The outcome sound follows the Sound switch, not the Reactions switch: it marks what happened, the shout is its
 words. With Reactions off, the same tricks still get their success sound.
 
@@ -102,6 +104,26 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 - **No sound**: with Sound on by default, a sound every 15 s would nag everyone else in the room.
 - Pinned by `IdleReminderShould` (bUnit: when it runs, what a reminder does to the table) and the E2E
   `IdleReminderShould` (the module on Playwright's fake clock: 15/30/60 s, three at most, a tap, a hidden page).
+
+## Celebrations
+
+**A big win for your team plays one special celebration on the felt; the game won plays one on the won screen.**
+`Table/Celebrations.For(before, after, last)` picks it from the same `Impact` (Good, Big or Game) and the hand's seed
+(`Reactions.Seed`), so every player at the table sees the same one, and never the one shown last time.
+
+- **Big wins** (your Hoss or Double Hoss made, theirs set, the lead swings to you): Seal slam (`stamp`), Brass burst
+  (`burst`), Card fountain (`fountain`, the hand's trump cards), Team fireworks (`fireworks`), Felt shine (`shine`) and
+  Crown drop (`crown`), with the label HOSS! / DOUBLE HOSS! / SET 'EM! / SWING!. It plays **first**, on the felt only
+  (`Components/Celebration`, clipped to the felt's box), under 2 s (`--hoss-motion-celebrate`: 1.8 s wood, 1.5 s neon);
+  the hand summary opens after it, and only on those hands. The hand's shout waits for it too.
+- **Game won**: Crown rain (`trophy`), Victory fan (`fan`) and Fireworks finale (`finale`), in the won screen's hero.
+- `wwwroot/hoss-celebrate.js` draws them (DOM + CSS transforms, theme colours only). **No flashes** (WCAG 2.3.1): nothing
+  lights the whole screen, no bright full-area change. **A tap or key skips it** (a short fade) and the summary opens.
+  **Reduced motion:** a still seal with the label, for the same time; the sound and buzz are the ladder's own.
+- They follow the **Reactions** switch (off: the summary opens as before); sound and buzz stay on Sound and Vibration.
+  First look and catch-up never celebrate (`Impact` is null there).
+- Pinned by `CelebrationsShould` (the pick: when, which, never twice) and `CelebrationShould` (bUnit: the felt plays it
+  before the summary, a skip, Reactions off, the won screen).
 
 ## Settings
 

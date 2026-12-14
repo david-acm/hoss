@@ -60,10 +60,11 @@ public static class Reactions
   }
 
   /// <summary>The word for <paramref name="seed"/>, never <paramref name="last"/> when the list has another.</summary>
-  public static string Pick(WordList list, uint seed, string? last = null)
+  public static Shout Pick(WordList list, uint seed, string? last = null)
   {
-    var index = (int)(seed % (uint)list.Words.Count);
-    return list.Words[index] == last && list.Words.Count > 1 ? list.Words[(index + 1) % list.Words.Count] : list.Words[index];
+    var shouts = list.Shouts;
+    var index = (int)(seed % (uint)shouts.Count);
+    return shouts[index].Text == last && shouts.Count > 1 ? shouts[(index + 1) % shouts.Count] : shouts[index];
   }
 
   // Moments that aren't tricks get their own slot in the seed.

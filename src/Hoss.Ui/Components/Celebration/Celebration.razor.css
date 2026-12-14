@@ -1,0 +1,9 @@
+/* The celebration's layer: over everything on the felt (or the game-won hero), clipped to it, never taking a tap. */
+.celebration {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  border-radius: var(--hoss-radius-large);   /* the felt's own corners */
+  pointer-events: none;
+}

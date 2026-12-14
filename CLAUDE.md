@@ -56,7 +56,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
-                              shouts found by comparing the view before/after, ReactionWords, ReactionStage),
+                              shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
@@ -316,7 +317,7 @@ vibrates: a light tap per card landing (your dealt cards, every card played, on 
 win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). The **feedback ladder** (`Table/Impact`:
 trick, Hoss, hand, big, game, from your team's side) picks a pattern per rung (wins rise, losses fall) and, for big hands
 and the game, the same motif a note further; the **idle reminder** (`Components/IdleReminder` + `wwwroot/hoss-reminder.js`)
-ticks and breathes the status banner 15/30/60 s into your move's wait, never with a sound. Sound and Vibration are on by default; on iOS (Safari 17+ and the app) the audio session is ambient, so the silent switch
+ticks and breathes the status banner 15/30/60 s into your move's wait, never with a sound. A big win plays one of six **celebrations** on the felt before the summary opens (`Table/Celebrations`, `Components/Celebration`, `wwwroot/hoss-celebrate.js`; a tap skips it), the game won one of three on the won screen; they follow Reactions. Sound and Vibration are on by default; on iOS (Safari 17+ and the app) the audio session is ambient, so the silent switch
 mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
@@ -327,7 +328,9 @@ Guided mode tags the legal cards that would beat your partner's winning card PAR
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
 then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
-collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The hand
+collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). Both themes run their
+event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
+tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
 summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
