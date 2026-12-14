@@ -335,7 +335,11 @@ summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measur
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
-hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens.
+hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens. A stage change plays in
+order: what leaves the table (the deal, the bids gathered to the winner, the swap's card; `TableMotion.Busy` on
+`StageTiming`) keeps it busy, and the next scene, its action and the trump mark wait for it (`--enter-delay`, set once
+with their change so a re-read never retimes them); a card's own motion that a redraw would restart (the received
+card, whose element changes when the hand starts or stops taking taps) is drawn only while it plays.
 Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.

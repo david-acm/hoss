@@ -13,6 +13,9 @@ public sealed record CardMotion(TimeSpan Play, TimeSpan Stagger, TimeSpan Hold, 
   /// <summary>From a card landing to its trick gone: hold, then gather to the winner.</summary>
   public TimeSpan TakenTrick => Play + Hold + Collect;
 
+  /// <summary>From bidding ending to the bids gone to the winner: the last bid lands (if it just came), held, gathered.</summary>
+  public TimeSpan BidsGathered(bool landing) => (landing ? Play : TimeSpan.Zero) + Hold + Collect;
+
   public static CardMotion For(HossPalette palette) => new(
     Ms(palette.MotionCardPlay), Ms(palette.MotionCardStagger), Ms(palette.MotionTrickHold), Ms(palette.MotionTrickCollect));
 
