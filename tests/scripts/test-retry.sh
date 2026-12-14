@@ -7,7 +7,8 @@
 #   verbosity). The wrapper adds no logger: a TRX logger copies the run's attachments (the coverage report) into its own
 #   folder, which would double the reports the coverage gate counts.
 # - The rerun keeps the command's own --filter and ANDs it with the failed tests
-#   ("(<filter>)&(FullyQualifiedName~Ns.Class.Method|...)"), and drops --collect/--settings (no second coverage report).
+#   ("(<filter>)&(FullyQualifiedName~Ns.Class.Method|...)"), drops --collect/--settings (no second coverage report) and
+#   names a TRX logger's file <name>-retry.trx, so the first run's TRX stays.
 # - A rerun that passes: exit 0, one ::warning:: per retried test, and a table in $GITHUB_STEP_SUMMARY. A rerun that fails:
 #   the job fails, with the same table. Either way the retried tests are listed, so a flake is never silent.
 # - No retry when the output names no failed test (a build error, a crashed host) or more than $RETRY_MAX (default 5)
@@ -58,6 +59,7 @@ for arg in "$@"; do
     --collect:*|--collect=*|--settings:*|--settings=*) ;;
     --filter) skip=2 ;;
     --filter=*|--filter:*) filter=${arg#--filter?} ;;
+    *LogFileName=*.trx*) rerun+=("${arg/.trx/-retry.trx}") ;;   # keep the first run's TRX
     *) rerun+=("$arg") ;;
   esac
 done
