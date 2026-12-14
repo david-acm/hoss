@@ -147,6 +147,12 @@ jobs:
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
 
+      # The Chaos nightly's summary (chaos-nightly.yml): a failed or missing seed fails the nightly run.
+      - name: Script tests (chaos nightly summary)
+        run: |
+          shellcheck .github/scripts/chaos-summary.sh tests/scripts/chaos-summary.test.sh
+          bash tests/scripts/chaos-summary.test.sh
+
       # The prod image scan's report and its report-only wiring in deploy.yml (docs/deploy.md#image-scan).
       - name: Script tests (image scan)
         run: |
