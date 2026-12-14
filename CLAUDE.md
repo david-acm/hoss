@@ -82,6 +82,8 @@ tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeH
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
 docker-compose.yml            SQL Server 2025 for local dev
+tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
+                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's pre-pull and compose
 ```
 
 **Seat tokens ([ADR 0005](docs/decisions/0005-seat-tokens.md)):** `JoinGame` returns the seat's secret
@@ -232,7 +234,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
-| Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's normal WebTests step. |
+| Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's three parallel `chaos` shard jobs, not in Build & test. |
 | Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job tables the seeds run, passed and failed, with each failing seed's invariant and repro. Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
 
 **Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
@@ -344,7 +346,10 @@ setup; no shared mutable state; pick the lowest layer that can catch the bug.
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
 Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
-classes you added or touched (the red/green commits still prove the new behaviour locally). The **full** WebTests
+classes you added or touched (the red/green commits still prove the new behaviour locally). One command does all of
+it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, codegen drift, shellcheck on the
+scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
+adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
 only: CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
@@ -372,25 +377,34 @@ Local dev uses the `master` database of the compose container (Polecat won't cre
 in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `ConnectionStrings:Hoss` from
 the environment — any string works, it never connects.
 
-CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
-codegen drift check (`codegen write` then `git diff --exit-code`), the coverage gate, and the script tests (owner setup,
-coverage gate, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
+CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
+unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test shards, the iOS release scripts),
+**Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
+**Container image**, and last **Coverage gate**, which needs Build & test and the chaos shards. The E2E and Chaos shards
+list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
+time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a class tagged `E2E` or `Chaos` is in no
+shard, in two, or a listed class no longer exists, so a new test class goes into the lightest shard in the same PR.
+`Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
 `tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
 the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
 shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
-report. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
+report. The coverage job downloads every test job's report (Build & test's three and one per chaos shard) and runs the
+gate with `EXPECT_REPORTS` (6), so a shard whose report is missing, or covers no line (a filter that selected nothing),
+fails it. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
 element silently drops assemblies or empties the report, which a diff gate reads as "covered". The gate therefore
 fails when a report is missing, near-empty, or lacks an assembly from the Include list. Locally: `bash
 tests/scripts/coverage.sh` (`FAST=1` skips WebTests/Docker, `FAIL_UNDER=80` overrides; reports in `coverage-report/`).
 
 The separate **`e2e`** job in the same workflow runs `tests/Hoss.E2eTests` (`--filter Category=E2E`) in
-parallel with build/test, so it never lengthens that loop. It installs Chromium with the Playwright
+parallel with build/test, in three shards (each its own host, SQL Server container and Chromium), so it never
+lengthens that loop. It installs Chromium with the Playwright
 package's own `playwright.ps1` (cached per Playwright version, alongside NuGet), leaves
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` unset so the fixture uses that download, and on every run uploads
-`test-results/` (the viewport screenshots + TRX) as the `e2e-results-<run id>` artifact, kept 7 days.
+`test-results/` (the viewport screenshots + TRX) as the `e2e-results-<run id>-<shard>` artifact, kept 7 days.
 Reproduce locally: `dotnet build tests/Hoss.E2eTests -c Release && pwsh
 tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotnet test tests/Hoss.E2eTests
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
@@ -426,11 +440,16 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 **iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
 (`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs
-a macOS job), so **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
+a macOS job); the slow **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page
+shown) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change (`ios-render-needed.sh`), on
+main beside every signed build (the TestFlight upload needs it green) and nightly. So **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
 `plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
 has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
 `ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment
-`testflight`: waits for the owner's approval, uploads with `altool` and the API key, waits for Apple's processing).
+`testflight`: needs build and render green, waits for the owner's approval, uploads with `altool` and the API key). Apple's
+processing is then checked by **TestFlight processing** (`testflight-status.yml`, `workflow_run`, Linux, environment
+`testflight-status` with a copy of the key, outside the `ios-release` lock; its `gate` fails until that environment
+exists, main only: docs/ios-release.md#the-processing-check).
 The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
 asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
@@ -453,7 +472,7 @@ calls send the `seatToken` its join returned (`X-Hoss-Seat`).
 Then the `live-smoke` job runs `SmokeShould` against the live site: with `HOSS_BASE_URL` set the E2E
 fixture starts no host or SQL container and uses that URL. Each deploy leaves those smoke games in the
 production database. When a route or body the script uses changes, update the script:
-`tests/scripts/smoke-api.test.sh` (CI job `e2e`) runs it against a local host. How to read a failure:
+`tests/scripts/smoke-api.test.sh` (CI job `smoke-scripts`) runs it against a local host. How to read a failure:
 [`docs/azure-setup-walkthrough.md`](docs/azure-setup-walkthrough.md).
 
 ## Standards

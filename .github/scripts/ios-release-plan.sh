@@ -7,7 +7,12 @@
 #   ios-signing  (the certificate + profile) must deploy from main only
 # and the three repository variables must be set and well-formed. docs/ios-release.md has the setup.
 #
-# Inputs (env): REPO (owner/name), ASC_KEY_ID, ASC_ISSUER_ID, IOS_BUNDLE_ID; gh authenticated (GH_TOKEN).
+# testflight-status.yml runs the same gate for its own environment: ENVIRONMENTS="testflight-status:no" (the processing
+# check's copy of the key, no reviewer, main only).
+#
+# Inputs (env): REPO (owner/name), ASC_KEY_ID, ASC_ISSUER_ID, IOS_BUNDLE_ID; gh authenticated (GH_TOKEN);
+#   ENVIRONMENTS: the environments to check, as name:yes|no (yes = needs a required reviewer), space-separated
+#   (default "testflight:yes ios-signing:no").
 # Outputs: bundle_id (stdout and $GITHUB_OUTPUT); a table in $GITHUB_STEP_SUMMARY.
 set -euo pipefail
 
@@ -15,6 +20,7 @@ REPO="${REPO:?REPO is required (owner/name)}"
 ASC_KEY_ID="${ASC_KEY_ID:-}"
 ASC_ISSUER_ID="${ASC_ISSUER_ID:-}"
 IOS_BUNDLE_ID="${IOS_BUNDLE_ID:-}"
+ENVIRONMENTS="${ENVIRONMENTS:-testflight:yes ios-signing:no}"
 readonly RUNBOOK="docs/ios-release.md"
 
 problems=()
@@ -55,12 +61,14 @@ check_environment() {
   main_only "$env_json" "$name" || problem "Environment '$name' must allow deployments from the branch main only (a custom branch policy: main)"
 }
 
-check_environment testflight yes
-check_environment ios-signing no
+for entry in $ENVIRONMENTS; do
+  [[ "$entry" =~ ^[a-z0-9-]+:(yes|no)$ ]] || { problem "ENVIRONMENTS entry '$entry' is not name:yes|no"; continue; }
+  check_environment "${entry%%:*}" "${entry##*:}"
+done
 
 if [ "${#problems[@]}" -gt 0 ]; then
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    { echo "### iOS release: not ready, nothing built or uploaded"; echo; for p in "${problems[@]}"; do echo "- $p"; done
+    { echo "### iOS release gate: not ready (environments checked: $ENVIRONMENTS)"; echo; for p in "${problems[@]}"; do echo "- $p"; done
       echo; echo "Setup: \`$RUNBOOK\`."; } >> "$GITHUB_STEP_SUMMARY"
   fi
   exit 1
@@ -76,9 +84,13 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo "|---|---|"
     echo "| Bundle id | \`$IOS_BUNDLE_ID\` |"
     echo "| App Store Connect key | \`$ASC_KEY_ID\` |"
-    echo "| \`testflight\`: required reviewer, main only | ✅ |"
-    echo "| \`ios-signing\`: main only | ✅ |"
-    echo
-    echo "The signed build runs next; the TestFlight upload waits for a reviewer's approval."
+    for entry in $ENVIRONMENTS; do
+      if [ "${entry##*:}" = yes ]; then echo "| \`${entry%%:*}\`: required reviewer, main only | ✅ |"
+      else echo "| \`${entry%%:*}\`: main only | ✅ |"; fi
+    done
+    if [ "$ENVIRONMENTS" = "testflight:yes ios-signing:no" ]; then
+      echo
+      echo "The signed build runs next; the TestFlight upload waits for a reviewer's approval."
+    fi
   } >> "$GITHUB_STEP_SUMMARY"
 fi

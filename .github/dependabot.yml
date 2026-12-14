@@ -14,6 +14,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # FluentAssertions 8.x and later is under a commercial licence (Xceed); the owner keeps the
+      # Apache-2.0 7.x line, so no 8.x is ever proposed, not even as a minor bump.
+      - dependency-name: "FluentAssertions"
+        versions: [">= 8.0.0"]
     groups:
       # CLAUDE.md: keep the Wolverine family on one version; Polecat/JasperFx move with it.
       critter-stack:
@@ -61,3 +65,12 @@ updates:
     groups:
       dotnet-images:
         patterns: ["*"]
+
+  # The tests' SQL Server 2025 image (tests/sql/Dockerfile, the one place it is written; docker-compose.yml builds it):
+  # pinned by digest, so a moved 2025-latest arrives here as a PR that CI tests, never silently mid-run.
+  - package-ecosystem: "docker"
+    directory: "/tests/sql"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1

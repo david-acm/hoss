@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# A fake dotnet for tests/scripts/prepush.test.sh: logs each call to $FAKE_LOG and does nothing else, except
+#   FAKE_DOTNET_FAIL=<text>   fail any call whose arguments contain <text> (e.g. "build", "Hoss.UiTests")
+#   FAKE_CODEGEN_DRIFT=1      `codegen write` changes a committed file under src/Hoss.Web/Internal/Generated
+echo "dotnet $*" >> "${FAKE_LOG:?}"
+if [ -n "${FAKE_DOTNET_FAIL:-}" ] && [[ "$*" == *"$FAKE_DOTNET_FAIL"* ]]; then
+  echo "fake dotnet: failing '$*'" >&2
+  exit 1
+fi
+if [[ "$*" == *"codegen write"* ]] && [ "${FAKE_CODEGEN_DRIFT:-}" = 1 ]; then
+  echo "// regenerated" >> src/Hoss.Web/Internal/Generated/Handler.cs
+fi
+exit 0

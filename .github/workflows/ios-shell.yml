@@ -1,12 +1,14 @@
 name: iOS shell
 
-# Two checks of src/Hoss.Shell, no secrets, no upload, only on PRs that touch the app or its pipeline (web-only PRs spend
-# no macOS minutes). The release is ios-release.yml.
-#   iOS shell         a cheap compile: an unsigned simulator build.
-#   iOS app renders   the app built Release (linked like the TestFlight build) runs on a simulator and must show the
-#                     landing page: build 2c5b3ba reached TestFlight showing only the brown ground (#17).
-#                     Then a turn cue sent through the page's hoss-feedback.js must reach the native haptics
-#                     ("haptic: turn" in the app's log): TestFlight builds never vibrated (#17).
+# Checks of src/Hoss.Shell on PRs, no secrets, no upload, only on PRs that touch the app or its pipeline (web-only PRs
+# spend no macOS minutes). The release is ios-release.yml.
+#   iOS shell         a cheap compile (about 2 minutes): an unsigned simulator build. Every PR below.
+#   iOS app renders   the app built Release runs on a simulator and must show the landing page (ios-render.yml, about
+#                     25 minutes). On a PR only when it changes the shell itself, the iOS workflows or setup, or the
+#                     render-check scripts (.github/scripts/ios-render-needed.sh); a Hoss.Ui / Hoss.Shared / icon change
+#                     is render-checked on main before its TestFlight build, and nightly. After the landing page, a
+#                     turn cue sent through the page's hoss-feedback.js must reach the native haptics ("haptic: turn"
+#                     in the app's log): TestFlight builds never vibrated (#17).
 
 on:
   pull_request:
@@ -20,6 +22,7 @@ on:
       - .github/actions/setup-maui/**
       - .github/scripts/select-xcode.sh
       - .github/scripts/ios-render-check.sh
+      - .github/scripts/ios-render-needed.sh
       - .github/scripts/ios-screen-check.py
 
 concurrency:
@@ -36,40 +39,34 @@ jobs:
     with:
       signed: false
 
-  render:
-    name: iOS app renders
-    runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
-      PROJECT: src/Hoss.Shell/Hoss.Shell.csproj
-      APP: src/Hoss.Shell/bin/Release/net10.0-ios/iossimulator-arm64/Hoss.Shell.app
+  scope:
+    name: Render check needed?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read   # the PR's changed files
+    outputs:
+      render: ${{ steps.scope.outputs.render }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-maui
-      - name: NuGet cache
-        uses: actions/cache@v6
         with:
-          path: ~/.nuget/packages
-          key: nuget-ios-${{ hashFiles('Directory.Packages.props', 'src/Hoss.Shell/Hoss.Shell.csproj', 'src/Hoss.Ui/Hoss.Ui.csproj', 'src/Hoss.Shared/Hoss.Shared.csproj') }}
-          restore-keys: nuget-ios-
+          sparse-checkout: .github/scripts
 
-      # Release, linked as the TestFlight build is (SdkOnly: the SDK trimmed, the app's own assemblies kept). The device
-      # build is also AOT-compiled; a simulator runs the same IL on its JIT.
-      - name: Build (Release, simulator)
-        run: >
-          dotnet build "$PROJECT" -f net10.0-ios -c Release
-          -p:RuntimeIdentifier=iossimulator-arm64 -p:MtouchLink=SdkOnly
+      - name: Changed files
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # No list (the API failed) is an empty list, which ios-render-needed.sh treats as "run it".
+          files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' || true)"
+          printf '%s\n' "$files" | bash .github/scripts/ios-render-needed.sh
 
-      - name: Launch on a simulator and check the landing page
-        run: bash .github/scripts/ios-render-check.sh "$APP" com.davidacm.hoss "$RUNNER_TEMP/render"
-
-      - name: Upload screenshots and logs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-render-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/render
-          retention-days: 7
-          if-no-files-found: warn
+  render:
+    name: iOS app renders
+    needs: scope
+    if: ${{ needs.scope.outputs.render == 'true' }}
+    uses: ./.github/workflows/ios-render.yml
