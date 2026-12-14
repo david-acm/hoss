@@ -87,7 +87,7 @@ contracts/                    the app's API contract (ADR 0009): app-api.json (w
                               app-api.released.json (what the latest released app build sends), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
-                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's pre-pull and compose
+                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's image cache and compose
 ```
 
 **Seat tokens ([ADR 0005](docs/decisions/0005-seat-tokens.md)):** `JoinGame` returns the seat's secret
@@ -414,7 +414,12 @@ unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codeg
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
 time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a class tagged `E2E` or `Chaos` is in no
 shard, in two, or a listed class no longer exists, so a new test class goes into the lightest shard in the same PR.
-`Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+**SQL Server image cache:** the jobs that start SQL Server (Build & test, Chaos, E2E, Deploy smoke scripts) need a
+first **SQL Server image** job and never pull from mcr.microsoft.com themselves: it keeps the pinned image of
+`tests/sql/Dockerfile` in `actions/cache` as a `docker save` tarball keyed by the exact reference, pulling (bounded,
+retried, `::error::` naming the registry) only on a miss; each job restores and loads it in the background
+(`.github/actions/sql-image`) and waits for it before its tests (`.github/scripts/sql-image.sh`, tested by
+`tests/scripts/sql-image.test.sh`). `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
 **`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
 only when each succeeded or was skipped; it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
