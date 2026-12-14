@@ -69,11 +69,11 @@ public class ChaosHostShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
     Fixture.BotsThink(TimeSpan.FromDays(1));
     await Fixture.RestartAsync();
 
-    Delays(Host).Should().Be((TimeSpan.FromDays(1), TimeSpan.FromDays(1)), "a host started later thinks as long");
+    Delays(Host).Should().Be((TimeSpan.FromDays(1), TimeSpan.FromDays(1), TimeSpan.FromDays(1)), "a host started later thinks as long");
     await Fixture.ResetAsync();
-    Delays(Host).Should().Be((TimeSpan.Zero, TimeSpan.Zero), "each experiment starts with bots that move at once");
+    Delays(Host).Should().Be((TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero), "each experiment starts with bots that move at once");
   }
 
-  private static (TimeSpan Move, TimeSpan Deal) Delays(Alba.IAlbaHost host) =>
-    host.Services.GetRequiredService<IOptions<BotSettings>>().Value is var bots ? (bots.MoveDelay, bots.DealDelay) : default;
+  private static (TimeSpan MoveMin, TimeSpan MoveMax, TimeSpan Deal) Delays(Alba.IAlbaHost host) =>
+    host.Services.GetRequiredService<IOptions<BotSettings>>().Value is var bots ? (bots.MoveDelayMin, bots.MoveDelayMax, bots.DealDelay) : default;
 }

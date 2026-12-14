@@ -9,7 +9,12 @@ namespace Hoss.Tests.Features.Bots;
 
 public class BotTurnShould
 {
-  private static readonly BotSettings Settings = new() { MoveDelay = TimeSpan.FromMilliseconds(800), DealDelay = TimeSpan.FromSeconds(4) };
+  private static readonly BotSettings Settings = new()
+  {
+    MoveDelayMin = TimeSpan.FromMilliseconds(1100), MoveDelayMax = TimeSpan.FromMilliseconds(1500), DealDelay = TimeSpan.FromSeconds(4),
+  };
+
+  private static BotPace Pace() => new(new Random(42));
 
   [Fact]
   public void Be_due_for_the_bot_whose_move_it_is_at_the_game_version() =>
@@ -29,17 +34,23 @@ public class BotTurnShould
       .Should().BeNull();
 
   [Fact]
-  public void Wait_the_move_delay_before_the_first_deal() =>
-    BotTurn.DelayFor(Given(AnnAndThreeBots), Settings).Should().Be(Settings.MoveDelay);
+  public void Wait_within_the_move_delay_before_the_first_deal() =>
+    BotTurn.DelayFor(Given(AnnAndThreeBots), Settings, Pace()).Should()
+      .BeGreaterThanOrEqualTo(Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.MoveDelayMax);
 
   [Fact]
   public void Wait_the_deal_delay_before_dealing_after_a_scored_hand() =>
-    BotTurn.DelayFor(Given([.. AnnPlaysAloneSpades, new V1.HandScored(Team.NorthSouth, -12, new GameScore(-12, 0))]), Settings)
-      .Should().Be(Settings.DealDelay);
+    BotTurn.DelayFor(Given([.. AnnPlaysAloneSpades, new V1.HandScored(Team.NorthSouth, -12, new GameScore(-12, 0))]), Settings, Pace())
+      .Should().Be(TimeSpan.FromSeconds(4));
 
   [Fact]
-  public void Wait_the_move_delay_before_any_other_move() =>
-    BotTurn.DelayFor(Given(Bidding), Settings).Should().Be(Settings.MoveDelay);
+  public void Wait_within_the_move_delay_before_any_other_move() =>
+    Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(Given(Bidding), Settings, Pace()))
+      .Should().AllSatisfy(delay => delay.Should().BeGreaterThanOrEqualTo(Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.MoveDelayMax));
+
+  [Fact]
+  public void Wait_a_fixed_move_delay_when_the_old_setting_is_used() =>
+    BotTurn.DelayFor(Given(Bidding), new BotSettings { MoveDelay = TimeSpan.Zero }, Pace()).Should().Be(TimeSpan.Zero);
 
   [Fact]
   public void Roll_the_same_dice_for_the_same_turn() =>
