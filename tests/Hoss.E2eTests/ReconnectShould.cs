@@ -103,7 +103,8 @@ public sealed class ReconnectShould(HossAppFixture app)
   {
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
-    await page.ClickAsync("[data-testid=play-bots-Easy]");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=bot-level-Easy]");
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
     await Assertions.Expect(page.Locator(HandCards)).ToHaveCountAsync(6);

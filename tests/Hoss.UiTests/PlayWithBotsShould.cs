@@ -8,7 +8,7 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// The landing page's one-tap game against bots: the person, a bot partner and two bot opponents of one level,
-/// everyone ready, straight to the table. It only composes existing calls.
+/// everyone ready, straight to the table, once a level is picked in the sheet. It only composes existing calls.
 /// </summary>
 public sealed class PlayWithBotsShould : UiTest
 {
@@ -33,6 +33,13 @@ public sealed class PlayWithBotsShould : UiTest
     return cut;
   }
 
+  /// <summary>PLAY WITH BOTS, then the level in the sheet: one tap deals.</summary>
+  private static void Deal(IRenderedComponent<Home> cut, string level)
+  {
+    cut.Find("[data-testid=play-bots]").Click();
+    cut.Find($"[data-testid=bot-level-{level}]").Click();
+  }
+
   private List<(string Path, string? Body)> Posts() =>
     Api.Requests.Where(r => r.Method == HttpMethod.Post).Select(r => (r.PathAndQuery, r.Body)).ToList();
 
@@ -40,20 +47,6 @@ public sealed class PlayWithBotsShould : UiTest
   {
     using var json = JsonDocument.Parse(body!);
     return (json.RootElement.GetProperty("team").GetString()!, json.RootElement.GetProperty("level").GetString()!);
-  }
-
-  [Fact]
-  public void OfferAnEasyAndAMediumTableOnlyOnceANameIsEntered()
-  {
-    var cut = Render<Home>();
-
-    cut.Find("[data-testid=play-bots-Easy]").HasAttribute("disabled").Should().BeTrue();
-    cut.Find("[data-testid=play-bots-Medium]").HasAttribute("disabled").Should().BeTrue();
-
-    cut.Find("input[placeholder='Your name']").Input("Alice");
-
-    cut.Find("[data-testid=play-bots-Easy]").HasAttribute("disabled").Should().BeFalse();
-    cut.Find("[data-testid=play-bots-Medium]").HasAttribute("disabled").Should().BeFalse();
   }
 
   [Theory]
@@ -64,7 +57,7 @@ public sealed class PlayWithBotsShould : UiTest
     ScriptATableOfBots();
     var cut = NamedLanding();
 
-    cut.Find($"[data-testid=play-bots-{level}]").Click();
+    Deal(cut, level);
 
     cut.WaitForAssertion(() => Posts().Should().HaveCount(6));
     var posts = Posts();
@@ -93,7 +86,7 @@ public sealed class PlayWithBotsShould : UiTest
     ScriptATableOfBots();
     var cut = NamedLanding();
 
-    cut.Find("[data-testid=play-bots-Easy]").Click();
+    Deal(cut, "Easy");
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId={Me}"));
     Session.PlayerId.Should().Be(Me);
@@ -106,7 +99,7 @@ public sealed class PlayWithBotsShould : UiTest
     Api.Reject(HttpMethod.Post, $"/api/games/{Code}/bots", "TeamFull");
     var cut = NamedLanding();
 
-    cut.Find("[data-testid=play-bots-Easy]").Click();
+    Deal(cut, "Easy");
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("That team is full."));
     Navigation.Uri.Should().Be("http://localhost/");
@@ -119,7 +112,7 @@ public sealed class PlayWithBotsShould : UiTest
     Api.Reply(HttpMethod.Post, "/api/games", System.Net.HttpStatusCode.InternalServerError);
     var cut = NamedLanding();
 
-    cut.Find("[data-testid=play-bots-Medium]").Click();
+    Deal(cut, "Medium");
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("went wrong"));
     Navigation.Uri.Should().Be("http://localhost/");

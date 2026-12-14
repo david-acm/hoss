@@ -51,10 +51,10 @@ public sealed class BiddingShould(HossAppFixture app)
     var alice = await NewPlayerAsync();
     await alice.GotoAsync("/");
     await alice.Locator("input[placeholder='Your name']").FillAsync("Alice");
-    await alice.ClickAsync("[data-testid=create-game]");
-    await alice.WaitForURLAsync(new Regex(@"/games/\d+$"));
+    await alice.ClickAsync("[data-testid=play-friends]");   // opens the table and seats Alice on North-South
+    await alice.WaitForURLAsync(new Regex(@"/games/\d+\?playerId=\d+$"));
     var code = (await alice.Locator("[data-testid=game-code]").TextContentAsync())!.Trim();
-    await JoinAsync(alice, "Alice", "NorthSouth", seat: 0);
+    await Assertions.Expect(alice.Locator("[data-testid=seat-0]")).ToContainTextAsync("Alice (you)");
 
     var pages = new Dictionary<string, IPage> { ["Alice"] = alice };
     foreach (var (name, team, seat) in new[] { ("Bob", "EastWest", 1), ("Carol", "NorthSouth", 2), ("Dave", "EastWest", 3) })
@@ -92,6 +92,7 @@ public sealed class BiddingShould(HossAppFixture app)
     var page = await NewPlayerAsync();
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync(name);
+    await page.ClickAsync("[data-testid=show-join]");
     await page.Locator("input[placeholder='Game code']").FillAsync(code);
     await page.ClickAsync("[data-testid=join-by-code]");
     await page.WaitForURLAsync($"**/games/{code}");
