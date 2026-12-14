@@ -171,6 +171,13 @@
   color: var(--hoss-primary-contrast);
 }
 
+/* SEND in polished brass while it can be sent; disabled it stays flat and faded. */
+.send:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
+}
+
 .send:disabled {
   opacity: .5;
   cursor: default;
