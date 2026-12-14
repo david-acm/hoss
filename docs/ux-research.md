@@ -11,10 +11,11 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   partner names where they fit.
 - **Top bar (phone).**
   - Score block "GAME SCORE · FIRST TO 31 / ◆ US 18 · ● THEM 24", plus a round 44 px ⓘ button
-    (aria-label "Game info").
+    (aria-label "Game info") and, left of it in the same look, a round exit button (aria-label "Leave game", only for a
+    seated player in a game in play) that asks STAY / LEAVE in a centred dialog before the seat is given up.
   - The button pulls down a **game info sheet** with: the score with partners, hand number, dealer, trump,
     the bids in order and who needs how many tricks, tricks per team, the last trick, the Sound, Guided and
-    Theme switches, "How Hoss works" and "Leave game".
+    Theme switches and "How Hoss works" (leaving is the top bar's own button, not a row here).
   - While the sheet is open the button is a filled accent circle labelled "Close game info".
 - **Seats.**
   - Three minimal badges, each a team marker plus a name.

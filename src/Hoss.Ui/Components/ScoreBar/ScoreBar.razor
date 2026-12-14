@@ -1,5 +1,7 @@
 @namespace Hoss.Ui.Components
-@* The game score (your team first) and the round ⓘ button that opens and closes the game info sheet. *@
+@* The game score (your team first), the round Leave game button (only for a seated player in a game in play; it opens
+   the page's LeaveConfirm, never leaves on one tap) and the round ⓘ button that opens and closes the game info sheet.
+   Both buttons share one look (.corner), the feedback button's, beside which they sit. *@
 
 <div class="score-bar" data-testid="score-bar">
   <div class="score" role="group" aria-label="Game score: us @Us, them @Them, first to @Target" data-testid="game-score">
@@ -10,7 +12,18 @@
       <TeamMarker Us="false" /><span class="team them">THEM</span><span class="points them" data-testid="score-them"><CountUp Value="Them" From="ThemFrom" Big="Big" AfterTrick="AfterTrick" /></span>
     </span>
   </div>
-  <button type="button" class="info @(SheetOpen ? "open" : "")" data-testid="game-info"
+  @if (CanLeave)
+  {
+    <button type="button" class="corner leave @(LeaveOpen ? "open" : "")" data-testid="leave-game" aria-label="Leave game"
+            aria-haspopup="dialog" aria-expanded="@(LeaveOpen ? "true" : "false")" @onclick="OnLeave">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4" />
+        <path d="M15.5 8l4 4-4 4M19.5 12H9.5" />
+      </svg>
+    </button>
+  }
+  <button type="button" class="corner info @(SheetOpen ? "open" : "")" data-testid="game-info"
           aria-label="@(SheetOpen ? "Close game info" : "Game info")" aria-expanded="@(SheetOpen ? "true" : "false")"
           @onclick="OnToggle">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
@@ -48,4 +61,16 @@
 
   [Parameter]
   public EventCallback OnToggle { get; set; }
+
+  /// <summary>A seated player in a game in play: the Leave game button shows.</summary>
+  [Parameter]
+  public bool CanLeave { get; set; }
+
+  /// <summary>The leave question is open.</summary>
+  [Parameter]
+  public bool LeaveOpen { get; set; }
+
+  /// <summary>The Leave game button was pressed: ask the question (LeaveConfirm).</summary>
+  [Parameter]
+  public EventCallback OnLeave { get; set; }
 }

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Hoss.E2eTests;
 
 /// <summary>
-/// Leaving a game and coming back, in real browsers: four people play; one leaves from the info sheet and the
+/// Leaving a game and coming back, in real browsers: four people play; one leaves with the table's Leave game button (beside the ⓘ) and the
 /// table stops at their move; another gives the seat to an Easy bot, which bids for it; the one who left reopens
 /// the game and takes the seat back. Screenshots of the waiting table and the way back, in both themes.
 /// </summary>
@@ -19,14 +19,20 @@ public sealed class LeaveGameShould(HossAppFixture app)
 
     // Bob dealt, so Carol bids first. She leaves instead.
     await Assertions.Expect(carol.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
+    // The Leave game button beside the ⓘ, and its question fully in view, at every size (the short phones too).
+    var sizes = Screens.Viewports.Concat(Screens.Phones).ToArray();
     foreach (var theme in new[] { "wood", "neon" })
+    {
+      await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"18-leave-button-{theme}", $"/games/{code}/play?playerId={ids["Carol"]}", page =>
+        Assertions.Expect(page.Locator("[data-testid=leave-game]")).ToBeInViewportAsync(new() { Ratio = 1 }), theme, viewports: sizes);
       await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"19-leave-confirm-{theme}", $"/games/{code}/play?playerId={ids["Carol"]}", async page =>
       {
-        await page.ClickAsync("[data-testid=game-info]");
         await page.ClickAsync("[data-testid=leave-game]");
-        await Assertions.Expect(page.Locator("[data-testid=leave-confirm]")).ToBeVisibleAsync();
-      }, theme);
-    await carol.ClickAsync("[data-testid=game-info]");
+        await Assertions.Expect(page.Locator("[data-testid=leave-confirm-text]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.Locator("[data-testid=leave-confirm]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.Locator("[data-testid=leave-cancel]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      }, theme, viewports: sizes);
+    }
     await carol.ClickAsync("[data-testid=leave-game]");
     await Assertions.Expect(carol.Locator("[data-testid=leave-confirm-text]")).ToContainTextAsync("Leave the game?");
     await carol.ClickAsync("[data-testid=leave-confirm]");

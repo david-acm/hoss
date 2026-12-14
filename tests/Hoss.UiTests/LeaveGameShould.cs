@@ -10,7 +10,7 @@ using static Hoss.UiTests.Harness.Tables;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// Leaving a game in play: the leave confirmed from the info sheet, the seat that waits (LEFT, and "Replace with a
+/// Leaving a game in play: the table's own Leave game button (beside the ⓘ) and its confirmation, the seat that waits (LEFT, and "Replace with a
 /// bot" for the people still at the table), the pause in the status line, and the way back for the one who left.
 /// </summary>
 public sealed class LeaveGameShould : UiTest
@@ -34,18 +34,117 @@ public sealed class LeaveGameShould : UiTest
     return Render<Game>(p => p.Add(g => g.GameId, Code));
   }
 
+  private const string ConfirmText =
+    "Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.";
+
+  [Fact]
+  public void OfferLeavingBesideTheGameInfoButton()
+  {
+    var cut = Table(AnasTurnToFollowSpades());
+
+    var leave = cut.WaitForElement("[data-testid=score-bar] [data-testid=leave-game]");
+    leave.GetAttribute("aria-label").Should().Be("Leave game");
+    leave.GetAttribute("aria-haspopup").Should().Be("dialog");
+    leave.GetAttribute("aria-expanded").Should().Be("false");
+    leave.ClassList.Should().Contain("corner", "it has the ⓘ button's size, shape and look");
+    cut.Find("[data-testid=game-info]").ClassList.Should().Contain("corner");
+  }
+
+  [Fact]
+  public void AskFirstAndNeverLeaveOnASingleTap()
+  {
+    var cut = Table(AnasTurnToFollowSpades());
+
+    cut.WaitForElement("[data-testid=leave-game]").Click();
+
+    var box = cut.Find("[data-testid=leave-confirm-box]");
+    box.GetAttribute("role").Should().Be("alertdialog");
+    box.GetAttribute("aria-modal").Should().Be("true");
+    TextOf(cut.Find("[data-testid=leave-confirm-text]")).Should().Be(ConfirmText);
+    cut.Find("[data-testid=leave-game]").GetAttribute("aria-expanded").Should().Be("true");
+    Api.Requests.Should().NotContain(r => r.PathAndQuery.EndsWith("/leave"));
+    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
+  }
+
   [Fact]
   public void LeaveTheGameAndGoHomeOnceConfirmed()
   {
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/1/leave", new { gameId = Code, playerId = 1, seat = 0 });
     var cut = Table(AnasTurnToFollowSpades());
-    cut.WaitForElement("[data-testid=game-info]").Click();
 
-    cut.Find("[data-testid=leave-game]").Click();
+    cut.WaitForElement("[data-testid=leave-game]").Click();
     cut.Find("[data-testid=leave-confirm]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be("http://localhost/"));
     Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == $"/api/games/{Code}/players/1/leave");
+    cut.FindAll("[data-testid=leave-guard]").Should().BeEmpty("the player already said LEAVE once");
+  }
+
+  [Fact]
+  public void StayAtTheTableWhenThePlayerThinksBetterOfIt()
+  {
+    var cut = Table(AnasTurnToFollowSpades());
+
+    cut.WaitForElement("[data-testid=leave-game]").Click();
+    cut.Find("[data-testid=leave-cancel]").Click();
+
+    cut.FindAll("[data-testid=leave-confirm-box]").Should().BeEmpty();
+    Api.Requests.Should().NotContain(r => r.PathAndQuery.EndsWith("/leave"));
+    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
+  }
+
+  [Fact]
+  public void StayAtTheTableAndSayWhyWhenTheLeaveIsRefused()
+  {
+    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/players/1/leave", nameof(PlayerLeftTheGame));
+    var cut = Table(AnasTurnToFollowSpades());
+
+    cut.WaitForElement("[data-testid=leave-game]").Click();
+    cut.Find("[data-testid=leave-confirm]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]").ClassList.Should().Contain("error"));
+    cut.FindAll("[data-testid=leave-confirm-box]").Should().BeEmpty();
+    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
+  }
+
+  [Fact]
+  public void StayAtTheTableOnEscape()
+  {
+    var cut = Table(AnasTurnToFollowSpades());
+
+    cut.WaitForElement("[data-testid=leave-game]").Click();
+    cut.Find("[data-testid=leave-confirm-box]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+    cut.FindAll("[data-testid=leave-confirm-box]").Should().BeEmpty();
+    Api.Requests.Should().NotContain(r => r.PathAndQuery.EndsWith("/leave"));
+  }
+
+  [Fact]
+  public void OfferLeavingBeforeTheFirstDeal()
+  {
+    var cut = Table(Dealt(GameStage.ReadyToDeal));
+
+    cut.WaitForElement("[data-testid=leave-game]").Should().NotBeNull();
+  }
+
+  [Fact]
+  public void NotOfferLeavingToSomeoneWatching()
+  {
+    Api.Game = AnasTurnToFollowSpades();
+    Navigation.NavigateTo($"/games/{Code}/play");
+    var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
+
+    cut.WaitForElement("[data-testid=game-info]");
+    cut.FindAll("[data-testid=leave-game]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void NotOfferLeavingAgainToThePlayerWhoLeft()
+  {
+    var cut = Table(DeeLeft() with { Hand = [] }, playerId: 4);
+
+    cut.WaitForElement("[data-testid=come-back]");
+    cut.FindAll("[data-testid=leave-game]").Should().BeEmpty();
   }
 
   [Fact]
