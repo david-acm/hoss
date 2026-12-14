@@ -6,6 +6,11 @@ E2E and Chaos shards, the coverage gate, the image, ...) and fails unless each o
 the repository needs exactly one required check, and adding or splitting a job never changes a setting.
 `tests/scripts/ci-result.test.sh` fails when a job is left out of its `needs`.
 
+`ci.yml` has no path filter, so `CI result` appears on every PR, docs-only ones included: a skipped workflow would
+report no check and the PR could never merge. Instead its first job, **What changed**, decides which jobs the change
+needs, the others are skipped, and `CI result` counts a job skipped as not needed as a pass (and a needed job that was
+skipped as a failure). The rules: [ci-scope.md](ci-scope.md).
+
 Runs on `main` are never cancelled (each commit has its own concurrency group), so every merged commit gets a
 `CI result`. Pull request runs still cancel their older run when the branch moves.
 

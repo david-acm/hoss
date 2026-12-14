@@ -402,7 +402,12 @@ Local dev uses the `master` database of the compose container (Polecat won't cre
 in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `ConnectionStrings:Hoss` from
 the environment — any string works, it never connects.
 
-CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
+CI (`.github/workflows/ci.yml`, PRs + pushes to `main`, no path filter), first **What changed** (`changes`:
+`.github/scripts/ci-scope.sh` lists the changed files and says which jobs they need; a docs-only change needs none, an
+`infra/` Bicep change none, a `tests/` change all but the image, `src/`, `.github/` or an unknown path all; every other
+job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci-scope.md), tested with a fixture row per
+kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
+ios-shell.yml and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
 `git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
@@ -412,10 +417,12 @@ time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a 
 shard, in two, or a listed class no longer exists, so a new test class goes into the lightest shard in the same PR.
 `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
 **`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
-only when each succeeded or was skipped; it is the check main's ruleset requires (settings for the owner:
+only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
 out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
-per commit), so every merged commit gets a result.
+per commit), so every merged commit gets a result. The prod deploy and the TestFlight release likewise start only for
+their own paths: no deploy for docs, tests, CI-only or `src/Hoss.Shell` changes; no release for docs, server code, infra,
+tests or non-iOS workflows (`src/Hoss.Shared` counts whole: the app compiles all of it; [`docs/ci-scope.md`](docs/ci-scope.md)).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,

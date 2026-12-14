@@ -16,8 +16,38 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: What changed
+    # Which jobs this change needs (.github/scripts/ci-scope.sh, docs/ci-scope.md). CI itself always runs, so the
+    # required "CI result" check always appears; each job below runs only when its output here is true, and "CI result"
+    # counts a job skipped as not needed as a pass. A docs-only change runs this job and "CI result" only.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build-test: ${{ steps.scope.outputs['build-test'] }}
+      chaos: ${{ steps.scope.outputs['chaos'] }}
+      coverage: ${{ steps.scope.outputs['coverage'] }}
+      e2e: ${{ steps.scope.outputs['e2e'] }}
+      smoke-scripts: ${{ steps.scope.outputs['smoke-scripts'] }}
+      image: ${{ steps.scope.outputs['image'] }}
+    steps:
+      # Two commits: on a PR the merge commit and its first parent (the base it is merged into); on a push, the script
+      # fetches the push's `before` commit itself.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Changed files, jobs needed
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .github/scripts/ci-scope.sh --git
+
   build-test:
     name: Build & test
+    needs: [changes]
+    if: ${{ needs.changes.outputs['build-test'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -64,6 +94,13 @@ jobs:
         run: |
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
+
+      # What runs for which change (docs/ci-scope.md): the `changes` job's script, ci.yml's wiring, and the path
+      # filters of deploy.yml, ios-release.yml, ios-shell.yml and security.yml.
+      - name: Script tests (CI scope)
+        run: |
+          shellcheck .github/scripts/ci-scope.sh tests/scripts/ci-scope.test.sh
+          bash tests/scripts/ci-scope.test.sh
 
       # The one pre-push command (CLAUDE.md), against a fake dotnet.
       - name: Script tests (test-retry.sh)
@@ -169,6 +206,8 @@ jobs:
     # Each shard is its own ChaosCollection (one SQL Server container, one host), so no class depends on another
     # having run first. The classes are balanced by their measured time on CI; tests/scripts/test-shards.sh (Build &
     # test) fails when a Chaos class is in no shard or in two.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['chaos'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -229,7 +268,8 @@ jobs:
     # shard; a missing or empty one fails). Always: fails on a missing or near-empty report, and writes per-assembly
     # line coverage. On a PR also gates the lines it adds or changes (diff-cover; the threshold is FAIL_UNDER in
     # tests/scripts/coverage-gate.sh). Reproduce locally: bash tests/scripts/coverage.sh
-    needs: [build-test, chaos]
+    needs: [changes, build-test, chaos]
+    if: ${{ needs.changes.outputs['coverage'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -269,6 +309,8 @@ jobs:
     # Parallel to build-test (no `needs`), so the browser tests never lengthen the main loop. Three shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['e2e'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -352,6 +394,8 @@ jobs:
     name: Deploy smoke scripts
     # The deploy job's API smoke script (wait-ready.sh + smoke-api.sh) against this build's host on a local SQL Server
     # 2025. Its own small job, parallel to the rest, so it never waits for a browser test.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['smoke-scripts'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -388,6 +432,8 @@ jobs:
     name: Container image
     # Parallel to the other jobs. Builds the production image exactly as the deploy does and checks
     # it can serve the Blazor UI: an image without _framework/blazor.web.js renders blank pages.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['image'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -413,8 +459,9 @@ jobs:
   result:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
-    # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped.
-    needs: [build-test, chaos, coverage, e2e, smoke-scripts, image]
+    # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
+    # skip is one the `changes` job asked for (docs/ci-scope.md).
+    needs: [changes, build-test, chaos, coverage, e2e, smoke-scripts, image]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

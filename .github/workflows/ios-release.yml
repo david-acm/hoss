@@ -21,8 +21,10 @@ on:
       - src/Hoss.Web/wwwroot/icons/**
       - .github/workflows/ios-release.yml
       - .github/workflows/ios-build.yml
+      - .github/workflows/ios-render.yml
       - .github/actions/setup-maui/**
       - .github/scripts/ios-*.sh
+      - '!.github/scripts/ios-render-needed.sh'
       - .github/scripts/ios-screen-check.py
       - .github/scripts/select-xcode.sh
       - .github/scripts/testflight-upload.sh
