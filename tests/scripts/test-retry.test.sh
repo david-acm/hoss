@@ -22,7 +22,8 @@ IFS=';' read -r -a runs <<< "$FAKE_RUNS"
 run=${runs[$((n - 1))]:-pass}
 trx=""
 for arg in "$@"; do
-  case $arg in trx\;LogFilePath=*) trx=${arg#trx;LogFilePath=} ;; esac
+  # Like VSTest's TRX logger: LogFileName (an absolute one wins over the results directory); it has no LogFilePath.
+  case $arg in trx\;LogFileName=*) trx=${arg#trx;LogFileName=} ;; esac
 done
 write_trx() {   # $1 = comma-separated failed tests ("" = one passing test)
   {
