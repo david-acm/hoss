@@ -287,8 +287,8 @@ dashed spot; when bidding ends they are gathered to the winner like a taken tric
 keeps a small "bid 4" on its badge, `TableView.BidSlots`/`BidsGatherTo`/`WinningBidTag`; `BidBoard` keeps the bid order),
 `BidPad` of the legal bids for the player whose turn it is; legality from `Domain/BidRules`), trump selection
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
-see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
-up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
+see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the ask is the best trump unless
+"Ask for something else" picks another (rule 8), the hand picks the card to give up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
 scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
@@ -306,7 +306,7 @@ screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, 
 lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
-TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
+TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
 (that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an

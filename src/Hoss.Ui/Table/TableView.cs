@@ -272,7 +272,7 @@ public sealed class TableView
   {
     GameStage.Bidding => "YOUR BID",
     GameStage.SelectingTrump => "NAME TRUMP",
-    GameStage.Exchanging => IsAskingPartner ? "ASK & GIVE UP A CARD" : $"GIVE A CARD TO {LoneName}",
+    GameStage.Exchanging => IsAskingPartner ? "PICK A CARD TO GIVE UP" : $"GIVE A CARD TO {LoneName}",
     GameStage.Playing => "PICK A CARD TO PLAY",
     _ => Game.LastHand is null ? "DEAL" : "NEXT HAND",
   };
@@ -324,11 +324,11 @@ public sealed class TableView
       ? Playable.Where(c => Trumps.WinningPlay([.. CurrentPlays.Select(p => p.Card), c], trump) == CurrentPlays.Count).ToHashSet()
       : new HashSet<Card>();
 
-  /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask and give up a card, or skip.</summary>
+  /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask (the best trump unless they choose otherwise) and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
 
   /// <summary>What the lone player asks their partner for unless they choose otherwise: the best trump.</summary>
-  public PartnerAsk? DefaultAsk => throw new NotImplementedException();
+  public PartnerAsk? DefaultAsk => Trump is { } trump ? new PartnerAsk(PartnerCardRequest.BestOf, trump) : null;
 
   /// <summary>The partner sitting out, asked for a card and now to give one (any card: the ask is a request).</summary>
   public bool IsGivingCard => Seated && Stage == GameStage.Exchanging && Game.SittingOut == MySeat

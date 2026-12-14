@@ -34,6 +34,40 @@
   line-height: 1;
 }
 
+/* The default ask, the best trump, in words: "ASK CY FOR THE BEST ♠". */
+.ask-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(17px * var(--hoss-label-scale));
+  line-height: 1.1;
+}
+
+/* The quiet way to the other asks (rule 8): a link, not a button that competes with the main one. */
+.other {
+  min-height: 32px;
+  padding: 0 10px;
+  border-width: 0;
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.other:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
 .swap-line {
   font-family: var(--hoss-font);
   font-weight: 600;
@@ -133,6 +167,14 @@
   .swap-line {
     font-size: 18px;
   }
+
+  .ask-line {
+    font-size: calc(20px * var(--hoss-label-scale));
+  }
+
+  .other {
+    font-size: 17px;
+  }
 }
 
 @media (min-width: 1600px) and (min-height: 1000px) {
@@ -159,6 +201,14 @@
 
   .swap-line {
     font-size: 20px;
+  }
+
+  .ask-line {
+    font-size: calc(22px * var(--hoss-label-scale));
+  }
+
+  .other {
+    font-size: 19px;
   }
 }
 
@@ -189,5 +239,10 @@
     height: 44px;
     font-size: calc(13px * var(--hoss-label-scale));
     line-height: 1.1;
+  }
+
+  /* The default ask has only NO THANKS left to pair, so it takes the whole row. */
+  .swap.simple .choice.wide {
+    grid-column: 1 / -1;
   }
 }
