@@ -47,6 +47,15 @@ public class AddBotDeciderShould
   public void Reject_a_bot_once_the_table_is_full() =>
     Add(Given(FullTable), Team.NorthSouth).Should().Equal(new TeamFull(Team.NorthSouth));
 
+  /// <summary>
+  /// A seated person always adds the bot, so a table of three bots can't be reached over HTTP: the rule is judged on
+  /// the table before the caller, and this caller (id 9) is nobody at it.
+  /// </summary>
+  [Fact]
+  public void Reject_a_bot_taking_the_last_seat_when_no_human_is_seated() =>
+    Add(Given(Created, Bot(1, "Ada", Team.NorthSouth, 0), Bot(2, "Bix", Team.EastWest, 1), Bot(3, "Cleo", Team.NorthSouth, 2)), Team.EastWest, by: 9)
+      .Should().Equal(new BotsNeedAHuman());
+
   [Fact]
   public void Let_a_bot_take_the_last_seat_next_to_the_person_adding_it() =>
     Add(Given(Created, AnnSeated, Bot(2, "Ada", Team.EastWest, 1), Bot(3, "Bix", Team.NorthSouth, 2)), Team.EastWest)

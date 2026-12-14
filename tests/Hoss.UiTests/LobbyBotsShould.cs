@@ -145,6 +145,7 @@ public sealed class LobbyBotsShould : UiTest
   }
 
   [Theory]
+  [InlineData("BotsNeedAHuman", "last seat")]
   [InlineData("TeamFull", "That team is full.")]
   public void ShowWhyTheBotCouldNotSit(string title, string message)
   {
