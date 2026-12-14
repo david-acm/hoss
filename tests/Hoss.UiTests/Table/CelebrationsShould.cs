@@ -51,8 +51,7 @@ public sealed class CelebrationsShould
   {
     // Hearts were trump: the right bar, the left bar, then the ace, king, queen and ten of hearts.
     For(LastTrickToPlay(), Hoss(bidder: 0, points: 12))!.Cards.Should().Equal(
-      new CelebrationCard("J♥", true), new CelebrationCard("J♦", true), new CelebrationCard("A♥", true),
-      new CelebrationCard("K♥", true), new CelebrationCard("Q♥", true), new CelebrationCard("10♥", true));
+      new[] { "JH", "JD", "AH", "KH", "QH", "10H" }.Select(c => new CelebrationCard(CardText.Short(Card.Parse(c)), true)));
   }
 
   [Theory]
