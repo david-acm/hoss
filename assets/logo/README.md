@@ -19,6 +19,7 @@ so it floats as a heading.
 |---|---|
 | `marker-wood.svg`, `marker-neon.svg` | The approved masters (400×300, with the post). Text in the web fonts. |
 | `marker-wood.png`, `marker-neon.png` | The masters at 1600×1200, transparent, rendered with the real fonts (neon with its glow). |
+| `marker-wood-christmas.svg`, `marker-neon-christmas.svg` | The masters dressed for Christmas (the app shows them Dec 1 to Jan 6): snow resting on the arch and a sprig of holly on wood, a string of neon lights on neon. Same coordinates as the masters; the app icons don't change. |
 | `icon-wood.svg`, `icon-neon.svg` | The approved icon masters (100×100). The H is text in the web font. |
 | `icon-neon-1024.png` | The neon icon at 1024×1024. |
 | `render.js` | Renders every PNG here and in `src/Hoss.Web/wwwroot/icons`, and writes the outlined icon SVGs there. |

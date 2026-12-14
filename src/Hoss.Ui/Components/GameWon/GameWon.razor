@@ -3,7 +3,7 @@
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
    table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle (bursting out
-   as the screen enters); a loss stays plain. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
+   as the screen enters); a loss stays plain. In season a snowflake drifts on each side of the crown. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
 
 <section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won" data-enter="won">
   <div class="hero">
@@ -26,6 +26,13 @@
       </linearGradient>
     </defs>
     <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
+    @if (Season is { } look)
+    {
+      <g class="season" data-testid="won-season" data-season="@look.Name" data-style="@look.StyleName">
+        <path transform="translate(-16 6) scale(.5)" d="@SeasonArt.Snowflake" />
+        <path transform="translate(28 6) scale(.5)" d="@SeasonArt.Snowflake" />
+      </g>
+    }
   </svg>
   <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? "WE WIN!" : "THEY WIN")</h1>
   <div class="team" data-testid="won-team">@(Ours ? "US" : "THEM") · @Partners(Ours ? View.Us : View.Them)</div>
@@ -56,6 +63,10 @@
 
   // The crown's brass gradient (the logo's lettering) is its own: an id unique to this screen.
   private readonly string _crown = $"hoss-crown-{Interlocked.Increment(ref _crowns)}";
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
 
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;

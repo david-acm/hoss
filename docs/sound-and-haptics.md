@@ -36,12 +36,12 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 | A trick is taken, nobody shouts a win for your team | `collect`: a soft upward sweep as the trick starts to gather (`landed + Hold`) | `trickwon` when your team took it; `tricklost` when they took one your team needed (it holds the bid) or trumped your ace or king; else none (the ladder, below) | It marks the gather without judging it: a lost trick is not a "fail". |
 | A trick is taken with a shout for your team (your team's "Mine!", their "Rats!", a trump over an ace or king) | `success` in place of the sweep | `trickwon` (every trick your team takes buzzes, shout or not) | The one success sound. About every other ordinary trick gets a shout, so it stays a treat; the haptic does not wait for a shout. |
 | Your ace or king trumped by them | `fail` in place of the sweep | `tricklost` | The one fail sound, for the one trick that genuinely stings. |
-| A bid placed (any seat) | `bid`: one quiet wooden tok | none | Bidding is slow and turn-based; a tiny tick marks that it moved on. |
-| Hoss called, Double Hoss | `hoss`: the bid tok four times, quickening (in place of the tok) | `hoss` / `doublehoss` | Anticipation: the biggest bids roll in. |
+| A bid placed (any seat) | `bid`: one quiet tok (a wooden block on wood, a blip on neon) | none | Bidding is slow and turn-based; a tiny tick marks that it moved on. |
+| Hoss called, Double Hoss | `hoss`: the bid's sound four times, quickening (in place of the tok) | `hoss` / `doublehoss` | Anticipation: the biggest bids roll in. |
 | A stuck dealer | (only the bid tok) | none | A tease: the shout says it. |
-| Hand scored | `success` (made it, set them) or `fail` (set, they made it) as the summary opens (after the last trick has gone, like the shout); a **big** hand (a Hoss or Double Hoss made or set, the lead swinging) plays `successbig` / `failbig` instead; then `count`: one light chime as the score lands (`+ Count`) | the hand's rung, as the summary opens: `handwon` / `handlost`, `bigwon` / `biglost`, or `tricklost` when they made their bid; plus `trickwon` at the gather if your team took the last trick | The hand's one big verdict, then a single chime instead of a tick per point. |
+| Hand scored | `success` (made it, set them) or `fail` (set, they made it) as the summary opens (after the last trick has gone, like the shout); a **big** hand (a Hoss or Double Hoss made or set, the lead swinging) plays `successbig` / `failbig` instead; then `count`: one light ding as the score lands (`+ Count`: a counter bell on wood, a coin on neon) | the hand's rung, as the summary opens: `handwon` / `handlost`, `bigwon` / `biglost`, or `tricklost` when they made their bid; plus `trickwon` at the gather if your team took the last trick | The hand's one big verdict, then a single chime instead of a tick per point. |
 | Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
-| Your move arrives (bid, trump, swap, give, play, deal) | `turn`: the two-note cue (660 → 880 Hz), quieter than before; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
+| Your move arrives (bid, trump, swap, give, play, deal) | `turn`: a double knock on the tabletop on wood, two notes sliding up (660 → 880 Hz) on neon; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
 | Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge`: a tick-tock (10, 120, 10 ms) | A reminder, not a rush. |
 | The page opens, reloads, or comes back with a different game or seat | nothing | nothing | Nothing animates then either. |
 | A reconnect catches up on several changes | only the latest moment (e.g. the new deal and your turn, never every card and bid missed) | same | One change, one cue. A hand the page never saw dealt is not replayed. |
@@ -77,7 +77,7 @@ pattern beats a card tap it would merge with.
 | Rung | Good for your team | Bad for your team | Web pattern (good / bad, ms) | iOS app (good / bad) | Sound |
 |---|---|---|---|---|---|
 | Trick | your team takes a trick (every one, shout or not) | they take a trick **your team needed** (it holds the bid), or trump **your** ace or king | `trickwon` 14, 55, 30 / `tricklost` 45 | light, then rigid 70 ms later / soft (0.7) | as before: `success` / `fail` only with a shout, else the sweep |
-| Hoss | anyone bids Hoss | (Double Hoss: the dealer overcalls) | `hoss` 18, 70, 18, 55, 18, 45, 18, 40, 60 / `doublehoss`: two more taps, ending 110 | medium (0.5) at 0, 90, 160, 215 ms, then heavy (0.8) / two more, heavy (1.0) | `hoss`: the bid tok four times, quickening |
+| Hoss | anyone bids Hoss | (Double Hoss: the dealer overcalls) | `hoss` 18, 70, 18, 55, 18, 45, 18, 40, 60 / `doublehoss`: two more taps, ending 110 | medium (0.5) at 0, 90, 160, 215 ms, then heavy (0.8) / two more, heavy (1.0) | `hoss`: the bid's sound four times, quickening |
 | Hand | your team made its bid, or set theirs | your team was set (them making theirs is a `tricklost`: the defenders score nothing) | `handwon` 16, 60, 22, 60, 40 / `handlost` 80, 70, 30 | success / warning notification | `success` / `fail`, then `count` |
 | Big | your Hoss or Double Hoss made, theirs set, or the lead swings to you | your Hoss set, theirs made, or the lead swings to them | `bigwon` 16, 50, 22, 50, 34, 90, 110 / `biglost` 130, 80, 60, 80, 30 | success, then heavy (1.0) at 200 ms / error | `successbig` (C5 G5 C6) / `failbig` (G4 E♭4 C4), then `count` |
 | Game | your team wins | your team loses | `win` 20, 50, 28, 50, 36, 50, 48, 120, 180 / `loss` 140, 110, 260 | success, heavy 0.6 / 0.8 / 1.0 at 220 / 330 / 440 ms, success at 640 / error, heavy (0.5) at 300 | `fanfare` (C5 E5 G5 C6) / `fall` (G4 E♭4 C4, slower) |
@@ -212,10 +212,44 @@ player's own control is the Sound switch in the game info sheet.
   **one tap** for the whole deal; a card played still taps once at its arrival time (the fade starts with the same
   delay).
 
-## Timbre per theme
+## Sounds per theme
 
-Wood uses a warm triangle wave; neon a soft chip-tune square through a low-pass at under half the level. Card noise
-is a little brighter on neon. The theme's name is passed with each call; there are no new tokens.
+Each theme has its own set of the same thirteen cues (`cueSets` in `hoss-feedback.js`), chosen by the theme's name that
+`Game.razor` sends with every cue (`Themes.Current.Name`), so a theme changed at the table is heard from the next cue
+on. An unknown name plays the wooden table's set. The owner's choices (2026-12-14): keep the card sounds on wood, give
+the wooden table wood, brass and plucked strings in place of the beeps, and make neon "more arcade".
+
+Every cue keeps its moment, its timing and its loudness in both themes (the loudest 50 ms of each is within 2 dB of
+the beep it replaced; `ThemeSoundsShould` measures it), and the motifs keep their intervals: success rises a fifth,
+fail falls a major third, a bigger rung is one note further, the game is four notes up. Only the instrument changes.
+
+| Cue | Wooden table | Neon |
+|---|---|---|
+| `deal` | a soft paper flick | the flick, a little brighter, with a tiny tick |
+| `card` | a paper flick with a low thud | the flick with a soft kick drum |
+| `collect` | an upward paper sweep | the sweep with a faint rising zap |
+| `bid` | a small wooden block tapped on the table | a blip that jumps the octave |
+| `count` | a small brass counter bell | a coin (B5, then a held E6) |
+| `turn` | a double knock on the tabletop (like the `turn` vibration) | two notes sliding up (660 → 880 Hz), with an echo |
+| `success` | two plucked mountain-dulcimer notes, C5 → G5 | a power-up: C5 → G5 over a rising zap and a triangle bass |
+| `fail` | two palm-muted plucks, G4 → E♭4, with a low wooden thunk | G4 → E♭4 on a hollow square, sagging, with a bump |
+| `hoss` | the wooden tok four times, quickening and rising a touch | the bid blip four times, quickening and climbing, a drum on the last |
+| `successbig` | dulcimer C5 G5 C6, a faint bell on the top note | a 1-up: C5 G5 C6, each with its echo |
+| `failbig` | muted plucks G4 E♭4 C4, the thunk on the last | G4 E♭4 C4, the last sinking with a wobble |
+| `fanfare` | a quick autoharp strum, then the dulcimer up C5 E5 G5 C6 with a bell | level clear: C5 E5 G5, a held C6 with vibrato over a sparkling arpeggio |
+| `fall` | slow muted plucks G4 E♭4, then a low C dying on a thunk | game over: G4 E♭4 C4, slow, the last sinking with a wide wobble |
+
+How they are made: wood blocks, the knock and the bell are a few decaying sine partials (modal synthesis) with a
+little filtered noise; the strings are Karplus-Strong plucks, computed once per pitch into a small buffer and kept,
+so a pluck costs what a card flick does; neon is pulse waves (12.5, 25 and 50 % duty), a triangle bass and a noise
+"drum", as the old consoles had. Noise and strings come from a seeded generator, so a cue sounds the same every time.
+Notes start within 300 ms (the game's fanfare and fall within 750 ms); the plucked strings and the bell ring out a
+little longer (at most about 1.5 s for the wooden fanfare), quietly. Neon's cues end within 750 ms.
+
+**For other audio on the page** (the background music): `audioContext(create)` returns the module's one
+`AudioContext` (with the ambient session on iOS already set), so everything shares the silent switch and the unlock;
+`onCue(callback)` calls back with `{ sound, theme, start, end }` (seconds on that context's clock, `end` from `spans`)
+for every cue as it is scheduled, so music can duck under it; it returns the function that stops the calls.
 
 ## Implementation
 
@@ -223,8 +257,10 @@ is a little brighter on neon. The theme's name is passed with each call; there a
   buzzes, the shout mapping and the 40 ms merge rule. Unit-tested in `tests/Hoss.UiTests/Table/TableCuesShould.cs`.
 - `src/Hoss.Ui/Pages/Game.razor`: computes the cue where it computes the motion, and sends it after the render
   (`OnAfterRenderAsync`), so the taps start with the animations they follow.
-- `src/Hoss.Ui/wwwroot/hoss-feedback.js`: the synthesis and the patterns; schedules each tone on the audio clock and
-  each vibration with a timer, then vibrates through the browser or hands the pattern to the host's relay.
+- `src/Hoss.Ui/wwwroot/hoss-feedback.js`: the synthesis (both themes' sets, `cueSets`) and the patterns; schedules each
+  tone on the audio clock and each vibration with a timer, then vibrates through the browser or hands the pattern to the
+  host's relay. `ThemeSoundsShould` (E2E) renders every cue of both sets offline and checks it sounds, ends, keeps its
+  loudness and differs between the themes.
 - `src/Hoss.Ui/Haptics.cs`, `src/Hoss.Ui/Layout/HostHaptics.razor`: the host haptics hook and its relay (the iOS app).
 - `src/Hoss.Ui/Layout/MusicPlayer.razor`, `src/Hoss.Ui/Theme/ThemeMusic.cs`, `src/Hoss.Ui/wwwroot/hoss-music.js`: the
   music (above); `tools/music/`: its scores and renderer.
@@ -270,11 +306,13 @@ Vibration switch:
 
 ## Licensing
 
-Every cue is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
-oscillators and filtered noise): no audio files, no samples or recordings, no third-party audio assets. The music files
-(`src/Hoss.Ui/wwwroot/music`) are our own work too: both melodies were written for Hoss (no traditional or borrowed
-tune), and `tools/music/render.py` synthesizes every note itself (plucked strings and the fiddle by physical modelling,
-the chiptune voices as plain waveforms and a noise register), with no samples, loops or presets from anywhere else.
+Every sound is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
+oscillators, filtered noise, sine partials for the wood and the bell, and plucked strings computed by the code itself):
+no samples or recordings, and no third-party audio assets. The music files (`src/Hoss.Ui/wwwroot/music`) are our own
+work too: both melodies were written for Hoss (no traditional or borrowed tune), and `tools/music/render.py`
+synthesizes every note itself (plucked strings and the fiddle by physical modelling, the chiptune voices as plain
+waveforms and a noise register), with no samples, loops or presets from anywhere else.
 The success and fail motifs are two plain intervals chosen for this game (a rising fifth, a falling major third), not
 a tune from any game, jingle or song; the bigger rungs only add a note to them (an octave, the root), and the game's
-four notes are a plain major arpeggio. The sounds and the music are covered by the repository's own license.
+four notes are a plain major arpeggio. The neon coin, power-up, 1-up and game-over are our own short figures in that style, built on the same intervals,
+not copies of any game's sounds. The sounds and the music are covered by the repository's own license.

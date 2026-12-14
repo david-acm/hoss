@@ -65,6 +65,8 @@
       <span class="felt-edge edge-bottom us" data-testid="felt-edge-bottom" aria-hidden="true"></span>
       <span class="felt-edge edge-left them" data-testid="felt-edge-left" aria-hidden="true"></span>
       <span class="felt-edge edge-right them" data-testid="felt-edge-right" aria-hidden="true"></span>
+      @* In season: a sprig of holly (wood) or a neon star (neon) pinned in the felt's empty top-left corner. *@
+      <SeasonSprig TestId="felt-season" Class="felt-corner" />
       @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner.
          Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)

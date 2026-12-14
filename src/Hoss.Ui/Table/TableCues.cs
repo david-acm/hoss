@@ -4,7 +4,10 @@ using Hoss.Ui.Theme;
 
 namespace Hoss.Ui.Table;
 
-/// <summary>The table's sounds, synthesized in hoss-feedback.js (no audio files).</summary>
+/// <summary>
+/// The table's sounds, synthesized in hoss-feedback.js (no audio files), one set per theme: the wooden table's wood,
+/// brass and plucked strings, neon's chiptune. The names stay the same in both; only the instrument changes.
+/// </summary>
 public enum Sound
 {
   /// <summary>A soft flick as one of your dealt cards lands.</summary>
@@ -16,10 +19,10 @@ public enum Sound
   /// <summary>A soft sweep as a taken trick is gathered to its winner.</summary>
   Collect,
 
-  /// <summary>A wooden tok as a bid is placed.</summary>
+  /// <summary>A bid placed: a wooden tok on wood, a blip that jumps the octave on neon.</summary>
   Bid,
 
-  /// <summary>One light chime as the score lands.</summary>
+  /// <summary>The score lands: a brass counter bell on wood, a coin on neon.</summary>
   Count,
 
   /// <summary>The one success sound: your team took it (a trick worth a shout, a hand, the game).</summary>
@@ -28,10 +31,10 @@ public enum Sound
   /// <summary>The one fail sound: a set, a lost hand or game.</summary>
   Fail,
 
-  /// <summary>Your move.</summary>
+  /// <summary>Your move: a double knock on the tabletop on wood, two notes sliding up on neon.</summary>
   Turn,
 
-  /// <summary>A Hoss called: the bid tok four times, quickening.</summary>
+  /// <summary>A Hoss called: the bid's sound four times, quickening.</summary>
   Hoss,
 
   /// <summary>A big win: the success motif and one note further (C5 G5 C6).</summary>

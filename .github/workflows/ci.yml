@@ -147,6 +147,12 @@ jobs:
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
 
+      # The Chaos nightly's summary (chaos-nightly.yml): a failed or missing seed fails the nightly run.
+      - name: Script tests (chaos nightly summary)
+        run: |
+          shellcheck .github/scripts/chaos-summary.sh tests/scripts/chaos-summary.test.sh
+          bash tests/scripts/chaos-summary.test.sh
+
       # The prod image scan's report and its report-only wiring in deploy.yml (docs/deploy.md#image-scan).
       - name: Script tests (image scan)
         run: |
@@ -401,9 +407,9 @@ jobs:
           - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally)
             e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould
           - shard: 2   # ~87 s
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould
-          - shard: 3   # ~92 s
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould
+          - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally)
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
