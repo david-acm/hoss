@@ -54,6 +54,21 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - Neon: Press Start 2P / VT323 / Inter.
   - Fonts are self-hosted.
 
+- **Ways in (landing and lobby).**
+  - The landing page asks for a name, then offers exactly two tiles: **PLAY WITH FRIENDS** ("New table ·
+    invite by code") and **PLAY WITH BOTS** ("Deal now · Easy or Medium"). A quiet "Have a code? JOIN A GAME"
+    line under them opens the code field and JOIN in place.
+  - The tiles are never disabled: a tap without a name focuses the field and says "Your name first".
+  - While a game is going, BACK TO YOUR GAME stays on top as the only filled button; the tiles are outlined.
+  - PLAY WITH BOTS asks the level after the tap: a bottom sheet on a phone, a centred dialog on a desktop,
+    EASY and MEDIUM with one line each; one tap deals; ✕, back, Escape or a tap outside cancels. The level
+    picked last is highlighted and tagged LAST TIME but still asked (`hoss-bot-level`); the first time,
+    MEDIUM is highlighted.
+  - PLAY WITH FRIENDS opens the table with the host already seated on US, then the lobby.
+  - Lobby: INVITE (the system share sheet with the table's link; hidden where the browser has none, the
+    host's share sheet in the iOS app) and COPY LINK under the code. One "+ ADD BOT" per team's free seat,
+    shown only to a seated player, opens the same level sheet.
+
 ### Status after the table foundation (#12)
 
 - **Built:**

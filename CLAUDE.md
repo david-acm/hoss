@@ -64,15 +64,17 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
-                              HossUi.AddHossUi(apiAddress, openLink): ApiAddress (API + hub at the page's origin unless a
-                              host sets the server's) and ExternalLinks (Components/ExternalLink: a new tab on the web,
-                              the host's opener in the app)
+                              HossUi.AddHossUi(apiAddress, openLink, share): ApiAddress (API + hub at the page's origin unless a
+                              host sets the server's), ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              the host's opener in the app) and Sharing (the lobby's INVITE: the browser's Web Share
+                              API on the web, the host's share sheet in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
                               wwwroot/index.html loads what App.razor loads on the web; the API/hub address is the
-                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher).
+                              HossApiAddress MSBuild property (production by default); links out open in Safari (Launcher), INVITE opens
+                              the iOS share sheet (Share).
                               NOT in Hoss.sln (macOS + maui-ios only; ADR 0007): docs/ios-release.md#the-game-in-the-app
 tests/Hoss.Tests/             pure unit + decider tests (no I/O)
 tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Harness/, Slices/)
@@ -153,9 +155,13 @@ stop, a crash or a dead-lettered turn never leaves a bot table waiting; the vers
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
 four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
-The landing page's **PLAY WITH BOTS** (Easy / Medium) is one `GameSession.PlayWithBotsAsync(level)`: it composes
-the existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up)
-and opens the table; the opposing bot on seat 1 deals. Mixed tables use the lobby's ADD BOT. The E2E host runs bots
+The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
+level in `Components/BotLevelSheet` (EASY / MEDIUM; the last level highlighted and tagged LAST TIME through
+`BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
+existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
+the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
+then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
+`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet). The E2E host runs bots
 with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)
@@ -319,7 +325,10 @@ and `TableView` (rules come from `Trumps`, never a copy) rather than restating t
 
 The tests' `Shuffler` is seeded (`AppFixture.ShuffleSeed`, reseeded before each test through
 `Harness/SeededRandom`), so a dealt hand is the same on every run. It is registered as an instance:
-Wolverine's codegen rejects a factory-registered service (service location is not allowed).
+Wolverine's codegen rejects a factory-registered service (service location is not allowed). The E2E host deals one
+deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its seed, since the E2E collection has no
+per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
+(`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
 The test host sets `Bots:MoveDelay` and `Bots:DealDelay` to 0, so a tracked request runs every bot move
 it triggers before it returns.
@@ -336,6 +345,18 @@ collection** and `ResetAllData` before each test. Docker must be running.
 **Test hygiene:** deterministic only (no `DateTime.Now`, `Random`, `Thread.Sleep` in tests — poll/track,
 inject seams); one behaviour per test, `…Should` classes with sentence-named methods; builders over inline
 setup; no shared mutable state; pick the lowest layer that can catch the bug.
+
+**Flaky tests (#14).** Every CI test step runs through `tests/scripts/test-retry.sh`: when tests fail, it reruns only
+those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the `Failed …` lines of the
+first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
+summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
+`RETRY_MAX` (5) failures is not retried. The retry is a signal, not a fix: **a test that needed a retry twice in a week
+moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`) with an issue naming the
+runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
+flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
+before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
+unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
+ask (#110: every own-move banner counts).
 
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
@@ -373,13 +394,18 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test shards, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
-**Container image**, and last **Coverage gate**, which needs Build & test and the chaos shards. The E2E and Chaos shards
+**Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
 time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a class tagged `E2E` or `Chaos` is in no
 shard, in two, or a listed class no longer exists, so a new test class goes into the lightest shard in the same PR.
 `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+**`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
+only when each succeeded or was skipped; it is the check main's ruleset requires (settings for the owner:
+[`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
+out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
+per commit), so every merged commit gets a result.
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
@@ -453,8 +479,12 @@ asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK r
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`
 (`infra/env/dev.bicepparam`: same subscription and region as prod, its own registry/app/free database, scale to
-zero), which holds whatever was deployed last. Prod (`deploy.yml`, push to `main`) and dev share the deploy job in
-`deploy-azure.yml`; dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
+zero), which holds whatever was deployed last. Prod (`deploy.yml`, push to `main`) and dev share the deploy jobs in
+`deploy-azure.yml` (plan, then infrastructure, image build and, for prod, the CI wait in parallel, then the roll: prod
+rolls only once CI's `CI result` is green on the commit, `.github/scripts/wait-for-ci.sh`, and skips Bicep and the
+database user when `infra/` and the deploy inputs are unchanged since the last recorded deploy,
+`.github/scripts/deploy-plan.sh`; both tested by `tests/scripts/deploy-gate.test.sh` in deploy.yml's `scripts` job;
+docs/deploy.md#how-a-deploy-runs); dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
 prod in none (subject stays the `main` branch), each in its own `concurrency` group. Owner setup:
 `infra/scripts/owner-setup.sh --dev`. Docs: [`docs/deploy.md`](docs/deploy.md#the-dev-environment).
 

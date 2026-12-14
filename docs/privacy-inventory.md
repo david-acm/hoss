@@ -30,6 +30,7 @@ Nothing deletes games or feedback automatically today.
 | Key | Kind | Code | Holds | Cleared |
 |---|---|---|---|---|
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
+| `hoss-bot-level` | localStorage | `src/Hoss.Ui/BotLevelMemory.cs` | `Easy` or `Medium`: the level picked last in the bot level sheet (landing page's PLAY WITH BOTS, lobby's + ADD BOT), marked LAST TIME | Browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
 | `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
 | `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
@@ -37,7 +38,8 @@ Nothing deletes games or feedback automatically today.
 
 Not stored: `GameSettings` (Sound, Vibration, Guided, Reactions) is per circuit and resets on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
+(measuring seats) send nothing. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
+(`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
 
 ## Telemetry (only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set; Azure)
@@ -63,14 +65,15 @@ server and telemetry holds for it too. What differs:
 
 - **Server address:** `HossApiAddress` in `Hoss.Shell.csproj` (the production site), read by `MauiProgram.ServerAddress`.
   The game's API calls and the game hub (`/hubs/game`) go there; there is no Blazor circuit (`/_blazor`) in the app.
-- **Storage:** `hoss-seat` and `hoss-theme` are kept in the web view's localStorage, inside the app's own data; deleting
+- **Storage:** `hoss-seat`, `hoss-bot-level` and `hoss-theme` are kept in the web view's localStorage, inside the app's own data; deleting
   the app removes them. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
   cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
   cookie, as a browser does.
 - **User agent:** a feedback note's `UserAgent` is the web view's; the server's request telemetry records the .NET HTTP
   client's (and SignalR's) user agent.
 - **Links out:** privacy, support and GitHub links open in Safari (`Launcher`, the `openLink` of `AddHossUi`), where
-  Safari's own policy applies. The app's page loads nothing from another site (`wwwroot/index.html`, pinned by
+  Safari's own policy applies. The lobby's INVITE opens the iOS share sheet (`Share`, the `share` of `AddHossUi`) with the
+  table's link; what happens next is the user's choice of app. The app's page loads nothing from another site (`wwwroot/index.html`, pinned by
   `PrivacyInventoryShould.LoadNoScriptStyleOrFontFromAnotherSiteInTheIosApp`).
 - **Permissions:** none asked (no camera, location, contacts, notifications, tracking).
 - **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),

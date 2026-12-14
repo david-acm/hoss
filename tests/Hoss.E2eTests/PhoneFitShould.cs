@@ -170,9 +170,9 @@ public sealed class PhoneFitShould(HossAppFixture app)
     });
 
     var hand = (await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={ids[0]}"))).Hand;
-    // Ask for the best card, not the best spade: the E2E deal is unseeded, and a partner holding no trump has no
-    // suggested card, so GIVE stays disabled until he picks one (about one deal in ten).
-    await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/partner-card", new { request = "BestCard", discard = hand[^1] });
+    // The E2E deal is seeded (#122), so Christopher holds a spade: his best one is suggested and GIVE is ready at once.
+    // (Unseeded, a partner holding no trump had no suggestion, and GIVE stayed disabled until he picked a card.)
+    await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/partner-card", new { request = "BestOf", suit = "Spades", discard = hand[^1] });
 
     // Christopher gives: his whole status line is there, the partner's name included.
     await CaptureAsync("43-phone-swap-give", Table(code, ids[2]), page =>

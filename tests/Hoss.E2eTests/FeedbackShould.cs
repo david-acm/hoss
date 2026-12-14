@@ -53,7 +53,7 @@ public sealed class FeedbackShould(HossAppFixture app)
   {
     using var api = app.Api();
 
-    await AssertClearAsync("landing", "/", p => p.Locator("[data-testid=create-game]").WaitForAsync());
+    await AssertClearAsync("landing", "/", p => p.Locator("[data-testid=play-friends]").WaitForAsync());
 
     var code = await CreateGameAsync(api);
     var ids = new Dictionary<int, int>();   // seat → player id
@@ -136,7 +136,7 @@ public sealed class FeedbackShould(HossAppFixture app)
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     var page = await context.NewPageAsync();
     await page.GotoAsync("/");
-    await page.Locator("[data-testid=create-game]").WaitForAsync();
+    await page.Locator("[data-testid=play-friends]").WaitForAsync();
 
     await page.ClickAsync("[data-testid=feedback-button]");
     await page.ClickAsync("[data-testid=feedback-category-Bug]");

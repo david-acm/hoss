@@ -8,8 +8,8 @@ branch on a separate [dev site](#the-dev-environment).
 
 The setup follows farkle's (same OIDC app registration, its own subscription, Container Apps,
 Bicep, `DEPLOY_ENABLED` gate), but it is smaller. Hoss has no persistent/disposable split,
-no Key Vault, no passwords, no AVM modules, no approval gate, and one deploy job instead of four
-workflows.
+no Key Vault, no passwords, no AVM modules and no approval gate: one deploy workflow instead of four, gated on
+the commit's CI being green.
 
 ## What gets deployed
 
@@ -128,46 +128,101 @@ it (`az sql db restore --dest-name ... --time ...` restores to a **new** databas
 ## How a deploy runs
 
 A deploy is triggered by a push to `main` that touches `src/**`, `infra/**`, `Dockerfile`, the
-build props or the workflow, or by a manual **Run workflow**.
+build props, the deploy workflows or their scripts; by the **weekly full run** (Mondays 05:17 UTC); or by
+a manual **Run workflow**. Prod never rolls a commit CI has not passed, and it skips the infrastructure
+steps when they have nothing to do.
 
-1. **validate.** `az bicep build` (which runs the linter; the security rules in
-   `infra/bicepconfig.json` are errors) and `build-params`. This needs no credentials. It also
-   runs on pull requests that touch `infra/**`, the `Dockerfile` or the workflow.
-2. **deploy.** Skipped unless `DEPLOY_ENABLED == 'true'`. It is serialised by
+```
+push to main
+  validate, scripts       Bicep build + lint; the deploy scripts' tests (no credentials; also on PRs)
+  plan                    infrastructure needed? (deploy-plan.sh)                          ~10 s
+  infra   ─┐              Bicep + database user, or only "read what exists" when skipped   ~2.5 min / ~20 s
+  image   ─┤ in parallel  az acr build of hoss-web:<sha>                                   ~2 min
+  ci      ─┘              waits for CI's verdict on the same commit (wait-for-ci.sh)        as long as CI
+  roll                    az containerapp update, /health/ready, API smoke test            ~1 min
+  live-smoke              the browser smoke test against the live site                     ~1.7 min
+```
+
+1. **validate** and **scripts.** `az bicep build` (which runs the linter; the security rules in
+   `infra/bicepconfig.json` are errors) and `build-params`; shellcheck and
+   `tests/scripts/deploy-gate.test.sh` for the two scripts below. No credentials. Both also run on pull
+   requests that touch `infra/**`, the `Dockerfile`, the deploy workflows or those scripts.
+2. **The deploy** (`deploy-azure.yml`). Skipped unless `DEPLOY_ENABLED == 'true'`. The whole run holds
    `concurrency: hoss-deploy` and is never cancelled once started.
-   1. OIDC login with `AZURE_CLIENT_ID`.
-   2. Reads the image the app currently runs, so step 3 does not roll it back, and the
-      budget's start date, which Azure will not let you change. Then, only if the database is moving
-      off the free offer, turns its free limit off ([above](#leaving-the-free-offer-prods-one-time-move-to-basic)).
-   3. `az deployment sub create` with `infra/main.bicep` and `infra/env/prod.bicepparam`. This is
-      idempotent. On the **first** run the app does not exist and there is no image yet, so the
-      container app is skipped and everything else is created.
-   4. Opens the SQL firewall to the runner's IP and runs `infra/sql/grant-app-identity.sql`
-      with go-sqlcmd (`ActiveDirectoryDefault`, which uses the az login). The identity becomes
-      `db_datareader` + `db_datawriter` + `db_ddladmin` + `EXECUTE`, so the app can create its
-      schema at startup (`ApplyAllDatabaseChangesOnStartup`). The step is idempotent and
-      retries while a paused database resumes. The firewall rule is removed afterwards, even
-      if the step fails.
-   5. `az acr build` builds `hoss-web:<sha>` and `:latest` inside the registry, so there is no
-      docker login and no Docker daemon on the runner.
-   6. Rolls the app to the new image: `az containerapp update --image` if the app already
-      exists; on the first run, the same Bicep again with the image.
-   7. Wait for `/health/ready` (`infra/scripts/wait-ready.sh`): `GET https://<fqdn>/health/ready`
-      must answer 200 within about 5-15 minutes (20 tries, 15 s apart). Ready means the app started
-      (it applies its schema at startup) and can reach the event store through its managed identity.
-   8. API smoke test (`infra/scripts/smoke-api.sh`): creates a game, four players join and ready
-      up, the dealer deals, and every player sees stage Bidding with six cards; then the SignalR
-      hub negotiates. Blocking: a failure fails the deploy job (the new image is already live).
-3. **Browser smoke test (live site)** (job `live-smoke`, after `deploy` once it rolled the app):
+   - **plan** (`.github/scripts/deploy-plan.sh`) decides whether the infrastructure steps run. They are
+     skipped only when all of this holds; otherwise (and whenever it can't tell) they run:
+     - it is a push (or a manual run without `full`), not the weekly scheduled run;
+     - an earlier prod run on `main` recorded the infrastructure it left (its infra job's artifact
+       `infra-applied-prod-<fingerprint>`, kept 90 days), and that run's commit is an ancestor of this one;
+     - nothing under `infra/`, `deploy.yml` or `deploy-azure.yml` changed between that commit and this one.
+       The comparison is with that **last recorded deploy**, not with the previous commit, so a change
+       whose own deploy failed early is still applied by the next one;
+     - the inputs Bicep reads from outside git are the same: `AZURE_LOCATION`, `AZURE_RESOURCE_GROUP`,
+       `AZURE_SUBSCRIPTION_ID`, `AZURE_CLIENT_ID`, `MIN_REPLICAS`, `DATABASE_SKU`, `BUDGET_ALERT_EMAIL` and the
+       `FEEDBACK_INBOX_KEY` secret. The artifact's name carries a 16-character hash of them (never the key
+       itself), so changing a variable makes the next deploy a full one.
+   - **infra** (OIDC login with `AZURE_CLIENT_ID`) reads the image the app currently runs (so Bicep does not
+     roll it back), the budget's start date (Azure will not let you change it), and the app and registry
+     names. When the plan skips the infrastructure and all of those exist, that is all it does. Otherwise:
+     1. only if the database is moving off the free offer, turns its free limit off
+        ([above](#leaving-the-free-offer-prods-one-time-move-to-basic));
+     2. `az deployment sub create` with `infra/main.bicep` and `infra/env/prod.bicepparam`. This is
+        idempotent. On the **first** run the app does not exist and there is no image yet, so the
+        container app is skipped and everything else is created;
+     3. opens the SQL firewall to the runner's IP and runs `infra/sql/grant-app-identity.sql`
+        with go-sqlcmd (`ActiveDirectoryDefault`, which uses the job's OIDC token). The identity becomes
+        `db_datareader` + `db_datawriter` + `db_ddladmin` + `EXECUTE`, so the app can create its
+        schema at startup (`ApplyAllDatabaseChangesOnStartup`). The step is idempotent and
+        retries while a paused database resumes. The firewall rule is removed afterwards, even
+        if the step fails.
+
+     Last, on prod, it uploads the record the next plan reads.
+   - **image**, at the same time: `az acr build` builds `hoss-web:<sha>` and `:latest` inside the
+     registry, so there is no docker login and no Docker daemon on the runner. On the very first deploy
+     there is no registry yet; the roll job builds the image once the infrastructure exists.
+   - **ci** (prod only), at the same time (`.github/scripts/wait-for-ci.sh`): polls the push run of
+     `ci.yml` on the commit being deployed (the `image_tag` commit on a rollback) every 20 s for up to
+     20 minutes. CI's verdict is its final job **`CI result`**; until `ci.yml` has that job, every job of
+     the run must end success or skipped. Red (or cancelled) CI fails the deploy with the failing jobs
+     named; no CI result within 20 minutes fails it too. Either way nothing is rolled. **While it waits, a
+     newer deploy run queued behind it takes over:** this run ends green without rolling ("superseded"),
+     and the newer one rolls main's newest commit once its own CI is green. A red commit stays red.
+   - **roll**, once infra, image and (prod) CI are all green:
+     1. rolls the app to the new image: `az containerapp update --image` if the app already
+        exists; on the first run, the same Bicep again with the image;
+     2. waits for `/health/ready` (`infra/scripts/wait-ready.sh`): `GET https://<fqdn>/health/ready`
+        must answer 200 within about 5-15 minutes (20 tries, 15 s apart). Ready means the app started
+        (it applies its schema at startup) and can reach the event store through its managed identity;
+     3. API smoke test (`infra/scripts/smoke-api.sh`): creates a game, four players join and ready
+        up, the dealer deals, and every player sees stage Bidding with six cards; then the SignalR
+        hub negotiates. Blocking: a failure fails the deploy (the new image is already live).
+3. **Browser smoke test (live site)** (job `live-smoke`, once the app rolled):
    `SmokeShould` from `tests/Hoss.E2eTests` in headless Chromium against `https://<fqdn>`
    (`HOSS_BASE_URL`). It turns the run red but cannot stop or undo the deploy. Screenshots + TRX:
    artifact `live-smoke-<run id>`, 7 days.
 
-Every deploy leaves one smoke game from step 8 (players `smoke-<run id>-1..4`) and one from the
+**Timing** (from the runs of 12-14 Dec 2026). Before the gate, the deploy job took about 4.3 minutes
+(median; Bicep 1.2, image 2.0) and rolled whatever CI said. Now the image and the infrastructure are ready
+before CI on the same commit usually finishes (CI's median on `main` 3.3 minutes, p90 7.3), so the app rolls
+about a minute after CI turns green: about the same median time to live, later only when CI is slow, and
+never a red commit. A push that leaves `infra/` alone also skips Bicep and the database user.
+
+Every deploy leaves one smoke game from the API smoke test (players `smoke-<run id>-1..4`) and one from the
 browser smoke test (Alice, Bob, Carol, Dave) in the production database.
 
-**Rolling back:** Actions → CD - Deploy → Run workflow → `image_tag = <older sha>`.
-This skips the build and rolls to that tag.
+**When a deploy did not roll:**
+- *CI is not green on <sha>:* fix main; the next push deploys. If CI only flaked, re-run CI, then
+  **Re-run failed jobs** on the deploy run: the wait sees the green result and the roll proceeds.
+- *superseded:* nothing to do; the newer run deploys.
+- *Changed a deploy variable or the inbox key:* the next deploy runs the infrastructure on its own (the
+  fingerprint changed). To apply it at once: Actions → CD - Deploy → Run workflow (`full` is not needed).
+
+**Manual runs:** Actions → CD - Deploy → Run workflow on `main`. `full` also runs the infrastructure
+steps when nothing changed. `skip_ci_wait` rolls without waiting for CI: emergencies only.
+
+**Rolling back:** Run workflow → `image_tag = <older sha>` (the full 40-character SHA of a `main` commit).
+This skips the build and rolls to that tag, once CI on that commit is confirmed green (it was, if it ever
+deployed); `skip_ci_wait` skips that check.
 
 ## The dev environment
 
@@ -213,6 +268,9 @@ same deploy app registration covers it; prod's job runs in no environment and ke
 `repo:david-acm/hoss:ref:refs/heads/main`. Anyone who can run workflows can deploy any branch to dev,
 with the same Azure rights as prod's deploy; to limit that, add deployment branch rules or required
 reviewers to the `dev` environment (Settings → Environments → dev).
+
+**No CI wait, always full:** a dev deploy rolls as soon as its image is built (the branch may have no CI run)
+and always runs Bicep and the database user (dev holds whatever branch was deployed last).
 
 **Separate queues:** prod deploys use `concurrency: hoss-deploy`, dev deploys `hoss-deploy-dev`. A dev
 deploy never waits for, blocks or cancels a prod deploy. Two dev deploys queue; the later one wins.

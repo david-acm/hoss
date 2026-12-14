@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace Hoss.E2eTests;
 
 /// <summary>
-/// The smoke path through the real host in a real browser: landing → create → four players join by
-/// code → everyone readies up → everyone lands on the table → the dealer deals → (bidding and trump through
+/// The smoke path through the real host in a real browser: landing → PLAY WITH FRIENDS (the host is seated) → three
+/// more players join by code → everyone readies up → everyone lands on the table → the dealer deals → (bidding and trump through
 /// the API until their screens exist) → the first player plays a legal card, and the others see it.
 /// Each player is a separate browser context (its own circuit); the other players' pages only change
 /// through the SignalR push.
@@ -20,16 +20,21 @@ public sealed class SmokeShould(HossAppFixture app)
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "01-landing", "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
-      await Assertions.Expect(page.Locator("[data-testid=create-game]")).ToBeEnabledAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeEnabledAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeEnabledAsync();
     });
 
     var alice = await NewPlayerAsync();
     await alice.GotoAsync("/");
     await alice.Locator("input[placeholder='Your name']").FillAsync("Alice");
-    await alice.ClickAsync("[data-testid=create-game]");
-    await alice.WaitForURLAsync(new Regex(@"/games/\d+$"));
+    await alice.ClickAsync("[data-testid=play-friends]");   // opens the table and seats Alice on North-South
+    await alice.WaitForURLAsync(new Regex(@"/games/\d+\?playerId=\d+$"));
     var code = (await alice.Locator("[data-testid=game-code]").TextContentAsync())!.Trim();
-    await JoinAsync(alice, "Alice", "NorthSouth", seat: 0);
+    await Assertions.Expect(alice.Locator("[data-testid=seat-0]")).ToContainTextAsync("Alice (you)");
+
+    await SeatBook.LearnAsync(alice);
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, "02a-lobby-host", new Uri(alice.Url).PathAndQuery, page =>
+      Assertions.Expect(page.Locator("[data-testid=copy-link]")).ToBeVisibleAsync());
 
     var bob = await EnterByCodeAsync("Bob", code);
     await JoinAsync(bob, "Bob", "EastWest", seat: 1);
@@ -114,6 +119,7 @@ public sealed class SmokeShould(HossAppFixture app)
     var page = await NewPlayerAsync();
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync(name);
+    await page.ClickAsync("[data-testid=show-join]");
     await page.Locator("input[placeholder='Game code']").FillAsync(code);
     await page.ClickAsync("[data-testid=join-by-code]");
     await page.WaitForURLAsync($"**/games/{code}");
