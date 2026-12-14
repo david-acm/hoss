@@ -11,17 +11,20 @@ public static class HossUi
   /// <summary>
   /// MudBlazor plus the per-circuit services (session, hub client, theme). The API and the hub are at
   /// <paramref name="apiAddress"/>, or at the page's own origin when it is null (the web host, which serves both). A host
-  /// that isn't the API server (the iOS app) passes the server's address, a host with no browser tabs passes
-  /// <paramref name="openLink"/> to open pages outside the game (<see cref="ExternalLinks"/>), and a host whose web view
-  /// can't vibrate passes <paramref name="haptic"/> to play the table's vibration patterns natively (<see cref="Haptics"/>).
+  /// that isn't the API server (the iOS app) passes the server's address, and a host with no browser tabs passes
+  /// <paramref name="openLink"/> to open pages outside the game (<see cref="ExternalLinks"/>). A host whose web view has no
+  /// share sheet (navigator.share) passes <paramref name="share"/> for the lobby's INVITE (<see cref="Sharing"/>), and one
+  /// whose web view can't vibrate passes <paramref name="haptic"/> to play the table's vibration patterns natively
+  /// (<see cref="Haptics"/>).
   /// </summary>
   public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress = null, Func<Uri, Task>? openLink = null,
-    Func<string, Task>? haptic = null)
+    Func<Uri, string, Task>? share = null, Func<string, Task>? haptic = null)
   {
     services.AddMudServices();
     var api = new ApiAddress(apiAddress);
     services.AddSingleton(api);
     services.AddSingleton(new ExternalLinks(api, openLink));
+    services.AddSingleton(new Sharing(share));
     services.AddSingleton(new Haptics(haptic));
     // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
     // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
@@ -35,6 +38,7 @@ public static class HossUi
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped<SeatMemory>();
+    services.AddScoped<BotLevelMemory>();
     services.AddScoped(_ => new ThemeService(HossThemes.All));
     services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue and the session's retry pauses
     return services;

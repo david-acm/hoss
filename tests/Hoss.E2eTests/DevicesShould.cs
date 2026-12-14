@@ -36,7 +36,7 @@ public sealed class DevicesShould(HossAppFixture app)
 
     foreach (var (path, ready, name) in new[]
              {
-               ("/", "[data-testid=create-game]", "landing"),
+               ("/", "[data-testid=play-friends]", "landing"),
                ($"/games/{lobby}?playerId={seated}", "[data-testid=ready]", "lobby"),
                (table, "[data-testid=hand] button[data-testid^=card-]", "table"),
              })
@@ -86,9 +86,33 @@ public sealed class DevicesShould(HossAppFixture app)
     Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-{theme}", "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
-      await Assertions.Expect(page.Locator("[data-testid=create-game]")).ToBeEnabledAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, [(device, width, height)], theme);
+
+  [Theory]
+  [MemberData(nameof(ShortScreens))]
+  public Task FitTheCodeFieldOnAShortScreen(string device, int width, int height, string theme) =>
+    Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-code-{theme}", "/", async page =>
+    {
+      await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
+      await page.ClickAsync("[data-testid=show-join]");
+      await page.Locator("input[placeholder='Game code']").FillAsync("123456");
       await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, [(device, width, height)], theme);
+
+  [Theory]
+  [MemberData(nameof(ShortScreens))]
+  public Task FitTheBotLevelSheetOnAShortScreen(string device, int width, int height, string theme) =>
+    Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-sheet-{theme}", "/", async page =>
+    {
+      await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
+      await page.ClickAsync("[data-testid=play-bots]");
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-Easy]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-Medium]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme);
 
   [Theory]
@@ -101,7 +125,8 @@ public sealed class DevicesShould(HossAppFixture app)
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-resume-{theme}", "/", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
-      await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme, seatOf: $"/games/{code}/play?playerId={viewer}");
   }
@@ -120,7 +145,7 @@ public sealed class DevicesShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=join-EastWest]")).ToBeEnabledAsync();
     }, [(device, width, height)], theme);
 
-    // A seated player: the ADD BOT choices and I'M READY.
+    // A seated player: INVITE / COPY LINK, + ADD BOT and I'M READY.
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"12-lobby-seated-{theme}", $"/games/{lobby}?playerId={seated}", page =>
       Assertions.Expect(page.Locator("[data-testid=ready]")).ToBeEnabledAsync(), [(device, width, height)], theme);
   }

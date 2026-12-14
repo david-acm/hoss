@@ -1,0 +1,81 @@
+# CI as the merge gate (#121)
+
+`main` only takes a pull request whose CI is green on top of the current `main`. CI has one job that says so:
+**`CI result`** (the last job of `.github/workflows/ci.yml`). It needs every other CI job (build and tests, the
+E2E and Chaos shards, the coverage gate, the image, ...) and fails unless each of them succeeded or was skipped, so
+the repository needs exactly one required check, and adding or splitting a job never changes a setting.
+`tests/scripts/ci-result.test.sh` fails when a job is left out of its `needs`.
+
+Runs on `main` are never cancelled (each commit has its own concurrency group), so every merged commit gets a
+`CI result`. Pull request runs still cancel their older run when the branch moves.
+
+These settings are the owner's to apply, once. Agents cannot (the token has no administration rights).
+
+## The settings
+
+1. A **ruleset** on the default branch (`main`):
+   - **Require status checks to pass**: the check `CI result`, from the GitHub Actions app.
+   - **Require branches to be up to date before merging** (strict): the check must have run on the branch merged
+     with the current `main`, not on a stale base.
+   - Repository admins may bypass it (for an emergency fix while CI itself is broken).
+2. **Allow auto-merge** (repository setting), so a pull request can be queued to merge the moment `CI result` is
+   green.
+
+## In the GitHub UI
+
+1. **Settings → Rules → Rulesets → New ruleset → New branch ruleset.**
+2. Ruleset name: `main merge gate`. Enforcement status: **Active**.
+3. Bypass list: **Add bypass → Repository admin** (Always allow).
+4. Target branches: **Add target → Include default branch**.
+5. Branch rules: tick **Require status checks to pass**, then
+   - tick **Require branches to be up to date before merging**,
+   - **Add checks**: type `CI result` and pick it (source: GitHub Actions). It appears in the list once CI has run
+     with this job on any branch.
+6. **Create**.
+7. **Settings → General → Pull Requests**: tick **Allow auto-merge**.
+
+## With the GitHub CLI
+
+From a shell signed in as the owner (`gh auth status`), in one go:
+
+```bash
+gh api -X POST repos/david-acm/hoss/rulesets --input - <<'JSON' && gh api -X PATCH repos/david-acm/hoss -F allow_auto_merge=true --jq '.allow_auto_merge'
+{
+  "name": "main merge gate",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [
+    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }
+  ],
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [ { "context": "CI result", "integration_id": 15368 } ]
+      }
+    }
+  ]
+}
+JSON
+```
+
+`actor_id: 5` is the built-in *Repository admin* role; `integration_id: 15368` is the GitHub Actions app, so only a
+check posted by Actions (not by any other app or a commit status) satisfies the rule.
+
+Check it took:
+
+```bash
+gh api repos/david-acm/hoss/rulesets --jq '.[] | "\(.id) \(.name) \(.enforcement)"'
+gh api repos/david-acm/hoss/rules/branches/main --jq '.[] | .type, .parameters'
+```
+
+To undo: `gh api -X DELETE repos/david-acm/hoss/rulesets/<id>` (the id from the first command).
+
+## What changes for agents
+
+- Wait for **`CI result`**, not for single jobs: it is green only when every job is.
+- A branch behind `main` cannot merge until `main` is merged into it and CI is green again (never rebase or
+  force-push; CLAUDE.md).
+- `gh pr merge --auto` (or the REST/GraphQL equivalent) queues the merge for when `CI result` turns green.

@@ -27,6 +27,10 @@
   width: 44px;
 }
 
+h1:focus {
+  outline-style: none;   /* the heading takes focus on navigation (for screen readers); it is no control */
+}
+
 h1 {
   margin: 0;
   font-family: var(--hoss-font-display);

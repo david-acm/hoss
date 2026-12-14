@@ -6,10 +6,12 @@ namespace Hoss.UiTests.Legal;
 /// </summary>
 public sealed class PrivacyInventoryShould
 {
-  // The only code that keeps anything in the browser: the seat (SeatMemory) and the theme (HossThemeProvider).
+  // The only code that keeps anything in the browser: the seat (SeatMemory), the last bot level (BotLevelMemory) and
+  // the theme (HossThemeProvider).
   private static readonly string[] KnownStorage =
   [
     Path.Combine("src", "Hoss.Ui", "SeatMemory.cs"),
+    Path.Combine("src", "Hoss.Ui", "BotLevelMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "Theme", "HossThemeProvider.razor"),
     Path.Combine("src", "Hoss.Ui", "Pages", "FeedbackInbox.razor.js"),
   ];

@@ -11,8 +11,8 @@ namespace Hoss.E2eTests;
 [Trait("Category", "E2E")]
 public sealed class ReconnectShould(HossAppFixture app)
 {
-  // The table's cards are dealt at random (E2E deals are unseeded), so the first move can be a bid, a card, or the card a
-  // bot partner who went Hoss asked for: any of the player's own-move banners.
+  // The deal is seeded (#122), but the bots choose by the game's random code, so the first move can be a bid, a card, or
+  // the card a bot partner who went Hoss asked for: any of the player's own-move banners.
   private static readonly Regex MyTurn = new("^(YOUR BID|PICK A CARD TO PLAY|GIVE A CARD TO .+)$");
 
   private const string HandCards = "[data-testid=hand] .playing-card[data-testid^=card-]";
@@ -103,7 +103,8 @@ public sealed class ReconnectShould(HossAppFixture app)
   {
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
-    await page.ClickAsync("[data-testid=play-bots-Easy]");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=bot-level-Easy]");
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
     await Assertions.Expect(page.Locator(HandCards)).ToHaveCountAsync(6);

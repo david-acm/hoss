@@ -21,8 +21,19 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     Screens.CaptureAsync(app.Browser, app.BaseUrl, step, "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
-      await Assertions.Expect(page.Locator("[data-testid=play-bots-Easy]")).ToBeEnabledAsync();
-      await Assertions.Expect(page.Locator("[data-testid=play-bots-Medium]")).ToBeEnabledAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeEnabledAsync();
+    }, theme);
+
+  [Theory]
+  [InlineData("wood", "01d-bots-level-wood")]
+  [InlineData("neon", "01e-bots-level-neon")]
+  public Task AskTheLevelInASheetWithoutScrolling(string theme, string step) =>
+    Screens.CaptureAsync(app.Browser, app.BaseUrl, step, "/", async page =>
+    {
+      await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
+      await page.ClickAsync("[data-testid=play-bots]");
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-Medium]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-Easy]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, theme);
 
   [Fact]
@@ -33,7 +44,8 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
 
-    await page.ClickAsync("[data-testid=play-bots-Easy]");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=bot-level-Easy]");
 
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });

@@ -57,11 +57,26 @@ public sealed class FakeApi : HttpMessageHandler
   /// </summary>
   public void HoldReads() => _heldReads = [];
 
+  private readonly System.Collections.Concurrent.ConcurrentDictionary<(HttpMethod, string), int> _sent = new();
+  private readonly Dictionary<(HttpMethod, string), (int Nth, TaskCompletionSource Gate)> _arrivalHolds = [];
+
   /// <summary>How many reads have arrived since <see cref="HoldReads"/> (released or not).</summary>
   public int HeldReads => _heldReads?.Count ?? 0;
 
   /// <summary>Lets the <paramref name="index"/>th held read (0-based, in arrival order) answer.</summary>
   public void ReleaseRead(int index) => _heldReads![index].SetResult();
+
+  /// <summary>
+  /// Holds the <paramref name="nth"/> request (1-based) to <paramref name="method"/> <paramref name="path"/> before it
+  /// arrives, so it is not in <see cref="Requests"/> until the test completes the returned gate: the page has moved on
+  /// to sending it, the server has not seen it yet.
+  /// </summary>
+  public TaskCompletionSource HoldBeforeArrival(HttpMethod method, string path, int nth)
+  {
+    var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    _arrivalHolds[(method, path)] = (nth, gate);
+    return gate;
+  }
 
   public T? BodyOf<T>(HttpMethod method, string path) =>
     Requests.LastOrDefault(r => r.Method == method && r.PathAndQuery == path).Body is { } body
@@ -71,6 +86,9 @@ public sealed class FakeApi : HttpMessageHandler
   protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
   {
     var path = request.RequestUri!.AbsolutePath;
+    var sent = _sent[(request.Method, path)] = _sent.GetValueOrDefault((request.Method, path)) + 1;
+    if (_arrivalHolds.TryGetValue((request.Method, path), out var hold) && hold.Nth == sent)
+      await hold.Gate.Task.WaitAsync(ct);
     var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
     Requests.Add((request.Method, request.RequestUri.PathAndQuery, body));
     SeatTokens.Add((request.Method, request.RequestUri.PathAndQuery,
