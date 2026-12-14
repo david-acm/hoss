@@ -1,7 +1,10 @@
 name: iOS shell
 
-# A cheap check that src/Hoss.Shell still compiles: an unsigned simulator build, no secrets, no upload. Only on PRs that
-# touch the app or its pipeline, so web-only PRs spend no macOS minutes. The release is ios-release.yml.
+# Two checks of src/Hoss.Shell, no secrets, no upload, only on PRs that touch the app or its pipeline (web-only PRs spend
+# no macOS minutes). The release is ios-release.yml.
+#   iOS shell         a cheap compile: an unsigned simulator build.
+#   iOS app renders   the app built Release (linked like the TestFlight build) runs on a simulator and must show the
+#                     landing page: build 2c5b3ba reached TestFlight showing only the brown ground (#17).
 
 on:
   pull_request:
@@ -14,6 +17,8 @@ on:
       - .github/workflows/ios-*.yml
       - .github/actions/setup-maui/**
       - .github/scripts/select-xcode.sh
+      - .github/scripts/ios-render-check.sh
+      - .github/scripts/ios-screen-check.py
 
 concurrency:
   group: ios-shell-${{ github.ref }}
@@ -28,3 +33,41 @@ jobs:
     uses: ./.github/workflows/ios-build.yml
     with:
       signed: false
+
+  render:
+    name: iOS app renders
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      PROJECT: src/Hoss.Shell/Hoss.Shell.csproj
+      APP: src/Hoss.Shell/bin/Release/net10.0-ios/iossimulator-arm64/Hoss.Shell.app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-maui
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-ios-${{ hashFiles('Directory.Packages.props', 'src/Hoss.Shell/Hoss.Shell.csproj', 'src/Hoss.Ui/Hoss.Ui.csproj', 'src/Hoss.Shared/Hoss.Shared.csproj') }}
+          restore-keys: nuget-ios-
+
+      # Release, linked as the TestFlight build is (SdkOnly: the SDK trimmed, the app's own assemblies kept). The device
+      # build is also AOT-compiled; a simulator runs the same IL on its JIT.
+      - name: Build (Release, simulator)
+        run: >
+          dotnet build "$PROJECT" -f net10.0-ios -c Release
+          -p:RuntimeIdentifier=iossimulator-arm64 -p:MtouchLink=SdkOnly
+
+      - name: Launch on a simulator and check the landing page
+        run: bash .github/scripts/ios-render-check.sh "$APP" com.davidacm.hoss "$RUNNER_TEMP/render"
+
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-render-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/render
+          retention-days: 7
+          if-no-files-found: warn
