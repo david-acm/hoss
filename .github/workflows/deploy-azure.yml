@@ -1,14 +1,20 @@
 name: Deploy (reusable)
 
-# The deploy itself, for one target: Bicep (idempotent) -> database user for the app identity ->
-# image built in the target's ACR -> roll the app -> readiness, API and browser smoke tests.
-# Called by deploy.yml (prod: pushes to main, manual runs, rollbacks) and deploy-dev.yml (dev:
-# a manual run on any branch). See docs/deploy.md. Callers grant id-token: write.
+# The deploy itself, for one target (docs/deploy.md#how-a-deploy-runs). Called by deploy.yml (prod: pushes to main, the
+# weekly full run, manual runs, rollbacks) and deploy-dev.yml (dev: a manual run on any branch). Callers grant
+# id-token: write and actions: read, and hold the target's concurrency group for the whole run.
+#
+#   plan        does this deploy need the infrastructure steps? (deploy-plan.sh; dev: always)
+#   infra       ─┐ Bicep, database user (only when plan says so; otherwise reads what exists)
+#   image       ─┤ the image, built in the target's ACR                       all three in parallel
+#   ci          ─┘ prod: waits for CI's verdict on the commit (wait-for-ci.sh)
+#   roll        once all three are green: roll the app, /health/ready, API smoke test
+#   live-smoke  the browser smoke test against the live site
 on:
   workflow_call:
     inputs:
       target:
-        description: 'prod or dev: picks infra/env/<target>.bicepparam, the GitHub environment and the concurrency group'
+        description: 'prod or dev: picks infra/env/<target>.bicepparam and the GitHub environment'
         required: true
         type: string
       resource_group:
@@ -20,6 +26,16 @@ on:
         required: false
         type: string
         default: ''
+      full:
+        description: 'Run the infrastructure steps even when nothing under infra/ changed since the last deploy (prod; dev always does)'
+        required: false
+        type: boolean
+        default: false
+      wait_for_ci:
+        description: 'Roll only once CI is green on the commit being deployed (the image_tag commit on a rollback)'
+        required: false
+        type: boolean
+        default: false
     secrets:
       FEEDBACK_INBOX_KEY:
         description: 'Key of the owner''s feedback inbox (owner-setup.sh --inbox-key); absent leaves the inbox off'
@@ -27,41 +43,98 @@ on:
     outputs:
       fqdn:
         description: 'The app FQDN, once it rolled'
-        value: ${{ jobs.deploy.outputs.fqdn }}
+        value: ${{ jobs.roll.outputs.fqdn }}
 
 permissions:
   id-token: write
   contents: read
+  actions: read
+
+env:
+  AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
+  AZURE_RESOURCE_GROUP: ${{ inputs.resource_group }}
+  PARAM_FILE: infra/env/${{ inputs.target }}.bicepparam
+  BUDGET_ALERT_EMAIL: ${{ vars.BUDGET_ALERT_EMAIL }}
+  # Prod sizing overrides; empty (unset) keeps infra/env/prod.bicepparam's defaults (0 replicas, Basic).
+  # infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
+  MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
+  DATABASE_SKU: ${{ vars.DATABASE_SKU }}
+  SQL_ADMIN_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  IMAGE_REPO: hoss-web
 
 jobs:
-  deploy:
-    name: Deploy to Azure (${{ inputs.target }})
+  plan:
+    name: Plan (${{ inputs.target }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # the earlier deploy runs and their artifacts
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    steps:
+      # Full history: the plan diffs infra/ against the last deploy's commit.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Infrastructure or not
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+          EVENT: ${{ github.event_name }}
+          FULL: ${{ inputs.full }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
+        run: bash .github/scripts/deploy-plan.sh
+
+  # Prod never rolls a commit CI did not pass. Runs beside infra and image, so the wait costs nothing CI doesn't take
+  # anyway. While it waits, a newer deploy queued behind this run takes over (verdict superseded: nothing is rolled).
+  ci:
+    name: Wait for CI
+    if: ${{ inputs.wait_for_ci }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read   # CI's runs and jobs, and this workflow's newer runs
+    outputs:
+      verdict: ${{ steps.wait.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Wait for CI's result on the commit
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.image_tag || github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          WAIT_SECONDS: 1200
+        run: bash .github/scripts/wait-for-ci.sh
+
+  infra:
+    name: Infrastructure (${{ inputs.target }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Dev runs in the GitHub environment `dev`, so its OIDC subject is repo:<repo>:environment:dev
     # (one federated credential for any branch). Prod runs in none: an empty name means no
-    # environment, and its subject stays repo:<repo>:ref:refs/heads/main.
+    # environment, and its subject stays repo:<repo>:ref:refs/heads/main. Same for image and roll.
     environment: ${{ inputs.target == 'dev' && 'dev' || '' }}
-    # Deploys of one target queue rather than race, and a running deploy is never cancelled half
-    # way. Prod and dev have separate groups, so a dev deploy never waits for or blocks prod.
-    concurrency:
-      group: ${{ inputs.target == 'dev' && 'hoss-deploy-dev' || 'hoss-deploy' }}
-      cancel-in-progress: false
     outputs:
-      # Set once the app has rolled; the live-smoke job runs only when it is.
-      fqdn: ${{ steps.roll.outputs.fqdn }}
-    env:
-      AZURE_LOCATION: ${{ vars.AZURE_LOCATION || 'eastus2' }}
-      AZURE_RESOURCE_GROUP: ${{ inputs.resource_group }}
-      PARAM_FILE: infra/env/${{ inputs.target }}.bicepparam
-      BUDGET_ALERT_EMAIL: ${{ vars.BUDGET_ALERT_EMAIL }}
-      # Prod sizing overrides; empty (unset) keeps infra/env/prod.bicepparam's defaults (0 replicas, Basic).
-      # infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
-      MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
-      DATABASE_SKU: ${{ vars.DATABASE_SKU }}
-      SQL_ADMIN_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-      IMAGE_REPO: hoss-web
-
+      current_image: ${{ steps.state.outputs.image }}
+      budget_start: ${{ steps.state.outputs.budget_start }}
+      web_app: ${{ steps.infra.outputs.webAppName || steps.state.outputs.web_app }}
+      registry: ${{ steps.infra.outputs.registryName || steps.state.outputs.registry }}
+      login_server: ${{ steps.infra.outputs.registryLoginServer || steps.state.outputs.login_server }}
     steps:
       - uses: actions/checkout@v7
 
@@ -73,29 +146,49 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       # What already exists: the image the app runs now (so the Bicep step does not roll it
-      # back) and the budget's start date (Azure refuses to change it).
+      # back), the budget's start date (Azure refuses to change it), and the app and registry names
+      # the roll needs when Bicep is skipped. Anything missing means the infrastructure steps run.
       - name: Read current state
         id: state
+        env:
+          PLAN_FULL: ${{ needs.plan.outputs.full }}
         run: |
           set -euo pipefail
           az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
-          image=""
-          budget_start=""
+          image=""; budget_start=""; web_app=""; registry=""; login_server=""
           if [ "$(az group exists --name "$AZURE_RESOURCE_GROUP")" = "true" ]; then
             image=$(az containerapp list -g "$AZURE_RESOURCE_GROUP" \
               --query '[0].properties.template.containers[0].image' -o tsv)
+            web_app=$(az containerapp list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)
+            registry=$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)
+            login_server=$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].loginServer' -o tsv)
             budget_start=$(az rest --method get \
               --url "/subscriptions/{subscriptionId}/resourceGroups/${AZURE_RESOURCE_GROUP}/providers/Microsoft.Consumption/budgets?api-version=2024-08-01" \
               --query 'value[0].properties.timePeriod.startDate' -o tsv 2>/dev/null || true)
           fi
-          echo "image=$image" >> "$GITHUB_OUTPUT"
-          echo "budget_start=$budget_start" >> "$GITHUB_OUTPUT"
+          full="$PLAN_FULL"
+          if [ "$full" != "true" ] && { [ -z "$image" ] || [ -z "$web_app" ] || [ -z "$registry" ] || [ -z "$login_server" ]; }; then
+            echo "::notice::The app or its registry is missing in $AZURE_RESOURCE_GROUP: deploying the infrastructure after all."
+            full=true
+          fi
+          {
+            echo "image=$image"
+            echo "budget_start=$budget_start"
+            echo "web_app=$web_app"
+            echo "registry=$registry"
+            echo "login_server=$login_server"
+            echo "full=$full"
+          } >> "$GITHUB_OUTPUT"
           echo "Current image: ${image:-<none, first deploy>}"
+          if [ "$full" != "true" ]; then
+            echo "Infrastructure unchanged since the last deploy: Bicep and the database user are skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # Azure SQL changes a free-offer database's tier only after the free limit is off, in its own update
       # (docs/deploy.md#database-sku-and-replicas). When the parameter file asks for another SKU, this does that
       # first update, so the Bicep step's SKU change is an in-place scale. A no-op on dev and on every later deploy.
       - name: Leave the free database offer (only when the SKU moves off it)
+        if: ${{ steps.state.outputs.full == 'true' }}
         run: |
           set -euo pipefail
           sku=$(az bicep build-params --file "$PARAM_FILE" --stdout \
@@ -104,6 +197,7 @@ jobs:
 
       - name: Deploy infrastructure (Bicep)
         id: infra
+        if: ${{ steps.state.outputs.full == 'true' }}
         env:
           CONTAINER_IMAGE: ${{ steps.state.outputs.image }}
           BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
@@ -125,6 +219,7 @@ jobs:
       # Logging in again mints a fresh federated assertion: the SQL token is a new audience,
       # and the first one may have expired during a long first-time provisioning.
       - name: Azure login (refresh for SQL)
+        if: ${{ steps.state.outputs.full == 'true' }}
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -132,6 +227,7 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Open the SQL firewall to this runner
+        if: ${{ steps.state.outputs.full == 'true' }}
         env:
           SQL_SERVER: ${{ steps.infra.outputs.sqlServerName }}
         run: |
@@ -146,6 +242,7 @@ jobs:
       # instead broke: on some runners the VM's managed-identity endpoint answers (401), and the
       # credential chain stops there before it ever reaches the az CLI.
       - name: Grant the app identity its database user
+        if: ${{ steps.state.outputs.full == 'true' }}
         env:
           SQL_FQDN: ${{ steps.infra.outputs.sqlServerFqdn }}
           SQL_DATABASE: ${{ steps.infra.outputs.databaseName }}
@@ -189,12 +286,96 @@ jobs:
           az sql server firewall-rule delete -g "$AZURE_RESOURCE_GROUP" -s "$SQL_SERVER" \
             -n "gha-${GITHUB_RUN_ID}" -o none || true
 
-      # Built inside ACR: no docker login, no Docker daemon on the runner.
+      # The record deploy-plan.sh reads next time: prod's infrastructure matches this commit and these inputs
+      # (applied now, or unchanged since the last record). Its name carries the inputs' fingerprint.
+      - name: Record the infrastructure this commit has
+        if: ${{ inputs.target == 'prod' }}
+        run: echo "$GITHUB_SHA" > "$RUNNER_TEMP/infra-applied.txt"
+
+      - name: Upload the record
+        if: ${{ inputs.target == 'prod' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: infra-applied-prod-${{ needs.plan.outputs.fingerprint }}
+          path: ${{ runner.temp }}/infra-applied.txt
+          retention-days: 90
+
+  # Built inside ACR: no docker login, no Docker daemon on the runner. Runs beside the infrastructure job; on the very
+  # first deploy there is no registry yet, so the roll job builds the image once the infrastructure exists.
+  image:
+    name: Image (${{ inputs.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.target == 'dev' && 'dev' || '' }}
+    outputs:
+      ref: ${{ steps.image.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
       - name: Build image in ACR
         id: image
         env:
-          REGISTRY: ${{ steps.infra.outputs.registryName }}
-          LOGIN_SERVER: ${{ steps.infra.outputs.registryLoginServer }}
+          ROLLBACK_TAG: ${{ inputs.image_tag }}
+        run: |
+          set -euo pipefail
+          registry=""; login_server=""
+          if [ "$(az group exists --name "$AZURE_RESOURCE_GROUP")" = "true" ]; then
+            registry=$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)
+            login_server=$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].loginServer' -o tsv)
+          fi
+          if [ -z "$registry" ] || [ -z "$login_server" ]; then
+            echo "::notice::No registry in $AZURE_RESOURCE_GROUP yet (first deploy): the image is built after the infrastructure."
+            echo "ref=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -n "$ROLLBACK_TAG" ]; then
+            az acr repository show -n "$registry" --image "${IMAGE_REPO}:${ROLLBACK_TAG}" -o none
+            tag="$ROLLBACK_TAG"
+          else
+            tag="$GITHUB_SHA"
+            az acr build --registry "$registry" \
+              --image "${IMAGE_REPO}:${tag}" --image "${IMAGE_REPO}:latest" \
+              --file Dockerfile .
+          fi
+          echo "ref=${login_server}/${IMAGE_REPO}:${tag}" >> "$GITHUB_OUTPUT"
+
+  roll:
+    name: Deploy to Azure (${{ inputs.target }})
+    needs: [infra, image, ci]
+    # Everything ready, and (prod) CI green on the commit. A superseded wait or a red CI skips or blocks the roll.
+    if: >-
+      ${{ !cancelled() && needs.infra.result == 'success' && needs.image.result == 'success'
+      && (!inputs.wait_for_ci || needs.ci.outputs.verdict == 'green') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.target == 'dev' && 'dev' || '' }}
+    outputs:
+      # Set once the app has rolled; the live-smoke job runs only when it is.
+      fqdn: ${{ steps.roll.outputs.fqdn }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Only on the first deploy, when the image job found no registry.
+      - name: Build image in ACR (first deploy)
+        id: first_image
+        if: ${{ needs.image.outputs.ref == '' }}
+        env:
+          REGISTRY: ${{ needs.infra.outputs.registry }}
+          LOGIN_SERVER: ${{ needs.infra.outputs.login_server }}
           ROLLBACK_TAG: ${{ inputs.image_tag }}
         run: |
           set -euo pipefail
@@ -214,13 +395,14 @@ jobs:
       - name: Roll the app to the new image
         id: roll
         env:
-          CONTAINER_IMAGE: ${{ steps.image.outputs.ref }}
-          APP_EXISTED: ${{ steps.state.outputs.image != '' }}
-          WEB_APP: ${{ steps.infra.outputs.webAppName }}
-          BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+          CONTAINER_IMAGE: ${{ needs.image.outputs.ref || steps.first_image.outputs.ref }}
+          APP_EXISTED: ${{ needs.infra.outputs.current_image != '' }}
+          WEB_APP: ${{ needs.infra.outputs.web_app }}
+          BUDGET_START_DATE: ${{ needs.infra.outputs.budget_start }}
           FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
         run: |
           set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
           if [ "$APP_EXISTED" = "true" ]; then
             az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" --image "$CONTAINER_IMAGE" -o none
           else
@@ -233,6 +415,7 @@ jobs:
           fqdn=$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" \
             --query properties.configuration.ingress.fqdn -o tsv)
           echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
+          echo "image=$CONTAINER_IMAGE" >> "$GITHUB_OUTPUT"
 
       # The readiness gate: /health/ready answers 200 once the app has started (it applies its schema at
       # startup) and can reach the event store. Allows for scale-from-zero plus a serverless database
@@ -240,7 +423,7 @@ jobs:
       - name: Wait for /health/ready
         env:
           FQDN: ${{ steps.roll.outputs.fqdn }}
-          IMAGE: ${{ steps.image.outputs.ref }}
+          IMAGE: ${{ steps.roll.outputs.image }}
           TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
@@ -263,8 +446,8 @@ jobs:
   # or undoes the deploy, which has already finished.
   live-smoke:
     name: Browser smoke test (live site)
-    needs: deploy
-    if: ${{ !cancelled() && needs.deploy.result != 'skipped' && needs.deploy.outputs.fqdn != '' }}
+    needs: roll
+    if: ${{ !cancelled() && needs.roll.result != 'skipped' && needs.roll.outputs.fqdn != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -272,7 +455,7 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
-      HOSS_BASE_URL: https://${{ needs.deploy.outputs.fqdn }}
+      HOSS_BASE_URL: https://${{ needs.roll.outputs.fqdn }}
     steps:
       - uses: actions/checkout@v7
 
