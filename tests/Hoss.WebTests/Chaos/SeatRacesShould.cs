@@ -511,29 +511,6 @@ public class SeatRacesShould(ChaosAppFixture fixture, ITestOutputHelper output) 
     (await LedgerAsync(gameId)).Count<V1.BotSeated>().Should().Be(1);
   }
 
-  [Fact]
-  public async Task Keep_the_last_seat_for_a_person_when_two_bots_are_added_at_once_to_a_table_of_bots()
-  {
-    var gameId = await Host.CreateGameAsync();
-    await Host.AddBotAsync(gameId, Team.NorthSouth, BotLevel.Easy);
-    await Host.AddBotAsync(gameId, Team.EastWest, BotLevel.Easy);
-    var (eve, fay) = (Player("Eve"), Player("Fay"));
-    await eve.OpenAsync(gameId);
-    await fay.OpenAsync(gameId);
-
-    var (adding, commit) = await AtCommitAsync(() => eve.AddBotAsync(Team.NorthSouth, BotLevel.Easy), gameId);
-    using (commit)
-    {
-      (await fay.AddBotAsync(Team.EastWest, BotLevel.Easy)).Should().BeTrue();
-    }
-
-    (await adding).Should().BeFalse("with three bots seated, the last seat is a person's (BotsNeedAHuman)");
-    output.WriteLine($"Eve's bot after Fay's: \"{eve.Session.Error}\"");
-    (await LedgerAsync(gameId)).Count<V1.BotSeated>().Should().Be(3);
-    (await JoinAsync(eve, Team.NorthSouth)).Should().NotBeNull("the last seat is still free for a person");
-    await AssertSteadyStateAsync(gameId, [eve, fay]);
-  }
-
   // --- Holds ---
 
   /// <summary>Wakes the bot driver; the due bot's turn waits at its gate, before it reads the game.</summary>

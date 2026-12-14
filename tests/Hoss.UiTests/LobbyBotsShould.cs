@@ -110,7 +110,7 @@ public sealed class LobbyBotsShould : UiTest
   public void PostTheTeamAndLevelAndShowTheBotThatSat()
   {
     Api.Game = Game(Code, Player(1, "Alice", 0));
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/bots",
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/1/bots",
       new { gameId = Code, playerId = 2, team = "EastWest", seat = 1, name = "Bix", level = "Medium" });
     var cut = Open();
     cut.WaitForAssertion(() => cut.Find("[data-testid=add-bot-EastWest]"));
@@ -120,7 +120,7 @@ public sealed class LobbyBotsShould : UiTest
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=seat-1]").TextContent.Should().Contain("Bix"));
     cut.FindAll("[data-testid=bot-level-sheet]").Should().BeEmpty();
-    var body = Api.Requests.Last(r => r.Method == HttpMethod.Post && r.PathAndQuery == $"/api/games/{Code}/bots").Body!;
+    var body = Api.Requests.Last(r => r.Method == HttpMethod.Post && r.PathAndQuery == $"/api/games/{Code}/players/1/bots").Body!;
     using var json = JsonDocument.Parse(body);
     json.RootElement.GetProperty("team").GetString().Should().Be("EastWest");
     json.RootElement.GetProperty("level").GetString().Should().Be("Medium");
@@ -150,7 +150,7 @@ public sealed class LobbyBotsShould : UiTest
   public void ShowWhyTheBotCouldNotSit(string title, string message)
   {
     Api.Game = Game(Code, Player(1, "Alice", 0));
-    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/bots", title);
+    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/players/1/bots", title);
     var cut = Open();
     cut.WaitForAssertion(() => cut.Find("[data-testid=add-bot-EastWest]"));
 

@@ -17,7 +17,7 @@ public class BotsShould(AppFixture fixture) : IntegrationTest(fixture)
     var gameId = await Host.CreateGameAsync();
     var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
     foreach (var team in new[] { Team.EastWest, Team.NorthSouth, Team.EastWest })
-      await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+      await Host.AddBotAsync(gameId, ann.PlayerId, team, BotLevel.Easy);
 
     // Readying up cascades GameChanged -> BotTurn -> GameChanged ... until it is Ann's move.
     var tracked = await Host.TrackActivity(TimeSpan.FromSeconds(60)).ExecuteAndWaitAsync((IMessageContext _) =>

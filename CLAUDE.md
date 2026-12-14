@@ -92,13 +92,14 @@ tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-lates
 `/players/{playerId}/...` route, through `Features/SeatGuard`, and `DealHand` by its own `Before`) needs it in the
 `X-Hoss-Seat` header, else 403 `SeatTokenRequired`; `GetGame` shows a seat's cards only with it (else the public
 view, never a 403). A seat joined before tokens has none and stays open; a bot's own seat is closed to HTTP; a
-rematch keeps each person's token. `CreateGame` and `AddBot` need none.
+rematch keeps each person's token. `CreateGame` and `JoinGame` need none.
 
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
 `{name, team}` → `{gameId, playerId, team, seat, seatToken}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
-`AddBot` (`POST /api/games/{id}/bots` `{team, level}`; `BotSeated`, ready at once; a bot may not take
-the last free seat unless a human is seated: `BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+`AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
+seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
+`BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner, who then leads the first trick),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and

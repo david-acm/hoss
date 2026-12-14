@@ -14,13 +14,14 @@ public sealed class PlayWithBotsShould : UiTest
 {
   private const int Code = 777001;
   private const int Me = 1;
+  private const string Token = "alices-seat-token";
 
   private void ScriptATableOfBots()
   {
     Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(Code));
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players",
-      new { gameId = Code, playerId = Me, name = "Alice", team = "NorthSouth", seat = 0 });
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/bots",
+      new { gameId = Code, playerId = Me, name = "Alice", team = "NorthSouth", seat = 0, seatToken = Token });
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Me}/bots",
       new { gameId = Code, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Me}/ready", new { gameId = Code, playerId = Me });
     Api.Game = Game(Code, Player(Me, "Alice", 0));
@@ -64,9 +65,9 @@ public sealed class PlayWithBotsShould : UiTest
     posts.Select(p => p.Path).Should().Equal(
       "/api/games",
       $"/api/games/{Code}/players",
-      $"/api/games/{Code}/bots",
-      $"/api/games/{Code}/bots",
-      $"/api/games/{Code}/bots",
+      $"/api/games/{Code}/players/{Me}/bots",
+      $"/api/games/{Code}/players/{Me}/bots",
+      $"/api/games/{Code}/players/{Me}/bots",
       $"/api/games/{Code}/players/{Me}/ready");
 
     using (var join = JsonDocument.Parse(posts[1].Body!))
@@ -78,6 +79,19 @@ public sealed class PlayWithBotsShould : UiTest
     BotBody(posts[2].Body).Should().Be(("NorthSouth", level), "the first bot is the person's partner");
     BotBody(posts[3].Body).Should().Be(("EastWest", level));
     BotBody(posts[4].Body).Should().Be(("EastWest", level));
+  }
+
+  [Fact]
+  public void AddEachBotFromThePersonsSeatWithItsToken()
+  {
+    ScriptATableOfBots();
+    var cut = NamedLanding();
+
+    Deal(cut, "Easy");
+
+    cut.WaitForAssertion(() => Posts().Should().HaveCount(6));
+    Api.SeatTokens.Where(r => r.PathAndQuery == $"/api/games/{Code}/players/{Me}/bots").Select(r => r.Token)
+      .Should().Equal(Token, Token, Token);
   }
 
   [Fact]
@@ -96,7 +110,7 @@ public sealed class PlayWithBotsShould : UiTest
   public void ShowWhyABotCouldNotSitAndStayOnTheLandingPage()
   {
     ScriptATableOfBots();
-    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/bots", "TeamFull");
+    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/players/{Me}/bots", "TeamFull");
     var cut = NamedLanding();
 
     Deal(cut, "Easy");

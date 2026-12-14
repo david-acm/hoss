@@ -12,14 +12,15 @@ public static class AddBotEndpoint
 {
   public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
 
-  [WolverinePost("/api/games/{gameId:int}/bots")]
+  [WolverinePost("/api/games/{gameId:int}/players/{playerId:int}/bots")]
   public static (Results<Ok<AddBotResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
     int gameId,
-    AddBot command,
+    int playerId,
+    AddBotRequest request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
     ILogger<Rejection> log)
   {
-    var events = AddBotDecider.Decide(command, game);
+    var events = AddBotDecider.Decide(new AddBot(new PlayerId(playerId), request.Team, request.Level), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 

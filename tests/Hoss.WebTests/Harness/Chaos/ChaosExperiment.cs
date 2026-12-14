@@ -157,7 +157,7 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
     var gameId = await Host.CreateGameAsync();
     var joined = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
     foreach (var team in new[] { Team.NorthSouth, Team.EastWest, Team.EastWest })
-      await Host.AddBotAsync(gameId, team, BotLevel.Easy);
+      await Host.AddBotAsync(gameId, joined.PlayerId, team, BotLevel.Easy);
 
     var ann = Player("Ann");
     await TrackAsync(() => ann.TakeSeatAsync(gameId, joined.PlayerId, joined.SeatToken));
