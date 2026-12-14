@@ -13,7 +13,7 @@
 
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
-<div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? "open" : null)">
+<div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? (_summaryClosing ? "closing" : "open") : null)">
   @if (View is { Stage: GameStage.Finished } won)
   {
     <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration" />
@@ -214,8 +214,8 @@
 
     @if (_summary is { } summary && !_summaryWaits)
     {
-      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync"
-                        Continue="@(view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
+      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" Closing="_summaryClosing"
+                        Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
     }
   }
   }
@@ -237,10 +237,13 @@
   private Card? _selected;
   private Suit? _trump;
 
-  /// <summary>The scored hand on screen; it stays up (even over the next deal) until NEXT HAND.</summary>
+  /// <summary>The scored hand on screen; it stays up until NEXT HAND (CONTINUE), or until the next hand is dealt.</summary>
   private HandSummary? _summary;
   private int? _summaryHand;
   private bool _summaryWaits;
+  // The next deal closes it: it fades out with the button it had (CONTINUE stays CONTINUE), then goes.
+  private bool _summaryClosing;
+  private bool _summaryContinued;
   // Kept after the summary opens: the count it started with must not change its timing mid-way.
   private bool _countAfterTrick;
   private GameStage? _stageSeen;
@@ -611,6 +614,7 @@
     {
       _summaryHand = hand.HandNumber;
       _summary = HandSummary.For(view);
+      _summaryClosing = false;
       _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
       _countAfterTrick = _summaryWaits;
       // A big win celebrates first, as the summary would open, and holds the hand's shout until the summary does.
@@ -624,7 +628,48 @@
       if (_summaryWaits)
         _ = OpenSummaryAfterTheLastTrickAsync(hand.HandNumber);
     }
+    else if (_summary is not null && !_summaryClosing && View is { Stage: not (GameStage.ReadyToDeal or GameStage.Finished or GameStage.Lobby) } dealt
+             && dealt.Game.HandNumber != _summaryHand)
+      CloseSummaryForTheDeal();
     _stageSeen = stage;
+  }
+
+  /// <summary>
+  /// The next hand is dealt (on any screen, by whoever deals): the summary fades out so the deal plays in the clear. One
+  /// that has not opened yet (the last trick or a big win's celebration still on the felt) never opens; the celebration
+  /// plays on to its end.
+  /// </summary>
+  private void CloseSummaryForTheDeal()
+  {
+    if (_summaryWaits)
+    {
+      _summary = null;
+      return;
+    }
+
+    _summaryClosing = true;
+    _summaryContinued = _previousView is not { IsDealer: true };
+    _ = CloseSummaryAfterTheFadeAsync(_summaryHand);
+  }
+
+  private async Task CloseSummaryAfterTheFadeAsync(int? hand)
+  {
+    await Task.Delay(StageTiming.For(Themes.Current).Quick, Clock);
+    try
+    {
+      await InvokeAsync(() =>
+      {
+        if (_summaryHand != hand || !_summaryClosing)
+          return;
+        _summary = null;
+        _summaryClosing = false;
+        StateHasChanged();
+      });
+    }
+    catch (ObjectDisposedException)
+    {
+      // The player left the table meanwhile.
+    }
   }
 
   private async Task OpenSummaryAfterTheLastTrickAsync(int hand)
