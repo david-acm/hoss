@@ -69,9 +69,10 @@ jobs:
           outputPath: reports/iac-scan.sarif
           summary: false
 
+      # Also in the log, so the table is readable where the summary is not (the API, a downloaded log).
       - name: Job summary
         if: ${{ always() }}
-        run: bash .github/scripts/iac-scan-summary.sh summary reports/iac-scan.sarif .ps-rule/Hoss.Rule.yaml >> "$GITHUB_STEP_SUMMARY"
+        run: bash .github/scripts/iac-scan-summary.sh summary reports/iac-scan.sarif .ps-rule/Hoss.Rule.yaml | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare the SARIF for code scanning
         id: sarif
