@@ -94,6 +94,20 @@ public sealed class LeaveGameShould : UiTest
   }
 
   [Fact]
+  public void StayAtTheTableAndSayWhyWhenTheLeaveIsRefused()
+  {
+    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/players/1/leave", nameof(PlayerLeftTheGame));
+    var cut = Table(AnasTurnToFollowSpades());
+
+    cut.WaitForElement("[data-testid=leave-game]").Click();
+    cut.Find("[data-testid=leave-confirm]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]").ClassList.Should().Contain("error"));
+    cut.FindAll("[data-testid=leave-confirm-box]").Should().BeEmpty();
+    Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
+  }
+
+  [Fact]
   public void StayAtTheTableOnEscape()
   {
     var cut = Table(AnasTurnToFollowSpades());
