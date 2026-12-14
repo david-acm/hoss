@@ -40,8 +40,10 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Playing a card.** Tap a card to select it, then confirm with the main button ("PLAY K♠"). Tapping the
   selected card again also plays it.
 - **Hoss swap is one move.**
-  - The lone player picks what to ask for (the best ♠/♥/♦/♣, the best card, or "No thanks · play my 6").
-    They also tap the card to give up. One button confirms both: "SWAP: GIVE UP 9♦, ASK BEST ♠".
+  - The ask defaults to the best trump ("ASK CY FOR THE BEST ♠"), so the lone player normally only taps the
+    card to give up. One button confirms both: "ASK FOR BEST ♠ & GIVE UP 9♦". A quiet "Ask for something
+    else" link still offers the best of another suit or the best card (rule 8); "No thanks · play my 6"
+    stays on the felt.
   - The partner may give any card. The best match is pre-selected and tagged "BEST ♠".
   - The card received is tagged "FROM CY".
 - **Hand summary.**

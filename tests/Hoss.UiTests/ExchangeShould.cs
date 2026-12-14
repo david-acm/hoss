@@ -31,29 +31,52 @@ public sealed class ExchangeShould : UiTest
   }
 
   [Fact]
-  public void OfferTheLonePlayerEveryAskAndTheSkip()
+  public void AskForTheBestTrumpByDefault()
   {
     var cut = Open(HossSwap(AnasHand), Ana);
 
     cut.FindAll("[data-testid=stage-placeholder]").Should().BeEmpty();
     TextOf(cut.Find("[data-testid=exchange-ask] .exchange-title")).Should().Be("SWAP WITH CY?");
-    cut.FindAll("[data-testid=exchange-ask] button").Select(b => b.GetAttribute("data-testid")).Should()
-      .Equal("ask-Spades", "ask-Hearts", "ask-Diamonds", "ask-Clubs", "ask-best-card", "ask-skip");
-    TextOf(cut.Find("[data-testid=ask-best-card]")).Should().Be("BEST CARD · CY CHOOSES");
-    TextOf(cut.Find("[data-testid=ask-skip]")).Should().Be("NO THANKS · PLAY MY 6");
-    cut.Find("[data-testid=status]").TextContent.Should().Be("ASK & GIVE UP A CARD");
+    TextOf(cut.Find("[data-testid=swap-ask]")).Should().Be("ASK CY FOR THE BEST");
+    cut.Find("[data-testid=swap-ask] .suit-chip").GetAttribute("aria-label").Should().Be("spades", "spades are trump");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("PICK A CARD TO GIVE UP");
   }
 
   [Fact]
-  public void WaitForBothTheAskAndTheCardToGiveUp()
+  public void KeepTheOtherAsksBehindAQuietLinkAndOfferTheSkip()
   {
     var cut = Open(HossSwap(AnasHand), Ana);
-    cut.Find("[data-testid=swap]").HasAttribute("disabled").Should().BeTrue();
 
-    cut.Find("[data-testid=ask-Spades]").Click();
+    cut.FindAll("[data-testid=exchange-ask] button").Select(b => b.GetAttribute("data-testid")).Should()
+      .Equal("ask-other", "ask-skip");
+    TextOf(cut.Find("[data-testid=ask-other]")).Should().Be("Ask for something else");
+    TextOf(cut.Find("[data-testid=ask-skip]")).Should().Be("NO THANKS · PLAY MY 6");
+  }
+
+  [Fact]
+  public void OfferEveryAskBehindTheLinkWithTrumpChosen()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=ask-other]").Click();
+
+    cut.FindAll("[data-testid=exchange-ask] button").Select(b => b.GetAttribute("data-testid")).Should()
+      .Equal("ask-Spades", "ask-Hearts", "ask-Diamonds", "ask-Clubs", "ask-best-card", "ask-skip");
+    TextOf(cut.Find("[data-testid=ask-best-card]")).Should().Be("BEST CARD · CY CHOOSES");
+    cut.Find("[data-testid=ask-Spades]").GetAttribute("aria-pressed").Should().Be("true");
+    cut.Find("[data-testid=ask-Hearts]").GetAttribute("aria-pressed").Should().Be("false");
+    cut.FindAll("[data-testid=swap-ask]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void WaitOnlyForTheCardToGiveUp()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
     cut.Find("[data-testid=swap]").HasAttribute("disabled").Should().BeTrue("no card to give up yet");
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("ASK FOR BEST ♠︎ & GIVE UP A CARD");
 
     cut.Find("[data-testid=card-9D]").Click();
+
     cut.Find("[data-testid=swap]").HasAttribute("disabled").Should().BeFalse();
   }
 
@@ -63,28 +86,44 @@ public sealed class ExchangeShould : UiTest
   {
     var cut = Open(HossSwap(AnasHand), Ana);
 
-    cut.Find("[data-testid=ask-Spades]").Click();
     cut.Find("[data-testid=card-9D]").Click();
 
-    cut.FindAll("[data-testid=swap] .suit-glyph").Select(g => g.TextContent).Should().Equal("♦︎", "♠︎");
+    cut.FindAll("[data-testid=swap] .suit-glyph").Select(g => g.TextContent).Should().Equal("♠︎", "♦︎");
   }
 
   [Fact]
-  public void SwapInOneMoveAskingTheBestOfASuitAndGivingUpACard()
+  public void SwapInOneMoveAskingTheBestTrumpAndGivingUpACard()
   {
     var cut = Open(HossSwap(AnasHand), Ana);
     Api.Reply(HttpMethod.Post, AskPath, new AskPartnerCardResponse(Code, Ana, PartnerCardRequest.BestOf, Suit.Spades, GameStage.Exchanging, 2));
 
-    cut.Find("[data-testid=ask-Spades]").Click();
     cut.Find("[data-testid=card-9D]").Click();
 
-    cut.Find("[data-testid=ask-Spades]").GetAttribute("aria-pressed").Should().Be("true");
     cut.Find("[data-testid=card-9D] [data-testid=card-tag]").TextContent.Should().Be("GIVE UP");
-    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("SWAP: GIVE UP 9♦︎, ASK BEST ♠︎");
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("ASK FOR BEST ♠︎ & GIVE UP 9♦︎");
     cut.Find("[data-testid=swap]").Click();
 
     cut.WaitForAssertion(() => Api.BodyOf<PartnerCardBody>(HttpMethod.Post, AskPath).Should()
       .Be(new PartnerCardBody(PartnerCardRequest.BestOf, Suit.Spades, Card.Parse("9D"))));
+  }
+
+  [Fact]
+  public void AskForTheBestOfAnotherSuit()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+    Api.Reply(HttpMethod.Post, AskPath, new AskPartnerCardResponse(Code, Ana, PartnerCardRequest.BestOf, Suit.Hearts, GameStage.Exchanging, 2));
+
+    cut.Find("[data-testid=ask-other]").Click();
+    cut.Find("[data-testid=ask-Hearts]").Click();
+    cut.Find("[data-testid=card-9D]").Click();
+
+    cut.Find("[data-testid=swap-ask] .suit-chip").GetAttribute("aria-label").Should().Be("hearts");
+    cut.FindAll("[data-testid=ask-Hearts]").Should().BeEmpty("choosing closes the other asks");
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("ASK FOR BEST ♥︎ & GIVE UP 9♦︎");
+    cut.Find("[data-testid=swap]").Click();
+
+    cut.WaitForAssertion(() => Api.BodyOf<PartnerCardBody>(HttpMethod.Post, AskPath).Should()
+      .Be(new PartnerCardBody(PartnerCardRequest.BestOf, Suit.Hearts, Card.Parse("9D"))));
   }
 
   [Fact]
@@ -94,12 +133,29 @@ public sealed class ExchangeShould : UiTest
     Api.Reply(HttpMethod.Post, AskPath, new AskPartnerCardResponse(Code, Ana, PartnerCardRequest.BestCard, null, GameStage.Exchanging, 2));
 
     cut.Find("[data-testid=card-AH]").Click();
+    cut.Find("[data-testid=ask-other]").Click();
     cut.Find("[data-testid=ask-best-card]").Click();
-    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("SWAP: GIVE UP A♥︎, ASK BEST CARD");
+
+    TextOf(cut.Find("[data-testid=swap-ask]")).Should().Be("ASK CY FOR THE BEST CARD");
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("ASK FOR BEST CARD & GIVE UP A♥︎");
     cut.Find("[data-testid=swap]").Click();
 
     cut.WaitForAssertion(() => Api.BodyOf<PartnerCardBody>(HttpMethod.Post, AskPath).Should()
       .Be(new PartnerCardBody(PartnerCardRequest.BestCard, null, Card.Parse("AH"))));
+  }
+
+  [Fact]
+  public void GoBackToTheBestTrumpByChoosingItAgain()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=ask-other]").Click();
+    cut.Find("[data-testid=ask-best-card]").Click();
+    cut.Find("[data-testid=ask-other]").Click();
+    cut.Find("[data-testid=ask-Spades]").Click();
+    cut.Find("[data-testid=card-9D]").Click();
+
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("ASK FOR BEST ♠︎ & GIVE UP 9♦︎");
   }
 
   [Fact]
@@ -112,11 +168,28 @@ public sealed class ExchangeShould : UiTest
     cut.Find("[data-testid=ask-skip]").Click();
 
     cut.FindAll("[data-testid=card-tag]").Should().BeEmpty("a skip gives nothing up");
+    cut.Find("[data-testid=ask-skip]").GetAttribute("aria-pressed").Should().Be("true");
+    cut.FindAll("[data-testid=swap-ask], [data-testid=ask-other]").Should().BeEmpty("nothing is asked");
+    cut.Find("[data-testid=status]").TextContent.Should().Be("NO SWAP · PLAY YOUR 6");
     cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("NO SWAP · PLAY MY 6");
     cut.Find("[data-testid=swap]").Click();
 
     cut.WaitForAssertion(() => Api.BodyOf<PartnerCardBody>(HttpMethod.Post, AskPath).Should()
       .Be(new PartnerCardBody(PartnerCardRequest.Skip)));
+  }
+
+  [Fact]
+  public void TakeBackTheSkipOnASecondTapAndAskForTheBestTrumpAgain()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=ask-skip]").Click();
+    cut.Find("[data-testid=ask-skip]").Click();
+    cut.Find("[data-testid=card-9D]").Click();
+
+    cut.Find("[data-testid=ask-skip]").GetAttribute("aria-pressed").Should().Be("false");
+    cut.Find("[data-testid=swap-ask] .suit-chip").GetAttribute("aria-label").Should().Be("spades");
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("ASK FOR BEST ♠︎ & GIVE UP 9♦︎");
   }
 
   [Fact]
@@ -128,6 +201,7 @@ public sealed class ExchangeShould : UiTest
     cut.Find("[data-testid=card-9D]").Click();
 
     cut.FindAll("[data-testid=card-tag]").Should().BeEmpty();
+    cut.Find("[data-testid=swap]").HasAttribute("disabled").Should().BeTrue();
     Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
   }
 
@@ -220,7 +294,6 @@ public sealed class ExchangeShould : UiTest
     var cut = Open(HossSwap(AnasHand), Ana);
     Api.Reject(HttpMethod.Post, AskPath, nameof(PartnerCardAlreadyAsked));
 
-    cut.Find("[data-testid=ask-Hearts]").Click();
     cut.Find("[data-testid=card-9D]").Click();
     cut.Find("[data-testid=swap]").Click();
 

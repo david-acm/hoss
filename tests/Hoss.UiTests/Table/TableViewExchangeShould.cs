@@ -51,11 +51,15 @@ public sealed class TableViewExchangeShould
   }
 
   [Fact]
+  public void AskForTheBestTrumpByDefault() =>
+    TableView.For(HossSwap(["JS", "9D"]), Ana).DefaultAsk.Should().Be(BestSpade);
+
+  [Fact]
   public void SuggestNothingWhenThePartnerHasNoneOfTheSuitAsked() =>
     TableView.For(HossSwap(["AH", "KD"], BestSpade), Cy).SuggestedGift.Should().BeNull();
 
   [Theory]
-  [InlineData(Ana, false, "ASK & GIVE UP A CARD")]
+  [InlineData(Ana, false, "PICK A CARD TO GIVE UP")]
   [InlineData(Cy, false, "Waiting for Ana to swap")]
   [InlineData(Ben, false, "Waiting for Ana to swap")]
   [InlineData(Cy, true, "GIVE A CARD TO ANA")]

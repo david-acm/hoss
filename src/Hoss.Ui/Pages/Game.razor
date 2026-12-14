@@ -132,7 +132,7 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
+                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
     <IdleReminder Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
@@ -677,6 +677,7 @@
   }
 
   // The Hoss swap: the ask and the card (given up by the lone player, or given by the partner) stay local until sent.
+  // No ask chosen means the default one, the best trump (TableView.DefaultAsk).
   private PartnerAsk? _swapAsk;
   private Card? _swapCard;
 
@@ -685,6 +686,9 @@
   private void ChooseSwapCard(Card? card) => _swapCard = card;
 
   private bool Skipping => _swapAsk is { Request: PartnerCardRequest.Skip };
+
+  /// <summary>What the lone player's swap asks for: their choice, else the best trump.</summary>
+  private PartnerAsk? SwapAsk(TableView view) => _swapAsk ?? view.DefaultAsk;
 
   /// <summary>The hand takes taps while the lone player may give up a card (not when skipping) or the partner gives one.</summary>
   private bool SwapCardsOpen(TableView view) => (view.IsAskingPartner && !Skipping) || view.IsGivingCard;
@@ -700,19 +704,22 @@
     : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
     : null;
 
-  private bool SwapReady(TableView view) => Skipping || (_swapAsk is not null && SwapCard(view) is not null);
+  private bool SwapReady(TableView view) => Skipping || (SwapAsk(view) is not null && SwapCard(view) is not null);
 
-  private string SwapLabel(TableView view) => _swapAsk switch
+  /// <summary>The banner while the lone player has chosen to skip: there is no card to pick any more.</summary>
+  private string? SwapStatus(TableView view) => view.IsAskingPartner && Skipping ? "NO SWAP · PLAY YOUR 6" : null;
+
+  private string SwapLabel(TableView view) => SwapAsk(view) switch
   {
     { Request: PartnerCardRequest.Skip } => "NO SWAP · PLAY MY 6",
-    { } ask when SwapCard(view) is { } card =>
-      $"SWAP: GIVE UP {CardText.Short(card)}, ASK BEST {(ask.Suit is { } suit ? CardText.Symbol(suit) : "CARD")}",
+    { } ask => $"ASK FOR BEST {(ask.Suit is { } suit ? CardText.Symbol(suit) : "CARD")} & GIVE UP "
+      + (SwapCard(view) is { } card ? CardText.Short(card) : "A CARD"),
     _ => "SWAP",
   };
 
   private async Task SwapAsync(TableView view)
   {
-    if (_swapAsk is not { } ask || !SwapReady(view))
+    if (SwapAsk(view) is not { } ask || !SwapReady(view))
       return;
 
     _busy = true;
