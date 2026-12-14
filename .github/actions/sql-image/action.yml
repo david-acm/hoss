@@ -1,0 +1,26 @@
+name: SQL Server image from the cache
+description: >
+  Restores the pinned SQL Server image (tests/sql/Dockerfile) that ci.yml's `sql-image` job cached and loads it in the
+  background; a later `bash .github/scripts/sql-image.sh wait` step waits for it before the tests. Without a cached
+  image (the save failed) it pulls instead, bounded. Needs the repository checked out.
+inputs:
+  key:
+    description: The cache key, the `sql-image` job's `key` output.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Restore the cached image
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/sql-image
+        key: ${{ inputs.key }}
+
+    # In the background, so the load overlaps restore and build. The fallback pull is shorter than the fill job's:
+    # these jobs still need their time for the tests.
+    - name: Load the image (background)
+      shell: bash
+      env:
+        SQL_PULL_ATTEMPTS: '2'
+        SQL_PULL_TIMEOUT: '360'
+      run: bash "$GITHUB_WORKSPACE/.github/scripts/sql-image.sh" start "$RUNNER_TEMP/sql-image/image.tar"
