@@ -234,12 +234,13 @@ public sealed class TableCuesShould
   [Fact]
   public void ReadTheTimingsFromTheTheme()
   {
-    var timing = CueTiming.For(Hoss.Ui.Theme.HossThemes.All[0]);
+    var theme = Hoss.Ui.Theme.HossThemes.All[0];
+    var timing = CueTiming.For(theme);
 
-    timing.Cards.Should().Be(CardMotion.For(Hoss.Ui.Theme.HossThemes.All[0].Palette));
-    timing.DealStep.Should().Be(Ms(38));
-    timing.DealFlight.Should().Be(Ms(320));
-    timing.Count.Should().Be(Ms(720));
+    timing.Cards.Should().Be(CardMotion.For(theme.Palette));
+    timing.DealStep.Should().Be(CardMotion.Ms(theme.Motion.DealStep));
+    timing.DealFlight.Should().Be(CardMotion.Ms(theme.Motion.Deal));
+    timing.Count.Should().Be(CardMotion.Ms(theme.Motion.Count));
   }
 
   /// <summary>Trick 2 of hand <paramref name="hand"/>, hearts trump: Ben led A♠, Cy 9♠, Dee K♠; Ana to play.</summary>
