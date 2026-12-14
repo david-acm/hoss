@@ -5,19 +5,26 @@
 # RenderProbe.cs: logs what the web view's page holds, then "render-probe: landing page rendered"), and passes only when
 # the probe saw the landing page AND the screenshot then is more than the plain ground (ios-screen-check.py). An app
 # that opens on the brown ground only, as TestFlight build 2c5b3ba did, fails.
+# Then the haptics relay: the probe hands a "turn" cue to hoss-feedback.js (the page's own dispatch), and the check
+# passes only when the app's native haptics log "haptic: turn" (src/Hoss.Shell/Platforms/iOS/NativeHaptics.cs). The
+# simulator can't vibrate; the line shows the cue crossed from the page to UIKit. A web view whose cues stay in the
+# browser (navigator.vibrate, which WKWebView lacks), as before #17's haptics, fails.
 #
 # Usage: ios-render-check.sh <path to .app> <bundle id> <output dir>
 # Leaves in <output dir>: screenshots (NN-*.png, final.png), console.txt (the app's stderr), os_log.txt (the app's and
 # WebKit's os_log), device.txt, bundle-files.txt, crash reports if any.
-# Environment: RENDER_TIMEOUT seconds to wait for the landing page (default 180).
+# Environment: RENDER_TIMEOUT seconds to wait for the landing page (default 180), HAPTIC_TIMEOUT seconds to wait for the
+# relayed haptic after it (default 60).
 set -euo pipefail
 
 app="$1"
 bundle="$2"
 out="$3"
 timeout="${RENDER_TIMEOUT:-180}"
+haptic_timeout="${HAPTIC_TIMEOUT:-60}"
 here="$(cd "$(dirname "$0")" && pwd)"
 marker="render-probe: landing page rendered"
+haptic="haptic: turn"
 mkdir -p "$out"
 
 find "$app" -type f | sed "s|^$app/||" | sort >"$out/bundle-files.txt"
@@ -92,3 +99,18 @@ if ! python3 -I "$here/ios-screen-check.py" "$out/final.bmp"; then
   exit 1
 fi
 echo "The landing page rendered."
+
+felt=false
+for (( waited = 0; waited <= haptic_timeout; waited += 2 )); do
+  if grep -qF "$haptic" "$out/console.txt" "$out/os_log.txt" 2>/dev/null; then
+    felt=true
+    break
+  fi
+  sleep 2
+done
+grep -hF 'haptic:' "$out/console.txt" | head -3 || true
+if [ "$felt" != true ]; then
+  echo "::error title=iOS app plays no haptics::The probe sent a turn cue to hoss-feedback.js, but no '$haptic' from the native haptics in ${haptic_timeout}s."
+  exit 1
+fi
+echo "The turn cue reached the native haptics."

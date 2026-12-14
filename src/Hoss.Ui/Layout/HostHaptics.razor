@@ -1,0 +1,51 @@
+@namespace Hoss.Ui.Layout
+@implements IAsyncDisposable
+@inject Haptics Haptics
+@inject GameSettings Settings
+@inject IJSRuntime JS
+@* The relay for a host with native haptics (the iOS app: WKWebView has no navigator.vibrate). In MainLayout, so it is
+   registered once per page, before any table cue: it hands itself to hoss-feedback.js (useHost), and the module's one
+   scheduler, the same timers the web vibrates on, calls Vibrate as each pattern is due. On the web it does nothing.
+   docs/sound-and-haptics.md. *@
+
+@code {
+  private DotNetObjectReference<HostHaptics>? _self;
+  private IJSObjectReference? _feedback;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || !Haptics.Native)
+      return;
+    try
+    {
+      _self = DotNetObjectReference.Create(this);
+      _feedback = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-feedback.js");
+      await _feedback.InvokeVoidAsync("useHost", _self);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No page to vibrate for.
+    }
+  }
+
+  /// <summary>One pattern (deal, card, turn, win, loss), now: hoss-feedback.js calls this when it is due.</summary>
+  [JSInvokable]
+  public Task Vibrate(string pattern) => Settings.Vibration ? Haptics.PlayAsync(pattern) : Task.CompletedTask;
+
+  public async ValueTask DisposeAsync()
+  {
+    if (_feedback is not null)
+    {
+      try
+      {
+        await _feedback.InvokeVoidAsync("useHost", [null]);   // no relay: back to the browser
+        await _feedback.DisposeAsync();
+      }
+      catch (JSDisconnectedException)
+      {
+        // The page is gone, and the module with it.
+      }
+    }
+    _self?.Dispose();
+  }
+}

@@ -2,13 +2,16 @@
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
 // downloaded. Each is short (under 300 ms), starts and ends softly, and goes through one quiet master gain and a
 // low-pass, so nothing is harsh. Best effort throughout: a browser that blocks audio until the first tap, or has
-// no vibration (iOS Safari), just stays quiet, and nothing here ever throws to the page.
+// no vibration (iOS Safari), just stays quiet, and nothing here ever throws to the page. A host with native haptics
+// (the iOS app, whose WKWebView has no navigator.vibrate) registers a relay with useHost; play then hands it each
+// pattern when it is due, on the same timers, instead of navigator.vibrate.
 
 const MASTER = 0.35;
 let audio = null;
 let master = null;
 let noiseBuffer = null;
 let wanted = false;
+let host = null;
 
 // The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move and the end.
 export const patterns = {
@@ -156,6 +159,24 @@ export function sound(name, timbre, delay = 0) {
 
 const canVibrate = () => typeof navigator.vibrate === 'function' && window.matchMedia('(pointer: coarse)').matches;
 
+/** The host's haptics relay (Hoss.Ui's Layout/HostHaptics, a .NET object), or null for the browser's own vibration. */
+export function useHost(relay) {
+  host = relay ?? null;
+}
+
+// One pattern, now: to the host when it has one, else to the browser.
+function buzz(name) {
+  if (!host) {
+    vibrate(name);
+    return;
+  }
+  try {
+    host.invokeMethodAsync('Vibrate', name).catch(() => {});
+  } catch {
+    // The relay is gone (the page is closing).
+  }
+}
+
 /** Runs one vibration pattern now. */
 export function vibrate(name) {
   if (!canVibrate() || !patterns[name]) return;
@@ -177,12 +198,12 @@ export function play(tones, buzzes, timbre) {
     tones.forEach(t => sound(t.sound, timbre, t.at / 1000));
   }
 
-  if (buzzes.length > 0 && canVibrate()) {
+  if (buzzes.length > 0 && (host || canVibrate())) {
     let taps = buzzes;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const firstDeal = buzzes.find(b => b.pattern === 'deal');
       taps = buzzes.filter(b => b.pattern !== 'deal' || b === firstDeal);
     }
-    taps.forEach(b => setTimeout(() => vibrate(b.pattern), b.at));
+    taps.forEach(b => setTimeout(() => buzz(b.pattern), b.at));
   }
 }
