@@ -8,9 +8,10 @@ public sealed class GameSettings
 {
   /// <summary>
   /// Soft sounds for the cards, tricks, bids, your move and the one success / fail of a hand or game
-  /// (hoss-feedback.js, docs/sound-and-haptics.md). Off until the player turns it on.
+  /// (hoss-feedback.js, docs/sound-and-haptics.md). On until the player turns it off; an iPhone's ring/silent switch
+  /// mutes it (an ambient audio session), and vibration goes on regardless.
   /// </summary>
-  public bool Sound { get; private set; }
+  public bool Sound { get; private set; } = true;
 
   /// <summary>Guided mode: cards you can't play are faded, lowered and locked (standard: dimmed, dashed, hint on tap).</summary>
   public bool Guided { get; private set; }

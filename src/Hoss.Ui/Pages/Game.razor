@@ -320,10 +320,34 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
+    await WantSoundAsync();
     if (_cue is not { } cue)
       return;
     _cue = null;
     await PlayAsync(cue);
+  }
+
+  private bool _soundWanted;
+
+  /// <summary>
+  /// Tells hoss-feedback.js whether sound is wanted, whenever that changes (Sound is on from the start): browsers start
+  /// audio only in a tap, so the module starts it on the player's next tap and the first sound after it plays.
+  /// </summary>
+  private async Task WantSoundAsync()
+  {
+    var wanted = Settings.Sound;
+    if (wanted == _soundWanted)
+      return;
+    try
+    {
+      _feedback ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-feedback.js");
+      await _feedback.InvokeVoidAsync("want", wanted);
+      _soundWanted = wanted;
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to tell (prerendering, a lost circuit): the next sound simply waits for a tap.
+    }
   }
 
   /// <summary>Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on; nothing with both off.</summary>

@@ -9,6 +9,8 @@
 # passes only when the app's native haptics log "haptic: turn" (src/Hoss.Shell/Platforms/iOS/NativeHaptics.cs). The
 # simulator can't vibrate; the line shows the cue crossed from the page to UIKit. A web view whose cues stay in the
 # browser (navigator.vibrate, which WKWebView lacks), as before #17's haptics, fails.
+# Last the audio session: the app must log "audio session: ambient" (Platforms/iOS/AmbientAudio.cs), the category that
+# lets the ring/silent switch mute the table's sounds and mixes them with the player's music.
 #
 # Usage: ios-render-check.sh <path to .app> <bundle id> <output dir>
 # Leaves in <output dir>: screenshots (NN-*.png, final.png), console.txt (the app's stderr), os_log.txt (the app's and
@@ -25,6 +27,7 @@ haptic_timeout="${HAPTIC_TIMEOUT:-60}"
 here="$(cd "$(dirname "$0")" && pwd)"
 marker="render-probe: landing page rendered"
 haptic="haptic: turn"
+ambient="audio session: ambient"
 mkdir -p "$out"
 
 find "$app" -type f | sed "s|^$app/||" | sort >"$out/bundle-files.txt"
@@ -114,3 +117,10 @@ if [ "$felt" != true ]; then
   exit 1
 fi
 echo "The turn cue reached the native haptics."
+
+grep -hF 'audio session:' "$out/console.txt" | head -3 || true
+if ! grep -qF "$ambient" "$out/console.txt" "$out/os_log.txt" 2>/dev/null; then
+  echo "::error title=iOS app audio ignores the silent switch::No '$ambient' in the app's log: the table's sounds would not follow the ring/silent switch."
+  exit 1
+fi
+echo "The audio session is ambient."

@@ -31,7 +31,7 @@
     <p>
       The Hoss app for iPhone and iPad is the same game as the website, in an app: it plays on the same server and
       sends the same things, described below (your name, your moves and any feedback you send). Where this policy
-      says "your browser", in the app it means the app itself. The app keeps the same three things on your device, in
+      says "your browser", in the app it means the app itself. The app keeps the same four things on your device, in
       its own storage, and removing the app removes them. It asks for no permissions (no location, contacts, photos,
       camera or microphone) and contains no advertising or analytics code. The privacy policy, support page and GitHub
       links open in Safari.
@@ -97,7 +97,7 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps three things in your browser's local storage, and nothing else:</p>
+    <p>Hoss keeps four things in your browser's local storage, and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
@@ -109,11 +109,15 @@
         (Easy or Medium), so the next time you add bots it is marked "last time".
       </li>
       <li>
+        <code data-key="@SettingsMemory.StorageKey">@SettingsMemory.StorageKey</code>: whether you turned Sound and
+        Vibration on or off, so the game remembers it on this device. It is only written once you flip one of them.
+      </li>
+      <li>
         <code data-key="@HossThemeProvider.StorageKey">@HossThemeProvider.StorageKey</code>: the look you picked
         (wooden table or neon).
       </li>
     </ul>
-    <p>The Sound, Vibration, Guided and Reactions switches are not stored: they reset when the page is reloaded.</p>
+    <p>The Guided and Reactions switches are not stored: they reset when the page is reloaded.</p>
     <p>
       The feedback inbox, a page only the site's operator opens, keeps its access key in that browser tab's session
       storage (<code data-key="hoss-inbox-key">hoss-inbox-key</code>) until the tab is closed. Players never see it.

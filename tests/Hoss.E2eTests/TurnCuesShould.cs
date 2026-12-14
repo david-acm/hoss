@@ -50,12 +50,46 @@ public sealed class TurnCuesShould(HossAppFixture app)
       await page.ClickAsync("[data-testid=game-info]");
       await page.ClickAsync("[data-testid=switch-vibration]");
       await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "false");
-      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
     }, theme);
   }
 
+  // Counts what the page does with Web Audio: AudioContexts made (and the audio session's type at that moment) and
+  // sources started. With `session`, the page has navigator.audioSession (Safari 17+, iOS); without, it has none (as
+  // Chromium, Firefox and older Safari).
+  private static string AudioSpy(bool session) => $$"""
+    window.__audio = { made: 0, started: 0, typeAtMake: null, types: [] };
+    {
+      const audioSession = { value: 'auto', get type() { return this.value; }, set type(v) { this.value = v; window.__audio.types.push(v); } };
+      Object.defineProperty(Navigator.prototype, 'audioSession', { configurable: true, get: () => {{(session ? "audioSession" : "undefined")}} });
+      const Base = window.AudioContext;
+      window.AudioContext = class extends Base {
+        constructor(...args) {
+          super(...args);
+          window.__audio.made++;
+          window.__audio.typeAtMake = navigator.audioSession?.type ?? null;
+          window.__audio.context = this;
+        }
+      };
+      const start = AudioScheduledSourceNode.prototype.start;
+      AudioScheduledSourceNode.prototype.start = function (...args) { window.__audio.started++; return start.apply(this, args); };
+    }
+    """;
+
+  private static List<string> WatchErrors(IPage page)
+  {
+    var errors = new List<string>();
+    page.Console += (_, message) =>
+    {
+      if (message.Type is "error" or "warning" && message.Text.Contains("audio", StringComparison.OrdinalIgnoreCase))
+        errors.Add(message.Text);
+    };
+    page.PageError += (_, error) => errors.Add(error);
+    return errors;
+  }
+
   [Fact]
-  public async Task PlayTheSoundsWithoutAnAudioErrorOnceSoundIsOn()
+  public async Task PlayTheSoundsByDefaultAfterThePlayersFirstTap()
   {
     using var api = app.Api();
     var table = await DealtAsync(api);
@@ -64,30 +98,87 @@ public sealed class TurnCuesShould(HossAppFixture app)
 
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "29-turn-sound-on", table.Path(next), async page =>
     {
-      var errors = new List<string>();
-      var feedbackLoaded = false;
-      page.Console += (_, message) =>
-      {
-        if (message.Type is "error" or "warning" && message.Text.Contains("audio", StringComparison.OrdinalIgnoreCase))
-          errors.Add(message.Text);
-      };
-      page.PageError += (_, error) => errors.Add(error);
-      page.Request += (_, request) => feedbackLoaded |= request.Url.EndsWith("hoss-feedback.js", StringComparison.Ordinal);
+      await page.AddInitScriptAsync(AudioSpy(session: false));
+      await page.ReloadAsync();
+      var errors = WatchErrors(page);
 
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync($"Waiting for {table.Names[bidder]} to bid");
       await page.ClickAsync("[data-testid=game-info]");
-      await page.ClickAsync("[data-testid=switch-sound]");
       await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
       await page.ClickAsync("[data-testid=close-game-info]");
+      (await page.EvaluateAsync<int>("() => window.__audio.made")).Should().Be(1, "the player's first tap starts the audio, as sound is on");
 
-      // The bid lands with a tok and it is this player's move: the page sends both to hoss-feedback.js.
+      // The bid lands with a tok and it is this player's move: both sound, with nothing switched on first.
       (await api.PostAsJsonAsync($"/api/games/{table.Code}/players/{bidder}/bids", new { bid = "One" })).EnsureSuccessStatusCode();
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
-      await page.WaitForFunctionAsync("() => performance.getEntriesByType('resource').some(e => e.name.endsWith('hoss-feedback.js'))");
+      await page.WaitForFunctionAsync("() => window.__audio.started > 0 && window.__audio.context.state === 'running'");
 
-      feedbackLoaded.Should().BeTrue();
       errors.Should().BeEmpty("the sounds are best effort and never throw or warn");
     }, viewports: [Screens.Viewports[0]]);
+  }
+
+  [Fact]
+  public async Task RememberSoundOffAfterAReload()
+  {
+    using var api = app.Api();
+    var table = await DealtAsync(api);
+    var bidder = table.BySeat[(table.Dealer + 1) % 4];
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "29-sound-remembered", table.Path(bidder), async page =>
+    {
+      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=switch-sound]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+      await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-settings') === '{\"sound\":false,\"vibration\":true}'");
+
+      await page.ReloadAsync();
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
+      await page.ClickAsync("[data-testid=game-info]");
+      await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+      await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "true");
+    }, viewports: [Screens.Viewports[0]]);
+  }
+
+  // (Playwright's evaluate counts as a user gesture in Chromium, so "nothing before the first tap" is left to the module's
+  // own userActivation check; these check the session type and that the sound plays without an error.)
+  [Fact]
+  public async Task SetAnAmbientAudioSessionSoTheSilentSwitchMutesTheSounds()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await context.AddInitScriptAsync(AudioSpy(session: true));
+    var page = await context.NewPageAsync();
+    var errors = WatchErrors(page);
+    await page.GotoAsync("/");
+    await page.Locator("[data-testid=play-friends]").WaitForAsync();
+
+    await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); __fx.want(true); }");
+
+    await page.Mouse.ClickAsync(2, 2);
+    await page.EvaluateAsync("() => __fx.sound('turn', 'wood')");
+
+    (await page.EvaluateAsync<string>("() => navigator.audioSession.type")).Should().Be("ambient");
+    (await page.EvaluateAsync<string?>("() => window.__audio.typeAtMake")).Should().Be("ambient", "the session is ambient before the AudioContext is made");
+    await page.WaitForFunctionAsync("() => window.__audio.started > 0");
+    errors.Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task PlayTheFirstSoundAfterATapWhereThereIsNoAudioSession()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await context.AddInitScriptAsync(AudioSpy(session: false));
+    var page = await context.NewPageAsync();
+    var errors = WatchErrors(page);
+    await page.GotoAsync("/");
+    await page.Locator("[data-testid=play-friends]").WaitForAsync();
+
+    await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); __fx.want(true); }");
+
+    await page.Mouse.ClickAsync(2, 2);
+    await page.EvaluateAsync("() => __fx.sound('turn', 'wood')");
+
+    await page.WaitForFunctionAsync("() => window.__audio.started > 0 && window.__audio.context.state === 'running'");
+    errors.Should().BeEmpty("no audio session is no error");
   }
 
   [Theory]

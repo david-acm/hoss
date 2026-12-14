@@ -156,7 +156,10 @@ public sealed class HostHapticsShould : UiTest
     await cut.InvokeAsync(Hub.PushGameChangedAsync);
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=status]").ClassList.Should().Contain("your-move"));
-    module.Invocations.Should().NotContain(i => i.Identifier == "play");
+    // Sound is on by default, so the cue may still go out: with its sounds only, never a tap.
+    module.Invocations.Where(i => i.Identifier == "play")
+      .Where(i => ((System.Collections.IEnumerable)i.Arguments[1]!).Cast<object>().Any())
+      .Should().BeEmpty("no call carries a tap");
     _felt.Should().BeEmpty();
   }
 

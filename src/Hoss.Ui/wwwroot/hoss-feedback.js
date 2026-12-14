@@ -2,7 +2,9 @@
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
 // downloaded. Each is short (under 300 ms), starts and ends softly, and goes through one quiet master gain and a
 // low-pass, so nothing is harsh. Best effort throughout: a browser that blocks audio until the first tap, or has
-// no vibration (iOS Safari), just stays quiet, and nothing here ever throws to the page. A host with native haptics
+// no vibration (iOS Safari), just stays quiet, and nothing here ever throws to the page. On iOS (Safari 17+ and the
+// app's WKWebView) the audio session is "ambient": the ring/silent switch mutes these sounds and they mix with the
+// player's music instead of stopping it. Elsewhere there is no such switch to read: they play at the media volume. A host with native haptics
 // (the iOS app, whose WKWebView has no navigator.vibrate) registers a relay with useHost; play then hands it each
 // pattern when it is due, on the same timers, instead of navigator.vibrate.
 
@@ -22,11 +24,23 @@ export const patterns = {
   loss: [260],
 };
 
+// Ambient audio (the Audio Session API, Safari 17+): set before the AudioContext is made, so the silent switch mutes it.
+// A browser without the API (Chromium, Firefox, older Safari) is left as it is.
+function ambient() {
+  try {
+    const session = navigator.audioSession;
+    if (session && session.type !== 'ambient') session.type = 'ambient';
+  } catch {
+    // The session refused the type: the sounds play as the browser decides.
+  }
+}
+
 function context(create) {
   if (!audio) {
     if (!create) return null;
     const Context = window.AudioContext ?? window.webkitAudioContext;
     if (!Context) return null;
+    ambient();
     audio = new Context();
     master = audio.createGain();
     master.gain.value = MASTER;
@@ -35,7 +49,8 @@ function context(create) {
     soften.frequency.value = 5000;
     master.connect(soften).connect(audio.destination);
   }
-  if (audio.state === 'suspended') audio.resume().catch(() => {});
+  // Suspended (made before a tap) or, on iOS, interrupted (a call, the app in the background): resume it.
+  if (audio.state !== 'running' && audio.state !== 'closed') audio.resume().catch(() => {});
   return audio;
 }
 
@@ -53,6 +68,14 @@ function unlock() {
 export function prime() {
   wanted = true;
   unlock();
+}
+
+/**
+ * Whether sound is wanted (the table's Sound switch, on by default): the player's next tap or key then starts the audio,
+ * so the first sound after it plays rather than waiting for a tap of its own.
+ */
+export function want(on) {
+  wanted = !!on;
 }
 
 ['pointerdown', 'keydown', 'touchend'].forEach(type => addEventListener(type, unlock, { capture: true, passive: true }));
