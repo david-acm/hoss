@@ -6,14 +6,16 @@ it breaks. The decision behind the first (placeholder) app and keeping the shell
 
 ```
 push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or the iOS pipeline, or Actions → "iOS release (TestFlight)" → Run workflow
-  plan        ubuntu, no secrets       the variables are set and well-formed; `testflight` has a required reviewer and
-                                       deploys from main only; `ios-signing` deploys from main only. Otherwise it FAILS:
-                                       nothing is built or uploaded.
+  plan        ubuntu, no secrets       the variables are set and well-formed; `testflight-approval` has a required
+                                       reviewer and deploys from main only; `testflight` and `ios-signing` deploy from
+                                       main only. Otherwise it FAILS: nothing is built or uploaded.
   build       xcode-27, env ios-signing   signed .ipa (CFBundleVersion = run number) → artifact hoss-ios-<build> (14 days)
   render      xcode-27, no secrets     at the same time: the app built Release launches on a simulator and shows the
                                        landing page (ios-render.yml, about 25 minutes)
-  testflight  macos-latest, env testflight  needs build AND render green ▶ ⏸ waits for the owner's approval ▶ altool upload
-              — the release run (and its `ios-release` lock) ends here —
+  approve     ubuntu, env testflight-approval   needs build AND render green ▶ ⏸ waits for the owner's approval (no secrets)
+      ── everything above is cancelled by a newer release run; nothing below is ([Concurrency](#concurrency)) ──
+  testflight  macos-latest, env testflight  needs approve ▶ altool upload (one at a time, never cancelled)
+              — the release run ends here —
 TestFlight processing (testflight-status.yml), started by the release run's success:
   gate        ubuntu, no secrets       `testflight-status` exists and deploys from main only; otherwise it FAILS and says so
   check       ubuntu, env testflight-status  waits (≤ 30 min) until App Store Connect has processed the build and
@@ -32,6 +34,7 @@ with fake `gh`/`xcrun`/`curl`).
 
 | Name | Kind | Where | Value |
 |---|---|---|---|
+| (none) | — | **environment `testflight-approval`** | holds no secrets: it is the owner's approval (required reviewer, main only) |
 | `ASC_API_KEY_P8` | **secret** | **environment `testflight`** | the full text of `AuthKey_<KEY_ID>.p8`, with its `BEGIN`/`END` lines |
 | `ASC_API_KEY_P8` | **secret** | **environment `testflight-status`** | the same key (or a second one: see [The processing check](#the-processing-check)) |
 | `IOS_DIST_CERT_P12_BASE64` | **secret** | **environment `ios-signing`** | base64 of the Apple Distribution certificate's `.p12` |
@@ -45,7 +48,11 @@ with fake `gh`/`xcrun`/`curl`).
 
 Why this split:
 - The **ids are variables**: `plan` reads them before any approval, and they are useless without the key.
-- The **upload key** is in `testflight`, so GitHub gives it only to a job a reviewer approved, on `main`.
+- The **approval** is the environment `testflight-approval` (a required reviewer, main only, no secrets) on a small Linux
+  job of its own, `approve`. It is separate from the upload so that a newer release run can cancel the wait for
+  approval without ever being able to cancel an upload ([Concurrency](#concurrency)).
+- The **upload key** is in `testflight` (main only, no reviewer), on the upload job, which runs only after `approve`
+  succeeded in the same run: GitHub gives the key only to a job of an approved run, on `main`.
 - A **copy** is in `testflight-status` (main only, no reviewer), for the processing check that runs after the upload
   on Linux and outside the release's lock. It reads build states; it never uploads.
 - The **signing material** is in `ios-signing`: on `main` only, with no approval, so the build runs before the gate
@@ -53,8 +60,8 @@ Why this split:
   never holds the upload key. Farkle keeps the signing material in repository secrets; an environment limited to
   `main` is tighter (no other branch's workflow can read it).
 - GitHub creates an environment that a workflow names but that doesn't exist **on first use, without protection**.
-  Create both environments with their rules **before** setting their secrets; `plan` refuses to run if either rule is
-  missing.
+  Create every environment with its rules **before** setting its secrets; `plan` refuses to run if any rule is missing
+  (`testflight-approval` without a required reviewer, or any of the three deploying from more than `main`).
 
 Set secrets from a file or stdin, never as a command-line value: `gh secret set NAME --env testflight < file`.
 
@@ -80,15 +87,77 @@ Set secrets from a file or stdin, never as a command-line value: `gh secret set 
 6. TestFlight → Internal Testing → a group (`Hoss team`) with **automatic distribution** on, and the owner as tester.
 
 **GitHub** (Settings → Environments, Secrets and variables):
-1. Environment `testflight`: Required reviewers = the owner; Deployment branches = Selected branches, rule `main`.
-2. Environment `ios-signing`: no reviewer; Deployment branches = Selected branches, rule `main`.
-3. Environment `testflight-status`: no reviewer; Deployment branches = Selected branches, rule `main`
+1. Environment `testflight-approval`: Required reviewers = the owner; Deployment branches = Selected branches, rule
+   `main`. No secrets.
+2. Environment `testflight`: no reviewer; Deployment branches = Selected branches, rule `main`.
+3. Environment `ios-signing`: no reviewer; Deployment branches = Selected branches, rule `main`.
+4. Environment `testflight-status`: no reviewer; Deployment branches = Selected branches, rule `main`
    ([The processing check](#the-processing-check)).
-4. The secrets and variables in the table above. Then delete the local `.p8`, `.p12`, `.mobileprovision` and every
+5. The secrets and variables in the table above. Then delete the local `.p8`, `.p12`, `.mobileprovision` and every
    base64 copy (`rm -P` on macOS); keep the `.p12` password and the `.p12` itself in a password manager if you want to
    reuse the certificate.
 
-## Current setup
+### Moving the approval to `testflight-approval` (once, for a repository set up before it)
+
+Until 2026-12 the approval was a required reviewer on `testflight` itself. The order matters, so that there is never a
+moment with no approval gate:
+
+1. **First** create `testflight-approval` with the owner as required reviewer and `main` as its only deployment branch.
+   While `testflight` keeps its reviewer too, a release asks twice (both pass `plan`): harmless.
+2. **Only then** remove the required reviewer from `testflight` (keep its `main` branch rule and its secret).
+
+If the workflow reaches `main` before step 1, `plan` fails closed ("Environment 'testflight-approval' does not exist"):
+nothing is built or uploaded until the environment exists; then run the workflow again. From a terminal, with `gh`
+logged in as the owner:
+
+```bash
+OWNER_ID="$(gh api user --jq .id)"
+gh api --method PUT repos/david-acm/hoss/environments/testflight-approval --input - <<JSON
+{"reviewers": [{"type": "User", "id": $OWNER_ID}],
+ "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api --method POST repos/david-acm/hoss/environments/testflight-approval/deployment-branch-policies \
+  -f name=main -f type=branch
+# check: one required reviewer, and the branch policy is exactly main
+gh api repos/david-acm/hoss/environments/testflight-approval \
+  --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[].reviewer.login]'
+gh api repos/david-acm/hoss/environments/testflight-approval/deployment-branch-policies --jq '[.branch_policies[].name]'
+
+# only after the check above: testflight keeps main only and loses its reviewer (PUT replaces the protection, so send
+# the branch policy again; the existing `main` rule and the secret stay)
+gh api --method PUT repos/david-acm/hoss/environments/testflight --input - <<'JSON'
+{"reviewers": [], "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api repos/david-acm/hoss/environments/testflight --jq '[.protection_rules[].type], .deployment_branch_policy'
+gh api repos/david-acm/hoss/environments/testflight/deployment-branch-policies --jq '[.branch_policies[].name]'
+```
+
+## Concurrency
+
+A release run is cancellable until the owner approves it, and never after:
+
+| Job | Concurrency group | `cancel-in-progress` | So |
+|---|---|---|---|
+| `plan` | `ios-release-prepare` | `true` | a newer run starting cancels an older run's plan, **and its wait for approval** (`approve` is in the same group) |
+| `build` | `ios-release-prepare-build` | `true` | a newer run's signed build cancels an older one still building |
+| `render` | `ios-release-prepare-render` | `true` | the same for the render check |
+| `approve` | `ios-release-prepare` | `true` | only the newest build asks for approval |
+| `testflight` | `ios-release-upload` | `false` | an upload that has started always finishes; one upload at a time |
+
+- **No workflow-level group.** With one, a run waiting for approval held the lock and newer builds queued behind it.
+- **build and render have groups of their own.** A group admits one job at a time across runs *and within a run*: the
+  two run side by side, so a shared group would cancel one with the other.
+- **Uploads stay in build-number order.** An upload is queued only when its run's `approve` succeeded, and a newer run
+  cancels an older run's `approve` as soon as it starts. If an older approved upload is still waiting for the upload
+  group when a newer one is approved, the newer replaces it (GitHub keeps one pending job per group): a build number is
+  skipped, never sent after a higher one. `CFBundleVersion` stays the run number ([Versioning](#versioning)).
+- **A cancelled run is not a failure to fix.** It reads *cancelled*: a newer run took its place. **TestFlight processing**
+  runs only after a successful release run, so it ignores it.
+- **Rare overlaps** (GitHub cancels by group, not by age): if an older run's build and render finish in the minute a
+  newer run's `plan` holds `ios-release-prepare`, the older `approve` cancels the newer `plan`; the older build then
+  asks for approval and the newer one is not built: run the workflow again. Approving an older run just before a newer
+  run starts can likewise cancel that `approve` in its few seconds after the click: the newer build asks instead.
+
 
 None of these is secret; the key, certificate and profile themselves are, and live only in the GitHub environments.
 
@@ -148,9 +217,10 @@ One-time setup (the owner):
 1. Merge a change under `src/Hoss.Shell/**` (or the pipeline) to `main`, or run **iOS release (TestFlight)** from the
    Actions tab on `main`.
 2. `plan`, `build` and `render` run (about 25 minutes: the render check is the longer one). Once both are green the
-   run shows **Review deployments** for `testflight`: approve it. A red render check means this build would open on a
-   blank screen: nothing is offered for approval.
-3. `testflight` uploads (about 2 minutes) and the run ends. **TestFlight processing** then starts on its own and waits
+   run shows **Review deployments** for `testflight-approval`: approve it. A red render check means this build would
+   open on a blank screen: nothing is offered for approval. A newer merge cancels this run (until it is approved) and
+   asks for approval of its own build instead.
+3. `testflight` uploads (about 2 minutes, never cancelled) and the run ends. **TestFlight processing** then starts on its own and waits
    for Apple; green means the build is **Ready to Test**, and with automatic distribution the internal group gets it in
    the TestFlight app.
 4. Nothing to approve? `plan` failed: its summary says what is missing.
@@ -216,7 +286,8 @@ gh secret set ASC_API_KEY_P8 --env testflight -R david-acm/hoss < AuthKey_XXXXXX
 
 | Symptom | Cause and fix |
 |---|---|
-| `plan`: "Environment … does not exist / has no required reviewer / must allow deployments from main only" | Fix the environment in Settings → Environments, then run again. |
+| `plan`: "Environment … does not exist / has no required reviewer / must allow deployments from main only" | Fix the environment in Settings → Environments, then run again. For `testflight-approval`, see [Moving the approval](#moving-the-approval-to-testflight-approval-once-for-a-repository-set-up-before-it). |
+| A release run reads *cancelled* | A newer release run started before this one was approved ([Concurrency](#concurrency)): approve the newer one. |
 | setup-maui: "Required Xcode not installed" | The newest iOS workload wants an Xcode the `xcode-27` image lacks. Use the runner image that ships it (change `runs-on` in `ios-build.yml`). |
 | Build: "The profile … is for X, not Y" | The provisioning profile is for another App ID: regenerate it for `IOS_BUNDLE_ID`. |
 | Build: "No 'Apple Distribution' identity" | The `.p12` is wrong, expired or revoked: rotate the certificate. |
@@ -294,7 +365,7 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   `src/Hoss.Web/wwwroot/icons/**`, so a logo change on main still starts a build.
 - **Pipeline:** `ios-shell.yml` and `ios-release.yml` also run for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons, so **every
   merged change to the game's screens starts a TestFlight release run that waits for approval.** Reject the deployment
-  when you don't want that build.
+  when you don't want that build; a newer merge cancels it on its own.
 - **Still to check on a device:** the hub's WebSocket from a phone network; the package scan doesn't see the shell
   (outside `Hoss.sln`): `Hoss.Ui` now brings `Microsoft.Extensions.Validation` 10.0.16 directly, which should lift the
   NU1903 on 10.0.0 seen with the maui-ios 10.0.20 workload.

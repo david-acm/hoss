@@ -473,13 +473,19 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 a macOS job); the slow **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page
 shown) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change (`ios-render-needed.sh`), on
 main beside every signed build (the TestFlight upload needs it green) and nightly. So **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
-`plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
-has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
-`ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment
-`testflight`: needs build and render green, waits for the owner's approval, uploads with `altool` and the API key). Apple's
-processing is then checked by **TestFlight processing** (`testflight-status.yml`, `workflow_run`, Linux, environment
-`testflight-status` with a copy of the key, outside the `ios-release` lock; its `gate` fails until that environment
-exists, main only: docs/ios-release.md#the-processing-check).
+`plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set,
+`testflight-approval` has a required reviewer and `testflight-approval`, `testflight` and `ios-signing` all deploy from
+`main` only), `build` (`ios-build.yml`, the `ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run
+number), `approve` (Linux, environment `testflight-approval`: no secrets, needs build and render green, waits for the
+owner's approval), then `testflight` (environment `testflight`, main only, no reviewer: uploads with `altool` and the API
+key). **Concurrency is per job, none at the workflow level** (docs/ios-release.md#concurrency): plan, build, render and
+approve are cancelled by a newer release run (`ios-release-prepare*`, `cancel-in-progress: true`; plan and approve share
+a group so a new run cancels an older approval wait, build and render have their own since they run side by side), so
+only the newest build asks for approval; the upload (`ios-release-upload`, `cancel-in-progress: false`) is never
+cancelled and runs one at a time. `ios-release.test.sh` pins these groups. Apple's
+processing is then checked by **TestFlight processing** (`testflight-status.yml`, `workflow_run` on a successful release
+run, Linux, environment `testflight-status` with a copy of the key, outside the release's groups; its `gate` fails until
+that environment exists, main only: docs/ios-release.md#the-processing-check).
 The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
 asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
