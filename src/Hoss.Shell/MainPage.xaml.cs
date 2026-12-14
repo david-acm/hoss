@@ -8,11 +8,17 @@ namespace Hoss.Shell;
 
 public partial class MainPage : ContentPage
 {
-  // The root components named in MainPage.xaml are created by reflection (ActivatorUtilities), which the linker can't
-  // see: in the Release build it trimmed HeadOutlet's constructor out of Microsoft.AspNetCore.Components.Web, the first
-  // render threw CtorNotLocated, and the app showed only its brown ground (#17). Keep their constructors.
-  [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(HeadOutlet))]
-  [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(Routes))]
+  const DynamicallyAccessedMemberTypes Component = DynamicallyAccessedMemberTypes.PublicConstructors
+    | DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.NonPublicProperties;
+
+  // Release builds are trimmed, and Blazor creates the root components in MainPage.xaml (Routes, HeadOutlet) by
+  // reflection: their constructors and their [Inject]/[Parameter] properties. Nothing tells the trimmer so, and it
+  // removed HeadOutlet's constructor: Blazor failed to attach ("CtorNotLocated, HeadOutlet") and the app opened to an
+  // empty page. Debug builds aren't trimmed, so only Release (TestFlight) showed it. Keep what Blazor asks of any
+  // component (Blazor's DynamicallyAccessedMembers for component types). CI's "iOS app renders" (ios-shell.yml) runs
+  // the trimmed build on a simulator and fails if the landing page doesn't show.
+  [DynamicDependency(Component, typeof(Routes))]
+  [DynamicDependency(Component, typeof(HeadOutlet))]
   public MainPage()
   {
     InitializeComponent();
