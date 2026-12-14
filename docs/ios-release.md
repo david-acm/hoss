@@ -314,10 +314,14 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   `AddHossUi(..., haptic: NativeHaptics.PlayAsync)`; `hoss-feedback.js` keeps the web's timing and hands each due
   pattern to the app ([sound-and-haptics.md](sound-and-haptics.md#the-ios-app) has the mapping). Haptics need no
   permission and send nothing off the device. "iOS app renders" checks the relay on the simulator (`haptic: turn`).
-- **Safe area:** `MainPage` has `SafeAreaEdges="Container"`: the web view stays clear of the notch, the status bar and
-  the home indicator, and the page's colour (the wooden table's ground) fills those strips. `index.html` does not use
-  `viewport-fit=cover`, so the game's CSS needs no `env(safe-area-inset-*)`. Status-bar text is light
-  (`UIUserInterfaceStyle` Dark).
+- **Safe area (edge to edge):** `MainPage` has `SafeAreaEdges="None"` and the web view's scroll view
+  `ContentInsetAdjustmentBehavior.Never`, so the web view fills the screen; `index.html` (like the site's `App.razor`)
+  uses `viewport-fit=cover`. The theme's own ground (wood or neon) fills the status bar / Dynamic Island band and the
+  home-indicator band, and the content keeps clear of them by the theme's `--hoss-safe-*` insets (`env(safe-area-inset-*)`,
+  `HossThemeProvider`; `MainLayout` pads every screen by them, fixed overlays add them). The page's native colour
+  (#3A2416, the splash's) only shows before the web view paints. Status-bar text is light (`UIUserInterfaceStyle` Dark),
+  right for both dark themes. `DevicesShould.KeepControlsAndTextOutOfTheNotchAndHomeIndicatorBands` checks the layout
+  in Chromium with stand-in insets (`--hoss-safe-area-test-*`).
 - **Not in the app:** the feedback inbox (`/feedback-inbox`) has no link and the app has no address bar, so it can't be
   reached.
 - **Icon and launch screen:** `Resources/AppIcon/appicon.svg` and `Resources/Splash/splash.svg` are copies of

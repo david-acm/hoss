@@ -4,15 +4,15 @@
    above and 20px sides. The chrome zooms on a large desktop, the corner's offsets don't. */
 .feedback-corner {
   position: fixed;
-  top: 12px;
-  right: 10px;
+  top: calc(12px + var(--hoss-safe-top));
+  right: calc(10px + var(--hoss-safe-right));
   z-index: 40;   /* above the hand summary (30) and the table's shouts (35); below dialogs */
 }
 
 @media (min-width: 1024px) and (orientation: landscape) {
   .feedback-corner {
-    top: calc(6px + 4px * var(--hoss-zoom));
-    right: 20px;
+    top: calc(6px + 4px * var(--hoss-zoom) + var(--hoss-safe-top));
+    right: calc(20px + var(--hoss-safe-right));
   }
 }
 
@@ -52,7 +52,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: calc(16px + var(--hoss-safe-top)) calc(16px + var(--hoss-safe-right)) calc(16px + var(--hoss-safe-bottom))
+    calc(16px + var(--hoss-safe-left));
   box-sizing: border-box;
   background: var(--hoss-scrim);
   animation: feedback-fade var(--hoss-motion-quick) linear;
