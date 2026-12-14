@@ -10,19 +10,30 @@ push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or t
                                        deploys from main only; `ios-signing` deploys from main only. Otherwise it FAILS:
                                        nothing is built or uploaded.
   build       xcode-27, env ios-signing   signed .ipa (CFBundleVersion = run number) → artifact hoss-ios-<build> (14 days)
-  testflight  macos-latest, env testflight  ⏸ waits for the owner's approval ▶ altool upload ▶ waits (≤ 30 min) until
-                                       App Store Connect has processed it and TestFlight says READY_FOR_BETA_TESTING
+  render      xcode-27, no secrets     at the same time: the app built Release launches on a simulator and shows the
+                                       landing page (ios-render.yml, about 25 minutes)
+  testflight  macos-latest, env testflight  needs build AND render green ▶ ⏸ waits for the owner's approval ▶ altool upload
+              — the release run (and its `ios-release` lock) ends here —
+TestFlight processing (testflight-status.yml), started by the release run's success:
+  gate        ubuntu, no secrets       `testflight-status` exists and deploys from main only; otherwise it FAILS and says so
+  check       ubuntu, env testflight-status  waits (≤ 30 min) until App Store Connect has processed the build and
+                                       TestFlight says READY_FOR_BETA_TESTING
 ```
 
-PRs that touch the app or the pipeline also get **iOS shell** (`ios-shell.yml`): an unsigned simulator compile, no
-secrets. Web-only PRs run no macOS job. The scripts' logic is tested on Linux in CI's **Build & test** job
-(`tests/scripts/ios-release.test.sh`, `tests/scripts/select-xcode.test.sh`, with fake `gh`/`xcrun`/`curl`).
+PRs that touch the app or the pipeline also get **iOS shell** (`ios-shell.yml`): an unsigned simulator compile (about
+2 minutes), no secrets. The slow **iOS app renders** check (`ios-render.yml`) runs on a PR only when it changes
+`src/Hoss.Shell/**`, the iOS workflows, `setup-maui` or the iOS scripts (`.github/scripts/ios-render-needed.sh`); a
+change to `Hoss.Ui`, `Hoss.Shared` or the icons is render-checked on `main` before its TestFlight build (above), and
+every night (06:43 UTC; or Actions → iOS app renders → Run workflow). Web-only PRs run no macOS job. The scripts' logic is
+tested on Linux in CI's **Build & test** job (`tests/scripts/ios-release.test.sh`, `tests/scripts/select-xcode.test.sh`,
+with fake `gh`/`xcrun`/`curl`).
 
 ## Secrets and variables
 
 | Name | Kind | Where | Value |
 |---|---|---|---|
 | `ASC_API_KEY_P8` | **secret** | **environment `testflight`** | the full text of `AuthKey_<KEY_ID>.p8`, with its `BEGIN`/`END` lines |
+| `ASC_API_KEY_P8` | **secret** | **environment `testflight-status`** | the same key (or a second one: see [The processing check](#the-processing-check)) |
 | `IOS_DIST_CERT_P12_BASE64` | **secret** | **environment `ios-signing`** | base64 of the Apple Distribution certificate's `.p12` |
 | `IOS_DIST_CERT_PASSWORD` | **secret** | **environment `ios-signing`** | the `.p12` export password |
 | `IOS_PROVISIONING_PROFILE_BASE64` | **secret** | **environment `ios-signing`** | base64 of the App Store provisioning profile (`.mobileprovision`) |
@@ -35,6 +46,8 @@ secrets. Web-only PRs run no macOS job. The scripts' logic is tested on Linux in
 Why this split:
 - The **ids are variables**: `plan` reads them before any approval, and they are useless without the key.
 - The **upload key** is in `testflight`, so GitHub gives it only to a job a reviewer approved, on `main`.
+- A **copy** is in `testflight-status` (main only, no reviewer), for the processing check that runs after the upload
+  on Linux and outside the release's lock. It reads build states; it never uploads.
 - The **signing material** is in `ios-signing`: on `main` only, with no approval, so the build runs before the gate
   and the approval click is the last step before the upload. The build job (which restores and runs NuGet packages)
   never holds the upload key. Farkle keeps the signing material in repository secrets; an environment limited to
@@ -69,7 +82,9 @@ Set secrets from a file or stdin, never as a command-line value: `gh secret set 
 **GitHub** (Settings → Environments, Secrets and variables):
 1. Environment `testflight`: Required reviewers = the owner; Deployment branches = Selected branches, rule `main`.
 2. Environment `ios-signing`: no reviewer; Deployment branches = Selected branches, rule `main`.
-3. The secrets and variables in the table above. Then delete the local `.p8`, `.p12`, `.mobileprovision` and every
+3. Environment `testflight-status`: no reviewer; Deployment branches = Selected branches, rule `main`
+   ([The processing check](#the-processing-check)).
+4. The secrets and variables in the table above. Then delete the local `.p8`, `.p12`, `.mobileprovision` and every
    base64 copy (`rm -P` on macOS); keep the `.p12` password and the `.p12` itself in a password manager if you want to
    reuse the certificate.
 
@@ -91,13 +106,53 @@ None of these is secret; the key, certificate and profile themselves are, and li
 The certificate and the profile expire together on 2027-12-13: rotate both before then ([Rotation](#rotation)). The
 `.p12` and its password were not kept outside GitHub, so rotation means a new certificate, not a re-export.
 
+## The processing check
+
+Apple's processing (usually 5-30 minutes after the upload) is waited for by **TestFlight processing**
+(`testflight-status.yml`) on Linux, after the release run has ended, so the next release doesn't wait for Apple and no
+macOS minutes are spent waiting. It needs its own environment, **`testflight-status`**, holding a copy of the
+App Store Connect key. Until it exists, the workflow's `gate` job fails with "Environment 'testflight-status' does not
+exist": the build was uploaded all the same.
+
+One-time setup (the owner):
+
+1. **Create the environment, main only, no reviewer.** Settings → Environments → **New environment** →
+   `testflight-status` → Deployment branches and tags: **Selected branches and tags** → **Add deployment branch or tag
+   rule** → `main`. No required reviewers. Or from a terminal, with `gh` logged in as the owner:
+
+   ```bash
+   gh api --method PUT repos/david-acm/hoss/environments/testflight-status --input - <<'JSON'
+   {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+   JSON
+   gh api --method POST repos/david-acm/hoss/environments/testflight-status/deployment-branch-policies \
+     -f name=main -f type=branch
+   ```
+
+2. **Give it the key** (you paste or pipe it; it never goes on the command line):
+
+   ```bash
+   gh secret set ASC_API_KEY_P8 --env testflight-status -R david-acm/hoss < AuthKey_2Y3PY6KS32.p8
+   ```
+
+   GitHub secrets can't be read back, and the `.p8` downloads only once. If you no longer have it, either generate a
+   new Team key (role Developer) and set it in **both** `testflight` and `testflight-status` with the new `ASC_KEY_ID`
+   ([Rotation](#rotation)), or give this check a key of its own: set the new key as `ASC_API_KEY_P8` here and its Key
+   ID as an **environment variable** `ASC_KEY_ID` of `testflight-status` (it overrides the repository variable in
+   this environment only).
+
+3. Check: Actions → **TestFlight processing** → Run workflow on `main` with the number of the last uploaded build
+   (the release run's number). Green means the environment and key work.
+
 ## Releasing
 
 1. Merge a change under `src/Hoss.Shell/**` (or the pipeline) to `main`, or run **iOS release (TestFlight)** from the
    Actions tab on `main`.
-2. `plan` and `build` run (about 10–15 minutes). The run then shows **Review deployments** for `testflight`: approve it.
-3. `testflight` uploads, then waits for Apple. Green means the build is **Ready to Test**; with automatic
-   distribution the internal group gets it in the TestFlight app.
+2. `plan`, `build` and `render` run (about 25 minutes: the render check is the longer one). Once both are green the
+   run shows **Review deployments** for `testflight`: approve it. A red render check means this build would open on a
+   blank screen: nothing is offered for approval.
+3. `testflight` uploads (about 2 minutes) and the run ends. **TestFlight processing** then starts on its own and waits
+   for Apple; green means the build is **Ready to Test**, and with automatic distribution the internal group gets it in
+   the TestFlight app.
 4. Nothing to approve? `plan` failed: its summary says what is missing.
 
 External testers (Beta App Review), the App Privacy answers, the age rating and the App Store release are the
@@ -121,8 +176,8 @@ owner's, by hand in App Store Connect.
   release; then revoke the old certificate.
 - **Provisioning profile** (expires with its certificate, or when the App ID changes): regenerate it, replace
   `IOS_PROVISIONING_PROFILE_BASE64`.
-- **API key** (on a leak, or yearly): generate a new Team key; set `ASC_API_KEY_P8` in `testflight` and `ASC_KEY_ID`;
-  run the release; revoke the old key.
+- **API key** (on a leak, or yearly): generate a new Team key; set `ASC_API_KEY_P8` in `testflight` **and**
+  `testflight-status`, and `ASC_KEY_ID`; run the release; revoke the old key.
 
 ```bash
 base64 -i dist.p12 | gh secret set IOS_DIST_CERT_P12_BASE64 --env ios-signing -R david-acm/hoss
@@ -140,7 +195,10 @@ gh secret set ASC_API_KEY_P8 --env testflight -R david-acm/hoss < AuthKey_XXXXXX
 | Build: "No 'Apple Distribution' identity" | The `.p12` is wrong, expired or revoked: rotate the certificate. |
 | altool: "bundle version already used" | A re-run of an uploaded run: start a new run. |
 | altool: 401 / "not authorized" | Wrong `ASC_KEY_ID`/`ASC_ISSUER_ID`, a revoked key, or a role too low: check the key, or use App Manager. |
-| Check: "still PROCESSING after 1800s" | Apple is slow: look in TestFlight before running again (the build may still arrive). |
+| Check: "was uploaded and is still PROCESSING at Apple after 1800s" | The upload worked; Apple is slow. The build usually arrives in TestFlight on its own: look there. Don't re-run the release for it (the build number is taken). To check again: Actions → TestFlight processing → Run workflow with the build number. |
+| TestFlight processing, `gate`: "Environment 'testflight-status' does not exist" | The one-time step in [The processing check](#the-processing-check) is not done yet. The build was uploaded all the same. |
+| TestFlight processing: "ASC_API_KEY_P8 is empty: set it as a secret of the 'testflight-status' environment" | The environment exists without its copy of the key: set it ([The processing check](#the-processing-check)). |
+| No **Review deployments** prompt, `render` red | The app built Release did not show its landing page on the simulator: see the `ios-render-*` artifact (screenshots, console, os_log). |
 | Check: `MISSING_EXPORT_COMPLIANCE` | `ITSAppUsesNonExemptEncryption` is missing from `Info.plist`. |
 | Apple email "ITMS-91053: Missing API declaration" | Add the reason to `Platforms/iOS/Resources/PrivacyInfo.xcprivacy`. |
 | MT7199 / launch crash on iOS 27 | The scene manifest or `SceneDelegate` is missing (`Info.plist`, `Platforms/iOS/SceneDelegate.cs`). |

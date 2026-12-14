@@ -4,8 +4,11 @@ name: iOS release (TestFlight)
 #
 #   plan        (Linux, no secrets)            refuse unless the variables are set and both environments are protected
 #   build       (macOS, env ios-signing)       the signed .ipa, CFBundleVersion = this workflow's run number
-#   testflight  (macOS, env testflight)        ⏸ required reviewer ▶ altool upload ▶ wait for Apple's processing
+#   render      (macOS, no secrets)            beside build: the app built Release shows the landing page (ios-render.yml)
+#   testflight  (macOS, env testflight)        needs build AND render green ▶ ⏸ required reviewer ▶ altool upload
 #
+# Apple's processing is checked afterwards by testflight-status.yml (Linux, its own environment and concurrency), so this
+# run, and its release lock, end once the build is uploaded.
 # Separate from the web deploy (deploy.yml): its own trigger and concurrency group; it never touches Azure.
 
 on:
@@ -20,6 +23,7 @@ on:
       - .github/workflows/ios-build.yml
       - .github/actions/setup-maui/**
       - .github/scripts/ios-*.sh
+      - .github/scripts/ios-screen-check.py
       - .github/scripts/select-xcode.sh
       - .github/scripts/testflight-upload.sh
       - .github/scripts/asc-build-check.sh
@@ -81,11 +85,17 @@ jobs:
       build-number: ${{ needs.plan.outputs.build_number }}
       display-version: ${{ needs.plan.outputs.display_version }}
 
+  # The same render check PRs to the shell get: every build that can reach TestFlight is one that renders.
+  render:
+    name: iOS app renders
+    needs: plan
+    uses: ./.github/workflows/ios-render.yml
+
   testflight:
     name: Upload to TestFlight
-    needs: [plan, build]
+    needs: [plan, build, render]
     runs-on: macos-latest   # altool ships with Xcode
-    timeout-minutes: 60     # the upload plus up to 30 minutes of Apple's processing
+    timeout-minutes: 20     # the upload only; Apple's processing is testflight-status.yml's
     environment: testflight # the approval gate: a required reviewer; holds ASC_API_KEY_P8
     steps:
       - uses: actions/checkout@v7
@@ -106,12 +116,12 @@ jobs:
         run: |
           IPA="$(find "$RUNNER_TEMP/ipa" -name '*.ipa' -print -quit)" bash .github/scripts/testflight-upload.sh
 
-      - name: Wait until TestFlight can give it to testers
+      - name: What happens next
         env:
-          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
-          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
-          BUNDLE_ID: ${{ needs.plan.outputs.bundle_id }}
           BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
-          WAIT_SECONDS: ${{ vars.ASC_PROCESSING_TIMEOUT_SECONDS || '1800' }}
-        run: bash .github/scripts/asc-build-check.sh
+        run: |
+          {
+            echo "### Build $BUILD_NUMBER uploaded to App Store Connect"
+            echo "Apple processes it next (usually 5-30 minutes). The **TestFlight processing** workflow starts when this run"
+            echo "ends and reports when TestFlight can give it to testers."
+          } >> "$GITHUB_STEP_SUMMARY"
