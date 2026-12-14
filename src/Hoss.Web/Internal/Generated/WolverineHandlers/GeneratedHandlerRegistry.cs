@@ -16,6 +16,11 @@ namespace Internal.Generated.WolverineHandlers
         {
             return System.Array.Empty<System.Type>();
         }
+
+        public override System.Type[] RootedTypes()
+        {
+            return new System.Type[] { typeof(Hoss.Features.Bots.BotDriverHandler), typeof(Hoss.Features.Bots.BotTurnHandler), typeof(Hoss.Realtime.GameChangedHandler), typeof(Hoss.Features.Bots.BotTurn), typeof(Hoss.Features.GameChanged) };
+        }
     }
 
     // END: GeneratedHandlerRegistry
