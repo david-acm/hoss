@@ -106,27 +106,51 @@ gated_environment() { # gated_environment <name> [reviewers]: exists, main only 
   printf '{"total_count":1,"branch_policies":[{"name":"main","type":"branch"}]}' \
     > "$FAKE_API/repos_david-acm_hoss_environments_${name}_deployment-branch-policies.json"
 }
-ready_repo() { gated_environment testflight 1; gated_environment ios-signing 0; }
+ready_repo() { gated_environment testflight-approval 1; gated_environment testflight 0; gated_environment ios-signing 0; }
 plan() { run ios-release-plan.sh REPO=david-acm/hoss ASC_KEY_ID="$KEY_ID" ASC_ISSUER_ID="$ISSUER" IOS_BUNDLE_ID="$BUNDLE" "$@"; }
+open_environment() { # open_environment <name>: exists, deploys from any branch
+  printf '{"name":"%s","protection_rules":[{"type":"required_reviewers"}],"deployment_branch_policy":null}' "$1" \
+    > "$FAKE_API/repos_david-acm_hoss_environments_$1.json"
+}
 
-t_plan_passes_when_both_environments_are_set_up() {
+t_plan_passes_when_the_three_environments_are_set_up() {
   setup; ready_repo; plan
-  [ "$(exit_code)" = 0 ] && [ "$(output bundle_id)" = "$BUNDLE" ] && grep -q TestFlight "$GITHUB_STEP_SUMMARY"
+  [ "$(exit_code)" = 0 ] && [ "$(output bundle_id)" = "$BUNDLE" ] && grep -q TestFlight "$GITHUB_STEP_SUMMARY" &&
+  grep -q "testflight-approval" "$GITHUB_STEP_SUMMARY"
+}
+t_plan_passes_while_testflight_still_has_its_old_reviewer() {
+  # The changeover: testflight-approval is set up first, testflight's reviewer is removed afterwards.
+  setup; ready_repo; gated_environment testflight 1; plan
+  [ "$(exit_code)" = 0 ]
+}
+t_plan_fails_closed_when_the_approval_environment_is_missing() {
+  setup; gated_environment testflight 0; gated_environment ios-signing 0; plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'testflight-approval' does not exist" &&
+  out | grep -q "required reviewer" && grep -q "testflight-approval" "$GITHUB_STEP_SUMMARY"
+}
+t_plan_fails_closed_when_the_approval_environment_has_no_reviewer() {
+  setup; ready_repo; gated_environment testflight-approval 0; plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'testflight-approval' has no required reviewer"
+}
+t_plan_fails_closed_when_the_approval_environment_deploys_from_any_branch() {
+  setup; ready_repo; open_environment testflight-approval; plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'testflight-approval' must allow deployments from the branch main only"
+}
+t_plan_fails_closed_when_the_approval_branch_policy_admits_more_than_main() {
+  setup; ready_repo
+  printf '{"branch_policies":[{"name":"main","type":"branch"},{"name":"claude/*","type":"branch"}]}' \
+    > "$FAKE_API/repos_david-acm_hoss_environments_testflight-approval_deployment-branch-policies.json"
+  plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "testflight-approval"
 }
 t_plan_fails_closed_when_testflight_is_missing() {
-  setup; gated_environment ios-signing 0; plan
-  [ "$(exit_code)" != 0 ] && out | grep -q "testflight"
-}
-t_plan_fails_closed_without_a_required_reviewer() {
-  setup; ready_repo; gated_environment testflight 0; plan
-  [ "$(exit_code)" != 0 ] && out | grep -qi "reviewer"
+  setup; gated_environment testflight-approval 1; gated_environment ios-signing 0; plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'testflight' does not exist"
 }
 t_plan_fails_closed_when_testflight_deploys_from_any_branch() {
-  setup; ready_repo
-  printf '{"name":"testflight","protection_rules":[{"type":"required_reviewers"}],"deployment_branch_policy":null}' \
-    > "$FAKE_API/repos_david-acm_hoss_environments_testflight.json"
-  plan
-  [ "$(exit_code)" != 0 ] && out | grep -q "main"
+  # No reviewer any more, but the upload key still goes to main only.
+  setup; ready_repo; open_environment testflight; plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'testflight' must allow deployments from the branch main only"
 }
 t_plan_fails_closed_when_a_branch_policy_admits_more_than_main() {
   setup; ready_repo
@@ -136,10 +160,8 @@ t_plan_fails_closed_when_a_branch_policy_admits_more_than_main() {
   [ "$(exit_code)" != 0 ]
 }
 t_plan_fails_closed_when_ios_signing_is_missing_or_open() {
-  setup; gated_environment testflight 1; plan; local a; a="$(exit_code)"
-  ready_repo
-  printf '{"name":"ios-signing","protection_rules":[],"deployment_branch_policy":null}' \
-    > "$FAKE_API/repos_david-acm_hoss_environments_ios-signing.json"
+  setup; gated_environment testflight-approval 1; gated_environment testflight 0; plan; local a; a="$(exit_code)"
+  ready_repo; open_environment ios-signing
   plan; local b; b="$(exit_code)"
   [ "$a" != 0 ] && [ "$b" != 0 ] && out | grep -q "ios-signing"
 }
@@ -284,6 +306,60 @@ t_check_names_the_environment_that_lacks_the_key() {
 t_check_timeout_says_the_build_is_uploaded_and_still_processing() {
   setup; ready_app; build_state 1 PROCESSING; check_build WAIT_SECONDS=0
   [ "$(exit_code)" != 0 ] && out | grep -q "uploaded" && out | grep -q "still PROCESSING" && out | grep -qi "do not re-run"
+}
+
+# ── ios-release.yml: who cancels what ────────────────────────────────────────────────────────────────────────────────
+# A newer release run cancels an older one's plan, build, render check and approval wait; an approved upload is never
+# cancelled and two never run at once (docs/ios-release.md#concurrency). GitHub cancels by concurrency group, so these
+# pin the groups. wf <python expression>: evaluated with w = the parsed workflow, jobs = its jobs; prints the result.
+WORKFLOW="$HERE/../../.github/workflows/ios-release.yml"
+wf() {
+  python3 - "$WORKFLOW" "$1" > "$WORK/out.txt" 2>&1 <<'PY'
+import sys, yaml
+w = yaml.safe_load(open(sys.argv[1])); jobs = w["jobs"]
+def group(j): return (jobs[j].get("concurrency") or {}).get("group")
+def cancels(j): return (jobs[j].get("concurrency") or {}).get("cancel-in-progress")
+def needs(j): n = jobs[j].get("needs", []); return [n] if isinstance(n, str) else n
+def env(j): e = jobs[j].get("environment"); return e.get("name") if isinstance(e, dict) else e
+print(eval(sys.argv[2]))
+PY
+  cat "$WORK/out.txt"
+}
+
+t_workflow_has_no_workflow_level_concurrency() {
+  # A workflow-level group would hold every newer run behind one waiting for approval.
+  setup; [ "$(wf '"concurrency" in w')" = False ]
+}
+t_workflow_prepare_jobs_are_cancelled_by_a_newer_run() {
+  setup
+  for j in plan build render approve; do
+    [ "$(wf "cancels('$j')")" = True ] || return 1
+    [[ "$(wf "group('$j')")" == ios-release-prepare* ]] || return 1
+  done
+}
+t_workflow_a_new_run_starting_cancels_an_older_approval_wait() {
+  # plan and approve share a group: the newer run's plan cancels the older run's wait for the reviewer.
+  setup; [ "$(wf "group('plan') == group('approve')")" = True ]
+}
+t_workflow_build_and_render_never_cancel_each_other() {
+  # They run side by side in one run (and after plan): a shared group would cancel one with the other.
+  setup; [ "$(wf "len({group('plan'), group('build'), group('render')}) == 3")" = True ]
+}
+t_workflow_approve_waits_for_a_green_build_and_render_in_its_own_environment() {
+  setup
+  [ "$(wf "sorted(needs('approve'))")" = "['build', 'plan', 'render']" ] && [ "$(wf "env('approve')")" = testflight-approval ] &&
+  [ "$(wf "jobs['approve']['runs-on']")" = ubuntu-latest ] && [ "$(wf "'secrets.' in str(jobs['approve'])")" = False ]
+}
+t_workflow_upload_is_never_cancelled_and_runs_one_at_a_time() {
+  setup
+  [ "$(wf "group('testflight')")" = ios-release-upload ] && [ "$(wf "cancels('testflight')")" = False ] &&
+  [ "$(wf "sum(1 for j in jobs if group(j) == 'ios-release-upload')")" = 1 ]
+}
+t_workflow_upload_needs_the_approval_and_holds_the_key() {
+  setup; [ "$(wf "'approve' in needs('testflight')")" = True ] && [ "$(wf "env('testflight')")" = testflight ]
+}
+t_workflow_only_approve_and_upload_name_the_testflight_environments() {
+  setup; [ "$(wf "sorted(j for j in jobs if str(env(j)).startswith('testflight'))")" = "['approve', 'testflight']" ]
 }
 
 # ── ios-render-needed.sh ─────────────────────────────────────────────────────────────────────────────────────────────
