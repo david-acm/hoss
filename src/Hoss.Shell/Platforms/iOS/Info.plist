@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- The display name, bundle id and versions come from Hoss.Shell.csproj (ApplicationTitle, ApplicationId,
+         ApplicationDisplayVersion, ApplicationVersion), which CI sets per build: see docs/ios-release.md#versioning. -->
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>UIDeviceFamily</key>
+    <array>
+        <integer>1</integer>
+        <integer>2</integer>
+    </array>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>arm64</string>
+    </array>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <!-- iPad multitasking needs all four orientations. -->
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <!-- The game is dark (both themes): light status-bar text over the wooden ground, and dark system controls. -->
+    <key>UIUserInterfaceStyle</key>
+    <string>Dark</string>
+    <!-- Export compliance, confirmed by the owner (2026-12-13): the app uses no encryption of its own, only the
+         operating system's HTTPS, which is exempt. Declaring it here keeps App Store Connect from holding every
+         TestFlight build for the question. Revisit before adding any other cryptography. -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+    <key>XSAppIconAssets</key>
+    <string>Assets.xcassets/appicon.appiconset</string>
+    <!-- UIKit scene lifecycle: the iOS 27 SDK (Xcode 27, which CI builds with) requires it; without it the build fails
+         (MT7199) and the app would crash at launch on iOS 27. The configuration name is MAUI's default; the delegate is
+         Platforms/iOS/SceneDelegate.cs. https://learn.microsoft.com/dotnet/maui/ios/uikit-scene-lifecycle -->
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+        <key>UISceneConfigurations</key>
+        <dict>
+            <key>UIWindowSceneSessionRoleApplication</key>
+            <array>
+                <dict>
+                    <key>UISceneConfigurationName</key>
+                    <string>__MAUI_DEFAULT_SCENE_CONFIGURATION__</string>
+                    <key>UISceneDelegateClassName</key>
+                    <string>SceneDelegate</string>
+                </dict>
+            </array>
+        </dict>
+    </dict>
+</dict>
+</plist>

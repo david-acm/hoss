@@ -9,24 +9,31 @@ namespace Hoss.Ui;
 public static class HossUi
 {
   /// <summary>
-  /// MudBlazor plus the per-circuit services (session, hub client, theme). The API is called over HTTP at the page's own base
-  /// address, so the same components work from a host that isn't the API server (a MAUI shell).
+  /// MudBlazor plus the per-circuit services (session, hub client, theme). The API and the hub are at
+  /// <paramref name="apiAddress"/>, or at the page's own origin when it is null (the web host, which serves both). A host
+  /// that isn't the API server (the iOS app) passes the server's address, and a host with no browser tabs passes
+  /// <paramref name="openLink"/> to open pages outside the game (<see cref="ExternalLinks"/>).
   /// </summary>
-  public static IServiceCollection AddHossUi(this IServiceCollection services)
+  public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress = null, Func<Uri, Task>? openLink = null)
   {
     services.AddMudServices();
-    services.AddHttpClient();
-    services.AddScoped(sp =>
-    {
-      var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GameSession));
-      http.BaseAddress = new Uri(sp.GetRequiredService<NavigationManager>().BaseUri);
-      return new GameSession(http);
-    });
+    var api = new ApiAddress(apiAddress);
+    services.AddSingleton(api);
+    services.AddSingleton(new ExternalLinks(api, openLink));
+    // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
+    // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
+    services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
+    services.AddScoped(sp => new GameSession(
+      new HttpClient(sp.GetRequiredService<HttpMessageHandler>(), disposeHandler: false)
+      {
+        BaseAddress = sp.GetRequiredService<ApiAddress>().For(sp.GetRequiredService<NavigationManager>()),
+      },
+      sp.GetRequiredService<TimeProvider>()));
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped<SeatMemory>();
     services.AddScoped(_ => new ThemeService(HossThemes.All));
-    services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue
+    services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue and the session's retry pauses
     return services;
   }
 }

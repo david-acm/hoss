@@ -1,0 +1,117 @@
+name: iOS release (TestFlight)
+
+# Builds the signed iOS app and, after a reviewer approves, uploads it to TestFlight (docs/ios-release.md).
+#
+#   plan        (Linux, no secrets)            refuse unless the variables are set and both environments are protected
+#   build       (macOS, env ios-signing)       the signed .ipa, CFBundleVersion = this workflow's run number
+#   testflight  (macOS, env testflight)        ⏸ required reviewer ▶ altool upload ▶ wait for Apple's processing
+#
+# Separate from the web deploy (deploy.yml): its own trigger and concurrency group; it never touches Azure.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/Hoss.Shell/**
+      - src/Hoss.Ui/**
+      - src/Hoss.Shared/**
+      - src/Hoss.Web/wwwroot/icons/**
+      - .github/workflows/ios-release.yml
+      - .github/workflows/ios-build.yml
+      - .github/actions/setup-maui/**
+      - .github/scripts/ios-*.sh
+      - .github/scripts/select-xcode.sh
+      - .github/scripts/testflight-upload.sh
+      - .github/scripts/asc-build-check.sh
+  workflow_dispatch:
+
+# One release at a time, never cancelled halfway through an upload.
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Releases ship main only: a dispatch on another branch stops here (the environments would refuse it anyway).
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read   # read the environments' protection
+    outputs:
+      bundle_id: ${{ steps.plan.outputs.bundle_id }}
+      build_number: ${{ steps.version.outputs.build_number }}
+      display_version: ${{ steps.version.outputs.display_version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Check the release gate
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+        run: bash .github/scripts/ios-release-plan.sh
+
+      - name: Version
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          MARKETING_VERSION: ${{ vars.IOS_MARKETING_VERSION || '1.0' }}
+        run: bash .github/scripts/ios-version.sh
+
+  build:
+    name: Build
+    needs: plan
+    uses: ./.github/workflows/ios-build.yml
+    # The signing secrets come from the ios-signing environment of the called job, not from here.
+    secrets: inherit
+    with:
+      signed: true
+      bundle-id: ${{ needs.plan.outputs.bundle_id }}
+      build-number: ${{ needs.plan.outputs.build_number }}
+      display-version: ${{ needs.plan.outputs.display_version }}
+
+  testflight:
+    name: Upload to TestFlight
+    needs: [plan, build]
+    runs-on: macos-latest   # altool ships with Xcode
+    timeout-minutes: 60     # the upload plus up to 30 minutes of Apple's processing
+    environment: testflight # the approval gate: a required reviewer; holds ASC_API_KEY_P8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Download the .ipa
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}/ipa
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          IPA="$(find "$RUNNER_TEMP/ipa" -name '*.ipa' -print -quit)" bash .github/scripts/testflight-upload.sh
+
+      - name: Wait until TestFlight can give it to testers
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          BUNDLE_ID: ${{ needs.plan.outputs.bundle_id }}
+          BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+          WAIT_SECONDS: ${{ vars.ASC_PROCESSING_TIMEOUT_SECONDS || '1800' }}
+        run: bash .github/scripts/asc-build-check.sh

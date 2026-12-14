@@ -15,6 +15,10 @@
 #   registration (any branch deployed to dev logs in through it), then a first Deploy to dev of main.
 #   Dev lives in the same subscription, so the roles and providers above already cover it.
 #
+# With --inbox-key it instead makes the key of the owner's feedback inbox (/feedback-inbox): 48 random bytes from
+#   openssl, stored as the repository secret FEEDBACK_INBOX_KEY (piped to gh, never on a command line or the screen)
+#   and in a file only you can read (--key-file). The next deploy hands it to the app; see docs/deploy.md.
+#
 # Every step checks first and only changes what is missing, so re-running it is safe.
 # It needs: az (signed in with `az login` to farkle's tenant) and gh (signed in as an admin of
 # both repositories). It stops and says what to do wherever the browser is the only way.
@@ -28,6 +32,8 @@
 #                             only assign AcrPull) or owner
 #   --budget-email EMAIL      set BUDGET_ALERT_EMAIL (no budget is created without it)
 #   --dev                     set up the dev environment only (see above)
+#   --inbox-key               make the feedback inbox's key only (see above); needs gh and openssl, not az
+#   --key-file PATH           where --inbox-key keeps your copy of the key (default: ~/.hoss-feedback-inbox-key)
 #   --no-deploy               stop before setting DEPLOY_ENABLED and running the first deploy
 #                             (with --dev: before running the first dev deploy)
 #   --yes                     don't ask for confirmation
@@ -45,6 +51,8 @@ ROLE_MODE="least-privilege"
 BUDGET_EMAIL=""
 DEPLOY=1
 DEV=0
+INBOX_KEY=0
+KEY_FILE="${HOME}/.hoss-feedback-inbox-key"
 ASSUME_YES=0
 CRED_NAME="hoss-main"
 ACR_PULL="7f951dda-4ed3-4680-a7ca-43fe172d538d"
@@ -70,6 +78,8 @@ while [ $# -gt 0 ]; do
     --role) ROLE_MODE="${2:?}"; shift 2 ;;
     --budget-email) BUDGET_EMAIL="${2:?}"; shift 2 ;;
     --dev) DEV=1; shift ;;
+    --inbox-key) INBOX_KEY=1; shift ;;
+    --key-file) KEY_FILE="${2:?}"; shift 2 ;;
     --no-deploy) DEPLOY=0; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     --repo) REPO="${2:?}"; shift 2 ;;
@@ -119,6 +129,28 @@ run_and_watch() {
   gh run watch -R "$REPO" "$run_id" --exit-status \
     || fail "the deploy failed; see the run above and the Troubleshooting section of docs/azure-setup-walkthrough.md"
 }
+
+# --- --inbox-key: the feedback inbox's key, and nothing else -----------------------------------
+if [ "$INBOX_KEY" = 1 ]; then
+  step "Making the feedback inbox key for $REPO"
+  command -v gh >/dev/null || fail "the GitHub CLI (gh) is not installed: https://cli.github.com"
+  command -v openssl >/dev/null || fail "openssl is not installed"
+  gh auth status >/dev/null 2>&1 || fail "gh is not signed in. Run: gh auth login"
+  if gh secret list -R "$REPO" | cut -f1 | grep -qxF FEEDBACK_INBOX_KEY \
+    && ! confirm "$REPO already has FEEDBACK_INBOX_KEY. Replace it? The old key stops opening the inbox at the next deploy."; then
+    info "kept the existing key; nothing changed"
+    exit 0
+  fi
+  # 48 random bytes, base64url without padding: 64 characters, safe in a URL fragment. It goes from openssl to the
+  # file and to gh's stdin; it is never an argument (visible in ps) and never printed.
+  ( umask 077; openssl rand -base64 48 | tr '+/' '-_' | tr -d '=\n' > "$KEY_FILE" )
+  gh secret set FEEDBACK_INBOX_KEY -R "$REPO" < "$KEY_FILE"
+  info "stored FEEDBACK_INBOX_KEY on $REPO; your copy is in $KEY_FILE (readable only by you)"
+  step "Done. The next deploy turns the inbox on (gh workflow run deploy.yml -R $REPO --ref main). Then open:"
+  info "https://<the app's address>/feedback-inbox#key=<the key in $KEY_FILE>"
+  info "The key stays in that browser tab only; the address bar forgets it at once."
+  exit 0
+fi
 
 # --- Preflight ---------------------------------------------------------------------------------
 step "Checking tools and sign-ins"

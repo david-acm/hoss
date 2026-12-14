@@ -33,7 +33,7 @@ public sealed record BidLine(string Name, string Bid, bool High);
 /// </summary>
 public sealed class TableView
 {
-  public const int TricksPerHand = 6;
+  public const int TricksPerHand = HandScore.TricksPerHand;
 
   private TableView(GameResponse game, int? playerId)
   {

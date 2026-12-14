@@ -16,25 +16,50 @@ public static class Screens
     ("large", 1920, 1080),
   ];
 
+  /// <summary>
+  /// Short and narrow phones in portrait (the visible area with the browser's own bars): iPhone SE in Safari, a small
+  /// Android, iPhone 15 in Safari and a folded Galaxy Z Fold cover screen.
+  /// </summary>
+  public static readonly (string Name, int Width, int Height)[] Phones =
+  [
+    ("se-safari", 375, 553),
+    ("android-small", 360, 640),
+    ("iphone-safari", 393, 659),
+    ("fold", 344, 882),
+  ];
+
   public static string Directory { get; } = Path.Combine(RepositoryRoot(), "test-results", "screenshots");
 
   /// <summary>
   /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
   /// <paramref name="theme"/> is stored in the browser first, as if the player had picked it before; so is each
   /// <paramref name="storage"/> entry (localStorage key and value), and the token of the seat the path opens.
+  /// A page that may <paramref name="scroll"/> (the privacy policy, support) is only held to the viewport's width.
+  /// <paramref name="viewports"/> replaces the three supported ones (e.g. <see cref="Phones"/>).
   /// </summary>
-  public static async Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
-    string? theme = null, IReadOnlyDictionary<string, string>? storage = null)
+  public static Task CaptureAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
+    string? theme = null, IReadOnlyDictionary<string, string>? storage = null, bool scroll = false,
+    IEnumerable<(string Name, int Width, int Height)>? viewports = null) =>
+    CaptureAtAsync(browser, baseUrl, step, path, prepare, viewports ?? Viewports, theme, storage, touch: false, scroll: scroll);
+
+  /// <summary>
+  /// <see cref="CaptureAsync"/> at the given <paramref name="viewports"/>, on a touch screen unless <paramref name="touch"/> is off. The browser holds the seat
+  /// of the page at <paramref name="seatOf"/> (the path itself unless given), as if it had played there before.
+  /// </summary>
+  public static async Task CaptureAtAsync(IBrowser browser, string baseUrl, string step, string path, Func<IPage, Task> prepare,
+    IEnumerable<(string Name, int Width, int Height)> viewports, string? theme = null,
+    IReadOnlyDictionary<string, string>? storage = null, string? seatOf = null, bool touch = true, bool scroll = false)
   {
     System.IO.Directory.CreateDirectory(Directory);
-    foreach (var (name, width, height) in Viewports)
+    foreach (var (name, width, height) in viewports)
     {
       await using var context = await browser.NewContextAsync(new()
       {
         BaseURL = baseUrl,
         ViewportSize = new() { Width = width, Height = height },
+        HasTouch = touch,
       });
-      await SeatBook.RememberIn(context, path);   // the seat's token, as the browser that took the seat holds it
+      await SeatBook.RememberIn(context, seatOf ?? path);   // the seat's token, as the browser that took the seat holds it
       if (theme is not null)
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
       foreach (var (key, value) in storage ?? new Dictionary<string, string>())
@@ -47,7 +72,8 @@ public static class Screens
       var png = await page.ScreenshotAsync(new() { Path = file, FullPage = true, Animations = ScreenshotAnimations.Disabled });
 
       var (pngWidth, pngHeight) = SizeOf(png);
-      pngHeight.Should().Be(height, $"{step} must not scroll vertically at {name} {width}x{height}");
+      if (!scroll)
+        pngHeight.Should().Be(height, $"{step} must not scroll vertically at {name} {width}x{height}");
       pngWidth.Should().Be(width, $"{step} must not scroll horizontally at {name} {width}x{height}");
     }
   }

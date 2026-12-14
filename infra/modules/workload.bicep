@@ -23,6 +23,9 @@ param sqlAdminLogin string
 @description('Minimum replicas of the web app (0 = scale to zero).')
 param minReplicas int
 
+@description('Seconds without traffic before the last replica is removed (scale cooldownPeriod; see main.bicep).')
+param scaleToZeroAfterSeconds int
+
 @description('Database SKU: FreeServerless, Serverless or Basic (see main.bicep).')
 param databaseSku string
 
@@ -34,6 +37,10 @@ param budgetAlertEmail string
 
 @description('Budget start date (first of a month), fixed once the budget exists.')
 param budgetStartDate string
+
+@description('Key of the owner\'s feedback inbox (/feedback-inbox). Empty leaves the inbox off.')
+@secure()
+param feedbackInboxKey string = ''
 
 // ---------------------------------------------------------------------------
 // Naming: CAF abbreviations, "<abbr>-<prefix>-<env>". Globally unique names (registry,
@@ -148,7 +155,12 @@ resource sqlAllowAzure 'Microsoft.Sql/servers/firewallRules@2025-01-01' = {
 }
 
 // FreeServerless / Serverless: General Purpose serverless, 0.5-1 vCore, auto-pause after
-// 15 idle minutes (the minimum, and fixed for the free offer). Basic: 5 DTU, always on.
+// 15 idle minutes (the minimum, and fixed for the free offer). Basic: 5 DTU, always on, 2 GB.
+// The Basic branch sends no serverless or free-offer property (minCapacity, autoPauseDelay, useFreeLimit,
+// freeLimitExhaustionBehavior): none applies to a DTU database. A free-offer database can't change tier in
+// the same update that leaves the offer, so the pipeline turns its free limit off in a separate update just
+// before this deploy (infra/scripts/leave-free-tier.sh); this PUT then scales a paid serverless database
+// to Basic in place: same server, same name, same data.
 var isServerless = databaseSku != 'Basic'
 var isFree = databaseSku == 'FreeServerless'
 
@@ -197,8 +209,11 @@ resource containerEnv 'Microsoft.App/managedEnvironments@2025-01-01' = {
 }
 
 // Passwordless: SqlClient fetches a token for the user-assigned identity (needs the
-// Microsoft.Data.SqlClient.Extensions.Azure package in SqlClient 7). The long connect
-// timeout rides out a serverless resume (up to about a minute after auto-pause).
+// Microsoft.Data.SqlClient.Extensions.Azure package in SqlClient 7). The connect timeout
+// alone does not ride out a serverless resume: a paused database refuses the first login at
+// once (error 40613), so it is the connect retries that wait. The app adds about a minute of
+// them (ConnectRetryCount=6, ConnectRetryInterval=10) in src/Hoss/ServerlessResume.cs unless
+// this string sets its own; keep 90 s so those retries fit inside one connect.
 var connectionString = 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${databaseName};Authentication=Active Directory Managed Identity;User Id=${identity.properties.clientId};Encrypt=True;TrustServerCertificate=False;Connect Timeout=90'
 
 resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
@@ -226,10 +241,13 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
           identity: identity.id
         }
       ]
-      // Carries the ingestion key: kept out of the plain env list and the revision's template.
-      secrets: [
+      // Carries the ingestion key: kept out of the plain env list and the revision's template. The feedback inbox's
+      // key joins it only when one is set (a Container Apps secret can't be empty); without it the inbox stays off.
+      secrets: concat([
         { name: 'appinsights-connection-string', value: appInsights.properties.ConnectionString }
-      ]
+      ], empty(feedbackInboxKey) ? [] : [
+        { name: 'feedback-inbox-key', value: feedbackInboxKey }
+      ])
     }
     template: {
       containers: [
@@ -237,7 +255,7 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
           name: 'web'
           image: containerImage
           resources: { cpu: json('0.5'), memory: '1Gi' }
-          env: [
+          env: concat([
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ASPNETCORE_HTTP_PORTS', value: '8080' }
             // Not a secret: it names the server and the identity, and holds no credential.
@@ -246,7 +264,10 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
-          ]
+          ], empty(feedbackInboxKey) ? [] : [
+            // Opens the owner's feedback inbox (docs/deploy.md); the app treats a key under 32 characters as none.
+            { name: 'Feedback__InboxKey', secretRef: 'feedback-inbox-key' }
+          ])
           // HTTP probes on the app's health endpoints (src/Hoss.Web/Health.cs). Only readiness touches
           // SQL: a serverless database resuming (30-60 s) takes the replica out of rotation but never
           // restarts it. Probes run only while a replica runs, and Wolverine already keeps the database
@@ -280,6 +301,9 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
       ]
       scale: {
         minReplicas: minReplicas
+        // How long the app waits without traffic before it goes from its last replica to zero (Container Apps
+        // default 300 s; it applies only to that last step). Needs Microsoft.App 2025-01-01 or later.
+        cooldownPeriod: scaleToZeroAfterSeconds
         // One replica: SignalR has no backplane, so every player of a game must share it.
         maxReplicas: 1
       }

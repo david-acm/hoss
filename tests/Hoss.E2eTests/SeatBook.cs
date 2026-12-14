@@ -36,6 +36,9 @@ public static partial class SeatBook
   public static Task RememberIn(IPage page, string path) =>
     ScriptFor(path) is { } script ? page.AddInitScriptAsync(script) : Task.CompletedTask;
 
+  /// <summary>The <c>hoss-seat</c> localStorage value of a seat this book knows, as the browser that took the seat holds it.</summary>
+  public static string Stored(int gameId, int playerId) => JsonSerializer.Serialize(Seats[(gameId, playerId)], JsonSerializerOptions.Web);
+
   private static string? ScriptFor(string path) =>
     SeatPage().Match(path) is { Success: true } match
     && Seats.TryGetValue((int.Parse(match.Groups["game"].Value), int.Parse(match.Groups["player"].Value)), out var seat)

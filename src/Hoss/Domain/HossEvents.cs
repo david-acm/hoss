@@ -40,7 +40,7 @@ public static class HossEvents
     /// </summary>
     public record PlayingAlone(PlayerId PlayerId, Seat SittingOut);
 
-    /// <summary>The bid winner named trump. Play opens with the player after the dealer (rule 11).</summary>
+    /// <summary>The bid winner named trump. Unless they play alone, play opens with them leading (decision 11).</summary>
     public record TrumpSelected(PlayerId PlayerId, Suit Trump);
 
     /// <summary>
@@ -52,7 +52,7 @@ public static class HossEvents
 
     /// <summary>
     /// The partner who sits out (<paramref name="PlayerId"/>) handed <paramref name="Card"/> to the lone player,
-    /// back to six cards. Play opens (rule 11).
+    /// back to six cards. Play opens with the lone player leading (decision 11).
     /// </summary>
     public record PartnerCardGiven(PlayerId PlayerId, Card Card);
 
@@ -70,8 +70,9 @@ public static class HossEvents
     public record TrickWon(Seat Seat);
 
     /// <summary>
-    /// The sixth trick is in: the bidding team scored <paramref name="Points"/> (rules 1–3, 5; defenders
-    /// score 0) and the game totals are now <paramref name="Totals"/>. The deal moves one seat clockwise.
+    /// The hand is over, after the sixth trick or as soon as the bidding team was set (decision 12): the bidding
+    /// team scored <paramref name="Points"/> (rules 1–3, 5; defenders score 0) and the game totals are now
+    /// <paramref name="Totals"/>. The deal moves one seat clockwise.
     /// </summary>
     public record HandScored(Team Team, int Points, GameScore Totals);
 

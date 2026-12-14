@@ -5,6 +5,7 @@ using Hoss.Features;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
+using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
@@ -23,10 +24,14 @@ namespace Hoss.Ui;
 /// the server's snapshot. The HTTP calls use the slices' own request/response records.
 /// Two races are handled here, once for every page: re-reads that finish out of order (a view older than the one
 /// shown is dropped, by <see cref="GameResponse.Version"/>), and a command that loses to another command on the same
-/// game (409: nothing was written, so it is re-read and sent once more, see <see cref="SendAsync"/>).
+/// game (409: nothing was written, so after a short pause it is re-read and sent again, see <see cref="SendAsync"/>).
+/// A dropped connection never escapes to the page (#97): a command whose answer never came says so in <see cref="Error"/>
+/// and the re-read after it shows whether it was applied; a read that can't reach the app keeps the table shown.
 /// </summary>
-public sealed class GameSession(HttpClient http)
+public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 {
+  private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
   /// <summary>The name typed on the landing page, carried to the lobby.</summary>
   public string Name { get; set; } = "";
 
@@ -46,6 +51,15 @@ public sealed class GameSession(HttpClient http)
   /// <summary>The last failure, worded for the player; cleared when the next command (or load) starts.</summary>
   public string? Error { get; private set; }
 
+  /// <summary>The <see cref="Error"/> of a command whose answer never arrived: it may have been applied, and the re-read shows it.</summary>
+  public const string AnswerLost = "The connection dropped before the answer came. The table shows where things stand.";
+
+  /// <summary>The <see cref="Error"/> of a read that couldn't reach the app; the next read that gets through clears it.</summary>
+  public const string Unreachable = "Can't reach the table right now. Check your connection.";
+
+  /// <summary>The status this session gives a call that got no response at all (the connection dropped).</summary>
+  private const HttpStatusCode NoAnswer = 0;
+
   public PlayerView? Me => Game?.Players.FirstOrDefault(p => p.PlayerId == PlayerId);
 
   public event Action? Changed;
@@ -56,9 +70,12 @@ public sealed class GameSession(HttpClient http)
     Error = null;
     for (var attempt = 0; attempt < 3; attempt++)
     {
-      using var response = await http.PostAsync("api/games", content: null, ct);
+      using var response = await AnswerOf(() => http.PostAsync("api/games", content: null, ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
+      // No answer: nothing to show yet, so say the server can't be reached (a game it did create is simply never used).
+      if (response.StatusCode == NoAnswer)
+        return Fail(Unreachable);
       if (!await Succeeded(response, ct))
         return null;
       return (await response.Content.ReadFromJsonAsync<CreateGameResponse>(ct))!.GameId;
@@ -108,7 +125,7 @@ public sealed class GameSession(HttpClient http)
 
   /// <summary>
   /// Re-reads the game: after our own commands, and when the hub says it changed. Leaves a command's
-  /// error showing.
+  /// error showing; a failed re-read keeps the table shown and its error lasts until a re-read succeeds.
   /// </summary>
   public async Task RefreshAsync(CancellationToken ct = default)
   {
@@ -116,7 +133,16 @@ public sealed class GameSession(HttpClient http)
       return;
 
     var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}" : $"api/games/{gameId}";
-    using var response = await http.GetAsync(url, ct);
+    using var response = await AnswerOf(() => http.GetAsync(url, ct));
+    if (response.StatusCode == NoAnswer)
+    {
+      if (Error is null or Unreachable)
+        Fail(Unreachable);   // a command's error (its answer lost, say) stays: it says more
+      return;
+    }
+
+    if (Error == Unreachable)
+      Error = null;
     if (response.StatusCode == HttpStatusCode.NotFound)
     {
       Game = null;
@@ -124,14 +150,29 @@ public sealed class GameSession(HttpClient http)
       return;
     }
 
-    if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
+    if (!await Succeeded(response, ct))
+    {
+      _readError = Error;   // a read that failed: the next good read takes its error away (#96)
+      return;
+    }
+
+    if (Error is not null && Error == _readError)
+      Error = null;
+    _readError = null;
+    if (await response.Content.ReadFromJsonAsync<GameResponse>(ct) is { } read && !IsOlderThanShown(read))
       Game = read;
     Notify();
   }
 
-  /// <summary>A reply that finished after a newer one: it would put the table back in time.</summary>
+  /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
+  private string? _readError;
+
+  /// <summary>
+  /// A reply that finished after a newer one (it would put the table back in time), or a reply for a game this session
+  /// has left since the read was sent (the old game, answering after the page moved to its rematch: #94).
+  /// </summary>
   private bool IsOlderThanShown(GameResponse read) =>
-    Game is { } shown && shown.GameId == read.GameId && read.Version < shown.Version;
+    read.GameId != GameId || Game is { } shown && shown.GameId == read.GameId && read.Version < shown.Version;
 
   /// <summary>
   /// Looks at a game as <paramref name="playerId"/> without showing it (nothing here changes): null when there is no
@@ -287,7 +328,7 @@ public sealed class GameSession(HttpClient http)
       return started;
 
     Error = null;
-    using var response = await http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct);
+    using var response = await AnswerOf(() => http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct));
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       await RefreshAsync(ct);
@@ -335,6 +376,25 @@ public sealed class GameSession(HttpClient http)
     }
   }
 
+  /// <summary>
+  /// One page of the owner's feedback inbox (<c>GET api/feedback</c>), opened with <paramref name="key"/> in the
+  /// <see cref="InboxKey.Header"/> header. Null for anything but a page of notes: a wrong key, an inbox that is off, no server.
+  /// </summary>
+  public async Task<FeedbackInboxResponse?> ReadFeedbackInboxAsync(string key, int page, FeedbackCategory? category, CancellationToken ct = default)
+  {
+    using var request = new HttpRequestMessage(HttpMethod.Get, category is { } only ? $"api/feedback?page={page}&category={only}" : $"api/feedback?page={page}");
+    request.Headers.Add(InboxKey.Header, key);
+    try
+    {
+      using var response = await http.SendAsync(request, ct);
+      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<FeedbackInboxResponse>(ct) : null;
+    }
+    catch (HttpRequestException)
+    {
+      return null;
+    }
+  }
+
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)
   {
@@ -357,26 +417,61 @@ public sealed class GameSession(HttpClient http)
       http.DefaultRequestHeaders.Add(SeatToken.Header, token);
   }
 
+  /// <summary>How many more times a command that lost a race is sent (#95).</summary>
+  internal const int ConflictRetries = 5;
+
+  /// <summary>No retry starts once this long has passed since the command's first answer (#95, #96).</summary>
+  internal static readonly TimeSpan ConflictBudget = TimeSpan.FromSeconds(2);
+
   /// <summary>
-  /// Sends a command; when it loses a race with another command on the same game (409 Conflict: nothing was
-  /// written), re-reads the game and sends it once more. The decider judges the retry against the new state, so a
-  /// move that is no longer allowed comes back as the usual 400. A second 409 is left for <see cref="Succeeded"/>.
+  /// Sends a command; when it loses a race with another command on the same game (409 Conflict: nothing was written),
+  /// waits a short random pause (so writers that collided spread out), re-reads the game and sends it again: up to
+  /// <see cref="ConflictRetries"/> more times, none starting later than <see cref="ConflictBudget"/> after the first 409. The decider judges each
+  /// retry against the new state, so a move that is no longer allowed comes back as the usual 400. A 409 that outlasts
+  /// the retries is left for <see cref="Succeeded"/>.
   /// </summary>
   private async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> send, CancellationToken ct)
   {
-    var response = await send();
-    if (response.StatusCode != HttpStatusCode.Conflict)
-      return response;
+    var response = await AnswerOf(send);
+    var started = _clock.GetUtcNow();   // from the first answer: a send that waited out a paused database still gets its retries (#96)
+    for (var retry = 1; retry <= ConflictRetries && response.StatusCode == HttpStatusCode.Conflict
+         && _clock.GetUtcNow() - started < ConflictBudget; retry++)
+    {
+      response.Dispose();
+      await Task.Delay(TimeSpan.FromMilliseconds(Random.Shared.Next(10, 50 * retry)), _clock, ct);   // up to 750 ms in all
+      await RefreshAsync(ct);
+      response = await AnswerOf(send);
+    }
 
-    response.Dispose();
-    await RefreshAsync(ct);
-    return await send();
+    return response;
+  }
+
+  /// <summary>
+  /// The response to <paramref name="call"/>, or one with status <see cref="NoAnswer"/> when the connection dropped
+  /// (the server may still have done the work), so no <see cref="HttpRequestException"/> reaches the page.
+  /// </summary>
+  private static async Task<HttpResponseMessage> AnswerOf(Func<Task<HttpResponseMessage>> call)
+  {
+    try
+    {
+      return await call();
+    }
+    catch (HttpRequestException)
+    {
+      return new HttpResponseMessage(NoAnswer);
+    }
   }
 
   private async Task<bool> Succeeded(HttpResponseMessage response, CancellationToken ct)
   {
     if (response.IsSuccessStatusCode)
       return true;
+    if (response.StatusCode == NoAnswer)
+    {
+      Fail(AnswerLost);
+      return false;
+    }
+
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       Fail("Someone else moved at the same moment. Try again.");
@@ -417,7 +512,8 @@ public sealed class GameSession(HttpClient http)
     nameof(NotAPerson) => "Only a person at the table can do that.",
     nameof(SeatNotLeft) => "A bot already took that seat.",
     nameof(PlayerNotLeft) => "You're already in your seat.",
-    SeatGuard.Title => "That seat was taken on another browser.",
+    ProblemTitles.SeatTokenRequired => "That seat was taken on another browser.",
+    ProblemTitles.DatabaseUnavailable => "The game server is busy. Try again in a moment.",
     _ => null,
   };
 

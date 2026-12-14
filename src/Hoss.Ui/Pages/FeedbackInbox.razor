@@ -1,0 +1,169 @@
+@page "/feedback-inbox"
+@using System.Globalization
+@using Hoss.Features.FeedbackInbox
+@inject GameSession Session
+@inject IJSRuntime JS
+@inject TimeProvider Clock
+
+@* The owner's feedback inbox (docs/deploy.md). Linked from nowhere; without the key it looks like the router's
+   "Nothing here." and asks the server nothing. Not a game screen: it may scroll. *@
+
+@if (_inbox is { } inbox)
+{
+  <PageTitle>Hoss · Feedback</PageTitle>
+  <div class="inbox" data-testid="feedback-inbox">
+    <header class="inbox-header">
+      <h1>FEEDBACK</h1>
+      <span class="inbox-total" data-testid="inbox-total">@inbox.Total @(inbox.Total == 1 ? "note" : "notes")</span>
+    </header>
+
+    <div class="inbox-filter" role="group" aria-label="Category">
+      <button type="button" class="filter" aria-pressed="@(_category is null ? "true" : "false")" data-testid="inbox-filter-All"
+              @onclick="() => FilterAsync(null)">ALL</button>
+      @foreach (var category in Enum.GetValues<FeedbackCategory>())
+      {
+        <button type="button" class="filter" aria-pressed="@(_category == category ? "true" : "false")" data-testid="inbox-filter-@category"
+                @onclick="() => FilterAsync(category)">@category.ToString().ToUpperInvariant()</button>
+      }
+    </div>
+
+    @if (inbox.Notes.Count == 0)
+    {
+      <p class="inbox-empty" data-testid="inbox-empty">@(_category is { } only ? $"No {only.ToString().ToLowerInvariant()} notes." : "No feedback yet.")</p>
+    }
+    else
+    {
+      <ol class="notes">
+        @foreach (var note in inbox.Notes)
+        {
+          <li class="note" data-testid="inbox-note">
+            <div class="note-head">
+              <span class="note-category category-@note.Category.ToLowerInvariant()" data-testid="note-category">@note.Category.ToUpperInvariant()</span>
+              <span class="note-time" data-testid="note-time"><time datetime="@note.SubmittedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)">@note.SubmittedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</time> · @Ago(note.SubmittedAt, Clock.GetUtcNow())</span>
+            </div>
+            <p class="note-message" data-testid="note-message">@note.Message</p>
+            <div class="note-context" data-testid="note-context">
+              @for (var i = 0; i < Context(note).Count; i++)
+              {
+                @if (i > 0)
+                {
+                  <span class="dot" aria-hidden="true"> · </span>
+                }
+                @Context(note)[i]
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+
+    @if (Pages(inbox) > 1)
+    {
+      <nav class="inbox-pager" aria-label="Pages" data-testid="inbox-pager">
+        <button type="button" class="pager" data-testid="inbox-newer" disabled="@(inbox.Page <= 1)" @onclick="() => LoadAsync(inbox.Page - 1)">NEWER</button>
+        <span class="inbox-page" data-testid="inbox-page">Page @inbox.Page of @Pages(inbox)</span>
+        <button type="button" class="pager" data-testid="inbox-older" disabled="@(inbox.Page >= Pages(inbox))" @onclick="() => LoadAsync(inbox.Page + 1)">OLDER</button>
+      </nav>
+    }
+  </div>
+}
+else if (_shut)
+{
+  <MudText Typo="Typo.h6" data-testid="not-found">Nothing here.</MudText>
+}
+
+@code {
+  private IJSObjectReference? _module;   // imported once per circuit, released with it
+  private string? _key;
+  private FeedbackInboxResponse? _inbox;
+  private FeedbackCategory? _category;
+  private bool _shut;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender)
+      return;
+
+    _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/Pages/FeedbackInbox.razor.js");
+    _key = await _module.InvokeAsync<string?>("takeKey");
+    if (string.IsNullOrEmpty(_key))
+      Shut();
+    else
+      await LoadAsync(1);
+    StateHasChanged();
+  }
+
+  private Task FilterAsync(FeedbackCategory? category)
+  {
+    _category = category;
+    return LoadAsync(1);
+  }
+
+  private async Task LoadAsync(int page)
+  {
+    if (await Session.ReadFeedbackInboxAsync(_key!, page, _category) is { } inbox)
+      _inbox = inbox;
+    else
+      Shut();
+  }
+
+  private void Shut()
+  {
+    _inbox = null;
+    _shut = true;
+  }
+
+  private static int Pages(FeedbackInboxResponse inbox) => Math.Max(1, (inbox.Total + inbox.PageSize - 1) / inbox.PageSize);
+
+  /// <summary>Where the note was sent from, as short parts: page, stage, theme, viewport, game link, browser.</summary>
+  private static IReadOnlyList<RenderFragment> Context(FeedbackNote note)
+  {
+    var parts = new List<RenderFragment>();
+    foreach (var text in new[] { note.Page, note.Stage?.ToString(), note.Theme, note.Viewport })
+      if (!string.IsNullOrEmpty(text))
+        parts.Add(@<span>@text</span>);
+    if (note.GameId is { } game)
+      parts.Add(@<a class="note-game" href="@($"/games/{game}/play")" data-testid="note-game">Game @game</a>);
+    if (Agent(note.UserAgent) is { } agent)
+      parts.Add(@<span title="@note.UserAgent">@agent</span>);
+    return parts;
+  }
+
+  /// <summary>A short "browser · system" for a user agent, or null without one; an agent it can't read is shown as sent, clipped.</summary>
+  public static string? Agent(string? userAgent)
+  {
+    if (string.IsNullOrWhiteSpace(userAgent))
+      return null;
+
+    string? browser = userAgent switch
+    {
+      _ when userAgent.Contains("Edg/") => "Edge",
+      _ when userAgent.Contains("OPR/") => "Opera",
+      _ when userAgent.Contains("Firefox/") || userAgent.Contains("FxiOS/") => "Firefox",
+      _ when userAgent.Contains("Chrome/") || userAgent.Contains("CriOS/") => "Chrome",
+      _ when userAgent.Contains("Safari/") && userAgent.Contains("Version/") => "Safari",
+      _ => null,
+    };
+    string? system = userAgent switch
+    {
+      _ when userAgent.Contains("iPhone") => "iPhone",
+      _ when userAgent.Contains("iPad") => "iPad",
+      _ when userAgent.Contains("Android") => "Android",
+      _ when userAgent.Contains("Windows") => "Windows",
+      _ when userAgent.Contains("CrOS") => "ChromeOS",
+      _ when userAgent.Contains("Mac OS X") => "Mac",
+      _ when userAgent.Contains("Linux") => "Linux",
+      _ => null,
+    };
+    return browser is null || system is null ? userAgent[..Math.Min(userAgent.Length, 40)] : $"{browser} · {system}";
+  }
+
+  /// <summary>How long ago <paramref name="at"/> was, seen from <paramref name="now"/>.</summary>
+  public static string Ago(DateTimeOffset at, DateTimeOffset now) => (now - at) switch
+  {
+    var span when span < TimeSpan.FromMinutes(1) => "just now",
+    var span when span < TimeSpan.FromHours(1) => $"{(int)span.TotalMinutes} min ago",
+    var span when span < TimeSpan.FromDays(1) => $"{(int)span.TotalHours} h ago",
+    var span => $"{(int)span.TotalDays} d ago",
+  };
+}

@@ -34,7 +34,7 @@
     </section>
   }
 
-  <h1 class="logo">HOSS</h1>
+  <h1 class="logo"><Logo /></h1>
   @if (_resume is null)
   {
     <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
@@ -114,6 +114,10 @@
       <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
     }
   </div>
+
+  <footer class="foot">
+    <LegalLinks data-testid="legal-links" />
+  </footer>
 </div>
 
 @code {

@@ -27,6 +27,12 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>How much the chrome is zoomed on a <see cref="LargeDesktop"/>, as <c>--hoss-zoom</c> (1 elsewhere).</summary>
   public const string LargeZoom = "1.2";
 
+  /// <summary>A tablet held upright (iPad mini to iPad Pro 13): the phone's table, scaled up (Game.razor.css).</summary>
+  public const string TabletUpright = "(min-width: 700px) and (min-height: 900px) and (orientation: portrait)";
+
+  /// <summary>How much the chrome is zoomed on a <see cref="TabletUpright"/>, as <c>--hoss-zoom</c>.</summary>
+  public const string TabletZoom = "1.3";
+
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
   public string CssVariables => Built().Css;
 

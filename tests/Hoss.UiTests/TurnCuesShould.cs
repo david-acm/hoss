@@ -9,12 +9,12 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// What tells a player it is their move (the banner above the hand, the cue) or whom the table waits for (the
-/// waiting line and that seat's ring), the card winning the trick, and Guided mode's "partner has it" hint.
+/// waiting line and that seat's ring), the card winning the trick, and Guided mode's "partner has it" hint. The
+/// sound and vibration of a move arriving are in SoundAndVibrationShould.
 /// </summary>
 public sealed class TurnCuesShould : UiTest
 {
   private const int Ana = 1;
-  private const string CueModule = "./_content/Hoss.Ui/hoss-turn-cue.js";
 
   /// <summary>Hearts trump: Cy led K♠, Dee played 9♠; Ana must follow spades, and only her A♠ beats Cy.</summary>
   private static GameResponse PartnerWinning() =>
@@ -96,44 +96,6 @@ public sealed class TurnCuesShould : UiTest
     var cut = Open(PartnerWinning());
 
     cut.FindAll("[data-testid=card-note]").Should().BeEmpty();
-  }
-
-  [Fact]
-  public void CueYourMoveWithSoundWhenItArrives()
-  {
-    var module = JSInterop.SetupModule(CueModule);
-    module.SetupVoid("cue", _ => true).SetVoidResult();
-    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
-
-    Api.Game = AnasTurnToFollowSpades();
-    cut.InvokeAsync(Hub.PushGameChangedAsync);
-
-    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(true));
-  }
-
-  [Fact]
-  public void CueYourMoveWithoutSoundWhenSoundIsOff()
-  {
-    Settings.SetSound(false);
-    var module = JSInterop.SetupModule(CueModule);
-    module.SetupVoid("cue", _ => true).SetVoidResult();
-    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
-
-    Api.Game = AnasTurnToFollowSpades();
-    cut.InvokeAsync(Hub.PushGameChangedAsync);
-
-    cut.WaitForAssertion(() => module.VerifyInvoke("cue").Arguments.Should().Equal(false));
-  }
-
-  [Fact]
-  public void GiveNoCueWhenTheTableOpensOnYourMove()
-  {
-    var module = JSInterop.SetupModule(CueModule);
-    module.SetupVoid("cue", _ => true).SetVoidResult();
-
-    Open(AnasTurnToFollowSpades());
-
-    module.Invocations.Should().BeEmpty();
   }
 
   [Fact]

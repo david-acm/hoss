@@ -97,6 +97,14 @@ public sealed partial class TypographyShould : UiTest
     style.Should().MatchRegex(@"@media \(min-width: 1600px\) and \(min-height: 1000px\) \{ :root \{ --hoss-zoom: 1\.\d+; \} \}");
   }
 
+  [Fact]
+  public void ScaleTheChromeUpOnATabletHeldUpright()
+  {
+    var style = Render<HossThemeProvider>().Find("style#hoss-theme").TextContent;
+
+    style.Should().MatchRegex(@"@media \(min-width: 700px\) and \(min-height: 900px\) and \(orientation: portrait\) \{ :root \{ --hoss-zoom: 1\.\d+; \} \}");
+  }
+
   [GeneratedRegex(@"max\(var\(--hoss-display-min\), calc\(\d+px \* var\(--hoss-display-scale\)\)\)")]
   private static partial Regex Floored();
 

@@ -91,8 +91,13 @@
     <div class="rows">
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Sound ? "true" : "false")" data-testid="switch-sound"
               @onclick="() => Settings.SetSound(!Settings.Sound)">
-        <span class="row-text"><span class="row-title">Sound</span><span class="muted small">Short sound and vibration when it's your turn</span></span>
+        <span class="row-text"><span class="row-title">Sound</span><span class="muted small">Soft sounds for cards, tricks and your turn</span></span>
         <span class="toggle @(Settings.Sound ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Vibration ? "true" : "false")" data-testid="switch-vibration"
+              @onclick="() => Settings.SetVibration(!Settings.Vibration)">
+        <span class="row-text"><span class="row-title">Vibration</span><span class="muted small">Light taps on a phone as cards land, on your turn and at the end</span></span>
+        <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
       </button>
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
               @onclick="() => Settings.SetGuided(!Settings.Guided)">
@@ -119,13 +124,7 @@
       </button>
       @if (_rules)
       {
-        <ul class="rules" data-testid="rules">
-          <li>Four players in two teams; partners sit across. 24 cards, 9 to A; six each.</li>
-          <li>Bid once each, starting left of the dealer: pass, 1–6 tricks, or Hoss (play alone for all 6). If everyone passes, the dealer must bid.</li>
-          <li>The high bidder names trump. The jack of trump (right bar) is highest, then the other jack of that colour (left bar, which counts as trump), then A K Q 10 9 of trump.</li>
-          <li>Follow the suit that was asked if you can. Highest trump wins, otherwise the highest card of the suit asked.</li>
-          <li>Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. Hoss is ±12 (Double Hoss ±24), and the first trick the other team takes ends it at once. First to 31 wins.</li>
-        </ul>
+        <HowHossWorks />
       }
       <button type="button" class="row" data-testid="leave-game" aria-expanded="@(_confirmLeave ? "true" : "false")" @onclick="Leave">
         <span class="row-title">Leave game</span><span class="chevron @(_confirmLeave ? "up" : "")" aria-hidden="true">›</span>
@@ -135,12 +134,13 @@
         <div class="leave-confirm" role="group" aria-label="Leave the game?" data-testid="leave-confirm-box">
           <p class="leave-text" data-testid="leave-confirm-text">Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.</p>
           <div class="leave-buttons">
-            <button type="button" class="stay" data-testid="leave-cancel" @onclick="() => _confirmLeave = false">STAY</button>
+            <button type="button" class="stay" data-testid="leave-cancel" @ref="_stay" @onclick="() => _confirmLeave = false">STAY</button>
             <button type="button" class="leave" data-testid="leave-confirm" @onclick="ConfirmLeave">LEAVE</button>
           </div>
         </div>
       }
     </div>
+    <LegalLinks NewTab="true" data-testid="sheet-legal-links" />
     <div class="handle" aria-hidden="true"></div>
   </section>
 }
@@ -174,14 +174,28 @@
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
 
   private bool _confirmLeave;
+  private bool _focusStay;
+  private ElementReference _stay;
 
   /// <summary>A seated player is asked first (leaving frees their seat for a bot); anyone else just goes home.</summary>
   private void Leave()
   {
     if (View.Seated && View.Stage is not (GameStage.Lobby or GameStage.Finished))
-      _confirmLeave = !_confirmLeave;
+      _focusStay = _confirmLeave = !_confirmLeave;
     else
       Navigation.NavigateTo("/");
+  }
+
+  /// <summary>
+  /// The question opens at the foot of the sheet, below the fold on a short phone: focusing STAY (the safe answer)
+  /// scrolls it into view and puts the keyboard on it.
+  /// </summary>
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!_focusStay)
+      return;
+    _focusStay = false;
+    await _stay.FocusAsync();
   }
 
   private Task ConfirmLeave()

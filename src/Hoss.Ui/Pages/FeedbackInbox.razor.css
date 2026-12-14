@@ -1,0 +1,163 @@
+/* The owner's feedback inbox: a reading list, not a game screen, so it may scroll. One column, capped for reading
+   on a desktop; the feedback button keeps the top-right corner, so the header leaves room for it. */
+.inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 28px;
+  box-sizing: border-box;
+}
+
+.inbox-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-right: 56px;   /* the feedback button's corner */
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(22px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  color: var(--hoss-primary);
+}
+
+.inbox-total,
+.inbox-page {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(14px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}
+
+.inbox-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter,
+.pager {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+
+.filter[aria-pressed="true"] {
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.pager:disabled {
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-text-disabled);
+  cursor: default;
+}
+
+.filter:focus-visible,
+.pager:focus-visible,
+.note-game:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.inbox-empty {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--hoss-text-muted);
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+  min-width: 0;
+}
+
+.note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.note-category {
+  padding: 2px 10px;
+  border-radius: var(--hoss-radius-pill);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  letter-spacing: .08em;
+  border: 1.5px solid var(--hoss-lines);
+  color: var(--hoss-text);
+}
+
+.category-bug {
+  border-color: var(--hoss-error);
+  color: var(--hoss-error);
+}
+
+.category-idea {
+  border-color: var(--hoss-primary);
+  color: var(--hoss-primary);
+}
+
+.note-time {
+  font-size: 13px;
+  color: var(--hoss-text-muted);
+}
+
+.note-message {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--hoss-text);
+}
+
+.note-context {
+  font-size: 13px;
+  color: var(--hoss-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.note-game {
+  color: var(--hoss-primary);
+}
+
+.inbox-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

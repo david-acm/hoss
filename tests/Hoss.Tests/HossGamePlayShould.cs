@@ -8,7 +8,7 @@ namespace Hoss.Tests;
 public class HossGamePlayShould
 {
   [Fact]
-  public void Start_play_with_the_named_trump_and_the_player_after_the_dealer_leading()
+  public void Start_play_with_the_named_trump_and_the_bid_winner_leading()
   {
     var game = Given(PlayingSpades);
 
@@ -20,10 +20,37 @@ public class HossGamePlayShould
     game.TricksTaken.Should().BeEmpty();
   }
 
+  // Owner decision 11 (2026-12-13): the bid winner leads the first trick.
   [Fact]
-  public void Lead_from_the_player_after_the_dealer_whoever_won_the_bid() =>
-    Given([.. Bidding, .. BiddingWonBy(Bob, Bid.Two), new V1.TrumpSelected(Bob, Suit.Hearts)])
-      .CurrentSeat.Should().Be(new Seat(2));
+  public void Lead_from_the_bid_winner_even_when_another_player_sits_after_the_dealer()
+  {
+    var game = Given([.. Bidding, .. BiddingWonBy(Bob, Bid.Two), new V1.TrumpSelected(Bob, Suit.Hearts)]);
+
+    game.TrickLeader.Should().Be(new Seat(1));
+    game.CurrentSeat.Should().Be(new Seat(1));
+  }
+
+  // Streams stored before decision 11 changed (2026-12-13) had the player after the dealer lead whoever won the bid.
+  [Fact]
+  public void Replay_a_hand_stored_with_the_player_after_the_dealer_leading()
+  {
+    var game = Given([.. Bidding, .. BiddingWonBy(Bob, Bid.Two), new V1.TrumpSelected(Bob, Suit.Spades), .. SpadesTricks(6),
+      new V1.HandScored(Team.EastWest, 3, new GameScore(0, 3))]);
+
+    game.Stage.Should().Be(GameStage.ReadyToDeal);
+    game.Scores.Should().Be(new GameScore(0, 3));
+    game.LastHand.Should().Be(new HandResult(1, new PlacedBid(Bob, new Seat(1), Bid.Two), Suit.Spades, null,
+      Points: 3, NorthSouthTricks: 3, EastWestTricks: 3));
+  }
+
+  [Fact]
+  public void Replay_a_first_trick_stored_with_the_player_after_the_dealer_leading()
+  {
+    var game = Given([.. Bidding, .. BiddingWonBy(Bob, Bid.Two), new V1.TrumpSelected(Bob, Suit.Spades), .. SpadesTricks(1)]);
+
+    game.TricksTaken.Single().Leader.Should().Be(new Seat(2));
+    game.CurrentSeat.Should().Be(new Seat(2));
+  }
 
   [Fact]
   public void Play_with_all_four_seats_after_a_normal_bid()
@@ -35,12 +62,12 @@ public class HossGamePlayShould
   }
 
   [Fact]
-  public void Play_three_card_tricks_and_skip_a_partner_who_sits_out_for_the_first_lead()
+  public void Play_three_card_tricks_with_the_lone_player_leading()
   {
-    // Ann (seat 0) hosses, so Cid (seat 2, after the dealer) sits out and Dee leads (rule 11).
+    // Ann (seat 0) hosses, so her partner Cid (seat 2) sits out and Ann, the bid winner, leads (decision 11).
     var game = Given(AnnPlaysAloneSpades);
 
-    game.CurrentSeat.Should().Be(new Seat(3));
+    game.CurrentSeat.Should().Be(new Seat(0));
     game.CurrentTrick!.Active.Should().Be(ActiveSeats.ForLonePlayer(new Seat(0)));
     game.CurrentTrick.Active.Count.Should().Be(3);
   }

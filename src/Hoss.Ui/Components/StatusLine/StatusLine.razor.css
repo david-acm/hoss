@@ -24,7 +24,16 @@
   font-size: 14px;
 }
 
+/* On a narrow phone your own name gives way (an ellipsis) before the line above your hand does. */
+.name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .out-tag {
+  flex: none;
   font-weight: 500;
   color: var(--hoss-text-muted);
 }
@@ -87,6 +96,35 @@
   font-size: 13px;
   line-height: 1.15;
   color: var(--hoss-text-muted);
+}
+
+/* A narrow phone (360px and so): a little smaller, so "PICK A CARD TO PLAY" keeps one line and "GIVE A CARD TO
+   ALEXANDRA" its name, next to a badge that may read "CHRISTOPHER SITS OUT". */
+@media (max-width: 400px) {
+  .status-line {
+    gap: 8px;
+  }
+
+  .me {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .lines {
+    flex: none;
+    max-width: calc(100% - 96px);
+  }
+
+  .text {
+    font-size: calc(16px * var(--hoss-label-scale));
+  }
+
+  .text.your-move {
+    padding: 3px 8px;
+    letter-spacing: .02em;
+  }
 }
 
 /* Your turn: the ring closes in on your badge, the line nudges once, then the ring breathes softly

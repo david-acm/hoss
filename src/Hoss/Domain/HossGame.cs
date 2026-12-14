@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 using static Hoss.Domain.HossEvents;
 
@@ -23,6 +25,17 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
   /// seat tokens. Never leaves the server: <c>GameView</c> does not show it.
   /// </summary>
   public string? SeatTokenHash { get; init; }
+
+  /// <summary>
+  /// Whether <paramref name="token"/> proves the caller holds this seat. A seat with a token needs that token. A seat
+  /// taken before tokens existed has none and stays open, so games in progress at the deploy keep working; a bot's own
+  /// seat has none either, but nobody acts for a bot over HTTP.
+  /// </summary>
+  public bool Proves(string? token) =>
+    SeatTokenHash is not { } hash
+      ? Bot is null || Left
+      : !string.IsNullOrEmpty(token)
+        && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(hash), Encoding.ASCII.GetBytes(SeatToken.Hash(token)));
 
   /// <summary>The player left and no bot took the seat: it waits, and nobody moves for it.</summary>
   [JsonIgnore]
@@ -242,21 +255,28 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return ReceivedCard is null ? game : game.OpenPlay();
   }
 
-  /// <summary>Play opens with the player after the dealer, skipping a seat that sits out (rule 11).</summary>
+  /// <summary>Play opens with the bid winner leading the first trick; after a Hoss that is the lone player (decision 11).</summary>
   private HossGame OpenPlay()
   {
-    var leader = ActiveSeats.FirstLead(Dealer!.Value);
+    var leader = WinningBid!.Seat;
     return this with { Stage = GameStage.Playing, TrickLeader = leader, CurrentSeat = leader, TrickPlays = [], TricksTaken = [] };
   }
 
   private IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Without(Seat seat, Card card) =>
     Hands.ToDictionary(h => h.Key, IReadOnlyList<Card> (h) => h.Key == seat ? [.. h.Value.Where(c => c != card)] : h.Value);
 
+  /// <summary>
+  /// The card goes from the hand to the trick. The hand's first card is led by whoever played it: the deciders
+  /// only let the bid winner lead (decision 11), but a stream stored before 2026-12-13 had the player after the
+  /// dealer lead, and it must replay as it was played.
+  /// </summary>
   public HossGame Apply(V1.CardPlayed e)
   {
     var seat = Player(e.PlayerId)!.Seat;
-    var trick = CurrentTrick!.With(seat, e.Card);
-    return this with
+    var opening = TricksTaken.Count == 0 && TrickPlays.Count == 0;
+    var game = opening ? this with { TrickLeader = seat } : this;
+    var trick = game.CurrentTrick!.With(seat, e.Card);
+    return game with
     {
       Hands = Without(seat, e.Card),
       TrickPlays = trick.Plays,

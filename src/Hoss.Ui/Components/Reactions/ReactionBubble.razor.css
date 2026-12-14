@@ -176,7 +176,7 @@
 }
 
 /* Desktop: by the seats around the felt. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape) {
   .reaction {
     font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
     max-width: 30%;

@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Features.FeedbackInbox;
 using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -23,10 +24,13 @@ public static class CritterStack
     services
       .AddPolecat(opts =>
       {
-        opts.Connection(connectionString);
+        opts.Connection(ServerlessResume.WithRetries(connectionString));   // rides out an auto-paused database (#96)
         opts.DatabaseSchemaName = "hoss";
         opts.Events.StreamIdentity = StreamIdentity.AsString;            // "hoss-{code}"
         opts.Projections.Snapshot<HossGame>(SnapshotLifecycle.Inline);   // read-your-own-writes, no daemon
+        // The owner's feedback inbox: one document per feedback-{id} stream, paged newest first by its index.
+        opts.Projections.Add<FeedbackNoteProjection>(ProjectionLifecycle.Inline);
+        opts.Schema.For<FeedbackNote>().Index(n => n.SubmittedAt);
       })
       // Polecat does NOT create pc_streams/pc_events lazily on FetchForWriting (unlike Marten), so a
       // [WriteAggregate] on a fresh database fails with "Invalid object name". Build everything at startup.
@@ -44,15 +48,32 @@ public static class CritterStack
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
     services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
 
+    // The feedback inbox's key (Feedback:InboxKey, a Container App secret); unset keeps the inbox off.
+    services.AddOptions<FeedbackInboxSettings>().BindConfiguration(FeedbackInboxSettings.Section);
+
     services.AddWolverine(opts =>
     {
       opts.Policies.AutoApplyTransactions();
       opts.Discovery.IncludeAssembly(typeof(CritterStack).Assembly);
 
+      // #91: a failed push, bot-driver run or bot turn is retried, not dead-lettered on its first throw.
+      opts.Policies.Add(new GameMessageRetries());
+
+      // #91 (owner decision): the local queues (the push, the bot driver, the bot turn) are durable. Each envelope is
+      // stored in Wolverine's own tables in the hoss schema inside the command's transaction, so a change that committed
+      // but was not yet pushed (or a bot not yet driven) survives the process stopping and is handled by the next node.
+      // Cost: one inbox row per handler inserted in the command's existing transaction, marked handled afterwards; measured
+      // locally (300 joins, warm host, SQL Server 2025 container) p50 8.1 -> 10.1 ms, p95 15.0 -> 14.6-20.2 ms. Recovery
+      // runs on Wolverine's default timings: about 20 s after a graceful stop, about 65 s after a crash (stale-node ejection).
+      opts.Policies.UseDurableLocalQueues();
+
       // The bot driver waits out the bot's thinking time on its own queue, so a waiting bot neither holds
       // up the realtime push nor another game's bots (docs/decisions/0003-bots.md).
       opts.LocalQueue(BotDriverHandler.Queue).MaximumParallelMessages(64);
     });
+
+    // #92: on start, every game whose turn is a bot's gets that bot's turn again, so no table waits for good.
+    services.AddHostedService<BotRecovery>();
 
     return services;
   }

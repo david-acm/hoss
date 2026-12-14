@@ -20,6 +20,10 @@ on:
         required: false
         type: string
         default: ''
+    secrets:
+      FEEDBACK_INBOX_KEY:
+        description: 'Key of the owner''s feedback inbox (owner-setup.sh --inbox-key); absent leaves the inbox off'
+        required: false
     outputs:
       fqdn:
         description: 'The app FQDN, once it rolled'
@@ -51,9 +55,10 @@ jobs:
       AZURE_RESOURCE_GROUP: ${{ inputs.resource_group }}
       PARAM_FILE: infra/env/${{ inputs.target }}.bicepparam
       BUDGET_ALERT_EMAIL: ${{ vars.BUDGET_ALERT_EMAIL }}
-      # Prod sizing; infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
-      MIN_REPLICAS: ${{ vars.MIN_REPLICAS || '0' }}
-      DATABASE_SKU: ${{ vars.DATABASE_SKU || 'FreeServerless' }}
+      # Prod sizing overrides; empty (unset) keeps infra/env/prod.bicepparam's defaults (0 replicas, Basic).
+      # infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
+      MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
+      DATABASE_SKU: ${{ vars.DATABASE_SKU }}
       SQL_ADMIN_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       IMAGE_REPO: hoss-web
 
@@ -87,11 +92,23 @@ jobs:
           echo "budget_start=$budget_start" >> "$GITHUB_OUTPUT"
           echo "Current image: ${image:-<none, first deploy>}"
 
+      # Azure SQL changes a free-offer database's tier only after the free limit is off, in its own update
+      # (docs/deploy.md#database-sku-and-replicas). When the parameter file asks for another SKU, this does that
+      # first update, so the Bicep step's SKU change is an in-place scale. A no-op on dev and on every later deploy.
+      - name: Leave the free database offer (only when the SKU moves off it)
+        run: |
+          set -euo pipefail
+          sku=$(az bicep build-params --file "$PARAM_FILE" --stdout \
+            | jq -r '.parametersJson | fromjson | .parameters.databaseSku.value')
+          bash infra/scripts/leave-free-tier.sh "$AZURE_RESOURCE_GROUP" "$sku"
+
       - name: Deploy infrastructure (Bicep)
         id: infra
         env:
           CONTAINER_IMAGE: ${{ steps.state.outputs.image }}
           BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+          # The owner's feedback inbox key (a @secure() parameter: kept out of the deployment's history); unset: off.
+          FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
         run: |
           set -euo pipefail
           az deployment sub create \
@@ -201,6 +218,7 @@ jobs:
           APP_EXISTED: ${{ steps.state.outputs.image != '' }}
           WEB_APP: ${{ steps.infra.outputs.webAppName }}
           BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+          FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
         run: |
           set -euo pipefail
           if [ "$APP_EXISTED" = "true" ]; then
@@ -218,7 +236,7 @@ jobs:
 
       # The readiness gate: /health/ready answers 200 once the app has started (it applies its schema at
       # startup) and can reach the event store. Allows for scale-from-zero plus a serverless database
-      # resume (20 x 15 s); a timeout fails with what 000 / 503 mean. Also the API smoke test's warm-up.
+      # resume on dev (20 x 15 s); a timeout fails with what 000 / 503 mean. Also the API smoke test's warm-up.
       - name: Wait for /health/ready
         env:
           FQDN: ${{ steps.roll.outputs.fqdn }}

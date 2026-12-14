@@ -1,0 +1,120 @@
+.legal {
+  padding: 12px 10px 32px;
+  box-sizing: border-box;
+}
+
+.legal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 18px 28px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-size: 16px;
+  line-height: 1.55;
+  /* Storage keys and links wrap rather than push a phone sideways. */
+  overflow-wrap: anywhere;
+}
+
+/* The feedback button sits fixed in the top-right corner: the first line leaves it room. */
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 56px;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: .12em;
+  text-decoration: none;
+  color: var(--hoss-primary);
+}
+
+.legal-page ::deep h1 {
+  margin: 8px 0 4px;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
+  line-height: 1.2;
+  letter-spacing: .04em;
+  color: var(--hoss-primary);
+}
+
+/* FocusOnNavigate moves focus to the h1 for screen readers; a ring there adds nothing. */
+.legal-page ::deep h1:focus {
+  outline-style: none;
+}
+
+.legal-page ::deep h2 {
+  margin: 22px 0 4px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(19px * var(--hoss-label-scale));
+  letter-spacing: .03em;
+  color: var(--hoss-primary);
+}
+
+.legal-page ::deep h3 {
+  margin: 14px 0 2px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.legal-page ::deep p {
+  margin: 6px 0;
+}
+
+.legal-page ::deep ul {
+  margin: 6px 0;
+  padding-left: 22px;
+}
+
+.legal-page ::deep li {
+  margin-bottom: 4px;
+}
+
+.legal-page ::deep .lead {
+  color: var(--hoss-text-muted);
+  font-size: 14px;
+}
+
+.legal-page ::deep a:not(.home) {
+  color: var(--hoss-primary);
+  text-decoration: underline;
+}
+
+.legal-page ::deep a:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.legal-page ::deep code {
+  padding: 0 4px;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-raised);
+  font-size: 14px;
+}
+
+.legal-page ::deep .draft {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-raised);
+}
+
+@media (min-width: 1024px) {
+  .legal {
+    padding: 28px 24px 48px;
+  }
+
+  .legal-page {
+    zoom: var(--hoss-zoom);
+    padding: 20px 32px 36px;
+  }
+}

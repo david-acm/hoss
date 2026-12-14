@@ -67,7 +67,7 @@ public sealed class DesktopShould(HossAppFixture app)
   /// each the first card the server accepts from whoever's turn it is. Returns the code and the player
   /// whose turn it is in the second trick.
   /// </summary>
-  private static async Task<(int Code, int Viewer)> IntoTheSecondTrickAsync(HttpClient api)
+  internal static async Task<(int Code, int Viewer)> IntoTheSecondTrickAsync(HttpClient api)
   {
     var code = (await ReadAsync(await api.PostAsync("/api/games", content: null))).GetProperty("gameId").GetInt32();
 
