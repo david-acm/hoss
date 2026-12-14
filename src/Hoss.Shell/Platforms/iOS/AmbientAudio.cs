@@ -17,7 +17,7 @@ internal static class AmbientAudio
     try
     {
       var session = AVAudioSession.SharedInstance();
-      if (!session.SetCategory(AVAudioSession.CategoryAmbient, AVAudioSessionCategoryOptions.MixWithOthers, out var error))
+      if (!session.SetCategory(AVAudioSessionCategory.Ambient, AVAudioSessionCategoryOptions.MixWithOthers, out var error))
       {
         DeviceLog.Write(LogLevel.Warning, $"audio session: could not set ambient ({error?.LocalizedDescription})");
         return;
