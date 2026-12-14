@@ -52,6 +52,18 @@ public sealed class TrumpMarkShould : UiTest
     Open(NamingTrump()).FindAll("[data-testid=trump-mark]").Should().BeEmpty();
   }
 
+  /// <summary>Owner: nothing about trump on the felt until it is confirmed, not even a preview of the suit the picker tapped.</summary>
+  [Fact]
+  public void LeaveTheFeltBareOnThePickersScreenAfterASuitIsTapped()
+  {
+    var cut = Open(NamingTrump());
+
+    cut.Find("[data-testid=trump-suit-Diamonds]").Click();
+
+    cut.FindAll("[data-testid=table] [data-testid=trump-mark], [data-testid=table] [data-suit]").Should().BeEmpty();
+    cut.FindAll("[data-testid=hand] [data-testid=trump-band]").Should().NotBeEmpty("the band previews in the picker's hand, not on the felt");
+  }
+
   [Fact]
   public void PressTheTrumpSuitIntoTheFeltDuringTheHossSwap()
   {
