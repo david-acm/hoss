@@ -416,6 +416,13 @@
   margin-top: 4px;
 }
 
+/* RESUME is a filled MudButton, flat Primary by MudBlazor: polished brass like the other main buttons, with
+   MudBlazor's own elevation, so neon (flat brass, an empty bevel) is unchanged. */
+.resume ::deep .main:not(:disabled) {
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
+}
+
 .forget {
   align-self: center;
   min-height: 44px;
