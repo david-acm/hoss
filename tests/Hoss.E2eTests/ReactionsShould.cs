@@ -4,6 +4,7 @@ using Hoss.Domain;
 using Hoss.Features.CreateGame;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
+using Hoss.Ui.Table;
 
 namespace Hoss.E2eTests;
 
@@ -111,6 +112,89 @@ public sealed class ReactionsShould(HossAppFixture app)
     await Assertions.Expect(bubble).ToBeVisibleAsync();
     (await bubble.EvaluateAsync<string>("e => getComputedStyle(e).animationName")).Should().StartWith("reaction-fade");
   }
+
+  /// <summary>
+  /// Every word a seat can say, at every seat spot, in both themes and at every supported size (the three viewports
+  /// and the small phones): the words stay inside their bubble and the bubble stays on the table. A long shout wraps
+  /// to a second line rather than running out of its bubble or off the screen. Each bubble is drawn with the real
+  /// markup, CSS and fonts (a copy of a live shout, given the words and the spot), one at a time. The frame shows the
+  /// longest words at the side seats and at yours.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepEveryShoutInsideItsBubble(string theme)
+  {
+    using var api = app.Api();
+    var words = SeatWords.SelectMany(list => list.Words).Distinct().ToArray();
+    var longest = words.OrderByDescending(w => w.Length).Take(3).ToArray();
+    var misses = new List<string>();
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"13-reaction-long-{theme}", "/", async page =>
+    {
+      var (code, ids) = await DealtGameAsync(api);
+      await OpenAsAliceAsync(page, code, ids);
+      await PostAsync(api, $"/api/games/{code}/players/{ids[2]}/bids", new { bid = "Hoss" });
+      await Assertions.Expect(page.Locator("[data-testid=reaction]")).ToBeVisibleAsync();
+      await page.EvaluateAsync(StageShouts);
+
+      var size = page.ViewportSize!;
+      foreach (var miss in await page.EvaluateAsync<string[]>("w => window.__fits(['left', 'right', 'top', 'bottom'], w)", words))
+        misses.Add($"{theme} {size.Width}x{size.Height}: {miss}");
+
+      await page.EvaluateAsync("w => { window.__hideLive(); window.__shout('left', 'groan', w[0]); window.__shout('right', 'tease', w[1]); window.__shout('bottom', 'cheer', w[2]); }", longest);
+    }, theme, viewports: [.. Screens.Viewports, .. Screens.Phones]);
+
+    string.Join(Environment.NewLine, misses).Should().BeEmpty("a shout must fit its bubble and the bubble the table");
+  }
+
+  /// <summary>The lists a seat says (in a bubble by the seat); the rest burst out in the centre.</summary>
+  private static readonly WordList[] SeatWords =
+  [
+    TrickWords.Winner, TrickWords.Loser, TrumpedWords.Winner, TrumpedWords.Victim, HossWords.Opponent,
+    StuckDealerWords.Dealer, HandMadeWords.Bidder,
+  ];
+
+  /// <summary>
+  /// Copies a live shout into a template (its scoped CSS attribute included). <c>__shout(spot, mood, text)</c> adds a
+  /// still bubble at a seat spot; <c>__fits(spots, words)</c> draws each word at each spot, one at a time, and returns
+  /// the ones whose words run past the bubble or whose bubble (unrotated) leaves the shouts' layer.
+  /// </summary>
+  private const string StageShouts = """
+    () => {
+      const layer = document.querySelector('[data-testid=reactions]');
+      const template = layer.querySelector('[data-testid=reaction]').cloneNode(true);
+      template.querySelector('.sr')?.remove();
+      template.removeAttribute('data-id');
+      window.__hideLive = () => layer.querySelectorAll('[data-testid=reaction]:not([data-staged])').forEach(e => e.style.visibility = 'hidden');
+      window.__shout = (spot, mood, text) => {
+        const bubble = template.cloneNode(true);
+        bubble.className = `reaction seat ${spot} ${mood}`;
+        bubble.dataset.spot = spot;
+        bubble.dataset.staged = '';
+        bubble.style.animation = 'none';
+        bubble.querySelector('.words').textContent = text;
+        layer.appendChild(bubble);
+        return bubble;
+      };
+      window.__fits = (spots, words) => {
+        const misses = [];
+        const table = layer.getBoundingClientRect();
+        for (const spot of spots)
+          for (const text of words) {
+            const bubble = window.__shout(spot, 'cheer', text);
+            bubble.style.transform = 'var(--shift)';
+            const past = bubble.scrollWidth - bubble.clientWidth;
+            const box = bubble.getBoundingClientRect();
+            const out = Math.max(table.left - box.left, box.right - table.right, 0);
+            if (past > 0 || out > 0.5)
+              misses.push(`${spot} "${text}": ${past}px past its bubble, ${Math.round(out)}px off the table`);
+            bubble.remove();
+          }
+        return misses;
+      };
+    }
+    """;
 
   private static async Task OpenAsAliceAsync(IPage page, string code, IReadOnlyDictionary<int, int> ids)
   {
