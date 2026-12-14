@@ -17,7 +17,25 @@ namespace Hoss.E2eTests;
 [Trait("Category", "E2E")]
 public sealed class ChristmasShould(HossAppFixture app)
 {
+  /// <summary>The three supported sizes and an iPhone 15 in Safari (its visible area).</summary>
   private static readonly (string Name, int Width, int Height)[] Sizes = [.. Screens.Viewports, ("iphone", 393, 659)];
+
+  /// <summary>An iPhone 15/16 Pro drawn edge to edge, the Dynamic Island band on top and the home indicator below.</summary>
+  private static readonly (string Name, int Width, int Height)[] Island = [("iphone-island", 393, 852)];
+
+  /// <summary>
+  /// A frame at each of <see cref="Sizes"/>, then one on the edge-to-edge iPhone, where nothing a player taps or reads
+  /// may sit in the island's or the home indicator's band (the snow, being decoration, may).
+  /// </summary>
+  private async Task CaptureAsync(string step, string path, Func<IPage, Task> prepare, string theme, string? seatOf = null, bool touch = true)
+  {
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, path, prepare, Sizes, theme, seatOf: seatOf, touch: touch);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, path, async page =>
+    {
+      await prepare(page);
+      await Screens.AssertClearOfSafeAreaAsync(page, Screens.SafeArea.DynamicIsland, step);
+    }, Island, theme, seatOf: seatOf, touch: touch, safeArea: Screens.SafeArea.DynamicIsland);
+  }
 
   [Theory]
   [InlineData("wood", "folk")]
@@ -26,7 +44,7 @@ public sealed class ChristmasShould(HossAppFixture app)
   {
     using var season = app.InSeason(Season.Christmas);
 
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"40-christmas-landing-{theme}", "/", async page =>
+    await CaptureAsync($"40-christmas-landing-{theme}", "/", async page =>
     {
       var logo = page.Locator("h1 [data-testid=logo]");
       await Assertions.Expect(logo.Locator("[data-testid=logo-season]")).ToHaveAttributeAsync("data-style", style);
@@ -39,7 +57,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       var overlaps = plaque.X < button.X + button.Width && button.X < plaque.X + plaque.Width
                   && plaque.Y < button.Y + button.Height && button.Y < plaque.Y + plaque.Height;
       overlaps.Should().BeFalse("the feedback button keeps the top-right corner to itself");
-    }, Sizes, theme, touch: false);
+    }, theme, touch: false);
   }
 
   [Fact]
@@ -71,12 +89,12 @@ public sealed class ChristmasShould(HossAppFixture app)
     }
 
     var alice = ids[0];
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"41-christmas-lobby-{theme}", $"/games/{code}?playerId={alice}", async page =>
+    await CaptureAsync($"41-christmas-lobby-{theme}", $"/games/{code}?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=lobby]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-style", style);
       await AssertSnowStaysBehindAsync(page);
-    }, Sizes, theme, seatOf: $"/games/{code}/play?playerId={alice}");
+    }, theme, seatOf: $"/games/{code}/play?playerId={alice}");
 
     foreach (var id in ids.Values)
       (await api.PostAsync($"/api/games/{code}/players/{id}/ready", null)).EnsureSuccessStatusCode();
@@ -85,32 +103,32 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     // Bidding: the face-down cards around the felt are flecked with snow.
     var bidder = ids[(await GameAsync(api, code)).CurrentSeat!.Value];
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"42-christmas-bidding-{theme}", $"/games/{code}/play?playerId={bidder}", async page =>
+    await CaptureAsync($"42-christmas-bidding-{theme}", $"/games/{code}/play?playerId={bidder}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Bidding");
       await AssertSnowyCardBacksAsync(page);
       await Assertions.Expect(page.Locator("[data-testid=table] [data-testid=felt-season]")).ToHaveAttributeAsync("data-style", style);
-    }, Sizes, theme);
+    }, theme);
 
     // Trick play: one bid of one, spades trump, the leader's card on the felt.
     await PlayUntilACardIsOnTheFeltAsync(api, code, ids);
     var next = ids[(await GameAsync(api, code)).CurrentSeat!.Value];
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"43-christmas-trick-{theme}", $"/games/{code}/play?playerId={next}", async page =>
+    await CaptureAsync($"43-christmas-trick-{theme}", $"/games/{code}/play?playerId={next}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Playing");
       await AssertSnowyCardBacksAsync(page);
       await Screens.AssertTrumpMarkClearAsync(page, "a card led in season");
-    }, Sizes, theme);
+    }, theme);
 
     // The hand summary: holly (wood) or a star (neon) in the banner's corner.
     await PlayHandAsync(api, code, ids);
     (await GameAsync(api, code)).Stage.Should().Be(GameStage.ReadyToDeal);
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"44-christmas-summary-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
+    await CaptureAsync($"44-christmas-summary-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
     {
       var sprig = page.Locator("[data-testid=hand-summary] [data-testid=summary-season]");
       await Assertions.Expect(sprig).ToHaveAttributeAsync("data-style", style);
       await Assertions.Expect(sprig).ToBeInViewportAsync(new() { Ratio = 1 });
-    }, Sizes, theme);
+    }, theme);
 
     // The win: a snowflake on each side of the crown.
     for (var hand = 2; (await GameAsync(api, code)).Stage != GameStage.Finished; hand++)
@@ -119,11 +137,11 @@ public sealed class ChristmasShould(HossAppFixture app)
       await PlayHandAsync(api, code, ids);
     }
 
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"45-christmas-won-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
+    await CaptureAsync($"45-christmas-won-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=won-headline]")).ToHaveTextAsync("WE WIN!");
       await Assertions.Expect(page.Locator("[data-testid=won-season]")).ToHaveAttributeAsync("data-style", style);
-    }, Sizes, theme);
+    }, theme);
   }
 
   /// <summary>Deals are done; bids until trump is named, then plays the leader's first legal card.</summary>
