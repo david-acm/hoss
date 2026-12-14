@@ -88,6 +88,7 @@ tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Har
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
+README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers):
                               the app's What's new shows the players' ones
 contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
@@ -394,7 +395,7 @@ it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, 
 scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
 adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
-only: CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
+only (the container image vulnerability scan runs once per prod release, below): CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
 crashed Docker and filled the disk. A PR's verification section says which tests ran locally (with counts and
 filters) and that the rest is left to CI; it never reports a suite as run when only CI ran it.
@@ -427,7 +428,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, image scan, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
@@ -570,6 +571,12 @@ fixture starts no host or SQL container and uses that URL. Each deploy leaves th
 production database. When a route or body the script uses changes, update the script:
 `tests/scripts/smoke-api.test.sh` (CI job `smoke-scripts`) runs it against a local host. How to read a failure:
 [`docs/azure-setup-walkthrough.md`](docs/azure-setup-walkthrough.md).
+
+**Image scan:** after every prod release `deploy.yml`'s `image-scan` job
+builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CRITICAL by default; repo variables
+`IMAGE_SCAN_SEVERITY`, `IMAGE_SCAN_IGNORE_UNFIXED`): a table in the job summary and SARIF in the Security tab (category
+`container-image`); report only, never a gate (`continue-on-error`, outside the roll's `needs`; guarded by
+`tests/scripts/image-scan.test.sh`; [`docs/deploy.md`](docs/deploy.md#image-scan)).
 
 ## The released app's requests keep working ([ADR 0009](docs/decisions/0009-app-api-compatibility.md))
 
