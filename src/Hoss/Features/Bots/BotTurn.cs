@@ -30,9 +30,11 @@ public record BotTurn(int GameId, Seat Seat, long Version)
 
   /// <summary>
   /// How long to wait before this game's due bot moves: the deal after a scored hand waits
-  /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits
-  /// <see cref="BotSettings.MoveDelay"/>.
+  /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits a time
+  /// <paramref name="pace"/> draws between <see cref="BotSettings.MoveDelayMin"/> and <see cref="BotSettings.MoveDelayMax"/>.
   /// </summary>
-  public static TimeSpan DelayFor(HossGame game, BotSettings settings) =>
-    game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0 ? settings.DealDelay : settings.MoveDelay;
+  public static TimeSpan DelayFor(HossGame game, BotSettings settings, BotPace pace) =>
+    game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0
+      ? settings.DealDelay
+      : pace.Between(settings.MoveDelayMin, settings.MoveDelayMax);
 }

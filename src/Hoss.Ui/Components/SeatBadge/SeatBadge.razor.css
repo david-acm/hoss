@@ -24,7 +24,7 @@
 }
 
 .seat-badge.turn {
-  border-color: var(--hoss-primary);
+  border-color: var(--hoss-ring-colour);
   box-shadow: var(--hoss-ring);
 }
 
