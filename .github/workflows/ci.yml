@@ -147,6 +147,12 @@ jobs:
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
 
+      # The prod image scan's report and its report-only wiring in deploy.yml (docs/deploy.md#image-scan).
+      - name: Script tests (image scan)
+        run: |
+          shellcheck .github/scripts/image-scan-summary.sh tests/scripts/image-scan.test.sh
+          bash tests/scripts/image-scan.test.sh
+
       # What runs for which change (docs/ci-scope.md): the `changes` job's script, ci.yml's wiring, and the path
       # filters of deploy.yml, ios-release.yml, ios-shell.yml and security.yml.
       - name: Script tests (CI scope)
