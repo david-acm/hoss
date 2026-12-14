@@ -373,13 +373,18 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test shards, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test shards, CI result, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
-**Container image**, and last **Coverage gate**, which needs Build & test and the chaos shards. The E2E and Chaos shards
+**Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
 time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a class tagged `E2E` or `Chaos` is in no
 shard, in two, or a listed class no longer exists, so a new test class goes into the lightest shard in the same PR.
 `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+**`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
+only when each succeeded or was skipped; it is the check main's ruleset requires (settings for the owner:
+[`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
+out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
+per commit), so every merged commit gets a result.
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
