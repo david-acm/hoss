@@ -250,6 +250,10 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   network is `GameSession`'s `Unreachable`/`AnswerLost` message, and the hub client reconnects on its own.
 - **Links out:** privacy, support (from the table) and GitHub open in Safari through `Launcher` (the `openLink` of
   `AddHossUi`), at the site's address. From the landing page, privacy and support open inside the app.
+- **Vibration:** WKWebView has no `navigator.vibrate`, so the table's vibration cues are UIKit haptics:
+  `AddHossUi(..., haptic: NativeHaptics.PlayAsync)`; `hoss-feedback.js` keeps the web's timing and hands each due
+  pattern to the app ([sound-and-haptics.md](sound-and-haptics.md#the-ios-app) has the mapping). Haptics need no
+  permission and send nothing off the device. "iOS app renders" checks the relay on the simulator (`haptic: turn`).
 - **Safe area:** `MainPage` has `SafeAreaEdges="Container"`: the web view stays clear of the notch, the status bar and
   the home indicator, and the page's colour (the wooden table's ground) fills those strips. `index.html` does not use
   `viewport-fit=cover`, so the game's CSS needs no `env(safe-area-inset-*)`. Status-bar text is light

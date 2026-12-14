@@ -11,6 +11,11 @@ namespace Hoss.Shell.Diagnostics;
 /// view's page from the native side, with no Web Inspector: every two seconds it logs what the page holds (whether
 /// Blazor started, what #app contains, the theme, the error banner, the page's script errors) and logs
 /// <see cref="Rendered"/> once the landing page is there. The job fails unless that line appears.
+/// Then it checks the haptics relay (docs/sound-and-haptics.md): every two seconds it hands one "turn" cue to
+/// hoss-feedback.js's <c>play</c>, the function the table sends every cue to, until <see cref="NativeHaptics"/> has
+/// played a pattern (Hoss.Ui's HostHaptics registers the relay with the module after the first render, so a first cue
+/// can come before it). NativeHaptics logs each pattern it plays ("haptic: turn ..."); the job fails unless that line
+/// appears. A simulator has no haptic engine, so the line is what can be checked.
 /// </summary>
 internal static class RenderProbe
 {
@@ -76,6 +81,7 @@ internal static class RenderProbe
   public static void Start(WKWebView webView, IDispatcher dispatcher)
   {
     var started = DateTimeOffset.UtcNow;
+    var rendered = false;
     var done = false;
     var busy = false;
     dispatcher.StartTimer(Every, () =>
@@ -85,15 +91,48 @@ internal static class RenderProbe
       if (!busy)
       {
         busy = true;
-        _ = ReadAsync(webView, DateTimeOffset.UtcNow - started).ContinueWith(t =>
+        var elapsed = DateTimeOffset.UtcNow - started;
+        var step = rendered ? FeelAsync(webView, elapsed) : ReadAsync(webView, elapsed);
+        _ = step.ContinueWith(t =>
         {
           busy = false;
-          if (t.Result)
+          if (!t.Result)
+            return;
+          if (rendered)
             done = true;
+          else
+            rendered = true;
         }, TaskScheduler.Default);
       }
       return true;
     });
+  }
+
+  // What Game.razor sends when your move arrives (hoss-feedback.js play: no sound, the "turn" pattern now).
+  private const string Cue = """
+    (function () {
+      import('./_content/Hoss.Ui/hoss-feedback.js')
+        .then(function (m) { m.play([], [{ pattern: 'turn', at: 0 }], 'wood'); })
+        .catch(function (e) { (window.__hossProbeErrors = window.__hossProbeErrors || []).push('haptic cue: ' + e); });
+      return 'sent';
+    })()
+    """;
+
+  /// <summary>Sends the page a turn cue, unless the native haptics have played one already (true: done).</summary>
+  private static async Task<bool> FeelAsync(WKWebView webView, TimeSpan elapsed)
+  {
+    if (NativeHaptics.Played > 0)
+      return true;
+    try
+    {
+      await webView.EvaluateJavaScriptAsync(new NSString(Cue));
+      DeviceLog.Write(LogLevel.Information, $"render-probe at {elapsed.TotalSeconds:0}s: sent a turn cue to hoss-feedback.js");
+    }
+    catch (Exception ex)
+    {
+      DeviceLog.Write(LogLevel.Warning, $"render-probe at {elapsed.TotalSeconds:0}s: the turn cue failed: {ex.Message}");
+    }
+    return false;
   }
 
   private static async Task<bool> ReadAsync(WKWebView webView, TimeSpan elapsed)
