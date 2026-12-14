@@ -132,6 +132,27 @@ public sealed class ExchangeShould : UiTest
   }
 
   [Fact]
+  public void TakeBackTheAskOnASecondTap()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=ask-Hearts]").Click();
+    cut.Find("[data-testid=ask-Hearts]").Click();
+    cut.Find("[data-testid=card-9D]").Click();
+
+    cut.Find("[data-testid=ask-Hearts]").GetAttribute("aria-pressed").Should().Be("false");
+    cut.Find("[data-testid=swap]").HasAttribute("disabled").Should().BeTrue("no ask chosen");
+  }
+
+  [Fact]
+  public void NameTheSwapButtonPlainlyUntilTheSwapIsReady()
+  {
+    var cut = Open(HossSwap(AnasHand), Ana);
+
+    cut.Find("[data-testid=swap]").TextContent.Trim().Should().Be("SWAP");
+  }
+
+  [Fact]
   public void ShowThePartnerTheAskWithTheMatchingBestCardSuggested()
   {
     var cut = Open(HossSwap(CysHand, BestSpade), Cy);
