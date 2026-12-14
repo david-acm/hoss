@@ -47,6 +47,7 @@ public static class CritterStack
 
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
     services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
+    services.AddSingleton(new BotPace(Random.Shared));   // the thinking time's randomness, method-injected into BotDriverHandler
 
     // The feedback inbox's key (Feedback:InboxKey, a Container App secret); unset keeps the inbox off.
     services.AddOptions<FeedbackInboxSettings>().BindConfiguration(FeedbackInboxSettings.Section);
