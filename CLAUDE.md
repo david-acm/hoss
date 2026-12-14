@@ -88,6 +88,7 @@ tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Har
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
+README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers):
                               the app's What's new shows the players' ones
 contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
