@@ -12,6 +12,9 @@ public sealed class GameSummaryShould : UiTest
 {
   private const int Ana = 1, Ben = 2, Dee = 4;
 
+  /// <summary>The scored hands here were played with hearts trump (Tables.Scored).</summary>
+  private static readonly string Hearts = Hoss.Ui.Table.CardText.Symbol(Suit.Hearts);
+
   private IRenderedComponent<Game> Open(GameResponse game, int playerId = Ana)
   {
     Api.Game = game;
@@ -33,7 +36,7 @@ public sealed class GameSummaryShould : UiTest
     cut.Find("[data-testid=summary-hand]").TextContent.Should().Be("HAND 9");
     cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("WE MADE IT!");
     cut.Find("[data-testid=summary-points]").TextContent.Should().Be("+5");
-    cut.Find("[data-testid=summary-line]").TextContent.Should().Be("You bid 4 · took 5");
+    cut.Find("[data-testid=summary-line]").TextContent.Should().Be($"You bid 4 {Hearts} · took 5");
     TextOf(cut.Find("[data-testid=summary-score-us]")).Should().Be("US 23 +5");
     TextOf(cut.Find("[data-testid=summary-score-them]")).Should().Be("THEM 24 ±0");
   }
@@ -63,7 +66,7 @@ public sealed class GameSummaryShould : UiTest
     var cut = Open(Scored(bidder: 0, bid: Bid.Four, taken: 5, points: 5, northSouth: 23, eastWest: 24), Ben);
 
     cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("THEY MADE IT");
-    cut.Find("[data-testid=summary-line]").TextContent.Should().Be("Ana bid 4 · took 5");
+    cut.Find("[data-testid=summary-line]").TextContent.Should().Be($"Ana bid 4 {Hearts} · took 5");
     TextOf(cut.Find("[data-testid=summary-score-us]")).Should().Be("US 24 ±0");
     TextOf(cut.Find("[data-testid=summary-score-them]")).Should().Be("THEM 23 +5");
     cut.FindAll("[data-testid=sparkles]").Should().BeEmpty();
@@ -82,7 +85,7 @@ public sealed class GameSummaryShould : UiTest
 
     cut.Find("[data-testid=summary-headline]").TextContent.Should().Be("SET!");
     cut.Find("[data-testid=summary-points]").TextContent.Should().Be("−12");
-    cut.Find("[data-testid=summary-line]").TextContent.Should().Be("Your Hoss · took 1 of 2");
+    cut.Find("[data-testid=summary-line]").TextContent.Should().Be($"Your Hoss {Hearts} · took 1 of 2");
     TextOf(cut.Find("[data-testid=summary-score-us]")).Should().Be("US 11 −12");
     cut.FindAll("[data-testid=hand] .playing-card").Should().BeEmpty("the cards left in a hand that stopped early are not played or shown");
   }

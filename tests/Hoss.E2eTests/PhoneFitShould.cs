@@ -11,9 +11,10 @@ namespace Hoss.E2eTests;
 /// Android, a folded Fold's 344px cover screen), in both themes. The game is driven through the API with long names
 /// (Alexandra, Bob, Christopher, Dee); each stage is opened by the player who acts and must not scroll (frames 40-47 in
 /// test-results/screenshots). On top of that the page is measured: the hand fits the screen, the pieces on the felt
-/// (seats, bid and trick cards with their tags and names, pills, the trump and swap choices, the status line) don't
+/// (seats, bid and trick cards with their tags and names, the trump and swap choices, the status line) don't
 /// overlap, bid labels stay inside their cards, every enabled control can be tapped (nothing paints over it), and the
-/// status line, the next bidder and the partner's name are not cut short or broken mid-word.
+/// status line, the next bidder and the partner's name are not cut short or broken mid-word. Once trump is named, the
+/// trump watermark on the felt stays mostly uncovered, even under a full four-card trick, and paints over nothing.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -56,7 +57,6 @@ public sealed class PhoneFitShould(HossAppFixture app)
         const add = (group, selector) => document.querySelectorAll(selector).forEach(e => shown(e) && groups.push([group, e]));
         add('seat', '[data-testid^=seat-badge-]');
         add('replace', '[data-testid^=replace-seat-], [data-testid=replace-level]');
-        add('pills', '[data-testid=trump-pill], [data-testid=asked-pill]');
         add('tricks', '.game [data-testid=tricks-line]');
         add('order', '[data-testid=bid-order]');
         for (const slot of document.querySelectorAll('[data-testid=bid-cards] [data-place], [data-testid=trick-area] > [data-place]'))
@@ -162,6 +162,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
     // Every ask can be tapped (the trump pill once sat on BEST ♠), and the card to give up too.
     await CaptureAsync("42-phone-swap-ask", Table(code, ids[0]), async page =>
     {
+      await Screens.AssertTrumpMarkClearAsync(page, "the Hoss swap");
       foreach (var suit in new[] { "Spades", "Hearts", "Diamonds", "Clubs" })
         await page.ClickAsync($"[data-testid=ask-{suit}]", new() { Timeout = 5_000 });
       await page.ClickAsync("[data-testid=ask-best-card]", new() { Timeout = 5_000 });
@@ -181,7 +182,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
   }
 
   [Fact]
-  public async Task FitTrickPlayWithTheWinningTagClearOfThePills()
+  public async Task FitTrickPlayWithTheWinningTagOnTheFelt()
   {
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
@@ -190,7 +191,11 @@ public sealed class PhoneFitShould(HossAppFixture app)
     var bidder = (await GameAsync(api, code)).CurrentSeat!.Value;
     await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/trump", new { suit = "Spades" });
 
-    // Two cards in: the winning one's partner sees it across the felt, at the top, under the pills.
+    // Trump just named: the bid winner leads, the watermark on an empty felt.
+    await CaptureAsync("44-phone-trump-named", Table(code, ids[bidder]), page =>
+      Screens.AssertTrumpMarkClearAsync(page, "trump just named"));
+
+    // Two cards in: the winning one's partner sees it across the felt, at the top.
     for (var i = 0; i < 2; i++)
       await PlayAnyCardAsync(api, code, ids[(await GameAsync(api, code)).CurrentSeat!.Value]);
     var trick = (await GameAsync(api, code)).CurrentTrick!;
@@ -210,6 +215,14 @@ public sealed class PhoneFitShould(HossAppFixture app)
       await PlayAnyCardAsync(api, code, ids[(await GameAsync(api, code)).CurrentSeat!.Value]);
     await CaptureAsync("44-phone-trick-full", Table(code, ids[(await GameAsync(api, code)).CurrentSeat!.Value]), page =>
       Assertions.Expect(page.Locator("[data-testid=trick-area] [data-place] .playing-card")).ToHaveCountAsync(3));
+
+    // The fourth card: all four cards of the trick on the felt (taken, until the next lead), and the trump still shows.
+    await PlayAnyCardAsync(api, code, ids[(await GameAsync(api, code)).CurrentSeat!.Value]);
+    await CaptureAsync("44-phone-trick-four", Table(code, ids[(await GameAsync(api, code)).CurrentSeat!.Value]), async page =>
+    {
+      await Assertions.Expect(page.Locator(".felt [data-testid=trick-area] [data-place] .playing-card")).ToHaveCountAsync(4);
+      await Screens.AssertTrumpMarkClearAsync(page, "a full four-card trick");
+    });
   }
 
   [Fact]

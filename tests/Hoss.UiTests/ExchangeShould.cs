@@ -210,8 +210,8 @@ public sealed class ExchangeShould : UiTest
   {
     var cut = Open(HossSwap(AnasHand), Ana);
 
-    TextOf(cut.Find("[data-testid=trump-pill]")).Should().Be("Spades is trump");
-    cut.FindAll("[data-testid=asked-pill]").Should().BeEmpty();
+    cut.Find("[data-testid=trump-mark]").GetAttribute("data-suit").Should().Be("Spades");
+    cut.FindAll("[data-testid=table-pills]").Should().BeEmpty();
   }
 
   [Fact]

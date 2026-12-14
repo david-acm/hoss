@@ -20,7 +20,14 @@
   <section class="facts">
     <div><span class="caption">HAND</span><span data-testid="panel-hand">@(View.Game.HandNumber > 0 ? View.Game.HandNumber : "—")</span></div>
     <div><span class="caption">DEALER</span><span data-testid="panel-dealer">@(View.Game.Dealer is { } d ? View.NameOf(d) : "—")</span></div>
-    <div><span class="caption">TRUMP</span><span data-testid="panel-trump">@(View.Trump?.ToString() ?? "—")</span></div>
+    <div><span class="caption">TRUMP</span><span class="trump-fact" data-testid="panel-trump">@if (View.Trump is { } trump)
+      {
+        <span class="suit @(CardText.IsRed(trump) ? "suit-red" : "suit-black")"><SuitIcon Suit="trump" Size="14" /></span>@trump
+      }
+      else
+      {
+        @("—")
+      }</span></div>
     <div><span class="caption">TRICK</span><span data-testid="panel-trick">@(View.Stage == GameStage.Playing ? $"{View.TrickNumber} of {TableView.TricksPerHand}" : "—")</span></div>
   </section>
 
@@ -50,7 +57,7 @@
     @if (View.LastTrickSlots.Count > 0)
     {
       <div class="last-table">
-        <TrickArea Slots="View.LastTrickSlots" Trump="View.Trump" Fill="true" />
+        <TrickArea Slots="View.LastTrickSlots" Trump="View.TrumpShown" Fill="true" />
       </div>
       <span class="muted winner" data-testid="panel-last-winner">@View.LastTrickWinner</span>
     }

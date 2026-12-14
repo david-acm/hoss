@@ -68,14 +68,6 @@
   justify-content: center;
 }
 
-.pills {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 8px;
-  z-index: 2;
-}
-
 .tricks {
   position: absolute;
   left: 12px;
@@ -178,6 +170,26 @@
 
 .won-bid .who {
   color: var(--hoss-text-muted);
+}
+
+/* The trump beside the winning bid, on a small card-face tile (the suit's own colour reads on the face in every theme). */
+.bid-suit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.bid-suit.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.bid-suit.suit-black {
+  color: var(--hoss-suit-black);
 }
 
 .my-bid .won-bid {
@@ -340,9 +352,8 @@
     margin: 17px 0 13px;
   }
 
-  /* While a trick is played the trump and asked pills run along the top: the top card and its WINNING tag start below. */
+  /* While a trick is played the tricks line runs along the bottom: the bottom card starts above it. */
   .game[data-stage="Playing"] .felt {
-    --inset-top: 66px;
     --inset-bottom: calc(36px + var(--spot-label) * 2);   /* the tricks line may take two lines on a narrow felt */
   }
 
@@ -401,10 +412,6 @@
   .scene {
     padding: 24px var(--felt-side-clear) 18px;
     box-sizing: border-box;
-  }
-
-  .pills {
-    top: 23px;
   }
 
   /* While bids go round the bid cards sit in the trick spots: the bid order gets the felt's width under your spot
@@ -506,10 +513,6 @@
     padding-top: 30px;
   }
 
-  .game .pills {
-    top: 28px;
-  }
-
   .game .tricks {
     bottom: 20px;
   }
@@ -532,7 +535,7 @@
   }
 }
 
-/* The suit on the CONFIRM button, on a card-face tile like the table pills. */
+/* The suit on the CONFIRM button, on a card-face tile. */
 .suit-chip {
   display: inline-flex;
   align-items: center;
