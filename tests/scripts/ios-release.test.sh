@@ -106,42 +106,53 @@ gated_environment() { # gated_environment <name> [reviewers]: exists, main only 
   printf '{"total_count":1,"branch_policies":[{"name":"main","type":"branch"}]}' \
     > "$FAKE_API/repos_david-acm_hoss_environments_${name}_deployment-branch-policies.json"
 }
-ready_repo() { gated_environment testflight 1; gated_environment ios-signing 0; }
+# The release job runs in ios-signing (the signing material and the upload key); there is no approval step any more.
+ready_repo() { gated_environment ios-signing 0; }
 plan() { run ios-release-plan.sh REPO=david-acm/hoss ASC_KEY_ID="$KEY_ID" ASC_ISSUER_ID="$ISSUER" IOS_BUNDLE_ID="$BUNDLE" "$@"; }
 
-t_plan_passes_when_both_environments_are_set_up() {
+t_plan_passes_when_ios_signing_is_set_up() {
   setup; ready_repo; plan
   [ "$(exit_code)" = 0 ] && [ "$(output bundle_id)" = "$BUNDLE" ] && grep -q TestFlight "$GITHUB_STEP_SUMMARY"
 }
-t_plan_fails_closed_when_testflight_is_missing() {
-  setup; gated_environment ios-signing 0; plan
-  [ "$(exit_code)" != 0 ] && out | grep -q "testflight"
+t_plan_no_longer_reads_the_testflight_environment() {
+  # The upload has no approval step: the testflight environment (and its reviewer) is not needed.
+  setup; ready_repo; plan
+  [ "$(exit_code)" = 0 ] && ! grep -q "environments/testflight" "$FAKE_LOG"
 }
-t_plan_fails_closed_without_a_required_reviewer() {
-  setup; ready_repo; gated_environment testflight 0; plan
-  [ "$(exit_code)" != 0 ] && out | grep -qi "reviewer"
+t_plan_summary_says_one_macos_job_without_approval() {
+  setup; ready_repo; plan
+  [ "$(exit_code)" = 0 ] && grep -qi "one macOS job" "$GITHUB_STEP_SUMMARY" && ! grep -qi "approv" "$GITHUB_STEP_SUMMARY"
 }
-t_plan_fails_closed_when_testflight_deploys_from_any_branch() {
+t_plan_warns_when_the_release_environment_still_has_a_reviewer() {
+  # Not a failure: the release still works, it only waits for an approval before it gets a runner.
+  setup; gated_environment ios-signing 1; plan
+  [ "$(exit_code)" = 0 ] && out | grep -q "::warning" && out | grep -q "ios-signing" && out | grep -qi "approval" &&
+  grep -qi "reviewer" "$GITHUB_STEP_SUMMARY"
+}
+t_plan_fails_closed_when_ios_signing_is_missing() {
+  setup; plan
+  [ "$(exit_code)" != 0 ] && out | grep -q "Environment 'ios-signing' does not exist"
+}
+t_plan_fails_closed_when_ios_signing_deploys_from_any_branch() {
   setup; ready_repo
-  printf '{"name":"testflight","protection_rules":[{"type":"required_reviewers"}],"deployment_branch_policy":null}' \
-    > "$FAKE_API/repos_david-acm_hoss_environments_testflight.json"
+  printf '{"name":"ios-signing","protection_rules":[],"deployment_branch_policy":null}' \
+    > "$FAKE_API/repos_david-acm_hoss_environments_ios-signing.json"
   plan
-  [ "$(exit_code)" != 0 ] && out | grep -q "main"
+  [ "$(exit_code)" != 0 ] && out | grep -q "ios-signing" && out | grep -q "main"
+}
+t_plan_fails_closed_when_ios_signing_admits_protected_branches() {
+  setup; ready_repo
+  printf '{"name":"ios-signing","protection_rules":[],"deployment_branch_policy":{"protected_branches":true,"custom_branch_policies":false}}' \
+    > "$FAKE_API/repos_david-acm_hoss_environments_ios-signing.json"
+  plan
+  [ "$(exit_code)" != 0 ]
 }
 t_plan_fails_closed_when_a_branch_policy_admits_more_than_main() {
   setup; ready_repo
   printf '{"branch_policies":[{"name":"main","type":"branch"},{"name":"claude/*","type":"branch"}]}' \
-    > "$FAKE_API/repos_david-acm_hoss_environments_testflight_deployment-branch-policies.json"
+    > "$FAKE_API/repos_david-acm_hoss_environments_ios-signing_deployment-branch-policies.json"
   plan
   [ "$(exit_code)" != 0 ]
-}
-t_plan_fails_closed_when_ios_signing_is_missing_or_open() {
-  setup; gated_environment testflight 1; plan; local a; a="$(exit_code)"
-  ready_repo
-  printf '{"name":"ios-signing","protection_rules":[],"deployment_branch_policy":null}' \
-    > "$FAKE_API/repos_david-acm_hoss_environments_ios-signing.json"
-  plan; local b; b="$(exit_code)"
-  [ "$a" != 0 ] && [ "$b" != 0 ] && out | grep -q "ios-signing"
 }
 t_plan_names_every_missing_variable() {
   setup; ready_repo; run ios-release-plan.sh REPO=david-acm/hoss ASC_KEY_ID= ASC_ISSUER_ID= IOS_BUNDLE_ID=
@@ -195,6 +206,10 @@ t_upload_deletes_the_key_when_altool_fails() {
 t_upload_never_prints_the_key() {
   setup; upload FAKE_ALTOOL_EXIT=1
   ! out | grep -q "not-a-real-key"
+}
+t_upload_names_the_environment_that_lacks_the_key() {
+  setup; upload ASC_API_KEY_P8=
+  [ "$(exit_code)" != 0 ] && out | grep -q "'ios-signing' environment" && ! out | grep -q "'testflight' environment"
 }
 t_upload_refuses_without_a_key_or_ipa() {
   setup; upload ASC_API_KEY_P8=; local a; a="$(exit_code)"
@@ -286,12 +301,85 @@ t_check_timeout_says_the_build_is_uploaded_and_still_processing() {
   [ "$(exit_code)" != 0 ] && out | grep -q "uploaded" && out | grep -q "still PROCESSING" && out | grep -qi "do not re-run"
 }
 
+# ── ios-release-secrets.sh ───────────────────────────────────────────────────────────────────────────────────────
+# The release job's first step: every secret it needs is set, before about 40 minutes of macOS go into the builds.
+all_secrets() {
+  run ios-release-secrets.sh IOS_DIST_CERT_P12_BASE64=Y2VydA== IOS_DIST_CERT_PASSWORD=s3cret-pass \
+    IOS_PROVISIONING_PROFILE_BASE64=cHJvZmlsZQ== ASC_API_KEY_P8="$P8" "$@"
+}
+t_secrets_pass_when_all_four_are_set() { setup; all_secrets; [ "$(exit_code)" = 0 ]; }
+t_secrets_name_every_missing_one_and_the_environment() {
+  setup; all_secrets IOS_DIST_CERT_PASSWORD= ASC_API_KEY_P8=
+  [ "$(exit_code)" != 0 ] && out | grep -q IOS_DIST_CERT_PASSWORD && out | grep -q ASC_API_KEY_P8 &&
+  ! out | grep -q IOS_DIST_CERT_P12_BASE64 && out | grep -q "'ios-signing' environment" && out | grep -q docs/ios-release.md
+}
+t_secrets_each_one_is_required() {
+  local name
+  for name in IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 ASC_API_KEY_P8; do
+    setup; all_secrets "$name="
+    { [ "$(exit_code)" != 0 ] && out | grep -q "$name"; } || return 1
+  done
+}
+t_secrets_never_prints_a_value() {
+  setup; all_secrets IOS_DIST_CERT_PASSWORD=; local a; a="$(out)"
+  all_secrets; local b; b="$(out)"
+  ! grep -q -e "not-a-real-key" -e "Y2VydA==" -e "cHJvZmlsZQ==" -e "s3cret-pass" <<<"$a$b"
+}
+
+# ── ios-release.yml: one macOS job, render check → signed build → upload ────────────────────────────────────────────
+WORKFLOW="$HERE/../../.github/workflows/ios-release.yml"
+# workflow_check <python expression>: true for the release workflow. In scope: `text` (the file), `jobs` (job name ->
+# its lines), `mac` (the jobs that run on macOS).
+workflow_check() {
+  python3 - "$WORKFLOW" "$1" > "$WORK/out.txt" 2>&1 <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+jobs, current, inside = {}, None, False
+for line in text.split('\n'):
+    if re.match(r'^jobs:', line): inside = True; continue
+    if inside and re.match(r'^\S', line): inside = False
+    if not inside: continue
+    m = re.match(r'^  ([A-Za-z0-9_-]+):\s*$', line)
+    if m: current = m.group(1); jobs[current] = []; continue
+    if current: jobs[current].append(line)
+jobs = {k: '\n'.join(v) for k, v in jobs.items()}
+mac = [k for k, v in jobs.items() if re.search(r'^    runs-on: (xcode-|macos-)', v, re.M)]
+try: ok = bool(eval(sys.argv[2]))
+except Exception as e: ok = False; print('error:', e)
+if not ok: print('expected:', sys.argv[2]); print('jobs:', list(jobs), 'macOS jobs:', mac)
+sys.exit(0 if ok else 1)
+PY
+}
+t_release_has_exactly_one_macos_job_and_calls_no_workflow() {
+  setup; workflow_check "len(mac) == 1 and './.github/workflows/' not in text"
+}
+t_release_has_no_approval_environment() {
+  setup; workflow_check "not re.search(r'environment:\s*testflight\b(?!-)', text) and 'testflight-approval' not in text"
+}
+t_release_job_runs_in_ios_signing_with_a_timeout() {
+  setup; workflow_check "re.search(r'^    environment: ios-signing\b', jobs[mac[0]], re.M) and re.search(r'^    timeout-minutes: \d+', jobs[mac[0]], re.M)"
+}
+t_release_checks_secrets_then_renders_then_builds_then_uploads() {
+  setup; workflow_check "(lambda j: 0 <= j.find('ios-release-secrets.sh') < j.find('./.github/actions/ios-render') < j.find('./.github/actions/ios-signed-ipa') < j.find('testflight-upload.sh'))(jobs[mac[0]])"
+}
+t_release_upload_never_runs_after_a_failed_step() {
+  # Steps run in order and stop at the first failure: nothing in the job may opt out of that.
+  setup; workflow_check "not re.search(r'always\(\)|failure\(\)|cancelled\(\)|continue-on-error', jobs[mac[0]])"
+}
+t_release_is_one_at_a_time_and_never_cancelled_once_started() {
+  setup; workflow_check "re.search(r'^concurrency:\n  group: ios-release\n  cancel-in-progress: false', text, re.M) and 'cancel-in-progress: true' not in text"
+}
+
 # ── ios-render-needed.sh ─────────────────────────────────────────────────────────────────────────────────────────────
 render_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output render; }
 render_needed_from_stdin() { run ios-render-needed.sh < "$WORK/files"; output render; }
 t_render_runs_when_the_shell_changes() { setup; [ "$(render_needed src/Hoss.Ui/Pages/Home.razor src/Hoss.Shell/MauiProgram.cs)" = true ]; }
 t_render_runs_when_an_ios_workflow_changes() { setup; [ "$(render_needed .github/workflows/ios-build.yml)" = true ]; }
 t_render_runs_when_setup_maui_changes() { setup; [ "$(render_needed .github/actions/setup-maui/action.yml)" = true ]; }
+t_render_runs_when_an_ios_action_changes() {
+  setup; [ "$(render_needed .github/actions/ios-render/action.yml)" = true ] &&
+  [ "$(render_needed .github/actions/ios-signed-ipa/action.yml)" = true ]
+}
 t_render_runs_when_the_render_check_changes() {
   setup; [ "$(render_needed .github/scripts/ios-render-check.sh)" = true ] && [ "$(render_needed .github/scripts/ios-screen-check.py)" = true ] &&
   [ "$(render_needed .github/scripts/select-xcode.sh)" = true ]

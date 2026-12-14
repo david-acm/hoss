@@ -18,6 +18,9 @@ both in one change makes each failure harder to place.
   only when it or its pipeline changes.
 - The release workflow is gated: signing material in the `ios-signing` environment (main only), the upload key in
   `testflight` (main only, a required reviewer), and a `plan` job that fails closed when either is missing.
+  *Superseded in part (2026-12-14):* the approval step was dropped (TestFlight builds reach only the owner's internal
+  testers) and the release became one macOS job in `ios-signing`, which now also holds the upload key; the `plan` job
+  still fails closed. See [docs/ios-release.md](../ios-release.md).
 
 ## Consequences
 - `dotnet build Hoss.sln` and the test suites never build the shell. Its compile check is the `iOS shell` PR job.

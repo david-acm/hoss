@@ -1,0 +1,131 @@
+name: Signed iOS .ipa
+description: >
+  The store build of src/Hoss.Shell: a signed .ipa for the device (docs/ios-release.md). The distribution certificate
+  and the App Store provisioning profile are imported into a temporary keychain, checked against the bundle id, and
+  removed afterwards, pass or fail. The .ipa is uploaded as the artifact hoss-ios-<build number> (14 days) and its path
+  is the `ipa` output. Needs the checkout and ./.github/actions/setup-maui first; macOS only. Called by ios-release.yml.
+
+inputs:
+  bundle-id:
+    description: The app's bundle id (IOS_BUNDLE_ID).
+    required: true
+  build-number:
+    description: CFBundleVersion (ios-version.sh).
+    required: true
+  display-version:
+    description: CFBundleShortVersionString (ios-version.sh).
+    required: true
+  cert-p12-base64:
+    description: The secret IOS_DIST_CERT_P12_BASE64 (base64 of the Apple Distribution .p12).
+    required: true
+  cert-password:
+    description: The secret IOS_DIST_CERT_PASSWORD (the .p12 export password).
+    required: true
+  profile-base64:
+    description: The secret IOS_PROVISIONING_PROFILE_BASE64 (base64 of the App Store .mobileprovision).
+    required: true
+
+outputs:
+  ipa:
+    description: The path of the signed .ipa.
+    value: ${{ steps.collect.outputs.path }}
+  artifact:
+    description: The name of the uploaded .ipa artifact.
+    value: ${{ steps.collect.outputs.artifact }}
+
+runs:
+  using: composite
+  steps:
+    - name: Import the certificate and profile into a temporary keychain
+      id: signing
+      shell: bash
+      env:
+        CERT_B64: ${{ inputs.cert-p12-base64 }}
+        CERT_PASS: ${{ inputs.cert-password }}
+        PROFILE_B64: ${{ inputs.profile-base64 }}
+        BUNDLE_ID: ${{ inputs.bundle-id }}
+      run: |
+        if [ -z "$CERT_B64" ] || [ -z "$CERT_PASS" ] || [ -z "$PROFILE_B64" ]; then
+          echo "::error title=Signing secrets missing::IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD and IOS_PROVISIONING_PROFILE_BASE64 must be secrets of the 'ios-signing' environment (docs/ios-release.md)."
+          exit 1
+        fi
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        keychain_pass="$(uuidgen)"
+        security create-keychain -p "$keychain_pass" "$keychain"
+        security set-keychain-settings -lut 3600 "$keychain"
+        security unlock-keychain -p "$keychain_pass" "$keychain"
+        ( umask 077; printf '%s' "$CERT_B64" | base64 -d > "$RUNNER_TEMP/dist.p12" )
+        security import "$RUNNER_TEMP/dist.p12" -k "$keychain" -P "$CERT_PASS" -T /usr/bin/codesign >/dev/null
+        rm -f "$RUNNER_TEMP/dist.p12"
+        security set-key-partition-list -S apple-tool:,apple: -k "$keychain_pass" "$keychain" >/dev/null
+        # shellcheck disable=SC2046
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+
+        ( umask 077; printf '%s' "$PROFILE_B64" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision" )
+        security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+        uuid="$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")"
+        name="$(plutil -extract Name raw "$RUNNER_TEMP/profile.plist")"
+        app_id="$(plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist")"
+        # The profile must be for this bundle id (application-identifier is <team id>.<bundle id>).
+        if [ "${app_id#*.}" != "$BUNDLE_ID" ]; then
+          echo "::error title=Wrong provisioning profile::The profile '$name' is for ${app_id#*.}, not $BUNDLE_ID (docs/ios-release.md#rotation)."
+          exit 1
+        fi
+        mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+        cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+        rm -f "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/profile.plist"
+
+        identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Apple Distribution[^"]*\)".*/\1/p' | head -1)"
+        if [ -z "$identity" ]; then
+          echo "::error title=No distribution identity::The .p12 holds no valid 'Apple Distribution' identity (expired or revoked?)."
+          exit 1
+        fi
+        {
+          echo "profile_name=$name"
+          echo "identity=$identity"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Publish the signed .ipa
+      shell: bash
+      env:
+        BUNDLE_ID: ${{ inputs.bundle-id }}
+        BUILD_NUMBER: ${{ inputs.build-number }}
+        DISPLAY_VERSION: ${{ inputs.display-version }}
+        IDENTITY: ${{ steps.signing.outputs.identity }}
+        PROFILE: ${{ steps.signing.outputs.profile_name }}
+      run: >
+        dotnet publish src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -c Release
+        -p:RuntimeIdentifier=ios-arm64 -p:ArchiveOnBuild=true
+        -p:ApplicationId="$BUNDLE_ID"
+        -p:ApplicationVersion="$BUILD_NUMBER"
+        -p:ApplicationDisplayVersion="$DISPLAY_VERSION"
+        -p:CodesignKey="$IDENTITY"
+        -p:CodesignProvision="$PROFILE"
+
+    - name: Remove the temporary keychain and profile
+      if: always()
+      shell: bash
+      run: |
+        security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+        rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/profile."* 2>/dev/null || true
+
+    - name: Find the .ipa
+      id: collect
+      shell: bash
+      env:
+        BUILD_NUMBER: ${{ inputs.build-number }}
+      run: |
+        ipa="$(find src/Hoss.Shell/bin -name '*.ipa' -print -quit)"
+        [ -n "$ipa" ] || { echo "::error::No .ipa was produced"; exit 1; }
+        {
+          echo "path=$ipa"
+          echo "artifact=hoss-ios-$BUILD_NUMBER"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Upload the .ipa
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.collect.outputs.artifact }}
+        path: ${{ steps.collect.outputs.path }}
+        retention-days: 14
+        if-no-files-found: error

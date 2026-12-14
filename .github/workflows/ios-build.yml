@@ -1,34 +1,11 @@
 name: iOS build
 
-# Reusable build of src/Hoss.Shell (docs/ios-release.md).
-#   signed: false  compile check (PRs): a simulator build, no secrets, no artifact.
-#   signed: true   the store build: a signed .ipa for the device, uploaded as the artifact `hoss-ios-<build number>`.
-#                  Runs in the `ios-signing` environment (main only), which holds the distribution certificate and the
-#                  App Store provisioning profile. They are imported into a temporary keychain and removed afterwards.
-#                  The TestFlight upload key is not here: it lives in the `testflight` environment (ios-release.yml).
+# Reusable compile check of src/Hoss.Shell for PRs (ios-shell.yml): a simulator build, no secrets, no artifact.
+# The signed store build is the composite action .github/actions/ios-signed-ipa, run by ios-release.yml's one macOS
+# job after the render check (docs/ios-release.md).
 
 on:
   workflow_call:
-    inputs:
-      signed:
-        type: boolean
-        default: false
-      bundle-id:
-        description: The app's bundle id (IOS_BUNDLE_ID). Required when signed.
-        type: string
-        default: ''
-      build-number:
-        description: CFBundleVersion (ios-version.sh). Required when signed.
-        type: string
-        default: '1'
-      display-version:
-        description: CFBundleShortVersionString (ios-version.sh).
-        type: string
-        default: '1.0'
-    outputs:
-      artifact:
-        description: The name of the .ipa artifact (signed builds only).
-        value: ${{ jobs.signed.outputs.artifact }}
 
 permissions:
   contents: read
@@ -41,7 +18,6 @@ env:
 jobs:
   compile:
     name: Compile (simulator, unsigned)
-    if: ${{ !inputs.signed }}
     # The current .NET iOS workload builds against the iOS 27 SDK and needs Xcode 27.x; this image ships it.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -53,105 +29,3 @@ jobs:
         run: >
           dotnet build "$PROJECT" -f net10.0-ios -c Release
           -p:RuntimeIdentifier=iossimulator-arm64 -p:UseInterpreter=true -p:MtouchLink=None
-
-  signed:
-    name: Signed .ipa
-    if: ${{ inputs.signed }}
-    runs-on: xcode-27
-    timeout-minutes: 60
-    environment: ios-signing
-    outputs:
-      artifact: ${{ steps.collect.outputs.artifact }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-maui
-
-      - name: Import the certificate and profile into a temporary keychain
-        id: signing
-        env:
-          CERT_B64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
-          CERT_PASS: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
-          PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          BUNDLE_ID: ${{ inputs.bundle-id }}
-        run: |
-          if [ -z "$CERT_B64" ] || [ -z "$CERT_PASS" ] || [ -z "$PROFILE_B64" ]; then
-            echo "::error title=Signing secrets missing::IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD and IOS_PROVISIONING_PROFILE_BASE64 must be secrets of the 'ios-signing' environment (docs/ios-release.md)."
-            exit 1
-          fi
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          keychain_pass="$(uuidgen)"
-          security create-keychain -p "$keychain_pass" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$keychain_pass" "$keychain"
-          ( umask 077; printf '%s' "$CERT_B64" | base64 -d > "$RUNNER_TEMP/dist.p12" )
-          security import "$RUNNER_TEMP/dist.p12" -k "$keychain" -P "$CERT_PASS" -T /usr/bin/codesign >/dev/null
-          rm -f "$RUNNER_TEMP/dist.p12"
-          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_pass" "$keychain" >/dev/null
-          # shellcheck disable=SC2046
-          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-
-          ( umask 077; printf '%s' "$PROFILE_B64" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision" )
-          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
-          uuid="$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")"
-          name="$(plutil -extract Name raw "$RUNNER_TEMP/profile.plist")"
-          app_id="$(plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist")"
-          # The profile must be for this bundle id (application-identifier is <team id>.<bundle id>).
-          if [ "${app_id#*.}" != "$BUNDLE_ID" ]; then
-            echo "::error title=Wrong provisioning profile::The profile '$name' is for ${app_id#*.}, not $BUNDLE_ID (docs/ios-release.md#rotation)."
-            exit 1
-          fi
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
-          rm -f "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/profile.plist"
-
-          identity="$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Apple Distribution[^"]*\)".*/\1/p' | head -1)"
-          if [ -z "$identity" ]; then
-            echo "::error title=No distribution identity::The .p12 holds no valid 'Apple Distribution' identity (expired or revoked?)."
-            exit 1
-          fi
-          {
-            echo "profile_name=$name"
-            echo "identity=$identity"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Publish the signed .ipa
-        env:
-          BUNDLE_ID: ${{ inputs.bundle-id }}
-          BUILD_NUMBER: ${{ inputs.build-number }}
-          DISPLAY_VERSION: ${{ inputs.display-version }}
-          IDENTITY: ${{ steps.signing.outputs.identity }}
-          PROFILE: ${{ steps.signing.outputs.profile_name }}
-        run: >
-          dotnet publish "$PROJECT" -f net10.0-ios -c Release
-          -p:RuntimeIdentifier=ios-arm64 -p:ArchiveOnBuild=true
-          -p:ApplicationId="$BUNDLE_ID"
-          -p:ApplicationVersion="$BUILD_NUMBER"
-          -p:ApplicationDisplayVersion="$DISPLAY_VERSION"
-          -p:CodesignKey="$IDENTITY"
-          -p:CodesignProvision="$PROFILE"
-
-      - name: Remove the temporary keychain and profile
-        if: always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
-          rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/profile."* 2>/dev/null || true
-
-      - name: Find the .ipa
-        id: collect
-        env:
-          BUILD_NUMBER: ${{ inputs.build-number }}
-        run: |
-          ipa="$(find src/Hoss.Shell/bin -name '*.ipa' -print -quit)"
-          [ -n "$ipa" ] || { echo "::error::No .ipa was produced"; exit 1; }
-          {
-            echo "path=$ipa"
-            echo "artifact=hoss-ios-$BUILD_NUMBER"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Upload the .ipa
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ steps.collect.outputs.artifact }}
-          path: ${{ steps.collect.outputs.path }}
-          retention-days: 14
-          if-no-files-found: error
