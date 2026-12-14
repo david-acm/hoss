@@ -67,3 +67,60 @@
   letter-spacing: var(--hoss-logo-line-spacing);
   text-anchor: middle;
 }
+
+/* The season (Christmas): snow resting on the arch and a sprig of holly on wood, a string of lights on neon. */
+.season {
+  pointer-events: none;
+}
+
+.snow {
+  fill: var(--hoss-xmas-snow-cap);
+  stroke: var(--hoss-xmas-snow-shade);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.holly .leaf {
+  fill: var(--hoss-xmas-holly);
+  stroke: var(--hoss-xmas-holly-shade);
+  stroke-width: .9;
+  stroke-linejoin: round;
+}
+
+.holly .leaf.dark {
+  fill: var(--hoss-xmas-holly-shade);
+}
+
+.holly .berry {
+  fill: var(--hoss-xmas-berry);
+  stroke: var(--hoss-xmas-holly-shade);
+  stroke-width: .6;
+}
+
+.wire {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-xmas-wire);
+  stroke-width: 1.8;
+}
+
+/* Each bulb glows in its own colour (the glow follows color); they blink in turn on the theme's twinkle. */
+.bulb {
+  filter: var(--hoss-xmas-glow);
+  animation: bulb-blink var(--hoss-motion-twinkle) steps(1, end) infinite;
+}
+
+.b1 { color: var(--hoss-xmas-bulb1); fill: var(--hoss-xmas-bulb1); }
+.b2 { color: var(--hoss-xmas-bulb2); fill: var(--hoss-xmas-bulb2); animation-delay: calc(var(--hoss-motion-twinkle) * -.5); }
+.b3 { color: var(--hoss-xmas-bulb3); fill: var(--hoss-xmas-bulb3); animation-delay: calc(var(--hoss-motion-twinkle) * -.25); }
+.b4 { color: var(--hoss-xmas-bulb4); fill: var(--hoss-xmas-bulb4); animation-delay: calc(var(--hoss-motion-twinkle) * -.75); }
+
+@keyframes bulb-blink {
+  0% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb {
+    animation: none;
+  }
+}

@@ -58,6 +58,15 @@ mechanism: the theme tokens in `src/Hoss.Ui/Theme`, and a test that forbids hard
   interactive render. An unknown stored name falls back to the default.
 - Nothing is stored server-side.
 
+**Seasons are a layer over the theme, not a theme (Christmas, 2026).**
+- `SeasonCalendar` says which season it is from the device's local date (Christmas: December 1 to January 6), read
+  through the injected `TimeProvider`; nothing is stored, and there is no switch for players.
+- Each theme carries its own `ChristmasPalette` (folk on wood, arcade on neon): `--hoss-xmas-*` tokens laid over the
+  theme's variables only while the season is on, contrast-tested like the theme. Out of season nothing changes.
+- The decorations are few and small (the logo, a snowfall behind the landing page and the lobby, an ornament on the
+  felt and the hand summary, snowflakes by the winner's crown, snowy card backs) and never change a layout, a label or
+  a rule. Another season is one more `Season` value, a palette per theme and the decorations that read it.
+
 ## Consequences
 - A third theme is one more `HossPalette` in the registry, with no component changes. The contrast test
   covers it automatically.

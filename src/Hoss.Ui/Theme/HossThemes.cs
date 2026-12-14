@@ -14,6 +14,60 @@ public static class HossThemes
   private const string Zilla = "'Zilla Slab', Georgia, serif";
   private const string Emoji = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
 
+  // A tiny six-armed snowflake, tiled over the card backs in the season like wrapping paper.
+  private const string WoodFlakes = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%3E%3Cpath%20d%3D%27M8.00%2011.40L8.00%204.60M5.06%209.70L10.94%206.30M5.06%206.30L10.94%209.70%27%20stroke%3D%27%23F4EBDD%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%271.1%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E\") 0 0 / 16px 16px";
+  private const string NeonFlakes = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%3E%3Cpath%20d%3D%27M8.00%2011.40L8.00%204.60M5.06%209.70L10.94%206.30M5.06%206.30L10.94%209.70%27%20stroke%3D%27%237DF9FF%27%20stroke-opacity%3D%27.6%27%20stroke-width%3D%271.1%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E\") 0 0 / 16px 16px";
+
+  /// <summary>
+  /// Wood's Christmas, an old Pennsylvania town's: soft white snow, snow resting on the Iron Marker with a sprig of holly,
+  /// holly on the hand result, the card backs flecked with snow like wrapping paper.
+  /// </summary>
+  private static ChristmasPalette WoodChristmas { get; } = new()
+  {
+    Style = SeasonStyle.Folk,
+    Snow = "#F7F3EA",
+    SnowGlow = "none",
+    SnowOpacity = ".7",
+    SnowCap = "#FBF8F1",
+    SnowShade = "#C3CDD8",
+    Holly = "#3D8A4A",
+    HollyShade = "#1F5A2C",
+    Berry = "#C9332A",
+    Star = "#F0C866",
+    Glow = "none",
+    Wire = "#3A2610",
+    Bulb1 = "#FFD27A",
+    Bulb2 = "#F07A5A",
+    Bulb3 = "#9AD4A6",
+    Bulb4 = "#FFF1C9",
+    CardBack = $"{WoodFlakes}, repeating-linear-gradient(45deg, #7A2E1F 0 4px, #5A1F14 4px 8px)",
+  };
+
+  /// <summary>
+  /// Neon's Christmas, an arcade's: neon-tube snowflakes, a string of blinking lights over the marker, a glowing star on
+  /// the hand result, cyan flakes on the card backs.
+  /// </summary>
+  private static ChristmasPalette NeonChristmas { get; } = new()
+  {
+    Style = SeasonStyle.Arcade,
+    Snow = "#7DF9FF",
+    SnowGlow = "drop-shadow(0 0 3px #00E5FF)",
+    SnowOpacity = ".6",
+    SnowCap = "#E8FDFF",
+    SnowShade = "#7DF9FF",
+    Holly = "#39FF88",
+    HollyShade = "#1FA85A",
+    Berry = "#FF2D6B",
+    Star = "#FFE600",
+    Glow = "drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor)",
+    Wire = "#0A0A1A",
+    Bulb1 = "#FF2D6B",
+    Bulb2 = "#39FF88",
+    Bulb3 = "#00E5FF",
+    Bulb4 = "#FFE600",
+    CardBack = $"{NeonFlakes}, repeating-linear-gradient(45deg, #2A1060 0 4px, #16163A 4px 8px)",
+  };
+
   /// <summary>
   /// "Wooden table" (the default): a walnut table with a green felt inset, ivory cards, polished brass (a highlight
   /// and a shade, on the logo, the felt's frame and the live buttons; the turn ring the brightest of it) and
@@ -133,7 +187,7 @@ public static class HossThemes
     MotionTrickTick = "360ms",
     MotionHandClose = "280ms",
   })
-  { Title = "Wooden table", Motion = HossMotion.Calm }.Paced(MotionPace.Table);
+  { Title = "Wooden table", Motion = HossMotion.Calm, Christmas = WoodChristmas }.Paced(MotionPace.Table);
 
   /// <summary>
   /// "Neon": synthwave CRT night (the HotDice family) — indigo, electric yellow, hot pink and cyan glow,
@@ -253,7 +307,7 @@ public static class HossThemes
     MotionTrickTick = "240ms",
     MotionHandClose = "200ms",
   })
-  { Title = "Neon", Motion = HossMotion.Snappy }.Paced(MotionPace.Table);
+  { Title = "Neon", Motion = HossMotion.Snappy, Christmas = NeonChristmas }.Paced(MotionPace.Table);
 
   public static HossTheme Default => Wood;
 

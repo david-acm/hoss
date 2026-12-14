@@ -147,7 +147,7 @@ public sealed class SummaryShould(HossAppFixture app)
   }
 
   /// <summary>Deals (if needed), bids, names trump and plays six tricks through the API.</summary>
-  private static async Task PlayHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
+  internal static async Task PlayHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
   {
     for (var step = 0; step < 100; step++)
     {
@@ -177,7 +177,7 @@ public sealed class SummaryShould(HossAppFixture app)
   }
 
   /// <summary>Plays the first card of the player's hand that the server accepts (a 400 changes nothing).</summary>
-  private static async Task PlayAnyCardAsync(HttpClient api, string code, int playerId)
+  internal static async Task PlayAnyCardAsync(HttpClient api, string code, int playerId)
   {
     var mine = await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={playerId}"));
     foreach (var card in mine.Hand)
@@ -191,7 +191,7 @@ public sealed class SummaryShould(HossAppFixture app)
     throw new InvalidOperationException($"No card of player {playerId} could be played.");
   }
 
-  private static async Task<string> CreateGameAsync(HttpClient api)
+  internal static async Task<string> CreateGameAsync(HttpClient api)
   {
     for (var attempt = 0; attempt < 3; attempt++)
     {
@@ -203,16 +203,16 @@ public sealed class SummaryShould(HossAppFixture app)
     throw new InvalidOperationException("Couldn't create a game.");
   }
 
-  private static async Task<GameResponse> GameAsync(HttpClient api, string code) =>
+  internal static async Task<GameResponse> GameAsync(HttpClient api, string code) =>
     await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}"));
 
-  private static async Task PostAsync(HttpClient api, string path, object body)
+  internal static async Task PostAsync(HttpClient api, string path, object body)
   {
     using var response = await api.PostAsJsonAsync(path, body);
     response.EnsureSuccessStatusCode();
   }
 
-  private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+  internal static async Task<T> ReadAsync<T>(HttpResponseMessage response)
   {
     using (response)
     {

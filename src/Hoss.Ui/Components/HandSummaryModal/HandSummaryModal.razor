@@ -4,7 +4,8 @@
    a player who only waits for the dealer: for them the button just closes the summary).
    A hand we made gets the calm sparkle; a set or their hand does not. It comes in over a fading scrim, the
    points pop (bigger for a Hoss swing) and the totals count up; reduced motion: a plain fade.
-   The next deal closes it on every screen (Closing): it fades out as it is, taking no more taps. *@
+   The next deal closes it on every screen (Closing): it fades out as it is, taking no more taps. In season the banner
+   carries a sprig of holly (wood) or a neon star (neon) in its top-left corner. *@
 
 <div class="modal-scrim" data-enter="rise" data-leave="@(Closing ? "fade" : null)" data-testid="hand-summary-scrim">
   <div class="summary @(Summary.Made ? "made" : "set") @(Summary.Ours ? "ours" : "theirs") @(Summary.Big ? "big" : "")" role="dialog" aria-modal="true"
@@ -14,6 +15,7 @@
       {
         <Sparkles Burst="true" />
       }
+      <SeasonSprig TestId="summary-season" Class="corner" />
       <div class="hand" data-testid="summary-hand">HAND @Summary.HandNumber</div>
       <div class="headline" data-testid="summary-headline">@Summary.Headline</div>
       <div class="points" data-testid="summary-points">@Summary.Points</div>

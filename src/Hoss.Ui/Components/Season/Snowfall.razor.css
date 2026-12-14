@@ -1,0 +1,40 @@
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flake {
+  position: absolute;
+  left: var(--x);
+  top: calc(var(--y) * 1vh);
+  width: calc(var(--s) * 1px);
+  height: calc(var(--s) * 1px);
+  color: var(--hoss-xmas-snow);
+  opacity: var(--hoss-xmas-snow-opacity);
+  filter: var(--hoss-xmas-snow-glow);
+  will-change: transform;
+  animation: snow-fall var(--d) linear var(--delay) infinite;
+}
+
+.flake path {
+  fill: var(--hoss-clear);
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* From just above the top to just below the bottom, wherever the flake rests, swaying once on the way. */
+@keyframes snow-fall {
+  from { transform: translate3d(0, calc((var(--y) * -1 - 6) * 1vh), 0) rotate(0deg); }
+  50% { transform: translate3d(var(--sway), calc((50 - var(--y)) * 1vh), 0) rotate(60deg); }
+  to { transform: translate3d(0, calc((106 - var(--y)) * 1vh), 0) rotate(120deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    animation: none;
+  }
+}
