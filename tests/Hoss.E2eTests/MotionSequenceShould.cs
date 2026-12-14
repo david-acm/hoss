@@ -49,7 +49,8 @@ public sealed class MotionSequenceShould(HossAppFixture app)
     var ana = await OpenAsync($"/games/{code}/play?playerId={ids["Ana"]}");
     var cy = await OpenAsync($"/games/{code}/play?playerId={ids["Cy"]}");
 
-    await ana.ClickAsync("[data-testid=ask-Spades]");
+    // Trump is spades, so the ask is already "best spade" (#153): Ana only picks the card to give up.
+    await Assertions.Expect(ana.Locator("[data-testid=swap-ask]")).ToContainTextAsync("ASK CY FOR THE BEST");
     await ana.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync();
     await ana.ClickAsync("[data-testid=swap]");
     await Assertions.Expect(cy.Locator("[data-testid=give]")).ToBeEnabledAsync();
