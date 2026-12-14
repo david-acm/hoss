@@ -28,6 +28,11 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+
       # The E2E and Chaos shards below list their classes by hand (balanced by measured time); this fails when a
       # class tagged E2E or Chaos is in no shard, in two, or a listed class no longer exists.
       - name: Script tests (test shards)
@@ -149,6 +154,11 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+
       - name: NuGet cache
         uses: actions/cache@v6
         with:
@@ -245,6 +255,11 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
+
       - name: NuGet cache
         uses: actions/cache@v6
         with:
@@ -311,6 +326,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+
+      # Testcontainers would pull the SQL Server image when the first test host starts; pulling it in the background
+      # now overlaps the download with restore and build. The image is the pinned one of tests/sql/Dockerfile.
+      - name: Pre-pull the SQL Server image (background)
+        run: nohup docker pull -q "$(sed -n 's/^FROM //p' tests/sql/Dockerfile)" > /tmp/sql-pull.log 2>&1 &
 
       - name: NuGet cache
         uses: actions/cache@v6

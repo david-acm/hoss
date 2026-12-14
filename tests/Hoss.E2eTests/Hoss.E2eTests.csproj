@@ -23,4 +23,9 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Hoss.Web/Hoss.Web.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The SQL Server image, written once in tests/sql/Dockerfile (pinned by digest, bumped by Dependabot). -->
+    <Compile Include="../sql/SqlServerImage.cs" Link="Harness/SqlServerImage.cs" />
+    <None Include="../sql/Dockerfile" Link="sql/Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
