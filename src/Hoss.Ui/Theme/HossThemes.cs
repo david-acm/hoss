@@ -2,7 +2,8 @@ namespace Hoss.Ui.Theme;
 
 /// <summary>
 /// The registry of themes; the first is the default. Add a theme by adding a palette here
-/// (docs/decisions/0002-ui-themes.md). Every pair that carries text is checked at WCAG AA by ThemeShould.
+/// (docs/decisions/0002-ui-themes.md). Every pair that carries text is checked at WCAG AA by ThemeShould. The motion
+/// durations written here are the designed ones; each theme runs them at <see cref="MotionPace.Table"/> (1.2).
 /// </summary>
 public static class HossThemes
 {
@@ -16,7 +17,7 @@ public static class HossThemes
   /// "Wooden table" (the default): a walnut table with a green felt inset, ivory cards, brass accents and
   /// sign-painter lettering (Alfa Slab One for display, Zilla Slab for everything else).
   /// </summary>
-  public static HossTheme Wood { get; } = new("wood", new HossPalette
+  public static HossTheme Wood { get; } = new HossTheme("wood", new HossPalette
   {
     Primary = "#D9B36A",
     PrimaryContrast = "#24160D",
@@ -104,13 +105,13 @@ public static class HossThemes
     MotionTrickTick = "360ms",
     MotionHandClose = "280ms",
   })
-  { Title = "Wooden table", Motion = HossMotion.Calm };
+  { Title = "Wooden table", Motion = HossMotion.Calm }.Paced(MotionPace.Table);
 
   /// <summary>
   /// "Neon": synthwave CRT night (the HotDice family) — indigo, electric yellow, hot pink and cyan glow,
   /// Press Start 2P for display, VT323 for labels, Inter for body text and card ranks.
   /// </summary>
-  public static HossTheme Neon { get; } = new("neon", new HossPalette
+  public static HossTheme Neon { get; } = new HossTheme("neon", new HossPalette
   {
     Primary = "#FFE600",
     PrimaryContrast = "#0A0A1A",
@@ -198,7 +199,7 @@ public static class HossThemes
     MotionTrickTick = "240ms",
     MotionHandClose = "200ms",
   })
-  { Title = "Neon", Motion = HossMotion.Snappy };
+  { Title = "Neon", Motion = HossMotion.Snappy }.Paced(MotionPace.Table);
 
   public static HossTheme Default => Wood;
 

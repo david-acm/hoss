@@ -16,5 +16,45 @@ public static class MotionPace
   public const double Table = 1.2;
 
   /// <summary><paramref name="theme"/> with its event motion <paramref name="pace"/> times as long.</summary>
-  public static HossTheme Paced(this HossTheme theme, double pace) => throw new NotImplementedException();
+  public static HossTheme Paced(this HossTheme theme, double pace)
+  {
+    if (pace == 1)
+      return theme;
+
+    string S(string token) => Scale(token, pace);
+    var p = theme.Palette;
+    var m = theme.Motion;
+    return theme with
+    {
+      Pace = theme.Pace * pace,
+      Palette = p with
+      {
+        MotionCardPlay = S(p.MotionCardPlay),
+        MotionCardStagger = S(p.MotionCardStagger),
+        MotionTrickHold = S(p.MotionTrickHold),
+        MotionTrickCollect = S(p.MotionTrickCollect),
+        MotionTrickTick = S(p.MotionTrickTick),
+        MotionHandClose = S(p.MotionHandClose),
+      },
+      Motion = m with
+      {
+        Move = S(m.Move),
+        Deal = S(m.Deal),
+        DealStep = S(m.DealStep),
+        Scene = S(m.Scene),
+        Enter = S(m.Enter),
+        Pop = S(m.Pop),
+        PopBig = S(m.PopBig),
+        Count = S(m.Count),
+      },
+    };
+  }
+
+  /// <summary>A duration token at <paramref name="pace"/>, in whole milliseconds: "420ms" × 1.2 → "504ms".</summary>
+  private static string Scale(string token, double pace) =>
+    $"{Math.Round(Milliseconds(token) * pace).ToString(CultureInfo.InvariantCulture)}ms";
+
+  private static double Milliseconds(string token) => token.EndsWith("ms", StringComparison.Ordinal)
+    ? double.Parse(token[..^2], CultureInfo.InvariantCulture)
+    : throw new FormatException($"A motion duration is written in ms: '{token}'.");
 }
