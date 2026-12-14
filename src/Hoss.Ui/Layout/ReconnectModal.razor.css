@@ -69,7 +69,8 @@
   padding: 10px 22px;
   border: 0;
   border-radius: var(--hoss-radius);
-  background: var(--hoss-primary);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
   color: var(--hoss-primary-contrast);
   font-family: var(--hoss-font-display);
   font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));

@@ -65,8 +65,11 @@
 }
 
 .stay {
-  border: 2px solid var(--hoss-primary);
-  background: var(--hoss-primary);
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
   color: var(--hoss-primary-contrast);
 }
 
