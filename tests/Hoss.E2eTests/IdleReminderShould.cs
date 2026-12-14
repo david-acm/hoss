@@ -78,7 +78,7 @@ public sealed class IdleReminderShould(HossAppFixture app)
     await page.EvaluateAsync(Hide, false);
     await page.Clock.RunForAsync(15_000);
 
-    (await NudgesAsync(page)).Should().Equal("Nudged:1", "showing the page again starts the wait over");
+    (await NudgesAsync(page)).Should().ContainSingle().Which.Should().Be("Nudged:1", "showing the page again starts the wait over");
   }
 
   [Fact]
