@@ -21,10 +21,11 @@ public sealed class FeedbackShould(HossAppFixture app)
 
   private static readonly string[] Themes = ["wood", "neon"];
 
-  // Every control and the main things a player reads, never covered by the button. Its own box is left out.
+  // Every control and the main things a player reads, never covered by the button (the feedback button unless another
+  // selector is given, e.g. the table's Leave game button). Its own box is left out.
   internal const string Guard = """
-    () => {
-      const button = document.querySelector('[data-testid=feedback-button]');
+    (selector = '[data-testid=feedback-button]') => {
+      const button = document.querySelector(selector);
       if (!button) return { missing: true };
       const r = button.getBoundingClientRect();
       const hits = b => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
@@ -70,21 +71,21 @@ public sealed class FeedbackShould(HossAppFixture app)
     foreach (var id in ids.Values)
       await PostAsync(api, $"/api/games/{code}/players/{id}/ready", null);
     var game = await GameAsync(api, code);
-    await AssertClearAsync("ready-to-deal", Table(code, ids[game.Dealer!.Value]), p => p.Locator("[data-testid=deal]").WaitForAsync());
+    await AssertClearAsync("ready-to-deal", Table(code, ids[game.Dealer!.Value]), p => p.Locator("[data-testid=deal]").WaitForAsync(), leave: true);
 
     await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[game.Dealer!.Value] });
     game = await GameAsync(api, code);
-    await AssertClearAsync("bidding", Table(code, ids[game.CurrentSeat!.Value]), p => p.Locator("[data-testid=bid-pad]").WaitForAsync());
+    await AssertClearAsync("bidding", Table(code, ids[game.CurrentSeat!.Value]), p => p.Locator("[data-testid=bid-pad]").WaitForAsync(), leave: true);
 
     var bidder = game.CurrentSeat!.Value;
     await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/bids", new { bid = "One" });
     for (game = await GameAsync(api, code); game.Stage == GameStage.Bidding; game = await GameAsync(api, code))
       await PostAsync(api, $"/api/games/{code}/players/{ids[game.CurrentSeat!.Value]}/bids", new { bid = "Pass" });
-    await AssertClearAsync("trump", Table(code, ids[bidder]), p => p.Locator("[data-testid=confirm-trump]").WaitForAsync());
+    await AssertClearAsync("trump", Table(code, ids[bidder]), p => p.Locator("[data-testid=confirm-trump]").WaitForAsync(), leave: true);
 
     await PostAsync(api, $"/api/games/{code}/players/{ids[bidder]}/trump", new { suit = "Spades" });
     game = await GameAsync(api, code);
-    await AssertClearAsync("playing", Table(code, ids[game.CurrentSeat!.Value]), p => p.Locator("[data-testid=play]").WaitForAsync());
+    await AssertClearAsync("playing", Table(code, ids[game.CurrentSeat!.Value]), p => p.Locator("[data-testid=play]").WaitForAsync(), leave: true);
     await AssertClearAsync("game-info-sheet", Table(code, ids[game.CurrentSeat!.Value]), async p =>
     {
       await p.ClickAsync("[data-testid=game-info]");
@@ -103,7 +104,7 @@ public sealed class FeedbackShould(HossAppFixture app)
     await AssertClearAsync("game-won", Table(code, ids[0]), p => p.Locator("[data-testid=play-again]").WaitForAsync());
 
     var (hoss, ana) = await HossDeclaredAsync(api);
-    await AssertClearAsync("hoss-swap", Table(hoss, ana), p => p.Locator("[data-testid=swap]").WaitForAsync());
+    await AssertClearAsync("hoss-swap", Table(hoss, ana), p => p.Locator("[data-testid=swap]").WaitForAsync(), leave: true);
   }
 
   [Theory]
@@ -146,8 +147,12 @@ public sealed class FeedbackShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=feedback-thanks]")).ToContainTextAsync("Thanks!");
   }
 
-  /// <summary>Opens <paramref name="path"/> in each theme at each viewport and checks the button covers nothing.</summary>
-  private async Task AssertClearAsync(string screen, string path, Func<IPage, Task> ready, IReadOnlyDictionary<string, string>? storage = null)
+  /// <summary>
+  /// Opens <paramref name="path"/> in each theme at each viewport and checks the button covers nothing; on a table in play
+  /// (<paramref name="leave"/>) the Leave game button beside the ⓘ is checked the same way.
+  /// </summary>
+  private async Task AssertClearAsync(string screen, string path, Func<IPage, Task> ready, IReadOnlyDictionary<string, string>? storage = null,
+    bool leave = false)
   {
     foreach (var theme in Themes)
       foreach (var (name, width, height) in Screens.Viewports)
@@ -174,6 +179,14 @@ public sealed class FeedbackShould(HossAppFixture app)
         check.GetProperty("onTop").GetBoolean().Should().BeTrue($"nothing may cover the feedback button on {at}");
         check.GetProperty("inView").GetBoolean().Should().BeTrue($"the feedback button must sit inside the viewport, at least 40px, on {at}");
         check.GetProperty("scrolls").GetBoolean().Should().BeFalse($"{at} must not scroll");
+
+        if (!leave)
+          continue;
+        var exit = await page.EvaluateAsync<JsonElement>(Guard, "[data-testid=leave-game]");
+        exit.GetProperty("missing").GetBoolean().Should().BeFalse($"{at} must show the Leave game button");
+        exit.GetProperty("covered").EnumerateArray().Select(e => e.GetString()).Should().BeEmpty($"the Leave game button must cover nothing on {at}");
+        exit.GetProperty("onTop").GetBoolean().Should().BeTrue($"nothing may cover the Leave game button on {at}");
+        exit.GetProperty("inView").GetBoolean().Should().BeTrue($"the Leave game button must sit inside the viewport, at least 40px, on {at}");
       }
   }
 
