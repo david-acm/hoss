@@ -29,7 +29,8 @@ public static class AppApiRecorder
   public static async Task<AppApiContract> RecordAsync()
   {
     var handler = new Recorder();
-    var session = new GameSession(new HttpClient(handler) { BaseAddress = new Uri("http://app.test/") }) { Name = "Ana" };
+    using var http = new HttpClient(handler) { BaseAddress = new Uri("http://app.test/") };
+    var session = new GameSession(http) { Name = "Ana" };
 
     // Not seated yet: the landing page.
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
