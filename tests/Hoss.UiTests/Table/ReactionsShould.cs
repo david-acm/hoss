@@ -271,18 +271,64 @@ public sealed class ReactionsShould
     }
   }
 
+  /// <summary>The owner's words, some with the emoji the owner approved after them.</summary>
   [Fact]
   public void SpeakTheOwnersWords()
   {
-    TrickWords.Winner.Words.Should().Contain(["Aha!", "Mine!", "Told you so!"]);
-    TrickWords.Loser.Words.Should().Contain(["No way!", "So close!", "Dang it!"]);
+    TrickWords.Winner.Words.Should().Contain(["Aha!", "Mine!", "Told you so! 😏"]);
+    TrickWords.Loser.Words.Should().Contain(["No way!", "So close! 😬", "Dang it!"]);
     HossWords.Opponent.Words.Should().Contain(["We'll see!", "Bold move!", "Big talk!"]);
     DoubleHossWords.Table.Words.Should().Contain("Oh, it's on!");
     SetWords.Ours.Words.Should().Contain(["Got skunked!", "Ouch!"]);
     SetWords.Theirs.Words.Should().Contain("Set!");
-    CleanSweepWords.Ours.Words.Should().Contain("Clean sweep!");
-    GameOverWords.Won.Words.Should().Contain(["In your face!", "Victory!"]);
+    CleanSweepWords.Ours.Words.Should().Contain("Clean sweep! 🧹");
+    GameOverWords.Won.Words.Should().Contain(["In your face!", "Victory! 🏆"]);
     GameOverWords.Lost.Words.Should().Contain(["Next time…", "Rematch!"]);
+  }
+
+  /// <summary>
+  /// The owner-approved emoji: Unicode 6–11 single code points with emoji presentation of their own (no ZWJ
+  /// sequence, skin tone or VS16, which fall back to a black glyph in the display face), none culturally loaded.
+  /// </summary>
+  private static readonly string[] ApprovedEmoji =
+  [
+    "😏", "😎", "🙌", "😬", "🙈", "🤦", "💥", "😭", "😱", "🤨", "👀", "🐴", "🤠", "🍿", "🙄", "😅", "🎯", "💪", "🤕",
+    "😵", "📉", "🎉", "🧹", "✨", "🔥", "🤯", "🚀", "😮", "🏆", "👑", "🥳", "😩",
+  ];
+
+  [Fact]
+  public void UseOnlyApprovedEmojiOneToAShout()
+  {
+    foreach (var shout in ReactionWords.All.SelectMany(l => l.Shouts))
+    {
+      if (shout.Emoji is { } emoji)
+      {
+        ApprovedEmoji.Should().Contain(emoji, shout.Text);
+        emoji.EnumerateRunes().Should().ContainSingle(shout.Text);
+      }
+
+      shout.Words.EnumerateRunes().Should().NotContain(r => r.Value >= 0x1F000 || (r.Value >= 0x2600 && r.Value < 0x2800),
+        $"\"{shout.Text}\" keeps its emoji apart from its words");
+    }
+  }
+
+  [Fact]
+  public void SayEveryEmojiAloneInWords()
+  {
+    var alone = ReactionWords.All.SelectMany(l => l.Shouts).Where(s => s.Alone).ToList();
+
+    alone.Should().NotBeEmpty();
+    alone.Should().OnlyContain(s => s.Spoken.Any(char.IsLetter) && !s.Spoken.Contains(s.Emoji!), "a screen reader says it in words");
+    TrickWords.Winner.Shouts.Should().Contain(Shout.Only("😎", "Too cool!"));
+  }
+
+  [Fact]
+  public void KeepMostShoutsInWords()
+  {
+    var shouts = ReactionWords.All.SelectMany(l => l.Shouts).ToList();
+
+    shouts.Count(s => s.Emoji is null).Should().BeGreaterThan(shouts.Count / 2, "the table still talks");
+    shouts.Should().Contain(s => s.Alone).And.Contain(s => s.Emoji != null && !s.Alone);
   }
 
   private static IReadOnlyList<Reaction> Detect(GameResponse before, GameResponse after, IReadOnlyDictionary<int, string>? lastSaid = null) =>

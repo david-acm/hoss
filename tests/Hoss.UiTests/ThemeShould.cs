@@ -364,4 +364,16 @@ public sealed class ThemeShould : UiTest
 
     return 0.2126 * Channel(0) + 0.7152 * Channel(1) + 0.0722 * Channel(2);
   }
+
+  /// <summary>An emoji in a shout is drawn in the system's colour-emoji face (none is self-hosted), sized per theme.</summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public void DrawShoutEmojiInTheSystemsColourFace(string name)
+  {
+    var css = HossThemes.All.Single(t => t.Name == name).CssVariables;
+
+    css.Should().Contain("--hoss-font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;");
+    css.Should().MatchRegex(@"--hoss-reaction-emoji-size: \d+(\.\d+)?em;");
+  }
 }

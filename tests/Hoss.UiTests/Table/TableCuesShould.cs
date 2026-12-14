@@ -231,6 +231,16 @@ public sealed class TableCuesShould
     merged.Should().Equal(new Buzz(Pattern.Turn, Ms(300)));
   }
 
+  /// <summary>A shout's sound comes from its moment, never its words: an emoji alone sounds like the words.</summary>
+  [Fact]
+  public void SoundAShoutByItsMomentWhateverItSays()
+  {
+    TableCues.OutcomeOf(new Reaction(ReactionKind.TrickWon, 0, ReactionMood.Cheer, Shout.Only("😎", "Too cool!")), Team.NorthSouth)
+      .Should().Be(TableCues.OutcomeOf(new Reaction(ReactionKind.TrickWon, 0, ReactionMood.Cheer, "Aha!"), Team.NorthSouth));
+    TableCues.OutcomeOf(new Reaction(ReactionKind.Set, null, ReactionMood.Groan, Shout.Only("😵", "Knocked out!")), Team.NorthSouth)
+      .Should().Be(TableCues.OutcomeOf(new Reaction(ReactionKind.Set, null, ReactionMood.Groan, "Ouch!"), Team.NorthSouth));
+  }
+
   [Fact]
   public void ReadTheTimingsFromTheTheme()
   {
