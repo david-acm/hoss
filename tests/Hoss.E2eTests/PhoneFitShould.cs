@@ -38,7 +38,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
           return !t || !(e === t || e.contains(t));
         });
       };
-      const modal = document.querySelector('[data-testid=hand-summary], [data-testid=game-info-sheet]');
+      const modal = document.querySelector('[data-testid=hand-summary], [data-testid=game-info-sheet], [data-testid=leave-confirm-box]');
 
       // The hand: every card on the screen.
       for (const c of document.querySelectorAll('[data-testid=hand] .playing-card')) {

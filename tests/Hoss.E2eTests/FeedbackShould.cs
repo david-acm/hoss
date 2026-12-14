@@ -24,8 +24,8 @@ public sealed class FeedbackShould(HossAppFixture app)
   // Every control and the main things a player reads, never covered by the button (the feedback button unless another
   // selector is given, e.g. the table's Leave game button). Its own box is left out.
   internal const string Guard = """
-    (selector = '[data-testid=feedback-button]') => {
-      const button = document.querySelector(selector);
+    selector => {
+      const button = document.querySelector(selector || '[data-testid=feedback-button]');
       if (!button) return { missing: true };
       const r = button.getBoundingClientRect();
       const hits = b => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
