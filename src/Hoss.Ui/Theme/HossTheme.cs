@@ -19,6 +19,9 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>How this theme moves (durations and easings): <c>--hoss-motion-{kebab-name}</c> beside the palette's variables.</summary>
   public HossMotion Motion { get; init; } = HossMotion.Calm;
 
+  /// <summary>How many times its designed durations this theme's event motion takes (<see cref="MotionPace"/>).</summary>
+  public double Pace { get; init; } = 1;
+
   public MudTheme MudTheme => Built().Mud;
 
   /// <summary>A large desktop (1920×1080): the chrome (seat badges, score, side panel, status) is zoomed up.</summary>
