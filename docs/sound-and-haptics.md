@@ -61,9 +61,14 @@ words. With Reactions off, the same tricks still get their success sound.
 
 ## Settings
 
-- **Sound: on by default** (it was off; before that, on). The switches are per circuit and not stored (Privacy:
-  nothing kept in the browser), so a choice made in the game info sheet holds for the rest of the visit, across
-  tables and rematches, and a reload starts with Sound on again. Only the starting value changed.
+- **Sound: on by default** (it was off; before that, on).
+- **Remembered on this device.** Sound and Vibration are kept in localStorage under `hoss-settings`
+  (`{"sound":false,"vibration":true}`, `SettingsMemory`), in the browser and in the iOS app's web view alike.
+  `Layout/SettingsKeeper` (in `MainLayout`, so on every page) reads it back on the page's first render, before the
+  table can play a cue (a table plays nothing on its first look), and writes it whenever the player flips either
+  switch. Nothing stored means the defaults (both on); a key with only one switch keeps the other's default; a value
+  that is not ours is ignored. Guided and Reactions stay per visit. Listed on the privacy page and in
+  `docs/privacy-inventory.md`; pinned by `SettingsKeeperShould`.
 - **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
 - Both stay in the game info sheet. Both off: `Game.razor` makes no call at all.

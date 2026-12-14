@@ -60,7 +60,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, vibration, guided, reactions), GameHubClient (SignalR),
+                              state + HTTP calls), GameSettings (sound, vibration, guided, reactions; Sound and Vibration remembered on the device by SettingsMemory +
+                              Layout/SettingsKeeper, localStorage hoss-settings), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),

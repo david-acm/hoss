@@ -30,6 +30,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<GameSettings>();
     Services.AddScoped<SeatMemory>();
     Services.AddScoped<BotLevelMemory>();
+    Services.AddScoped<SettingsMemory>();
     Services.AddSingleton(new Sharing());   // the web: the browser's own share sheet, where it has one
     Services.AddSingleton<TimeProvider>(Clock);
   }
