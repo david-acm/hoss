@@ -5,7 +5,7 @@
 # altool reads the key from ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8: it is written there owner-only and
 # deleted on exit, success or failure. The key is never printed. Tested by tests/scripts/ios-release.test.sh (fake xcrun).
 #
-# Inputs (env): ASC_KEY_ID, ASC_ISSUER_ID (repository variables), ASC_API_KEY_P8 (the `testflight` environment secret:
+# Inputs (env): ASC_KEY_ID, ASC_ISSUER_ID (repository variables), ASC_API_KEY_P8 (the `ios-signing` environment secret:
 # the .p8 text with its BEGIN/END lines), IPA (path to the signed .ipa).
 set -euo pipefail
 
@@ -16,7 +16,7 @@ ASC_ISSUER_ID="${ASC_ISSUER_ID:-}"
 ASC_API_KEY_P8="${ASC_API_KEY_P8:-}"
 IPA="${IPA:-}"
 
-[ -n "$ASC_API_KEY_P8" ] || die "ASC_API_KEY_P8 is empty: it is a secret of the 'testflight' environment (docs/ios-release.md)"
+[ -n "$ASC_API_KEY_P8" ] || die "ASC_API_KEY_P8 is empty: it is a secret of the 'ios-signing' environment (docs/ios-release.md)"
 [[ "$ASC_KEY_ID" =~ ^[A-Za-z0-9]+$ ]] || die "ASC_KEY_ID must be alphanumeric"
 [[ "$ASC_ISSUER_ID" =~ ^[A-Za-z0-9-]+$ ]] || die "ASC_ISSUER_ID must be a UUID"
 [ -f "$IPA" ] || die "no .ipa at '$IPA'"
