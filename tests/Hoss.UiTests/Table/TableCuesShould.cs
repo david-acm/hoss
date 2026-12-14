@@ -310,6 +310,27 @@ public sealed class TableCuesShould
   }
 
   [Fact]
+  public void BuzzTheHandsLastTrickWhenYourTeamTookIt()
+  {
+    // Cy's A♣ takes the sixth trick; the hand's own verdict follows as the summary opens.
+    var lastTrick = new TrickView(1, [new(1, Card.Parse("KC")), new(2, Card.Parse("AC")), new(3, Card.Parse("10C")), new(0, Card.Parse("9C"))], WonBy: 2);
+    var before = Playing(["9C"], current: 0, leader: 1, plays: [(1, "KC"), (2, "AC"), (3, "10C")]);
+
+    var cue = Cue(before, Scored(bidder: 0, points: 5) with { LastTrick = lastTrick });
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.HandWon, Timing.Cards.TakenTrick));
+  }
+
+  [Fact]
+  public void GiveASpectatorThePlainOutcomeOfTheGame()
+  {
+    var cue = TableCues.For(TableView.For(BeforeTrick(10), null), TableView.For(Won(), null), Timing);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Success, TimeSpan.Zero));
+    cue.Buzzes.Should().BeEmpty();
+  }
+
+  [Fact]
   public void GiveASpectatorOnlyTheTaps()
   {
     var cue = TableCues.For(TableView.For(BeforeTrick(), null), TableView.For(TrumpedTheAce(), null), Timing);
