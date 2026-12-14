@@ -74,7 +74,7 @@ public sealed class ReactionsShould
     again.Should().Equal(first);
     benSees.Should().BeEquivalentTo(first, "every viewer hears the same word from the same seat");
     first.Single(r => r.Seat == 0).Text.Should()
-      .Be(Reactions.Pick(TrumpedWords.Winner, Reactions.Seed(Code, 9, 2, 0, ReactionKind.Trumped)));
+      .Be(Reactions.Pick(TrumpedWords.Winner, Reactions.Seed(Code, 9, 2, 0, ReactionKind.Trumped)).Text);
   }
 
   [Fact]
@@ -89,8 +89,8 @@ public sealed class ReactionsShould
   {
     var list = new WordList(ReactionMood.Cheer, ["a", "b", "c", "d"]);
 
-    Reactions.Pick(list, 6).Should().Be("c");
-    Reactions.Pick(list, 7).Should().Be("d");
+    Reactions.Pick(list, 6).Text.Should().Be("c");
+    Reactions.Pick(list, 7).Text.Should().Be("d");
   }
 
   [Fact]
@@ -99,8 +99,8 @@ public sealed class ReactionsShould
     var list = new WordList(ReactionMood.Cheer, ["a", "b", "c", "d"]);
     var usual = Detect(BeforeTrick(), TrumpedTheAce()).Single(r => r.Seat == 0).Text;
 
-    Reactions.Pick(list, 6, last: "c").Should().Be("d");
-    Reactions.Pick(list, 7, last: "d").Should().Be("a");
+    Reactions.Pick(list, 6, last: "c").Text.Should().Be("d");
+    Reactions.Pick(list, 7, last: "d").Text.Should().Be("a");
     Detect(BeforeTrick(), TrumpedTheAce(), new Dictionary<int, string> { [0] = usual })
       .Single(r => r.Seat == 0).Text.Should().NotBe(usual);
   }

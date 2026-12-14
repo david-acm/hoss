@@ -56,8 +56,11 @@ public enum ReactionMood
 /// One short exclamation from the table: said by a seat (<paramref name="Seat"/>), or a centre-stage burst
 /// when <paramref name="Seat"/> is null.
 /// </summary>
-public sealed record Reaction(ReactionKind Kind, int? Seat, ReactionMood Mood, string Text)
+public sealed record Reaction(ReactionKind Kind, int? Seat, ReactionMood Mood, Shout Shout)
 {
+  /// <summary>What the bubble shows.</summary>
+  public string Text => Shout.Text;
+
   public bool Centre => Seat is null;
 
   /// <summary>Said as a hand is scored or the game ends, while the hand summary (or the game-won screen) comes up.</summary>

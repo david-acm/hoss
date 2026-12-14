@@ -1,7 +1,11 @@
 namespace Hoss.Ui.Table;
 
 /// <summary>The words for one moment, all said in one mood. Family-friendly, short enough for a bubble.</summary>
-public sealed record WordList(ReactionMood Mood, IReadOnlyList<string> Words);
+public sealed record WordList(ReactionMood Mood, IReadOnlyList<Shout> Shouts)
+{
+  /// <summary>Each shout as the bubble shows it.</summary>
+  public IReadOnlyList<string> Words { get; } = [.. Shouts.Select(s => s.Text)];
+}
 
 /// <summary>Every word list, for the checks that keep them short and varied.</summary>
 public static class ReactionWords
