@@ -1,3 +1,4 @@
+using Hoss.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -64,7 +65,7 @@ public sealed class HossAppFixture : IAsyncLifetime
 
   private async Task<string> StartHostAsync()
   {
-    _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+    _sql = new MsSqlBuilder(SqlServerImage.Name).Build();
     await _sql.StartAsync();
 
     _factory = new HostFactory(_sql.GetConnectionString());

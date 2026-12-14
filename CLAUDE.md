@@ -80,6 +80,8 @@ tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeH
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
 docker-compose.yml            SQL Server 2025 for local dev
+tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
+                              bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's pre-pull and compose
 ```
 
 **Seat tokens ([ADR 0005](docs/decisions/0005-seat-tokens.md)):** `JoinGame` returns the seat's secret
@@ -341,7 +343,10 @@ setup; no shared mutable state; pick the lowest layer that can catch the bug.
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
 Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
-classes you added or touched (the red/green commits still prove the new behaviour locally). The **full** WebTests
+classes you added or touched (the red/green commits still prove the new behaviour locally). One command does all of
+it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, codegen drift, shellcheck on the
+scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
+adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
 only: CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
@@ -371,7 +376,7 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
 codegen drift check (`codegen write` then `git diff --exit-code`), the coverage gate, and the script tests (owner setup,
-coverage gate, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
+coverage gate, prepush, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
