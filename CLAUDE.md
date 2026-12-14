@@ -421,7 +421,8 @@ first **SQL Server image** job and never pull from mcr.microsoft.com themselves:
 `tests/sql/Dockerfile` in `actions/cache` as a `docker save` tarball keyed by the exact reference, pulling (bounded,
 retried, `::error::` naming the registry) only on a miss; each job restores and loads it in the background
 (`.github/actions/sql-image`) and waits for it before its tests (`.github/scripts/sql-image.sh`, tested by
-`tests/scripts/sql-image.test.sh`). `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+`tests/scripts/sql-image.test.sh`); it needs `changes` too and runs only when one of those jobs does (its own
+`sql-image` output). `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
 **`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
 only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left

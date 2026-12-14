@@ -15,7 +15,8 @@
 #   contracts/** (the App API compatibility check)                                    build-test
 #   tests/** (the suites, tests/sql, the shared scripts)                              every job but image
 #   everything else: src/**, .github/**, the build-wide files, an unknown path        every job
-# coverage runs only when both build-test and chaos do (it merges their reports). No file list (the diff could not be
+# coverage runs only when both build-test and chaos do (it merges their reports); sql-image (the cached SQL Server
+# image) whenever a job that starts SQL Server does: build-test, chaos, e2e or smoke-scripts. No file list (the diff could not be
 # read) needs every job: when unsure, check.
 #
 # Usage: <changed files, one per line> | ci-scope.sh
@@ -26,7 +27,7 @@
 # Tested by tests/scripts/ci-scope.test.sh.
 set -euo pipefail
 
-readonly JOBS=(build-test chaos coverage e2e smoke-scripts image)
+readonly JOBS=(build-test chaos coverage e2e smoke-scripts image sql-image)
 
 changed_files() {
   local base=""
@@ -64,6 +65,8 @@ else
   done <<<"$files"
 fi
 if [ -n "${need[build-test]:-}" ] && [ -n "${need[chaos]:-}" ]; then need[coverage]=1; else unset 'need[coverage]'; fi
+unset 'need[sql-image]'
+for job in build-test chaos e2e smoke-scripts; do [ -z "${need[$job]:-}" ] || need[sql-image]=1; done
 
 summary_rows=()
 for job in "${JOBS[@]}"; do

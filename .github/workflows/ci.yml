@@ -371,7 +371,7 @@ jobs:
 
   e2e:
     name: E2E (Playwright, ${{ matrix.shard }})
-    # Parallel to build-test (it needs only the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
+    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
     needs: [changes, sql-image]

@@ -24,9 +24,9 @@ there and the table here in the same PR.
 | `src/Hoss.Shell/**` (the iOS app) | ✓ all | – | ✓ | ✓ | ✓ |
 | Site icons (`src/Hoss.Web/wwwroot/icons/**`) | ✓ all | ✓ | ✓ | ✓ | ✓ |
 | Infra: Bicep, parameters, SQL | – | ✓ | – | – | ✓ |
-| `infra/scripts/**` | Build & test, Deploy smoke scripts | ✓ | – | – | ✓ |
+| `infra/scripts/**` | Build & test, Deploy smoke scripts, SQL Server image | ✓ | – | – | ✓ |
 | `Dockerfile`, `.dockerignore` | Container image | ✓ | – | – | ✓ |
-| `contracts/**` (App API compatibility) | Build & test | – | – | – | ✓ |
+| `contracts/**` (App API compatibility) | Build & test, SQL Server image | – | – | – | ✓ |
 | Tests only (`tests/**`) | ✓ all but Container image | – | – | – | ✓ |
 | `ci.yml`, CI or deploy scripts (`.github/**`) | ✓ all | deploy's own files only | – | – | ✓ |
 | iOS workflows and scripts (`ios-*.yml`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-render-needed.sh`: PR-only) | ✓ | ✓ |
@@ -49,19 +49,23 @@ Its first job, **What changed** (`changes`), lists the changed files (a PR: the 
 |---|---|
 | `*.md` anywhere; pictures under `docs/` or `assets/` | nothing |
 | `infra/` `.bicep`, `.bicepparam`, `.sql` | nothing (deploy.yml's Bicep build + lint checks them on the PR) |
-| `infra/scripts/` | Build & test (their script tests), Deploy smoke scripts |
+| `infra/scripts/` | Build & test (their script tests), Deploy smoke scripts, SQL Server image |
 | `Dockerfile`, `.dockerignore` | Container image |
-| `docker-compose.yml`, other `infra/` files, `contracts/` | Build & test (`SqlServerImageShould` reads every `.yml`/`.json` file; the App API check reads `contracts/`) |
+| `docker-compose.yml`, other `infra/` files, `contracts/` | Build & test (`SqlServerImageShould` reads every `.yml`/`.json` file; the App API check reads `contracts/`), SQL Server image |
 | `tests/` | every job but Container image |
 | anything else (`src/`, `.github/`, build-wide files, a new path) | every job |
 
-Coverage gate runs only when Build & test and the chaos shards both do (it merges their reports). No file list (the diff
-could not be read) runs everything. Every other job `needs: [changes]` and has
-`if: ${{ needs.changes.outputs['<job>'] == 'true' }}`; the test fails when a new job is not wired that way.
+Coverage gate runs only when Build & test and the chaos shards both do (it merges their reports). **SQL Server image**
+(`sql-image`: the cached SQL Server test image, #150) runs when any job that starts SQL Server does (Build & test, Chaos,
+E2E, Deploy smoke scripts), so a docs-only, infra Bicep or Dockerfile-only change does not even look the cache up. No
+file list (the diff could not be read) runs everything. Every other job `needs: [changes]` and has
+`if: ${{ needs.changes.outputs['<job>'] == 'true' }}`; the four SQL Server jobs need `[changes, sql-image]`. The test
+fails when a new job is not wired that way.
 
 **CI result** (`ci-result.sh`) then reads the `changes` outputs: a job skipped as **not needed** passes; a job the change
 **needs** that was skipped anyway fails, as do a failed or cancelled job and a failed `changes` job (with no scope,
-every gated job would be skipped). A docs-only PR therefore shows **What changed** and **CI result**, both green, and
+every gated job would be skipped). The same holds for **SQL Server image**: skipped because no SQL Server job runs, it
+passes; needed but failed (the image could not be pulled), it fails, and so does each SQL Server job it then skipped. A docs-only PR therefore shows **What changed** and **CI result**, both green, and
 merges.
 
 ## Deploy

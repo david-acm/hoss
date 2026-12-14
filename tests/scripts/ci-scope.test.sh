@@ -48,12 +48,14 @@ declare -A CI=(
   [server]=all [shared]=all [ui]=all [shell]=all [icons]=all
   [ci-workflow]=all [deploy-script]=all [ios-pipeline]=all [ios-render-workflow]=all [render-needed-script]=all
   [nuget-bump]=all [actions-bump]=all
-  [infra-scripts]="build-test smoke-scripts"
-  [tests]="build-test chaos coverage e2e smoke-scripts"
+  [infra-scripts]="build-test smoke-scripts sql-image"
+  [tests]="build-test chaos coverage e2e smoke-scripts sql-image"
   [dockerfile]="image"
-  [contracts]="build-test"
+  [contracts]="build-test sql-image"
 )
-ALL_JOBS="build-test chaos coverage e2e smoke-scripts image"
+ALL_JOBS="build-test chaos coverage e2e smoke-scripts image sql-image"
+# The jobs that start SQL Server: each needs `sql-image` (the cached image), which runs whenever one of them does.
+SQL_JOBS="build-test chaos e2e smoke-scripts"
 
 # The kinds that start each workflow (on the event named), every other kind must not.
 declare -A STARTS=(
@@ -80,13 +82,13 @@ done
 t_every_kind_is_in_the_table() { local kind; for kind in "${!FILES[@]}"; do [ -n "${CI[$kind]+x}" ] || { echo "no CI row: $kind"; return 1; }; done; }
 check "every kind of change has a CI row" t_every_kind_is_in_the_table
 
-t_unknown_path_runs_everything() { [ "$(printf 'something/new.txt\n' | bash "$SCRIPT" | grep -c '=true')" = 6 ]; }
+t_unknown_path_runs_everything() { [ "$(printf 'something/new.txt\n' | bash "$SCRIPT" | grep -c '=true')" = 7 ]; }
 check "an unknown path runs every job" t_unknown_path_runs_everything
 
-t_no_list_runs_everything() { [ "$(printf '\n' | bash "$SCRIPT" | grep -c '=true')" = 6 ]; }
+t_no_list_runs_everything() { [ "$(printf '\n' | bash "$SCRIPT" | grep -c '=true')" = 7 ]; }
 check "no file list runs every job" t_no_list_runs_everything
 
-t_docs_plus_code_runs_everything() { [ "$(printf 'docs/deploy.md\nsrc/Hoss/CritterStack.cs\n' | bash "$SCRIPT" | grep -c '=true')" = 6 ]; }
+t_docs_plus_code_runs_everything() { [ "$(printf 'docs/deploy.md\nsrc/Hoss/CritterStack.cs\n' | bash "$SCRIPT" | grep -c '=true')" = 7 ]; }
 check "docs plus code runs every job" t_docs_plus_code_runs_everything
 
 t_coverage_needs_both_reports() {
@@ -94,6 +96,16 @@ t_coverage_needs_both_reports() {
   [ "$(printf 'contracts/app-live\n' | bash "$SCRIPT" | grep '^coverage=')" = coverage=false ]
 }
 check "coverage runs only with build-test and chaos" t_coverage_needs_both_reports
+
+t_sql_image_runs_with_any_sql_job() {
+  # The cached SQL Server image: on whenever a job that starts SQL Server is, off when none is (a Dockerfile change
+  # runs only Container image, which builds its own image).
+  [ "$(printf 'Dockerfile\n' | bash "$SCRIPT" | grep '^sql-image=')" = sql-image=false ] &&
+    [ "$(printf 'docs/a.md\n' | bash "$SCRIPT" | grep '^sql-image=')" = sql-image=false ] &&
+    [ "$(printf 'contracts/app-live\n' | bash "$SCRIPT" | grep '^sql-image=')" = sql-image=true ] &&
+    [ "$(printf 'infra/scripts/smoke-api.sh\n' | bash "$SCRIPT" | grep '^sql-image=')" = sql-image=true ]
+}
+check "sql-image runs exactly when a SQL Server job does" t_sql_image_runs_with_any_sql_job
 
 t_writes_outputs_and_summary() {
   WORK="$(mktemp -d)"
@@ -123,7 +135,7 @@ check "--git on a PR diffs the merge commit with its base" t_git_pull_request_di
 t_git_push_diffs_before_and_head() {
   repo || return 1; local before; before="$(git rev-parse HEAD)"; commit infra/scripts/owner-setup.sh
   local got; got="$(scope_git env EVENT=push BEFORE="$before")"; cd "$ROOT" || return 1
-  [ "$got" = "build-test smoke-scripts" ]
+  [ "$got" = "build-test smoke-scripts sql-image" ]
 }
 check "--git on a push diffs BEFORE..HEAD" t_git_push_diffs_before_and_head
 
@@ -143,13 +155,14 @@ check "--git with a BEFORE it cannot fetch runs every job" t_git_push_with_unkno
 
 # ── ci.yml's wiring ─────────────────────────────────────────────────────────────────────────────────────────────────
 # Every job but `changes` and "CI result" needs `changes` and runs only when its own output says so; the outputs are
-# exactly ci-scope.sh's jobs.
+# exactly ci-scope.sh's jobs. The jobs that start SQL Server also need `sql-image`.
 t_ci_jobs_are_gated_by_changes() {
   WORK="$(mktemp -d)"
-  python3 - "$WORKFLOWS/ci.yml" "$ALL_JOBS" > "$WORK/log" 2>&1 <<'PY'
+  python3 - "$WORKFLOWS/ci.yml" "$ALL_JOBS" "$SQL_JOBS" > "$WORK/log" 2>&1 <<'PY'
 import re, sys
 text = open(sys.argv[1]).read().split('\n')
 want = sorted(sys.argv[2].split())
+sql_jobs = sys.argv[3].split()
 jobs, current = {}, None
 in_jobs = False
 for line in text:
@@ -172,7 +185,9 @@ for job, lines in jobs.items():
     b = '\n'.join(lines)
     if job == 'changes' or 'name: CI result' in b: continue
     needs = re.search(r'^    needs: \[([^\]]*)\]', b, re.M)
-    if not needs or 'changes' not in [n.strip() for n in needs.group(1).split(',')]: fail(f'{job} does not need changes')
+    needed = [n.strip() for n in needs.group(1).split(',')] if needs else []
+    if 'changes' not in needed: fail(f'{job} does not need changes')
+    if job in sql_jobs and 'sql-image' not in needed: fail(f'{job} starts SQL Server but does not need sql-image')
     cond = f"if: ${{{{ needs.changes.outputs['{job}'] == 'true' }}}}"
     if cond not in b: fail(f'{job} lacks `{cond}`')
     if job not in want: fail(f'{job} is not a job ci-scope.sh decides')

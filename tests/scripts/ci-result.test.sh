@@ -94,6 +94,19 @@ t_a_cancelled_job_the_change_does_not_need_still_fails() {
   exit_is 1 && says 'e2e: cancelled'
 }
 
+t_a_sql_image_nothing_needs_passes_skipped() {
+  # A Dockerfile-only change: only Container image runs; sql-image (the cached SQL Server image) has no job to serve.
+  run "$(scoped 'build-test=false,chaos=false,e2e=false,smoke-scripts=false,image=true,sql-image=false' \
+        sql-image=skipped build-test=skipped chaos=skipped e2e=skipped smoke-scripts=skipped image=success)"
+  exit_is 0 && says 'sql-image: skipped (not needed for this change)'
+}
+
+t_a_needed_sql_image_that_failed_fails() {
+  # The image could not be pulled: sql-image fails, and the SQL Server jobs it gates are skipped although needed.
+  run "$(scoped 'build-test=true,e2e=true,sql-image=true' sql-image=failure build-test=skipped e2e=skipped)"
+  exit_is 1 && says 'sql-image: failure' && says 'e2e: skipped although this change needs it'
+}
+
 t_ci_result_needs_every_other_job() {
   # A job left out of `needs` could fail while "CI result" (the required check) stays green.
   WORK="$(mktemp -d)"; bash "$SCRIPT" --check-needs "$ROOT/.github/workflows/ci.yml" > "$WORK/log" 2>&1; echo $? > "$WORK/exit"
@@ -128,6 +141,8 @@ check "a job the change does not need passes skipped" t_a_job_not_needed_by_the_
 check "a job the change needs fails when skipped" t_a_job_the_change_needs_must_not_be_skipped
 check "a failed changes job fails" t_a_failed_changes_job_fails
 check "a cancelled job fails even when not needed" t_a_cancelled_job_the_change_does_not_need_still_fails
+check "a sql-image nothing needs passes skipped" t_a_sql_image_nothing_needs_passes_skipped
+check "a needed sql-image that failed fails" t_a_needed_sql_image_that_failed_fails
 check "ci.yml's CI result needs every other job" t_ci_result_needs_every_other_job
 check "--check-needs catches a job missing from needs" t_check_needs_catches_a_missing_job
 
