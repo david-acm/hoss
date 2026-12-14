@@ -120,6 +120,19 @@ public sealed record HossPalette
   /// <summary>The ring for the card the lone player gives up in a Hoss swap (box-shadow, in the secondary colour).</summary>
   public required string RingDiscard { get; init; }
 
+  // Trump on the table (design option C)
+  /// <summary>The trump watermark of a red suit on the felt (#RRGGBBAA): pressed in on wood, a faint outline on neon.</summary>
+  public string TrumpMarkRed { get; init; } = "";
+
+  /// <summary>The trump watermark of a black suit on the felt (#RRGGBBAA).</summary>
+  public string TrumpMarkBlack { get; init; } = "";
+
+  /// <summary>The band along the foot of every trump card.</summary>
+  public string TrumpBand { get; init; } = "";
+
+  /// <summary>The band's 1px top edge, so it stands out from the card face (3:1).</summary>
+  public string TrumpBandEdge { get; init; } = "";
+
   // Reactions (the table's shouts) and their motion
   /// <summary>The bubble's slant: a hand-painted sign leans a little on wood; neon stands straight.</summary>
   public required string ReactionTilt { get; init; }

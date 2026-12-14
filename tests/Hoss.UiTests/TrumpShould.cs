@@ -106,7 +106,7 @@ public sealed class TrumpShould : UiTest
     cut.Find("[data-testid=trump-suit-Hearts]").Click();
     cut.Find("[data-testid=confirm-trump]").Click();
 
-    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=trump-pill]")).Should().Be("Hearts is trump"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=trump-mark]").GetAttribute("data-suit").Should().Be("Hearts"));
     cut.FindAll("[data-testid=trump-choice]").Should().BeEmpty();
   }
 

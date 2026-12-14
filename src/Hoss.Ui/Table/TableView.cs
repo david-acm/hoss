@@ -76,6 +76,9 @@ public sealed class TableView
 
   public Suit? Trump => Game.Trump;
 
+  /// <summary>The trump the table shows (watermark, trump bands): during the swap and play, then the last hand's until the next deal.</summary>
+  public Suit? TrumpShown => throw new NotImplementedException();
+
   /// <summary>The viewer's cards in table order (<see cref="HandOrder"/>).</summary>
   public IReadOnlyList<Card> Hand { get; }
 

@@ -78,6 +78,42 @@ public static class Screens
     }
   }
 
+  /// <summary>
+  /// The trump watermark on the felt (design option C) as laid out now: whether it is there, the share of its glyph's
+  /// box that no card on the felt covers (the trick, the taken trick, bids), and whatever the watermark paints over
+  /// (a card's or button's middle that no longer reaches it). Owner: the suit must stay recognisable with a full trick
+  /// on the table, so a clear majority of it stays free.
+  /// </summary>
+  public const string TrumpMarkFree = """
+    () => {
+      const mark = document.querySelector('[data-testid=trump-mark] svg');
+      if (!mark) return { present: false, free: 0, over: [] };
+      const m = mark.getBoundingClientRect(), area = m.width * m.height;
+      const cards = [...document.querySelectorAll('.felt .playing-card, .felt .bid-card, .felt .placeholder')]
+        .map(c => c.getBoundingClientRect()).filter(r => r.width > 1);
+      // Cards on the felt don't overlap one another (PhoneFitShould), so their overlaps with the mark add up.
+      const covered = cards.reduce((sum, r) =>
+        sum + Math.max(0, Math.min(r.right, m.right) - Math.max(r.left, m.left)) * Math.max(0, Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top)), 0);
+      const over = [...document.querySelectorAll('.felt .playing-card, .game button:not(:disabled)')].filter(e => {
+        const r = e.getBoundingClientRect();
+        if (r.width < 1) return false;
+        const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return t && t.closest('[data-testid=trump-mark]');
+      }).map(e => e.dataset.testid ?? e.textContent.trim());
+      return { present: true, free: area > 0 ? 1 - covered / area : 0, size: Math.round(m.width), over };
+    }
+    """;
+
+  /// <summary>Checks <see cref="TrumpMarkFree"/>: the watermark is there, a clear majority (60%) of it free, painting over nothing.</summary>
+  public static async Task AssertTrumpMarkClearAsync(IPage page, string what)
+  {
+    var mark = await page.EvaluateAsync<JsonElement>(TrumpMarkFree);
+    mark.GetProperty("present").GetBoolean().Should().BeTrue($"trump is shown on the felt for {what}");
+    mark.GetProperty("free").GetDouble().Should().BeGreaterThanOrEqualTo(0.6,
+      $"most of the trump watermark ({mark.GetProperty("size")}px) stays uncovered for {what} at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
+    mark.GetProperty("over").EnumerateArray().Select(e => e.GetString()).Should().BeEmpty($"the watermark covers nothing for {what}");
+  }
+
   /// <summary>Width and height from the PNG IHDR chunk.</summary>
   private static (int Width, int Height) SizeOf(byte[] png) =>
     (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)));

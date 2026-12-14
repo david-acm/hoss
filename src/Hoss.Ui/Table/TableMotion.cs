@@ -34,6 +34,9 @@ public sealed record TableMotion
   /// <summary>A new hand was just dealt: cards fly from the dealer to every seat.</summary>
   public bool Dealt { get; init; }
 
+  /// <summary>Trump was just named (a view showing it after one without): the watermark is revealed once.</summary>
+  public bool TrumpRevealed { get; init; }
+
   /// <summary>The stage changed: the felt's content slides in.</summary>
   public bool SceneEntered { get; init; }
 

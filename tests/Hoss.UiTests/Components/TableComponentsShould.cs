@@ -66,23 +66,6 @@ public sealed class TableComponentsShould : UiTest
   }
 
   [Fact]
-  public void ShowTrumpAndTheSuitAsked()
-  {
-    var cut = Render<TablePills>(p => p.Add(t => t.Trump, Suit.Hearts).Add(t => t.Asked, Suit.Spades));
-
-    TextOf(cut.Find("[data-testid=trump-pill]")).Should().Be("Hearts is trump");
-    TextOf(cut.Find("[data-testid=asked-pill]")).Should().Be("Spades were asked");
-  }
-
-  [Fact]
-  public void SayNoSuitWasAskedBeforeTheFirstCard()
-  {
-    var cut = Render<TablePills>(p => p.Add(t => t.Trump, Suit.Hearts));
-
-    TextOf(cut.Find("[data-testid=asked-pill]")).Should().Be("No suit asked yet");
-  }
-
-  [Fact]
   public void LayEachCardOnThePlayersSide()
   {
     var cut = Render<TrickArea>(p => p.Add(t => t.Trump, Suit.Hearts).Add(t => t.Slots, new TrickSlot[]
