@@ -32,6 +32,23 @@
   color: var(--hoss-set);
 }
 
+/* A long shout by a seat wraps to two balanced lines inside its bubble rather than running out of it (or off the
+   screen at a side seat). A short one stays on one line, as wide as its words. */
+.reaction.seat {
+  width: max-content;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* The narrowest phones (a folded phone's cover screen): a little less padding and spacing, so one long word
+   ("SERIOUSLY?" in neon's wide pixel face) still fits. */
+@media (max-width: 359px) {
+  .reaction.seat {
+    padding-inline: 6px;
+    letter-spacing: .03em;
+  }
+}
+
 /* The tail points at the seat: up to the badges above, down to you. */
 .reaction.seat::after {
   content: "";
