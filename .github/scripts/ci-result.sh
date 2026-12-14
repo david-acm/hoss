@@ -2,6 +2,8 @@
 # The "CI result" job of ci.yml (#121): the one check main's ruleset requires (docs/ci-merge-gate.md). It needs every
 # other CI job and runs always; it fails unless each of them succeeded or was skipped, so a failed, cancelled or
 # unfinished job can never leave the required check green, and adding a shard or a job changes no repo setting.
+# With the `changes` job (ci-scope.sh, docs/ci-scope.md) among them, a skip is checked against what the change needs:
+# a job it says is not needed passes skipped, a job it says is needed fails skipped (its `if` went wrong).
 #
 # Usage: NEEDS='${{ toJSON(needs) }}' ci-result.sh            (writes a table to $GITHUB_STEP_SUMMARY when set)
 #        ci-result.sh --check-needs <workflow>               (fails unless the job named "CI result" needs every other job)
@@ -41,11 +43,15 @@ fi
 
 bad=0; ran=0
 while IFS=$'\t' read -r job outcome; do
-  echo "$job: $outcome"
+  needed="$(jq -r --arg j "$job" '.changes.outputs[$j] // ""' <<< "$NEEDS")"
   case "$outcome" in
-    success) ran=1 ;;
-    skipped) ;;
-    *) bad=1; echo "::error::$job: $outcome" ;;
+    success) echo "$job: $outcome"; ran=1 ;;
+    skipped)
+      if [ "$needed" = true ]; then
+        bad=1; echo "$job: skipped although this change needs it"; echo "::error::$job: skipped although this change needs it"
+      elif [ "$needed" = false ]; then echo "$job: skipped (not needed for this change)"
+      else echo "$job: $outcome"; fi ;;
+    *) echo "$job: $outcome"; bad=1; echo "::error::$job: $outcome" ;;
   esac
 done <<< "$rows"
 [ "$bad" = 0 ] || { echo "ci-result: not every CI job passed" >&2; exit 1; }

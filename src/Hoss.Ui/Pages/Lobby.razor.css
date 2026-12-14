@@ -121,6 +121,12 @@ h1 {
   height: 56px;
 }
 
+/* I'M READY in polished brass while it can be pressed (a filled MudButton; neon unchanged, as on the landing page). */
+.lobby ::deep button.ready:not(:disabled) {
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
+}
+
 @media (max-width: 600px) {
   .table {
     column-gap: 8px;

@@ -127,8 +127,9 @@ it (`az sql db restore --dest-name ... --time ...` restores to a **new** databas
 
 ## How a deploy runs
 
-A deploy is triggered by a push to `main` that touches `src/**`, `infra/**`, `Dockerfile`, the
-build props, the deploy workflows or their scripts; by the **weekly full run** (Mondays 05:17 UTC); or by
+A deploy is triggered by a push to `main` that touches `src/**` (except the iOS app, `src/Hoss.Shell/**`, which is not
+in the image), `infra/**`, `Dockerfile`, the build props, the deploy workflows or their scripts (a docs-only, tests-only
+or CI-only merge never rolls prod: [ci-scope.md](ci-scope.md)); by the **weekly full run** (Mondays 05:17 UTC); or by
 a manual **Run workflow**. Prod never rolls a commit CI has not passed, and it skips the infrastructure
 steps when they have nothing to do.
 

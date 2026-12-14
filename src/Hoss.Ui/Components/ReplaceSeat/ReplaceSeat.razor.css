@@ -35,6 +35,13 @@
   letter-spacing: .04em;
 }
 
+/* A level that seats a stand-in bot is an action: polished brass while it can be pressed. */
+.level:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
+}
+
 .replace:disabled,
 .level:disabled {
   border-color: var(--hoss-action-disabled-background);

@@ -77,6 +77,12 @@
   min-height: 44px;
 }
 
+/* A team's JOIN in polished brass while it can be pressed (a filled MudButton; neon unchanged). */
+.team-panel ::deep .join:not(:disabled) {
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
+}
+
 /* A seated player's tags on one line: the bot marker (icon + level) and the ready chip. */
 .seat-tags {
   display: flex;

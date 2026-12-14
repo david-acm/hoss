@@ -20,7 +20,7 @@ public sealed class TableViewTurnCuesShould
   {
     { "bid", Bidding(dealer: 3, current: 0), Ana, "YOUR BID" },
     { "name trump", Naming(winner: 0), Ana, "NAME TRUMP" },
-    { "swap: the lone player", HossSwap(["AH"]), Ana, "ASK & GIVE UP A CARD" },
+    { "swap: the lone player", HossSwap(["AH"]), Ana, "PICK A CARD TO GIVE UP" },
     { "swap: the partner", HossSwap(["AH"], BestSpade), Cy, "GIVE A CARD TO ANA" },
     { "play", AnasTurnToFollowSpades(), Ana, "PICK A CARD TO PLAY" },
     { "the first deal", Dealt(GameStage.ReadyToDeal, dealer: 0), Ana, "DEAL" },
