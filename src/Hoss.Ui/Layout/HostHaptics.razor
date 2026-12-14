@@ -38,7 +38,7 @@
     {
       try
       {
-        await _feedback.InvokeVoidAsync("useHost", (object?)null);
+        await _feedback.InvokeVoidAsync("useHost", [null]);   // no relay: back to the browser
         await _feedback.DisposeAsync();
       }
       catch (JSDisconnectedException)
