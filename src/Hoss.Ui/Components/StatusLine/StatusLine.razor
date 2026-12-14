@@ -13,7 +13,8 @@
     }</span>
   }
   <div class="lines">
-    <span class="text @(Error ? "error" : Turn ? "your-move" : "waiting") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status">@Text</span>
+    <span class="text @(Error ? "error" : Turn ? "your-move" : "waiting") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status"
+          data-nudge="@(Turn && !Error && Nudge > 0 ? Nudge : null)">@Text</span>
     @if (Detail is not null)
     {
       <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
@@ -41,6 +42,10 @@
   /// <summary>The smaller second line ("Your team is winning this trick", "Beat 3"), or null.</summary>
   [Parameter]
   public string? Detail { get; set; }
+
+  /// <summary>Your move has waited: the idle reminder's number (1, 2, 3), one breath of the banner each; 0 for none.</summary>
+  [Parameter]
+  public int Nudge { get; set; }
 
   [Parameter, EditorRequired]
   public string Text { get; set; } = "";

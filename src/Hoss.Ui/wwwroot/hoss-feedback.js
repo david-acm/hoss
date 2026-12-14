@@ -1,6 +1,6 @@
 // Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
-// downloaded. Each is short (under 300 ms), starts and ends softly, and goes through one quiet master gain and a
+// downloaded. Each is short (under 300 ms; the game's fanfare and fall, the longest, under 750 ms), starts and ends softly, and goes through one quiet master gain and a
 // low-pass, so nothing is harsh. Best effort throughout: a browser that blocks audio until the first tap, or has
 // no vibration (iOS Safari), just stays quiet, and nothing here ever throws to the page. On iOS (Safari 17+ and the
 // app's WKWebView) the audio session is "ambient": the ring/silent switch mutes these sounds and they mix with the
@@ -15,13 +15,25 @@ let noiseBuffer = null;
 let wanted = false;
 let host = null;
 
-// The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move and the end.
+// The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move, and the feedback
+// ladder (docs/sound-and-haptics.md): wins rise (short taps that get longer), losses fall (long, then shorter, or one
+// dull buzz), and a bigger moment is a longer rhythm, never a louder one (the web has no amplitude). No gap is under
+// 40 ms, or older motors merge the taps into one buzz.
 export const patterns = {
   deal: [12],
   card: [12],
   turn: [35, 60, 35],
-  win: [20, 50, 30, 50, 60],
-  loss: [260],
+  nudge: [10, 120, 10],
+  trickwon: [14, 55, 30],
+  tricklost: [45],
+  hoss: [18, 70, 18, 55, 18, 45, 18, 40, 60],
+  doublehoss: [18, 70, 18, 55, 18, 45, 18, 40, 18, 40, 18, 40, 110],
+  handwon: [16, 60, 22, 60, 40],
+  handlost: [80, 70, 30],
+  bigwon: [16, 50, 22, 50, 34, 90, 110],
+  biglost: [130, 80, 60, 80, 30],
+  win: [20, 50, 28, 50, 36, 50, 48, 120, 180],
+  loss: [140, 110, 260],
 };
 
 // Ambient audio (the Audio Session API, Safari 17+): set before the AudioContext is made, so the silent switch mutes it.
@@ -138,7 +150,7 @@ function brush(at, length, frequency, peak, sweepTo) {
   source.stop(at + length + 0.02);
 }
 
-// The sounds, each under 300 ms. The success and fail motifs are two plain intervals of our own: a rising fifth
+// The sounds. The success and fail motifs are two plain intervals of our own: a rising fifth
 // (C5 → G5) and a falling major third (G4 → E♭4); neither is a tune from anywhere.
 export const sounds = {
   deal: (at, timbre) => brush(at, 0.045, timbre === 'neon' ? 3000 : 2400, 0.16),
@@ -166,6 +178,35 @@ export const sounds = {
   turn: (at, timbre) => {
     note(at, 660, 0.12, 0.12, timbre);
     note(at + 0.09, 880, 0.14, 0.12, timbre);
+  },
+  // The ladder's higher rungs are the same two voices, one note further, so they are learned at once: a big win is
+  // the success motif and the octave (C5 → G5 → C6), a big loss the fail motif down to the root (G4 → E♭4 → C4); the
+  // game is four notes up (C5 E5 G5 C6) or the fall, slower. A Hoss call is the bid tok four times, quickening.
+  hoss: (at, timbre) => [0, 0.16, 0.28, 0.37].forEach((t, i) => {
+    note(at + t, 520, 0.07, 0.14 + i * 0.03, timbre);
+    sine(at + t, 1040, 0.04, 0.04);
+  }),
+  successbig: (at, timbre) => {
+    note(at, 523.25, 0.11, 0.2, timbre);
+    note(at + 0.09, 783.99, 0.12, 0.2, timbre);
+    note(at + 0.18, 1046.5, 0.24, 0.18, timbre);
+  },
+  failbig: (at, timbre) => {
+    note(at, 392, 0.12, 0.18, timbre);
+    note(at + 0.1, 311.13, 0.13, 0.18, timbre);
+    note(at + 0.2, 261.63, 0.26, 0.18, timbre, 250);
+  },
+  fanfare: (at, timbre) => {
+    note(at, 523.25, 0.1, 0.18, timbre);
+    note(at + 0.1, 659.25, 0.1, 0.18, timbre);
+    note(at + 0.2, 783.99, 0.1, 0.18, timbre);
+    note(at + 0.3, 1046.5, 0.34, 0.2, timbre);
+    sine(at + 0.3, 2093, 0.3, 0.03);
+  },
+  fall: (at, timbre) => {
+    note(at, 392, 0.17, 0.16, timbre);
+    note(at + 0.18, 311.13, 0.17, 0.16, timbre);
+    note(at + 0.36, 261.63, 0.36, 0.16, timbre, 245);
   },
 };
 

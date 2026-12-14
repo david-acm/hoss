@@ -165,10 +165,40 @@
   to { transform: none; opacity: 1; }
 }
 
+/* The idle reminder: the banner breathes once per reminder. Two names for the same breath, so each new reminder
+   starts it again. */
+.text.your-move[data-nudge="1"],
+.text.your-move[data-nudge="3"] {
+  animation: banner-breath var(--hoss-motion-breathe) ease-in-out;
+}
+
+.text.your-move[data-nudge="2"] {
+  animation: banner-breath-again var(--hoss-motion-breathe) ease-in-out;
+}
+
+@keyframes banner-breath {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.06); box-shadow: var(--hoss-ring); }
+}
+
+@keyframes banner-breath-again {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.06); box-shadow: var(--hoss-ring); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .me.turn::after,
   .me.arrived::after,
   .text.cue {
     animation: none;
+  }
+
+  /* No breath: a still outline from the first reminder. */
+  .text.your-move[data-nudge] {
+    animation: none;
+    outline-style: solid;
+    outline-width: 2px;
+    outline-color: var(--hoss-sparkle);
+    outline-offset: 2px;
   }
 }

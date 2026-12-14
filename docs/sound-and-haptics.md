@@ -32,14 +32,16 @@ All timings are from the moment the change is on screen, using the theme's own m
 |---|---|---|---|
 | A new hand dealt (you are seated) | `deal`: a soft paper flick as **each of your six cards lands**: card *i* lands at `(i × 4 + order) × DealStep + Deal` | `deal`: one 12 ms tap per card, with the flick | The deal is felt as a gentle ripple into your hand. Only your own six cards tap (the other 18 fly to other seats; 24 taps 38 ms apart would merge into a buzz). |
 | A card lands on the felt (anyone's, bots included) | `card`: a short filtered-noise flick with a low thud | `card`: one 12 ms tap per card | Cards landing together follow TrickArea's stagger (`i × Stagger + Play`); a lead made while a trick is still being gathered waits like the card does (`collect end − Collect / 2`). |
-| A trick is taken, nobody shouts a win for your team | `collect`: a soft upward sweep as the trick starts to gather (`landed + Hold`) | none | It marks the gather without judging it: a lost trick is not a "fail". |
-| A trick is taken with a shout for your team (your team's "Mine!", their "Rats!", a trump over an ace or king) | `success` in place of the sweep | none | The one success sound. About every other ordinary trick gets a shout, so it stays a treat. |
-| Your ace or king trumped by them | `fail` in place of the sweep | none | The one fail sound, for the one trick that genuinely stings. |
+| A trick is taken, nobody shouts a win for your team | `collect`: a soft upward sweep as the trick starts to gather (`landed + Hold`) | `trickwon` when your team took it; `tricklost` when they took one your team needed (it holds the bid) or trumped your ace or king; else none (the ladder, below) | It marks the gather without judging it: a lost trick is not a "fail". |
+| A trick is taken with a shout for your team (your team's "Mine!", their "Rats!", a trump over an ace or king) | `success` in place of the sweep | `trickwon` (every trick your team takes buzzes, shout or not) | The one success sound. About every other ordinary trick gets a shout, so it stays a treat; the haptic does not wait for a shout. |
+| Your ace or king trumped by them | `fail` in place of the sweep | `tricklost` | The one fail sound, for the one trick that genuinely stings. |
 | A bid placed (any seat) | `bid`: one quiet wooden tok | none | Bidding is slow and turn-based; a tiny tick marks that it moved on. |
-| Hoss called, Double Hoss, a stuck dealer | (only the bid tok) | none | Teases and table drama: the shout says it, a sound would overdo it. |
-| Hand scored | `success` (made it, set them, clean sweep, a swing your way) or `fail` (set, they made it, their sweep or swing), as the summary opens (after the last trick has gone, like the shout); then `count`: one light chime as the score lands (`+ Count`) | none | The hand's one big verdict, then a single chime instead of a tick per point. |
-| Game over | `success` or `fail`, at once (the game-won screen replaces the table) | `win`: a rising pattern (20, 50, 30, 50, 60 ms) / `loss`: one longer 260 ms buzz | The only long patterns in the game. |
+| Hoss called, Double Hoss | `hoss`: the bid tok four times, quickening (in place of the tok) | `hoss` / `doublehoss` | Anticipation: the biggest bids roll in. |
+| A stuck dealer | (only the bid tok) | none | A tease: the shout says it. |
+| Hand scored | `success` (made it, set them) or `fail` (set, they made it) as the summary opens (after the last trick has gone, like the shout); a **big** hand (a Hoss or Double Hoss made or set, the lead swinging) plays `successbig` / `failbig` instead; then `count`: one light chime as the score lands (`+ Count`) | the hand's rung, as the summary opens: `handwon` / `handlost`, `bigwon` / `biglost`, or `tricklost` when they made their bid; plus `trickwon` at the gather if your team took the last trick | The hand's one big verdict, then a single chime instead of a tick per point. |
+| Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
 | Your move arrives (bid, trump, swap, give, play, deal) | `turn`: the two-note cue (660 → 880 Hz), quieter than before; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
+| Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge`: a tick-tock (10, 120, 10 ms) | A reminder, not a rush. |
 | The page opens, reloads, or comes back with a different game or seat | nothing | nothing | Nothing animates then either. |
 | A reconnect catches up on several changes | only the latest moment (e.g. the new deal and your turn, never every card and bid missed) | same | One change, one cue. A hand the page never saw dealt is not replayed. |
 
@@ -58,6 +60,48 @@ Shout → sound, from the viewer's side (`TableCues.OutcomeOf`, pinned by `Table
 
 The outcome sound follows the Sound switch, not the Reactions switch: it marks what happened, the shout is its
 words. With Reactions off, the same tricks still get their success sound.
+
+## The feedback ladder
+
+The owner's ask: a ladder of reactions by impact, for good and bad outcomes alike (trick < hand < Hoss / Double Hoss
+< game). `Table/Impact` reads each change **from your team's side** (bots and people the same: a bot partner's trick
+is your team's; a spectator gets the taps only) and gives it one rung and a side; `TableCues` turns the rung into a
+pattern (`TableCues.PatternOf`) and, for the big rungs, a sound. Wins **rise** (short taps that get longer), losses
+**fall** (long, then shorter, or one dull buzz); a higher rung is a longer **rhythm**, never a louder one, since
+`navigator.vibrate` has no amplitude. Sound stays the one success and one fail voice: a higher rung is the same motif,
+one note further. One verdict per change: the game outranks its hand, the hand outranks a Hoss bid or a trick, and any
+pattern beats a card tap it would merge with.
+
+| Rung | Good for your team | Bad for your team | Web pattern (good / bad, ms) | iOS app (good / bad) | Sound |
+|---|---|---|---|---|---|
+| Trick | your team takes a trick (every one, shout or not) | they take a trick **your team needed** (it holds the bid), or trump **your** ace or king | `trickwon` 14, 55, 30 / `tricklost` 45 | light, then rigid 70 ms later / soft (0.7) | as before: `success` / `fail` only with a shout, else the sweep |
+| Hoss | anyone bids Hoss | (Double Hoss: the dealer overcalls) | `hoss` 18, 70, 18, 55, 18, 45, 18, 40, 60 / `doublehoss`: two more taps, ending 110 | medium (0.5) at 0, 90, 160, 215 ms, then heavy (0.8) / two more, heavy (1.0) | `hoss`: the bid tok four times, quickening |
+| Hand | your team made its bid, or set theirs | your team was set (them making theirs is a `tricklost`: the defenders score nothing) | `handwon` 16, 60, 22, 60, 40 / `handlost` 80, 70, 30 | success / warning notification | `success` / `fail`, then `count` |
+| Big | your Hoss or Double Hoss made, theirs set, or the lead swings to you | your Hoss set, theirs made, or the lead swings to them | `bigwon` 16, 50, 22, 50, 34, 90, 110 / `biglost` 130, 80, 60, 80, 30 | success, then heavy (1.0) at 200 ms / error | `successbig` (C5 G5 C6) / `failbig` (G4 E♭4 C4), then `count` |
+| Game | your team wins | your team loses | `win` 20, 50, 28, 50, 36, 50, 48, 120, 180 / `loss` 140, 110, 260 | success, heavy 0.6 / 0.8 / 1.0 at 220 / 330 / 440 ms, success at 640 / error, heavy (0.5) at 300 | `fanfare` (C5 E5 G5 C6) / `fall` (G4 E♭4 C4, slower) |
+
+Timing is the sounds' own: a trick at the gather (`landed + Hold`), a hand or big rung as the summary opens (after
+the last trick has gone), the game at once. Frequency in a game of 8–10 hands: about 25 trick buzzes, 8 hands, 0–2
+Hoss rolls, 0–2 big hands, one game: the strong patterns stay rare. `ImpactShould` pins every rung; `TableCuesShould`
+pins the patterns, sounds and times.
+
+## The idle reminder
+
+**After your move has waited 15 s, then 30 s, then 60 s: a tick-tock (`nudge`, 10, 120, 10 ms; in the iOS app two
+selection ticks 130 ms apart) and one breath of the status banner. Never more than three per move, and no sound.**
+
+- `Components/IdleReminder` runs while the table waits on you (`IdleReminder.MoveOf`: a bid, trump, the swap, a card,
+  the deal or NEXT HAND for the dealer), a spectator never. Each move is named by the table it waits on, so a new move
+  starts over with its own three. `wwwroot/hoss-reminder.js` keeps the time and calls back `Nudged(n)`.
+- **Any tap or key** on the page starts the wait over from 0 (the reminders already given stay given, the rest keep
+  their times from the tap). A **hidden page** (`document.hidden`) never ticks: its timers stop, and showing it again
+  starts the wait over. In the iOS app the web view's timers stop in the background anyway.
+- The tick-tock follows the **Vibration** switch; the banner breathes either way (it is visual): `StatusLine` carries
+  `data-nudge="n"` and breathes once per reminder. **Reduced motion:** no breath, a still outline in the sparkle colour
+  from the first reminder.
+- **No sound**: with Sound on by default, a sound every 15 s would nag everyone else in the room.
+- Pinned by `IdleReminderShould` (bUnit: when it runs, what a reminder does to the table) and the E2E
+  `IdleReminderShould` (the module on Playwright's fake clock: 15/30/60 s, three at most, a tap, a hidden page).
 
 ## Settings
 
@@ -132,8 +176,13 @@ Vibration switch:
 | `deal` | 12 ms tap per card | `UIImpactFeedbackGenerator` light impact per card |
 | `card` | 12 ms tap | light impact |
 | `turn` | double knock (35, 60, 35 ms) | two medium impacts, 95 ms apart (the knock's tap + pause) |
-| `win` | rising pattern (20, 50, 30, 50, 60 ms) | `UINotificationFeedbackGenerator` success |
-| `loss` | one 260 ms buzz | `UINotificationFeedbackGenerator` error |
+| `nudge` | tick-tock (10, 120, 10 ms) | two `UISelectionFeedbackGenerator` ticks, 130 ms apart |
+| `trickwon` / `tricklost` | 14, 55, 30 / 45 | light then rigid impact 70 ms later / one soft impact (0.7) |
+| `hoss` / `doublehoss` | the quickening roll / two more taps | medium impacts (0.5) at 0, 90, 160, 215 ms then heavy (0.8) / two more, heavy (1.0) |
+| `handwon` / `handlost` | 16, 60, 22, 60, 40 / 80, 70, 30 | `UINotificationFeedbackGenerator` success / warning |
+| `bigwon` / `biglost` | 16, 50, 22, 50, 34, 90, 110 / 130, 80, 60, 80, 30 | success, then a heavy impact (1.0) at 200 ms / error |
+| `win` | 20, 50, 28, 50, 36, 50, 48, 120, 180 | success, heavy impacts 0.6 / 0.8 / 1.0 at 220 / 330 / 440 ms, success at 640 ms |
+| `loss` | 140, 110, 260 | error, then a heavy impact (0.5) at 300 ms |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing
   else needs a permission. An unknown name is logged as a warning and not played. From iOS 17.5 the generators are
@@ -149,4 +198,5 @@ Vibration switch:
 Every sound is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
 oscillators and filtered noise). There are no audio files, no samples or recordings, and no third-party audio assets.
 The success and fail motifs are two plain intervals chosen for this game (a rising fifth, a falling major third), not
-a tune from any game, jingle or song. The sounds are covered by the repository's own license.
+a tune from any game, jingle or song; the bigger rungs only add a note to them (an octave, the root), and the game's
+four notes are a plain major arpeggio. The sounds are covered by the repository's own license.
