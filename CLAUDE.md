@@ -368,7 +368,12 @@ the environment — any string works, it never connects.
 
 CI (`.github/workflows/ci.yml`, PRs + pushes to `main`): build, unit tests, bUnit tests, integration tests, a
 codegen drift check (`codegen write` then `git diff --exit-code`), the coverage gate, and the script tests (owner setup,
-coverage gate, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
+coverage gate, CI result, the iOS release scripts). The iOS app has its own workflows (see **iOS app and TestFlight** below).
+**`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
+only when each succeeded or was skipped; it is the check main's ruleset requires (settings for the owner:
+[`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
+out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
+per commit), so every merged commit gets a result.
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
