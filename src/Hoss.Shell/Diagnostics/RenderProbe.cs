@@ -15,7 +15,8 @@ namespace Hoss.Shell.Diagnostics;
 /// hoss-feedback.js's <c>play</c>, the function the table sends every cue to, until <see cref="NativeHaptics"/> has
 /// played a pattern (Hoss.Ui's HostHaptics registers the relay with the module after the first render, so a first cue
 /// can come before it). NativeHaptics logs each pattern it plays ("haptic: turn ..."); the job fails unless that line
-/// appears. A simulator has no haptic engine, so the line is what can be checked.
+/// appears. A simulator has no haptic engine, so the line is what can be checked. Then it asks for the page's tilt as the
+/// season's snow does (<see cref="MotionPermission"/>); the job fails unless <see cref="MotionPermission.Granted"/> appears.
 /// </summary>
 internal static class RenderProbe
 {
@@ -122,7 +123,12 @@ internal static class RenderProbe
   private static async Task<bool> FeelAsync(WKWebView webView, TimeSpan elapsed)
   {
     if (NativeHaptics.Played > 0)
+    {
+      // Last, the tilt: the app asks for the page as the season's snow does (MotionPermission), in or out of season, and
+      // logs MotionPermission.Granted when the page may read it with no prompt (a prompt would leave it unanswered).
+      await MotionPermission.AskAsync();
       return true;
+    }
     try
     {
       await webView.EvaluateJavaScriptAsync(new NSString(Cue));

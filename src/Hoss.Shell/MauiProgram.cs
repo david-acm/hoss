@@ -1,6 +1,7 @@
 using System.Reflection;
 using Hoss.Shell.Diagnostics;
 using Hoss.Ui;
+using Microsoft.AspNetCore.Components.WebView.Maui;
 using Microsoft.Extensions.Logging;
 
 namespace Hoss.Shell;
@@ -42,7 +43,13 @@ public static class MauiProgram
       share: (link, title) => Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(
         new Microsoft.Maui.ApplicationModel.DataTransfer.ShareTextRequest { Uri = link.ToString(), Title = title }),
       haptic: NativeHaptics.PlayAsync,
+      motion: MotionPermission.AskAsync,   // the season's snow follows the tilt, no tap, no prompt
       featuresFromApi: true);   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
+
+    // The web view's UI delegate answers its motion question (MotionPermission). MAUI sets its own UI delegate when one of
+    // these mappers starts the web view (after BlazorWebViewInitialized), so it is installed after them, keeping MAUI's.
+    foreach (var property in new[] { nameof(IBlazorWebView.HostPage), nameof(IBlazorWebView.RootComponents) })
+      BlazorWebViewHandler.BlazorWebViewMapper.AppendToMapping(property, (handler, _) => MotionPermission.Install(handler.PlatformView));
 
 #if DEBUG
     // Debug builds only: lets Safari's Web Inspector attach to the web view. Store builds stay closed.

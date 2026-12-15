@@ -1,6 +1,7 @@
 @namespace Hoss.Ui.Components
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject MotionAccess Motion
 @* The snowfall behind the page in season (landing and lobby): three layers of flakes, far (small, slow, soft), middle and
    near (big, quick), under everything else (z-index -1: cards, buttons and text paint over them), never taking a tap.
    Each flake has volume: a body, a highlight along its arms and the theme's two soft shadows or glow
@@ -79,6 +80,22 @@
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
       // No browser (prerendering, a lost circuit): the snow falls without following the tilt.
+    }
+    await AskTheHostAsync();
+  }
+
+  // In the iOS app the host asks for the page, so the tilt is read with no tap and no prompt (MotionAccess).
+  private async Task AskTheHostAsync()
+  {
+    if (!Motion.Native)
+      return;
+    try
+    {
+      await Motion.AskAsync();
+    }
+    catch (Exception e) when (e is InvalidOperationException or TaskCanceledException or ObjectDisposedException)
+    {
+      // No web view to ask through (yet): the snow falls and drifts; a tap on the page's ground still asks.
     }
   }
 

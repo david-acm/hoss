@@ -110,7 +110,8 @@ server and telemetry holds for it too. What differs:
   `PrivacyInventoryShould.LoadNoScriptStyleOrFontFromAnotherSiteInTheIosApp`).
 - **Permissions:** none asked (no camera, location, contacts, notifications, tracking). The web view's motion and
   orientation question (the snow's tilt, above) is answered by the app itself (`Platforms/iOS/MotionPermission`):
-  the tilt stays on the device, so the app grants it without a prompt.
+  the tilt stays on the device, so the app grants it without a prompt, and asks for the page as the snow starts, so no
+  tap is needed either.
 - **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),
   Gameplay Content (moves), Customer Support (feedback), purpose App Functionality; Other Diagnostic Data and
   Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above), purpose Analytics; each not linked to the user and
