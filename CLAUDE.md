@@ -334,9 +334,11 @@ few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall
 at z-index -1, in three depths, far/mid/near, that `wwwroot/hoss-snow.js` shifts with the phone's tilt: the pointer on a
 desktop, a slow drift without either, nothing with reduced motion; iOS Safari asks once, from a tap on the page's ground,
 and the iOS app grants it, `Platforms/iOS/MotionPermission`; the tilt never leaves the device; text with no ground of its
-own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift along the top edge of the landing
-page's tiles and main buttons and the lobby's JOIN and I'M READY, clipped to the button's corners, above its label;
-`--snow-cap-depth` where a button has little room); every flake has volume (a highlight, `--hoss-xmas-snow-shine`, and
+own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift lying on the landing
+page's tiles and main buttons and the lobby's JOIN and I'M READY: over the top border and a few pixels past the edge,
+lit mounds, a shaded underside, a crease under the lip (`--hoss-xmas-snow-deep`), a cast shadow or glow
+(`--hoss-xmas-snow-cast`) and one run of melt down one side, its `Variant` picking the drift and the side; a capped
+MudButton shows the overhang and drops its ripple; above the label; `--snow-cap-depth` where a button has little room); every flake has volume (a highlight, `--hoss-xmas-snow-shine`, and
 two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
 (the felt's top-left corner, the hand summary), the snowflakes by the game-won crown, and "Deck the Table" (owner's
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards

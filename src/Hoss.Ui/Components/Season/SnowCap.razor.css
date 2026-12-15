@@ -1,30 +1,96 @@
-/* The button's own box (inside its border), clipped to its rounded corners: the drift can never show outside them. */
+/* The drift lies ON the button: its box starts --snow-cap-lift above the button's padding edge (over the top border and
+   a little past it) and --snow-cap-overhang past each side, and nothing clips it (the pages that use it let a capped
+   MudButton show what overhangs). Its lower --snow-cap-depth reaches onto the face, above the label. */
 .snow-cap {
+  --snow-cap-lift: 6px;
+  --snow-cap-overhang: 4px;
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: var(--hoss-radius);
+  top: calc(-1 * var(--snow-cap-lift));
+  left: calc(-1 * var(--snow-cap-overhang));
+  right: calc(-1 * var(--snow-cap-overhang));
+  height: calc(var(--snow-cap-lift) + var(--snow-cap-depth, 8px));   /* a button with little room above its label sets less depth */
   pointer-events: none;
+  z-index: 1;
 }
 
 .snow-cap svg {
   position: absolute;
-  top: 0;
-  left: 0;
   display: block;
-  width: 100%;
-  height: var(--snow-cap-depth, 8px);   /* a button with little room above its label sets less */
   overflow: visible;
-  filter: var(--hoss-xmas-snow-volume);
 }
 
-.snow {
-  fill: var(--hoss-xmas-snow-cap);
+.drift {
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.shade {
-  fill: var(--hoss-xmas-snow-shade);
-  opacity: .8;
+.mirrored .drift {
+  transform: scaleX(-1);
+}
+
+/* The melt: down the side edge, starting inside the drift's lip so the two read as one. */
+.run {
+  top: calc(var(--snow-cap-lift) + var(--snow-cap-depth, 8px) * .2);
+  width: 9px;
+  height: 18px;
+}
+
+.snow-cap[data-variant="1"] .run {
+  height: 14px;
+}
+
+.snow-cap[data-variant="2"] .run {
+  height: 12px;
+}
+
+.run.right {
+  right: 1px;
+}
+
+.run.left {
+  left: 1px;
+  transform: scaleX(-1);
+}
+
+/* A drop off the lip, just in from the run (inside the button's padding, clear of any label). */
+.bead {
+  top: calc(var(--snow-cap-lift) + var(--snow-cap-depth, 8px) - 3px);
+  width: 4px;
+  height: 6px;
+}
+
+.bead.right {
+  right: 12px;
+}
+
+.bead.left {
+  left: 12px;
+}
+
+.cast {
+  filter: var(--hoss-xmas-snow-cast);
+}
+
+.lit-stop {
+  stop-color: var(--hoss-xmas-snow-shine);
+}
+
+.cap-stop {
+  stop-color: var(--hoss-xmas-snow-cap);
+}
+
+.shade-stop {
+  stop-color: var(--hoss-xmas-snow-shade);
+}
+
+.underside {
+  fill: var(--hoss-xmas-snow-deep);
+}
+
+.lit {
+  fill: var(--hoss-xmas-snow-shine);
+  opacity: .85;
 }
 
 .shine {
@@ -35,7 +101,11 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* Neon: snow as a lit tube's glow, so the drift is a little see-through over the button. */
-.arcade .snow {
+/* Neon: the same drift as a lit tube, its underside a glowing rim and its body a little see-through. */
+.arcade .underside {
   opacity: .9;
+}
+
+.arcade .body {
+  opacity: .92;
 }

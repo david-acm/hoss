@@ -47,7 +47,7 @@
                Disabled="JoinDisabled"
                Class="join"
                data-testid="@($"join-{Team}")"
-               OnClick="() => OnJoin.InvokeAsync(Team)"><SnowCap />Join</MudButton>
+               OnClick="() => OnJoin.InvokeAsync(Team)"><SnowCap Variant="@(Team == Team.NorthSouth ? 0 : 1)" />Join</MudButton>
   }
 </div>
 
