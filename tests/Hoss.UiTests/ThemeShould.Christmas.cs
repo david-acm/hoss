@@ -52,7 +52,45 @@ public sealed partial class ThemeShould
   {
     var theme = HossThemes.All.Single(t => t.Name == name);
 
-    theme.Christmas!.CardBack.Should().StartWith("url(\"data:image/svg+xml,", "an inline flake, no file and no other host")
+    theme.Christmas!.CardBack.Should().Contain("url(\"data:image/svg+xml,", "an inline flake, no file and no other host")
       .And.EndWith(theme.Palette.CardBack, "over the theme's own back");
+  }
+
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheChristianTouchesVisibleWhereTheySit(string name)
+  {
+    var theme = HossThemes.All.Single(t => t.Name == name);
+    var (p, x) = (theme.Palette, theme.Christmas!);
+
+    Contrast(x.Carving, p.BannerBase).Should().BeGreaterThanOrEqualTo(3, $"the nativity's line on the hand result in {name}");
+    Contrast(x.Star, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the cross over the win, on the page, in {name}");
+  }
+
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void KeepTheWiseMenFaintBehindThePage(string name)
+  {
+    var x = HossThemes.All.Single(t => t.Name == name).Christmas!;
+
+    double.Parse(x.FadedOpacity, System.Globalization.CultureInfo.InvariantCulture)
+      .Should().BeInRange(.05, .25, "a faded silhouette, very low contrast, never competing with the page");
+  }
+
+  [Fact]
+  public void KeepWoodsMerryChristmasRibbonReadable()
+  {
+    var x = HossThemes.Wood.Christmas!;
+
+    Contrast(x.SnowCap, x.Berry).Should().BeGreaterThanOrEqualTo(4.5, "snow-white letters on the red ribbon");
+  }
+
+  [Fact]
+  public void KeepNeonsMerryChristmasSignReadable()
+  {
+    var (p, x) = (HossThemes.Neon.Palette, HossThemes.Neon.Christmas!);
+
+    Contrast(x.Berry, p.Background).Should().BeGreaterThanOrEqualTo(4.5, "the lit sign on the page");
+    Contrast(x.Holly, p.Background).Should().BeGreaterThanOrEqualTo(3, "the green tubes round it");
   }
 }

@@ -84,4 +84,10 @@ public sealed record ChristmasPalette
 
   /// <summary>The face-down cards, sprinkled with snowflakes like wrapping paper: replaces the theme's card back.</summary>
   public required string CardBack { get; init; }
+
+  // Deck the Table: stubs so the tests compile (red); the next commit sets them.
+  public string Faded { get; init; } = "";
+  public string FadedOpacity { get; init; } = "";
+  public string Carving { get; init; } = "";
+  public string TextGround { get; init; } = "";
 }

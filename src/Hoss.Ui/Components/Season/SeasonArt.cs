@@ -16,4 +16,8 @@ public static class SeasonArt
   public const string HollyLeaf =
     "M0 0C3-3.4 5.6-2.2 7.3-5.4 8.1-2.9 10.6-2.6 12.4-5.1 13.1-2.4 15.8-1.7 18-4 18.3-1.6 20.2-.4 22 0 20.2.4 18.3 1.6 18 4 " +
     "15.8 1.7 13.1 2.4 12.4 5.1 10.6 2.6 8.1 2.9 7.3 5.4 5.6 2.2 3 3.4 0 0z";
+
+  // Deck the Table: stubs so the tests compile (red); the next commit draws them.
+  public const string Cross = "";
+  public static readonly string[] Nativity = [];
 }

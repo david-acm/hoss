@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
+using Hoss.Ui.Theme;
 
 namespace Hoss.Ui.Table;
 
@@ -18,7 +19,8 @@ public static class Reactions
   /// reaction per seat, and when there is a centre burst, only that. <paramref name="lastSaid"/> holds the last word
   /// each seat said (key <see cref="CentreKey"/> for the centre), so nobody says the same word twice in a row.
   /// </summary>
-  public static IReadOnlyList<Reaction> Detect(TableView? before, TableView after, IReadOnlyDictionary<int, string>? lastSaid = null)
+  public static IReadOnlyList<Reaction> Detect(TableView? before, TableView after, IReadOnlyDictionary<int, string>? lastSaid = null,
+    Season season = Season.None)
   {
     if (before is null || ReferenceEquals(before.Game, after.Game) || before.Game.GameId != after.Game.GameId)
       return [];
