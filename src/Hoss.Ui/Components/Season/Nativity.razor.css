@@ -1,0 +1,22 @@
+.nativity {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nativity path {
+  fill: none;
+  stroke: var(--hoss-xmas-carving);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arcade {
+  color: var(--hoss-xmas-carving);
+  filter: var(--hoss-xmas-glow);
+}
+
+.arcade path {
+  stroke-width: 1;
+}

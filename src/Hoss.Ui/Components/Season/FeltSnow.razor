@@ -1,0 +1,31 @@
+@namespace Hoss.Ui.Components
+@* A few snowflakes falling inside the felt in season: nine, light (at most --hoss-xmas-snow-opacity, never above .7),
+   clipped to the felt's rounded edge and behind everything on it, the trump mark included (they come first in the
+   felt), so a card, a label or the trump suit always paints over them. They take no tap. Pure CSS, transforms only;
+   with reduced motion they rest where they are. Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <div class="felt-snow" aria-hidden="true" data-testid="felt-snow" data-season="@look.Name" data-style="@look.StyleName">
+    @foreach (var f in Flakes)
+    {
+      <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
+        <path d="@SeasonArt.Snowflake" />
+      </svg>
+    }
+  </div>
+}
+
+@code {
+  /// <summary>Where each flake rests (x %, y % of the felt), its size (px), how long a fall takes and how far it sways.</summary>
+  internal static readonly (int X, int Y, int Size, int Seconds, int Offset, int Sway)[] Flakes =
+  [
+    (7, 18, 11, 17, 3, 10), (19, 62, 9, 21, 11, -8), (31, 34, 12, 19, 7, 9), (44, 84, 9, 23, 15, -7),
+    (56, 10, 10, 20, 2, 8), (67, 52, 12, 18, 9, -10), (78, 76, 9, 22, 13, 7), (88, 28, 11, 19, 5, -9),
+    (94, 66, 9, 24, 8, 6),
+  ];
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

@@ -347,3 +347,9 @@
   stroke-width: 2.4;
   filter: var(--hoss-xmas-snow-glow);
 }
+
+/* In season the ribbon's small cross stands at the top middle: the sparkle that twinkles there steps aside, so the cross
+   is never part of a playful animation. */
+.hero:has(.christmas-ribbon) ::deep .sparkles .s7 {
+  display: none;
+}

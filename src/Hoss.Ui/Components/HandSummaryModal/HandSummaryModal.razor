@@ -5,7 +5,7 @@
    A hand we made gets the calm sparkle; a set or their hand does not. It comes in over a fading scrim, the
    points pop (bigger for a Hoss swing) and the totals count up; reduced motion: a plain fade.
    The next deal closes it on every screen (Closing): it fades out as it is, taking no more taps. In season the banner
-   carries a sprig of holly (wood) or a neon star (neon) in its top-left corner. With SeeHands (flag SeeTheHands) a quiet
+   carries a sprig of holly (wood) or a neon star (neon) in its top-left corner and the nativity in outline in its top-right. With SeeHands (flag SeeTheHands) a quiet
    SEE THE HANDS link sits under the button; the hands themselves open beside the summary (DealSheet), never in it. *@
 
 <div class="modal-scrim" data-enter="rise" data-leave="@(Closing ? "fade" : null)" data-testid="hand-summary-scrim">
@@ -17,6 +17,7 @@
         <Sparkles Burst="true" />
       }
       <SeasonSprig TestId="summary-season" Class="corner" />
+      <Nativity TestId="summary-nativity" Class="corner-right" />
       <div class="hand" data-testid="summary-hand">HAND @Summary.HandNumber</div>
       <div class="headline" data-testid="summary-headline">@Summary.Headline</div>
       <div class="points" data-testid="summary-points">@Summary.Points</div>

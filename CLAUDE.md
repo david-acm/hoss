@@ -309,8 +309,15 @@ the tests and the E2E fixture's `InSeason` use; the E2E host defaults to no seas
 each theme's `ChristmasPalette` (`--hoss-xmas-*`, laid over the theme by `HossThemeProvider` only in season, plus the
 snowy card back). The provider cascades a `SeasonLook` (null out of season, `Folk` on wood, `Arcade` on neon) to the
 few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall` (landing and lobby, behind the page
-at z-index -1, none at the table: it shows through dimmed cards), `SeasonSprig` (the felt's top-left corner, the hand
-summary) and the snowflakes by the game-won crown. A decoration draws nothing without the cascade. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+at z-index -1; text with no ground of its own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SeasonSprig`
+(the felt's top-left corner, the hand summary), the snowflakes by the game-won crown, and "Deck the Table" (owner's
+pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
+paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
+trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1) and `SeasonCross` (small, still: under the wise
+men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
+`Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
+without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Every stage has its screen: bidding (bids are played like cards: `BidCards` lays each seat's latest bid
