@@ -17,6 +17,8 @@ public partial class MainPage : ContentPage
   // empty page. Debug builds aren't trimmed, so only Release (TestFlight) showed it. Keep what Blazor asks of any
   // component (Blazor's DynamicallyAccessedMembers for component types). CI's "iOS app renders" (ios-shell.yml) runs
   // the trimmed build on a simulator and fails if the landing page doesn't show.
+  private WebKit.WKWebView? _webView;
+
   [DynamicDependency(Component, typeof(Routes))]
   [DynamicDependency(Component, typeof(HeadOutlet))]
   public MainPage()
@@ -33,6 +35,7 @@ public partial class MainPage : ContentPage
     blazorWebView.BlazorWebViewInitialized += (_, e) =>
     {
       DeviceLog.Write(LogLevel.Information, "web view initialized");
+      _webView = e.WebView;
       // Edge to edge: the page lays itself out under the bars and keeps clear of them with env(safe-area-inset-*)
       // (viewport-fit=cover). Without this the scroll view also insets its content by the safe area, which pushes
       // the page down and lets it scroll by the height of the bars.
@@ -42,5 +45,27 @@ public partial class MainPage : ContentPage
       if (RenderProbe.Enabled)
         RenderProbe.Start(e.WebView, Dispatcher);
     };
+  }
+
+  /// <summary>
+  /// Back in the foreground (App: Window.Resumed): asks the page for one value, and reloads the web view when it gives
+  /// none. While the app was paused iOS may have ended the web view's process (#211); WebKit then loads the page again
+  /// itself once the app is visible, but not when it did so within the last half minute, and a page whose process is
+  /// gone answers nothing. The reloaded page starts the game again, back at the table it showed. A page that answers
+  /// but whose game has stopped is left to its own ErrorCard script (Hoss.Ui's Layout/ErrorCard.razor.js).
+  /// </summary>
+  internal async Task CheckAfterPauseAsync()
+  {
+    if (_webView is not { } webView)
+      return;
+    try
+    {
+      await webView.EvaluateJavaScriptAsync(new Foundation.NSString("document.readyState"));
+    }
+    catch (Exception ex)
+    {
+      DeviceLog.Write(LogLevel.Warning, $"web view: no answer after the pause ({ex.Message}); reloading the page");
+      webView.Reload();
+    }
   }
 }

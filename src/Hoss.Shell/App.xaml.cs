@@ -21,8 +21,14 @@ public partial class App : Application
   protected override Window CreateWindow(IActivationState? activationState)
   {
     var window = new Window(new MainPage()) { Title = "Hoss" };
-    // Back in the foreground: read the feature flags again (docs/feature-flags.md); launch reads them anyway.
-    window.Resumed += (_, _) => _features.Request();
+    // Back in the foreground: read the feature flags again (docs/feature-flags.md); launch reads them anyway. And check
+    // the web view still has its page: after a long pause iOS may have ended its process (MainPage.CheckAfterPauseAsync).
+    window.Resumed += async (_, _) =>
+    {
+      _features.Request();
+      if (window.Page is MainPage page)
+        await page.CheckAfterPauseAsync();
+    };
     // Active (launch and every return): the icon for the season (NativeAppIcon switches only when it differs).
     window.Activated += (_, _) => NativeAppIcon.Follow(_icons);
     return window;

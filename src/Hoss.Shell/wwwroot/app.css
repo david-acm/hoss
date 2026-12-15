@@ -1,34 +1,7 @@
 /* Only what shows before Hoss.Ui's theme paints (HossThemeProvider): the wooden table's ground, so the web view never
-   flashes white at launch. Everything else is Hoss.Ui's theme (src/Hoss.Ui/Theme). */
+   flashes white at launch. Everything else is Hoss.Ui's theme (src/Hoss.Ui/Theme); the error card
+   (index.html, Hoss.Ui's Layout/ErrorCard) brings its own. */
 html, body {
   margin: 0;
   background: #3a2416;
-}
-
-/* Blazor's error banner (index.html): hidden until a component throws. It can show before the theme paints, so each
-   token has the wooden table's value as its fallback. */
-#blazor-error-ui {
-  display: none;
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1000;
-  padding: 0.75rem 3rem 0.75rem 1rem;
-  font-family: var(--hoss-font, system-ui, sans-serif);
-  color: var(--hoss-text, #f6eedc);
-  background: var(--hoss-surface, #24160d);
-  border-top: 2px solid var(--hoss-error, #ffa393);
-}
-
-#blazor-error-ui .reload {
-  color: var(--hoss-error, #ffa393);
-  margin-left: 0.5rem;
-}
-
-#blazor-error-ui .dismiss {
-  position: absolute;
-  right: 1rem;
-  top: 0.6rem;
-  cursor: pointer;
 }

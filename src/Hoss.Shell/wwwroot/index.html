@@ -18,13 +18,41 @@
 </head>
 <body>
   <div id="app"></div>
-  <!-- Blazor shows this when a component throws (blazor.webview.js sets display: block), so a failure reads as a message
-       instead of an empty table; the details are in the device log (Diagnostics/DeviceLog). Styled in app.css. -->
-  <div id="blazor-error-ui" role="alert">
-    Something went wrong. Close Hoss and open it again.
-    <a href="" class="reload">Reload</a>
-    <a class="dismiss" aria-label="Dismiss">✕</a>
+  <!-- Blazor shows #blazor-error-ui when the game on the page stops (an unhandled error; or the page loaded again after
+       iOS ended the web view's process during a long pause, #211). Its script reloads the page by itself first, once a
+       minute at most, and only then shows the card: plain words and TRY AGAIN. The details are in the device log
+       (Diagnostics/DeviceLog). A copy of Hoss.Ui's Layout/ErrorCard as rendered, between the two marks: ErrorCardShould
+       fails when they differ (copy the component's markup from a test's cut.Markup). -->
+  <!-- ErrorCard (Hoss.Ui/Layout/ErrorCard.razor), as rendered: -->
+  <style id="hoss-recover-ground" b-pkwdcsuhcs>:where(:root) {
+      --hoss-page: radial-gradient(ellipse 75% 60% at 50% 38%, #FFE2B414, #FFE2B400 70%), radial-gradient(ellipse 130% 105% at 50% 45%, #0000 55%, #00000059), url('/_content/Hoss.Ui/textures/walnut-planks.webp') 0 0 / 720px 672px, #3A2416;
+      --hoss-banner: linear-gradient(180deg, #FBF4E2, #F0E2C2);
+      --hoss-banner-edge: #B08A4A;
+      --hoss-banner-shadow: inset 0 0 0 5px #FBF4E2, inset 0 0 0 6px #C9A66A, 0 18px 40px #00000080;
+      --hoss-banner-text: #2A1A10;
+      --hoss-banner-muted: #6B5236;
+      --hoss-radius: 10px;
+      --hoss-radius-large: 18px;
+      --hoss-font: 'Zilla Slab', Georgia, serif;
+      --hoss-font-display: 'Alfa Slab One', 'Zilla Slab', Georgia, serif;
+      --hoss-display-min: 14px;
+      --hoss-display-scale: 1;
+      --hoss-headline-glow: none;
+      --hoss-brass-face: linear-gradient(180deg, #FFE7A6 0%, #EAC46C 46%, #D2A44A 54%, #E0B962 100%);
+      --hoss-brass-bevel: inset 0 1px 0 #FFF6D6, inset 0 -2px 0 #A57A32;
+      --hoss-primary-contrast: #24160D;
+      --hoss-motion-enter: 528ms;
+      --hoss-motion-ease-spring: cubic-bezier(.3, 1.35, .55, 1);
+    }</style>
+  <div id="blazor-error-ui" class="hoss-recover" role="alertdialog" aria-modal="true" aria-labelledby="hoss-recover-title" aria-describedby="hoss-recover-detail" data-nosnippet b-pkwdcsuhcs>
+    <div class="recover-card" b-pkwdcsuhcs>
+      <h2 id="hoss-recover-title" class="recover-title" b-pkwdcsuhcs>HOSS NEEDS A MOMENT</h2>
+      <p id="hoss-recover-detail" class="recover-detail" b-pkwdcsuhcs>Something went wrong while the game was in the background. If you were playing, your seat is kept.</p>
+      <button type="button" class="recover-retry reload" data-testid="recover-retry" b-pkwdcsuhcs>TRY AGAIN</button>
+    </div>
   </div>
+  <script src="_content/Hoss.Ui/Layout/ErrorCard.razor.js" b-pkwdcsuhcs></script>
+  <!-- /ErrorCard -->
   <!-- Before Blazor, so it sees the first cards Blazor inserts: measures card flights for the CSS (TrickArea). -->
   <script src="_content/Hoss.Ui/hoss-card-motion.js"></script>
   <script src="_framework/blazor.webview.js" autostart="false"></script>

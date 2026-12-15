@@ -54,6 +54,18 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
   public string CssVariables => Built().Css;
 
+  /// <summary>
+  /// Only the named variables of <see cref="CssVariables"/> (e.g. <c>--hoss-banner</c>), as declarations: what a page
+  /// needs before the theme paints (Layout/ErrorCard). An unknown name is left out.
+  /// </summary>
+  public string Declarations(IEnumerable<string> names)
+  {
+    var all = CssVariables.Split("; ", StringSplitOptions.RemoveEmptyEntries)
+      .Select(d => d.TrimEnd(';').Split(": ", 2))
+      .ToDictionary(p => p[0], p => p[1]);
+    return string.Join(" ", names.Where(all.ContainsKey).Select(n => $"{n}: {all[n]};"));
+  }
+
   private (HossPalette Palette, HossMotion Motion, MudTheme Mud, string Css) Built()
   {
     if (_built is not { } built || !ReferenceEquals(built.Palette, Palette) || !ReferenceEquals(built.Motion, Motion))

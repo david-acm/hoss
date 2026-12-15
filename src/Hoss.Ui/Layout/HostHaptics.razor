@@ -41,9 +41,12 @@
         await _feedback.InvokeVoidAsync("useHost", [null]);   // no relay: back to the browser
         await _feedback.DisposeAsync();
       }
-      catch (JSDisconnectedException)
+      catch (Exception e) when (e is JSDisconnectedException or JSException or InvalidOperationException or TaskCanceledException)
       {
-        // The page is gone, and the module with it.
+        // The page is gone, and the module with it. In the iOS app back from a long pause iOS has ended the web
+        // view's process and the page is loaded again: Blazor disposes this page's components while the new page is
+        // there, which knows nothing of this module and answers with a JSException. Escaping, it would stop the new
+        // page before it drew anything.
       }
     }
     _self?.Dispose();

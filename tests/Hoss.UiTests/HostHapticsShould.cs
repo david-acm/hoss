@@ -186,9 +186,30 @@ public sealed class HostHapticsShould : UiTest
     module.SetupVoid("useHost", i => i.Arguments[0] is null).SetException(new JSDisconnectedException("gone"));
     Render<HostHaptics>();
 
-    var close = async () => await DisposeComponentsAsync();
+    await DisposeComponentsAsync();
 
-    await close.Should().NotThrowAsync();
+    // A component's failed disposal does not throw here: bUnit's renderer reports it, as Blazor's does.
+    Renderer.UnhandledException.IsCompleted.Should().BeFalse();
+  }
+
+  [Fact]
+  public async Task Close_quietly_when_the_app_reloaded_the_page_under_it()
+  {
+    // The iOS app after a long pause (#211): iOS ended the web view's process, WebKit loaded the page again, and Blazor
+    // disposes the old page's components while the new page is there. The module of the old page is gone from the new
+    // one, so useHost(null) answers with a JSException (not the web's JSDisconnectedException). Escaping, it reached
+    // Blazor's renderer as an unhandled error and the new page stopped: a blank table with Blazor's error banner.
+    InTheApp();
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("useHost", i => i.Arguments[0] is not null).SetVoidResult();
+    module.SetupVoid("useHost", i => i.Arguments[0] is null)
+      .SetException(new JSException("JS object instance with ID 3 does not exist (has it been disposed?)."));
+    Render<HostHaptics>();
+
+    await DisposeComponentsAsync();
+
+    // What the renderer reports here, a WebView's renderer sends to the page as NotifyUnhandledException.
+    Renderer.UnhandledException.IsCompleted.Should().BeFalse("closing the old page must not fail the new one");
   }
 
   [Fact]
