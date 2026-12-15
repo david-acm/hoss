@@ -12,7 +12,8 @@
 // due, on the same timers, instead of navigator.vibrate.
 //
 // For other audio on the page (hoss-music.js): audioContext() is the one shared AudioContext, and onCue(callback)
-// reports each cue as it is scheduled, so music can duck under it.
+// reports each cue as it is scheduled, so music can duck under it; onRenew(callback) says when the context was replaced
+// (iOS can leave it stuck after the app was in the background: revive).
 
 const MASTER = 0.35;
 let audio = null;
@@ -21,6 +22,8 @@ let live = null;
 let wanted = false;
 let host = null;
 const listeners = new Set();
+const renewals = new Set();
+const REVIVE = 1500; // ms back in view for the context to be running again before it is replaced
 
 // The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move, and the feedback
 // ladder (docs/sound-and-haptics.md): wins rise (short taps that get longer), losses fall (long, then shorter, or one
@@ -501,6 +504,51 @@ export function audioContext(create = false) {
 }
 
 /**
+ * Calls back (no arguments) when the page's AudioContext has been replaced (see revive): whatever played on the old
+ * one is gone, so start over on audioContext(). Returns the function that stops the calls.
+ */
+export function onRenew(callback) {
+  renewals.add(callback);
+  return () => renewals.delete(callback);
+}
+
+// Drops the context (closing it) and everything made on it; the next audioContext(true) makes a new one.
+function renew() {
+  const old = audio;
+  audio = null;
+  master = null;
+  live = null;
+  try {
+    old?.close().catch(() => {});
+  } catch {
+    // Already closed.
+  }
+  renewals.forEach(callback => {
+    try {
+      callback();
+    } catch {
+      // A listener's own failure never stops the others.
+    }
+  });
+}
+
+// Back in view (on iOS: the app back from the background). WebKit can leave the context interrupted for good, with a
+// resume that never settles, or report it running with its clock stopped; either way nothing played again until the app
+// was restarted. So give it a moment to come back, and if it has not, replace it: the next tap (or at once, on a page
+// that has had one) makes a new one, and onRenew tells the music to start over on it.
+function revive() {
+  const ctx = audio;
+  if (!ctx || document.hidden || ctx.state === 'closed') return;
+  const from = ctx.currentTime;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  setTimeout(() => {
+    if (audio !== ctx || document.hidden) return;
+    if (ctx.state === 'running' && ctx.currentTime > from) return;
+    renew();
+  }, REVIVE);
+}
+
+/**
  * Calls back with { sound, theme, start, end } (seconds on audioContext()'s clock) for every cue as it is scheduled,
  * so music can duck under it. Returns the function that stops the calls.
  */
@@ -534,6 +582,7 @@ export function want(on) {
 }
 
 ['pointerdown', 'keydown', 'touchend'].forEach(type => addEventListener(type, unlock, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', revive);
 
 /** Plays one sound now, or `delay` seconds from now, in the theme's set (the demo page and play below). */
 export function sound(name, theme, delay = 0) {

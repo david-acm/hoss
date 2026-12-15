@@ -149,6 +149,13 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
   before the page has had a gesture (`navigator.userActivation.hasBeenActive`); a sound before that is skipped
   silently. A context that is suspended, or interrupted on iOS (a call, the app in the background), is resumed on the
   next sound or tap. Nothing in the module throws.
+- **Back from the background (iOS):** WebKit can leave the app's `AudioContext` stuck after the app was in the
+  background: interrupted with a resume that never settles, or "running" with its clock stopped. The music then never
+  came back until the app was restarted. So when the page is shown again, the context gets 1.5 s to be running with its
+  clock moving; if it is not, `hoss-feedback.js` closes it and drops everything made on it (`revive`), and tells
+  `hoss-music.js` (`onRenew`), which starts the music over on a new context: at once where the page may start audio
+  itself, else from the next tap. A tune that takes over 20 s to fetch and decode is given up, so a stuck decode never
+  holds the music back for good. `MusicShould` breaks the context both ways in Chromium to pin it.
 
 ## Music
 

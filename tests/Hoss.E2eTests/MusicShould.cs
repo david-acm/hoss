@@ -7,7 +7,8 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The background music in a real browser: off by default and nothing fetched; turned on in the settings sheet it
 /// plays the theme's tune (after a tap, as browsers require), loops it seamlessly, swaps it with the theme, is
-/// remembered and plays on the landing page too, fades out while the page is hidden and ducks under a cue; in season the
+/// remembered and plays on the landing page too, fades out while the page is hidden and comes back (on a new AudioContext when
+/// iOS left the old one stuck) and ducks under a cue; in season the
 /// theme's carols, each played through and then another, shuffled.
 /// hoss-music.js reports what it plays through <c>state()</c>, the hook these tests read.
 /// </summary>
@@ -98,6 +99,33 @@ public sealed class MusicShould(HossAppFixture app)
 
       await page.EvaluateAsync(Hidden(false));
       await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
+  }
+
+  // iOS: back from the background, WebKit can leave the app's AudioContext stuck (interrupted for good, a resume that
+  // never settles) or report it running with its clock stopped. Either way the music never came back until the app was
+  // restarted. Chromium does neither, so these tests do it to the context while the page is hidden.
+  [Theory]
+  [InlineData("stuck", "async () => { const ctx = __fx.audioContext(); window.__old = ctx; await ctx.suspend(); ctx.resume = () => new Promise(() => {}); }")]
+  [InlineData("frozen", "() => { const ctx = __fx.audioContext(); window.__old = ctx; const at = ctx.currentTime; Object.defineProperty(ctx, 'currentTime', { get: () => at }); }")]
+  public async Task ComeBackAfterTheAppWasInTheBackgroundEvenWhenItsAudioIsLeftStuck(string how, string breakIt)
+  {
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"65-music-back-{how}", "/", async page =>
+    {
+      await page.Locator("[data-testid=play-friends]").WaitForAsync();
+      await page.EvaluateAsync(Hook);
+      await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); }");
+      await page.Mouse.ClickAsync(2, 2);
+      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+      await page.EvaluateAsync(Hidden(true));
+      await page.WaitForFunctionAsync("() => __music.state().track === null");
+
+      await page.EvaluateAsync(breakIt);
+      await page.EvaluateAsync(Hidden(false));
+      await page.Mouse.ClickAsync(2, 2);   // iOS lets a new context start only from a tap
+
+      // On a new context: the stuck one is replaced (a frozen one may even have started the tune again first).
+      await page.WaitForFunctionAsync($"() => __fx.audioContext() !== window.__old && ({Playing("brass-rail-waltz")[6..]})", null, new() { Timeout = 10_000 });
     }, viewports: [Screens.Viewports[0]], storage: MusicOn);
   }
 
