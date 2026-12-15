@@ -509,7 +509,7 @@ t_render_check_boots_a_simulator_itself_when_none_was_started() {
 
 # ── .github/actions/ios-render: boot before the build, wait after it, shut down always ───────────────────────────────
 ACTION="$HERE/../../.github/actions/ios-render/action.yml"
-t_render_action_boots_before_the_build_and_shuts_down_always() {
+t_render_action_can_boot_before_the_build_and_shuts_down_always() {
   setup
   python3 - "$ACTION" > "$WORK/out.txt" 2>&1 <<'PY'
 import re, sys
@@ -521,6 +521,8 @@ def index(pattern):
 start, build = index(r'ios-simulator\.sh start'), index(r'dotnet build src/Hoss\.Shell')
 check, stop, upload = index(r'ios-render-check\.sh'), index(r'ios-simulator\.sh stop'), index(r'upload-artifact')
 ok = 0 <= start < build < check < stop < upload and re.search(r'if: always\(\)', steps[stop]) and re.search(r'if: always\(\)', steps[upload])
+# The background boot is opt-in: beside a booting simulator the Release build took twice as long (PR #179).
+ok = ok and re.search(r"if: inputs\.boot-during-build == 'true'", steps[start]) and re.search(r"boot-during-build:\n(?:    .*\n)*?    default: 'false'", text)
 if not ok: print('order', start, build, check, stop, upload)
 sys.exit(0 if ok else 1)
 PY
