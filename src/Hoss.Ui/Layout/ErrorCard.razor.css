@@ -1,0 +1,88 @@
+/* Hidden until Blazor shows it (display: block, set on the element), and kept hidden while ErrorCard.razor.js reloads the
+   page by itself. Then it covers the whole page that stopped, on the theme's ground, with the card in the middle.
+   MudBlazor's stylesheet styles Blazor's default banner by its id (#blazor-error-ui: an error-red strip along the bottom,
+   its .reload underlined), so these rules name the id too, to outweigh it; its shadow falls off the screen's top edge. */
+#blazor-error-ui.hoss-recover {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: auto;
+  z-index: 10000;
+  padding: 0;
+  overflow: auto;
+  background: var(--hoss-page);
+  background-attachment: fixed;
+}
+
+.recover-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, calc(100vw - 32px));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 22px 24px;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font);
+  text-align: center;
+  animation: recover-rise var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
+}
+
+.recover-title {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+  font-weight: 400;
+  letter-spacing: .05em;
+  line-height: 1.25;
+  text-shadow: var(--hoss-headline-glow);
+}
+
+.recover-detail {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--hoss-banner-muted);
+}
+
+#blazor-error-ui .recover-retry {
+  min-height: 48px;   /* a tap target */
+  margin-top: 6px;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#blazor-error-ui .recover-retry:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--hoss-banner-text);
+  outline-offset: 3px;
+}
+
+@keyframes recover-rise {
+  from { transform: translate(-50%, calc(-50% + 16px)) scale(.96); opacity: 0; }
+  to { transform: translate(-50%, -50%); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recover-card {
+    animation: none;
+  }
+}

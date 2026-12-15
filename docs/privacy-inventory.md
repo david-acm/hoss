@@ -39,6 +39,7 @@ Nothing deletes games or feedback automatically today.
 | `hoss-records` | localStorage | `src/Hoss.Ui/Records/RecordMemory.cs` (written by `Components/GameWon` when a seated player's finished game is shown, and by the landing page when the remembered game turns out finished; read by `Components/RecordsSheet`); only with the `Records` flag on | the player's record on this device, folded by the pure `Records/RecordBook` from the finished games' own views: `{played, won, hossesCalled, hossesMade, doubleHossesCalled, doubleHossesMade, setsOnThem, bestComeback, streak, longestStreak, feats:[...], counted:[game codes]}`. No name, no seat token; never sent to the server | Browser settings (deleting the app) |
 | `hoss-features` | localStorage, **iOS app only** | `src/Hoss.Ui/FeatureMemory.cs` (written by `Layout/FeatureFlagsKeeper` when `FeatureFetch.FromApi`) | `{"Music":bool,"HardBot":bool,...}`: the feature flags the app last read from `GET /api/features` (docs/feature-flags.md), so it opens offline with them; no player data. The website never writes it (the server keeps the flags) | Deleting the app |
 | `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
+| `hoss-recover` | sessionStorage | `src/Hoss.Ui/Layout/ErrorCard.razor.js` (the web's `App.razor` and the iOS app's `index.html`) | the time (ms since 1970) the page last reloaded itself after the game on it stopped (#211), so it does so at most once a minute; no player data | Tab close (in the app, when iOS ends the app) |
 | `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
 | Azure Container Apps session-affinity cookie | cookie set by the platform | `stickySessions: { affinity: 'sticky' }` in `infra/modules/workload.bicep` (SignalR state is per replica) | a routing value | Platform-defined |
 
@@ -93,7 +94,7 @@ server and telemetry holds for it too. What differs:
 - **Server address:** `HossApiAddress` in `Hoss.Shell.csproj` (the production site), read by `MauiProgram.ServerAddress`.
   The game's API calls and the game hub (`/hubs/game`) go there; there is no Blazor circuit (`/_blazor`) in the app.
 - **Storage:** `hoss-seat`, `hoss-bot-level`, `hoss-settings`, `hoss-whats-new`, `hoss-records`, `hoss-theme` and `hoss-features` (the app only) are kept in the web view's localStorage, inside the app's own data; deleting
-  the app removes them. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
+  the app removes them. `hoss-recover` is in its sessionStorage while the app runs. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
   cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
   cookie, as a browser does.
 - **Usage events and the visit id:** as on the web (above): the app makes a new visit id each launch and sends the

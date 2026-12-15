@@ -630,6 +630,16 @@ cancelled. `ios-build.yml` is now the PR compile only. Apple's
 processing is then checked by **TestFlight processing** (`testflight-status.yml`, `workflow_run`, Linux, environment
 `testflight-status` with a copy of the key, outside the `ios-release` lock; its `gate` fails until that environment
 exists, main only: docs/ios-release.md#the-processing-check).
+**Back from a long pause** (#211, [docs/ios-release.md](docs/ios-release.md#coming-back-after-a-long-pause)): iOS
+may end the web view's process while the app is suspended; WebKit reloads the page and Blazor disposes the old page's
+components against the new page, so a component's JS call in `DisposeAsync` must catch `JSException` as well as
+`JSDisconnectedException` (an escaping one stops the new page: a blank table and Blazor's banner). `Layout/ErrorCard`
+(`#blazor-error-ui`, rendered statically by `App.razor`, copied as rendered into the shell's `index.html`;
+`ErrorCardShould` keeps them the same) is the fallback: its script reloads the page by itself once a minute at most
+(sessionStorage `hoss-recover`), and only then shows a full-screen card, HOSS NEEDS A MOMENT and TRY AGAIN, with the
+wooden table's token values as `:where(:root)` defaults for a page the theme never painted (`RecoverShould`, E2E). On
+`Window.Resumed` the app also asks its web view for `document.readyState` and reloads it when there is no answer
+(`MainPage.CheckAfterPauseAsync`).
 The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
 asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**

@@ -387,6 +387,7 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   (#3A2416, the splash's) only shows before the web view paints. Status-bar text is light (`UIUserInterfaceStyle` Dark),
   right for both dark themes. `DevicesShould.KeepControlsAndTextOutOfTheNotchAndHomeIndicatorBands` checks the layout
   in Chromium with stand-in insets (`--hoss-safe-area-test-*`).
+- **Coming back after a long pause:** see [below](#coming-back-after-a-long-pause).
 - **Not in the app:** the feedback inbox (`/feedback-inbox`) has no link and the app has no address bar, so it can't be
   reached.
 - **Icon and launch screen:** `Resources/AppIcon/appicon.svg` and `Resources/Splash/splash.svg` are copies of
@@ -402,3 +403,39 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
 - **Still to check on a device:** the hub's WebSocket from a phone network; the package scan doesn't see the shell
   (outside `Hoss.sln`): `Hoss.Ui` now brings `Microsoft.Extensions.Validation` 10.0.16 directly, which should lift the
   NU1903 on 10.0.0 seen with the maui-ios 10.0.20 workload.
+
+### Coming back after a long pause
+
+The owner's report (#211): after about 30 minutes in the background, the app came back to a blank wooden table with
+Blazor's error banner at the bottom. What happens, from the code of MAUI 10's `BlazorWebView` and ASP.NET's
+`WebViewManager`:
+
+1. While the app is suspended, iOS ends the web view's **web content process** (memory). MAUI 10 sets no
+   `webViewWebContentProcessDidTerminate` handler, so WebKit loads the page again itself once the app is visible (but not
+   when it did so in the last 30 s or so).
+2. The new page asks Blazor to attach (`AttachPage`). `WebViewManager.AttachToPageAsync` first disposes the old page's
+   components, whose JS objects lived in the process that is gone; their JS calls reach the **new** page, which
+   answers with a `JSException` ("JS object instance with ID N does not exist").
+3. `Layout/HostHaptics` (on every screen of the app) caught only the web's `JSDisconnectedException` there. The
+   `JSException` reached the renderer as an unhandled error, Blazor sent `NotifyUnhandledException` to the new page,
+   and that page stopped for good: nothing drawn but `index.html`'s wooden ground, and `#blazor-error-ui`.
+
+What the app does now:
+
+- **No failure on the way back:** a component disposed after its page is gone catches the `JSException` too
+  (`HostHapticsShould.Close_quietly_when_the_app_reloaded_the_page_under_it`). The others already did.
+- **The page reloads itself:** `Hoss.Ui`'s `Layout/ErrorCard.razor.js` (in `index.html`, and in the site's
+  `App.razor` through `<ErrorCard />`) watches `#blazor-error-ui`; the first time Blazor shows it, it hides it and
+  reloads the page, which brings the player back to the table. At most once a minute (the time in sessionStorage
+  `hoss-recover`), so a page that keeps failing never loops.
+- **The app checks its page on resume:** `App`'s `Window.Resumed` calls `MainPage.CheckAfterPauseAsync`, which asks the
+  web view for `document.readyState` and reloads it when there is no answer (a process WebKit did not bring back).
+- **When reloading did not help:** the card, full screen on the theme's ground: "HOSS NEEDS A MOMENT", one plain
+  sentence and **TRY AGAIN** (a reload). It carries the wooden table's values of its tokens (`:where(:root)`), so it
+  is themed even on a page that failed before the theme painted. `index.html` holds a copy of the component's markup
+  as rendered; `ErrorCardShould` fails when they differ (copy `cut.Markup` from a test). `RecoverShould` (E2E) checks
+  the reload, the once-a-minute guard, TRY AGAIN and the card in both themes on the website.
+
+Only a device shows the real thing: leave a game for 30 min or more (or open enough other apps that iOS reclaims
+memory), come back, and the table should reappear by itself. The device log (`Diagnostics/DeviceLog`) says
+`web view: no answer after the pause` when the resume check had to reload.

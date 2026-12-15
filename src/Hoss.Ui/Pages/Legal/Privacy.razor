@@ -154,6 +154,11 @@
       The feedback inbox, a page only the site's operator opens, keeps its access key in that browser tab's session
       storage (<code data-key="hoss-inbox-key">hoss-inbox-key</code>) until the tab is closed. Players never see it.
     </p>
+    <p>
+      If the game on the page stops working, the page reloads itself once and notes the time of that reload in the tab's
+      session storage (<code data-key="hoss-recover">hoss-recover</code>), so it never reloads over and over. It is a time
+      and nothing else, and it goes when the tab is closed.
+    </p>
   </section>
 
   <section data-testid="privacy-cookies">

@@ -1,1 +1,32 @@
 @namespace Hoss.Ui.Layout
+@using Hoss.Ui.Theme
+@* What a player sees when the game's page has stopped and reloading it by itself did not help: Blazor shows
+   #blazor-error-ui when its app on the page fails (an unhandled error; in the iOS app, also a page loaded again after
+   iOS ended the web view's process). The script first reloads the page by itself, at most once a minute, and only then
+   lets this card show: plain words, one TRY AGAIN that reloads; the table URL and SeatMemory bring the player back to
+   their seat. Rendered statically by the web host's App, outside the app it reports on; the iOS app's
+   wwwroot/index.html carries a copy of this markup as rendered (ErrorCardShould keeps them the same). The card can show
+   before the theme ever painted, so it brings the wooden table's values of the tokens it uses, at the lowest
+   specificity (:where), which the theme's own :root rule replaces. *@
+<style id="hoss-recover-ground">@((MarkupString)$":where(:root) {{ {Ground} }}")</style>
+<div id="blazor-error-ui" class="hoss-recover" role="alertdialog" aria-modal="true" aria-labelledby="hoss-recover-title" aria-describedby="hoss-recover-detail" data-nosnippet>
+  <div class="recover-card">
+    <h2 id="hoss-recover-title" class="recover-title">HOSS NEEDS A MOMENT</h2>
+    <p id="hoss-recover-detail" class="recover-detail">Something went wrong while the game was in the background. If you were playing, your seat is kept.</p>
+    <button type="button" class="recover-retry reload" data-testid="recover-retry">TRY AGAIN</button>
+  </div>
+</div>
+<script src="_content/Hoss.Ui/Layout/ErrorCard.razor.js"></script>
+
+@code {
+  /// <summary>Every theme token ErrorCard.razor.css uses.</summary>
+  internal static readonly string[] Tokens =
+  [
+    "--hoss-page", "--hoss-banner", "--hoss-banner-edge", "--hoss-banner-shadow", "--hoss-banner-text", "--hoss-banner-muted",
+    "--hoss-radius", "--hoss-radius-large", "--hoss-font", "--hoss-font-display", "--hoss-display-min", "--hoss-display-scale",
+    "--hoss-headline-glow", "--hoss-brass-face", "--hoss-brass-bevel", "--hoss-primary-contrast", "--hoss-motion-enter",
+    "--hoss-motion-ease-spring",
+  ];
+
+  private static readonly string Ground = HossThemes.Wood.Declarations(Tokens);
+}
