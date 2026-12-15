@@ -111,11 +111,11 @@ server and telemetry holds for it too. What differs:
   orientation question (the snow's tilt, above) is answered by the app itself (`Platforms/iOS/MotionPermission`):
   the tilt stays on the device, so the app grants it without a prompt.
 - **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),
-  Gameplay Content (moves), Customer Support (feedback) and Other Diagnostic Data (server telemetry), each not linked to
-  the user, not used for tracking, purpose App Functionality. The App Store Connect answers are a draft in
-  [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted); the owner submits them.
-  **Open for the owner:** the usage events (LEARN TO PLAY steps, flags seen) are what Apple calls *Usage Data →
-  Product Interaction*; the manifest and the draft answers do not declare it yet, since those answers are the owner's.
+  Gameplay Content (moves), Customer Support (feedback), purpose App Functionality; Other Diagnostic Data and
+  Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above), purpose Analytics; each not linked to the user and
+  not used for tracking. The App Store Connect answers are a draft in
+  [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted) that names the same types
+  (`tests/Hoss.UiTests/Legal/PrivacyManifestShould` keeps the two in step); the owner submits them.
 
 ## Third parties
 

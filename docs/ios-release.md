@@ -306,10 +306,20 @@ in step); the owner reviews it and submits the answers:
     and shown to everyone who opens the game by its code (App Functionality; not linked; not tracking).
   - *User Content → Customer Support*: the optional feedback message, with its context (page, game, stage, theme,
     viewport, device user agent) (App Functionality; not linked; not tracking).
-  - *Diagnostics → Other Diagnostic Data*: server-side request telemetry (path, status, duration, the app's user agent;
-    errors) in Application Insights, only where enabled (App Functionality; not linked; not tracking). The manifest
-    declares this one; the owner decides whether to also tick *Performance Data* or the *Analytics* purpose.
-  - Not collected: contact info, location, identifiers, purchases, usage tracking, contacts, health, financial info.
+  - *Diagnostics → Other Diagnostic Data*: server-side request telemetry (path, status, the app's user agent; errors)
+    in Application Insights, only where enabled (purposes: **App Functionality** and **Analytics**, since the telemetry
+    dashboard also reads it for usage; not linked; not tracking). The app's requests carry the launch's random visit id
+    (`X-Hoss-Visit`), so one launch's diagnostics read together; it is not an identifier in Apple's sense (below).
+  - *Diagnostics → Performance Data*: the same telemetry's timings (request, database and handler durations, standard
+    metrics) (App Functionality and Analytics; not linked; not tracking). The owner's decision.
+  - *Usage Data → Product Interaction*: the usage events (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event
+    name (LEARN TO PLAY started, skipped or finished; which coach idea was shown; a feature flag seen on or off, with
+    the flag's name) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
+    telemetry dashboard, never stored in the database (purpose: **Analytics** only, since nothing in the app depends
+    on them: `GameSession.SendUsageAsync` ignores the answer; not linked; not tracking). The owner's decision.
+  - Not collected: contact info, location, identifiers, purchases, other usage data, advertising data, contacts,
+    health, financial info. The visit id is made at random at each launch, kept in no storage and derived from
+    nothing about the player or the device, so it is neither a *User ID* nor a *Device ID*.
   - Stored on the device (the seat and its token, the theme in the web view's localStorage) is not "collected" in
     Apple's sense, since it never leaves the device except as the game's own calls.
   - "Linked to the user": no, there are no accounts; the name is whatever the player types. "Tracking": no.
