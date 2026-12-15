@@ -68,7 +68,8 @@
       _ = Session.SendUsageAsync(UsageOf(line.Tip));
   }
 
-  private static UsageEvent UsageOf(CoachTip tip) => tip switch
+  /// <summary>The usage event reported when <paramref name="tip"/> is first shown (docs/telemetry.md#usage-events).</summary>
+  public static UsageEvent UsageOf(CoachTip tip) => tip switch
   {
     CoachTip.Bidding => UsageEvent.CoachBidding,
     CoachTip.Hoss => UsageEvent.CoachHoss,
