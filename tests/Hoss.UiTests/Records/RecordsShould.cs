@@ -110,6 +110,19 @@ public sealed class RecordsShould : UiTest
   }
 
   [Fact]
+  public void HideTheNewBestAndTheToastWhenTheFlagIsSwitchedOff()
+  {
+    RecordsOn();
+    var cut = GameWon(Won());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=won-new-best]"));
+
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.Records] = false });
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=won-new-best]").Should().BeEmpty());
+    cut.FindAll("[data-testid=feat-toast]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void NotCountAGameAlreadyCountedNorCelebrateItAgain()
   {
     RecordsOn();
@@ -195,6 +208,35 @@ public sealed class RecordsShould : UiTest
     cut.Find("[data-testid=records-close]").Click();
 
     cut.FindAll("[data-testid=records-sheet]").Should().BeEmpty();
+  }
+
+  [Theory]
+  [InlineData("scrim")]
+  [InlineData("escape")]
+  [InlineData("back")]
+  public void CloseTheRecordCardFromOutsideItToo(string how)
+  {
+    RecordsOn();
+    var cut = Render<Home>();
+    cut.Find("[data-testid=records-link]").Click();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=records-empty]"));
+
+    switch (how)
+    {
+      case "scrim":
+        cut.Find("[data-testid=records-scrim]").Click();
+        break;
+      case "escape":
+        cut.Find("[data-testid=records-sheet]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+        break;
+      default:
+        Navigation.NavigateTo("/privacy");
+        break;
+    }
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=records-sheet]").Should().BeEmpty());
+    if (how == "back")
+      Navigation.Uri.Should().Be("http://localhost/");
   }
 
   [Fact]

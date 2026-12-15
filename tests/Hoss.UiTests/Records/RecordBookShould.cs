@@ -225,6 +225,16 @@ public sealed class RecordBookShould
   }
 
   [Fact]
+  public void WordEachBestAndFeatForTheScreen()
+  {
+    var book = RecordBook.Empty with { BestComeback = 18, LongestStreak = 3 };
+
+    book.Words(NewBest.Comeback).Should().Be("Comeback from 18 down");
+    book.Words(NewBest.Streak).Should().Be("3 wins in a row");
+    Enum.GetValues<Feat>().Select(RecordBook.Name).Should().Equal("First Hoss", "First Double Hoss", "Won without a set", "Comeback from 15 down");
+  }
+
+  [Fact]
   public void RoundTripThroughJson()
   {
     var book = RecordBook.Fold([(UsByAMile(1), Ana), (ThemByAMile(2), Ana)]);
