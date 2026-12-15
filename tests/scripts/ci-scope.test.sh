@@ -43,6 +43,7 @@ declare -A FILES=(
   [contracts]="contracts/app-live"
   [release-note]="release-notes/2026-12-14-swap-asks-trump.md"
   [release-script]=".github/scripts/release-links.sh"
+  [mac-runner-retry]=".github/workflows/mac-runner-retry.yml .github/scripts/mac-runner.sh"
 )
 
 # ci.yml's jobs each kind needs (the rest are skipped as not needed).
@@ -58,6 +59,7 @@ declare -A CI=(
   [contracts]="build-test sql-image"
   [release-note]="release-notes build-test sql-image"
   [release-script]=all
+  [mac-runner-retry]=all
 )
 ALL_JOBS="build-test chaos coverage e2e smoke-scripts image sql-image release-notes"
 # The jobs that start SQL Server: each needs `sql-image` (the cached image), which runs whenever one of them does.
@@ -72,7 +74,7 @@ declare -A STARTS=(
   [ios-shell.yml:pull_request]="${!FILES[*]}"
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
                                ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts
-                               release-script"
+                               release-script mac-runner-retry"
   # The Bicep security scan starts on a PR only when the scan's own files change (none of these kinds); per release it is
   # called by deploy.yml.
   [iac-scan.yml:pull_request]=""
