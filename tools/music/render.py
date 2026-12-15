@@ -74,7 +74,8 @@ class Track:
 # ----------------------------------------------------------------------------------------------- plucked strings
 def ks_string(f, seconds, t60, bright, pos, seed, excite=None):
     """A Karplus-Strong string with an allpass-tuned fractional delay (in tune to a cent), a one-zero loss filter
-    (`bright` 0..1: how fast the highs die) and a pick-position comb on the excitation."""
+    (`bright` 0..1: how fast the highs die) and a pick-position comb on the excitation. `excite` may be a function of
+    the loop's length in samples (a pluck shape, which already holds its pick position: no comb then)."""
     d = SR / f
     b1 = 0.5 - 0.42 * bright  # loss filter (1 - b1) + b1 z^-1: phase delay ~ b1 at low frequencies
     n = int(np.floor(d - b1 - 0.5))
@@ -86,9 +87,12 @@ def ks_string(f, seconds, t60, bright, pos, seed, excite=None):
         r = det(seed)
         excite = r.uniform(-1, 1, n)
         excite = signal.lfilter([1 - 0.5 * (1 - bright)], [1, -0.5 * (1 - bright)], excite)
-    p = max(1, int(round(pos * n)))
-    ex = excite.copy()
-    ex[p:] -= 0.9 * excite[:-p]
+    if callable(excite):
+        ex = excite(n)
+    else:
+        p = max(1, int(round(pos * n)))
+        ex = excite.copy()
+        ex[p:] -= 0.9 * excite[:-p]
     ex -= ex.mean()
     ex /= np.max(np.abs(ex)) or 1
     x = np.zeros(length)
@@ -152,7 +156,8 @@ def soft_attack(x, ms=6):
 
 
 def warm_bass(f, seed, vel):
-    return vel * soft_attack(ks_string(f, 3.6, 3.4, 0.3, 0.25, seed), 8)
+    """The guitar's bass strings, thumbed: a round pluck (pluck_shape) whose fundamental carries, ringing 3.4 s."""
+    return 0.22 * vel * soft_attack(ks_string(f, 3.6, 3.4, 0.3, 0.25, 0, excite=pluck_shape(0.25, 0.3, seed, 2000)), 12)
 
 
 RING = 8.0  # the longest a string is left ringing, in seconds (by then it is about 50 dB down)
@@ -160,47 +165,87 @@ _rings = {}
 
 
 def _ring(kind, f, seed, make):
-    """One string's full ring, made once per pitch and pluck (three plucks per string: real plucks differ a little)."""
-    key = (kind, round(f, 3), seed % 3)
+    """One string's full ring, made once per pitch and pluck (four plucks per string: real plucks differ a little)."""
+    key = (kind, round(f, 3), seed % 4)
     if key not in _rings:
-        _rings[key] = make(f, seed % 3)
+        _rings[key] = make(f, seed % 4)
     return _rings[key]
 
 
+def pluck_shape(pos, noise, seed, lp=None):
+    """A pluck as the bridge feels it: the slope of a string pulled aside at `pos` (two levels, so the partials fall
+    as 1/n with the pick position's notches, as a real pluck's do), plus a little of the pick's own noise (low-passed
+    at `lp`). A function of the loop's length, for ks_string."""
+    def shape(n):
+        x = (np.arange(n) + 0.5) / n
+        slope = np.where(x < pos, 1 / pos, -1 / (1 - pos))
+        slope -= slope.mean()
+        slope /= np.max(np.abs(slope))
+        r = det(seed).uniform(-1, 1, n)
+        if lp:
+            r = signal.lfilter(*signal.butter(2, lp / (SR / 2)), r)
+        r -= r.mean()
+        r /= np.max(np.abs(r)) or 1
+        return slope + noise * r
+    return shape
+
+
 def autoharp(f, seed):
-    """An autoharp string: a dark pick (the excitation low-passed at 3.4 kHz, plucked a fifth of the way along), a
-    long ring (14 s t60 for the lowest strings to 7 s for the highest) and the bass strings louder, as a strum sounds."""
+    """An autoharp string: plucked a fifth of the way along (pluck_shape, its noise low-passed at 3.4 kHz), a long
+    ring (14 s t60 for the lowest strings to 7 s for the highest)."""
     def make(f, variant):
         m = 69 + 12 * np.log2(f / 440)
-        n = int(SR / f)
-        excite = signal.lfilter(*signal.butter(2, 3400 / (SR / 2)), det(variant * 7919 + int(f)).uniform(-1, 1, n * 2))[:n]
-        s = ks_string(f, RING, float(np.interp(m, [43, 79], [14, 7])), 0.15, 0.18, variant, excite=excite)
-        return float(np.interp(m, [43, 74], [2.2, 0.7])) * soft_attack(s, 4)
+        shape = pluck_shape(0.2, 0.8, variant * 7919 + int(f), 3400)
+        s = ks_string(f, RING, float(np.interp(m, [43, 79], [14, 7])), 1.0, 0.2, variant, excite=shape)
+        return float(np.interp(m, [43, 74], [1.0, 0.7])) * soft_attack(s, 4)
     return _ring("autoharp", f, seed, make)
 
 
 def mountain_dulcimer(f, seed):
     """A mountain dulcimer course: two steel strings 2 cents apart, picked near the end (bright, as a real one is) and
-    ringing long (10 s t60); the player's next fret or damping hand stops it (Ringing)."""
+    ringing long (8 s t60); the player's next fret or damping hand stops it (Ringing)."""
     def make(f, variant):
-        s = ks_string(f, RING, 10.0, 0.85, 0.11, 40 + variant)
-        s += 0.75 * ks_string(f * 2 ** (2 / 1200), RING, 9.7, 0.83, 0.12, 50 + variant)
-        return soft_attack(s, 4)
+        s = ks_string(f, RING, 8.0, 1.12, 0.07, 0, excite=pluck_shape(0.07, 0.6, 40 + variant))
+        s += 0.75 * ks_string(f * 2 ** (2 / 1200), RING, 7.8, 1.10, 0.07, 0, excite=pluck_shape(0.075, 0.6, 50 + variant))
+        m = 69 + 12 * np.log2(f / 440)
+        return float(np.interp(m, [62, 81], [1.0, 0.72])) * soft_attack(s, 4)  # the high frets a little softer
     return _ring("dulcimer", f, seed, make)
 
 
-AUTOHARP_BODY = body_ir([(110, 3.6, 0.12), (150, 4.8, 0.11), (210, 4.2, 0.10), (290, 3.9, 0.09), (400, 1.1, 0.07),
-                         (560, 0.9, 0.05), (800, 0.4, 0.03), (1400, 0.15, 0.02)], seconds=0.6, seed=4)
+def radiating(ir, fc):
+    """A body that radiates its lowest notes weakly, as a soundboard does below its first resonances: high-passed."""
+    return signal.lfilter(*signal.butter(2, fc / (SR / 2), "high"), np.concatenate([ir, np.zeros(SR // 4)]))
+
+
+AUTOHARP_BODY = radiating(body_ir([(110, 3.6, 0.12), (150, 4.8, 0.11), (210, 4.2, 0.10), (290, 3.9, 0.09), (400, 1.1, 0.07),
+                                   (560, 0.9, 0.05), (800, 0.4, 0.03), (1400, 0.15, 0.02)], seconds=0.6, seed=4), 280)
+FOLK_DULCIMER_BODY = radiating(DULCIMER_BODY, 330)
+
+
+_TOUCH = signal.butter(1, 1500 / (SR / 2))
+
+
+def pick_noise(level, lo, hi, ms):
+    """The sound of the pick or nail itself, heard on a real recording as a short hiss at each pluck: noise band-passed
+    lo-hi, dying over `ms`, at `level` of the string's first peak (Ringing(pick=...); each pluck its own noise)."""
+    return {"level": level, "ms": ms, "band": signal.butter(2, [lo / (SR / 2), hi / (SR / 2)], "band")}
+
+
+AUTOHARP_PICK = pick_noise(1.1, 2500, 9000, 14)  # a pick across steel strings: about 6 dB of hiss over the ring
+DULCIMER_PICK = pick_noise(0.8, 3000, 10000, 9)  # a thin quill: about 5 dB (the real recording: 6)
 
 
 class Ringing:
     """Plucked strings that ring on until something stops them, as on the real instruments: the same string (or
     course) plucked again, or, on the autoharp, a chord bar pressed that leaves the string out (`damp_at`: the times
-    the chord changes and the pitch classes it leaves open). A stopped string dies in 60 ms, as under a felt pad."""
+    the chord changes and the pitch classes it leaves open). A stopped string dies in 45 to 85 ms, as under a felt pad
+    or a finger. A harder pluck (`vel` above 1) is a little brighter as well as louder, a softer one a little darker,
+    as a real pick or thumb is: the part of the ring above about 1.5 kHz is scaled by 1 + 2.5 (vel - 0.97)."""
 
-    def __init__(self, voice, damp_at=()):
+    def __init__(self, voice, damp_at=(), pick=None):
         self.voice = voice
         self.damp_at = sorted(damp_at)
+        self.pick = pick
         self.plucks = []
 
     def pluck(self, at, m, gain, pan, seed, vel=1.0, course=None):
@@ -216,9 +261,17 @@ class Ringing:
             if end is not None:
                 stop = min(stop, end)
             ring = self.voice(hz(m), seed)
-            n = min(len(ring), int((stop - at + 0.06) * SR))
+            damp = 0.045 + 0.04 * det(seed * 7 + 3).random()
+            n = min(len(ring), int((stop - at + damp) * SR))
             note = ring[:n] * vel
-            fade = min(n, int(0.06 * SR))
+            if self.pick:
+                k = min(n, int(self.pick["ms"] * 4 / 1000 * SR))
+                hiss = signal.lfilter(*self.pick["band"], det(seed * 11 + 5).normal(0, 1, k))
+                hiss *= np.exp(-np.arange(k) / (self.pick["ms"] / 1000 * SR)) / (np.max(np.abs(hiss)) or 1)
+                note[:k] += self.pick["level"] * vel * np.max(np.abs(ring[:960])) * hiss
+            highs = note - signal.lfilter(*_TOUCH, note)
+            note += 2.5 * (vel - 0.97) * highs
+            fade = min(n, int(damp * SR))
             note[n - fade:] *= np.linspace(1, 0, fade)
             track.add(at, note, gain, pan)
 
@@ -306,13 +359,16 @@ def render_waltz(score, passes=3, warm=False):
     if warm:  # the carols' wood voices (an A/B only; the shipped waltz never takes this path)
         bar_down = [((p * score["bars"] + bar) * bar_s, {m % 12 for m in score["chord_tones"][ch]["harp"]})
                     for p in range(passes) for bar, ch in enumerate(score["chords"])]
-        harp_strings, dulcimer_strings = Ringing(autoharp, bar_down), Ringing(mountain_dulcimer)
+        harp_strings, dulcimer_strings = Ringing(autoharp, bar_down, AUTOHARP_PICK), Ringing(mountain_dulcimer, pick=DULCIMER_PICK)
 
     def jitter(bar, i):
         return (det(bar * 31 + i * 7 + 1).random() - 0.5) * 0.018
 
     def vel(bar, i):
         return 0.86 + det(bar * 17 + i * 13 + 5).random() * 0.22
+
+    def spread(i):  # a strum's pace, string to string: 8 to 13 ms, never quite the same twice
+        return 0.008 + 0.005 * det(i * 13 + 7).random()
 
     for p in range(passes):
         for bar in range(score["bars"]):
@@ -334,7 +390,7 @@ def render_waltz(score, passes=3, warm=False):
                     tones = [m for m in range(43, 75) if m % 12 in {x % 12 for x in c["harp"]}]
                     order = tones if b == 1 else tones[len(tones) // 2:][::-1]
                     for k, m in enumerate(order):
-                        harp_strings.pluck(t + b * beat + k * 0.01 + jitter(bar, b), m, 0.03 if b == 1 else 0.022, 0.35, bar * 97 + b * 13 + k, vel(bar, b + k))
+                        harp_strings.pluck(t + b * beat + k * spread(bar * 3 + b) + jitter(bar, b), m, 0.03 if b == 1 else 0.022, 0.35, bar * 97 + b * 13 + k, vel(bar, b + k))
                     continue
                 order = c["harp"][2:] if b == 1 else c["harp"][2:][::-1]
                 for k, m in enumerate(order):
@@ -342,7 +398,7 @@ def render_waltz(score, passes=3, warm=False):
                     strings.add(t + b * beat + k * 0.014 + jitter(bar, b), pluck, 0.05 if b == 1 else 0.04, 0.35)
             for i, (bt, m, ln) in enumerate(score["melody"][bar]):
                 if warm:
-                    dulcimer_strings.pluck(t + bt * beat + jitter(bar, i + 3), m, 0.5, 0.0, bar * 53 + i, vel(bar, i + 3), course="melody")
+                    dulcimer_strings.pluck(t + bt * beat + jitter(bar, i + 3), m, 0.57, 0.0, bar * 53 + i, vel(bar, i + 3), course="melody")
                     continue
                 note = dulcimer(hz(m), ln, beat, bar * 53 + i, vel(bar, i + 3))
                 melody.add(t + bt * beat + jitter(bar, i + 3), note, 0.42, 0.0)
@@ -355,7 +411,7 @@ def render_waltz(score, passes=3, warm=False):
         harp_strings.render(strings, total)
         dulcimer_strings.render(melody, total)
     mix = np.zeros_like(melody.buf)
-    for tr, body in ((melody, DULCIMER_BODY), (strings, AUTOHARP_BODY if warm else HARP_BODY), (bassline, GUITAR_BODY)):
+    for tr, body in ((melody, FOLK_DULCIMER_BODY if warm else DULCIMER_BODY), (strings, AUTOHARP_BODY if warm else HARP_BODY), (bassline, GUITAR_BODY)):
         for ch in range(2):
             mix[ch] += signal.fftconvolve(tr.buf[ch], body)[: tr.buf.shape[1]]
     for ch in range(2):
@@ -600,14 +656,17 @@ def render_carol_folk(c):
     melody, harp_bus, bassline, fid, bells = (Track(total) for _ in range(5))
     changes = sorted({(c["intro"] + p * pass_len + at) * u for p in range(c["passes"]) for at, _ in c["chords"]})
     bar_down = [(t, {m % 12 for m in chord(carol_chord_at(c, t / u + 1e-6, pass_len))["strum"]}) for t in changes]
-    harp_strings = Ringing(autoharp, bar_down)
-    dulcimer = Ringing(mountain_dulcimer)
+    harp_strings = Ringing(autoharp, bar_down, AUTOHARP_PICK)
+    dulcimer = Ringing(mountain_dulcimer, pick=DULCIMER_PICK)
 
     def jitter(i):
         return (det(i * 31 + 1).random() - 0.5) * 0.018
 
     def vel(i):
         return 0.86 + det(i * 17 + 5).random() * 0.22
+
+    def spread(i):  # a strum's pace, string to string: 8 to 13 ms, never quite the same twice
+        return 0.008 + 0.005 * det(i * 13 + 7).random()
 
     bar = c["bar"]
     for b in range(int(np.ceil(end / bar))):
@@ -635,7 +694,7 @@ def render_carol_folk(c):
                 else:  # a down-strum from the bass strings up; the upstroke catches only the upper half
                     order = ch["strum"] if beat == 1 else ch["strum"][len(ch["strum"]) // 2:][::-1]
                     for k, m in enumerate(order):
-                        harp_strings.pluck(at * u + k * 0.01 + jitter(i), m, 0.03 if beat == 1 else 0.022, 0.35, i * 97 + k, vel(i + k))
+                        harp_strings.pluck(at * u + k * spread(i) + jitter(i), m, 0.03 if beat == 1 else 0.022, 0.35, i * 97 + k, vel(i + k))
                 if c["bells"] and at >= c["intro"] + c["counter_from"]:
                     bells.add(at * u + jitter(i + 2), sleigh_bell(i, 1.0 if beat % 2 else 0.6), 0.03, 0.45)
     # the last chord, strummed once more and left to ring
@@ -644,7 +703,7 @@ def render_carol_folk(c):
     for k, m in enumerate(last["strum"]):
         harp_strings.pluck(end * u + k * 0.03, m, 0.03, 0.35, 900 + k, 0.9)
     for i, (at, m, ln) in enumerate(notes):
-        dulcimer.pluck(at * u + jitter(i + 3), m, 0.5, 0.0, i * 53, vel(i + 3), course="melody")
+        dulcimer.pluck(at * u + jitter(i + 3), m, 0.57, 0.0, i * 53, vel(i + 3), course="melody")
     harp_strings.render(harp_bus, total)
     dulcimer.render(melody, total)
     prev = None
@@ -653,7 +712,7 @@ def render_carol_folk(c):
         prev = hz(m)
 
     mix = np.zeros_like(melody.buf)
-    for tr, body in ((melody, DULCIMER_BODY), (harp_bus, AUTOHARP_BODY), (bassline, GUITAR_BODY)):
+    for tr, body in ((melody, FOLK_DULCIMER_BODY), (harp_bus, AUTOHARP_BODY), (bassline, GUITAR_BODY)):
         for ch_ in range(2):
             mix[ch_] += signal.fftconvolve(tr.buf[ch_], body)[: tr.buf.shape[1]]
     for ch_ in range(2):

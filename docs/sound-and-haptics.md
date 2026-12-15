@@ -181,13 +181,20 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   clinky" (2026-12-15). The notes, arrangements and instruments are unchanged; the instruments themselves were rebuilt
   and checked against real recordings (below).
   - **Wood:**
-    - The autoharp (`autoharp`) strums its bass strings too, from G2 up (`chord(...)["strum"]`).
-    - Its pick is dark: the excitation is low-passed at 3.4 kHz and plucked a fifth of the way along the string.
-    - Its strings ring for seconds, through a body with strong low modes (`AUTOHARP_BODY`), until the chord bar damps
-      them (`Ringing`).
-    - The mountain dulcimer (`mountain_dulcimer`) has two steel strings 2 cents apart per course, ringing long until
-      the next note stops them; the drones ring on to the next bar.
-    - The guitar bass rings longer and louder (`warm_bass`), and a soft room blends it all (`folk_room`).
+    - Every string is plucked, not excited with noise (`pluck_shape`): the excitation is the slope of a string pulled
+      aside at the pick, as the bridge feels it, so the partials fall off like a real pluck's, plus a little of the
+      pick's own noise. Its upper partials ring for seconds, as on the real recordings' spectrograms.
+    - The autoharp (`autoharp`) strums from G2 up (`chord(...)["strum"]`), plucked a fifth of the way along. Its
+      strings ring through a body (`AUTOHARP_BODY`) that radiates the lowest notes weakly, as a soundboard does, until
+      the chord bar damps them (`Ringing`).
+    - The mountain dulcimer (`mountain_dulcimer`) has two steel strings 2 cents apart per course, picked near the end
+      and ringing about 8 s until the next note stops them; the drones ring on to the next bar. Its high frets are a
+      little softer.
+    - The playing varies as a player's does: four plucks per string, a harder pluck brighter as well as louder, a
+      stopped string dying in 45 to 85 ms, a strum's pace 8 to 13 ms a string. Each pluck carries a short hiss of
+      the pick or quill (`pick_noise`), as heard on the real recordings.
+    - The guitar bass (`warm_bass`) is thumbed with a round pluck and carries the low end of the mix; a soft room
+      blends it all (`folk_room`).
   - **Neon:**
     - The pulses are wider (lead 38%, arpeggio 30%, instead of 25% and 12.5%) with their sharp edges filtered off.
     - The lead is doubled 7 cents sharp, and the triangle bass is filtered and heavier.
@@ -197,24 +204,33 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
 - **How the wood voices were checked:** each instrument was measured the same way as real CC0 recordings from
   Freesound. The recordings were used only for comparison and are not in the repository:
   - an autoharp chord strike, sound 254348 by cmorris035;
-  - an autoharp glissando, sound 413987 by scruss;
+  - autoharp glissandos up and down, sounds 413987 and 413988 by scruss;
   - Appalachian dulcimer chords, sound 167517 by jurpobiltema. This was the only CC0 mountain dulcimer recording
     there; the other "dulcimer" results were hammered dulcimers or a home-made instrument.
 
   The measures, each taken from a clip's onset:
   - the spectral centroid, where the sound's weight sits;
   - the share of energy above 3 kHz and below 300 Hz;
-  - the decay over 0.2–2 s, in dB per second;
-  - the attack.
+  - the decay over 0.2–2 s, in dB per second, of the whole sound and of its 2–6 kHz band (how long the upper
+    partials ring);
+  - the pick's hiss: the 4–12 kHz level in the first 25 ms over that at 150–400 ms.
 
-  | Instrument | Centroid | >3 kHz | <300 Hz | Decay |
-  |---|---|---|---|---|
-  | Autoharp, real (two recordings) | 0.9–1.2 kHz | 4–7% | 15–37% | −6 dB/s |
-  | Autoharp, ours before | 2.5–5.7 kHz | 25–60% | 0–1% | −57 to −121 dB/s |
-  | Autoharp, ours now | 1.1 kHz | 6% | 21% | −7 dB/s |
-  | Dulcimer, real (median of its cleanest, longest-ringing strums) | 2.2 kHz | 21% | 10% | −9 dB/s |
-  | Dulcimer, ours before | 1.8–3.2 kHz | 19–36% | 2–14% | −23 to −28 dB/s |
-  | Dulcimer, ours now | 2.2 kHz | 24% | 4% | −8 dB/s |
+  Ours are the average of four strums with different plucks (a G chord on the autoharp; the dulcimer's drones and
+  melody string), through the instrument's body, without the room.
+
+  | Instrument | Centroid | >3 kHz | <300 Hz | Decay | 2–6 kHz decay | Pick hiss |
+  |---|---|---|---|---|---|---|
+  | Autoharp, real (rod strike; glissandos) | 0.9; 1.2 kHz | 4; 7% | 37; 15% | −6 dB/s | −12 dB/s | +14 dB (rod) |
+  | Autoharp, ours first | 2.5–5.7 kHz | 25–60% | 0–1% | −57 to −121 dB/s | | |
+  | Autoharp, ours with noise-excited strings | 1.1 kHz | 5% | 23% | −7 dB/s | −15 dB/s | +9 dB |
+  | Autoharp, ours now | 1.1 kHz | 6% | 28% | −6 dB/s | −11 dB/s | +6 dB |
+  | Dulcimer, real (median of its cleanest, longest-ringing strums) | 2.2 kHz | 21% | 10% | −9 dB/s | −10 dB/s | +6 dB |
+  | Dulcimer, ours first | 1.8–3.2 kHz | 19–36% | 2–14% | −23 to −28 dB/s | | |
+  | Dulcimer, ours with noise-excited strings | 2.2 kHz | 26% | 6% | −8 dB/s | −17 dB/s | +9 dB |
+  | Dulcimer, ours now | 2.2 kHz | 19% | 12% | −9 dB/s | −12 dB/s | +5 dB |
+
+  The folk carols' mix now measures 1.3–1.5 kHz centroid, 11–14% above 3 kHz and 19–33% below 300 Hz (the noise-excited
+  strings: 1.8–2.1 kHz, 19–25%, 14–25%): the bass carries the bottom, the strings' fundamentals the middle.
 
   - **The autoharp's gap:** our old strings were far too bright and thin, and died in about a second where a real one
     rings for ten.
