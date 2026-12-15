@@ -1,5 +1,5 @@
 /* The owner's feedback inbox: a reading list, not a game screen, so it may scroll. One column, capped for reading
-   on a desktop; the feedback button keeps the top-right corner, so the header leaves room for it. */
+   on a desktop; the corner bar keeps the top-right corner, so the header leaves room for it. */
 .inbox {
   display: flex;
   flex-direction: column;
@@ -14,7 +14,7 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  padding-right: 56px;   /* the feedback button's corner */
+  padding-right: calc(3 * 44px + 12px);   /* the corner bar's (Layout/CornerBar) */
 }
 
 h1 {

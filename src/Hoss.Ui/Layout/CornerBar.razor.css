@@ -1,0 +1,60 @@
+/* The corner bar: fixed in the top-right corner, so it adds no scroll and needs no room in any page's flow. One pill
+   of three round buttons (Sound, Settings, Send feedback), each a 44px tap target; the pill's edge is an outline, so
+   it takes no width. It lines up with the table's Leave game and ⓘ (ScoreBar, the same look), which sit just left of
+   it: on a phone the table column has 10px sides and the score bar 8px above it; from 1024px the top bar has 6px above
+   and 20px sides. The bar zooms on a large desktop, the corner's offsets don't. Its width, 3 × 44px, is what ScoreBar,
+   the info sheet's head, the lobby's header and the landing page's cards keep free. */
+.corner-bar {
+  position: fixed;
+  top: calc(12px + var(--hoss-safe-top));
+  right: calc(10px + var(--hoss-safe-right));
+  z-index: 40;   /* above the hand summary (30) and the table's shouts (35); below the settings sheet and dialogs */
+  zoom: var(--hoss-zoom);
+  display: flex;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  outline-width: 1.5px;
+  outline-style: solid;
+  outline-color: var(--hoss-lines);
+  outline-offset: -1.5px;
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .corner-bar {
+    top: calc(6px + 4px * var(--hoss-zoom) + var(--hoss-safe-top));
+    right: calc(20px + var(--hoss-safe-right));
+  }
+}
+
+.corner-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+/* Muted: the speaker with a cross, in the quieter colour, so the state reads at a glance. */
+.corner-button.off {
+  color: var(--hoss-text-muted);
+}
+
+.corner-button.open {
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.corner-button:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: -3px;
+}

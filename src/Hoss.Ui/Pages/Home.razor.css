@@ -9,6 +9,15 @@
   box-sizing: border-box;
 }
 
+/* A tall phone: the plaque would reach the corner bar (Layout/CornerBar, fixed top-right), so the page starts below it
+   (the sign gives that height back, at the end of this file). A short phone has no height to spare: its sign is small
+   and sits in the strip beside the bar, as it does with BACK TO YOUR GAME (.resuming below). */
+@media (max-width: 479px) and (min-height: 761px) {
+  .landing:not(.resuming) {
+    padding-top: calc(12px + 44px + 8px);
+  }
+}
+
 /* The Iron Marker plaque (Components/Logo) as the page's title, sized by its height so each height step below can
    take it down. */
 .logo {
@@ -333,8 +342,8 @@
   }
 }
 
-/* On a phone the BACK TO YOUR GAME card would reach the feedback button in the top-right corner: the sign goes first,
-   in the strip beside the button, and the card starts below both. */
+/* On a phone the BACK TO YOUR GAME card would reach the corner bar in the top-right corner: the sign goes first,
+   in the strip beside the bar, and the card starts below both. */
 @media (max-width: 539px) {
   .landing.resuming .logo {
     order: -1;
@@ -363,7 +372,7 @@
   gap: 10px;
 }
 
-/* On a phone the card reaches the feedback button's corner (Layout/FeedbackButton): the title keeps clear of it. */
+/* On a phone the card reaches toward the corner bar (Layout/CornerBar): the title keeps clear of it. */
 @media (max-width: 480px) {
   .resume-head {
     padding-right: 36px;
@@ -801,4 +810,19 @@
 .learn-link {
   min-height: 36px;
   margin-top: -6px;
+}
+
+/* A tall phone: the page starts below the corner bar (top of this file), and the sign gives back that height, so the
+   foot (and the season's small cross below it) stays where it was. Short phones have their own, smaller sign above. */
+@media (max-width: 479px) and (min-height: 761px) {
+  .landing:not(.resuming) .logo {
+    --logo-h: clamp(96px, calc(16dvh - 36px), 150px);
+  }
+}
+
+@media (max-width: 479px) and (max-height: 760px) {
+  .landing:not(.resuming) .logo {
+    --logo-h: 52px;
+    margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
+  }
 }

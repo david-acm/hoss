@@ -5,7 +5,7 @@ using Hoss.Ui.Theme;
 namespace Hoss.E2eTests;
 
 /// <summary>
-/// The background music in a real browser: off by default and nothing fetched; turned on in the game info sheet it
+/// The background music in a real browser: off by default and nothing fetched; turned on in the settings sheet it
 /// plays the theme's tune (after a tap, as browsers require), loops it seamlessly, swaps it with the theme, is
 /// remembered and plays on the landing page too, fades out while the page is hidden and ducks under a cue; in season the
 /// theme's carols, each played through and then another, shuffled.
@@ -32,7 +32,7 @@ public sealed class MusicShould(HossAppFixture app)
     {
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToBeVisibleAsync();
       await page.EvaluateAsync(Hook);
-      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=settings-button]");
       await Assertions.Expect(page.Locator("[data-testid=switch-music]")).ToHaveAttributeAsync("aria-checked", "false");
 
       await page.ClickAsync("[data-testid=switch-music]");

@@ -4,7 +4,8 @@
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  padding-right: 52px;   /* the right end is the feedback button's corner (Layout/FeedbackButton): 44px + the gap */
+  /* The right end is the corner bar's (Layout/CornerBar: three 44px buttons) + the gap. */
+  padding-right: calc(3 * 44px + 6px);
 }
 
 .score {
@@ -52,8 +53,21 @@
   width: 12px;
 }
 
-/* The round buttons at the bar's right end (Leave game, ⓘ): the feedback button's size and look. The first of them
-   takes the free space, so they sit together at the right end even when the score itself is hidden (desktop). */
+/* The round buttons at the bar's right end (Leave game, ⓘ): one pill with the corner bar's look (Layout/CornerBar),
+   its edge an outline so it takes no width. It takes the free space, so the buttons sit at the right end even when the
+   score itself is hidden (desktop). */
+.corners {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  outline-width: 1.5px;
+  outline-style: solid;
+  outline-color: var(--hoss-lines);
+  outline-offset: -1.5px;
+}
+
 .corner {
   display: flex;
   align-items: center;
@@ -63,19 +77,14 @@
   flex: none;
   padding: 0;
   box-sizing: border-box;
-  border: 1.5px solid var(--hoss-lines);
+  border: 0;
   border-radius: var(--hoss-radius-pill);
-  background: var(--hoss-surface);
+  background: var(--hoss-clear);
   color: var(--hoss-text);
   cursor: pointer;
 }
 
-.score + .corner {
-  margin-left: auto;
-}
-
 .corner.open {
-  border-color: var(--hoss-primary);
   background: var(--hoss-primary);
   color: var(--hoss-primary-contrast);
 }
@@ -84,7 +93,27 @@
   outline-width: 3px;
   outline-style: solid;
   outline-color: var(--hoss-text);
-  outline-offset: 2px;
+  outline-offset: -3px;
+}
+
+/* A phone: the caption goes (the info sheet and the won screen say FIRST TO 31) and the score is two short lines, US over
+   THEM, so the score, the Leave game and ⓘ pill and the corner bar fit on one line down to a 344px fold cover screen. */
+@media (max-width: 599px) {
+  .score .caption {
+    display: none;
+  }
+
+  .teams {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 2px;
+  }
+
+  .gap {
+    display: none;
+  }
 }
 
 /* A changing score pops away from its label, not over it. */
