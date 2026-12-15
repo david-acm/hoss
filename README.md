@@ -114,7 +114,7 @@ sequenceDiagram
 
 **Tested at every layer:** decider unit tests, Alba integration tests on a real SQL Server (Testcontainers),
 bUnit component tests, Playwright end-to-end runs at three screen sizes, and **chaos experiments** that kill the
-host, pause the database and drop pushes mid-game, plus a nightly seeded run where people and bots play whole games through random faults.
+host, pause the database and drop pushes mid-game, plus a nightly seeded run where people and bots play whole games through random faults. A 2½-minute walkthrough with voice-over: [How Hoss does chaos testing](docs/media/chaos-testing.mp4).
 
 **Shipping:** one required `CI result` check guards `main`; production rolls only once CI is green on the merged
 commit, then smoke tests check the live site. Each merged UI change also builds, signs and uploads a new iOS build

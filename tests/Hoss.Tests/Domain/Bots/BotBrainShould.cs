@@ -19,6 +19,10 @@ public class BotBrainShould
       .Which.Card.Should().BeOneOf(Leading.LegalPlays);
 
   [Fact]
+  public void Decide_a_Hard_move_with_the_Hard_strategy() =>
+    BotBrain.Decide(Leading, BotLevel.Hard, new Random(5)).Should().Be(HardBot.Decide(Leading, new Random(5)));
+
+  [Fact]
   public void Refuse_an_unknown_level() =>
     FluentActions.Invoking(() => BotBrain.Decide(Leading, (BotLevel)9, new Random(5))).Should().Throw<ArgumentOutOfRangeException>();
 }
