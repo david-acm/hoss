@@ -50,7 +50,7 @@ public sealed class BlizzardShould(HossAppFixture app)
       """);
 
     strength[0].Should().Be(0, "two brisk tilts are not yet a blizzard");
-    strength[1].Should().BeApproximately(0.7, 0.001, "the third one starts it");
+    strength[1].Should().BeApproximately(0.8, 0.001, "the third one starts it, thick from the start");
   }
 
   [Fact]
@@ -91,7 +91,7 @@ public sealed class BlizzardShould(HossAppFixture app)
       return [0, 500, 1000, 5000, 6500, 8000, 9000].map(t => b.intensity(sky, start + t));
       """);
 
-    strength.Should().BeEquivalentTo(new[] { 0, 0.35, 0.7, 0.7, 0.35, 0, 0 }, o => o.WithStrictOrdering()
+    strength.Should().BeEquivalentTo(new[] { 0, 0.4, 0.8, 0.8, 0.4, 0, 0 }, o => o.WithStrictOrdering()
       .Using<double>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01)).WhenTypeIs<double>(),
       "it builds in over a second, holds five, and calms over three");
   }
@@ -114,7 +114,7 @@ public sealed class BlizzardShould(HossAppFixture app)
       return levels;
       """);
 
-    strength.Should().BeEquivalentTo(new[] { 0.8, 0.9, 1, 1, 1, 1 }, o => o.WithStrictOrdering()
+    strength.Should().BeEquivalentTo(new[] { 0.9, 1, 1, 1, 1, 1 }, o => o.WithStrictOrdering()
       .Using<double>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01)).WhenTypeIs<double>(),
       "each further brisk tilt thickens it a little, never past the cap");
   }
@@ -135,17 +135,21 @@ public sealed class BlizzardShould(HossAppFixture app)
     var snowfall = page.Locator("[data-testid=snowfall]");
     await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-tilt", "on");
     await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "off");
-    (await page.Locator("[data-testid=snowfall] [data-depth=storm] svg.flake").CountAsync()).Should().BeInRange(12, 32,
+    (await page.Locator("[data-testid=snowfall] [data-depth=storm] svg.flake").CountAsync()).Should().BeInRange(28, 40,
       "a fixed number of extra flakes, shown only in a blizzard");
+    (await Veil(page)).Should().Be(0, "no haze while it is calm");
 
     await ShakeAsync(page);
 
     await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "on");
-    await page.WaitForFunctionAsync("() => +getComputedStyle(document.querySelector('[data-testid=snowfall]')).getPropertyValue('--storm') > 0.5");
+    await page.WaitForFunctionAsync("() => +getComputedStyle(document.querySelector('[data-testid=snowfall]')).getPropertyValue('--storm') > 0.75");
     (await page.Locator("[data-testid=snowfall] [data-depth=storm] svg.flake").First
       .EvaluateAsync<double>("e => +getComputedStyle(e).opacity")).Should().BePositive("the extra flakes show");
     (await page.Locator("[data-testid=snowfall] [data-depth=near] svg.flake").First
-      .EvaluateAsync<double>("e => e.getAnimations()[0].playbackRate")).Should().BeGreaterThan(1.5, "and the snow falls faster");
+      .EvaluateAsync<double>("e => e.getAnimations()[0].playbackRate")).Should().BeGreaterThan(2.5, "and the snow falls much faster");
+    (await page.Locator("[data-testid=snowfall] [data-depth=gust] svg.flake").First
+      .EvaluateAsync<double>("e => +getComputedStyle(e).opacity")).Should().BePositive("big near flakes blow past");
+    (await Veil(page)).Should().BeInRange(0.12, 0.35, "a light haze behind the page, never over it");
     await ChristmasShould.AssertDecorationsCoverNothingAsync(page, "the landing page in a blizzard");
 
     await page.EvaluateAsync("() => clearInterval(window.__shake)");
@@ -167,6 +171,10 @@ public sealed class BlizzardShould(HossAppFixture app)
 
     await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "on");
   }
+
+  /// <summary>How strong the blizzard's haze is drawn now (its opacity).</summary>
+  private static Task<double> Veil(IPage page) =>
+    page.Locator("[data-testid=snowfall] > .veil").EvaluateAsync<double>("e => +getComputedStyle(e).opacity");
 
   /// <summary>Shakes the phone: left and right in turn, briskly, then held still.</summary>
   private static Task ShakeAsync(IPage page) => page.EvaluateAsync("""

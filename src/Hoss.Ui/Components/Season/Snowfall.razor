@@ -83,6 +83,9 @@
     new(78, 95, 17, 10, 9, 15), new(87, 9, 14, 12, 5, -12),
   ]);
 
+  /// <summary>The blizzard's big near flakes: not yet.</summary>
+  public static Layer Gust { get; } = new("gust", 0, []);
+
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]
   public SeasonLook? Season { get; set; }
