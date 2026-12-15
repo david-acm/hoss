@@ -103,6 +103,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=lobby]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-style", style);
       await AssertSnowStaysBehindAsync(page);
+      await Assertions.Expect(page.Locator("[data-testid=ready] [data-testid=snow-cap]")).ToHaveCountAsync(1);
       await AssertSnowCapsStayOnTheEdgeAsync(page, "ready");
       await AssertDecorationsCoverNothingAsync(page, "the lobby");
     }, theme, seatOf: $"/games/{code}/play?playerId={alice}");
@@ -279,7 +280,7 @@ public sealed class ChristmasShould(HossAppFixture app)
         for (let n; (n = walk.nextNode());) {
           if (!n.textContent.trim() || cap.contains(n)) continue;
           const r = document.createRange(); r.selectNodeContents(n);
-          for (const t of r.getClientRects()) if (t.top < drift.bottom - .5) out.push(`over "${n.textContent.trim()}"`);
+          for (const t of r.getClientRects()) if (t.top < drift.bottom - .5) out.push(`over "${n.textContent.trim()}" (its line from ${(t.top - br.top).toFixed(1)}px, the snow to ${(drift.bottom - br.top).toFixed(1)}px)`);
         }
         for (const icon of b.querySelectorAll('svg')) {
           if (cap.contains(icon)) continue;
