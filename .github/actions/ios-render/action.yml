@@ -4,9 +4,16 @@ description: >
   relay a turn cue to the native haptics (docs/ios-release.md, #17). About 25 minutes: a 16-minute Release build, then
   the launch. Screenshots and logs are uploaded as ios-render-<run id>-<attempt>, pass or fail. Needs the checkout and
   ./.github/actions/setup-maui first. The one copy of the check: ios-render.yml (PRs, nightly) and ios-release.yml (before
-  every signed build) both call it. The simulator boots in the background while the app builds, and is shut down when
-  the check ends, pass or fail, so the release job's signed build that follows has the runner to itself
-  (.github/scripts/ios-simulator.sh).
+  every signed build) both call it. The simulator is shut down when the check ends, pass or fail, so the release job's
+  signed build that follows has the runner to itself (.github/scripts/ios-simulator.sh).
+
+inputs:
+  boot-during-build:
+    description: >
+      'true' boots the simulator in the background while the app builds. Off: measured on PR #179, the launch phase
+      fell from about 9 to 1.3 minutes, but the Release build beside a booting simulator took 32.4 minutes instead of
+      about 14 (its IL-stripping phase 28.4 instead of 13.4), so the check took longer overall.
+    default: 'false'
 
 runs:
   using: composite
@@ -18,8 +25,10 @@ runs:
         key: nuget-ios-${{ hashFiles('Directory.Packages.props', 'src/Hoss.Shell/Hoss.Shell.csproj', 'src/Hoss.Ui/Hoss.Ui.csproj', 'src/Hoss.Shared/Hoss.Shared.csproj') }}
         restore-keys: nuget-ios-
 
-    # Never fails: with no simulator or a failed boot here, the check picks or boots one itself after the build.
+    # Never fails: with no simulator or a failed boot here, the check picks or boots one itself after the build. Off by
+    # default (see the input); the check then boots the simulator after the build.
     - name: Boot a simulator in the background
+      if: inputs.boot-during-build == 'true'
       shell: bash
       run: bash .github/scripts/ios-simulator.sh start "$RUNNER_TEMP/hoss-simulator"
 

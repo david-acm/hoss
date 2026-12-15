@@ -534,9 +534,10 @@ simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its 
 and the result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
 **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page shown; advisory on a PR,
 not in the result) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change, on
-main before every signed build (in the release job, see below) and nightly. The render action boots the simulator in
-the background while the app builds and shuts it down when the check ends, pass or fail
-(`.github/scripts/ios-simulator.sh` start/ready/stop), so the signed AOT build after it has the runner to itself. So **every merged UI change also starts a
+main before every signed build (in the release job, see below) and nightly. The render action shuts the simulator down when the
+check ends, pass or fail (`.github/scripts/ios-simulator.sh` ready/stop), so the signed AOT build after it has the runner
+to itself; booting it during the build (`start`, the action's `boot-during-build` input) is off: measured on #179, the
+Release build beside a booting simulator took 32 min instead of about 14, more than the 8 min the early boot saved. So **every merged UI change also starts a
 TestFlight release, which uploads with no approval step** (TestFlight builds reach only the owner's internal testers).
 **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`): `plan`
 (Linux, no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set and
