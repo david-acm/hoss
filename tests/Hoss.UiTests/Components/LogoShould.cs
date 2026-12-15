@@ -213,9 +213,9 @@ public sealed partial class LogoShould : UiTest
   private static List<(double X, double Y)> UpperEdge(List<(double X, double Y)> rim)
   {
     var shoulder = rim.Max(p => p.X);
-    var shoulderY = rim.Single(p => p.X == shoulder).Y;
+    var shoulderY = rim.Single(p => Same(p.X, shoulder)).Y;
     var upper = rim.Where(p => p.Y <= shoulderY).ToList();
-    var left = upper.Single(p => p.X == upper.Min(q => q.X));
+    var left = upper.Single(p => Same(p.X, upper.Min(q => q.X)));
     var start = upper.IndexOf(left);
     return Enumerable.Range(0, upper.Count).Select(i => upper[(start + i) % upper.Count]).ToList();
   }
@@ -262,19 +262,22 @@ public sealed partial class LogoShould : UiTest
     var topEdge = Width(outline, top);
     var bottomEdge = Width(outline, bottom);
     var shoulders = outline.Max(p => p.X) - outline.Min(p => p.X);
-    var shoulderY = outline.Where(p => p.X == outline.Max(q => q.X)).Single().Y;
+    var shoulderY = outline.Where(p => Same(p.X, outline.Max(q => q.X))).Single().Y;
 
-    outline.Count(p => p.Y == top).Should().Be(2, "the top is one level edge");
-    outline.Count(p => p.Y == bottom).Should().Be(2, "the bottom is one level edge");
+    outline.Count(p => Same(p.Y, top)).Should().Be(2, "the top is one level edge");
+    outline.Count(p => Same(p.Y, bottom)).Should().Be(2, "the bottom is one level edge");
     topEdge.Should().BeLessThan(shoulders, "a square notch cuts back each top corner");
-    outline.Count(p => p.Y == shoulderY).Should().Be(4, "each notch steps straight out to the shoulder");
+    outline.Count(p => Same(p.Y, shoulderY)).Should().Be(4, "each notch steps straight out to the shoulder");
     (shoulderY - top).Should().BeLessThan((bottom - top) / 5, "the notches are small, at the very top");
     bottomEdge.Should().BeLessThan(shoulders * .9, "the sides narrow toward the bottom");
     bottomEdge.Should().BeGreaterThan(shoulders * .7, "a gentle taper, so the line still fits");
   }
 
   private static double Width(IReadOnlyList<(double X, double Y)> outline, double y) =>
-    outline.Where(p => p.Y == y).Max(p => p.X) - outline.Where(p => p.Y == y).Min(p => p.X);
+    outline.Where(p => Same(p.Y, y)).Max(p => p.X) - outline.Where(p => Same(p.Y, y)).Min(p => p.X);
+
+  /// <summary>Two coordinates are the same point on the plaque: equal within a rounding error.</summary>
+  private static bool Same(double a, double b) => Math.Abs(a - b) < 1e-6;
 
   private static double Number(AngleSharp.Dom.IElement e, string attribute) =>
     double.Parse(e.GetAttribute(attribute)!, System.Globalization.CultureInfo.InvariantCulture);
