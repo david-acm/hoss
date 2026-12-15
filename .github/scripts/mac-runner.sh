@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# ios-shell.yml's PR compile on GitHub's scarce `xcode-27` macOS runners (docs/ios-release.md#when-no-mac-runner-comes):
+# The PR compile (ios-shell.yml) and the TestFlight release (ios-release.yml) on GitHub's scarce `xcode-27` macOS runners
+# (docs/ios-release.md#when-no-mac-runner-comes):
 #
 #   wait-linux-build   ios-shell.yml's `linux-build` job (Linux): waits for CI's "Build & test" on the PR's head commit
 #                      and passes when it succeeded or was skipped (the change did not need it), so a push that fails to
@@ -8,12 +9,17 @@
 #   explain            ios-shell.yml's "iOS shell result" job, when the compile did not pass: says why, as a ::error::
 #                      and in the job summary (dropped for want of a runner and retried once, dropped again, or a real
 #                      build failure that is never retried). Informational: exits 0; ci-result.sh decides the colour.
-#   retry              mac-runner-retry.yml (workflow_run, after an "iOS shell" run ends): re-runs the compile job once,
-#                      and only when GitHub dropped it for want of a runner, on the run's first attempt, and the run is
-#                      still the newest one of its branch. A real build failure, a cancel (a newer push) or a second
-#                      drop is never re-run. Output retried=true|false.
-#   (explain, retry)   Env: REPO, RUN_ID, ATTEMPT (the run attempt), COMPILE_JOB (default
-#                      "iOS shell / Compile (simulator, unsigned)").
+#   retry              mac-runner-retry.yml (workflow_run, after an "iOS shell" or "iOS release (TestFlight)" run ends):
+#                      re-runs the Mac job once, and only when GitHub dropped it for want of a runner, on the run's first
+#                      attempt, and the run is still the newest one of its branch (a release: on main, of any event). A
+#                      real failure, a cancel (a newer push or release), a run off main (a release) or a second drop is
+#                      never re-run; a second drop warns how to re-run it by hand. Output retried=true|false.
+#   (explain, retry)   Env: REPO, RUN_ID, ATTEMPT (the run attempt), TARGET: compile (default) or release, which sets
+#                      the Mac job's name, how to re-run it and which runs count as newer:
+#                        compile  "iOS shell / Compile (simulator, unsigned)" (COMPILE_JOB overrides), re-run with the
+#                                 job (and "iOS shell result" after it), newer = the branch's newest pull_request run;
+#                        release  "Render, build and upload to TestFlight", re-run with the run's failed jobs, only on
+#                                 main, newer = main's newest release run, push or dispatch (one concurrency group).
 #
 # "Dropped" is GitHub's own verdict, read from the job's check-run annotations: a job no runner picked up within 15
 # minutes ends with "The job was not acquired by Runner of type hosted even after multiple attempts" and no step run.
@@ -23,7 +29,14 @@
 set -euo pipefail
 
 readonly DROPPED='was not acquired by Runner'
-COMPILE_JOB="${COMPILE_JOB:-iOS shell / Compile (simulator, unsigned)}"
+TARGET="${TARGET:-compile}"
+case "$TARGET" in
+  compile) JOB_NAME="${COMPILE_JOB:-iOS shell / Compile (simulator, unsigned)}"; WHAT="iOS compile"; BRANCH=""
+           NEWER_EVENT=pull_request ;;
+  release) JOB_NAME="Render, build and upload to TestFlight"; WHAT="TestFlight release"; BRANCH=main; NEWER_EVENT="" ;;
+  *) echo "mac-runner: TARGET must be compile or release, got '$TARGET'" >&2; exit 2 ;;
+esac
+readonly JOB_NAME WHAT BRANCH NEWER_EVENT
 
 emit() {
   echo "$1=$2"
@@ -31,10 +44,10 @@ emit() {
 }
 summary() { if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$1" >> "$GITHUB_STEP_SUMMARY"; fi; }
 
-# compile_job: the compile job's JSON in this run attempt (empty when it is not there).
-compile_job() {
+# mac_job: the Mac job's JSON in this run attempt (empty when it is not there).
+mac_job() {
   gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
-    | jq -c --arg n "$COMPILE_JOB" '[.jobs[] | select(.name == $n)] | max_by(.id) // empty'
+    | jq -c --arg n "$JOB_NAME" '[.jobs[] | select(.name == $n)] | max_by(.id) // empty'
 }
 
 # verdict <job json>: success | skipped | dropped | failed | cancelled | <status> (not finished) | unknown
@@ -65,8 +78,8 @@ need_run_env() {
 explain() {
   need_run_env
   local job v msg
-  if ! job="$(compile_job)" || [ -z "$job" ]; then
-    echo "::warning title=iOS shell::could not read the compile job ($COMPILE_JOB) of this run"; return 0
+  if ! job="$(mac_job)" || [ -z "$job" ]; then
+    echo "::warning title=iOS shell::could not read the compile job ($JOB_NAME) of this run"; return 0
   fi
   v="$(verdict "$job")"
   case "$v" in
@@ -87,23 +100,28 @@ explain() {
 
 retry() {
   need_run_env
-  local run job v workflow_id branch newest id
+  local title="$WHAT retry" run job v workflow_id branch newest id
   if [ "$ATTEMPT" -gt 1 ]; then
-    echo "Attempt $ATTEMPT: the compile has had its one automatic re-run; not again."
-    summary "Not re-run: attempt $ATTEMPT already was the automatic re-run."
+    if job="$(mac_job)" && [ -n "$job" ] && [ "$(verdict "$job")" = dropped ]; then
+      echo "::warning title=$title::The $WHAT was dropped again: GitHub found no xcode-27 macOS runner for it (attempt $ATTEMPT). It has had its one automatic re-run and is not re-run again. Re-run it by hand once runners are free: the run's page, Re-run failed jobs, or gh run rerun $RUN_ID --failed -R $REPO."
+      summary "⚠️ Not re-run: the $WHAT was dropped again (attempt $ATTEMPT). Re-run it by hand: Re-run failed jobs on the run, or \`gh run rerun $RUN_ID --failed -R $REPO\`."
+    else
+      echo "Attempt $ATTEMPT: the $WHAT has had its one automatic re-run; not again."
+      summary "Not re-run: attempt $ATTEMPT already was the automatic re-run."
+    fi
     emit retried false; return 0
   fi
-  job="$(compile_job)" || { echo "::error title=iOS compile retry::could not read the jobs of run $RUN_ID" >&2; exit 1; }
+  job="$(mac_job)" || { echo "::error title=$title::could not read the jobs of run $RUN_ID" >&2; exit 1; }
   if [ -z "$job" ]; then
-    echo "No compile job ($COMPILE_JOB) in run $RUN_ID: nothing to re-run."; emit retried false; return 0
+    echo "No $WHAT job ($JOB_NAME) in run $RUN_ID: nothing to re-run."; emit retried false; return 0
   fi
   v="$(verdict "$job")"
   if [ "$v" != dropped ]; then
-    echo "The compile ended $v, not dropped for want of a runner: not re-run."
-    summary "Not re-run: the compile ended \`$v\` (only a compile GitHub dropped for want of a runner is re-run)."
+    echo "The $WHAT ended $v, not dropped for want of a runner: not re-run."
+    summary "Not re-run: the $WHAT ended \`$v\` (only a job GitHub dropped for want of a runner is re-run)."
     emit retried false; return 0
   fi
-  run="$(gh api "repos/$REPO/actions/runs/$RUN_ID")" || { echo "::error title=iOS compile retry::could not read run $RUN_ID" >&2; exit 1; }
+  run="$(gh api "repos/$REPO/actions/runs/$RUN_ID")" || { echo "::error title=$title::could not read run $RUN_ID" >&2; exit 1; }
   if [ "$(jq -r '.status' <<<"$run")" != completed ] || [ "$(jq -r '.run_attempt' <<<"$run")" != "$ATTEMPT" ]; then
     echo "Run $RUN_ID has moved on (re-run by hand, or still running): not re-run."
     summary "Not re-run: run $RUN_ID is already being re-run or has not ended."
@@ -111,18 +129,29 @@ retry() {
   fi
   workflow_id="$(jq -r '.workflow_id' <<<"$run")"
   branch="$(jq -r '.head_branch' <<<"$run")"
-  newest="$(gh api "repos/$REPO/actions/workflows/$workflow_id/runs?branch=$branch&event=pull_request&per_page=1" \
-    --jq '.workflow_runs[0].id // empty')" || { echo "::error title=iOS compile retry::could not list the runs of $branch" >&2; exit 1; }
+  if [ -n "$BRANCH" ] && [ "$branch" != "$BRANCH" ]; then
+    echo "Run $RUN_ID is on $branch, not $BRANCH: not re-run."
+    summary "Not re-run: the $WHAT runs from $BRANCH only (run $RUN_ID is on \`$branch\`)."
+    emit retried false; return 0
+  fi
+  newest="$(gh api "repos/$REPO/actions/workflows/$workflow_id/runs?branch=$branch${NEWER_EVENT:+&event=$NEWER_EVENT}&per_page=1" \
+    --jq '.workflow_runs[0].id // empty')" || { echo "::error title=$title::could not list the runs of $branch" >&2; exit 1; }
   if [ "$newest" != "$RUN_ID" ]; then
-    echo "A newer run ($newest) of $branch replaces run $RUN_ID: not re-run (it would cancel the newer one)."
-    summary "Not re-run: a newer push started run $newest."
+    echo "A newer run ($newest) of $branch replaces run $RUN_ID: not re-run (it would only queue behind or cancel the newer one)."
+    summary "Not re-run: a newer run, $newest, replaces it."
     emit retried false; return 0
   fi
   id="$(jq -r '.id' <<<"$job")"
-  gh api -X POST "repos/$REPO/actions/jobs/$id/rerun" > /dev/null ||
-    { echo "::error title=iOS compile retry::GitHub refused to re-run the compile job $id" >&2; exit 1; }
-  echo "The compile was dropped for want of a runner: re-running it once (job $id, and the iOS shell result after it)."
-  summary "🔁 Re-ran the iOS compile once: GitHub had dropped it for want of an xcode-27 runner."
+  if [ "$TARGET" = release ]; then
+    gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs" > /dev/null ||
+      { echo "::error title=$title::GitHub refused to re-run the failed jobs of run $RUN_ID" >&2; exit 1; }
+    echo "The $WHAT was dropped for want of a runner: re-running run $RUN_ID's failed jobs once."
+  else
+    gh api -X POST "repos/$REPO/actions/jobs/$id/rerun" > /dev/null ||
+      { echo "::error title=$title::GitHub refused to re-run the compile job $id" >&2; exit 1; }
+    echo "The $WHAT was dropped for want of a runner: re-running it once (job $id, and the iOS shell result after it)."
+  fi
+  summary "🔁 Re-ran the $WHAT once: GitHub had dropped it for want of an xcode-27 runner."
   emit retried true
 }
 
