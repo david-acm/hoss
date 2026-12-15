@@ -5,7 +5,8 @@
    A hand we made gets the calm sparkle; a set or their hand does not. It comes in over a fading scrim, the
    points pop (bigger for a Hoss swing) and the totals count up; reduced motion: a plain fade.
    The next deal closes it on every screen (Closing): it fades out as it is, taking no more taps. In season the banner
-   carries a sprig of holly (wood) or a neon star (neon) in its top-left corner. *@
+   carries a sprig of holly (wood) or a neon star (neon) in its top-left corner. With SeeHands (flag SeeTheHands) a quiet
+   SEE THE HANDS link sits under the button; the hands themselves open beside the summary (DealSheet), never in it. *@
 
 <div class="modal-scrim" data-enter="rise" data-leave="@(Closing ? "fade" : null)" data-testid="hand-summary-scrim">
   <div class="summary @(Summary.Made ? "made" : "set") @(Summary.Ours ? "ours" : "theirs") @(Summary.Big ? "big" : "")" role="dialog" aria-modal="true"
@@ -25,6 +26,10 @@
     <ScoreChange Us="Summary.ScoreUs" Them="Summary.ScoreThem" ChangeUs="Summary.ChangeUs" ChangeThem="Summary.ChangeThem" TestId="summary-score" Count="true" Big="Summary.Big" />
 
     <button type="button" class="main" data-testid="next-hand" disabled="@(Busy || Closing)" @ref="_next" @onclick="OnNext">@(Continue ? "CONTINUE" : "NEXT HAND")</button>
+    @if (SeeHands)
+    {
+      <button type="button" class="quiet" data-testid="see-hands" disabled="@Closing" @onclick="OnSeeHands">SEE THE HANDS</button>
+    }
   </div>
 </div>
 
@@ -40,6 +45,13 @@
 
   [Parameter]
   public bool Busy { get; set; }
+
+  /// <summary>Offer the quiet SEE THE HANDS link (the page checks the flag and that the server kept this hand's deal).</summary>
+  [Parameter]
+  public bool SeeHands { get; set; }
+
+  [Parameter]
+  public EventCallback OnSeeHands { get; set; }
 
   /// <summary>The viewer waits for someone else to deal: the button only closes the summary.</summary>
   [Parameter]

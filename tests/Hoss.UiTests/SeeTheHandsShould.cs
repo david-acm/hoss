@@ -48,7 +48,9 @@ public sealed class SeeTheHandsShould : UiTest
     sheet.QuerySelectorAll("[data-testid=deal-row]").Should().HaveCount(4);
     sheet.QuerySelectorAll("[data-testid^=card-]").Should().HaveCount(24);
     cut.Find("[data-testid=deal-title]").TextContent.Should().Be("HAND 9 AS DEALT");
-    TextOf(sheet.QuerySelectorAll("[data-testid=deal-row]")[0]).Should().StartWith("You BID 4");
+    var mine = sheet.QuerySelectorAll("[data-testid=deal-row]")[0];
+    mine.QuerySelector(".name")!.TextContent.Should().Be("You");
+    mine.QuerySelectorAll(".tag").Select(t => t.TextContent).Should().Equal("BID 4");
     cut.Find("[data-testid=hand-summary]").QuerySelectorAll("[data-testid^=card-]").Should().BeEmpty("never content inside the summary");
   }
 

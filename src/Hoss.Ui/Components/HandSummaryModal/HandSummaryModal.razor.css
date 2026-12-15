@@ -119,6 +119,30 @@
   outline-offset: 2px;
 }
 
+/* SEE THE HANDS: a quiet text link under the button, nothing like a second action. */
+.quiet {
+  align-self: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: none;
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.quiet:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
 /* The result rises in; then its points pop (bigger for a Hoss swing) and a set lands with a short shake. */
 .points {
   animation: points-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) var(--hoss-motion-enter) backwards;
