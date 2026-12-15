@@ -155,6 +155,55 @@ def wood(seed=11):
     return np.roll(rgb, heights[0] // 2, axis=0)
 
 
+# --- the felt (the play area on wood) ----------------------------------------------------------------------------------
+
+FELT_SCALE = 2.0      # device pixels per CSS pixel
+FELT_CSS = 256        # the tile's size in CSS px (fine structure only, so a small tile never shows as a repeat)
+FELT = "#1F4D3A"      # the theme's TableBase: the tile's mean
+
+
+def blur(a, sigma):
+    """A periodic Gaussian blur (through the FFT, so it wraps like the tile)."""
+    h, w = a.shape
+    fy = np.fft.fftfreq(h)[:, None]
+    fx = np.fft.rfftfreq(w)[None, :]
+    k = np.exp(-2 * (np.pi * sigma) ** 2 * (fx ** 2 + fy ** 2))
+    return np.fft.irfft2(np.fft.rfft2(a) * k, s=a.shape)
+
+
+def fibres(size, rng, count, length, width):
+    """Short curly fibres lying every which way, wrapped round the tile: their density, blurred to their width."""
+    acc = np.zeros((size, size))
+    for _ in range(count):
+        x, y = rng.uniform(0, size, 2)
+        angle = rng.uniform(0, np.pi)
+        bend = rng.normal(0, 0.12)
+        n = int(rng.uniform(0.5, 1.0) * length * 3)
+        for _ in range(n):
+            acc[int(y) % size, int(x) % size] += 1
+            angle += bend
+            x += np.cos(angle) / 3
+            y += np.sin(angle) / 3
+    acc = blur(acc, width)
+    return (acc - acc.mean()) / (acc.std() + 1e-9)
+
+
+def felt(seed=5):
+    rng = np.random.default_rng(seed)
+    size = int(FELT_CSS * FELT_SCALE)
+    # Wool: a fine fuzz (no large blotches: the light on the felt is the CSS's), light fibres on top and darker ones
+    # under them, so the nap has depth instead of one-level static.
+    fuzz = spectral((size, size), rng, beta=0.9, lo=6, hi=size / 3)
+    light = fibres(size, rng, count=4200, length=8 * FELT_SCALE, width=0.5)
+    dark = fibres(size, rng, count=2600, length=7 * FELT_SCALE, width=0.7)
+    v = 0.06 * fuzz + 0.065 * np.clip(light, 0, None) - 0.045 * np.clip(dark, 0, None)
+    base = hex_rgb(FELT)
+    rgb = base * (1 + v[..., None])
+    # A touch warmer where the fibres catch the light (wool is never one flat green).
+    rgb[..., 0] += 6 * np.clip(light, 0, None) * 0.05 * 10
+    return rgb - (rgb.reshape(-1, 3).mean(axis=0) - base)
+
+
 def write(name, rgb, quality, alpha=None):
     os.makedirs(OUT, exist_ok=True)
     arr = np.clip(np.round(rgb), 0, 255).astype(np.uint8)
@@ -170,6 +219,7 @@ def write(name, rgb, quality, alpha=None):
 
 
 def main():
+    write("felt.webp", felt(), quality=78)
     planks = write("walnut-planks.webp", wood(), quality=72)
     mean = planks.reshape(-1, 3).mean(axis=0)
     light = np.percentile(planks.reshape(-1, 3), 99, axis=0)

@@ -6,12 +6,14 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// The wooden table's textures (the walnut planks, the felt's nap, the card stock) are tiles rendered by
-/// tools/textures/render.py and served by this library from <c>_content/Hoss.Ui/textures</c>: our own files, no other
-/// host, small, and drawn at more than one device pixel per CSS pixel so a phone's 2x/3x screen keeps them sharp.
+/// tools/textures/render.py and served by this library from <c>/_content/Hoss.Ui/textures</c>: our own files, no other
+/// host, small, and drawn at more than one device pixel per CSS pixel so a phone's 2x/3x screen keeps them sharp. The
+/// address is from the site's root: a relative url() in a custom property resolves against the stylesheet that uses
+/// it (the scoped CSS bundle, for the felt), not the page, and the felt drew nothing.
 /// </summary>
 public sealed partial class TexturesShould
 {
-  private const string Folder = "_content/Hoss.Ui/textures/";
+  private const string Folder = "/_content/Hoss.Ui/textures/";
 
   /// <summary>Every tile together (bytes): the owner's budget for the textures.</summary>
   private const long Budget = 150 * 1024;
@@ -92,7 +94,7 @@ public sealed partial class TexturesShould
   [GeneratedRegex(@"url\(['""]?(?<src>[^'"")]+)['""]?\)")]
   private static partial Regex Url();
 
-  [GeneratedRegex(@"url\('_content/Hoss\.Ui/textures/(?<file>[^']+)'\)[^,/]*/\s*(?<w>[\d.]+)px\s+(?<h>[\d.]+)px")]
+  [GeneratedRegex(@"url\('/_content/Hoss\.Ui/textures/(?<file>[^']+)'\)[^,/]*/\s*(?<w>[\d.]+)px\s+(?<h>[\d.]+)px")]
   private static partial Regex Tile();
 
   private static string Wwwroot() => Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");

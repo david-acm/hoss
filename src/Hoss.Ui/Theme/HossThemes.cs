@@ -10,9 +10,10 @@ public static class HossThemes
   // The walnut planks: a tile rendered by tools/textures/render.py (grain, pores, plank seams and staggered butt joints),
   // drawn at 720x672 CSS px from 1.5x pixels; under a satin finish (a soft pool of light where the table is lit, its
   // edges falling off into shade). The layers are fixed to the viewport (HossThemeProvider), so the light stays put.
-  private const string Planks = "radial-gradient(ellipse 75% 60% at 50% 38%, #FFE2B414, #FFE2B400 70%), radial-gradient(ellipse 130% 105% at 50% 45%, #0000 55%, #00000059), url('_content/Hoss.Ui/textures/walnut-planks.webp') 0 0 / 720px 672px";
-  // Felt nap, as inline SVG noise: drawn, not an image file.
-  private const string Nap = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27f%27%20x%3D%270%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20stitchTiles%3D%27stitch%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%272%27%20seed%3D%273%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200.16%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27160%27%20height%3D%27160%27%20filter%3D%27url%28%23f%29%27%2F%3E%3C%2Fsvg%3E\")";
+  private const string Planks = "radial-gradient(ellipse 75% 60% at 50% 38%, #FFE2B414, #FFE2B400 70%), radial-gradient(ellipse 130% 105% at 50% 45%, #0000 55%, #00000059), url('/_content/Hoss.Ui/textures/walnut-planks.webp') 0 0 / 720px 672px";
+  // The felt: a tile of wool nap (a fine fuzz with light and dark fibres, tools/textures/render.py) at 256 CSS px from 2x
+  // pixels, lit from above the middle and shaded towards the rail.
+  private const string Felt = "radial-gradient(ellipse 70% 62% at 50% 40%, #FFFFFF17, #FFFFFF00 72%), radial-gradient(ellipse 120% 115% at 50% 45%, #0000 58%, #00000047), url('/_content/Hoss.Ui/textures/felt.webp') 0 0 / 256px 256px";
   private const string Zilla = "'Zilla Slab', Georgia, serif";
   private const string Emoji = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
 
@@ -112,7 +113,7 @@ public static class HossThemes
     ActionDisabled = "#9C8768",
     ActionDisabledBackground = "#4A3020",
     Scrim = "#1A0F089E",
-    Table = $"radial-gradient(ellipse at 50% 38%, #FFFFFF1A, transparent 68%), {Nap}, #1F4D3A",
+    Table = $"{Felt}, #1F4D3A",
     TableBase = "#1F4D3A",
     TableRim = "#6E4D31",
     TableShadow = "inset 0 0 0 3px #B08A4A, inset 0 0 0 5px #24160D, inset 0 8px 26px #0000008C",
