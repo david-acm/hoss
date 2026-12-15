@@ -84,6 +84,15 @@ public sealed partial class BrassShould
     rule.Should().Contain("background: var(--hoss-table-frame)").And.Contain("pointer-events: none");
   }
 
+  /// <summary>The frame is beveled like the brass buttons: it catches the light on its top edge and is shaded at its foot.</summary>
+  [Fact]
+  public void BevelTheFeltsFrameLikeTheBrassButtons()
+  {
+    var rule = Rule("src/Hoss.Ui/Pages/Game.razor.css", ".felt::after");
+
+    rule.Should().Contain("box-shadow: var(--hoss-brass-bevel)");
+  }
+
   [Fact]
   public void LetterTheDesktopSignInBrass()
   {

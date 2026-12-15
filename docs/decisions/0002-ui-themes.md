@@ -30,7 +30,10 @@ mechanism: the theme tokens in `src/Hoss.Ui/Theme`, and a test that forbids hard
     Wood draws them as metal (a highlight and a shade); neon maps each to its flat value (`Primary`, `LogoRim`,
     `none`), so it renders as before. `ThemeShould` checks every stop (text on the face, the logo's lettering and
     rim, the crown, the frame) and that the ring stays the brightest, most saturated brass.
-- Wood grain, planks and felt are CSS gradients plus an inline SVG noise data URI. There are no image files.
+- Wood grain, planks and felt were first CSS gradients plus an inline SVG noise data URI. Now they are small
+  tiles of our own (WebP, rendered from seeded noise by `tools/textures/render.py`, committed with the script, served by
+  `Hoss.Ui` from `_content/Hoss.Ui/textures`, so the iOS app gets them too) under CSS lighting gradients; 150 KB at most
+  for all of them (`TexturesShould`). No photographs, nothing from another host.
 - A second test (`KeepClearOfMudBlazorsGlobalColourClasses`) keeps component CSS from using class names such
   as `.black` or `.red`. MudBlazor defines those globally as background utilities, and one of them once
   painted every spade black.

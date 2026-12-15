@@ -67,7 +67,9 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
-                              HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
+                              HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
+                              stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
+                              TexturesShould: our own files, 150 KB at most), GameSession (scoped
                               state + HTTP calls), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
