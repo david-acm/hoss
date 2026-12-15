@@ -2,8 +2,8 @@
 <!--
   Apple's privacy manifest. The required-reason entries are the minimum .NET MAUI itself needs
   (https://aka.ms/maui-privacy-manifest). The collected data types are what the game sends to the Hoss server, from
-  docs/privacy-inventory.md ("In the iOS app"): the player name, the game's moves, feedback, and the server's request
-  diagnostics. None is linked to an identity (there are no accounts) and nothing tracks. A draft the owner confirms
+  docs/privacy-inventory.md ("In the iOS app"): the player name, the game's moves, feedback, the server's request
+  diagnostics, and the usage events (POST /api/usage, read for analytics only). None is linked to an identity (there are no accounts) and nothing tracks. A draft the owner confirms
   with the App Privacy answers (docs/ios-release.md#app-privacy-draft-for-the-owner-not-submitted); keep the two in step.
 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -65,6 +65,21 @@
             <key>NSPrivacyCollectedDataTypePurposes</key>
             <array>
                 <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+            </array>
+        </dict>
+        <!-- The usage events (POST /api/usage): a fixed event name (LEARN TO PLAY started, skipped or finished, a coach
+             idea shown, a feature flag seen on or off) and the launch's random visit id. Logged as customEvents and read
+             on the telemetry dashboard; nothing in the app depends on them, so the purpose is Analytics alone. -->
+        <dict>
+            <key>NSPrivacyCollectedDataType</key>
+            <string>NSPrivacyCollectedDataTypeProductInteraction</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypeTracking</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array>
+                <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
             </array>
         </dict>
     </array>
