@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.GetGame;
@@ -22,6 +23,15 @@ public static class GameChangedHandler
     if (game is null)
       return;
 
-    await hub.Clients.Group(GameHub.GroupFor(message.GameId)).SendAsync(Method, GameView.For(game, viewer: null), ct);
+    // The move's trace (the Wolverine span this runs in, a child of the request that committed): each screen's re-read
+    // runs under it, so it joins the same trace (docs/telemetry.md). Null when nothing records traces.
+    var trace = Activity.Current;
+    trace?.SetTag(Telemetry.Tags.GameId, message.GameId);
+    await hub.Clients.Group(GameHub.GroupFor(message.GameId)).SendAsync(Method,
+      GameView.For(game, viewer: null) with { TraceParent = TraceParentOf(trace) }, ct);
   }
+
+  /// <summary>The W3C <c>traceparent</c> of <paramref name="activity"/>, or null without one (or with another id format).</summary>
+  public static string? TraceParentOf(Activity? activity) =>
+    activity is { IdFormat: ActivityIdFormat.W3C } ? activity.Id : null;
 }

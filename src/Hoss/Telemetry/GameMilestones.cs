@@ -10,7 +10,8 @@ namespace Hoss.Telemetry;
 /// One structured log line per game milestone (created, a person joined, a bot seated, a hand dealt and scored, won, a
 /// rematch, a player left or returned, a stand-in bot) and per feedback sent, written after the
 /// events commit. A Polecat session listener sees every append — a request's or a bot's — in one place, so no
-/// slice has to remember to log. Properties only (<c>GameId</c>, <c>Seat</c>, ...): never a player's name.
+/// slice has to remember to log. Properties only (<c>GameId</c>, <c>Seat</c>, ...): never a player's name. The visit a line
+/// belongs to (<see cref="VisitScope"/>) is stamped on by the telemetry's log processor; feedback names its own.
 /// </summary>
 public sealed partial class GameMilestones(ILogger<GameMilestones> log) : IDocumentSessionListener
 {
@@ -63,7 +64,11 @@ public sealed partial class GameMilestones(ILogger<GameMilestones> log) : IDocum
         Left(log, GameIdOf(streamKey), nameof(V1.PlayerLeft), left.Seat.Number);
         break;
       case FeedbackEvents.V1.FeedbackSubmitted feedback:   // its own stream; never the text the player typed
-        Feedback(log, nameof(FeedbackEvents.V1.FeedbackSubmitted), feedback.Category, feedback.GameId, feedback.Stage, feedback.FeedbackId);
+        Feedback(log, nameof(FeedbackEvents.V1.FeedbackSubmitted), feedback.Category, feedback.GameId, feedback.Stage, feedback.FeedbackId, null);
+        break;
+      case FeedbackEvents.V2.FeedbackSubmittedV2 feedback:   // the same line, with the visit it was sent from
+        Feedback(log, nameof(FeedbackEvents.V1.FeedbackSubmitted), feedback.Category, feedback.GameId, feedback.Stage, feedback.FeedbackId,
+          feedback.VisitId);
         break;
     }
   }
@@ -100,6 +105,7 @@ public sealed partial class GameMilestones(ILogger<GameMilestones> log) : IDocum
   [LoggerMessage(Level = LogLevel.Information, Message = "Game {GameId}: {Milestone} from seat {Seat}")]
   private static partial void Left(ILogger logger, int gameId, string milestone, int seat);
 
-  [LoggerMessage(Level = LogLevel.Information, Message = "{Milestone}: {Category} (game {GameId}, {Stage}) as {FeedbackId}")]
-  private static partial void Feedback(ILogger logger, string milestone, FeedbackCategory category, int? gameId, GameStage? stage, Guid feedbackId);
+  [LoggerMessage(Level = LogLevel.Information, Message = "{Milestone}: {Category} (game {GameId}, {Stage}) as {FeedbackId} in visit {VisitId}")]
+  private static partial void Feedback(ILogger logger, string milestone, FeedbackCategory category, int? gameId, GameStage? stage, Guid feedbackId,
+    Guid? visitId);
 }

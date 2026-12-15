@@ -42,6 +42,11 @@
               <span class="note-time" data-testid="note-time"><time datetime="@note.SubmittedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)">@note.SubmittedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</time> · @Ago(note.SubmittedAt, Clock.GetUtcNow())</span>
               @* The FeedbackId of the note's milestone line: the key to its telemetry (docs/telemetry.md). *@
               <span class="note-id" data-testid="note-id" title="FeedbackId in Application Insights">@FeedbackIdOf(note)</span>
+              @if (note.VisitId is { } visit)
+              {
+                @* The visit it was sent from: the VisitId (session_Id) of that visit's telemetry (docs/telemetry.md). *@
+                <span class="note-id" data-testid="note-visit" title="VisitId in Application Insights">visit @visit</span>
+              }
             </div>
             <p class="note-message" data-testid="note-message">@note.Message</p>
             <div class="note-context" data-testid="note-context">

@@ -92,11 +92,12 @@
       <li data-field="@nameof(SubmitFeedback.Stage)">the stage that game was at (bidding, playing, …);</li>
       <li data-field="@nameof(SubmitFeedback.Theme)">the look you use (wooden table or neon);</li>
       <li data-field="@nameof(SubmitFeedback.Viewport)">the size of your browser window;</li>
-      <li data-field="@nameof(SubmitFeedback.UserAgent)">your browser's user agent (the name and version of the browser and operating system).</li>
+      <li data-field="@nameof(SubmitFeedback.UserAgent)">your browser's user agent (the name and version of the browser and operating system);</li>
+      <li data-field="@nameof(SubmitFeedback.VisitId)">the random visit id of the visit you sent it from (see Diagnostics below), so we can see what went wrong just before.</li>
     </ul>
     <p>
       Your name and seat are not sent with it. The message is never written to our logs or diagnostics: only its
-      kind, the game code and the stage are. Please don't put personal details in feedback.
+      kind, the game code, the stage and the random visit id are. Please don't put personal details in feedback.
     </p>
   </section>
 
@@ -171,6 +172,16 @@
       number, never your name, and never the text of your feedback. Microsoft may receive your IP address with this
       data and uses it to estimate a rough location (country and city); by default it does not keep the address. The
       browser sends nothing to Application Insights itself: there is no tracking script in the page.
+    </p>
+    <p data-testid="privacy-visit">
+      Each visit gets a random visit id: a number the page (or the app) makes up when it opens, new each time, not
+      kept on your device and not made from anything about you. It goes with the page's calls to our server, so the
+      diagnostics of one visit can be read together. On the website our server also records which screens you opened
+      and which buttons you pressed (the screen and the button's name, never what you typed). The page and the app also
+      tell our server a few things it would not otherwise see: that a LEARN TO PLAY lesson was started, skipped or
+      finished, which of the coach's ideas were shown, and which of the game's features were switched on during the
+      visit. These carry the visit id and nothing else about you. Diagnostics are kept 30 days; a visit id sent with
+      feedback is kept with that feedback.
     </p>
   </section>
 

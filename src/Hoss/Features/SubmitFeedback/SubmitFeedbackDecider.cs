@@ -22,8 +22,9 @@ public static class SubmitFeedbackDecider
 
     return
     [
-      new V1.FeedbackSubmitted(feedbackId, message, command.Category ?? FeedbackCategory.Other, Clip(command.Page),
-        command.GameId, command.Stage, Clip(command.Theme), Clip(command.Viewport), Clip(command.UserAgent)),
+      new V2.FeedbackSubmittedV2(feedbackId, message, command.Category ?? FeedbackCategory.Other, Clip(command.Page),
+        command.GameId, command.Stage, Clip(command.Theme), Clip(command.Viewport), Clip(command.UserAgent),
+        command.VisitId is { } visit && visit != Guid.Empty ? visit : null),
     ];
   }
 

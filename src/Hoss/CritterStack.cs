@@ -47,6 +47,7 @@ public static class CritterStack
     // Quick reactions: one per seat per 3 s, remembered in memory (Realtime/GameHub.React).
     services.TryAddSingleton(TimeProvider.System);
     services.AddSingleton<Realtime.ReactionThrottle>();
+    services.AddSingleton<Features.Usage.UsageThrottle>();
 
     services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 

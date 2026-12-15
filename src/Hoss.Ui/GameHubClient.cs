@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Hoss.Features.GetGame;
 using Hoss.Features.QuickReactions;
 using Microsoft.AspNetCore.Components;
@@ -49,7 +50,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 
-    connection.On<GameResponse>("GameChanged", _ => RaiseGameChangedAsync());
+    connection.On<GameResponse>("GameChanged", pushed => RaiseGameChangedAsync(pushed.TraceParent));
     connection.On<ReactionSent>(QuickReactions.ReactedMethod, RaiseReactedAsync);
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
     // closes anyway (the server closed it for good) is started again the same way, until the page leaves.
@@ -119,7 +120,42 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
   protected Task RaiseGameChangedAsync() => GameChanged?.Invoke() ?? Task.CompletedTask;
 
-  protected Task RaiseGameChangedAsync(string? traceParent) => throw new NotImplementedException(traceParent);
+  /// <summary>
+  /// The trace source of the UI's re-read after a push (<see cref="RaiseGameChangedAsync(string?)"/>); the web host
+  /// records it with the rest of its OpenTelemetry sources (docs/telemetry.md).
+  /// </summary>
+  public const string TraceSource = "Hoss.Ui";
+
+  private static readonly ActivitySource Tracing = new(TraceSource);
+
+  /// <summary>
+  /// Raises <see cref="GameChanged"/> inside the move's trace: the push's W3C <paramref name="traceParent"/> becomes the
+  /// parent of what the page does about it (its re-read), so every screen's re-read joins the trace of the move that
+  /// caused it. Without a listening tracer (the iOS app) a bare activity still carries the trace onto the HTTP call. A push
+  /// without one (an older server) is raised as it always was.
+  /// </summary>
+  protected async Task RaiseGameChangedAsync(string? traceParent)
+  {
+    if (!ActivityContext.TryParse(traceParent, null, out var move))
+    {
+      await RaiseGameChangedAsync();
+      return;
+    }
+
+    var before = Activity.Current;
+    Activity.Current = null;   // the connection's own context (whatever was current when it opened) is not the parent
+    using var reread = Tracing.StartActivity("GameChanged", ActivityKind.Consumer, move)
+      ?? new Activity("GameChanged").SetParentId(move.TraceId, move.SpanId, move.TraceFlags).Start();
+    try
+    {
+      await RaiseGameChangedAsync();
+    }
+    finally
+    {
+      reread.Stop();
+      Activity.Current = before;
+    }
+  }
 
   protected Task RaiseReactedAsync(ReactionSent sent) => Reacted?.Invoke(sent) ?? Task.CompletedTask;
 
