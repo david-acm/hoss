@@ -41,6 +41,9 @@ public enum ReactionKind
 
   /// <summary>The viewer's team lost the game (centre).</summary>
   GameLost,
+
+  /// <summary>A quick reaction a seat chose to say (or a bot's answer to one): the QuickReactions feature.</summary>
+  Quick,
 }
 
 /// <summary>How it is said: drives the bubble's colour.</summary>

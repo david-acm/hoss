@@ -102,6 +102,9 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
   `data-nudge="n"` and breathes once per reminder. **Reduced motion:** no breath, a still outline in the sparkle colour
   from the first reminder.
 - **No sound**: with Sound on by default, a sound every 15 s would nag everyone else in the room.
+- **"Your turn!"** (quick reactions, flag `QuickReactions`): when someone else at the table says it while the table
+  waits on you, the next reminder comes at once (`IdleReminder.PokeAsync` → `poke()` in `hoss-reminder.js`), once per
+  move however often it is said, and it is one of the three. A quick reaction itself never makes a sound.
 - Pinned by `IdleReminderShould` (bUnit: when it runs, what a reminder does to the table) and the E2E
   `IdleReminderShould` (the module on Playwright's fake clock: 15/30/60 s, three at most, a tap, a hidden page).
 

@@ -282,6 +282,15 @@
         "args": [
           "integer"
         ]
+      },
+      {
+        "method": "React",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "string"
+        ]
       }
     ]
   }

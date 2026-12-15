@@ -206,6 +206,11 @@ stored in the command's transaction), so a stop between commit and push loses no
 0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
 dropped). `GameChangedDeliveryShould` holds the experiments.
+**Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
+seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
+3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
+answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
+`IdleReminder` once per move. Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
 `GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after

@@ -38,7 +38,7 @@
         var place = Place(position);
         <div class="seat seat-@place @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@place" style="@DealFrom(view, seat)">
           <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Arrived="_motion.TurnArrived == seat"
-                     Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot">
+                     Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot" Face="@FaceOf(view, seat)">
             @if (view.WinningBidTag(seat) is { } won)
             {
               <span class="won-bid" data-testid="won-bid">@won@BidSuit(view)</span>
@@ -136,8 +136,9 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
-    <IdleReminder Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
+                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
+                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" />
+    <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
@@ -224,7 +225,7 @@
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
+  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -269,7 +270,9 @@
   {
     Session.Changed += OnSessionChanged;
     Settings.Changed += OnSessionChanged;
+    Flags.Changed += OnSessionChanged;
     Hub.GameChanged += OnGameChangedAsync;
+    Hub.Reacted += OnReactedAsync;
   }
 
   protected override async Task OnParametersSetAsync()
@@ -448,6 +451,59 @@
     StateHasChanged();
     await PlayAsync(new TableCue([], [new Buzz(Pattern.Nudge, TimeSpan.Zero)]));
   }
+
+  // Quick reactions (the QuickReactions flag, docs/feature-flags.md): your badge opens the fan; what anyone at the
+  // table says comes from the hub and pops as a bubble by their seat (TableReactions.Quick).
+  private TableReactions? _reactions;
+  private IdleReminder? _reminder;
+  private bool _fanOpen;
+  private DateTimeOffset? _reactedAt;
+
+  /// <summary>A seated person (not one who left) at a table with quick reactions on may say something.</summary>
+  private bool CanReact(TableView view) => Flags.IsOn(HossFeatures.QuickReactions) && view.Seated && Session.PlayerId is not null;
+
+  /// <summary>Your last reaction was under three seconds ago: the fan's reactions wait (the hub would refuse them).</summary>
+  private bool ReactionWaits => _reactedAt is { } at && Clock.GetUtcNow() - at < QuickReactions.Gap;
+
+  private RenderFragment QuickFan => __builder =>
+  {
+    <ReactionFan Open="_fanOpen" Waiting="ReactionWaits" OnPick="ReactAsync" OnClose="CloseFan" />
+  };
+
+  private void ToggleFan() => _fanOpen = !_fanOpen;
+
+  private void CloseFan() => _fanOpen = false;
+
+  private async Task ReactAsync(string reaction)
+  {
+    _fanOpen = false;
+    if (Session.PlayerId is not { } me || ReactionWaits)
+      return;
+    var at = _reactedAt = Clock.GetUtcNow();
+    _ = Task.Delay(QuickReactions.Gap, Clock).ContinueWith(_ => InvokeAsync(() =>
+    {
+      if (_reactedAt == at)
+        StateHasChanged();   // the fan's reactions are ready again
+    }), TaskScheduler.Default);
+    await Hub.ReactAsync(GameId, me, Session.Token, reaction);
+  }
+
+  /// <summary>
+  /// A reaction said at the table (the hub's <c>Reacted</c>): its bubble, unless quick reactions are off. "Your turn!"
+  /// from someone else while the table waits on you brings your idle reminder forward (once per move).
+  /// </summary>
+  private Task OnReactedAsync(ReactionSent sent) => InvokeAsync(async () =>
+  {
+    if (!Flags.IsOn(HossFeatures.QuickReactions) || sent.GameId != GameId)
+      return;
+    _reactions?.Quick(sent);
+    if (sent.Reaction == QuickReactions.YourTurn && View is { Seated: true, IsMyMove: true } view && view.MySeat != sent.Seat && _reminder is not null)
+      await _reminder.PokeAsync();
+  });
+
+  /// <summary>The bot's own face on its badge with the BotVoices flag on; null (the plain bot mark) otherwise.</summary>
+  private BotFace? FaceOf(TableView view, int seat) =>
+    Flags.IsOn(HossFeatures.BotVoices) ? BotVoices.Of(view.At(seat))?.Face : null;
 
   private sealed record ToneCall(string Sound, int At);
 
@@ -874,7 +930,9 @@
   {
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
+    Flags.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
+    Hub.Reacted -= OnReactedAsync;
     await Hub.DisconnectAsync();
     if (_feedback is not null)
     {
