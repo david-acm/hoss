@@ -37,7 +37,9 @@
   stroke-width: .6;
 }
 
-.spade {
+/* The crest: the spade, or at Christmas the cross in its place, outlined like HOSS. */
+.spade,
+.cross {
   stroke: var(--hoss-brass-outline);
   stroke-width: 1.1;
   paint-order: stroke;
@@ -68,7 +70,7 @@
   text-anchor: middle;
 }
 
-/* The season (Christmas): snow resting on the arch and a sprig of holly on wood, a string of lights on neon. */
+/* The season (Christmas): snow along the keystone's top and ledges and a sprig of holly on wood, a string of lights on neon. */
 .season {
   pointer-events: none;
 }

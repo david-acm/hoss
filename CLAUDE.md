@@ -318,7 +318,7 @@ trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross ab
 summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1) and `SeasonCross` (small, still: under the wise
 men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
 `Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
-without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Every stage has its screen: bidding (bids are played like cards: `BidCards` lays each seat's latest bid
