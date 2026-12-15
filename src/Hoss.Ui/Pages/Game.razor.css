@@ -862,3 +862,11 @@
   .felt:has([data-testid=coach-tip]) ::deep .slot.left { transform: scale(.6); transform-origin: bottom left; }
   .felt:has([data-testid=coach-tip]) ::deep .slot.right { transform: scale(.6); transform-origin: bottom right; }
 }
+
+/* A short phone (375×553): a three-line bubble needs half-size cards to fit between the partner's and the bottom row. */
+@media (max-height: 600px) {
+  .felt:has([data-testid=coach-tip]) ::deep .slot.top { transform: translateX(-50%) scale(.5); }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.bottom { transform: translateX(-50%) scale(.5); }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.left,
+  .felt:has([data-testid=coach-tip]) ::deep .slot.right { transform: scale(.5); }
+}
