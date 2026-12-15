@@ -22,6 +22,7 @@ public class ReplaceWithBotDeciderShould
   [Theory]
   [InlineData(BotLevel.Easy)]
   [InlineData(BotLevel.Medium)]
+  [InlineData(BotLevel.Hard)]
   public void Give_the_seat_of_a_player_who_left_to_a_bot_at_the_level_chosen(BotLevel level) =>
     Replace(Given([.. Bidding, Left(Dee, 3)]), Ann, 3, level).Should().Equal(new V1.BotTookSeat(new Seat(3), "Ada", level, Ann));
 

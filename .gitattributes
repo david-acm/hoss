@@ -50,3 +50,5 @@
 *.dll binary
 *.exe binary
 *.pdb binary
+
+*.mp4 binary
