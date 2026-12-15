@@ -25,6 +25,7 @@ internal sealed class Playout
   private int _bidderTricks;
   private int _tricksPlayed;
 
+  /// <summary>A playout of one hand: its trump, who bid what, and who sits out.</summary>
   /// <param name="trump">Trump.</param>
   /// <param name="bidder">The seat that won the bid (its team scores).</param>
   /// <param name="bid">The winning bid's value: 1–6, 12 or 24.</param>

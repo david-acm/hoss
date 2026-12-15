@@ -67,7 +67,7 @@ public static class BotMatch
         hands += game.History.Count;
       }
     }
-    return new MatchResult(level, opponent, games * 2, wins, (double)margin / (games * 2), (double)hands / (games * 2));
+    return new MatchResult(level, opponent, games * 2, wins, margin / (games * 2.0), hands / (games * 2.0));
   }
 }
 

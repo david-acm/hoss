@@ -9,6 +9,7 @@ internal static class Guess
 {
   private const int Attempts = 20;
 
+  /// <summary>Adds a random guess of <paramref name="unseen"/> to <paramref name="hands"/>, respecting the voids if it can.</summary>
   /// <param name="hands">Each seat's known cards (the guessing seat's own hand); the guessed cards are added.</param>
   /// <param name="unseen">The cards to place.</param>
   /// <param name="need">How many cards to add to each seat.</param>

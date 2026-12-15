@@ -227,9 +227,8 @@ public static class HardBot
       if (plays.Count == 0)
         continue;
       var led = table.EffectiveSuit[CardBits.Index(plays[0].Card)];
-      foreach (var play in plays.Skip(1))
-        if (table.EffectiveSuit[CardBits.Index(play.Card)] != led)
-          voids[play.Seat.Number] |= 1 << led;
+      foreach (var play in plays.Skip(1).Where(p => table.EffectiveSuit[CardBits.Index(p.Card)] != led))
+        voids[play.Seat.Number] |= 1 << led;
     }
     return voids;
   }
