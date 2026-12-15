@@ -10,6 +10,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Microsoft.Extensions.Configuration.Memory;
 using Hoss.Ui.Theme;
 using Hoss.Web;
 using Microsoft.FeatureManagement;
@@ -79,6 +80,36 @@ public sealed class HossAppFixture : IAsyncLifetime
   private static async Task ReadFlagsAsync(IServiceProvider services) =>
     services.GetRequiredService<FeatureFlags>().Set(await FeatureFlagsSetup.ReadAsync(
       services.GetRequiredService<IFeatureManager>(), services.GetRequiredService<IFeatureDefinitionProvider>()));
+  /// <summary>
+  /// Pages opened until the result is disposed see the feature flags <paramref name="on"/> switched on (the local host
+  /// only), as the owner would switch them in App Configuration (docs/feature-flags.md): set in the host's configuration
+  /// (so the 30 s refresh keeps them) and in its flags at once. Disposing puts every flag back to its default.
+  /// </summary>
+  public IDisposable WithFlags(params string[] on)
+  {
+    var services = _factory?.Services ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
+    var config = (IConfigurationRoot)services.GetRequiredService<IConfiguration>();
+    var flags = services.GetRequiredService<FeatureFlags>();
+    var memory = config.Providers.OfType<MemoryConfigurationProvider>().Last();
+
+    void Switch(IEnumerable<string> names, string? value)
+    {
+      foreach (var name in names)
+        memory.Set($"FeatureManagement:{name}", value);
+      config.Reload();   // Microsoft.FeatureManagement reads the section afresh
+      flags.Set(HossFeatures.Defaults.ToDictionary(d => d.Key, d => d.Value || (value is not null && names.Contains(d.Key))));
+    }
+
+    Switch(on, "true");
+    return new Restore(() =>
+    {
+      foreach (var name in on)
+        memory.Set($"FeatureManagement:{name}", null);
+      config.Reload();
+      flags.Set(HossFeatures.Defaults);
+    });
+  }
+
   /// <summary>
   /// Feature flag <paramref name="name"/> (docs/feature-flags.md) is on until the result is disposed (the local host only):
   /// set in the host's <c>FeatureManagement</c> configuration, so its own refresh agrees, and in <see cref="FeatureFlags"/> at
@@ -155,6 +186,8 @@ public sealed class HossAppFixture : IAsyncLifetime
       builder.UseEnvironment("Development");
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
+      // Last, so it wins: where WithFlags switches flags on for a test.
+      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins

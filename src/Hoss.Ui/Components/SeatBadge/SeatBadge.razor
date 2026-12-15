@@ -8,7 +8,7 @@
   <span class="name">@Name</span>
   @if (Bot is { } level)
   {
-    <BotMarker Level="level" />
+    <BotMarker Level="level" Face="Face" />
   }
   @ChildContent
   @if (Left)
@@ -49,6 +49,10 @@
   /// <summary>The level of the bot in this seat; null for a person.</summary>
   [Parameter]
   public BotLevel? Bot { get; set; }
+
+  /// <summary>The bot's own face (the BotVoices flag); null for the plain bot mark.</summary>
+  [Parameter]
+  public BotFace? Face { get; set; }
 
   /// <summary>A short tag after the name for the stage at hand (the seat's bid while bidding).</summary>
   [Parameter]

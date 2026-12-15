@@ -16,12 +16,12 @@ reached, means the default.
 | `Christmas` | on (shipped) | No seasonal layer, even from Dec 1 to Jan 6 (taking it down mid-season removes it from open pages). |
 | `LearnMode` | off (not built yet) | |
 | `BidHint` | off (not built yet) | |
-| `QuickReactions` | off (not built yet) | |
+| `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
 | `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
 | `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
-| `BotVoices` | off (not built yet) | |
+| `BotVoices` | off | Bots wear the plain robot mark and say the table's words, as before. |
 | `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
-| `HardBot` | off (not built yet) | |
+| `HardBot` | off | The bot level sheet and Replace with a bot offer EASY and MEDIUM only. The server still takes `Hard` if asked. |
 
 A new feature adds its name and default to `HossFeatures` and reads it through `FeatureFlags`; nothing else changes.
 
