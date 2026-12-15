@@ -26,6 +26,15 @@
     (82, 56, 19, 23, 6, 14), (88, 84, 13, 20, 14, -12), (93, 34, 16, 25, 1, 10), (97, 70, 12, 22, 12, -14),
   ];
 
+  /// <summary>One depth of the snowfall (stub).</summary>
+  public sealed record Flake(int X, int Y, int Size, int Seconds, int Offset, int Sway);
+
+  /// <summary>One depth of the snowfall (stub).</summary>
+  public sealed record Layer(string Depth, Flake[] Flakes);
+
+  /// <summary>The depths, back to front (stub).</summary>
+  public static IReadOnlyList<Layer> Layers { get; } = [];
+
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]
   public SeasonLook? Season { get; set; }

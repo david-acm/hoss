@@ -152,6 +152,8 @@ public sealed class AppIconsShould
     var svg = Encoding.UTF8.GetString(Icon($"christmas/{file}"));
 
     svg.Should().Contain("class=\"snow\"", "snow rests on the plaque's top edge");
+    svg.Should().Contain("class=\"snow-shade\"", "a cool shadow under the snow's rounded drifts gives it volume")
+      .And.Contain("class=\"snow-shine\"", "and a highlight along its top");
     Regex.Matches(svg, "class=\"berry\"").Should().HaveCount(3, "a sprig of holly with three berries");
   }
 

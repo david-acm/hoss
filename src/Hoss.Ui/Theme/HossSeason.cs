@@ -62,6 +62,12 @@ public sealed record ChristmasPalette
   /// <summary>How solid the falling snow is (it stays behind everything).</summary>
   public required string SnowOpacity { get; init; }
 
+  /// <summary>The flakes' volume: a CSS filter of two soft shadows (folk) or a two-step glow (arcade).</summary>
+  public string SnowVolume { get; init; } = "";
+
+  /// <summary>The highlight drawn over each flake's arms and along a snow cap's top: the lightest part of the snow.</summary>
+  public string SnowShine { get; init; } = "";
+
   /// <summary>The snow resting on the logo's top edge and its shadow.</summary>
   public required string SnowCap { get; init; }
   public required string SnowShade { get; init; }

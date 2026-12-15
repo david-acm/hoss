@@ -34,6 +34,30 @@ public sealed class PrivacyInventoryShould
     storing.Should().BeEquivalentTo(KnownStorage, "new browser storage must be added to Privacy.razor and docs/privacy-inventory.md");
   }
 
+  // The only code that reads a device sensor: the landing page's and lobby's snow follows the tilt (hoss-snow.js), and
+  // the iOS app lets its web view read it without asking (MotionPermission). Read on the device, never kept or sent.
+  private static readonly string[] KnownSensors =
+  [
+    Path.Combine("src", "Hoss.Ui", "wwwroot", "hoss-snow.js"),
+    Path.Combine("src", "Hoss.Shell", "Platforms", "iOS", "MotionPermission.cs"),
+  ];
+
+  [Fact]
+  public void NameEverySensorThePageReads()
+  {
+    var root = RepositoryRoot();
+    var reading = Sources(root)
+      .Where(f => File.ReadAllText(f) is var text
+        && (text.Contains("deviceorientation", StringComparison.OrdinalIgnoreCase) || text.Contains("devicemotion", StringComparison.OrdinalIgnoreCase)))
+      .Select(f => Path.GetRelativePath(root, f))
+      .Where(f => !f.Contains($"Pages{Path.DirectorySeparatorChar}Legal{Path.DirectorySeparatorChar}"));
+
+    reading.Should().BeEquivalentTo(KnownSensors, "a new sensor read must be added to Privacy.razor and docs/privacy-inventory.md");
+    File.ReadAllText(Path.Combine(root, "src", "Hoss.Ui", "Pages", "Legal", "Privacy.razor"))
+      .Should().Contain("data-testid=\"privacy-tilt\"", "the privacy page says what the tilt is used for");
+    File.ReadAllText(Path.Combine(root, "docs", "privacy-inventory.md")).Should().Contain("hoss-snow.js");
+  }
+
   [Fact]
   public void ListEverySettingTheDeviceRemembers()
   {
