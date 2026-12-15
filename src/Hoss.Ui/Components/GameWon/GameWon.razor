@@ -139,12 +139,6 @@
 
   private string PlayAgainLabel => Rematched ? "JOIN REMATCH" : Series is { } series ? SeriesLine.PlayNext(series) : "PLAY AGAIN";
 
-  protected override void OnInitialized() => Flags.Changed += OnFlagsChanged;
-
-  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
-
-  public void Dispose() => Flags.Changed -= OnFlagsChanged;
-
   /// <summary>Only a seated player starts a rematch; anyone may follow one.</summary>
   private bool CanPlayAgain => Rematched || View.Me is not null;
 
