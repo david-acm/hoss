@@ -30,6 +30,17 @@ public sealed class SnowShould : UiTest
   }
 
   [Fact]
+  public void KeepAFixedHandOfFlakesForTheBlizzard()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var storm = cut.Find("[data-testid=snowfall] > [data-depth=storm]");
+    storm.ClassList.Should().NotContain("layer", "not one of the three depths of the everyday snow");
+    storm.QuerySelectorAll("svg.flake").Length.Should().BeInRange(12, 32, "drawn once, shown only in a blizzard (hoss-blizzard.js)");
+    storm.GetAttribute("data-shift").Should().NotBeNullOrEmpty("it leans with the tilt like the others");
+  }
+
+  [Fact]
   public void DrawTheNearFlakesBiggerThanTheFarOnes()
   {
     var far = Hoss.Ui.Components.Snowfall.Layers.Single(l => l.Depth == "far").Flakes;

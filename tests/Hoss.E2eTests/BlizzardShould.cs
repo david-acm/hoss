@@ -1,0 +1,169 @@
+using Hoss.Ui.Theme;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// The blizzard (owner's request): a few brisk tilts of the phone in a row (or quick sweeps of the mouse) thicken the
+/// season's snow into a blizzard, slanted with the tilt, that builds in, holds while the tilting goes on, then calms.
+/// The rules are wwwroot/hoss-blizzard.js, pure (readings and times in, a strength out), driven here in a real browser
+/// with made-up times; then the landing page in season with a shaken phone.
+/// </summary>
+[Collection(nameof(E2eCollection))]
+[Trait("Category", "E2E")]
+public sealed class BlizzardShould(HossAppFixture app)
+{
+  /// <summary>
+  /// The module and a helper: <c>swing(sky, from, to, start, ms)</c> sends readings every 16 ms from one tilt to
+  /// another, and returns the time it ends.
+  /// </summary>
+  private const string Prelude = """
+    const b = await import('/_content/Hoss.Ui/hoss-blizzard.js');
+    const swing = (sky, from, to, start, ms) => {
+      for (let t = 0; t <= ms; t += 16) b.read(sky, from + (to - from) * t / ms, start + t);
+      return start + ms;
+    };
+    // Brisk tilts, left and right in turn, each 200 ms, from `start`; returns the time the last one ends.
+    const shake = (sky, count, start) => {
+      let at = start;
+      for (let i = 0; i < count; i++) at = swing(sky, i % 2 ? 0.4 : -0.4, i % 2 ? -0.4 : 0.4, at, 200);
+      return at;
+    };
+    """;
+
+  private async Task<T> RunAsync<T>(string body)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/privacy");
+    return await page.EvaluateAsync<T>($"async () => {{ {Prelude} {body} }}");
+  }
+
+  [Fact]
+  public async Task StartAfterThreeBriskTiltsInARow()
+  {
+    var strength = await RunAsync<double[]>("""
+      const two = b.create();
+      const twoEnd = shake(two, 2, 0);
+      const three = b.create();
+      const threeEnd = shake(three, 3, 0);
+      return [b.intensity(two, twoEnd + 1500), b.intensity(three, threeEnd + 1500)];
+      """);
+
+    strength[0].Should().Be(0, "two brisk tilts are not yet a blizzard");
+    strength[1].Should().BeApproximately(0.7, 0.001, "the third one starts it");
+  }
+
+  [Fact]
+  public async Task TakeNoNoticeOfSlowTilting()
+  {
+    var strength = await RunAsync<double>("""
+      const sky = b.create();
+      let at = 0;
+      for (let i = 0; i < 6; i++) at = swing(sky, i % 2 ? 0.8 : -0.8, i % 2 ? -0.8 : 0.8, at, 2000);
+      return b.intensity(sky, at);
+      """);
+
+    strength.Should().Be(0, "tilting the phone slowly, however far, only leans the snow");
+  }
+
+  [Fact]
+  public async Task NeedTheBriskTiltsWithinFourSeconds()
+  {
+    var strength = await RunAsync<double>("""
+      const sky = b.create();
+      let at = shake(sky, 2, 0);
+      at = swing(sky, 0.4, 0.4, at, 0) + 4500;   // a pause
+      b.read(sky, 0.4, at);
+      at = shake(sky, 1, at);
+      return b.intensity(sky, at + 1500);
+      """);
+
+    strength.Should().Be(0, "the first two are too long ago");
+  }
+
+  [Fact]
+  public async Task BuildInHoldThenCalmBack()
+  {
+    var strength = await RunAsync<double[]>("""
+      const sky = b.create();
+      shake(sky, 3, 0);
+      const start = sky.start;   // the moment the third brisk tilt lands
+      return [0, 500, 1000, 5000, 6500, 8000, 9000].map(t => b.intensity(sky, start + t));
+      """);
+
+    strength.Should().BeEquivalentTo(new[] { 0, 0.35, 0.7, 0.7, 0.35, 0, 0 }, o => o.WithStrictOrdering()
+      .Using<double>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01)).WhenTypeIs<double>(),
+      "it builds in over a second, holds five, and calms over three");
+  }
+
+  [Fact]
+  public async Task ThickenAndLastLongerWithMoreTiltingUpToACap()
+  {
+    var strength = await RunAsync<double[]>("""
+      const sky = b.create();
+      const levels = [];
+      let at = shake(sky, 3, 0);
+      at += 1000;
+      b.read(sky, 0.4, at);
+      for (let i = 0; i < 5; i++) {
+        at = shake(sky, 1, at) + 1000;
+        b.read(sky, i % 2 ? 0.4 : -0.4, at);
+        levels.push(b.intensity(sky, at));
+      }
+      levels.push(b.intensity(sky, at + 3900));   // still blowing: the last tilt keeps it going
+      return levels;
+      """);
+
+    strength.Should().BeEquivalentTo(new[] { 0.8, 0.9, 1, 1, 1, 1 }, o => o.WithStrictOrdering()
+      .Using<double>(c => c.Subject.Should().BeApproximately(c.Expectation, 0.01)).WhenTypeIs<double>(),
+      "each further brisk tilt thickens it a little, never past the cap");
+  }
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task BlowOnTheLandingPageWhenThePhoneIsShaken(string theme)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    var snowfall = page.Locator("[data-testid=snowfall]");
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-tilt", "on");
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "off");
+    (await page.Locator("[data-testid=snowfall] [data-depth=storm] svg.flake").CountAsync()).Should().BeInRange(12, 32,
+      "a fixed number of extra flakes, shown only in a blizzard");
+
+    await ShakeAsync(page);
+
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "on");
+    await page.WaitForFunctionAsync("() => +getComputedStyle(document.querySelector('[data-testid=snowfall]')).getPropertyValue('--storm') > 0.5");
+    (await page.Locator("[data-testid=snowfall] [data-depth=storm] svg.flake").First
+      .EvaluateAsync<double>("e => +getComputedStyle(e).opacity")).Should().BePositive("the extra flakes show");
+    (await page.Locator("[data-testid=snowfall] [data-depth=near] svg.flake").First
+      .EvaluateAsync<double>("e => e.getAnimations()[0].playbackRate")).Should().BeGreaterThan(1.5, "and the snow falls faster");
+    await ChristmasShould.AssertDecorationsCoverNothingAsync(page, "the landing page in a blizzard");
+
+    await page.EvaluateAsync("() => clearInterval(window.__shake)");
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "off", new() { Timeout = 15000 });
+  }
+
+  /// <summary>Shakes the phone: left and right in turn, briskly, then held still.</summary>
+  private static Task ShakeAsync(IPage page) => page.EvaluateAsync("""
+    () => {
+      const send = gamma => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
+      send(0);
+      let t = 0;
+      window.__shake = setInterval(() => {
+        t += 16;
+        const phase = Math.floor(t / 200);
+        send(phase < 8 ? (phase % 2 ? 1 - (t % 200) / 100 : -1 + (t % 200) / 100) * 15 : 0);
+        if (phase >= 8) clearInterval(window.__shake);
+      }, 16);
+    }
+    """);
+}

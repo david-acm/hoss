@@ -474,7 +474,7 @@ public sealed class ChristmasShould(HossAppFixture app)
   /// Nothing the season draws (every decoration carries data-season) is the topmost thing at the middle or near the
   /// corners of anything a player taps or reads: buttons, links, fields, seat badges, cards, the score, the status line.
   /// </summary>
-  private static async Task AssertDecorationsCoverNothingAsync(IPage page, string what)
+  internal static async Task AssertDecorationsCoverNothingAsync(IPage page, string what)
   {
     await page.EvaluateAsync("document.fonts.ready");
     var covered = await page.EvaluateAsync<string[]>("""
