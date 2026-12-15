@@ -372,6 +372,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     var star = (await page.Locator("[data-testid=wise-men] svg.guiding-star").BoundingBoxAsync())!;
     var mark = (await cross.BoundingBoxAsync())!;
     ((double)mark.X + mark.Width / 2).Should().BeApproximately((double)star.X + star.Width / 2, 4, "the cross stands in the star's column");
+    // A phone's column runs down to the riders (the cross stands below its foot there, SeasonCross): column only.
     if (page.ViewportSize!.Width < 720)
       return;
     var riders = await page.EvaluateAsync<double>(
