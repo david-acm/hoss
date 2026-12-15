@@ -32,6 +32,9 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
 
   public Task PushGameChangedAsync() => RaiseGameChangedAsync();
 
+  /// <summary>A push that carries the move's W3C <c>traceparent</c> (or none).</summary>
+  public Task PushGameChangedAsync(string? traceParent) => RaiseGameChangedAsync(traceParent);
+
   /// <summary>The reactions the page said: (game, player, token, reaction).</summary>
   public List<(int GameId, int PlayerId, string? Token, string Reaction)> Reactions { get; } = [];
 

@@ -76,6 +76,13 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   /// the next deal, the same for every viewer. Never the hand in play.
   /// </summary>
   public DealView? LastDeal { get; init; }
+
+  /// <summary>
+  /// On a <c>GameChanged</c> push only: the W3C <c>traceparent</c> of the move that caused it, so each screen's re-read
+  /// joins that move's trace (docs/telemetry.md). Null on a read, and when the server records no trace. Older apps
+  /// ignore it.
+  /// </summary>
+  public string? TraceParent { get; init; }
 }
 
 public record PlayerView(int PlayerId, string Name, Team Team, int Seat, bool Ready, int Cards)

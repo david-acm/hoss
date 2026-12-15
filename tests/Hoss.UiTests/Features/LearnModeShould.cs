@@ -209,4 +209,71 @@ public sealed class LearnModeShould : UiTest
 
     cut.FindAll("[data-testid=coach]").Should().BeEmpty();
   }
+
+  // ---- Usage events (docs/telemetry.md): what the lesson's funnel is built from ----
+
+  [Fact]
+  public void ReportTheLessonStartedWhenItsTableOpens()
+  {
+    FlagOn();
+    ScriptATableOfBots();
+    var cut = Landing();
+
+    cut.Find("[data-testid=learn-to-play]").Click();
+
+    cut.WaitForAssertion(() => Api.Usage.Should().Contain(("LearnStarted", null)));
+  }
+
+  [Fact]
+  public void ReportNothingWhenTheLessonWaitsForAName()
+  {
+    FlagOn();
+    var cut = Landing(name: null);
+
+    cut.Find("[data-testid=learn-to-play]").Click();
+
+    Api.Usage.Should().NotContain(u => u.Event == "LearnStarted");
+  }
+
+  [Fact]
+  public void ReportEachIdeaTheCoachShowsOnce()
+  {
+    FlagOn();
+    var cut = Table(AnasBidToBeatThree());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ok]"));
+
+    cut.Find("[data-testid=coach-ok]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-title]").TextContent.Should().Be("GOING HOSS"));
+    cut.WaitForAssertion(() => Api.Usage.Where(u => u.Event!.StartsWith("Coach", StringComparison.Ordinal))
+      .Should().Equal(("CoachBidding", null), ("CoachHoss", null)));
+  }
+
+  [Fact]
+  public void ReportASkippedLesson()
+  {
+    FlagOn();
+    var cut = Table(AnasBidToBeatThree());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-skip]"));
+
+    cut.Find("[data-testid=coach-skip]").Click();
+
+    cut.WaitForAssertion(() => Api.Usage.Should().Contain(("LearnSkipped", null)));
+    Api.Usage.Should().NotContain(u => u.Event == "LearnFinished");
+  }
+
+  [Fact]
+  public void ReportAFinishedLessonOnPlayOn()
+  {
+    FlagOn();
+    var cut = Table(Scored(bidder: 0, bid: Bid.Four, taken: 5, points: 5));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=next-hand]"));
+    cut.Find("[data-testid=next-hand]").Click();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ok]"));
+
+    cut.Find("[data-testid=coach-ok]").Click();
+
+    cut.WaitForAssertion(() => Api.Usage.Should().Contain(("LearnFinished", null)));
+    Api.Usage.Should().NotContain(u => u.Event == "LearnSkipped");
+  }
 }

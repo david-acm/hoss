@@ -1,0 +1,6 @@
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.FlagOn", "Hoss.FlagOff")
+| summarize Visits = dcount(tostring(customDimensions.VisitId)) by Flag = tostring(customDimensions.Flag),
+            State = iff(name == "Hoss.FlagOn", "on", "off")
+| order by Flag asc, State desc

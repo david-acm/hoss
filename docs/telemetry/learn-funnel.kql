@@ -1,0 +1,8 @@
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.LearnStarted", "Hoss.CoachBidding", "Hoss.CoachHoss", "Hoss.CoachTrump", "Hoss.CoachBars",
+                 "Hoss.CoachFollow", "Hoss.CoachScoring", "Hoss.LearnSkipped", "Hoss.LearnFinished")
+| summarize Visits = dcount(tostring(customDimensions.VisitId)) by Step = tostring(customDimensions.Usage)
+| extend Order = indexof("LearnStarted CoachBidding CoachHoss CoachTrump CoachBars CoachFollow CoachScoring LearnSkipped LearnFinished", Step)
+| order by Order asc
+| project Step, Visits

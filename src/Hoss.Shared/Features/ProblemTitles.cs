@@ -11,4 +11,10 @@ public static class ProblemTitles
 
   /// <summary>The database could not be reached or a commit failed: 503 with <c>Retry-After</c> (#96).</summary>
   public const string DatabaseUnavailable = nameof(DatabaseUnavailable);
+
+  /// <summary>A visit (or everyone together) sent more usage events than the limit allows: 429, nothing logged.</summary>
+  public const string TooManyUsageEvents = nameof(TooManyUsageEvents);
+
+  /// <summary>A usage event that is not on the list, or a flag that is not one of <c>HossFeatures</c>: 400.</summary>
+  public const string UnknownUsageEvent = nameof(UnknownUsageEvent);
 }
