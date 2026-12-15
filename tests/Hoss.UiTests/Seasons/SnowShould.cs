@@ -26,7 +26,31 @@ public sealed class SnowShould : UiTest
     var layers = cut.FindAll("[data-testid=snowfall] > .layer");
     layers.Select(l => l.GetAttribute("data-depth")).Should().Equal(["far", "mid", "near"], "drawn back to front");
     layers.Should().OnlyContain(l => l.QuerySelectorAll("svg.flake").Length > 0);
-    cut.FindAll("[data-testid=snowfall] svg.flake").Count.Should().BeInRange(16, 32, "more snow than before, still not a blizzard");
+    cut.FindAll("[data-testid=snowfall] > .layer svg.flake").Count.Should().BeInRange(16, 32, "more snow than before, still not a blizzard");
+  }
+
+  [Fact]
+  public void KeepAFixedHandOfFlakesForTheBlizzard()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var storm = cut.Find("[data-testid=snowfall] > [data-depth=storm]");
+    storm.ClassList.Should().NotContain("layer", "not one of the three depths of the everyday snow");
+    storm.QuerySelectorAll("svg.flake").Length.Should().BeInRange(28, 40, "drawn once, shown only in a blizzard (hoss-blizzard.js)");
+    storm.GetAttribute("data-shift").Should().NotBeNullOrEmpty("it leans with the tilt like the others");
+  }
+
+  [Fact]
+  public void BlowBigNearFlakesAndAHazeInTheBlizzard()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var gust = cut.Find("[data-testid=snowfall] > [data-depth=gust]");
+    gust.QuerySelectorAll("svg.flake").Length.Should().BeInRange(8, 16, "a few big ones, close by");
+    var near = Hoss.Ui.Components.Snowfall.Layers.Single(l => l.Depth == "near").Flakes;
+    Hoss.Ui.Components.Snowfall.Gust.Flakes.Min(f => f.Size).Should().BeGreaterThan(near.Min(f => f.Size), "nearer than the near snow");
+    Hoss.Ui.Components.Snowfall.Gust.Shift.Should().BeGreaterThan(Hoss.Ui.Components.Snowfall.Layers.Max(l => l.Shift));
+    cut.FindAll("[data-testid=snowfall] > .veil").Should().ContainSingle("the haze, inside the snowfall: behind the page");
   }
 
   [Fact]

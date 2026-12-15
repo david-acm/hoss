@@ -526,7 +526,7 @@ public sealed class ChristmasShould(HossAppFixture app)
   /// Nothing the season draws (every decoration carries data-season) is the topmost thing at the middle or near the
   /// corners of anything a player taps or reads: buttons, links, fields, seat badges, cards, the score, the status line.
   /// </summary>
-  private static async Task AssertDecorationsCoverNothingAsync(IPage page, string what)
+  internal static async Task AssertDecorationsCoverNothingAsync(IPage page, string what)
   {
     await page.EvaluateAsync("document.fonts.ready");
     var covered = await page.EvaluateAsync<string[]>("""
@@ -604,8 +604,10 @@ public sealed class ChristmasShould(HossAppFixture app)
   private static async Task AssertSnowStaysBehindAsync(IPage page)
   {
     var snow = page.Locator("[data-testid=snowfall]");
-    (await snow.Locator("svg.flake").CountAsync()).Should().BeInRange(16, 32, "a snowfall in three depths");
+    (await snow.Locator(":scope > .layer svg.flake").CountAsync()).Should().BeInRange(16, 32, "a snowfall in three depths");
     (await snow.Locator(":scope > .layer").CountAsync()).Should().Be(3, "far, middle and near");
+    (await snow.Locator(":scope > [data-depth=storm] svg.flake").First.EvaluateAsync<double>("e => +getComputedStyle(e).opacity"))
+      .Should().Be(0, "the blizzard's extra flakes wait unseen until it blows");
     (await snow.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
     (await snow.EvaluateAsync<string>("e => getComputedStyle(e).zIndex")).Should().Be("-1");
   }

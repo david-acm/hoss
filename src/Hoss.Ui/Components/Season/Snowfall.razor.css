@@ -8,10 +8,25 @@
 
 /* One depth, a little larger than the screen so a tilted layer never shows its edge; hoss-snow.js moves it (transform
    only). */
-.layer {
+.layer,
+.blizzard {
   position: absolute;
   inset: -40px;
   will-change: transform;
+}
+
+/* The blizzard's layers slant the most: wider, so a slanted layer never shows its edge. */
+.blizzard {
+  inset: -40px -25%;
+}
+
+/* The blizzard's haze: whitish towards the edges, clearer in the middle where the page's words are, never over them
+   (it is part of the snowfall, at z-index -1); as strong as the blizzard, gone when calm. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: var(--hoss-xmas-snow-haze);
+  opacity: calc(var(--storm, 0) * .35);
 }
 
 .flake {
@@ -35,6 +50,27 @@
 
 .near .flake {
   opacity: min(1, calc(var(--hoss-xmas-snow-opacity) + .15));
+}
+
+/* The blizzard's extra flakes: as strong as the blizzard (--storm, 0 to 1, set by hoss-snow.js), and still while it
+   is calm, so they cost nothing then. */
+.blizzard .flake {
+  opacity: calc(var(--hoss-xmas-snow-opacity) * var(--storm, 0));
+}
+
+/* The big near flakes: a little soft, as if close and quick. */
+.blizzard[data-depth=gust] .flake {
+  opacity: calc(min(1, var(--hoss-xmas-snow-opacity) + .1) * var(--storm, 0));
+  filter: blur(1px) var(--hoss-xmas-snow-volume);
+}
+
+/* In a blizzard the everyday snow thickens too. */
+.snowfall[data-blizzard=on] .layer .flake {
+  opacity: min(1, calc(var(--hoss-xmas-snow-opacity) + var(--storm, 0) * .3));
+}
+
+.snowfall:not([data-blizzard=on]) .blizzard .flake {
+  animation-play-state: paused;
 }
 
 .flake path {
@@ -66,7 +102,8 @@
     animation: none;
   }
 
-  .layer {
+  .layer,
+  .blizzard {
     transform: none !important;
   }
 }

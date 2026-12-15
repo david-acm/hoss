@@ -7,7 +7,9 @@
    Each flake has volume: a body, a highlight along its arms and the theme's two soft shadows or glow
    (--hoss-xmas-snow-volume, --hoss-xmas-snow-shine). The fall is pure CSS (transforms only); wwwroot/hoss-snow.js shifts
    each layer by its depth as the phone tilts (the pointer on a desktop, a gentle drift without either), so the near snow
-   moves most: transforms only, one frame at a time, paused while the page is hidden. With reduced motion the flakes rest
+   moves most: transforms only, one frame at a time, paused while the page is hidden. A few brisk tilts in a row (quick
+   sweeps of the mouse on a desktop) blow up a blizzard: the extra storm flakes show, the snow falls faster, slanted with
+   the tilt, then it calms (wwwroot/hoss-blizzard.js). With reduced motion the flakes rest
    where they are and nothing follows the tilt. The tilt is read on the device and never kept or sent. Nothing at all out
    of season. *@
 
@@ -17,6 +19,21 @@
     @foreach (var layer in Layers)
     {
       <div class="layer @layer.Depth" data-depth="@layer.Depth" data-shift="@layer.Shift">
+        @foreach (var f in layer.Flakes)
+        {
+          <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
+            <path class="body" d="@SeasonArt.Snowflake" />
+            <path class="shine" d="@SeasonArt.Snowflake" />
+          </svg>
+        }
+      </div>
+    }
+    @* The blizzard: a haze, more flakes and big near ones; drawn once, unseen (and still) until hoss-blizzard.js raises
+       --storm. The haze is part of the snowfall, so it stays behind the page. *@
+    <div class="veil"></div>
+    @foreach (var layer in new[] { Storm, Gust })
+    {
+      <div class="blizzard" data-depth="@layer.Depth" data-shift="@layer.Shift">
         @foreach (var f in layer.Flakes)
         {
           <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
@@ -57,6 +74,36 @@
       new(88, 70, 26, 17, 12, 20), new(57, 4, 23, 15, 6, -18),
     ]),
   ];
+
+  /// <summary>
+  /// The blizzard's extra flakes (a few brisk tilts in a row: wwwroot/hoss-blizzard.js): mid-sized and quick, spread over
+  /// the screen, a fixed number so a blizzard never creates any. Hidden until it blows.
+  /// </summary>
+  public static Layer Storm { get; } = new("storm", 24,
+  [
+    new(5, 12, 15, 11, 3, 14), new(14, 47, 13, 10, 6, -12), new(21, 81, 17, 12, 1, 16), new(33, 25, 14, 11, 8, -14),
+    new(41, 62, 16, 10, 4, 15), new(50, 36, 13, 12, 9, -13), new(58, 90, 15, 11, 2, 12), new(66, 17, 17, 10, 7, -16),
+    new(74, 55, 14, 12, 5, 14), new(82, 29, 16, 11, 10, -12), new(90, 73, 13, 10, 3, 13), new(97, 44, 15, 12, 6, -15),
+    new(9, 68, 16, 11, 11, 12), new(27, 6, 14, 10, 4, -13), new(45, 87, 15, 12, 8, 16), new(62, 40, 13, 11, 1, -14),
+    new(78, 95, 17, 10, 9, 15), new(87, 9, 14, 12, 5, -12),
+    new(2, 33, 18, 9, 2, 16), new(18, 58, 15, 10, 7, -14), new(30, 93, 19, 9, 3, 17), new(37, 71, 14, 11, 10, -12),
+    new(48, 15, 18, 9, 5, 15), new(55, 52, 16, 10, 1, -16), new(69, 75, 19, 9, 8, 14), new(71, 31, 15, 11, 4, -13),
+    new(85, 50, 18, 10, 6, 16), new(93, 88, 16, 9, 2, -15), new(99, 18, 19, 11, 9, 13), new(12, 3, 17, 10, 11, -17),
+    new(24, 39, 15, 9, 0, 14), new(64, 66, 18, 11, 7, -14), new(80, 84, 16, 10, 3, 15), new(96, 60, 19, 9, 5, -13),
+    new(7, 80, 17, 10, 4, 15), new(19, 21, 16, 9, 8, -16), new(34, 49, 18, 11, 2, 14), new(53, 97, 15, 10, 6, -13),
+    new(76, 8, 17, 9, 10, 16), new(91, 36, 18, 11, 1, -15),
+  ]);
+
+  /// <summary>
+  /// The blizzard's big flakes, nearer than the near snow and quick, blowing past; hidden until it blows.
+  /// </summary>
+  public static Layer Gust { get; } = new("gust", 44,
+  [
+    new(8, 30, 30, 6, 2, 26), new(23, 72, 34, 5, 4, -30), new(37, 12, 29, 7, 1, 24), new(52, 55, 36, 6, 5, -28),
+    new(66, 85, 31, 5, 3, 30), new(81, 22, 33, 7, 6, -26), new(94, 63, 30, 6, 0, 28), new(15, 92, 35, 5, 2, -24),
+    new(44, 38, 32, 7, 4, 26), new(73, 4, 29, 6, 1, -30), new(59, 78, 34, 5, 6, 24), new(3, 47, 31, 7, 3, -28),
+    new(30, 52, 33, 6, 5, 30), new(87, 90, 30, 5, 2, -26), new(48, 97, 35, 7, 0, 28), new(97, 14, 32, 6, 4, -24),
+  ]);
 
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]

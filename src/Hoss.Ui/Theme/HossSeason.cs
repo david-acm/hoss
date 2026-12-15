@@ -118,4 +118,10 @@ public sealed record ChristmasPalette
   /// line): the falling snow passes behind it, never behind the letters.
   /// </summary>
   public required string TextGround { get; init; }
+
+  /// <summary>
+  /// The blizzard's haze (Snowfall's veil, behind the page): the snow's colour towards the screen's edges, clear in the
+  /// middle where the page's words are; drawn at a fraction of the blizzard's strength.
+  /// </summary>
+  public required string SnowHaze { get; init; }
 }

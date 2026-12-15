@@ -60,6 +60,7 @@ public static class HossThemes
     FadedOpacity = ".14",
     Carving = "#6B4A2A",
     TextGround = "radial-gradient(farthest-side, #3A2416 72%, #3A241600)",
+    SnowHaze = "radial-gradient(ellipse 85% 70% at 50% 45%, #F7F3EA00 22%, #F7F3EAE6 100%)",
   };
 
   /// <summary>
@@ -93,6 +94,7 @@ public static class HossThemes
     FadedOpacity = ".2",
     Carving = "#7DF9FF",
     TextGround = "radial-gradient(farthest-side, #0A0A1A 72%, #0A0A1A00)",
+    SnowHaze = "radial-gradient(ellipse 85% 70% at 50% 45%, #7DF9FF00 22%, #7DF9FFB3 100%)",
   };
 
   /// <summary>
