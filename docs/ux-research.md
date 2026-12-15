@@ -17,6 +17,17 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     the bids in order and who needs how many tricks, tricks per team, the last trick, the Sound, Guided and
     Theme switches and "How Hoss works" (leaving is the top bar's own button, not a row here).
   - While the sheet is open the button is a filled accent circle labelled "Close game info".
+- **Christmas ("Deck the Table", behind the `Christmas` flag, Dec 1 to Jan 6, both themes).** The owner picked
+  direction B: a twinkling garland along the felt's top edge (never over the partner's badge), Santa hats on the seat
+  badges, gift-wrapped card backs, a MERRY CHRISTMAS ribbon on the win, a few Christmas shouts ("Ho ho Hoss!", "Bah,
+  humbug!") and a small sparkle when a trick is won; plus direction A's light snow inside the felt (about nine flakes on
+  a phone, opacity at most 0.7, behind the cards and the trump mark, nothing *on* the trump watermark), with text that
+  has no ground of its own given a soft one so no flake drifts behind it. Christian Christmas, small and reverent, never
+  animated playfully and never over game information: a small still cross above the win's ribbon, one standing under
+  the wise men's star on the landing page (never on the logo) and one in the felt's top-right corner, across from the
+  corner ornament, the nativity in outline in
+  the hand summary's top-right corner, and the three wise men as a faded, slowly drifting procession behind the landing
+  page under their star (still with reduced motion). Carved line on wood, a thin glowing outline on neon.
 - **Seats.**
   - Three minimal badges, each a team marker plus a name.
   - The seat whose turn it is gets an accent ring.

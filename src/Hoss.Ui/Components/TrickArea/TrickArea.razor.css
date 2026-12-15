@@ -110,6 +110,7 @@
    hoss-card-motion.js measures the real seat a card comes from (--from-x/-y) or a trick goes to
    (--gather-x/-y, --to-x/-y) and sets data-armed; the per-side values below are the fallback. */
 .card-motion {
+  position: relative;   /* the season's sparkle (TrickSparkle) sits round the card */
   --arrive-delay: 0ms; /* none unless this card waits its turn (set inline) */
   --from-x: 0px;
   --from-y: calc(var(--card-w) * 2.6);

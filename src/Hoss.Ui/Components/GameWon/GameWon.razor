@@ -7,7 +7,7 @@
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
    table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle (bursting out
    as the screen enters); a loss stays plain. After a rematch (flag Series) tonight's series sits under GAME OVER,
-   "GAME 3 · US 2 – THEM 0", and PLAY AGAIN reads PLAY GAME 4. In season a snowflake drifts on each side of the crown. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
+   "GAME 3 · US 2 – THEM 0", and PLAY AGAIN reads PLAY GAME 4. In season a snowflake drifts on each side of the crown and a MERRY CHRISTMAS ribbon, a small cross above it, sits over GAME OVER. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
 
 <section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won" data-enter="won">
   <div class="hero">
@@ -19,6 +19,7 @@
   {
     <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
   }
+  <ChristmasRibbon />
   <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
   @if (Series is { } series)
   {

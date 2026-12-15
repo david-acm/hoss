@@ -82,6 +82,25 @@ public sealed record ChristmasPalette
   public required string Bulb3 { get; init; }
   public required string Bulb4 { get; init; }
 
-  /// <summary>The face-down cards, sprinkled with snowflakes like wrapping paper: replaces the theme's card back.</summary>
+  /// <summary>
+  /// The face-down cards, wrapped like presents: a ribbon tied across the theme's stripes, sprinkled with snowflakes like
+  /// wrapping paper. Replaces the theme's card back.
+  /// </summary>
   public required string CardBack { get; init; }
+
+  /// <summary>
+  /// The faded figures in the background (the three wise men and the star they follow, behind the landing page): very
+  /// low contrast, at <see cref="FadedOpacity"/>, never behind anything a player reads.
+  /// </summary>
+  public required string Faded { get; init; }
+  public required string FadedOpacity { get; init; }
+
+  /// <summary>The nativity's line on the hand result's banner (carved on wood, a glowing tube on neon): 3:1 on it.</summary>
+  public required string Carving { get; init; }
+
+  /// <summary>
+  /// A soft patch of the page's own ground behind text that has none (the landing page's tagline, the lobby's waiting
+  /// line): the falling snow passes behind it, never behind the letters.
+  /// </summary>
+  public required string TextGround { get; init; }
 }

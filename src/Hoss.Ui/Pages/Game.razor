@@ -55,6 +55,8 @@
     </div>
 
     <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "")" data-testid="table">
+      @* In season: a few snowflakes falling inside the felt, first, so everything on it (the trump mark too) paints over. *@
+      <FeltSnow />
       @* Trump, pressed into the felt behind everything else, from the swap until the next deal (option C). Outside the
          stage scene, so it stays put (and still) from the swap into play and under the summary. *@
       @if (view.TrumpShown is { } shown)
@@ -66,8 +68,12 @@
       <span class="felt-edge edge-bottom us" data-testid="felt-edge-bottom" aria-hidden="true"></span>
       <span class="felt-edge edge-left them" data-testid="felt-edge-left" aria-hidden="true"></span>
       <span class="felt-edge edge-right them" data-testid="felt-edge-right" aria-hidden="true"></span>
+      @* In season: a garland along the felt's top edge, behind the cards (they come after it), under the seats. *@
+      <Garland />
       @* In season: a sprig of holly (wood) or a neon star (neon) pinned in the felt's empty top-left corner. *@
       <SeasonSprig TestId="felt-season" Class="felt-corner" />
+      @* In season: a small still cross in the felt's other top corner, in the same style. *@
+      <SeasonCross TestId="felt-cross" Class="felt-corner-right" />
       @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner.
          Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)

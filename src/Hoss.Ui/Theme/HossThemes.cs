@@ -18,9 +18,15 @@ public static class HossThemes
   private const string WoodFlakes = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%3E%3Cpath%20d%3D%27M8.00%2011.40L8.00%204.60M5.06%209.70L10.94%206.30M5.06%206.30L10.94%209.70%27%20stroke%3D%27%23F4EBDD%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%271.1%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E\") 0 0 / 16px 16px";
   private const string NeonFlakes = "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2716%27%20height%3D%2716%27%3E%3Cpath%20d%3D%27M8.00%2011.40L8.00%204.60M5.06%209.70L10.94%206.30M5.06%206.30L10.94%209.70%27%20stroke%3D%27%237DF9FF%27%20stroke-opacity%3D%27.6%27%20stroke-width%3D%271.1%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E\") 0 0 / 16px 16px";
 
+  /// <summary>A ribbon tied round a face-down card like a present: a band down the middle and one across.</summary>
+  private static string Ribbon(string colour) =>
+    $"linear-gradient(90deg, #0000 41%, {colour} 41% 59%, #0000 59%), linear-gradient(0deg, #0000 43%, {colour} 43% 57%, #0000 57%)";
+
   /// <summary>
   /// Wood's Christmas, an old Pennsylvania town's: soft white snow, snow resting on the Iron Marker with a sprig of holly,
-  /// holly on the hand result, the card backs flecked with snow like wrapping paper.
+  /// holly on the hand result, the card backs wrapped like presents (a gold ribbon over paper flecked with snow), a pine
+  /// garland with warm lights on the felt, red felt Santa hats, the nativity carved in brown on the hand result and the
+  /// wise men a faint gold silhouette behind the landing page.
   /// </summary>
   private static ChristmasPalette WoodChristmas { get; } = new()
   {
@@ -40,12 +46,17 @@ public static class HossThemes
     Bulb2 = "#F07A5A",
     Bulb3 = "#9AD4A6",
     Bulb4 = "#FFF1C9",
-    CardBack = $"{WoodFlakes}, repeating-linear-gradient(45deg, #7A2E1F 0 4px, #5A1F14 4px 8px)",
+    CardBack = $"{Ribbon("#F0C866")}, {WoodFlakes}, repeating-linear-gradient(45deg, #7A2E1F 0 4px, #5A1F14 4px 8px)",
+    Faded = "#F0C866",
+    FadedOpacity = ".14",
+    Carving = "#6B4A2A",
+    TextGround = "radial-gradient(farthest-side, #3A2416 72%, #3A241600)",
   };
 
   /// <summary>
   /// Neon's Christmas, an arcade's: neon-tube snowflakes, a string of blinking lights over the marker, a glowing star on
-  /// the hand result, cyan flakes on the card backs.
+  /// the hand result, the card backs wrapped like presents (a green ribbon over cyan flakes), a glowing pine tube with
+  /// chasing lights on the felt, Santa hats in tubes, and the nativity and the wise men as thin cyan outlines.
   /// </summary>
   private static ChristmasPalette NeonChristmas { get; } = new()
   {
@@ -65,7 +76,11 @@ public static class HossThemes
     Bulb2 = "#39FF88",
     Bulb3 = "#00E5FF",
     Bulb4 = "#FFE600",
-    CardBack = $"{NeonFlakes}, repeating-linear-gradient(45deg, #2A1060 0 4px, #16163A 4px 8px)",
+    CardBack = $"{Ribbon("#39FF88")}, {NeonFlakes}, repeating-linear-gradient(45deg, #2A1060 0 4px, #16163A 4px 8px)",
+    Faded = "#7DF9FF",
+    FadedOpacity = ".2",
+    Carving = "#7DF9FF",
+    TextGround = "radial-gradient(farthest-side, #0A0A1A 72%, #0A0A1A00)",
   };
 
   /// <summary>
