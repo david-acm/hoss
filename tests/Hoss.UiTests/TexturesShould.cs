@@ -1,0 +1,107 @@
+using System.Buffers.Binary;
+using System.Text.RegularExpressions;
+using Hoss.Ui.Theme;
+
+namespace Hoss.UiTests;
+
+/// <summary>
+/// The wooden table's textures (the walnut planks, the felt's nap, the card stock) are tiles rendered by
+/// tools/textures/render.py and served by this library from <c>_content/Hoss.Ui/textures</c>: our own files, no other
+/// host, small, and drawn at more than one device pixel per CSS pixel so a phone's 2x/3x screen keeps them sharp.
+/// </summary>
+public sealed partial class TexturesShould
+{
+  private const string Folder = "_content/Hoss.Ui/textures/";
+
+  /// <summary>Every tile together (bytes): the owner's budget for the textures.</summary>
+  private const long Budget = 150 * 1024;
+
+  private static IEnumerable<(string Theme, string Token, string Value)> Backgrounds() =>
+    from theme in HossThemes.All
+    from token in typeof(HossPalette).GetProperties().Where(p => p.PropertyType == typeof(string))
+    let value = (string)token.GetValue(theme.Palette)!
+    where value.Contains("url(")
+    select (theme.Name, token.Name, value);
+
+  private static IEnumerable<(string Theme, string Token, string File, double Width, double Height)> Tiles() =>
+    from b in Backgrounds()
+    from Match m in Tile().Matches(b.Value)
+    select (b.Theme, b.Token, m.Groups["file"].Value, double.Parse(m.Groups["w"].Value), double.Parse(m.Groups["h"].Value));
+
+  [Fact]
+  public void DrawTheWoodenTablesPlanksFromATileOfItsOwn()
+  {
+    HossThemes.Wood.Palette.Page.Should().Contain($"url('{Folder}walnut-planks.webp')");
+  }
+
+  [Fact]
+  public void LoadEveryTextureFromThisLibraryAndNoOtherHost()
+  {
+    foreach (var (theme, token, value) in Backgrounds())
+      foreach (Match url in Url().Matches(value))
+        url.Groups["src"].Value.Should().Match(src => src.StartsWith(Folder) || src.StartsWith("data:image/svg+xml,"),
+          $"{token} in {theme} draws only this library's own tiles or inline drawings");
+
+    foreach (var (_, token, file, _, _) in Tiles())
+      File.Exists(Path.Combine(Wwwroot(), "textures", file)).Should().BeTrue($"{token}'s {file} is served from {Folder}");
+  }
+
+  [Fact]
+  public void KeepEveryTileTogetherUnderTheBudget()
+  {
+    var files = Directory.GetFiles(Path.Combine(Wwwroot(), "textures"));
+
+    files.Should().NotBeEmpty();
+    files.Sum(f => new FileInfo(f).Length).Should().BeLessThanOrEqualTo(Budget, "the textures stay small (tools/textures/render.py)");
+  }
+
+  [Fact]
+  public void DrawEveryTileAtItsOwnShapeAndSharpOnAHighDensityScreen()
+  {
+    Tiles().Should().NotBeEmpty();
+    foreach (var (theme, token, file, width, height) in Tiles())
+    {
+      var (pixelsWide, pixelsHigh) = WebpSize(File.ReadAllBytes(Path.Combine(Wwwroot(), "textures", file)));
+      (pixelsWide / width).Should().BeApproximately(pixelsHigh / height, 0.02, $"{file} keeps its shape in {token} ({theme})");
+      (pixelsWide / width).Should().BeGreaterThanOrEqualTo(1.5, $"{file} has at least 1.5 pixels per CSS pixel in {token} ({theme})");
+    }
+  }
+
+  [Fact]
+  public void ShipEveryTileWithTheScriptThatRendersIt()
+  {
+    File.Exists(Path.Combine(RepositoryRoot(), "tools", "textures", "render.py")).Should().BeTrue();
+    foreach (var file in Directory.GetFiles(Path.Combine(Wwwroot(), "textures")))
+      File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "textures", "render.py"))
+        .Should().Contain($"\"{Path.GetFileName(file)}\"", $"{Path.GetFileName(file)} is rendered by tools/textures/render.py");
+  }
+
+  /// <summary>The canvas size of a WebP file: lossy (VP8), lossless (VP8L) or extended (VP8X).</summary>
+  private static (int Width, int Height) WebpSize(byte[] webp)
+  {
+    var chunk = System.Text.Encoding.ASCII.GetString(webp, 12, 4);
+    return chunk switch
+    {
+      "VP8 " => (BinaryPrimitives.ReadUInt16LittleEndian(webp.AsSpan(26)) & 0x3FFF, BinaryPrimitives.ReadUInt16LittleEndian(webp.AsSpan(28)) & 0x3FFF),
+      "VP8L" => (1 + ((webp[21] | webp[22] << 8) & 0x3FFF), 1 + ((webp[22] >> 6 | webp[23] << 2 | webp[24] << 10) & 0x3FFF)),
+      "VP8X" => (1 + (webp[24] | webp[25] << 8 | webp[26] << 16), 1 + (webp[27] | webp[28] << 8 | webp[29] << 16)),
+      _ => throw new InvalidOperationException($"Not a WebP file ({chunk})."),
+    };
+  }
+
+  [GeneratedRegex(@"url\(['""]?(?<src>[^'"")]+)['""]?\)")]
+  private static partial Regex Url();
+
+  [GeneratedRegex(@"url\('_content/Hoss\.Ui/textures/(?<file>[^']+)'\)[^,/]*/\s*(?<w>[\d.]+)px\s+(?<h>[\d.]+)px")]
+  private static partial Regex Tile();
+
+  private static string Wwwroot() => Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
+
+  private static string RepositoryRoot()
+  {
+    for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+        return dir.FullName;
+    throw new InvalidOperationException("Hoss.sln not found above the test output.");
+  }
+}
