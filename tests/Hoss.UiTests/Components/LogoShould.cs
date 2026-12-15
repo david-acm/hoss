@@ -4,7 +4,7 @@ using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.Components;
 
-/// <summary>The Iron Marker plaque: one image named Hoss, painted from the theme, HOSS set level above the line.</summary>
+/// <summary>The Iron Marker plaque: one image named Hoss, a Pennsylvania keystone painted from the theme, HOSS set level above the line.</summary>
 public sealed partial class LogoShould : UiTest
 {
   [Fact]
@@ -87,6 +87,104 @@ public sealed partial class LogoShould : UiTest
     declarations.Should().NotBeEmpty().And.OnlyContain(d => d.Contains("var(--hoss-"), "every paint and type value is a theme token");
     declarations.Should().Contain(d => d.StartsWith("stop-color"), "the gradients' stops are painted from the theme");
   }
+
+  /// <summary>
+  /// The plaque is a Pennsylvania keystone (the route marker's silhouette): a level top cut back by a square notch at each
+  /// corner, the widest point at the shoulders just under the notches, and straight sides narrowing to a level bottom.
+  /// </summary>
+  [Fact]
+  public void OutlineThePlaqueAsAPennsylvaniaKeystone()
+  {
+    var rim = Outline(Render<Logo>().Find("path.rim"));
+
+    rim.Should().HaveCount(8, "a top, two notches of two edges each, two sides and a bottom");
+    ShouldBeAKeystone(rim);
+  }
+
+  [Theory]
+  [InlineData("path.field")]
+  [InlineData("path.frame")]
+  public void InsetTheFieldAndTheFrameInTheSameKeystone(string part)
+  {
+    var cut = Render<Logo>();
+    var rim = Outline(cut.Find("path.rim"));
+    var inner = Outline(cut.Find(part));
+
+    inner.Should().HaveCount(8);
+    ShouldBeAKeystone(inner);
+    inner.Should().OnlyContain(p => Inside(rim, p), $"{part} sits inside the rim");
+  }
+
+  [Fact]
+  public void KeepTheRuleAndTheRivetsInsideTheFrameWhereTheKeystoneNarrows()
+  {
+    var cut = Render<Logo>();
+    var frame = Outline(cut.Find("path.frame"));
+
+    var rule = cut.Find("line.rule");
+    Inside(frame, (Number(rule, "x1"), Number(rule, "y1"))).Should().BeTrue("the rule starts inside the frame");
+    Inside(frame, (Number(rule, "x2"), Number(rule, "y2"))).Should().BeTrue("the rule ends inside the frame");
+    (Number(rule, "x1") + Number(rule, "x2")).Should().Be(400, "the rule is centred on the plaque");
+    var rivets = cut.FindAll("circle.rivet").Select(r => (Number(r, "cx"), Number(r, "cy"))).ToList();
+    rivets.Should().HaveCount(4);
+    rivets.Where(r => !Inside(frame, r)).Should().BeEmpty("every rivet is set inside the frame");
+  }
+
+  private static void ShouldBeAKeystone(IReadOnlyList<(double X, double Y)> outline)
+  {
+    outline.Should().OnlyContain(p => outline.Any(q => Math.Abs(q.X - (400 - p.X)) < .05 && Math.Abs(q.Y - p.Y) < .05),
+      "the keystone is symmetric about the plaque's centre, x=200");
+    var top = outline.Min(p => p.Y);
+    var bottom = outline.Max(p => p.Y);
+    var topEdge = Width(outline, top);
+    var bottomEdge = Width(outline, bottom);
+    var shoulders = outline.Max(p => p.X) - outline.Min(p => p.X);
+    var shoulderY = outline.Where(p => p.X == outline.Max(q => q.X)).Single().Y;
+
+    outline.Count(p => p.Y == top).Should().Be(2, "the top is one level edge");
+    outline.Count(p => p.Y == bottom).Should().Be(2, "the bottom is one level edge");
+    topEdge.Should().BeLessThan(shoulders, "a square notch cuts back each top corner");
+    outline.Count(p => p.Y == shoulderY).Should().Be(4, "each notch steps straight out to the shoulder");
+    (shoulderY - top).Should().BeLessThan((bottom - top) / 5, "the notches are small, at the very top");
+    bottomEdge.Should().BeLessThan(shoulders * .9, "the sides narrow toward the bottom");
+    bottomEdge.Should().BeGreaterThan(shoulders * .7, "a gentle taper, so the line still fits");
+  }
+
+  private static double Width(IReadOnlyList<(double X, double Y)> outline, double y) =>
+    outline.Where(p => p.Y == y).Max(p => p.X) - outline.Where(p => p.Y == y).Min(p => p.X);
+
+  private static double Number(AngleSharp.Dom.IElement e, string attribute) =>
+    double.Parse(e.GetAttribute(attribute)!, System.Globalization.CultureInfo.InvariantCulture);
+
+  /// <summary>A straight-edged outline written as M x,y L x,y ... Z.</summary>
+  private static List<(double X, double Y)> Outline(AngleSharp.Dom.IElement path)
+  {
+    var d = path.GetAttribute("d") ?? "";
+    Straight().IsMatch(d).Should().BeTrue($"{path.ClassName} is drawn with straight edges only, not \"{d}\"");
+    return Point().Matches(d)
+      .Select(m => (double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+                    double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)))
+      .ToList();
+  }
+
+  /// <summary>Ray casting: inside the polygon, not on or beyond its edge.</summary>
+  private static bool Inside(IReadOnlyList<(double X, double Y)> polygon, (double X, double Y) p)
+  {
+    var inside = false;
+    for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
+    {
+      var (a, b) = (polygon[i], polygon[j]);
+      if ((a.Y > p.Y) != (b.Y > p.Y) && p.X < (b.X - a.X) * (p.Y - a.Y) / (b.Y - a.Y) + a.X)
+        inside = !inside;
+    }
+    return inside;
+  }
+
+  [GeneratedRegex(@"^M[\d.,\s-]+(?:L[\d.,\s-]+)+Z$")]
+  private static partial Regex Straight();
+
+  [GeneratedRegex(@"(-?[\d.]+),(-?[\d.]+)")]
+  private static partial Regex Point();
 
   private static AngleSharp.Dom.IElement Gradient(IRenderedComponent<Logo> cut, string part) => Gradient(cut, cut.Find(part));
 
