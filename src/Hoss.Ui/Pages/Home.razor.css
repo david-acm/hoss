@@ -762,3 +762,27 @@
     margin: 0;
   }
 }
+
+/* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
+   page's (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
+.tagline,
+.field-label,
+.or label,
+.join-link,
+.foot {
+  position: relative;
+  z-index: 0;
+}
+
+.tagline::before,
+.field-label::before,
+.or label::before,
+.join-link::before,
+.foot::before {
+  content: "";
+  position: absolute;
+  inset: -8px -22px;
+  z-index: -1;
+  background: var(--hoss-xmas-text-ground, none);
+  pointer-events: none;
+}

@@ -1,0 +1,50 @@
+.christmas-ribbon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.cross {
+  width: 12px;
+  height: 16px;
+  overflow: visible;
+}
+
+.cross path {
+  fill: none;
+  stroke: var(--hoss-xmas-star);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.arcade .cross {
+  color: var(--hoss-xmas-star);
+  filter: var(--hoss-xmas-glow);
+}
+
+/* Wood: a red ribbon with swallowtail ends, the letters in snow white. */
+.ribbon {
+  display: inline-block;
+  padding: 5px 22px;
+  background: var(--hoss-xmas-berry);
+  color: var(--hoss-xmas-snow-cap);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  line-height: 1.2;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+}
+
+/* Neon: a lit sign between two green tubes, no ribbon. */
+.arcade .ribbon {
+  padding: 4px 14px;
+  background: var(--hoss-clear);
+  color: var(--hoss-xmas-berry);
+  border-top: 2px solid var(--hoss-xmas-holly);
+  border-bottom: 2px solid var(--hoss-xmas-holly);
+  clip-path: none;
+  filter: var(--hoss-xmas-glow);
+}

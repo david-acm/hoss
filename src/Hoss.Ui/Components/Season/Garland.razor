@@ -1,6 +1,65 @@
 @namespace Hoss.Ui.Components
-@* Stub (red): the garland is drawn by the next commit. *@
+@* Deck the table: a garland of pine hung along the felt's top edge in season, swagging between the corners, with a
+   string of small lights (and holly berries on wood). The rope stretches with the felt; the lights and berries sit on
+   it by percent, so they keep their shape at every width. It hangs behind everything on the felt (the cards, their
+   tags, the partner's badge on a phone all paint over it) and takes no tap. The lights twinkle softly (folk) or chase
+   (arcade); with reduced motion they stay lit. Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <div class="garland @look.StyleName" aria-hidden="true" data-testid="felt-garland" data-season="@look.Name" data-style="@look.StyleName">
+    <svg class="rope" viewBox="0 0 100 @Height" preserveAspectRatio="none">
+      <path class="pine" d="@Path" />
+      <path class="needles" d="@Path" />
+      <path class="wire" d="@Path" />
+    </svg>
+    @foreach (var bulb in Bulbs)
+    {
+      <svg class="bulb b@(bulb.Colour)" viewBox="0 0 6 10" style="--x: @(Css(bulb.X))%; --y: @(Css(bulb.Y))px; --i: @bulb.Index">
+        <rect class="cap" x="1.6" y="0" width="2.8" height="2.4" />
+        <ellipse cx="3" cy="6" rx="2.6" ry="3.6" />
+      </svg>
+    }
+    @if (look.Style == SeasonStyle.Folk)
+    {
+      @foreach (var berry in Berries)
+      {
+        <span class="berry" style="--x: @(Css(berry.X))%; --y: @(Css(berry.Y))px"></span>
+      }
+    }
+  </div>
+}
 
 @code {
+  /// <summary>How many swags hang between the corners, and how far each dips (px).</summary>
   public const int Swags = 6;
+  public const double Sag = 9;
+
+  /// <summary>Where the rope runs at either end (px from the top of the garland).</summary>
+  private const double Top = 4;
+
+  private const double Height = Top + Sag + 14;
+
+  /// <summary>A light hangs at a quarter, half and three quarters of each swag; four colours in turn.</summary>
+  internal static readonly IReadOnlyList<(int Index, double X, double Y, int Colour)> Bulbs =
+    [.. Enumerable.Range(0, Swags * 3).Select(i => (i, X(i / 3, (i % 3 + 1) / 4.0), Y((i % 3 + 1) / 4.0), i % 4 + 1))];
+
+  /// <summary>A sprig of berries where two swags meet, and at the ends.</summary>
+  internal static readonly IReadOnlyList<(double X, double Y)> Berries =
+    [.. Enumerable.Range(0, Swags + 1).Select(i => (X(i, 0), Top - 1))];
+
+  private static readonly string Path =
+    $"M0 {Css(Top)}" + string.Concat(Enumerable.Range(0, Swags).Select(i =>
+      $" Q{Css(X(i, .5))} {Css(Top + 2 * Sag)} {Css(X(i, 1))} {Css(Top)}"));
+
+  private static double X(int swag, double t) => (swag + t) * 100 / Swags;
+
+  /// <summary>A symmetric swag's height at t (0 to 1): the quadratic through both ends with its control 2 × sag down.</summary>
+  private static double Y(double t) => Top + 4 * Sag * t * (1 - t);
+
+  private static string Css(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
 }

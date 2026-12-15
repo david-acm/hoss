@@ -3,7 +3,8 @@
    one before (Reactions.Detect) and shows the shouts by seat or centre stage, throttled by ReactionStage.
    Read out once (aria-live polite). Off with the Reactions switch in the game info sheet. With the QuickReactions flag
    it also shows what a seat chose to say (Quick, from the hub), and a bot's answer a moment later; with BotVoices a
-   bot now and then says a line of its own (Table/BotVoices). *@
+   bot now and then says a line of its own (Table/BotVoices). In season a few Christmas shouts join the words
+   (Table/ChristmasWords). *@
 @implements IDisposable
 @inject GameSettings Settings
 @inject FeatureFlags Flags
@@ -23,6 +24,10 @@
   private IReadOnlyList<ShownReaction> _shown = [];
   private TableView? _before;
   private CancellationTokenSource? _timer;
+
+  /// <summary>The season as the page shows it (null out of season, or with the Christmas flag off): its shouts join in.</summary>
+  [CascadingParameter]
+  public SeasonLook? Look { get; set; }
 
   /// <summary>The table as the viewer sees it now; each new game reply is compared with the last.</summary>
   [Parameter]
@@ -46,7 +51,7 @@
     if (View is not { } view || ReferenceEquals(_before?.Game, view.Game))
       return;
 
-    var reactions = Settings.Reactions ? Voiced(Reactions.Detect(_before, view, _stage.LastSaid), view) : [];
+    var reactions = Settings.Reactions ? Voiced(Reactions.Detect(_before, view, _stage.LastSaid, Look?.Season ?? Season.None), view) : [];
     _before = view;
     if (reactions.Count == 0)
       return;

@@ -191,6 +191,11 @@
     <div class="card-motion @css" data-arrive-from="@(arriving ? Place(arrival.From) : null)"
          style="@(arriving && arrival.Delay > TimeSpan.Zero ? $"--arrive-delay: {Ms(arrival.Delay)}ms" : null)">
       <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" Ours="slot.Ours" />
+      @if (css == "won")
+      {
+        @* In season, a small sparkle round the card that took the trick, while the trick is held. *@
+        <TrickSparkle />
+      }
     </div>
   };
 

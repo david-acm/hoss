@@ -17,7 +17,8 @@ public static class Reactions
   /// <summary>
   /// What the table says about the change from <paramref name="before"/> to <paramref name="after"/>: at most one
   /// reaction per seat, and when there is a centre burst, only that. <paramref name="lastSaid"/> holds the last word
-  /// each seat said (key <see cref="CentreKey"/> for the centre), so nobody says the same word twice in a row.
+  /// each seat said (key <see cref="CentreKey"/> for the centre), so nobody says the same word twice in a row. In
+  /// <paramref name="season"/> the moments' word lists carry the season's shouts too (<see cref="ChristmasWords"/>).
   /// </summary>
   public static IReadOnlyList<Reaction> Detect(TableView? before, TableView after, IReadOnlyDictionary<int, string>? lastSaid = null,
     Season season = Season.None)
@@ -30,7 +31,8 @@ public static class Reactions
     {
       var seed = Seed(after.Game.GameId, after.Game.HandNumber, moment, seat ?? CentreKey, kind);
       var last = lastSaid is not null && lastSaid.TryGetValue(seat ?? CentreKey, out var word) ? word : null;
-      said.Add(new Reaction(kind, seat, words.Mood, Pick(words, seed, last)));
+      var list = words.In(season);
+      said.Add(new Reaction(kind, seat, list.Mood, Pick(list, seed, last)));
     };
 
     Bids(before.Game, after.Game, say);
