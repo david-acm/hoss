@@ -57,7 +57,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
                               ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks), Layout/CornerBar (every
                               screen, fixed top-right, in the same place on landing, lobby and table: one pill of Sound (one
-                              tap mutes/unmutes), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
+                              tap mutes the sounds and the music, the next brings back what was on: GameSettings.Mute/Unmute), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
                               game + ⓘ pill sits left of it, the info sheet, the lobby header and the landing sign keep clear of it;
                               FeedbackShould and SettingsCornerShould check it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the

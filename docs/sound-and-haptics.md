@@ -141,7 +141,8 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 - **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
 - Both are switches in the settings sheet (the gear in the top-right corner of every screen, `Layout/CornerBar`), and
-  the corner's sound button mutes or unmutes Sound in one tap. Both off: `Game.razor` makes no call at all.
+  the corner's sound button mutes Sound and Music together in one tap and brings back what was on with the next
+  (`GameSettings.Mute`/`Unmute`; it shows muted while nothing is audible). Both off: `Game.razor` makes no call at all.
 - **Audio unlock:** browsers start Web Audio only after a user gesture. With Sound on, the table tells the module so
   as it opens (`want(true)`; `want(false)` when the player turns Sound off), and the player's first tap or key then
   creates the `AudioContext` inside that gesture, so the first sound after it plays. The module never creates one
@@ -188,9 +189,10 @@ behind a switch of its own that is off by default.
   ambient audio session (below), so the ring/silent switch mutes it and it mixes with the player's own music or podcast
   instead of stopping it; the iOS app's `AVAudioSession` is ambient too. No `<audio>` element, so no lock-screen
   controls.
-- **Sound and Music are independent:** music without the clicks, or the reverse; both off, nothing plays.
+- **Sound and Music are independent switches:** music without the clicks, or the reverse; both off, nothing plays.
+  The corner's sound button is the one control over both: one tap turns both off, the next brings back what was on.
 - **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, off by
-  default, old values), `GameInfoSheetShould` (the switch), `MusicFilesShould` (both formats shipped, sizes, the
+  default, old values), `SettingsSheetShould` (the switch), `CornerBarShould` and `GameSettingsMuteShould` (the corner mute), `MusicFilesShould` (both formats shipped, sizes, the
   loop length the score was rendered to), and in a real browser `MusicShould` (plays once turned on, swaps with the
   theme, plays on the landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue;
   the module's `state()` reports what plays).

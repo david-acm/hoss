@@ -21,9 +21,12 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Settings, sound and feedback: the top-right corner of every screen (owner's request, Dec 2026: "separate the info
   and settings; the settings and sound buttons on the landing and lobby too").** One pill of three round 44 px buttons,
   fixed top-right, in the same place on the landing page, the lobby and the table (`Layout/CornerBar`):
-  - **Sound** (aria-label "Sound", `aria-pressed`): one tap mutes or unmutes the game's sounds; the speaker shows waves
-    when on and a cross, in the muted colour, when off. It is the same setting as the Sound switch (remembered on the
-    device); vibration and music keep their own switches.
+  - **Sound** (aria-label "Sound", `aria-pressed`): one tap silences everything, the game's sounds and the music
+    (owner's decision on #198); the next tap brings back what was on before: Sound on, and Music on again only if it
+    was on. It shows muted (a cross, in the muted colour) whenever nothing can be heard: Sound off and no music playing
+    (the Music switch off, or Music not shipped behind its flag); otherwise the speaker shows waves. It sets the same
+    Sound and Music switches the settings sheet shows (remembered on the device; what was on before a mute is kept
+    only for the visit, so after a reload the tap turns the sounds on). Vibration is not sound and keeps its own switch.
   - **Settings** (the gear): pulls down the **settings sheet** over the page: Sound, Vibration, Music, Guided,
     Reactions and the theme. On a phone it takes the width, on a wide screen it drops under the corner.
   - **Send feedback**, last (`Layout/FeedbackButton`, its small dialog).
