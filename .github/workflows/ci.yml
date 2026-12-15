@@ -602,6 +602,7 @@ jobs:
           sparse-checkout: |
             .github/scripts
             release-notes
+            src/Hoss.Shared/Features/GetFeatures
 
       - name: Every note's front matter
         run: bash .github/scripts/release-notes-check.sh
