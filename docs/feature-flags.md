@@ -18,7 +18,7 @@ reached, means the default.
 | `BidHint` | off | Guided mode shows no "≈ 3 tricks if ♠ is trump" chip by YOUR BID. |
 | `QuickReactions` | off (not built yet) | |
 | `Series` | off (not built yet) | |
-| `Records` | off (not built yet) | |
+| `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
 | `BotVoices` | off (not built yet) | |
 | `SeeTheHands` | off (not built yet) | |
 | `HardBot` | off (not built yet) | |

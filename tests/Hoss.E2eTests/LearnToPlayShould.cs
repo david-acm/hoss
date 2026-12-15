@@ -18,7 +18,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   [Fact]
   public async Task OfferTheLessonAsAQuietLinkOnTheLandingPageWithoutScrolling()
   {
-    using var flags = app.FlagsOn(HossFeatures.LearnMode);
+    using var learn = app.WithFeature(HossFeatures.LearnMode);
 
     foreach (var (step, viewports) in new[] { ("60-learn-landing", Screens.Viewports), ("60-learn-landing-phone", Screens.Phones[..1]) })
       await Screens.CaptureAsync(app.Browser, app.BaseUrl, step, "/", async page =>
@@ -47,7 +47,8 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   [InlineData("se-safari")]
   public async Task CoachTheLessonHandOneIdeaAtATimeUntilTheScore(string viewport)
   {
-    using var flags = app.FlagsOn(HossFeatures.LearnMode, HossFeatures.BidHint);
+    using var learn = app.WithFeature(HossFeatures.LearnMode);
+    using var hint = app.WithFeature(HossFeatures.BidHint);
     var (_, width, height) = Screens.Viewports.Concat(Screens.Phones).Single(v => v.Name == viewport);
     await using var context = await app.Browser.NewContextAsync(new()
     {

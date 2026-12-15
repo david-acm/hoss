@@ -1,6 +1,7 @@
 using Hoss.Features.SubmitFeedback;
 using Hoss.Ui;
 using Hoss.Ui.Pages.Legal;
+using Hoss.Ui.Records;
 using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
 
@@ -79,7 +80,15 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, FeatureMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+  }
+
+  [Fact]
+  public void SayTheRecordStaysOnThisDeviceAndHowToClearIt()
+  {
+    var item = Render<Privacy>().Find($"[data-key={RecordMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("only on this device").And.Contain("never sent").And.Contain("Records");
   }
 
   [Fact]
