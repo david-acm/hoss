@@ -1,11 +1,16 @@
 using System.Buffers.Binary;
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Hoss.UiTests.Layout;
 
 /// <summary>
 /// The favicon and app icons the host serves (src/Hoss.Web/wwwroot/icons, masters in assets/logo): linked from the
 /// page head, each PNG the size its name says, and the iOS icon a full-bleed square with no transparency (Apple
-/// rounds the corners itself).
+/// rounds the corners itself). The H sits in the middle of the plaque's face by its ink, not its baseline, and the
+/// wooden icon is polished brass like the logo.
 /// </summary>
 public sealed class AppIconsShould
 {
@@ -56,6 +61,79 @@ public sealed class AppIconsShould
     svg.Should().StartWith("<svg").And.NotContain("<text", "an icon shown as an image loads no web font: its H is outlined");
   }
 
+  // The plaque's face (and the whole plaque) is centred on (50, 50) in the icons' 100x100 viewBox.
+  private const double Centre = 50;
+
+  [Theory]
+  [InlineData("src/Hoss.Web/wwwroot/icons/favicon.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/icon-wood.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/icon-neon.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/icon-ios.svg")]
+  [InlineData("src/Hoss.Shell/Resources/AppIcon/appicon.svg")]
+  [InlineData("src/Hoss.Shell/Resources/Splash/splash.svg")]
+  public void CentreTheHsOutlineOnThePlaque(string file)
+  {
+    var (minX, minY, maxX, maxY) = OutlineBounds(File.ReadAllText(Path.Combine(RepositoryRoot(), file)));
+
+    ((minX + maxX) / 2).Should().BeApproximately(Centre, 0.1, "the H's ink is centred across the face");
+    ((minY + maxY) / 2).Should().BeApproximately(Centre, 0.1, "the H's ink is centred down the face, not set on a baseline");
+  }
+
+  [Theory]
+  [InlineData("favicon-32.png")]
+  [InlineData("apple-touch-icon.png")]
+  [InlineData("icon-192.png")]
+  [InlineData("icon-512.png")]
+  [InlineData("icon-1024.png")]
+  [InlineData("icon-1024-ios.png")]
+  public void CentreTheRenderedHWithinAPixel(string file)
+  {
+    var image = Png.Decode(Icon(file));
+    var (minX, minY, maxX, maxY) = image.InkBounds();
+    var tolerance = Math.Max(1.0, image.Width / 512.0);
+
+    ((minX + maxX + 1) / 2.0).Should().BeApproximately(image.Width / 2.0, tolerance, "the H's ink is centred across the icon");
+    ((minY + maxY + 1) / 2.0).Should().BeApproximately(image.Height / 2.0, tolerance, "the H's ink is centred down the icon");
+  }
+
+  [Theory]
+  [InlineData("src/Hoss.Web/wwwroot/icons/favicon.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/icon-wood.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/icon-ios.svg")]
+  [InlineData("src/Hoss.Shell/Resources/AppIcon/appicon.svg")]
+  [InlineData("src/Hoss.Shell/Resources/Splash/splash.svg")]
+  public void DrawTheWoodenIconInPolishedBrass(string file)
+  {
+    var svg = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    var rim = Regex.Match(svg, "<rect[^>]*>").Value;
+    var letter = Regex.Matches(svg, "<path[^>]*>")[^1].Value;
+
+    rim.Should().Contain("fill=\"url(#", "the rim is a brass sheen, as on the logo");
+    letter.Should().Contain("fill=\"url(#", "the H is a brass gradient, as HOSS is on the logo");
+  }
+
+  [Theory]
+  [InlineData("src/Hoss.Shell/Resources/AppIcon/appicon.svg", "icon-ios.svg", 1024)]
+  [InlineData("src/Hoss.Shell/Resources/Splash/splash.svg", "icon-wood.svg", 128)]
+  public void GiveTheAppTheSitesIcon(string file, string siteIcon, int size)
+  {
+    var copy = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    var svg = copy[copy.IndexOf("<svg", StringComparison.Ordinal)..].Trim()
+      .Replace($" width=\"{size}\" height=\"{size}\"", "", StringComparison.Ordinal);
+
+    svg.Should().Be(Encoding.UTF8.GetString(Icon(siteIcon)).Trim());
+  }
+
+  /// <summary>The bounding box of the H: every coordinate of the icon's last path (the H's face), in viewBox units.</summary>
+  private static (double MinX, double MinY, double MaxX, double MaxY) OutlineBounds(string svg)
+  {
+    var path = Regex.Matches(svg, "<path[^>]*\\sd=\"([^\"]+)\"")[^1].Groups[1].Value;
+    var numbers = Regex.Matches(path, @"-?\d+(?:\.\d+)?").Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
+    var xs = numbers.Where((_, i) => i % 2 == 0).ToArray();
+    var ys = numbers.Where((_, i) => i % 2 == 1).ToArray();
+    return (xs.Min(), ys.Min(), xs.Max(), ys.Max());
+  }
+
   private static byte[] Icon(string file) =>
     File.ReadAllBytes(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
 
@@ -69,5 +147,81 @@ public sealed class AppIconsShould
       if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
+  }
+
+  /// <summary>A decoded 8-bit RGB or RGBA PNG (what the renderer writes), enough to find the H's ink.</summary>
+  private sealed record Png(int Width, int Height, int Channels, byte[] Pixels)
+  {
+    public static Png Decode(byte[] png)
+    {
+      var (width, height, colourType) = Header(png);
+      png[24].Should().Be(8, "the renderer writes 8-bit channels");
+      png[28].Should().Be(0, "the renderer writes non-interlaced PNGs");
+      var channels = colourType switch { 2 => 3, 6 => 4, _ => throw new NotSupportedException($"PNG colour type {colourType}") };
+
+      using var idat = new MemoryStream();
+      for (var at = 8; at < png.Length;)
+      {
+        var length = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(at, 4));
+        if (Encoding.ASCII.GetString(png, at + 4, 4) == "IDAT")
+          idat.Write(png, at + 8, length);
+        at += 12 + length;
+      }
+      idat.Position = 0;
+      using var inflated = new MemoryStream();
+      using (var zlib = new ZLibStream(idat, CompressionMode.Decompress))
+        zlib.CopyTo(inflated);
+      var raw = inflated.ToArray();
+
+      var stride = width * channels;
+      var pixels = new byte[height * stride];
+      for (var y = 0; y < height; y++)
+      {
+        var filter = raw[y * (stride + 1)];
+        for (var x = 0; x < stride; x++)
+        {
+          int a = x >= channels ? pixels[y * stride + x - channels] : 0;
+          int b = y > 0 ? pixels[(y - 1) * stride + x] : 0;
+          int c = x >= channels && y > 0 ? pixels[(y - 1) * stride + x - channels] : 0;
+          int value = raw[y * (stride + 1) + 1 + x];
+          pixels[y * stride + x] = (byte)(filter switch
+          {
+            0 => value,
+            1 => value + a,
+            2 => value + b,
+            3 => value + (a + b) / 2,
+            4 => value + Paeth(a, b, c),
+            _ => throw new NotSupportedException($"PNG filter {filter}"),
+          });
+        }
+      }
+      return new Png(width, height, channels, pixels);
+    }
+
+    /// <summary>
+    /// The ink box of the H: the bright (brass or neon) pixels inside the frame and clear of the rivets (viewBox 21 to
+    /// 79 both ways), where everything else is the plaque's dark face or the H's dark outline.
+    /// </summary>
+    public (int MinX, int MinY, int MaxX, int MaxY) InkBounds()
+    {
+      int from = (int)Math.Ceiling(Width * 0.21), to = (int)Math.Floor(Width * 0.79);
+      int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+      for (var y = from; y < to; y++)
+        for (var x = from; x < to; x++)
+        {
+          var at = (y * Width + x) * Channels;
+          if (Pixels[at] + Pixels[at + 1] < 260)
+            continue;
+          (minX, minY, maxX, maxY) = (Math.Min(minX, x), Math.Min(minY, y), Math.Max(maxX, x), Math.Max(maxY, y));
+        }
+      maxX.Should().BeGreaterThan(minX, "the icon has an H");
+      return (minX, minY, maxX, maxY);
+    }
+
+    private static int Paeth(int a, int b, int c)
+    {
+      int p = a + b - c, pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+      return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    }
   }
 }
