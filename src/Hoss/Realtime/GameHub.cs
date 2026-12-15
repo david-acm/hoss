@@ -22,5 +22,23 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle) : H
   /// token (the same rule as <c>SeatGuard</c>), at most one per seat per <see cref="QuickReactions.Gap"/>. Sent to the
   /// game's group as one <see cref="ReactionSent"/>, with a bot's occasional answer; nothing is stored or logged.
   /// </summary>
-  public Task<ReactOutcome> React(int gameId, int playerId, string? seatToken, string reaction) => throw new NotImplementedException($"{store}{throttle}");
+  public async Task<ReactOutcome> React(int gameId, int playerId, string? seatToken, string reaction)
+  {
+    if (!QuickReactions.IsKnown(reaction))
+      return ReactOutcome.UnknownReaction;
+
+    HossGame? game;
+    await using (var session = store.QuerySession())
+      game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(gameId), Context.ConnectionAborted);
+    if (game?.Player(new PlayerId(playerId)) is not { Bot: null, Left: false } seat)
+      return ReactOutcome.NotSeated;
+    if (!seat.Proves(seatToken))
+      return ReactOutcome.SeatTokenRequired;
+    if (!throttle.TryTake(gameId, seat.Seat.Number))
+      return ReactOutcome.TooSoon;
+
+    var sent = new ReactionSent(gameId, seat.Seat.Number, reaction, BotReplies.For(game, seat.Seat, reaction));
+    await Clients.Group(GroupFor(gameId)).SendAsync(QuickReactions.ReactedMethod, sent, Context.ConnectionAborted);
+    return ReactOutcome.Sent;
+  }
 }
