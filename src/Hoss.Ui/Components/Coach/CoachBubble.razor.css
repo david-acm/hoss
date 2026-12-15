@@ -28,12 +28,20 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 6px 8px 8px 12px;
   animation: coach-in var(--hoss-motion-quick) var(--hoss-motion-ease-out);
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .title {
+  flex: 1;
+  min-width: 0;
   font-family: var(--hoss-font-label);
   font-weight: 700;
   font-size: calc(14px * var(--hoss-label-scale));
@@ -45,12 +53,6 @@
   font-family: var(--hoss-font);
   font-size: 14px;
   line-height: 1.3;
-}
-
-.buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .lesson {

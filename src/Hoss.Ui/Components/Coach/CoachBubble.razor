@@ -8,12 +8,12 @@
   @if (_line is { } line)
   {
     <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" role="status" aria-live="polite" @key="line.Tip">
-      <span class="title" data-testid="coach-title">@line.Title</span>
-      <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
-      <span class="buttons">
+      <span class="head">
+        <span class="title" data-testid="coach-title">@line.Title</span>
         <button type="button" class="skip" data-testid="coach-skip" @onclick="EndAsync">SKIP</button>
         <button type="button" class="ok" data-testid="coach-ok" @onclick="() => DismissAsync(line)">@(line.Last ? "PLAY ON" : "GOT IT")</button>
       </span>
+      <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
     </div>
   }
   else
