@@ -35,6 +35,9 @@
 </div>
 
 @code {
+  /// <summary>How long everyone gets to read the summary before the dealer can deal the next hand.</summary>
+  public static TimeSpan CoolDown => throw new NotImplementedException();
+
   private ElementReference _next;
 
   [Parameter, EditorRequired]

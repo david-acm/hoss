@@ -18,6 +18,9 @@ public sealed class GameSummaryShould : UiTest
   /// <summary>How long the summary takes to fade out (the theme's quick motion).</summary>
   private static readonly TimeSpan Quick = Hoss.Ui.Table.StageTiming.For(Hoss.Ui.Theme.HossThemes.All[0]).Quick;
 
+  /// <summary>How long everyone gets to read the summary before the dealer can deal (HandSummaryModal.CoolDown).</summary>
+  private static readonly TimeSpan CoolDown = Hoss.Ui.Components.HandSummaryModal.CoolDown;
+
   private IRenderedComponent<Game> Open(GameResponse game, int playerId = Ana)
   {
     Api.Game = game;
@@ -110,6 +113,43 @@ public sealed class GameSummaryShould : UiTest
   }
 
   [Fact]
+  public void HoldTheDealersNextHandUntilEveryoneHasHadTimeToReadTheSummary()
+  {
+    var cut = Open(Scored(dealer: 3), Dee);
+
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeTrue("the others are still reading the summary");
+    cut.Find("[data-testid=summary-cooldown]").GetAttribute("style").Should().Contain($"--cooldown: {CoolDown.TotalMilliseconds}ms");
+
+    cut.InvokeAsync(() => Clock.Advance(CoolDown - TimeSpan.FromMilliseconds(1)));
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeTrue();
+
+    cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(1)));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeFalse());
+    cut.FindAll("[data-testid=summary-cooldown]").Should().BeEmpty("the bar has run out: the dealer can deal");
+  }
+
+  [Fact]
+  public void ShowThePlayersWhoWaitWhenTheDealerCanDealAndLetThemContinueAtOnce()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeFalse("CONTINUE only closes their own summary");
+    cut.Find("[data-testid=summary-cooldown]").TextContent.Should().Contain("Dee");
+
+    cut.InvokeAsync(() => Clock.Advance(CoolDown));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=summary-cooldown]").Should().BeEmpty());
+  }
+
+  [Fact]
+  public void KeepTheCoolDownOffAGameThatIsOver()
+  {
+    var cut = Open(Won());
+
+    cut.FindAll("[data-testid=summary-cooldown]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void KeepTheReadyToDealChipOffTheFeltWhileTheSummaryIsUp()
   {
     var cut = Open(Scored(dealer: 3));
@@ -137,6 +177,7 @@ public sealed class GameSummaryShould : UiTest
     var cut = Open(Scored(dealer: 3), Dee);
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/hands", new DealHandResponse(Code, 10, 3, 0));
     Api.Game = Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS");
+    cut.InvokeAsync(() => Clock.Advance(CoolDown));
 
     cut.Find("[data-testid=next-hand]").Click();
 
@@ -149,6 +190,7 @@ public sealed class GameSummaryShould : UiTest
   public void LeaveTheDealButtonToTheDealerBehindTheSummary()
   {
     var cut = Open(Scored(dealer: 3), Dee);
+    cut.InvokeAsync(() => Clock.Advance(CoolDown));
 
     cut.Find("[data-testid=next-hand]").Click();
 
