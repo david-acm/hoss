@@ -72,6 +72,27 @@ public sealed class DesktopShould(HossAppFixture app)
     }, theme);
   }
 
+  /// <summary>
+  /// Clubs pressed into the felt mid-trick (two cards down), on a phone and a laptop, in both themes: the club is one
+  /// outline, so the watermark has no hole in its middle and no darker or doubled seams where its lobes met.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task PressClubsIntoTheFeltAsOneShape(string theme)
+  {
+    using var api = app.Api();
+
+    var (code, next) = await IntoPlayAsync(api, ["One", "Pass", "Pass", "Pass"], plays: 2, trump: "Clubs");
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"19-trump-clubs-{theme}", $"/games/{code}/play?playerId={next}", async page =>
+    {
+      await Assertions.Expect(page.Locator(".felt [data-testid=trick-area] [data-place] .playing-card")).ToHaveCountAsync(2);
+      await Assertions.Expect(page.Locator("[data-testid=trump-mark]")).ToHaveAttributeAsync("data-suit", "Clubs");
+      await Assertions.Expect(page.Locator("[data-testid=trump-mark] svg.suit-icon > *")).ToHaveCountAsync(1);
+      await Screens.AssertTrumpMarkClearAsync(page, "clubs mid-trick");
+    }, theme, viewports: [Screens.Viewports[0], Screens.Viewports[1]]);
+  }
+
   /// <summary>The side panel's TRUMP fact shows its suit and the whole name ("Diamonds" was cut to "Diamo…" at 1280).</summary>
   private static async Task TrumpNamedInFullAsync(IPage page)
   {
@@ -162,7 +183,7 @@ public sealed class DesktopShould(HossAppFixture app)
   /// Deals, bids <paramref name="bids"/> in turn from the dealer's left, names spades for the bid winner, and plays
   /// <paramref name="plays"/> cards (the first each player may play). Returns the code and the player whose move it is.
   /// </summary>
-  private static async Task<(int Code, int Viewer)> IntoPlayAsync(HttpClient api, string[] bids, int plays)
+  private static async Task<(int Code, int Viewer)> IntoPlayAsync(HttpClient api, string[] bids, int plays, string trump = "Spades")
   {
     var code = (await ReadAsync(await api.PostAsync("/api/games", content: null))).GetProperty("gameId").GetInt32();
     var bySeat = new Dictionary<int, int>();
@@ -182,7 +203,7 @@ public sealed class DesktopShould(HossAppFixture app)
       (await api.PostAsJsonAsync($"/api/games/{code}/players/{bidder}/bids", new { bid })).EnsureSuccessStatusCode();
     }
     var winner = bySeat[(await ReadAsync(await api.GetAsync($"/api/games/{code}"))).GetProperty("currentSeat").GetInt32()];
-    (await api.PostAsJsonAsync($"/api/games/{code}/players/{winner}/trump", new { suit = "Spades" })).EnsureSuccessStatusCode();
+    (await api.PostAsJsonAsync($"/api/games/{code}/players/{winner}/trump", new { suit = trump })).EnsureSuccessStatusCode();
 
     for (var play = 0; play < plays; play++)
     {
