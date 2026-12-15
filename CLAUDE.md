@@ -561,7 +561,12 @@ TestFlight release, which uploads with no approval step** (TestFlight builds rea
 `ios-signing` deploys from `main` only; warns if `ios-signing` still has a reviewer), then **one macOS job** `release`
 in the `ios-signing` environment (certificate, profile and the App Store Connect key `ASC_API_KEY_P8`), each step only
 if the ones before passed: the secrets are set (`ios-release-secrets.sh`), the render check (composite action
-`.github/actions/ios-render`, also used by `ios-render.yml`), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
+`.github/actions/ios-render`, also used by `ios-render.yml`; about 19 min, so only when the commits since the previous
+successful release can break startup: `plan` decides on Linux with `ios-release-render.sh` → `release-base.sh` +
+`MODE=release ios-render-needed.sh` (the shell, iOS workflows/actions/scripts, `Hoss.Ui/wwwroot` JS, `index.html` /
+`App.razor` / `Routes.razor` / `HossUi.cs`, `Hoss.Ui/Layout`, the Ui/Shared csproj, `Directory.*`, `global.json`, the
+icons); no base or an API error renders; dispatch input `render: auto|always|skip`; decision and files in the job
+summary), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
 `CFBundleVersion` = the run number), the `altool` upload (`testflight-upload.sh`). One job means one wait for a macOS
 runner (a separate upload job once waited 10.6 min and twice never got one). Concurrency group `ios-release`,
 `cancel-in-progress: false`: one at a time, a newer release replaces one still waiting, a started one is never
