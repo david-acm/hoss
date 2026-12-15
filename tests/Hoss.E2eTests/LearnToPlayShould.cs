@@ -44,10 +44,11 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   [InlineData("mobile")]
   [InlineData("medium")]
   [InlineData("large")]
+  [InlineData("se-safari")]
   public async Task CoachTheLessonHandOneIdeaAtATimeUntilTheScore(string viewport)
   {
     using var flags = app.FlagsOn(HossFeatures.LearnMode, HossFeatures.BidHint);
-    var (_, width, height) = Screens.Viewports.Single(v => v.Name == viewport);
+    var (_, width, height) = Screens.Viewports.Concat(Screens.Phones).Single(v => v.Name == viewport);
     await using var context = await app.Browser.NewContextAsync(new()
     {
       BaseURL = app.BaseUrl,
@@ -75,6 +76,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
         {
           taught.Add(title);
           await SaveAsync(page, $"61-learn-{taught.Count}-{Slug(title)}", viewport, width, height);
+          await AssertClearOfThePlayAsync(page, title, viewport);
         }
         if (title != "SCORING")
         {
@@ -127,6 +129,46 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     {
       // The table moved on (a coach bubble arrived, or the move went by): look again.
     }
+  }
+
+  /// <summary>
+  /// Where the bubble sits (owner, 2026-12-15): over the felt's middle-top, below the partner's badge and their bid or
+  /// card, so the partner stays in view, and clear of the rest of the trick and of the status line; its buttons tappable.
+  /// Answers what it covers, and whether each button is the topmost thing at its centre.
+  /// </summary>
+  private const string BubbleOverlaps = """
+    () => {
+      const bubble = document.querySelector('[data-testid=coach-tip]').getBoundingClientRect();
+      const felt = document.querySelector('[data-testid=table]').getBoundingClientRect();
+      const hits = r => r.width > 1 && r.height > 1 && r.left < bubble.right - .5 && r.right > bubble.left + .5
+        && r.top < bubble.bottom - .5 && r.bottom > bubble.top + .5;
+      const name = e => e.dataset.testid ?? e.closest('[data-place]')?.dataset.place ?? e.className;
+      const covered = [];
+      for (const e of document.querySelectorAll('[data-testid=table-seat-top] [data-testid^=seat-badge], [data-testid=status], '
+          + '.felt [data-place] .playing-card, .felt [data-place] .bid-card, .felt [data-testid=bid-next]'))
+        if (hits(e.getBoundingClientRect())) covered.push(name(e) + ' ' + (e.textContent ?? '').trim().slice(0, 20));
+      const tappable = ['coach-ok', 'coach-skip'].filter(id => {
+        const r = document.querySelector(`[data-testid=${id}]`).getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return top && top.closest(`[data-testid=${id}]`);
+      });
+      const inside = bubble.left >= felt.left - .5 && bubble.right <= felt.right + .5 && bubble.top >= felt.top - .5 && bubble.bottom <= felt.bottom + .5;
+      return { covered, tappable, inside,
+        where: `bubble ${Math.round(bubble.top)}..${Math.round(bubble.bottom)}, felt ${Math.round(felt.top)}..${Math.round(felt.bottom)}` };
+    }
+    """;
+
+  private static async Task AssertClearOfThePlayAsync(IPage page, string title, string viewport)
+  {
+    // Where things come to rest: the bubble and the cards slide in.
+    await page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
+    var found = await page.EvaluateAsync<System.Text.Json.JsonElement>(BubbleOverlaps);
+    var where = found.GetProperty("where").GetString();
+    found.GetProperty("inside").GetBoolean().Should().BeTrue($"the {title} bubble sits on the felt at {viewport} ({where})");
+    found.GetProperty("covered").EnumerateArray().Select(e => e.GetString()).Should()
+      .BeEmpty($"the {title} bubble leaves the partner, the trick and the status line in view at {viewport} ({where})");
+    found.GetProperty("tappable").EnumerateArray().Select(e => e.GetString()).Should()
+      .BeEquivalentTo(["coach-ok", "coach-skip"], $"GOT IT and SKIP can be tapped at {viewport}");
   }
 
   /// <summary>A coach bubble is up, or it is the learner's move.</summary>

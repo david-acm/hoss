@@ -123,6 +123,20 @@ public sealed class LearnModeShould : UiTest
   }
 
   [Fact]
+  public void SitTheBubbleOnTheFeltWhereItIsPlacedUnderThePartner()
+  {
+    FlagOn();
+    var coach = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-coach.js");
+    coach.SetupVoid("place", _ => true).SetVoidResult();
+
+    var cut = Table(AnasBidToBeatThree());
+
+    // Over the felt's middle-top (owner, 2026-12-15): hoss-coach.js sets its top under the partner's badge and bid.
+    cut.WaitForAssertion(() => cut.Find("[data-testid=table] [data-testid=coach] [data-testid=coach-tip]"));
+    cut.WaitForAssertion(() => coach.VerifyInvoke("place"));
+  }
+
+  [Fact]
   public void ShowTheNextIdeaOnceOneIsDismissed()
   {
     FlagOn();
