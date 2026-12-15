@@ -22,6 +22,10 @@ public static class FeatureFlagsSetup
   /// <summary>How often the store is asked for changes at most: well inside the Free tier's 1,000 requests a day.</summary>
   public static readonly TimeSpan StoreRefresh = TimeSpan.FromMinutes(5);
 
+  /// <summary>As <see cref="AddHossFeatureFlags(WebApplicationBuilder)"/>, reading the store with the given credential (tests).</summary>
+  public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, TokenCredential credential) =>
+    throw new NotImplementedException();
+
   public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder)
   {
     var endpoint = builder.Configuration[$"{Section}:Endpoint"];
@@ -51,7 +55,7 @@ public static class FeatureFlagsSetup
   }
 
   /// <summary>The app's user-assigned managed identity in Azure (AZURE_CLIENT_ID); a developer's own sign-in locally.</summary>
-  private static TokenCredential Credential(string? clientId) =>
+  public static TokenCredential Credential(string? clientId) =>
     string.IsNullOrEmpty(clientId)
       ? new DefaultAzureCredential()
       : new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(clientId));
