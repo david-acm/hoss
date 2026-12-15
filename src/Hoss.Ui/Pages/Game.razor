@@ -72,6 +72,8 @@
       <Garland />
       @* In season: a sprig of holly (wood) or a neon star (neon) pinned in the felt's empty top-left corner. *@
       <SeasonSprig TestId="felt-season" Class="felt-corner" />
+      @* In season: a small still cross in the felt's other top corner, in the same style. *@
+      <SeasonCross TestId="felt-cross" Class="felt-corner-right" />
       @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner.
          Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)

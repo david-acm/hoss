@@ -844,3 +844,13 @@
   width: calc(32px * var(--hoss-zoom));
   height: auto;
 }
+
+/* In season: a small cross in the felt's top-right corner, opposite the ornament, clear of the seats and the trick. */
+.felt ::deep .season-cross.felt-corner-right {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 1;
+  width: calc(13px * var(--hoss-zoom));
+  height: calc(17px * var(--hoss-zoom));
+}
