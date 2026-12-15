@@ -83,6 +83,18 @@ public sealed class SeeTheHandsShould : UiTest
   }
 
   [Fact]
+  public void GoBackToTheSummaryOnEscape()
+  {
+    FlagOn();
+    var cut = Open(SeeTheHands());
+    cut.Find("[data-testid=see-hands]").Click();
+
+    cut.Find("[data-testid=deal-sheet]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+    cut.FindAll("[data-testid=deal-sheet]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void LookAsTodayWithTheFlagOff()
   {
     var cut = Open(SeeTheHands());

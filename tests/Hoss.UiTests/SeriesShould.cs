@@ -105,6 +105,16 @@ public sealed class SeriesShould : UiTest
   }
 
   [Fact]
+  public void AppearInTheLobbyWhenTheFlagIsSwitchedOn()
+  {
+    var cut = OpenLobby(Game(Code, Player(1, "Ana", 0)) with { Series = new SeriesView(2, 1, 0) });
+
+    SeriesOn();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=lobby-series]").TextContent.Should().Be("GAME 2 · US 1 – THEM 0"));
+  }
+
+  [Fact]
   public void ShowNoSeriesInTheLobbyWithTheFlagOff()
   {
     var cut = OpenLobby(Game(Code, Player(1, "Ana", 0)) with { Series = new SeriesView(2, 0, 1) });
