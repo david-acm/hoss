@@ -64,7 +64,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     last trick or a big win's celebration still on the felt) never opens.
   - With reduced motion: no burst, no shake, no count-up; it still fades out on the deal.
 - **Wording.** No teaching or explainer sentences on game screens; the rules live only in the sheet's "How
-  Hoss works". Short state lines are fine ("Everyone passed. You must bid.").
+  Hoss works". Short state lines are fine ("Everyone passed. You must bid."). Two exceptions, both owner decisions of
+  2026-12-15 and each behind its flag: the LEARN TO PLAY lesson's coach bubbles (only on a lesson table), and Guided
+  mode's bid hint chip ("≈ 3 tricks if ♠ is trump", an estimate, never a command).
 - **Sound.** No sound icon in the status line; sound is a switch in the sheet.
 - **Motion pace.** The table's motion runs at **1.2** times the durations the themes are designed with, in both
   themes (`MotionPace.Table`). One pace scales the card flight, the trick's hold and collect, the deal, the scenes,

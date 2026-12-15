@@ -14,8 +14,8 @@ reached, means the default.
 | `ThemeSounds` | on (shipped) | Every theme plays the neon sound set: the wooden table loses its knocks, bell and dulcimer. |
 | `Music` | on (shipped) | The Music switch is hidden from the game info sheet and no music plays (a tune already playing stops). |
 | `Christmas` | on (shipped) | No seasonal layer, even from Dec 1 to Jan 6 (taking it down mid-season removes it from open pages). |
-| `LearnMode` | off (not built yet) | |
-| `BidHint` | off (not built yet) | |
+| `LearnMode` | off | No LEARN TO PLAY link on the landing page and no coach bubbles, even on a lesson's URL (`?learn=true`). |
+| `BidHint` | off | Guided mode shows no "≈ 3 tricks if ♠ is trump" chip by YOUR BID. |
 | `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
 | `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
 | `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |

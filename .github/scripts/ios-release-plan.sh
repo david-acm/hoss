@@ -97,7 +97,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     for w in "${warnings[@]}"; do echo "| ⚠️ $w | |"; done
     if [ "$ENVIRONMENTS" = "ios-signing:no" ]; then
       echo
-      echo "One macOS job runs next: the render check, the signed build, then the TestFlight upload, each only if the"
+      echo "One macOS job runs next: the render check (when needed, below), the signed build, then the TestFlight upload, each only if the"
       echo "step before it passed."
     fi
   } >> "$GITHUB_STEP_SUMMARY"

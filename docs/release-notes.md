@@ -32,6 +32,7 @@ When you go Hoss, the swap now asks your partner for their best trump, so you on
 | `title` | required | short, in the players' words, at most 60 characters |
 | `audience` | required | `players` (the app's What's new and TestFlight) or `testers` (TestFlight only: a change worth testing that players would not notice) |
 | `testers` | optional | how to test it, one line; TestFlight only |
+| `flag` | optional | the `HossFeatures` flag the feature is behind (e.g. `HardBot`): the app shows the note to players only while that flag is on, and counts it new on the landing card once it is switched on; TestFlight keeps it and names the flag on its "To test" line (testers can switch flags); CI accepts only a real flag |
 
 The text under the front matter is one or two plain sentences for players (at most 400 characters). No PR or issue
 numbers, no jargon, no markdown headings. Values may be quoted; no comments, no other keys, LF line endings.

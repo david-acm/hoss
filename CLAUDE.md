@@ -23,7 +23,8 @@ single implementation. Plain records and enums.
 src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the server and the UI share, same namespaces
   Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
-                              records), SeatToken (header/new/hash)
+                              records), SeatToken (header/new/hash), HandStrength (the Medium bot's estimate of a hand per
+                              trump; shared so Guided mode's bid hint reads it too)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags
@@ -37,7 +38,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate, HardBot + its
+                              (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
                               Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
@@ -93,7 +94,7 @@ tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeH
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
-release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers):
+release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
 contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
                               app-api.released.json (what the latest released app build sends), app-live (the switch)
@@ -362,7 +363,14 @@ In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands ea
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug (checked by CI's
 "iOS app renders").
-Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
+Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
+`BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
+`HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
+quiet link on the landing page deals an Easy bot table (`PlayWithBotsAsync`), turns Guided on and opens
+`/games/{id}/play?playerId=N&learn=true`; `Components/Coach/CoachBubble` shows one `Table/Coach` idea at a time (bidding,
+going Hoss, naming trump, the bars of the trump named, following the suit led, the hand's score), worded from what
+happened, each dismissable, SKIP always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the game
+plays on as normal. No endpoint, nothing stored.
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
@@ -518,7 +526,9 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
 sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
 never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
-dismissing the card writes it). The contract for a note (front matter, file name = id) is the release pipeline's;
+dismissing the card writes it). A note with `flag: <HossFeatures name>` is shown only while that flag is on
+(`ReleaseNotes.Shown`, re-rendered on `FeatureFlags.Changed`), and its id stays in the seen mark so it counts as new
+whenever its flag is switched on. The contract for a note (front matter, file name = id) is the release pipeline's;
 `ReleaseNotesShould` checks every players' note of the folder is built in.
 
 **Privacy policy and support** (`/privacy`, `/support`: `src/Hoss.Ui/Pages/Legal/`, linked from the landing page's
@@ -567,7 +577,12 @@ TestFlight release, which uploads with no approval step** (TestFlight builds rea
 `ios-signing` deploys from `main` only; warns if `ios-signing` still has a reviewer), then **one macOS job** `release`
 in the `ios-signing` environment (certificate, profile and the App Store Connect key `ASC_API_KEY_P8`), each step only
 if the ones before passed: the secrets are set (`ios-release-secrets.sh`), the render check (composite action
-`.github/actions/ios-render`, also used by `ios-render.yml`), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
+`.github/actions/ios-render`, also used by `ios-render.yml`; about 19 min, so only when the commits since the previous
+successful release can break startup: `plan` decides on Linux with `ios-release-render.sh` → `release-base.sh` +
+`MODE=release ios-render-needed.sh` (the shell, iOS workflows/actions/scripts, `Hoss.Ui/wwwroot` JS, `index.html` /
+`App.razor` / `Routes.razor` / `HossUi.cs`, `Hoss.Ui/Layout`, the Ui/Shared csproj, `Directory.*`, `global.json`, the
+icons); no base or an API error renders; dispatch input `render: auto|always|skip`; decision and files in the job
+summary), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
 `CFBundleVersion` = the run number), the `altool` upload (`testflight-upload.sh`). One job means one wait for a macOS
 runner (a separate upload job once waited 10.6 min and twice never got one). Concurrency group `ios-release`,
 `cancel-in-progress: false`: one at a time, a newer release replaces one still waiting, a started one is never

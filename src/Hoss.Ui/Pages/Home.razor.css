@@ -768,10 +768,20 @@
 .tagline,
 .field-label,
 .or label,
-.join-link,
-.foot {
+.join-link {
   position: relative;
   z-index: 0;
+}
+
+/* The foot is already fixed in the corner from 720px wide: only the phone's in-flow foot needs a position for its patch. */
+.foot {
+  z-index: 0;
+}
+
+@media (max-width: 719px) {
+  .foot {
+    position: relative;
+  }
 }
 
 .tagline::before,
@@ -785,4 +795,10 @@
   z-index: -1;
   background: var(--hoss-xmas-text-ground, none);
   pointer-events: none;
+}
+
+/* LEARN TO PLAY (LearnMode flag): the join link's quiet look, a touch tighter so the landing still fits a short phone. */
+.learn-link {
+  min-height: 36px;
+  margin-top: -6px;
 }

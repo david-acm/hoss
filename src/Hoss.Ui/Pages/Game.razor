@@ -126,6 +126,11 @@
           <span class="won-bid" data-testid="won-bid"><span class="who">@MyName(view)</span> @mine@BidSuit(view)</span>
         }
       </div>
+      @* LEARN TO PLAY: the coach, only on a lesson table (?learn=true) and only with the LearnMode flag on. *@
+      @if (Learn && Flags.IsOn(HossFeatures.LearnMode) && view.Stage is not (GameStage.Finished or GameStage.Lobby))
+      {
+        <CoachBubble View="view" OnEnd="EndLesson" Hidden="@(_summary is not null && !_summaryWaits)" />
+      }
       @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
       @if (_celebrating is { } big)
       {
@@ -142,7 +147,7 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
+                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" />
     <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
@@ -271,6 +276,10 @@
 
   [SupplyParameterFromQuery]
   public int? PlayerId { get; set; }
+
+  /// <summary>A LEARN TO PLAY lesson (the landing page's link): the coach's bubbles, while the LearnMode flag is on.</summary>
+  [SupplyParameterFromQuery]
+  public bool Learn { get; set; }
 
   private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId) : null;
 
@@ -946,6 +955,18 @@
     CatchSummary();
     StateHasChanged();
   });
+
+  /// <summary>The lesson is over (SKIP, or PLAY ON): the same table, as a normal game, without the coach.</summary>
+  private void EndLesson() =>
+    Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play", replace: true);
+
+  /// <summary>A flag switched while the page is open (docs/feature-flags.md): what it shows follows at once.</summary>
+  /// <summary>
+  /// Guided mode's bid hint on your bid ("≈ 3 tricks if ♠ is trump"), only with the BidHint flag on (owner decision 2);
+  /// otherwise null, and the status line is as it always was.
+  /// </summary>
+  private string? BidHintOf(TableView view) =>
+    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Hand) : null;
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 
