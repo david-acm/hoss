@@ -16,10 +16,10 @@ reached, means the default.
 | `Christmas` | on (shipped) | No seasonal layer, even from Dec 1 to Jan 6 (taking it down mid-season removes it from open pages). |
 | `LearnMode` | off (not built yet) | |
 | `BidHint` | off (not built yet) | |
-| `QuickReactions` | off (not built yet) | |
+| `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
 | `Series` | off (not built yet) | |
 | `Records` | off (not built yet) | |
-| `BotVoices` | off (not built yet) | |
+| `BotVoices` | off | Bots wear the plain robot mark and say the table's words, as before. |
 | `SeeTheHands` | off (not built yet) | |
 | `HardBot` | off (not built yet) | |
 

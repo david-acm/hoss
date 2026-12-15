@@ -67,14 +67,24 @@
   /// </summary>
   public void Quick(ReactionSent sent)
   {
-    _ = sent;
+    if (!Flags.IsOn(HossFeatures.QuickReactions) || !Settings.Reactions || View is not { } view || sent.GameId != view.Game.GameId)
+      return;
+
+    if (QuickReactionWords.For(sent.Seat, sent.Reaction) is { } said)
+    {
+      Shout([Voiced(said, view)]);
+      StateHasChanged();
+    }
+
+    if (sent.Reply is { } reply && QuickReactionWords.For(reply.Seat, reply.Reaction) is { } answer)
+      _ = ShoutLaterAsync([Voiced(answer, view, moment: 1)], ReplyAfter);
   }
 
   private Reaction Voiced(Reaction reaction, TableView view, int moment = 0) =>
-    reaction;
+    Flags.IsOn(HossFeatures.BotVoices) ? BotVoices.Speak(reaction, view, moment) : reaction;
 
   private IReadOnlyList<Reaction> Voiced(IReadOnlyList<Reaction> reactions, TableView view) =>
-    reactions;
+    Flags.IsOn(HossFeatures.BotVoices) ? [.. reactions.Select(r => BotVoices.Speak(r, view))] : reactions;
 
   private void Shout(IReadOnlyList<Reaction> reactions)
   {

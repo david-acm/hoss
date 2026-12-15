@@ -21,6 +21,7 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 | Rematch | `Rematch` | A new stream with the same names and seat-token hashes | As above |
 | Feedback: `Message` (≤ 1000 chars), `Category`, `Page` (path only: `FeedbackButton` drops `?` and `#`), `GameId`, `Stage`, `Theme`, `Viewport`, `UserAgent` (context clipped to 512 chars) | `SubmitFeedback` (`POST /api/feedback`) from `Layout/FeedbackButton` | `FeedbackEvents.V1.FeedbackSubmitted` in its own `feedback-{guid}` stream, with a timestamp. No name, no seat | The operator (read from the event store) |
 | Wolverine envelopes (`GameChanged`, bot turns: game ids only) | outbox | Wolverine tables in `hoss`, transient | — |
+| Quick reactions (the `QuickReactions` flag): a fixed reaction id (`QuickReactions.All`: "nice", "oops", …) said from a seat | `GameHub.React` (`src/Hoss/Realtime/GameHub.cs`), from `Pages/Game.razor`'s fan; checked against the seat's token | **Not kept**: relayed at once to the game's SignalR group (every screen at the table, spectators too) as `ReactionSent` with the seat number, never stored, never logged. Only an in-memory "last reaction" time per game and seat (`ReactionThrottle`) for the 3 s limit | Everyone at the table, at that moment |
 | Deploy smoke-test games (players `smoke-<run id>-N`) | `infra/scripts/smoke-api.sh`, every deploy | Left in the production database | Not user data |
 
 Nothing deletes games or feedback automatically today.

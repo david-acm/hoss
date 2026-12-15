@@ -65,8 +65,17 @@
   /// </summary>
   public async Task PokeAsync()
   {
-    await Task.CompletedTask;
+    if (Move is null || _poked == Move || _module is null)
+      return;
     _poked = Move;
+    try
+    {
+      await _module.InvokeVoidAsync("poke");
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to keep time: no reminder.
+    }
   }
 
   /// <summary>hoss-reminder.js: reminder <paramref name="reminder"/> of the move is due.</summary>

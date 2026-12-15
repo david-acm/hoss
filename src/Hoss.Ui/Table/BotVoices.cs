@@ -78,6 +78,10 @@ public static class BotVoices
   /// </summary>
   public static Reaction Speak(Reaction reaction, TableView view, int moment = 0)
   {
-    throw new NotImplementedException($"{reaction}{view}{moment}{VoiceMoment}");
+    if (reaction.Seat is not { } seat || Of(view.At(seat)) is not { } voice || !voice.Lines.TryGetValue(reaction.Mood, out var lines))
+      return reaction;
+
+    var seed = Reactions.Seed(view.Game.GameId, view.Game.HandNumber, VoiceMoment + moment, seat, reaction.Kind);
+    return seed % 2 == 0 ? reaction : reaction with { Shout = Reactions.Pick(lines, seed / 2) };
   }
 }

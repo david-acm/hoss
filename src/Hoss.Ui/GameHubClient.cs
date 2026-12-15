@@ -127,8 +127,17 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   /// </summary>
   public virtual async Task<ReactOutcome?> ReactAsync(int gameId, int playerId, string? seatToken, string reaction, CancellationToken ct = default)
   {
-    await Task.CompletedTask;
-    throw new NotImplementedException($"{gameId}{playerId}{seatToken}{reaction}{ct}");
+    if (_connection is not { State: HubConnectionState.Connected } connection)
+      return null;
+    try
+    {
+      return await connection.InvokeAsync<ReactOutcome>(ReactMethod, gameId, playerId, seatToken, reaction, ct);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    {
+      logger.LogInformation("A reaction in game {GameId} was not sent: {Reason}", gameId, ex.Message);
+      return null;
+    }
   }
 
   public virtual async ValueTask DisposeAsync()

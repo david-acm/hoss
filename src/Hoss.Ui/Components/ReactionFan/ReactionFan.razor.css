@@ -1,5 +1,5 @@
-/* The fan opens upward from your badge, over the felt's bottom edge: two rows of four chips in the banner's colours,
-   each popping in. Above the hand and the felt, below the dialogs. */
+/* The fan opens upward from your badge, over the felt's bottom edge: the chips wrap into two rows in the banner's
+   colours, each popping in, as wide as their words (never wider than the screen). Above the hand and the felt, below the dialogs. */
 .fan-scrim {
   position: fixed;
   inset: 0;
@@ -11,8 +11,10 @@
   left: 0;
   bottom: calc(100% + 10px);
   z-index: 45;
-  display: grid;
-  grid-template-columns: repeat(4, auto);
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: min(370px, calc(100vw - 20px));
   gap: 6px;
   padding: 8px;
   box-sizing: border-box;
@@ -57,7 +59,7 @@
   cursor: default;
 }
 
-/* A narrow phone: smaller chips, so two rows of four still fit beside the edge of the screen. */
+/* A narrow phone: smaller chips, so two rows still fit beside the edge of the screen. */
 @media (max-width: 400px) {
   .fan {
     gap: 4px;
