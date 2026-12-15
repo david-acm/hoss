@@ -445,7 +445,7 @@ CI (`.github/workflows/ci.yml`, PRs + pushes to `main`, no path filter), first *
 `infra/` Bicep change none, a `tests/` change all but the image, `src/`, `.github/` or an unknown path all; every other
 job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci-scope.md), tested with a fixture row per
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
-ios-shell.yml and security.yml), then all jobs in parallel except the last: **Build & test** (build,
+ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
 `git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, chromium-deps, test shards, CI result, image scan, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
@@ -537,10 +537,17 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 
 **iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
-(`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs
-a macOS job); the slow **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page
-shown) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change (`ios-render-needed.sh`), on
-main before every signed build (in the release job, see below) and nightly. So **every merged UI change also starts a
+(`ios-shell.yml`) runs on **every** PR and ends in one stable check, **`iOS shell result`** (the iOS check main's ruleset
+can require: [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md#the-ios-check)); its first Linux job
+(`ios-render-needed.sh`: `compile`, `render`) decides what spends macOS minutes. It compiles the app unsigned for the
+simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs a macOS job),
+and the result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
+**iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page shown; advisory on a PR,
+not in the result) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change, on
+main before every signed build (in the release job, see below) and nightly. The render action shuts the simulator down when the
+check ends, pass or fail (`.github/scripts/ios-simulator.sh` ready/stop), so the signed AOT build after it has the runner
+to itself; booting it during the build (`start`, the action's `boot-during-build` input) is off: measured on #179, the
+Release build beside a booting simulator took 32 min instead of about 14, more than the 8 min the early boot saved. So **every merged UI change also starts a
 TestFlight release, which uploads with no approval step** (TestFlight builds reach only the owner's internal testers).
 **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`): `plan`
 (Linux, no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set and

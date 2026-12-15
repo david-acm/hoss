@@ -130,6 +130,26 @@ YML
   exit_is 1 && says 'e2e'
 }
 
+# ios-shell.yml's "iOS shell result" (the iOS check main's ruleset can require, docs/ci-merge-gate.md): the same script,
+# its `changes` job saying whether the compile is needed.
+t_ios_shell_result_passes_when_the_compile_was_not_needed() {
+  run "$(scoped 'compile=false,render=false' compile=skipped)"
+  exit_is 0 && says 'compile: skipped (not needed for this change)'
+}
+t_ios_shell_result_fails_when_a_needed_compile_failed_or_was_skipped() {
+  run "$(scoped 'compile=true,render=false' compile=failure)"; exit_is 1 || return 1
+  run "$(scoped 'compile=true,render=true' compile=skipped)"; exit_is 1 && says 'compile: skipped although this change needs it'
+}
+t_ios_shell_result_passes_when_the_needed_compile_passed() {
+  run "$(scoped 'compile=true,render=true' compile=success)"
+  exit_is 0
+}
+t_summary_takes_the_result_title() {
+  WORK="$(mktemp -d)"
+  NEEDS="$(needs compile=success)" RESULT_TITLE="iOS shell result" GITHUB_STEP_SUMMARY="$WORK/summary.md" bash "$SCRIPT" > "$WORK/log" 2>&1
+  grep -qx '### iOS shell result' "$WORK/summary.md"
+}
+
 check "every job succeeding passes" t_all_success_passes
 check "a failed job fails and is named" t_a_failure_fails_and_is_named
 check "a cancelled job fails" t_a_cancelled_job_fails
@@ -145,6 +165,10 @@ check "a sql-image nothing needs passes skipped" t_a_sql_image_nothing_needs_pas
 check "a needed sql-image that failed fails" t_a_needed_sql_image_that_failed_fails
 check "ci.yml's CI result needs every other job" t_ci_result_needs_every_other_job
 check "--check-needs catches a job missing from needs" t_check_needs_catches_a_missing_job
+check "iOS shell result: passes when the compile was not needed" t_ios_shell_result_passes_when_the_compile_was_not_needed
+check "iOS shell result: fails when a needed compile failed or was skipped" t_ios_shell_result_fails_when_a_needed_compile_failed_or_was_skipped
+check "iOS shell result: passes when the needed compile passed" t_ios_shell_result_passes_when_the_needed_compile_passed
+check "the summary takes RESULT_TITLE as its heading" t_summary_takes_the_result_title
 
 echo "ci-result.test.sh: $PASS passed, $FAILED failed"
 [ "$FAILED" = 0 ]

@@ -12,7 +12,10 @@ push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or t
   release     xcode-27, env ios-signing   ONE job; each step runs only if every step before it passed:
                 1. the four secrets are set (ios-release-secrets.sh; seconds, not after the builds)
                 2. iOS app renders: the app built Release launches on a simulator and shows the landing page
-                   (.github/actions/ios-render, about 25 minutes; the same check as ios-render.yml)
+                   (.github/actions/ios-render, about 20-25 minutes; the same check as ios-render.yml). The
+                   simulator is shut down when the check ends, pass or fail (.github/scripts/ios-simulator.sh), so
+                   step 3 has the runner to itself. Booting it during the build is an opt-in input
+                   (boot-during-build), off: the build beside a booting simulator took twice as long (PR #179)
                 3. signed .ipa (CFBundleVersion = run number) → artifact hoss-ios-<build> (14 days)
                    (.github/actions/ios-signed-ipa)
                 4. altool upload to App Store Connect (testflight-upload.sh, about 2 minutes)
@@ -26,11 +29,19 @@ TestFlight processing (testflight-status.yml), started by the release run's succ
   report      ubuntu, no secrets       the build's final state on the pre-release and the PRs
 ```
 
-PRs that touch the app or the pipeline also get **iOS shell** (`ios-shell.yml`): an unsigned simulator compile (about
-2 minutes), no secrets. The slow **iOS app renders** check (`ios-render.yml`) runs on a PR only when it changes
-`src/Hoss.Shell/**`, the iOS workflows, `setup-maui`, the iOS composite actions or the iOS scripts (`.github/scripts/ios-render-needed.sh`); a
-change to `Hoss.Ui`, `Hoss.Shared` or the icons is render-checked on `main` before its TestFlight build (above), and
-every night (06:43 UTC; or Actions → iOS app renders → Run workflow). Web-only PRs run no macOS job. The scripts' logic is
+Every PR runs **iOS shell** (`ios-shell.yml`, no path filter), so its last job, **`iOS shell result`**, always reports
+and main's ruleset can require it ([ci-merge-gate.md](ci-merge-gate.md#the-ios-check)). Its first job (Linux, seconds,
+`.github/scripts/ios-render-needed.sh`) reads the PR's files and decides what needs macOS:
+- the **compile** (`iOS shell / Compile (simulator, unsigned)`: an unsigned simulator build, about 2 minutes, no
+  secrets) for a PR that changes the app (`src/Hoss.Shell/**`, `Hoss.Ui`, `Hoss.Shared`, the icons) or its pipeline;
+- the slow **iOS app renders** check (`ios-render.yml`) only when it changes `src/Hoss.Shell/**`, the iOS workflows,
+  `setup-maui`, the iOS composite actions or the iOS scripts; a change to `Hoss.Ui`, `Hoss.Shared` or the icons is
+  render-checked on `main` before its TestFlight build (above), and every night (06:43 UTC; or Actions → iOS app
+  renders → Run workflow).
+
+`iOS shell result` is green when the compile passed or was not needed, red when it failed, was cancelled or was skipped
+although needed (`.github/scripts/ci-result.sh`, as CI's `CI result`). It does not wait for the render check, which
+stays advisory on a PR. Web-only PRs run no macOS job. The scripts' logic is
 tested on Linux in CI's **Build & test** job (`tests/scripts/ios-release.test.sh`, `tests/scripts/select-xcode.test.sh`,
 with fake `gh`/`xcrun`/`curl`).
 
