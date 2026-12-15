@@ -10,11 +10,13 @@
 // - Starts only after a tap or key (browsers require it); a page that already had one starts at once.
 // - One fixed level, well under the cues; ducks under every cue but the card flicks and the bid tok (onCue); fades out
 //   while the page is hidden and back in, where it left off, when it is shown; a theme change cross-fades.
+// - When iOS left the AudioContext stuck after the app was in the background, hoss-feedback.js replaces it (onRenew)
+//   and the music starts over on the new one: from the next tap, or at once where the page may start audio itself.
 // - In the Christmas season the page asks for a playlist instead (`playlists`): the theme's three carols, each played
 //   through and then another, cross-fading as one ends; shuffled each round, never the same carol twice in a row.
 // Best effort throughout: no audio, a file that will not load or decode, just stays quiet; nothing here throws.
 
-import { audioContext, onCue } from './hoss-feedback.js';
+import { audioContext, onCue, onRenew } from './hoss-feedback.js';
 
 // The loop lengths the files were rendered to (tools/music/scores.py; MusicFilesShould keeps them equal); a carol
 // (tools/music/carols.py) is played through once instead.
@@ -47,6 +49,7 @@ const HIDE = 0.6; // out when the page is hidden
 const DUCK = 0.45; // about -7 dB under a cue
 const CALM = new Set(['deal', 'card', 'collect', 'bid']); // too small and too frequent to duck for
 const NEXT = 2.5; // a carol hands over to the next this long before its file ends (the files fade out over 2.5 s)
+const LOADING = 20000; // ms a tune may take to fetch and decode before it is given up (a stuck context can hang decoding)
 
 let wanted = null; // the tune or playlist Layout/MusicPlayer asked for, or null
 let bus = null; // { ctx, duck: GainNode } -> ctx.destination
@@ -145,9 +148,20 @@ function decode(ctx, data) {
   });
 }
 
+// The promise, or a rejection once `ms` have passed without it settling.
+function within(ms, promise) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timed out')), ms);
+    promise.then(
+      value => (clearTimeout(timer), resolve(value)),
+      error => (clearTimeout(timer), reject(error)),
+    );
+  });
+}
+
 function load(ctx, name) {
   if (!buffers.has(name)) {
-    const loading = (async () => {
+    const loading = within(LOADING, (async () => {
       for (const ext of formats()) {
         try {
           const response = await fetch(new URL(`./music/${name}.${ext}`, import.meta.url));
@@ -157,7 +171,7 @@ function load(ctx, name) {
         }
       }
       throw new Error(`no playable file for ${name}`);
-    })();
+    })());
     buffers.set(name, loading);
     loading.catch(() => buffers.delete(name));
   }
@@ -258,6 +272,7 @@ function duck({ sound, start: from, end }) {
 
 let busy = false;
 let again = false;
+let epoch = 0; // moves on when the context is replaced: a step still waiting on the old one then changes nothing
 
 // Brings what plays in line with what is wanted; one step at a time, as loading a tune takes a moment.
 async function sync() {
@@ -266,15 +281,16 @@ async function sync() {
     return;
   }
   busy = true;
+  const mine = epoch;
   try {
     do {
       again = false;
-      await step();
-    } while (again);
+      await step(mine);
+    } while (again && mine === epoch);
   } catch {
     // No music here.
   } finally {
-    busy = false;
+    if (mine === epoch) busy = false;
   }
 }
 
@@ -283,7 +299,7 @@ function wantedTrack() {
   return wanted && !document.hidden ? track(wanted) : null;
 }
 
-async function step() {
+async function step(mine) {
   const target = wantedTrack();
   if ((current?.name ?? null) === target) return;
   if (!target) {
@@ -298,6 +314,7 @@ async function step() {
   }
   if (ctx.state !== 'running') return; // resuming: statechange brings it back here
   const buffer = await load(ctx, target);
+  if (mine !== epoch) return; // the context was replaced meanwhile: the new one's sync carries on
   if (target !== wantedTrack()) {
     again = true; // the wish changed while it loaded
     return;
@@ -313,6 +330,21 @@ function unlock() {
   sync();
 }
 
+// The context was replaced (hoss-feedback.js revive): what played on the old one is gone; start over on a new one.
+function renewed() {
+  if (current) clearTimeout(current.timer);
+  current = null;
+  bus = null;
+  watched = null;
+  buffers.clear(); // decoded on the old context
+  duckUntil = 0;
+  epoch++;
+  busy = false;
+  again = false;
+  sync();
+}
+
 ['pointerdown', 'keydown', 'touchend'].forEach(type => addEventListener(type, unlock, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', sync);
 onCue(duck);
+onRenew(renewed);
