@@ -316,7 +316,13 @@ the tests and the E2E fixture's `InSeason` use; the E2E host defaults to no seas
 each theme's `ChristmasPalette` (`--hoss-xmas-*`, laid over the theme by `HossThemeProvider` only in season, plus the
 snowy card back). The provider cascades a `SeasonLook` (null out of season, `Folk` on wood, `Arcade` on neon) to the
 few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall` (landing and lobby, behind the page
-at z-index -1; text with no ground of its own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SeasonSprig`
+at z-index -1, in three depths, far/mid/near, that `wwwroot/hoss-snow.js` shifts with the phone's tilt: the pointer on a
+desktop, a slow drift without either, nothing with reduced motion; iOS Safari asks once, from a tap on the page's ground,
+and the iOS app grants it, `Platforms/iOS/MotionPermission`; the tilt never leaves the device; text with no ground of its
+own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift along the top edge of the landing
+page's tiles and main buttons and the lobby's JOIN and I'M READY, clipped to the button's corners, above its label;
+`--snow-cap-depth` where a button has little room); every flake has volume (a highlight, `--hoss-xmas-snow-shine`, and
+two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
 (the felt's top-left corner, the hand summary), the snowflakes by the game-won crown, and "Deck the Table" (owner's
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
 paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a

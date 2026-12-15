@@ -29,7 +29,7 @@ public static class HossThemes
     $"linear-gradient(90deg, #0000 41%, {colour} 41% 59%, #0000 59%), linear-gradient(0deg, #0000 43%, {colour} 43% 57%, #0000 57%)";
 
   /// <summary>
-  /// Wood's Christmas, an old Pennsylvania town's: soft white snow, snow resting on the Iron Marker with a sprig of holly,
+  /// Wood's Christmas, an old Pennsylvania town's: soft white snow with a cool shadow and a white highlight, snow resting on the Iron Marker with a sprig of holly,
   /// holly on the hand result, the card backs wrapped like presents (a gold ribbon over paper flecked with snow), a pine
   /// garland with warm lights on the felt, red felt Santa hats, the nativity carved in brown on the hand result and the
   /// wise men a faint gold silhouette behind the landing page.
@@ -38,7 +38,8 @@ public static class HossThemes
   {
     Style = SeasonStyle.Folk,
     Snow = "#F7F3EA",
-    SnowGlow = "none",
+    SnowVolume = "drop-shadow(.5px 1px 0 #9DB0C4) drop-shadow(0 2px 2.5px #0D141F66)",
+    SnowShine = "#FFFFFF",
     SnowOpacity = ".7",
     SnowCap = "#FBF8F1",
     SnowShade = "#C3CDD8",
@@ -60,7 +61,7 @@ public static class HossThemes
   };
 
   /// <summary>
-  /// Neon's Christmas, an arcade's: neon-tube snowflakes, a string of blinking lights over the marker, a glowing star on
+  /// Neon's Christmas, an arcade's: neon-tube snowflakes with a white-hot core and a glow, a string of blinking lights over the marker, a glowing star on
   /// the hand result, the card backs wrapped like presents (a green ribbon over cyan flakes), a glowing pine tube with
   /// chasing lights on the felt, Santa hats in tubes, and the nativity and the wise men as thin cyan outlines.
   /// </summary>
@@ -68,7 +69,8 @@ public static class HossThemes
   {
     Style = SeasonStyle.Arcade,
     Snow = "#7DF9FF",
-    SnowGlow = "drop-shadow(0 0 3px #00E5FF)",
+    SnowVolume = "drop-shadow(0 0 1.5px #00E5FF) drop-shadow(0 0 5px #00E5FF8C)",
+    SnowShine = "#F2FEFF",
     SnowOpacity = ".6",
     SnowCap = "#E8FDFF",
     SnowShade = "#7DF9FF",

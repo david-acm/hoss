@@ -826,3 +826,16 @@
     margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
   }
 }
+
+/* In season a cap of snow (Components/Season/SnowCap) rests along each tile's top edge: the tile is its containing
+   block, so the snow fills the tile's own box and clips to its corners. */
+.tile {
+  position: relative;
+}
+
+/* A short screen's tiles keep only 6px above their title: a shallower cap there. */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .tile {
+    --snow-cap-depth: 6px;
+  }
+}
