@@ -31,12 +31,13 @@
   stroke-width: 1.6;
 }
 
-/* The landing page's: standing in the lower background on the left (the wise men ride towards their star on the
-   right), behind the page like the snow. On a short screen the page's own content reaches down there: it stays out. */
+/* The landing page's: standing under the wise men's star (WiseMen's .guiding-star, right 14%), above the riders and
+   clear of the foot's links, behind the page like the snow. On a short screen the page's own content reaches down
+   there: it stays out. */
 .landing-cross {
   position: fixed;
-  left: 9%;
-  bottom: calc(var(--hoss-safe-bottom, 0px) + 22px);
+  right: calc(14% + 3px);
+  bottom: calc(var(--hoss-safe-bottom, 0px) + 92px);
   z-index: -1;
   width: 16px;
   height: 21px;
