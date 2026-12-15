@@ -24,6 +24,24 @@
   font-size: 14px;
 }
 
+/* Quick reactions: the badge is a button (same look) that opens the fan above it. */
+.me-wrap {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+
+button.me {
+  font-family: var(--hoss-font);
+  cursor: pointer;
+}
+
+button.me:focus-visible {
+  outline-style: none;
+  box-shadow: var(--hoss-ring);
+}
+
 /* On a narrow phone your own name gives way (an ellipsis) before the line above your hand does. */
 .name {
   min-width: 0;
@@ -125,6 +143,10 @@
 @media (max-width: 400px) {
   .status-line {
     gap: 8px;
+  }
+
+  .me-wrap {
+    flex: 0 1 auto;
   }
 
   .me {

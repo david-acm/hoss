@@ -59,7 +59,7 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.ReturnToSeatAsync), () => session.ReturnToSeatAsync());
     await handler.As(nameof(GameSession.RematchAsync), () => session.RematchAsync());
 
-    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"])]));
+    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"])]));
   }
 
   /// <summary>The <see cref="GameSession"/> calls <see cref="RecordAsync"/> must drive: every public method returning a task.</summary>

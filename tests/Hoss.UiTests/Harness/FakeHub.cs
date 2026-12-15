@@ -1,3 +1,4 @@
+using Hoss.Features.QuickReactions;
 using Hoss.Ui;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -30,4 +31,19 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
   }
 
   public Task PushGameChangedAsync() => RaiseGameChangedAsync();
+
+  /// <summary>The reactions the page said: (game, player, token, reaction).</summary>
+  public List<(int GameId, int PlayerId, string? Token, string Reaction)> Reactions { get; } = [];
+
+  /// <summary>What the hub answers a reaction (Sent unless a test says otherwise; null: no connection).</summary>
+  public ReactOutcome? Outcome { get; set; } = ReactOutcome.Sent;
+
+  public override Task<ReactOutcome?> ReactAsync(int gameId, int playerId, string? seatToken, string reaction, CancellationToken ct = default)
+  {
+    Reactions.Add((gameId, playerId, seatToken, reaction));
+    return Task.FromResult(Outcome);
+  }
+
+  /// <summary>The hub relays a reaction to this page.</summary>
+  public Task PushReactedAsync(ReactionSent sent) => RaiseReactedAsync(sent);
 }

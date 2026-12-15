@@ -10,6 +10,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Microsoft.Extensions.Configuration.Memory;
 using Hoss.Ui.Theme;
 using Polecat;
 using Testcontainers.MsSql;
@@ -54,6 +55,36 @@ public sealed class HossAppFixture : IAsyncLifetime
       ?? throw new InvalidOperationException("The season can only be forced on the local host.");
     calendar.Forced = season;
     return new Restore(() => calendar.Forced = DefaultSeason);
+  }
+
+  /// <summary>
+  /// Pages opened until the result is disposed see the feature flags <paramref name="on"/> switched on (the local host
+  /// only), as the owner would switch them in App Configuration (docs/feature-flags.md): set in the host's configuration
+  /// (so the 30 s refresh keeps them) and in its flags at once. Disposing puts every flag back to its default.
+  /// </summary>
+  public IDisposable WithFlags(params string[] on)
+  {
+    var services = _factory?.Services ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
+    var config = (IConfigurationRoot)services.GetRequiredService<IConfiguration>();
+    var flags = services.GetRequiredService<FeatureFlags>();
+    var memory = config.Providers.OfType<MemoryConfigurationProvider>().Last();
+
+    void Switch(IEnumerable<string> names, string? value)
+    {
+      foreach (var name in names)
+        memory.Set($"FeatureManagement:{name}", value);
+      config.Reload();   // Microsoft.FeatureManagement reads the section afresh
+      flags.Set(HossFeatures.Defaults.ToDictionary(d => d.Key, d => d.Value || (value is not null && names.Contains(d.Key))));
+    }
+
+    Switch(on, "true");
+    return new Restore(() =>
+    {
+      foreach (var name in on)
+        memory.Set($"FeatureManagement:{name}", null);
+      config.Reload();
+      flags.Set(HossFeatures.Defaults);
+    });
   }
 
   /// <summary>
@@ -131,6 +162,8 @@ public sealed class HossAppFixture : IAsyncLifetime
     {
       builder.UseEnvironment("Development");
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
+      // Last, so it wins: where WithFlags switches flags on for a test.
+      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins

@@ -50,6 +50,12 @@ export function remind(page, schedule) {
   arm();
 }
 
+/** Someone said "Your turn!": the next reminder of this move now (one of the schedule's three, never a fourth). */
+export function poke() {
+  nudge();
+  arm();
+}
+
 /** Your move is over (made, or no longer yours): no more reminders. */
 export function stop() {
   clear();
