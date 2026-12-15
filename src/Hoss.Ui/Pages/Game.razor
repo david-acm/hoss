@@ -231,6 +231,7 @@
     {
       <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" Closing="_summaryClosing"
                         Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)"
+                        Dealer="@(view.Game.Dealer is { } dealer ? view.NameOf(dealer) : null)"
                         SeeHands="@(HandsOf(view, summary) is not null)" OnSeeHands="() => _handsOpen = summary.HandNumber" />
       @if (_handsOpen == summary.HandNumber && !_summaryClosing && HandsOf(view, summary) is { } hands)
       {
