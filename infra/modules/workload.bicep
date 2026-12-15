@@ -42,6 +42,15 @@ param budgetStartDate string
 @secure()
 param feedbackInboxKey string = ''
 
+@description('Resource group of the App Configuration store prod and dev share (feature flags).')
+param appConfigResourceGroupName string
+
+@description('Name of that store.')
+param appConfigName string
+
+@description('Label this environment reads its feature flags with; empty for no label.')
+param appConfigLabel string = ''
+
 // ---------------------------------------------------------------------------
 // Naming: CAF abbreviations, "<abbr>-<prefix>-<env>". Globally unique names (registry,
 // SQL server) get a short suffix derived from the resource group.
@@ -118,6 +127,22 @@ resource identityAcrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRoleId)
     principalId: identity.properties.principalId
     principalType: 'ServicePrincipal'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Feature flags (docs/feature-flags.md): the shared App Configuration store, read by this identity
+// (App Configuration Data Reader), its audit log routed to this environment's workspace.
+// ---------------------------------------------------------------------------
+module appConfig 'appconfig.bicep' = {
+  name: 'hoss-appconfig-${environmentName}'
+  scope: resourceGroup(appConfigResourceGroupName)
+  params: {
+    location: location
+    name: appConfigName
+    readerPrincipalId: identity.properties.principalId
+    environmentName: environmentName
+    logAnalyticsWorkspaceId: logAnalytics.id
   }
 }
 
@@ -264,6 +289,11 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
+            // The feature flags' store (not a secret: an endpoint, read with this identity; docs/feature-flags.md). Naming
+            // the module's output also makes the app wait for the identity's reader role.
+            { name: 'AppConfiguration__Endpoint', value: appConfig.outputs.endpoint }
+          ], empty(appConfigLabel) ? [] : [
+            { name: 'AppConfiguration__Label', value: appConfigLabel }
           ], empty(feedbackInboxKey) ? [] : [
             // Opens the owner's feedback inbox (docs/deploy.md); the app treats a key under 32 characters as none.
             { name: 'Feedback__InboxKey', secretRef: 'feedback-inbox-key' }
@@ -351,5 +381,6 @@ output databaseName string = database.name
 output identityName string = identity.name
 output identityClientId string = identity.properties.clientId
 output appInsightsName string = appInsights.name
+output appConfigName string = appConfig.outputs.name
 output webAppName string = webAppName
 output webAppFqdn string = deployApp ? webApp!.properties.configuration.ingress.fqdn : ''

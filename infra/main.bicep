@@ -2,8 +2,8 @@ targetScope = 'subscription'
 
 // Hoss on Azure: one resource group holding everything the app needs.
 // Container Apps (the Hoss.Web image) + Azure SQL (Polecat event store + Wolverine outbox),
-// a private registry, and a user-assigned identity the app uses for both the registry
-// pull and the database login. No passwords and no Key Vault: every credential is Entra. The one app secret, the
+// a private registry, and a user-assigned identity the app uses for the registry pull, the database login
+// and reading the feature flags from the App Configuration store prod and dev share (rg-hoss-shared). No passwords and no Key Vault: every credential is Entra. The one app secret, the
 // owner's feedback inbox key, comes from a GitHub Actions secret into a Container Apps secret.
 // Deployed by .github/workflows/deploy.yml; see docs/deploy.md.
 
@@ -59,6 +59,12 @@ param budgetStartDate string = ''
 @secure()
 param feedbackInboxKey string = ''
 
+@description('Resource group of the one App Configuration store (feature flags) that prod and dev share: the Free tier allows only a few stores per subscription. Both environments declare it with the same properties, so either may deploy first.')
+param sharedResourceGroupName string = 'rg-${namePrefix}-shared'
+
+@description('Label this environment reads its feature flags with (docs/feature-flags.md): empty for no label (prod), dev for the dev site.')
+param appConfigLabel string = ''
+
 @description('Current month (yyyy-MM). Only a default: utcNow() is allowed nowhere else.')
 param currentMonth string = utcNow('yyyy-MM')
 
@@ -66,6 +72,15 @@ resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
   name: resourceGroupName
   location: location
 }
+
+// The shared feature-flag store's group (modules/appconfig.bicep, deployed from the workload so the app's role exists
+// before the app starts). The store's name is the subscription's, so prod and dev compute the same one.
+resource sharedRg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
+  name: sharedResourceGroupName
+  location: location
+}
+
+var appConfigName = 'appcs-${namePrefix}-${take(uniqueString(subscription().id), 6)}'
 
 module workload 'modules/workload.bicep' = {
   scope: rg
@@ -84,6 +99,9 @@ module workload 'modules/workload.bicep' = {
     budgetAlertEmail: budgetAlertEmail
     budgetStartDate: empty(budgetStartDate) ? '${currentMonth}-01T00:00:00Z' : budgetStartDate
     feedbackInboxKey: feedbackInboxKey
+    appConfigResourceGroupName: sharedRg.name
+    appConfigName: appConfigName
+    appConfigLabel: appConfigLabel
   }
 }
 
@@ -107,6 +125,9 @@ output identityName string = workload.outputs.identityName
 
 @description('Client ID of the app identity (its SQL SID).')
 output identityClientId string = workload.outputs.identityClientId
+
+@description('Name of the shared App Configuration store (feature flags).')
+output appConfigName string = workload.outputs.appConfigName
 
 @description('Name of the container app.')
 output webAppName string = workload.outputs.webAppName
