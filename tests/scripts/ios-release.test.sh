@@ -564,6 +564,96 @@ t_compile_skipped_for_server_docs_and_other_changes() {
 }
 t_compile_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; [ "$(output compile)" = true ]; }
 
+# ── ios-render-needed.sh MODE=release: the files since the last release that can break the app's startup ───────────
+release_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh MODE=release < "$WORK/files"; output render; }
+t_release_render_skipped_for_ui_razor_and_cs_changes() {
+  setup; [ "$(release_needed src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/Components/Hand/Hand.razor.css src/Hoss.Ui/GameSession.cs \
+    src/Hoss.Shared/Domain/Card.cs src/Hoss/Features/PlayCard/PlayCardDecider.cs release-notes/2026-12-15-x.md)" = false ] &&
+    [ "$(output triggers)" = "" ]
+}
+t_release_render_runs_for_each_startup_path() {
+  setup; local f
+  for f in src/Hoss.Shell/MauiProgram.cs .github/workflows/ios-build.yml .github/actions/ios-render/action.yml \
+      .github/actions/setup-maui/action.yml .github/scripts/ios-simulator.sh .github/scripts/select-xcode.sh \
+      .github/scripts/testflight-github.sh src/Hoss.Ui/wwwroot/hoss-feedback.js src/Hoss.Shell/wwwroot/index.html \
+      src/Hoss.Web/Components/App.razor src/Hoss.Ui/Routes.razor src/Hoss.Ui/HossUi.cs src/Hoss.Ui/Hoss.Ui.csproj \
+      src/Hoss.Shared/Hoss.Shared.csproj Directory.Packages.props Directory.Build.props global.json \
+      src/Hoss.Web/wwwroot/icons/icon-ios.svg src/Hoss.Ui/Layout/MainLayout.razor src/Hoss.Ui/Layout/HostHaptics.razor \
+      src/Hoss.Ui/Layout/FeatureFlagsKeeper.razor; do
+    [ "$(release_needed src/Hoss.Ui/Pages/Game.razor "$f")" = true ] || { echo "not rendered for $f"; return 1; }
+    [ "$(output triggers)" = "$f" ] || { echo "triggers for $f: $(output triggers)"; return 1; }
+  done
+}
+t_release_render_runs_when_the_file_list_is_empty() { setup; [ "$(release_needed '')" = true ]; }
+t_release_mode_leaves_the_pr_decision_alone() {
+  # The PR render check stays as it was: a Ui JS or Layout change gets the compile only there.
+  setup; [ "$(render_needed src/Hoss.Ui/wwwroot/hoss-feedback.js src/Hoss.Ui/Layout/MainLayout.razor global.json)" = false ]
+}
+
+# ── ios-release-render.sh: the release's decision, from the commits since the previous successful release ──────────
+RUNS_FILE='repos_david-acm_hoss_actions_workflows_ios-release.yml_runs?branch=main&per_page=100.json'
+release_repo() { # release_repo <file changed after the last release>...: a repository, last release = run 4, this run = 5
+  local repo="$WORK/repo" f
+  git init -q -b main "$repo"; git -C "$repo" config user.email t@example.com; git -C "$repo" config user.name t
+  mkdir -p "$repo/src" && echo a > "$repo/src/a.cs" && git -C "$repo" add -A && git -C "$repo" commit -qm released
+  RELEASED="$(git -C "$repo" rev-parse HEAD)"
+  for f in "$@"; do mkdir -p "$repo/$(dirname "$f")"; echo "$RANDOM" >> "$repo/$f"; done
+  git -C "$repo" add -A && git -C "$repo" commit -qm change
+  HEAD_SHA="$(git -C "$repo" rev-parse HEAD)"
+  cat > "$FAKE_API/$RUNS_FILE" <<JSON
+{"workflow_runs":[
+  {"run_number":5,"event":"push","conclusion":null,"head_sha":"$HEAD_SHA"},
+  {"run_number":4,"event":"push","conclusion":"success","head_sha":"$RELEASED"},
+  {"run_number":3,"event":"push","conclusion":"failure","head_sha":"$RELEASED"}]}
+JSON
+}
+release_render() { # release_render [env...]: runs ios-release-render.sh in the repository as run 5
+  ( cd "$WORK/repo" && env PATH="$FAKES:$PATH" REPO=david-acm/hoss BUILD_NUMBER=5 "$@" \
+      bash "$SCRIPTS/ios-release-render.sh" > "$WORK/out.txt" 2>&1; echo $? > "$WORK/exit" )
+}
+t_release_skips_the_render_for_ui_only_commits() {
+  setup; release_repo src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/GameSession.cs; release_render
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = false ] && grep -q 'skipped, straight to the signed build' "$GITHUB_STEP_SUMMARY" &&
+    grep -q 'build 4' "$GITHUB_STEP_SUMMARY"
+}
+t_release_renders_when_a_startup_file_changed_and_lists_it() {
+  setup; release_repo src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/Layout/MainLayout.razor; release_render
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && grep -q 'runs before the signed build' "$GITHUB_STEP_SUMMARY" &&
+    grep -qF -- "- \`src/Hoss.Ui/Layout/MainLayout.razor\`" "$GITHUB_STEP_SUMMARY" && ! grep -q 'Game.razor' "$GITHUB_STEP_SUMMARY"
+}
+t_release_renders_when_there_is_no_earlier_release() {
+  setup; release_repo src/Hoss.Ui/Pages/Game.razor
+  sed -i '/"run_number":4/d' "$FAKE_API/$RUNS_FILE"
+  release_render
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && grep -q 'no earlier successful release' "$GITHUB_STEP_SUMMARY"
+}
+t_release_renders_when_the_api_fails() {
+  setup; release_repo src/Hoss.Ui/Pages/Game.razor; rm "$FAKE_API/$RUNS_FILE"; release_render
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && grep -q 'could not be found' "$GITHUB_STEP_SUMMARY"
+}
+t_release_dispatch_always_renders_without_reading_the_api() {
+  setup; release_repo src/Hoss.Ui/Pages/Game.razor; release_render REQUESTED=always
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && ! grep -q '^gh ' "$FAKE_LOG"
+}
+t_release_dispatch_skip_skips_even_a_shell_change() {
+  setup; release_repo src/Hoss.Shell/MauiProgram.cs; release_render REQUESTED=skip
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = false ] && grep -q 'skip' "$GITHUB_STEP_SUMMARY"
+}
+t_release_dispatch_auto_is_the_default() {
+  setup; release_repo src/Hoss.Shell/MauiProgram.cs; release_render REQUESTED=auto
+  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ]
+}
+t_release_rejects_an_unknown_render_input() {
+  setup; release_repo src/Hoss.Ui/Pages/Game.razor; release_render REQUESTED=sometimes; [ "$(exit_code)" != 0 ]
+}
+t_release_job_renders_only_when_plan_says_so() {
+  # shellcheck disable=SC2016 # a Python expression, not shell
+  setup; workflow_check 're.search(r"- name: 1\. iOS app renders.*\n        if: needs\.plan\.outputs\.render == .true.\n", jobs[mac[0]]) and "ios-release-render.sh" in jobs["plan"] and re.search(r"render: \$\{\{ steps\.render\.outputs\.render \}\}", jobs["plan"]) and "fetch-depth: 0" in jobs["plan"]'
+}
+t_release_dispatch_offers_auto_always_skip() {
+  setup; workflow_check "re.search(r'workflow_dispatch:\n    inputs:\n      render:\n(?:        .*\n)*?        options: \[auto, always, skip\]\n        default: auto', text)"
+}
+
 # ── ios-shell.yml: on every PR, one stable check ("iOS shell result"), macOS only when needed ───────────────────────
 SHELL_WORKFLOW="$HERE/../../.github/workflows/ios-shell.yml"
 shell_check() { WORKFLOW="$SHELL_WORKFLOW" workflow_check "$1"; }
