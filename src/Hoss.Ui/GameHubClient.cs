@@ -119,6 +119,8 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
   protected Task RaiseGameChangedAsync() => GameChanged?.Invoke() ?? Task.CompletedTask;
 
+  protected Task RaiseGameChangedAsync(string? traceParent) => throw new NotImplementedException(traceParent);
+
   protected Task RaiseReactedAsync(ReactionSent sent) => Reacted?.Invoke(sent) ?? Task.CompletedTask;
 
   /// <summary>

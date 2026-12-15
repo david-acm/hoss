@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using Hoss.Domain;
 using Hoss.Features.CreateGame;
 using Hoss.Features.JoinGame;
+using Hoss.Features.GetFeatures;
 using Hoss.Features.SubmitFeedback;
+using Hoss.Features.Usage;
 using Hoss.Ui;
 
 namespace Hoss.WebTests.AppApi;
@@ -35,6 +37,9 @@ public static class AppApiRecorder
     // Not seated yet: the landing page (the iOS app reads the flags at launch).
     await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
+    await handler.As(nameof(GameSession.SendUsageAsync), () => session.SendUsageAsync(UsageEvent.LearnStarted));
+    await handler.As(nameof(GameSession.SeeFlagsAsync),
+      () => session.SeeFlagsAsync(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true }));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
     await handler.As(nameof(GameSession.CreateGameAsync), () => session.CreateGameAsync());

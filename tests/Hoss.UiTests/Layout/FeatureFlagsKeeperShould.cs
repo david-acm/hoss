@@ -115,6 +115,34 @@ public sealed class FeatureFlagsKeeperShould : UiTest
     cut.WaitForAssertion(() => Flags.IsOn(HossFeatures.ThemeSounds).Should().BeFalse());
   }
 
+  // ---- Which flags this visit saw (usage events, docs/telemetry.md) ----
+
+  [Fact]
+  public void ReportEveryFlagThisVisitSeesOnTheWeb()
+  {
+    Stored(null);
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true });
+
+    var cut = Render<FeatureFlagsKeeper>();
+
+    cut.WaitForAssertion(() => Api.Usage.Should().HaveCount(HossFeatures.Defaults.Count));
+    Api.Usage.Should().Contain(("FlagOn", HossFeatures.LearnMode)).And.Contain(("FlagOff", HossFeatures.HardBot))
+      .And.Contain(("FlagOn", HossFeatures.Music));
+  }
+
+  [Fact]
+  public void ReportTheFlagsTheAppReadFromTheServer()
+  {
+    InTheApp();
+    Stored(null);
+    Api.Reply(HttpMethod.Get, Path, new Dictionary<string, bool> { [HossFeatures.HardBot] = true });
+
+    var cut = Render<FeatureFlagsKeeper>();
+
+    cut.WaitForAssertion(() => Api.Usage.Should().Contain(("FlagOn", HossFeatures.HardBot)));
+    Api.Usage.Should().NotContain(("FlagOff", HossFeatures.HardBot), "the app reports what it uses once the server answered");
+  }
+
   [Fact]
   public void SitInTheLayoutOfEveryPage()
   {

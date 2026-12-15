@@ -80,6 +80,31 @@ public class FeedbackInboxShould : UiTest
   }
 
   [Fact]
+  public void Show_the_visit_a_note_came_from_to_find_that_visits_telemetry()
+  {
+    KeyInTab(Key);
+    var note = Bug with { VisitId = new Guid("0b7e5c1d-0000-4000-8000-0000000000aa") };
+    Api.Reply(HttpMethod.Get, Inbox, Page(1, 1, note));
+
+    var cut = Render<FeedbackInbox>();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=inbox-note]").Should().HaveCount(1));
+    TextOf(cut.Find("[data-testid=note-visit]")).Should().Be("visit 0b7e5c1d-0000-4000-8000-0000000000aa");
+  }
+
+  [Fact]
+  public void Show_no_visit_for_a_note_sent_without_one()
+  {
+    KeyInTab(Key);
+    Api.Reply(HttpMethod.Get, Inbox, Page(1, 1, Bug with { VisitId = null }));
+
+    var cut = Render<FeedbackInbox>();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=inbox-note]").Should().HaveCount(1));
+    cut.FindAll("[data-testid=note-visit]").Should().BeEmpty();
+  }
+
+  [Fact]
   public void Show_each_notes_id_to_find_its_telemetry()
   {
     KeyInTab(Key);

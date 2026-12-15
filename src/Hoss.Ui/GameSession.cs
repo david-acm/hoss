@@ -34,6 +34,13 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 {
   private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
+  public Guid VisitId => throw new NotImplementedException();
+
+  public Task<bool> SendUsageAsync(Hoss.Features.Usage.UsageEvent usage, string? flag = null, CancellationToken ct = default) =>
+    throw new NotImplementedException();
+
+  public Task SeeFlagsAsync(IReadOnlyDictionary<string, bool> flags, CancellationToken ct = default) => throw new NotImplementedException();
+
   /// <summary>The name typed on the landing page, carried to the lobby.</summary>
   public string Name { get; set; } = "";
 

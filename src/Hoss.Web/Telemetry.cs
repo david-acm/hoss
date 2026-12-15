@@ -42,4 +42,6 @@ public static class Telemetry
 
     return services;
   }
+
+  public static bool Records(PathString path) => throw new NotImplementedException();
 }

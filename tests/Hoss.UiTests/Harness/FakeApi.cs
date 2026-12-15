@@ -28,6 +28,20 @@ public sealed class FakeApi : HttpMessageHandler
   /// <summary>The feedback inbox key (<c>X-Hoss-Inbox-Key</c>) each request carried, in request order; null when it sent none.</summary>
   public List<(HttpMethod Method, string PathAndQuery, string? Key)> InboxKeys { get; } = [];
 
+  /// <summary>The visit id (<c>X-Hoss-Visit</c>) each request carried, in request order; null when it sent none.</summary>
+  public List<string?> Visits { get; } = [];
+
+  /// <summary>The usage events (<c>POST /api/usage</c>) the UI reported, in order: (event, flag).</summary>
+  public IReadOnlyList<(string? Event, string? Flag)> Usage =>
+  [
+    .. Requests.Where(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/usage").Select(r =>
+    {
+      var body = JsonDocument.Parse(r.Body!).RootElement;
+      return (body.GetProperty("event").GetString(),
+        body.TryGetProperty("flag", out var flag) && flag.ValueKind == JsonValueKind.String ? flag.GetString() : null);
+    }),
+  ];
+
   public void Reply(HttpMethod method, string path, object body) =>
     _replies[(method, path)] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
 
@@ -93,6 +107,7 @@ public sealed class FakeApi : HttpMessageHandler
     Requests.Add((request.Method, request.RequestUri.PathAndQuery, body));
     SeatTokens.Add((request.Method, request.RequestUri.PathAndQuery,
       request.Headers.TryGetValues(Hoss.Domain.SeatToken.Header, out var tokens) ? tokens.Single() : null));
+    Visits.Add(request.Headers.TryGetValues(Hoss.Features.Usage.Visit.Header, out var visits) ? visits.Single() : null);
     InboxKeys.Add((request.Method, request.RequestUri.PathAndQuery,
       request.Headers.TryGetValues(Hoss.Features.FeedbackInbox.InboxKey.Header, out var keys) ? keys.Single() : null));
 

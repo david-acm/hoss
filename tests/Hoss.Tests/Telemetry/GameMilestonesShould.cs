@@ -149,4 +149,17 @@ public class GameMilestonesShould
     _log.Entries.Should().ContainSingle().Which.Properties.Should()
       .Contain("Milestone", "FeedbackSubmitted").And.Contain("Category", FeedbackCategory.Idea).And.Contain("GameId", null);
   }
+
+  [Fact]
+  public void Log_feedback_with_the_visit_it_was_sent_from()
+  {
+    var id = Guid.NewGuid();
+    var visit = Guid.NewGuid();
+    Milestones.Log(FeedbackEvents.StreamKeyFor(id), new FeedbackEvents.V2.FeedbackSubmittedV2(id, "Secret words",
+      FeedbackCategory.Other, "/", null, null, "neon", "390x844", "Mozilla/5.0", visit));
+
+    var properties = _log.Entries.Should().ContainSingle().Subject.Properties;
+    properties.Should().Contain("Milestone", "FeedbackSubmitted").And.Contain("FeedbackId", id).And.Contain("VisitId", visit);
+    properties.Values.Should().NotContain("Secret words");
+  }
 }

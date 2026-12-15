@@ -85,6 +85,48 @@ public class DomainLogShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Write_a_milestone_in_the_visit_whose_request_caused_it()
+  {
+    var visit = Guid.NewGuid();
+
+    await TrackScenarioAsync(s =>
+    {
+      s.WithRequestHeader(Hoss.Features.Usage.Visit.Header, visit.ToString());
+      s.Post.Url("/api/games");
+      s.StatusCodeShouldBeOk();
+    });
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Visit.Should().Be(visit);
+  }
+
+  [Fact]
+  public async Task Write_a_milestone_in_no_visit_when_the_request_names_none_or_a_bad_one()
+  {
+    await TrackScenarioAsync(s =>
+    {
+      s.WithRequestHeader(Hoss.Features.Usage.Visit.Header, "Ann Example");
+      s.Post.Url("/api/games");
+      s.StatusCodeShouldBeOk();
+    });
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Visit.Should().BeNull();
+  }
+
+  [Fact]
+  public async Task Log_feedback_with_the_visit_it_names()
+  {
+    var visit = Guid.NewGuid();
+
+    await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new SubmitFeedback("Secret words", VisitId: visit)).ToUrl("/api/feedback");
+      s.StatusCodeShouldBeOk();
+    });
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Properties.Should().Contain("VisitId", visit);
+  }
+
+  [Fact]
   public void Export_nothing_without_an_application_insights_connection_string() =>
     Host.Services.GetService<TracerProvider>().Should().BeNull();
 }

@@ -23,4 +23,20 @@ public class FeedbackNoteShould
     FeedbackNoteProjection.Create(submitted).Should().Be(new FeedbackNote(StreamKeyFor(Id), at, "Cards are tiny", "Bug",
       "/games/123456/play", 123456, GameStage.Playing, "neon", "390x844", "Mozilla/5.0"));
   }
+
+  [Fact]
+  public void Keep_the_visit_a_note_was_sent_from()
+  {
+    var at = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
+    var visit = new Guid("0b7e5c1d-0000-4000-8000-0000000000aa");
+    var submitted = new Event<V2.FeedbackSubmittedV2>(new V2.FeedbackSubmittedV2(Id, "Cards are tiny", FeedbackCategory.Bug,
+      "/", null, null, "wood", "1280x800", "Mozilla/5.0", visit))
+    {
+      StreamKey = StreamKeyFor(Id),
+      Timestamp = at,
+    };
+
+    FeedbackNoteProjection.Create(submitted).Should().Be(new FeedbackNote(StreamKeyFor(Id), at, "Cards are tiny", "Bug",
+      "/", null, null, "wood", "1280x800", "Mozilla/5.0", visit));
+  }
 }

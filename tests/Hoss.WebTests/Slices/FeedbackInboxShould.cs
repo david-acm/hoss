@@ -38,6 +38,18 @@ public class FeedbackInboxShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Show_the_visit_a_note_was_sent_from_and_none_for_an_older_note()
+  {
+    var visit = Guid.NewGuid();
+    await AppendNotesAsync(1, FeedbackCategory.Bug);   // a V1 note, from before visits were recorded
+    await SubmitAsync(new SubmitFeedback("with a visit", VisitId: visit));
+
+    var inbox = await ReadAsync(Inbox);
+
+    inbox.Notes.Select(n => n.VisitId).Should().Equal(visit, null);
+  }
+
+  [Fact]
   public async Task Page_fifty_notes_at_a_time()
   {
     await AppendNotesAsync(FeedbackInboxEndpoint.PageSize + 2, FeedbackCategory.Other);
