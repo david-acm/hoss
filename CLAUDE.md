@@ -36,7 +36,8 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
+                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate, HardBot + its
+                              Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
@@ -168,10 +169,15 @@ scheduled delivery is not used: from a transactional handler it waits for the in
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
 stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
-four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
+four-bot games through the deciders: every one must finish, no move rejected. **Hard** (`HardBot`) looks ahead: for each
+bid, trump, exchange and card it guesses the hidden cards many times (counts, cards played, shown voids) and plays the
+hand out, then takes the choice that scored best; `BotStrengthShould` (seeded matches through `BotMatch`, each seed from
+both sides) holds Medium over Easy and Hard over Medium, and `HOSS_BOT_MATCH_SEEDS=1000` re-measures. The server takes
+`Hard` whenever asked; the UI offers it only with `ShowHard` on `BotLevelSheet` and `ReplaceSeat` (off: the `HardBot`
+feature flag's hookup). Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
-level in `Components/BotLevelSheet` (EASY / MEDIUM; the last level highlighted and tagged LAST TIME through
+level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; the last level highlighted and tagged LAST TIME through
 `BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
 existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
 the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
