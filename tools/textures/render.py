@@ -171,13 +171,13 @@ def blur(a, sigma):
     return np.fft.irfft2(np.fft.rfft2(a) * k, s=a.shape)
 
 
-def fibres(size, rng, count, length, width):
+def fibres(size, rng, count, length, width, curl=0.12):
     """Short curly fibres lying every which way, wrapped round the tile: their density, blurred to their width."""
     acc = np.zeros((size, size))
     for _ in range(count):
         x, y = rng.uniform(0, size, 2)
         angle = rng.uniform(0, np.pi)
-        bend = rng.normal(0, 0.12)
+        bend = rng.normal(0, curl)
         n = int(rng.uniform(0.5, 1.0) * length * 3)
         for _ in range(n):
             acc[int(y) % size, int(x) % size] += 1
@@ -204,6 +204,28 @@ def felt(seed=5):
     return rgb - (rgb.reshape(-1, 3).mean(axis=0) - base)
 
 
+# --- the card stock (the face of every card on wood) -------------------------------------------------------------------
+
+PAPER_SCALE = 2.0     # device pixels per CSS pixel
+PAPER_CSS = 128       # the tile's size in CSS px
+CARD_FACE = "#FBF6E9" # the theme's CardFace: the tile's mean
+
+
+def paper(seed=3):
+    rng = np.random.default_rng(seed)
+    size = int(PAPER_CSS * PAPER_SCALE)
+    # Card stock: a fine tooth (the pressed pulp), a few faint fibres, and a slight cloudiness; a couple of percent at
+    # most, so the ranks and pips stay crisp on it.
+    tooth = spectral((size, size), rng, beta=0.6, lo=10, hi=size / 2.5)
+    cloud = spectral((size, size), rng, beta=2.2, lo=2, hi=24)
+    hair = fibres(size, rng, count=160, length=14 * PAPER_SCALE, width=0.45, curl=0.015)
+    v = 0.012 * tooth + 0.008 * cloud - 0.007 * np.clip(hair, 0, None)
+    base = hex_rgb(CARD_FACE)
+    rgb = base * (1 + v[..., None])
+    rgb[..., 2] -= 3 * np.clip(hair, 0, None) * 0.1   # the fibres a touch warmer than the white
+    return rgb - (rgb.reshape(-1, 3).mean(axis=0) - base)
+
+
 def write(name, rgb, quality, alpha=None):
     os.makedirs(OUT, exist_ok=True)
     arr = np.clip(np.round(rgb), 0, 255).astype(np.uint8)
@@ -219,6 +241,7 @@ def write(name, rgb, quality, alpha=None):
 
 
 def main():
+    write("card-stock.webp", paper(), quality=82)
     write("felt.webp", felt(), quality=78)
     planks = write("walnut-planks.webp", wood(), quality=72)
     mean = planks.reshape(-1, 3).mean(axis=0)

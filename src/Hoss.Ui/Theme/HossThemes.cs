@@ -14,6 +14,9 @@ public static class HossThemes
   // The felt: a tile of wool nap (a fine fuzz with light and dark fibres, tools/textures/render.py) at 256 CSS px from 2x
   // pixels, lit from above the middle and shaded towards the rail.
   private const string Felt = "radial-gradient(ellipse 70% 62% at 50% 40%, #FFFFFF17, #FFFFFF00 72%), radial-gradient(ellipse 120% 115% at 50% 45%, #0000 58%, #00000047), url('/_content/Hoss.Ui/textures/felt.webp') 0 0 / 256px 256px";
+  // Card stock: a paper tile (a fine tooth and a few fibres, tools/textures/render.py) at 128 CSS px from 2x pixels,
+  // under a satin sheen that catches the light at the top left and falls off a little at the foot.
+  private const string Stock = "linear-gradient(165deg, #FFFFFF73, #FFFFFF00 40%, #5A3A1A00 62%, #5A3A1A12), url('/_content/Hoss.Ui/textures/card-stock.webp') 0 0 / 128px 128px";
   private const string Zilla = "'Zilla Slab', Georgia, serif";
   private const string Emoji = "'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
 
@@ -125,7 +128,7 @@ public static class HossThemes
     FeltEdgeUs = "#86B4D2",
     FeltEdgeThem = "#D49A5E",
     CardFace = "#FBF6E9",
-    CardStock = "#FBF6E9",
+    CardStock = $"{Stock}, #FBF6E9",
     CardEdge = "#D8CBAE",
     CardShadow = "0 1px 2px #0000004D, 0 6px 14px #00000052",
     CardInkMuted = "#7A6A50",
