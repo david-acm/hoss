@@ -12,8 +12,10 @@ there and the table here in the same PR.
 ## The table
 
 ✓ runs, – does not. "CI jobs" are the jobs of `ci.yml` besides **What changed** and **CI result**, which always run.
+`ios-shell.yml` starts on every PR too (its `iOS shell result` check must always appear); its column says which PRs get
+its macOS **compile** (`ios-render-needed.sh`), the rest run only its two Linux jobs.
 
-| Change | CI jobs (`ci.yml`) | Prod deploy (`deploy.yml`, push) | iOS release (`ios-release.yml`, push) | iOS shell (`ios-shell.yml`, PR) | CodeQL + packages (`security.yml`, PR) |
+| Change | CI jobs (`ci.yml`) | Prod deploy (`deploy.yml`, push) | iOS release (`ios-release.yml`, push) | iOS shell compile (`ios-shell.yml`, PR) | CodeQL + packages (`security.yml`, PR) |
 |---|---|---|---|---|---|
 | Docs only (`docs/**`, any `*.md`, ADRs, pictures) | – | – | – | – | – |
 | `CLAUDE.md` only | – | – | – | – | – |
@@ -102,8 +104,8 @@ app build.
 
 **Not covered (owner's call):** a NuGet bump of a package the app ships (MudBlazor, SignalR client) changes the app too,
 but `Directory.Packages.props` mostly moves server and test packages, so it starts neither the release nor the PR's iOS
-compile. Release such a bump from the Actions tab (Run workflow), or add `Directory.Packages.props` to `ios-shell.yml`'s
-paths if every bump should get the two-minute compile.
+compile. Release such a bump from the Actions tab (Run workflow), or add `Directory.Packages.props` to
+`ios-render-needed.sh`'s app pattern if every bump should get the two-minute compile.
 
 ## CodeQL
 

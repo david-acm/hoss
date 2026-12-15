@@ -46,7 +46,7 @@
           </SeatBadge>
           @if (view.CanReplace(seat))
           {
-            <ReplaceSeat Seat="seat" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
+            <ReplaceSeat Seat="seat" ShowHard="Flags.IsOn(HossFeatures.HardBot)" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
           }
           <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
                      Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, seat, 0)" />
