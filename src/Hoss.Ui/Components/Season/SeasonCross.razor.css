@@ -43,6 +43,13 @@
   height: 21px;
 }
 
+/* A phone's column runs down to the riders: the cross stands below its foot instead, still in the star's column. */
+@media (max-width: 719px) {
+  .landing-cross {
+    bottom: calc(var(--hoss-safe-bottom, 0px) + 6px);
+  }
+}
+
 @media (max-height: 719px) {
   .landing-cross {
     display: none;
