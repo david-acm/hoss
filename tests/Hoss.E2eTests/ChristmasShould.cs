@@ -334,8 +334,8 @@ public sealed class ChristmasShould(HossAppFixture app)
 
   /// <summary>
   /// The snow on each named button lies on it like a real drift: over its top border (the border runs under it, never
-  /// over it) and a little past its top edge and corners, never clipped by the button or anything round it, with one run
-  /// of melt down one side edge; above every letter and icon of it, over nothing else a player taps or reads, taking no
+  /// over it) and a little past its top edge and corners, never clipped by the button or anything round it, with one tongue
+  /// of the same drift sagging over a corner and down one side edge; above every letter and icon of it, over nothing else a player taps or reads, taking no
   /// tap and changing neither the button's size nor its place.
   /// </summary>
   private static async Task AssertSnowCapsLieOnTheButtonsAsync(IPage page, params string[] buttons)
@@ -350,9 +350,10 @@ public sealed class ChristmasShould(HossAppFixture app)
         if (!cap) return [`${id}: no snow`];
         const out = [], bs = getComputedStyle(b), cs = getComputedStyle(cap);
         const br = b.getBoundingClientRect(), border = parseFloat(bs.borderTopWidth);
-        const driftEl = cap.querySelector('svg.drift'), runEl = cap.querySelector('[data-part=run]');
+        const driftEl = cap.querySelector('svg.drift'), runEl = cap.querySelector('[data-part=tongue]');
         if (!driftEl) return [`${id}: no drift`];
-        if (!runEl) out.push('no run of melt down a side');
+        if (!runEl) out.push('no tongue of snow down a side');
+        if (!cs.filter.includes('drop-shadow')) out.push('the drift and its tongue cast no shadow together');
         const parts = [...cap.querySelectorAll('svg')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
         const drift = driftEl.getBoundingClientRect();
         const hit = (a, r) => a.left < r.right - .5 && r.left < a.right - .5 && a.top < r.bottom - .5 && r.top < a.bottom - .5;
@@ -365,7 +366,9 @@ public sealed class ChristmasShould(HossAppFixture app)
         if (runEl) {
           const run = runEl.getBoundingClientRect(), side = runEl.dataset.side;
           const edge = side === 'left' ? br.left : br.right;
-          if (!(run.left < edge && edge < run.right)) out.push(`the run is not on the ${side} edge`);
+          if (!(run.left < edge && edge < run.right)) out.push(`the tongue is not on the ${side} edge`);
+          if (run.top > drift.top + 1 || run.bottom < drift.bottom + 8) out.push('the tongue does not grow out of the drift and sag down the side');
+          if (run.width < 16) out.push(`a thin strip, ${run.width.toFixed(1)}px wide, not a coarse slump of snow`);
         }
         for (let e = b; e && e !== document.documentElement; e = e.parentElement) {
           const s = getComputedStyle(e);

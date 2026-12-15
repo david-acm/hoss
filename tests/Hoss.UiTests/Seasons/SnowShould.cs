@@ -213,20 +213,56 @@ public sealed class SnowShould : UiTest
     drift.QuerySelectorAll("path.body").Length.Should().Be(1);
     drift.QuerySelectorAll("path.lit").Length.Should().BeGreaterThanOrEqualTo(2, "the light catches each mound");
     drift.QuerySelectorAll("path.shine").Length.Should().Be(1);
-    drift.QuerySelector("g.cast").Should().NotBeNull("the drift casts its shadow onto the button below it");
   }
 
   [Theory]
   [InlineData("play-friends")]
   [InlineData("play-bots")]
-  public void LetTheSnowOnATileDripDownOneEdge(string tile)
+  public void LetTheDriftSagOverOneCornerAndDownTheSide(string tile)
   {
     var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    var cap = cut.Find($"[data-testid={tile}] [data-testid=snow-cap]");
 
-    var runs = cut.FindAll($"[data-testid={tile}] [data-testid=snow-cap] [data-part=run]");
-    runs.Should().ContainSingle("one run of melt down one side, never stamped on both");
-    runs[0].GetAttribute("data-side").Should().BeOneOf("left", "right");
-    runs[0].QuerySelectorAll("path.body").Length.Should().Be(1);
+    var tongues = cap.QuerySelectorAll("[data-part=tongue]");
+    tongues.Should().ContainSingle("one tongue of the drift slides over one side, never stamped on both");
+    tongues[0].GetAttribute("data-side").Should().BeOneOf("left", "right");
+    cap.QuerySelectorAll("[data-part=run], [data-part=bead]").Should().BeEmpty("no thin strip or bead bolted on beside the drift");
+  }
+
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  public void ShadeTheTongueLikeTheDriftItGrowsFrom(string tile)
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    var cap = cut.Find($"[data-testid={tile}] [data-testid=snow-cap]");
+    var tongue = cap.QuerySelector("[data-part=tongue]")!;
+
+    tongue.QuerySelectorAll("path.underside").Length.Should().Be(1, "the same shaded underside as the drift");
+    tongue.QuerySelectorAll("path.lit").Length.Should().BeGreaterThanOrEqualTo(2, "light on its lumps, as on the drift's mounds");
+    tongue.QuerySelectorAll(".shine").Should().BeEmpty("no separate stroke drawn along it");
+    tongue.QuerySelectorAll("path.body").Should().ContainSingle("one body: the slump and its drop in one shape");
+
+    // The same light from above, in the same pixels: drift and tongue shade alike where they meet, so no seam shows.
+    var gradients = cap.QuerySelectorAll("linearGradient");
+    var driftFill = cap.QuerySelector("svg.drift path.body")!.GetAttribute("fill");
+    var tongueFill = tongue.QuerySelector("path.body")!.GetAttribute("fill");
+    var driftShade = gradients.Single(g => driftFill == $"url(#{g.Id})");
+    var tongueShade = gradients.Single(g => tongueFill == $"url(#{g.Id})");
+    driftShade.GetAttribute("gradientUnits").Should().Be("userSpaceOnUse");
+    tongueShade.GetAttribute("gradientUnits").Should().Be("userSpaceOnUse");
+    tongueShade.QuerySelectorAll("stop").Select(t => t.ClassName)
+      .Should().Equal(driftShade.QuerySelectorAll("stop").Select(t => t.ClassName));
+  }
+
+  [Fact]
+  public void SagTheDriftDifferentlyFromButtonToButton()
+  {
+    var slumps = Enumerable.Range(0, 3).Select(variant =>
+      Render<Hoss.Ui.Components.SnowCap>(p => p.Add(c => c.Variant, variant).AddCascadingValue(Folk))
+        .Find("[data-part=tongue] path.body").GetAttribute("d")).ToList();
+
+    slumps.Should().OnlyHaveUniqueItems("each variant slumps its own way");
   }
 
   [Fact]
@@ -238,8 +274,8 @@ public sealed class SnowShould : UiTest
     var bots = cut.Find("[data-testid=play-bots] [data-testid=snow-cap]");
 
     friends.GetAttribute("data-variant").Should().NotBe(bots.GetAttribute("data-variant"), "two drifts side by side never look stamped");
-    friends.QuerySelector("[data-part=run]")!.GetAttribute("data-side")
-      .Should().NotBe(bots.QuerySelector("[data-part=run]")!.GetAttribute("data-side"), "the melt runs down a different side");
+    friends.QuerySelector("[data-part=tongue]")!.GetAttribute("data-side")
+      .Should().NotBe(bots.QuerySelector("[data-part=tongue]")!.GetAttribute("data-side"), "the snow slides down a different side");
   }
 
   [Fact]
@@ -250,7 +286,7 @@ public sealed class SnowShould : UiTest
     var ids = cut.FindAll("[data-testid=snow-cap] linearGradient").Select(g => g.Id).ToList();
 
     ids.Should().OnlyHaveUniqueItems("a gradient id shared across buttons would paint one button's snow from another's");
-    ids.Should().HaveCountGreaterThanOrEqualTo(4, "a drift and its run on each tile");
+    ids.Should().HaveCountGreaterThanOrEqualTo(4, "a drift and its tongue on each tile");
   }
 
   [Fact]
