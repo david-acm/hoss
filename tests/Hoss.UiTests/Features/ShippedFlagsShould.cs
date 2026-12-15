@@ -61,7 +61,7 @@ public sealed class ShippedFlagsShould : UiTest
     cut.InvokeAsync(() => Settings.SetMusic(true));
     cut.Render();
 
-    Asked(module).Should().OnlyContain(tune => tune == null, "the flag silences the music whatever the switch says");
+    module.Invocations.Should().BeEmpty("the flag silences the music whatever the switch says: nothing is loaded");
   }
 
   [Fact]
@@ -74,7 +74,7 @@ public sealed class ShippedFlagsShould : UiTest
 
     Off(HossFeatures.Music);
 
-    cut.WaitForAssertion(() => Asked(module).Should().Equal("brass-rail-waltz", null));
+    cut.WaitForAssertion(() => Asked(module).Should().Equal(new object?[] { "brass-rail-waltz", null }));
   }
 
   // ---- ThemeSounds: off plays neon's set on every theme ----
