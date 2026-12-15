@@ -131,6 +131,26 @@ t_check_names_every_bad_file_and_counts_them() {
   note "$WORK/release-notes/2026-12-14-c.md" 2026-12-14-c "Title" players
   notes_check release-notes; exit_is 1 && says "2026-12-14-a.md" && says "2026-12-14-b.md" && ! says "file=release-notes/2026-12-14-c.md" && says "2 of 3"
 }
+# flag_note <path> <flag>: adds "flag: <flag>" after the audience line.
+flag_note() { sed -i "s/^audience: \(.*\)$/audience: \1\nflag: $2/" "$1"; }
+t_check_passes_a_flag_that_hoss_has() {
+  setup; note "$WORK/release-notes/2026-12-15-hard-bots.md" 2026-12-15-hard-bots "Hard bots" players
+  flag_note "$WORK/release-notes/2026-12-15-hard-bots.md" HardBot
+  notes_check release-notes; exit_is 0
+}
+t_check_fails_a_flag_that_hoss_does_not_have() {
+  setup; note "$WORK/release-notes/2026-12-15-a.md" 2026-12-15-a "Title" players; flag_note "$WORK/release-notes/2026-12-15-a.md" HardBots
+  notes_check release-notes; exit_is 1 && says "flag 'HardBots'" && says "HossFeatures"
+}
+t_check_fails_a_flag_that_is_not_a_flag_name() {
+  # Route is a constant in HossFeatures.cs but no flag.
+  setup; note "$WORK/release-notes/2026-12-15-a.md" 2026-12-15-a "Title" players; flag_note "$WORK/release-notes/2026-12-15-a.md" Route
+  notes_check release-notes; exit_is 1 && says "flag 'Route'"
+}
+t_check_fails_an_empty_flag() {
+  setup; note "$WORK/release-notes/2026-12-15-a.md" 2026-12-15-a "Title" players; sed -i 's/^audience: players$/audience: players\nflag: ""/' "$WORK/release-notes/2026-12-15-a.md"
+  notes_check release-notes; exit_is 1 && says "flag"
+}
 t_the_repository_notes_pass() {
   # Every note in this repository, as CI's "Release notes" job checks them.
   WORK="$(mktemp -d)"; (cd "$ROOT" && bash "$SCRIPTS/release-notes-check.sh") > "$WORK/log" 2>&1
@@ -224,6 +244,15 @@ t = open(sys.argv[1]).read()
 assert t.index("WHAT'S NEW") < t.index("Player thing") < t.index("FOR TESTERS") < t.index("Tester thing"), t
 assert "To test: Play a Hoss hand." in t, t
 PY
+}
+t_collect_names_the_flag_on_a_flagged_notes_test_line() {
+  # Testers can switch flags, so a flagged note stays in What to Test, with its flag named.
+  repo || return 1; local base; base="$(git rev-parse HEAD)"
+  note release-notes/2026-12-15-hard.md 2026-12-15-hard "Hard bots" players "Pick HARD."; flag_note release-notes/2026-12-15-hard.md HardBot
+  merge_pr 180 "Hard bots" src/Hoss.Ui/h.razor release-notes/2026-12-15-hard.md
+  collect "$base"
+  exit_is 0 && whats_new | grep -q "Hard bots" && whats_new | grep -q "To test (HardBot flag on): Pick HARD." &&
+    grep -q 'HardBot flag on' "$WORK/out/notes.md"
 }
 t_collect_writes_a_markdown_body_with_the_pr_list() {
   repo || return 1; local base; base="$(git rev-parse HEAD)"

@@ -73,6 +73,18 @@ public sealed class ReleaseNoteParserShould
   }
 
   [Fact]
+  public void ReadTheFlagTheNotesFeatureIsBehind()
+  {
+    ReleaseNoteParser.Parse(Swap.Replace("audience: players", "audience: players\nflag: HardBot"))!.Flag.Should().Be("HardBot");
+  }
+
+  [Fact]
+  public void LeaveTheFlagOutOfANoteWithoutOne()
+  {
+    ReleaseNoteParser.Parse(Swap)!.Flag.Should().BeNull();
+  }
+
+  [Fact]
   public void ReadATestersNoteAsNotForPlayers()
   {
     ReleaseNoteParser.Parse(Swap.Replace("audience: players", "audience: testers"))!.ForPlayers.Should().BeFalse();

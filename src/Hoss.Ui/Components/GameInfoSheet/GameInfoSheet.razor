@@ -136,7 +136,7 @@
       {
         <HowHossWorks />
       }
-      @if (Notes.All.Count > 0)
+      @if (Notes.Shown(Flags).All.Count > 0)
       {
         <button type="button" class="row" aria-expanded="@(_news ? "true" : "false")" data-testid="whats-new-row" @onclick="() => _news = !_news">
           <span class="row-title">What's new</span><span class="chevron @(_news ? "up" : "")" aria-hidden="true">›</span>

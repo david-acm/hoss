@@ -4,7 +4,7 @@ namespace Hoss.Ui.WhatsNew;
 
 /// <summary>
 /// Reads one release note's markdown: a front matter block between two <c>---</c> lines of <c>key: value</c> lines
-/// (<c>id</c>, <c>title</c>, <c>audience</c>; any other key, such as <c>testers</c>, is ignored; a value may be quoted
+/// (<c>id</c>, <c>title</c>, <c>audience</c>, <c>flag</c>; any other key, such as <c>testers</c>, is ignored; a value may be quoted
 /// and may end in a YAML <c># comment</c>), then the body as plain text, paragraphs separated by blank lines. Pure.
 /// </summary>
 public static class ReleaseNoteParser
@@ -32,7 +32,9 @@ public static class ReleaseNoteParser
 
     if (!fields.TryGetValue("id", out var id) || id.Length == 0 || !fields.TryGetValue("title", out var title) || title.Length == 0)
       return null;
-    return new ReleaseNote(id, DateOf(id), title, fields.GetValueOrDefault("audience", ""), Paragraphs(lines[(end + 1)..]));
+    var flag = fields.GetValueOrDefault("flag", "");
+    return new ReleaseNote(id, DateOf(id), title, fields.GetValueOrDefault("audience", ""), Paragraphs(lines[(end + 1)..]),
+      flag.Length > 0 ? flag : null);
   }
 
   /// <summary>A value without its YAML comment (a <c>#</c> after white space) and its quotes.</summary>
