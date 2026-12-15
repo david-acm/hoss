@@ -306,11 +306,12 @@ in step); the owner reviews it and submits the answers:
     and shown to everyone who opens the game by its code (App Functionality; not linked; not tracking).
   - *User Content → Customer Support*: the optional feedback message, with its context (page, game, stage, theme,
     viewport, device user agent) (App Functionality; not linked; not tracking).
-  - *Diagnostics → Other Diagnostic Data*: server-side request telemetry (path, status, duration, the app's user agent;
-    errors) in Application Insights, only where enabled (App Functionality; not linked; not tracking). The manifest
-    declares this one; the owner decides whether to also tick *Performance Data* or the *Analytics* purpose. Since the
-    usage events, the app's requests also carry the launch's random visit id (`X-Hoss-Visit`), so one launch's
-    diagnostics read together; it is not an identifier in Apple's sense (below).
+  - *Diagnostics → Other Diagnostic Data*: server-side request telemetry (path, status, the app's user agent; errors)
+    in Application Insights, only where enabled (purposes: **App Functionality** and **Analytics**, since the telemetry
+    dashboard also reads it for usage; not linked; not tracking). The app's requests carry the launch's random visit id
+    (`X-Hoss-Visit`), so one launch's diagnostics read together; it is not an identifier in Apple's sense (below).
+  - *Diagnostics → Performance Data*: the same telemetry's timings (request, database and handler durations, standard
+    metrics) (App Functionality and Analytics; not linked; not tracking). The owner's decision.
   - *Usage Data → Product Interaction*: the usage events (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event
     name (LEARN TO PLAY started, skipped or finished; which coach idea was shown; a feature flag seen on or off, with
     the flag's name) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
