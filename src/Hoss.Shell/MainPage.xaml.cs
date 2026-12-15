@@ -40,8 +40,6 @@ public partial class MainPage : ContentPage
       // (viewport-fit=cover). Without this the scroll view also insets its content by the safe area, which pushes
       // the page down and lets it scroll by the height of the bars.
       e.WebView.ScrollView.ContentInsetAdjustmentBehavior = UIKit.UIScrollViewContentInsetAdjustmentBehavior.Never;
-      // The season's snow leans with the phone's tilt: the app answers the web view's motion question (MotionPermission).
-      MotionPermission.Allow(e.WebView);
       if (RenderProbe.Enabled)
         RenderProbe.Start(e.WebView, Dispatcher);
     };

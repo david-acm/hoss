@@ -1,7 +1,15 @@
 /* Only what shows before Hoss.Ui's theme paints (HossThemeProvider): the wooden table's ground, so the web view never
    flashes white at launch. Everything else is Hoss.Ui's theme (src/Hoss.Ui/Theme); the error card
-   (index.html, Hoss.Ui's Layout/ErrorCard) brings its own. */
-html, body {
+   (index.html, Hoss.Ui's Layout/ErrorCard) brings its own.
+   On the body only, as the web page has it (Hoss.Web's App.razor): with no background of its own on html, the body's
+   ground (this one, then the theme's) is painted on the canvas, under everything. A background on html would leave the
+   body painting an opaque box over the season's decorations at z-index -1, the snowfall and the wise men (#214;
+   ChristmasShould.ShowTheSnowThroughTheAppsGround). */
+html {
+  margin: 0;
+}
+
+body {
   margin: 0;
   background: #3a2416;
 }

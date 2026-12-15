@@ -193,7 +193,7 @@ public static class Screens
   private static (int Width, int Height) SizeOf(byte[] png) =>
     (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)));
 
-  private static string RepositoryRoot()
+  internal static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
       if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))

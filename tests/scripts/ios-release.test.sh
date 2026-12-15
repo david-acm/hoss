@@ -45,7 +45,8 @@ if [ "$1" = simctl ]; then
       for _ in $(seq 200); do [ -f "$FAKE_API/hold-boot" ] || break; sleep 0.1; done
       if [ -f "$FAKE_API/fail-boot" ]; then rm -f "$FAKE_API/fail-boot"; echo "boot failed" >&2; exit 3; fi ;;
     launch)
-      [ -f "$FAKE_API/renders" ] && printf '%s\n' "render-probe: landing page rendered" "haptic: turn" "audio session: ambient" ;;
+      [ -f "$FAKE_API/renders" ] && printf '%s\n' "render-probe: landing page rendered" "haptic: turn" "audio session: ambient"
+      [ -f "$FAKE_API/renders" ] && [ ! -f "$FAKE_API/motion-prompt" ] && echo "motion: the page reads the tilt (granted)" ;;
     io) [ -f "$FAKE_API/screen.bmp" ] && cp "$FAKE_API/screen.bmp" "${*: -1}" ;;
   esac
   exit 0
@@ -496,6 +497,14 @@ t_render_check_passes_and_shuts_the_simulator_down() {
   [ "$(exit_code)" = 0 ] && grep -q 'The audio session is ambient' "$WORK/out.txt" &&
     [ "$(calls | tail -1)" = "shutdown UDID-17" ] && calls | grep -q '^launch' &&
     grep -q 'UDID-17' "$WORK/render/device.txt" && [ -f "$WORK/render/simulator-boot.log" ]
+}
+t_render_check_fails_when_the_app_leaves_the_tilt_question_to_ios() {
+  setup; touch "$FAKE_API/renders" "$FAKE_API/motion-prompt"; page_screenshot; render_check RENDER_TIMEOUT=20 MOTION_TIMEOUT=2
+  [ "$(exit_code)" = 1 ] && grep -q 'iOS app asks for the tilt' "$WORK/out.txt" && [ "$(calls | tail -1)" = "shutdown UDID-17" ]
+}
+t_render_check_passes_when_the_app_answers_the_tilt_question() {
+  setup; touch "$FAKE_API/renders"; page_screenshot; render_check RENDER_TIMEOUT=20
+  [ "$(exit_code)" = 0 ] && grep -q 'The page reads the tilt with no prompt' "$WORK/out.txt"
 }
 t_render_check_failure_still_shuts_the_simulator_down() {
   setup; sim start; wait_for_file "$WORK/sim/boot.status"

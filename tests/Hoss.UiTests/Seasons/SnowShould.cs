@@ -1,6 +1,8 @@
+using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
+using Microsoft.Extensions.DependencyInjection;
 using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests.Seasons;
@@ -79,6 +81,41 @@ public sealed class SnowShould : UiTest
     var cut = Render<Home>(p => p.AddCascadingValue(Folk));
 
     cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+  }
+
+  [Fact]
+  public void HaveTheAppAskForTheTiltAsTheSnowStarts()
+  {
+    var asked = 0;
+    Services.AddSingleton(new MotionAccess(() => { asked++; return Task.CompletedTask; }));
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetVoidResult();
+
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => asked.Should().Be(1, "the app answers for its web view: no tap, no prompt"));
+    module.VerifyInvoke("start");
+  }
+
+  [Fact]
+  public void AskTheAppForNoTiltOutOfSeason()
+  {
+    var asked = 0;
+    Services.AddSingleton(new MotionAccess(() => { asked++; return Task.CompletedTask; }));
+
+    Render<Home>();
+
+    asked.Should().Be(0);
+  }
+
+  [Fact]
+  public void LetTheSnowFallWhenTheAppCannotAsk()
+  {
+    Services.AddSingleton(new MotionAccess(() => throw new InvalidOperationException("no web view yet")));
+
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    cut.FindAll("[data-testid=snowfall] svg.flake").Should().NotBeEmpty();
   }
 
   [Fact]

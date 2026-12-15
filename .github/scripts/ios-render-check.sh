@@ -9,15 +9,17 @@
 # passes only when the app's native haptics log "haptic: turn" (src/Hoss.Shell/Platforms/iOS/NativeHaptics.cs). The
 # simulator can't vibrate; the line shows the cue crossed from the page to UIKit. A web view whose cues stay in the
 # browser (navigator.vibrate, which WKWebView lacks), as before #17's haptics, fails.
-# Last the audio session: the app must log "audio session: ambient" (Platforms/iOS/AmbientAudio.cs), the category that
+# Then the audio session: the app must log "audio session: ambient" (Platforms/iOS/AmbientAudio.cs), the category that
 # lets the ring/silent switch mute the table's sounds and mixes them with the player's music.
+# Last the tilt: the app must log "motion: the page reads the tilt (granted)" (Platforms/iOS/MotionPermission.cs): the
+# season's snow follows the phone's tilt with no prompt.
 #
 # Usage: ios-render-check.sh <path to .app> <bundle id> <output dir>
 # Leaves in <output dir>: screenshots (NN-*.png, final.png), console.txt (the app's stderr), os_log.txt (the app's and
 # WebKit's os_log), device.txt, bundle-files.txt, crash reports if any.
 # Environment: RENDER_TIMEOUT seconds to wait for the landing page (default 180), HAPTIC_TIMEOUT seconds to wait for the
 # relayed haptic after it (default 60), RENDER_POLL seconds between screenshots (default 5), RENDER_SETTLE seconds for the
-# entrance animation (default 3), SIM_STATE the simulator's state dir (ios-simulator.sh; default $RUNNER_TEMP/hoss-simulator).
+# entrance animation (default 3), MOTION_TIMEOUT seconds to wait for the tilt's answer (default 30), SIM_STATE the simulator's state dir (ios-simulator.sh; default $RUNNER_TEMP/hoss-simulator).
 # The simulator is shut down when the check ends, pass or fail (ios-simulator.sh stop). Tested by
 # tests/scripts/ios-release.test.sh (fake xcrun).
 set -euo pipefail
@@ -34,6 +36,8 @@ sim_state="${SIM_STATE:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/hoss-simulator}"
 marker="render-probe: landing page rendered"
 haptic="haptic: turn"
 ambient="audio session: ambient"
+motion="motion: the page reads the tilt (granted)"
+motion_timeout="${MOTION_TIMEOUT:-30}"
 mkdir -p "$out"
 
 find "$app" -type f | sed "s|^$app/||" | sort >"$out/bundle-files.txt"
@@ -119,3 +123,21 @@ if ! grep -qF "$ambient" "$out/console.txt" "$out/os_log.txt" 2>/dev/null; then
   exit 1
 fi
 echo "The audio session is ambient."
+
+# The tilt (#213): after the haptics the probe asks for the page's tilt as the season's snow does; the app's UI delegate
+# (src/Hoss.Shell/Platforms/iOS/MotionPermission.cs) must answer, so the page reads it with no prompt. Left to iOS, a
+# prompt waits on the screen and the line never comes.
+read_tilt=false
+for (( waited = 0; waited <= motion_timeout; waited += 2 )); do
+  if grep -qF "$motion" "$out/console.txt" "$out/os_log.txt" 2>/dev/null; then
+    read_tilt=true
+    break
+  fi
+  sleep 2
+done
+grep -hF 'motion:' "$out/console.txt" | head -3 || true
+if [ "$read_tilt" != true ]; then
+  echo "::error title=iOS app asks for the tilt::No '$motion' in ${motion_timeout}s: the app did not answer the web view's motion question, so iOS asks the player."
+  exit 1
+fi
+echo "The page reads the tilt with no prompt."
