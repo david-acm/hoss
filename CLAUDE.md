@@ -314,7 +314,8 @@ at z-index -1; text with no ground of its own gets a soft patch of the page's, `
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
 paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
 trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
-summary's top-right) and `WiseMen` (a faded procession behind the landing page, z-index -1); in season
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1) and `SeasonCross` (small, still: under the wise
+men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
 `Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
 without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
