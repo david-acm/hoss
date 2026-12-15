@@ -118,7 +118,7 @@ public sealed class ChristmasShould : UiTest
 
     var snow = cut.Find("[data-testid=snowfall]");
     snow.GetAttribute("aria-hidden").Should().Be("true");
-    snow.QuerySelectorAll("svg.flake").Count.Should().BeInRange(8, 16, "a light snowfall, not a blizzard");
+    snow.QuerySelectorAll("svg.flake").Count.Should().BeInRange(16, 32, "a snowfall in three depths, not a blizzard");
   }
 
   [Fact]
@@ -169,7 +169,7 @@ public sealed class ChristmasShould : UiTest
   {
     var cut = OpenGame(Won(), Folk);
 
-    cut.Find("[data-testid=game-won] svg.crown [data-testid=won-season]").QuerySelectorAll("path").Should().HaveCount(2);
+    cut.Find("[data-testid=game-won] svg.crown [data-testid=won-season]").QuerySelectorAll(".flake").Should().HaveCount(2);
   }
 
   [Fact]

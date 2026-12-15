@@ -52,7 +52,7 @@ Served by the app, in `src/Hoss.Web/wwwroot/icons` (written by `render.js`):
 
 It also writes the iOS app's copies, `src/Hoss.Shell/Resources/AppIcon/appicon.svg` (`icon-ios.svg`, 1024) and
 `Resources/Splash/splash.svg` (`icon-wood.svg`, 128): MAUI rejects a hyphen in an asset's file name.
-| `christmas/` | The Christmas set (the same file names: favicon, PNGs, outlined SVGs): the plaque with snow on its top edge and a sprig of holly, linked by the page head in season with the Christmas flag on (Hoss.Ui's `SeasonIcons`, `Layout/IconLinks`). |
+| `christmas/` | The Christmas set (the same file names: favicon, PNGs, outlined SVGs): the plaque with snow on its top edge (with volume, as in the app: a soft shadow on the plaque, a cool shade under the drift, white at its top and cooler underneath, and a highlight along it) and a sprig of holly, linked by the page head in season with the Christmas flag on (Hoss.Ui's `SeasonIcons`, `Layout/IconLinks`). |
 
 The iOS app's Christmas icon is an alternate app icon: `src/Hoss.Shell/Platforms/iOS/Resources/Seasonal.xcassets`
 (`AppIconChristmas`, its picture a copy of `christmas/icon-1024-ios.png`), declared by the shell's `AlternateAppIcon`

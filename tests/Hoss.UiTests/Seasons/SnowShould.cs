@@ -1,0 +1,209 @@
+using Hoss.Ui.Pages;
+using Hoss.Ui.Theme;
+using Hoss.UiTests.Harness;
+using static Hoss.UiTests.Harness.Tables;
+
+namespace Hoss.UiTests.Seasons;
+
+/// <summary>
+/// The season's snow with depth and volume: the landing page's and the lobby's snowfall in three layers (far, middle,
+/// near) that follow the device's tilt through wwwroot/hoss-snow.js, every flake with a highlight over its body, and a
+/// cap of snow along the top edge of the main buttons and tiles of the landing page and the lobby. Nothing out of season.
+/// </summary>
+public sealed class SnowShould : UiTest
+{
+  private const string Module = "./_content/Hoss.Ui/hoss-snow.js";
+  private static readonly SeasonLook Folk = new(Season.Christmas, SeasonStyle.Folk);
+  private static readonly SeasonLook Arcade = new(Season.Christmas, SeasonStyle.Arcade);
+
+  [Fact]
+  public void FallInThreeDepthsBehindTheLandingPage()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var layers = cut.FindAll("[data-testid=snowfall] > .layer");
+    layers.Select(l => l.GetAttribute("data-depth")).Should().Equal(["far", "mid", "near"], "drawn back to front");
+    layers.Should().OnlyContain(l => l.QuerySelectorAll("svg.flake").Length > 0);
+    cut.FindAll("[data-testid=snowfall] svg.flake").Count.Should().BeInRange(16, 32, "more snow than before, still not a blizzard");
+  }
+
+  [Fact]
+  public void DrawTheNearFlakesBiggerThanTheFarOnes()
+  {
+    var far = Hoss.Ui.Components.Snowfall.Layers.Single(l => l.Depth == "far").Flakes;
+    var near = Hoss.Ui.Components.Snowfall.Layers.Single(l => l.Depth == "near").Flakes;
+
+    near.Min(f => f.Size).Should().BeGreaterThan(far.Max(f => f.Size), "nearer flakes look bigger");
+    near.Min(f => f.Seconds).Should().BeLessThan(far.Min(f => f.Seconds), "and fall faster");
+  }
+
+  [Fact]
+  public void GiveEveryFallingFlakeAHighlight()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Arcade));
+
+    cut.FindAll("[data-testid=snowfall] svg.flake").Should().OnlyContain(f =>
+      f.QuerySelector("path.body") != null && f.QuerySelector("path.shine") != null);
+  }
+
+  [Fact]
+  public void GiveTheFeltsFlakesAHighlight()
+  {
+    Api.Game = Dealt(Hoss.Domain.GameStage.Bidding);
+    Navigation.NavigateTo($"/games/{Code}/play?playerId=1");
+    var cut = Render<Game>(p => p.Add(g => g.GameId, Code).AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=felt-snow] svg.flake").Should().HaveCount(9));
+    cut.FindAll("[data-testid=felt-snow] svg.flake").Should().OnlyContain(f => f.QuerySelector("path.shine") != null);
+  }
+
+  [Fact]
+  public void GiveTheWinnersSnowflakesAHighlight()
+  {
+    Api.Game = Won();
+    Navigation.NavigateTo($"/games/{Code}/play?playerId=1");
+    var cut = Render<Game>(p => p.Add(g => g.GameId, Code).AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=won-season]"));
+    var flakes = cut.FindAll("[data-testid=won-season] .flake");
+    flakes.Should().HaveCount(2, "one on each side of the crown");
+    flakes.Should().OnlyContain(f => f.QuerySelector("path.body") != null && f.QuerySelector("path.shine") != null);
+  }
+
+  [Fact]
+  public void TiltTheSnowWithTheDevice()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetVoidResult();
+
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+  }
+
+  [Fact]
+  public async Task StopFollowingTheTiltWhenThePageGoes()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetVoidResult();
+    module.SetupVoid("stop", _ => true).SetVoidResult();
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+
+    await DisposeComponentsAsync();
+
+    module.VerifyInvoke("stop");
+  }
+
+  [Fact]
+  public void LetTheSnowFallWhenTheTiltCannotStart()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetException(new Microsoft.JSInterop.JSException("no orientation here"));
+
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+    cut.FindAll("[data-testid=snowfall] svg.flake").Should().NotBeEmpty();
+  }
+
+  [Fact]
+  public async Task LeaveQuietlyWhenThePageIsAlreadyGone()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetVoidResult();
+    module.SetupVoid("stop", _ => true).SetException(new Microsoft.JSInterop.JSDisconnectedException("circuit gone"));
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+
+    var leave = async () => await DisposeComponentsAsync();
+
+    await leave.Should().NotThrowAsync();
+  }
+
+  [Fact]
+  public async Task HaveNothingToStopOutOfSeason()
+  {
+    Render<Home>();
+
+    var leave = async () => await DisposeComponentsAsync();
+
+    await leave.Should().NotThrowAsync();
+    JSInterop.Invocations.Should().NotContain(i => i.Identifier == "stop");
+  }
+
+  [Fact]
+  public void ReadNoTiltOutOfSeason()
+  {
+    Render<Home>();
+
+    JSInterop.Invocations.Where(i => i.Identifier == "import" && i.Arguments.Contains(Module)).Should().BeEmpty();
+  }
+
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  public void CapTheLandingTilesWithSnow(string tile)
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var cap = cut.Find($"[data-testid={tile}] [data-testid=snow-cap]");
+    cap.GetAttribute("aria-hidden").Should().Be("true");
+    cap.GetAttribute("data-season").Should().Be("christmas");
+    cap.GetAttribute("data-style").Should().Be("folk");
+  }
+
+  [Fact]
+  public void CapTheJoinButtonWithSnow()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Arcade));
+
+    cut.Find("[data-testid=show-join]").Click();
+
+    cut.Find("[data-testid=join-by-code] [data-testid=snow-cap]").GetAttribute("data-style").Should().Be("arcade");
+  }
+
+  [Fact]
+  public void LeaveTheLandingButtonsPlainOutOfSeason()
+  {
+    var cut = Render<Home>();
+    cut.Find("[data-testid=show-join]").Click();
+
+    cut.FindAll("[data-testid=snow-cap]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void CapTheLobbysJoinButtonsWithSnow()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Navigation.NavigateTo($"/games/{Code}");
+
+    var cut = Render<Hoss.Ui.Pages.Lobby>(p => p.Add(l => l.GameId, Code).AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=join-EastWest] [data-testid=snow-cap]"));
+    cut.Find("[data-testid=join-NorthSouth] [data-testid=snow-cap]");
+  }
+
+  [Fact]
+  public void CapTheReadyButtonWithSnow()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Navigation.NavigateTo($"/games/{Code}?playerId=1");
+
+    var cut = Render<Hoss.Ui.Pages.Lobby>(p => p.Add(l => l.GameId, Code).AddCascadingValue(Arcade));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=ready] [data-testid=snow-cap]").GetAttribute("data-style").Should().Be("arcade"));
+  }
+
+  [Fact]
+  public void LeaveTheLobbysButtonsPlainOutOfSeason()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Navigation.NavigateTo($"/games/{Code}?playerId=1");
+
+    var cut = Render<Hoss.Ui.Pages.Lobby>(p => p.Add(l => l.GameId, Code));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=ready]"));
+    cut.FindAll("[data-testid=snow-cap]").Should().BeEmpty();
+  }
+}

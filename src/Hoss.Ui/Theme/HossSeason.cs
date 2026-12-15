@@ -56,11 +56,17 @@ public sealed record ChristmasPalette
   /// <summary>Falling snow and the snowflakes elsewhere (a graphic on the page ground: 3:1).</summary>
   public required string Snow { get; init; }
 
-  /// <summary>A glow around the snow (a CSS filter; none for soft folk snow).</summary>
-  public required string SnowGlow { get; init; }
-
   /// <summary>How solid the falling snow is (it stays behind everything).</summary>
   public required string SnowOpacity { get; init; }
+
+  /// <summary>
+  /// What gives the snow its volume (a CSS filter on every flake and snow cap): two soft shadows below it on folk snow,
+  /// a tight glow and a wide one on arcade snow.
+  /// </summary>
+  public required string SnowVolume { get; init; }
+
+  /// <summary>The highlight along each flake's arms and a snow cap's top: the lightest part of the snow.</summary>
+  public required string SnowShine { get; init; }
 
   /// <summary>The snow resting on the logo's top edge and its shadow.</summary>
   public required string SnowCap { get; init; }

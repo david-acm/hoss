@@ -1,0 +1,29 @@
+@namespace Hoss.Ui.Components
+@* A cap of snow along a button's top edge in season (the landing page's tiles and main buttons, the lobby's JOIN and I'M
+   READY): a drift with a rounded underside, a cool shade below it and a highlight along its top, the theme's shadows
+   or glow under it (--hoss-xmas-snow-volume). It fills its button's box (position: absolute, the button its containing
+   block) and clips the drift to the button's rounded corners, so the snow never pokes past the edge; the drift is a
+   few pixels tall, above every letter and icon, and takes no tap, so the button keeps its size, its place and its hit
+   area. Decoration only (aria-hidden). Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <span class="snow-cap @look.StyleName" aria-hidden="true" data-testid="snow-cap" data-season="@look.Name" data-style="@look.StyleName">
+    <svg viewBox="0 0 120 10" preserveAspectRatio="none">
+      <path class="shade" d="@Drift" transform="translate(0 1.3)" />
+      <path class="snow" d="@Drift" />
+      <path class="shine" d="M4 1.6C30 .9 90 .9 116 1.6" />
+    </svg>
+  </span>
+}
+
+@code {
+  /// <summary>The drift in a 120 × 10 box, stretched to the button's width: flat along the top, lumpy underneath.</summary>
+  internal const string Drift =
+    "M0 0H120V5C116 8 111 8 107 5.5 103 8.5 96 8.5 92 6 88 8 82 8.2 78 5.2 73 8.6 66 8.4 61 6 57 8 51 8.2 47 5.4 " +
+    "42 8.6 35 8.2 31 5.8 27 8 21 8.4 16 5.4 12 8 5 8 0 5Z";
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

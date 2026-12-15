@@ -342,10 +342,25 @@
   overflow: visible;
 }
 
+.crown .season .flake {
+  filter: var(--hoss-xmas-snow-volume);
+}
+
 .crown .season path {
+  fill: var(--hoss-clear);
+  stroke-linecap: round;
+}
+
+.crown .season .body {
   stroke: var(--hoss-xmas-snow);
   stroke-width: 2.4;
-  filter: var(--hoss-xmas-snow-glow);
+}
+
+/* The highlight along the arms, where the light catches them. */
+.crown .season .shine {
+  stroke: var(--hoss-xmas-snow-shine);
+  stroke-width: 1;
+  transform: translate(-.5px, -.5px);
 }
 
 /* In season the ribbon's small cross stands at the top middle: the sparkle that twinkles there steps aside, so the cross

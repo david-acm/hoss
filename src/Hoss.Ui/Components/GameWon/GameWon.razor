@@ -38,8 +38,8 @@
     @if (Season is { } look)
     {
       <g class="season" data-testid="won-season" data-season="@look.Name" data-style="@look.StyleName">
-        <path transform="translate(-16 6) scale(.5)" d="@SeasonArt.Snowflake" />
-        <path transform="translate(28 6) scale(.5)" d="@SeasonArt.Snowflake" />
+        <g class="flake" transform="translate(-16 6) scale(.5)"><path class="body" d="@SeasonArt.Snowflake" /><path class="shine" d="@SeasonArt.Snowflake" /></g>
+        <g class="flake" transform="translate(28 6) scale(.5)"><path class="body" d="@SeasonArt.Snowflake" /><path class="shine" d="@SeasonArt.Snowflake" /></g>
       </g>
     }
   </svg>

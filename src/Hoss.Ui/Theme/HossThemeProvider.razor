@@ -14,7 +14,10 @@
 {
   <MudThemeProvider Theme="Themes.Current.MudTheme" />
   <style id="hoss-fonts">@HossFonts.Css</style>
-  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; @SafeInsets } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @HossMotion.Registrations</style>
+  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } .mud-input.mud-input-outlined { border-radius: var(--mud-default-borderradius); } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; @SafeInsets } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @HossMotion.Registrations</style>
+  @* A boxed MudBlazor field draws its rounded border on a fieldset inside .mud-input, which itself has square corners: a
+     background given to the field (the landing page's and the lobby's name field) showed square corners past the border.
+     Rounding the field to the fieldset's radius clips any fill to the border (ButtonCornersShould). *@
   @* Safari tints its bars (and the area round the notch) with the theme's ground. *@
   <HeadContent><meta name="theme-color" content="@Themes.Current.Palette.Background" /></HeadContent>
   @if (Themes.Current.SeasonCss(_season) is { Length: > 0 } season)

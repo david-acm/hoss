@@ -18,16 +18,26 @@
   height: calc(var(--s) * 1px);
   color: var(--hoss-xmas-snow);
   opacity: min(var(--hoss-xmas-snow-opacity), .7);
-  filter: var(--hoss-xmas-snow-glow);
+  filter: var(--hoss-xmas-snow-volume);
   will-change: transform;
   animation: felt-snow-fall var(--d) linear var(--delay) infinite;
 }
 
 .flake path {
   fill: var(--hoss-clear);
-  stroke: currentColor;
-  stroke-width: 2;
   stroke-linecap: round;
+}
+
+.flake .body {
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+
+/* The highlight: the same arms, thinner, nudged up and left, where the light catches them. */
+.flake .shine {
+  stroke: var(--hoss-xmas-snow-shine);
+  stroke-width: .9;
+  transform: translate(-.45px, -.45px);
 }
 
 /* From just above the felt's top to just below its bottom, wherever the flake rests, swaying once on the way. */

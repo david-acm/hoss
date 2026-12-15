@@ -79,7 +79,7 @@
                Class="ready"
                data-testid="ready"
                Disabled="@(me.Ready || _busy)"
-               OnClick="ReadyAsync">@(me.Ready ? "You're ready" : "I'm ready")</MudButton>
+               OnClick="ReadyAsync"><SnowCap />@(me.Ready ? "You're ready" : "I'm ready")</MudButton>
   }
 
   @if (Session.Error is { } error)

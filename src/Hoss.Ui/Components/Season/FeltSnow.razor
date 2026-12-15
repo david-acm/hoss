@@ -1,7 +1,8 @@
 @namespace Hoss.Ui.Components
 @* A few snowflakes falling inside the felt in season: nine, light (at most --hoss-xmas-snow-opacity, never above .7),
    clipped to the felt's rounded edge and behind everything on it, the trump mark included (they come first in the
-   felt), so a card, a label or the trump suit always paints over them. They take no tap. Pure CSS, transforms only;
+   felt), so a card, a label or the trump suit always paints over them. Each with volume, like the falling snow: a highlight along its arms and the theme's shadows or glow
+   (--hoss-xmas-snow-volume). They take no tap. Pure CSS, transforms only;
    with reduced motion they rest where they are. Nothing at all out of season. *@
 
 @if (Season is { } look)
@@ -10,7 +11,8 @@
     @foreach (var f in Flakes)
     {
       <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
-        <path d="@SeasonArt.Snowflake" />
+        <path class="body" d="@SeasonArt.Snowflake" />
+        <path class="shine" d="@SeasonArt.Snowflake" />
       </svg>
     }
   </div>

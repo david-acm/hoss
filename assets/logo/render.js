@@ -61,7 +61,7 @@ const shellCopy = (svg, size, note) => `<?xml version="1.0" encoding="UTF-8"?>\n
   svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
 
 // The Christmas icon (in season with the Christmas flag on: Hoss.Ui's SeasonIcons): the same plaque with snow resting on
-// its top edge and a sprig of holly on the snow's left end, in the Christmas logo's colours (marker-wood-christmas.svg)
+// its top edge (with the app's snow volume: a soft shadow, a cool shade and a highlight) and a sprig of holly on the snow's left end, in the Christmas logo's colours (marker-wood-christmas.svg)
 // and its holly leaf (Hoss.Ui's SeasonArt.HollyLeaf). Drawn under the H (the H stays the last path; nothing overlaps it).
 const hollyLeaf = 'M0 0C3-3.4 5.6-2.2 7.3-5.4 8.1-2.9 10.6-2.6 12.4-5.1 13.1-2.4 15.8-1.7 18-4 18.3-1.6 20.2-.4 22 0 ' +
   '20.2.4 18.3 1.6 18 4 15.8 1.7 13.1 2.4 12.4 5.1 10.6 2.6 8.1 2.9 7.3 5.4 5.6 2.2 3 3.4 0 0z';
@@ -69,7 +69,17 @@ const snowUnderside = 'C97,17 93,19.5 90,15.5 C86,18.5 81,14.6 76,17.4 C71,14.4 
   'C35,17.8 29,14.4 24,17.4 C19,14.6 14,18.5 10,15.5 C7,19.5 3,17 0.6,21Z';
 const christmas = (svg, { square = false } = {}) => {
   const top = square ? 'M0.6,21 L0.6,0.6 L99.4,0.6 L99.4,21 ' : 'M0.6,21 A21.4,21.4 0 0 1 22,0.6 L78,0.6 A21.4,21.4 0 0 1 99.4,21 ';
-  const snow = `<path class="snow" d="${top}${snowUnderside}" fill="#FBF8F1" stroke="#C3CDD8" stroke-width="1" stroke-linejoin="round"/>`;
+  // The snow with volume, as in the app (--hoss-xmas-snow-volume): a soft shadow on the plaque, a cool shade under the
+  // drift's rounded underside, the drift (white at the top, cooler underneath), and a highlight along its top.
+  const drift = `${top}${snowUnderside}`;
+  const shine = square ? 'M3,2.8 L97,2.8' : 'M3.2,19 A18.8,18.8 0 0 1 22,2.8 L78,2.8 A18.8,18.8 0 0 1 96.8,19';
+  const snow = '<defs><filter id="xmas-snow-soft" x="-5%" y="-20%" width="110%" height="160%"><feGaussianBlur stdDeviation=".9"/></filter>' +
+    '<linearGradient id="xmas-snow-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/>' +
+    '<stop offset=".55" stop-color="#FBF8F1"/><stop offset="1" stop-color="#D5DEE8"/></linearGradient></defs>' +
+    `<path class="snow-soft" d="${drift}" fill="#0D141F" opacity=".35" transform="translate(0 2)" filter="url(#xmas-snow-soft)"/>` +
+    `<path class="snow-shade" d="${drift}" fill="#9DB0C4" transform="translate(0 1.4)"/>` +
+    `<path class="snow" d="${drift}" fill="url(#xmas-snow-body)" stroke="#C3CDD8" stroke-width="1" stroke-linejoin="round"/>` +
+    `<path class="snow-shine" d="${shine}" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>`;
   const holly = '<g class="holly" transform="translate(3 1)" stroke="#1F5A2C">' +
     `<path transform="translate(19 16) rotate(198)" d="${hollyLeaf}" fill="#3D8A4A" stroke-width=".9"/>` +
     `<path transform="translate(21 16) rotate(-22)" d="${hollyLeaf}" fill="#1F5A2C" stroke-width=".9"/>` +
