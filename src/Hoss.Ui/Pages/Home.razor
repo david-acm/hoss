@@ -4,6 +4,8 @@
 @inject SeatMemory Memory
 @inject ReleaseNotes Notes
 @inject WhatsNewMemory SeenNotes
+@inject FeatureFlags Flags
+@inject RecordMemory Records
 
 <PageTitle>Hoss</PageTitle>
 
@@ -151,6 +153,11 @@
       <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">What's new</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
+    @if (Flags.IsOn(HossFeatures.Records))
+    {
+      <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">Records</button>
+      <span class="foot-dot" aria-hidden="true">·</span>
+    }
     <LegalLinks data-testid="legal-links" />
   </footer>
 </div>
@@ -158,6 +165,11 @@
 @if (_whatsNew)
 {
   <WhatsNewSheet OnClose="() => _whatsNew = false" />
+}
+
+@if (_records && Flags.IsOn(HossFeatures.Records))
+{
+  <RecordsSheet OnClose="() => _records = false" />
 }
 
 @if (_askingLevel)
@@ -184,6 +196,7 @@
   private (RememberedSeat Seat, GameResponse Game)? _resume;
   private IReadOnlyList<ReleaseNote> _news = [];
   private bool _whatsNew;
+  private bool _records;
 
   protected override async Task OnInitializedAsync()
   {
@@ -212,6 +225,9 @@
     {
       return;
     }
+
+    if (game is { Stage: GameStage.Finished } && Flags.IsOn(HossFeatures.Records))
+      await Records.CountAsync(game, seat.PlayerId);   // a game that ended while this device was away still counts, once
 
     if (game is not { Stage: not GameStage.Finished } || game.Players.All(p => p.PlayerId != seat.PlayerId))
     {

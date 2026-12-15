@@ -78,7 +78,85 @@ public sealed record RecordBook
   /// The record once <paramref name="game"/> is counted, as seat <paramref name="playerId"/> saw it. A game that is not
   /// over, that this player has no seat in, or that is already counted changes nothing.
   /// </summary>
-  public RecordUpdate After(GameResponse game, int playerId) => throw new NotImplementedException();
+  public RecordUpdate After(GameResponse game, int playerId)
+  {
+    if (game is not { Stage: Hoss.Domain.GameStage.Finished, Winner: { } winner } || Counted.Contains(game.GameId)
+        || game.Players.FirstOrDefault(p => p.PlayerId == playerId) is not { } me)
+      return RecordUpdate.Unchanged(this);
+
+    var us = me.Team;
+    var won = winner == us;
+    int hossesCalled = 0, hossesMade = 0, doublesCalled = 0, doublesMade = 0, setsOnThem = 0, deficit = 0;
+    var weWereSet = false;
+    foreach (var hand in game.History)
+    {
+      var points = hand.BiddingTeam == Hoss.Domain.Team.NorthSouth ? hand.NorthSouthPoints : hand.EastWestPoints;
+      if (hand.Bidder == me.Seat && hand.Bid == Hoss.Domain.Bid.Hoss)
+        (hossesCalled, hossesMade) = (hossesCalled + 1, hossesMade + (points > 0 ? 1 : 0));
+      if (hand.Bidder == me.Seat && hand.Bid == Hoss.Domain.Bid.DoubleHoss)
+        (doublesCalled, doublesMade) = (doublesCalled + 1, doublesMade + (points > 0 ? 1 : 0));
+      if (points < 0 && hand.BiddingTeam != us)
+        setsOnThem++;
+      if (points < 0 && hand.BiddingTeam == us)
+        weWereSet = true;
+      var (ours, theirs) = us == Hoss.Domain.Team.NorthSouth
+        ? (hand.Totals.NorthSouth, hand.Totals.EastWest)
+        : (hand.Totals.EastWest, hand.Totals.NorthSouth);
+      deficit = Math.Max(deficit, theirs - ours);
+    }
+
+    var comeback = won ? deficit : 0;
+    var streak = won ? Streak + 1 : 0;
+    var book = this with
+    {
+      Played = Played + 1,
+      Won = Won + (won ? 1 : 0),
+      HossesCalled = HossesCalled + hossesCalled,
+      HossesMade = HossesMade + hossesMade,
+      DoubleHossesCalled = DoubleHossesCalled + doublesCalled,
+      DoubleHossesMade = DoubleHossesMade + doublesMade,
+      SetsOnThem = SetsOnThem + setsOnThem,
+      BestComeback = Math.Max(BestComeback, comeback),
+      Streak = streak,
+      LongestStreak = Math.Max(LongestStreak, streak),
+      Counted = [.. Counted, game.GameId],
+    };
+
+    var earned = new List<Feat>();
+    if (hossesMade > 0)
+      earned.Add(Feat.FirstHoss);
+    if (doublesMade > 0)
+      earned.Add(Feat.FirstDoubleHoss);
+    if (won && !weWereSet)
+      earned.Add(Feat.WonWithoutASet);
+    if (won && comeback >= BigComeback)
+      earned.Add(Feat.ComebackFrom15);
+    var newFeats = earned.Where(f => !Feats.Contains(f)).ToList();
+
+    var newBests = new List<NewBest>();
+    if (book.BestComeback > BestComeback)
+      newBests.Add(NewBest.Comeback);
+    if (book.LongestStreak > LongestStreak && book.LongestStreak >= 2)
+      newBests.Add(NewBest.Streak);
+
+    return new RecordUpdate(book with { Feats = [.. Feats, .. newFeats] }, true, newFeats, newBests);
+  }
+
+  /// <summary>"Comeback from 18 down", "3 wins in a row": a best in the game-won screen's words.</summary>
+  public string Words(NewBest best) => best switch
+  {
+    NewBest.Comeback => $"Comeback from {BestComeback} down",
+    _ => $"{LongestStreak} wins in a row",
+  };
+
+  /// <summary>A feat's name on the toast and the card.</summary>
+  public static string Name(Feat feat) => feat switch
+  {
+    Feat.FirstHoss => "First Hoss",
+    Feat.FirstDoubleHoss => "First Double Hoss",
+    Feat.WonWithoutASet => "Won without a set",
+    _ => $"Comeback from {BigComeback} down",
+  };
 }
 
 /// <summary>The record after one game, with what that game earned: new feats and new bests (both empty when none).</summary>

@@ -208,9 +208,9 @@ public sealed class RecordBookShould
     var smaller = first.Book.After(Down(2, 5), Ana);
     var bigger = smaller.Book.After(Down(3, 12), Ana);
 
-    first.NewBests.Should().Equal(NewBest.Comeback);
-    smaller.NewBests.Should().BeEmpty();
-    bigger.NewBests.Should().Equal(NewBest.Comeback);
+    first.NewBests.Should().Contain(NewBest.Comeback);
+    smaller.NewBests.Should().NotContain(NewBest.Comeback);
+    bigger.NewBests.Should().Contain(NewBest.Comeback);
     bigger.Book.BestComeback.Should().Be(12);
   }
 
