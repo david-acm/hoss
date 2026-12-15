@@ -2,6 +2,7 @@ using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetFeatures;
 using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -48,6 +49,9 @@ public static class CritterStack
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
     services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
     services.AddSingleton(new BotPace(Random.Shared));   // the thinking time's randomness, method-injected into BotDriverHandler
+
+    // The feature flags now (docs/feature-flags.md): Hoss.Web keeps them up to date; GET /api/features answers with them.
+    services.AddSingleton(new FeatureFlags());
 
     // The feedback inbox's key (Feedback:InboxKey, a Container App secret); unset keeps the inbox off.
     services.AddOptions<FeedbackInboxSettings>().BindConfiguration(FeedbackInboxSettings.Section);

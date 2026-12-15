@@ -32,7 +32,8 @@ public static class AppApiRecorder
     using var http = new HttpClient(handler) { BaseAddress = new Uri("http://app.test/") };
     var session = new GameSession(http) { Name = "Ana" };
 
-    // Not seated yet: the landing page.
+    // Not seated yet: the landing page (the iOS app reads the flags at launch).
+    await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));

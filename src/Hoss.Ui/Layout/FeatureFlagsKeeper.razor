@@ -1,0 +1,40 @@
+@namespace Hoss.Ui.Layout
+@using Hoss.Features.GetFeatures
+@implements IDisposable
+@inject FeatureFetch Fetch
+@inject FeatureFlags Flags
+@inject FeatureMemory Memory
+@inject GameSession Session
+@* The iOS app's feature flags (docs/feature-flags.md): with FeatureFetch.FromApi, the flags last seen on this device
+   (FeatureMemory), then GET /api/features when the app opens and whenever it comes back to the foreground; each answer
+   is kept for the next launch offline. On the web the server keeps FeatureFlags up to date and this does nothing.
+   Renders nothing. *@
+
+@code {
+  protected override void OnInitialized()
+  {
+    if (Fetch.FromApi)
+      Fetch.Requested += OnRequested;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || !Fetch.FromApi)
+      return;
+    if (await Memory.RecallAsync() is { } kept)
+      Flags.Set(kept);
+    await ReadAsync();
+  }
+
+  private void OnRequested() => _ = InvokeAsync(ReadAsync);
+
+  private async Task ReadAsync()
+  {
+    if (await Session.ReadFeaturesAsync() is not { } read)
+      return;   // offline: keep what we have
+    Flags.Set(read);
+    await Memory.RememberAsync(Flags.All);
+  }
+
+  public void Dispose() => Fetch.Requested -= OnRequested;
+}

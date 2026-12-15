@@ -29,7 +29,7 @@
 #   --billing-scope SCOPE     billing scope for a new subscription (an MCA invoice section or an EA
 #                             enrollment account ID); found automatically when there is only one
 #   --role ROLE               least-privilege (default: Contributor + RBAC Administrator that can
-#                             only assign AcrPull) or owner
+#                             only assign AcrPull and App Configuration Data Reader) or owner
 #   --budget-email EMAIL      set BUDGET_ALERT_EMAIL (no budget is created without it)
 #   --dev                     set up the dev environment only (see above)
 #   --inbox-key               make the feedback inbox's key only (see above); needs gh and openssl, not az
@@ -56,8 +56,10 @@ KEY_FILE="${HOME}/.hoss-feedback-inbox-key"
 ASSUME_YES=0
 CRED_NAME="hoss-main"
 ACR_PULL="7f951dda-4ed3-4680-a7ca-43fe172d538d"
+# The app's identity reads the feature flags with App Configuration Data Reader (docs/feature-flags.md).
+APP_CONFIG_READER="516239f1-63e1-4d78-a4de-a74fb236a071"
 PROVIDERS=(Microsoft.Sql Microsoft.App Microsoft.ContainerRegistry Microsoft.OperationalInsights
-  Microsoft.Insights Microsoft.ManagedIdentity Microsoft.Consumption)
+  Microsoft.Insights Microsoft.ManagedIdentity Microsoft.Consumption Microsoft.AppConfiguration)
 POLL_SECONDS="${OWNER_SETUP_POLL_SECONDS:-10}"
 
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
@@ -353,7 +355,17 @@ elif [ "$ROLE_MODE" = owner ]; then
   assign Owner
 else
   assign Contributor
-  CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ACR_PULL})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ACR_PULL}))"
+  ALLOWED="$ACR_PULL, $APP_CONFIG_READER"
+  CONDITION="((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ALLOWED})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {$ALLOWED}))"
+  if has_role "Role Based Access Control Administrator"; then
+    # Set up before the feature flags: its condition allows AcrPull only. Widen it in place to the current one.
+    EXISTING="$(az role assignment list --assignee "$SP_ID" --scope "$SCOPE" --role "Role Based Access Control Administrator" -o json)"
+    if printf '%s' "$EXISTING" | jq -e --arg r "$APP_CONFIG_READER" 'length > 0 and (.[0].condition // "" | contains($r) | not)' >/dev/null; then
+      az role assignment update --role-assignment "$(printf '%s' "$EXISTING" | jq -c --arg c "$CONDITION" '.[0] | .condition = $c | .conditionVersion = "2.0"')" \
+        --only-show-errors >/dev/null
+      info "Role Based Access Control Administrator may now also assign App Configuration Data Reader"
+    fi
+  fi
   assign "Role Based Access Control Administrator" --condition-version 2.0 --condition "$CONDITION"
 fi
 

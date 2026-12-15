@@ -1,0 +1,52 @@
+namespace Hoss.Features.GetFeatures;
+
+/// <summary>
+/// Every feature flag Hoss reads, and what each is when it is not set or the flag store can't be reached
+/// (docs/feature-flags.md). The one place a flag is named: the server reads them from Azure App Configuration (or the
+/// <c>FeatureManagement</c> configuration section), the web page and the iOS app read them through
+/// <see cref="FeatureFlags"/>, and <c>GET /api/features</c> answers with exactly these names. Features already shipped
+/// default to on, so a missing store changes nothing a player has; new ones default to off until the owner turns them on.
+/// </summary>
+public static class HossFeatures
+{
+  /// <summary>The flags' route for the iOS app: <c>{ name: bool }</c> for every name here, nothing else.</summary>
+  public const string Route = "/api/features";
+
+  // Shipped: on unless switched off.
+
+  /// <summary>Each theme its own sound set (#169). Off: every theme plays neon's set.</summary>
+  public const string ThemeSounds = nameof(ThemeSounds);
+
+  /// <summary>Background music (#170). Off: no Music switch and no music, whatever the player chose.</summary>
+  public const string Music = nameof(Music);
+
+  /// <summary>The Christmas layer from Dec 1 to Jan 6 (#168). Off: no seasonal layer, even in season.</summary>
+  public const string Christmas = nameof(Christmas);
+
+  // New: off until switched on (each wired by its own change).
+
+  public const string LearnMode = nameof(LearnMode);
+  public const string BidHint = nameof(BidHint);
+  public const string QuickReactions = nameof(QuickReactions);
+  public const string Series = nameof(Series);
+  public const string Records = nameof(Records);
+  public const string BotVoices = nameof(BotVoices);
+  public const string SeeTheHands = nameof(SeeTheHands);
+  public const string HardBot = nameof(HardBot);
+
+  /// <summary>Every flag and its default, in this order.</summary>
+  public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
+  {
+    [ThemeSounds] = true,
+    [Music] = true,
+    [Christmas] = true,
+    [LearnMode] = false,
+    [BidHint] = false,
+    [QuickReactions] = false,
+    [Series] = false,
+    [Records] = false,
+    [BotVoices] = false,
+    [SeeTheHands] = false,
+    [HardBot] = false,
+  };
+}

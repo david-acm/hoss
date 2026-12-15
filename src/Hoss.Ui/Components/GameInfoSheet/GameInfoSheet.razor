@@ -6,6 +6,7 @@
 @implements IDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
+@inject FeatureFlags Flags
 @inject ReleaseNotes Notes
 
 @if (Open)
@@ -99,11 +100,15 @@
         <span class="row-text"><span class="row-title">Vibration</span><span class="muted small">Light taps on a phone as cards land, on your turn and at the end</span></span>
         <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
       </button>
-      <button type="button" role="switch" class="row" aria-checked="@(Settings.Music ? "true" : "false")" data-testid="switch-music"
-              @onclick="() => Settings.SetMusic(!Settings.Music)">
-        <span class="row-text"><span class="row-title">Music</span><span class="muted small">A quiet tune, one for each theme</span></span>
-        <span class="toggle @(Settings.Music ? "on" : "")"><span class="knob"></span></span>
-      </button>
+      @if (Flags.IsOn(HossFeatures.Music))
+      {
+        @* The Music feature flag (docs/feature-flags.md) switched off: no switch, no music. *@
+        <button type="button" role="switch" class="row" aria-checked="@(Settings.Music ? "true" : "false")" data-testid="switch-music"
+                @onclick="() => Settings.SetMusic(!Settings.Music)">
+          <span class="row-text"><span class="row-title">Music</span><span class="muted small">A quiet tune, one for each theme</span></span>
+          <span class="toggle @(Settings.Music ? "on" : "")"><span class="knob"></span></span>
+        </button>
+      }
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
               @onclick="() => Settings.SetGuided(!Settings.Guided)">
         <span class="row-text"><span class="row-title">Guided</span><span class="muted small">Fade and lock cards you can't play (for new players)</span></span>
@@ -166,6 +171,7 @@
   {
     Settings.Changed += OnChanged;
     Themes.Changed += OnChanged;
+    Flags.Changed += OnChanged;
   }
 
   private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
@@ -180,5 +186,6 @@
   {
     Settings.Changed -= OnChanged;
     Themes.Changed -= OnChanged;
+    Flags.Changed -= OnChanged;
   }
 }

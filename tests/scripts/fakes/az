@@ -25,6 +25,9 @@ case "$args" in
     done
     [ -n "${FAKE_FED_SUBJECTS:-}" ] && echo "$FAKE_FED_SUBJECTS"; exit 0 ;;
   "ad app federated-credential create"*) exit 0 ;;
+  # The RBAC Administrator assignment itself (its condition): FAKE_RBAC_ASSIGNMENT, a JSON list (default: none).
+  "role assignment list"*"--role Role Based Access Control Administrator"*) printf '%s\n' "${FAKE_RBAC_ASSIGNMENT:-[]}" ;;
+  "role assignment update"*) exit 0 ;;
   "role assignment list"*) [ -n "${FAKE_ROLES:-}" ] && printf '%b\n' "$FAKE_ROLES"; exit 0 ;;
   "role assignment create"*) exit 0 ;;
   "provider show"*) echo "${FAKE_PROVIDER_STATE:-NotRegistered}" ;;

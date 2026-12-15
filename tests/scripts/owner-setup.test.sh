@@ -10,7 +10,7 @@ setup() {
   WORK="$(mktemp -d)"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state" OWNER_SETUP_POLL_SECONDS=0
   export FAKE_SIGNED_TENANT=11111111-1111-4111-8111-111111111111 FAKE_AGREEMENT=MicrosoftCustomerAgreement
-  unset FAKE_SUB_TENANT FAKE_EXISTING_SUB FAKE_FED_SUBJECTS FAKE_ROLES FAKE_PROVIDER_STATE FAKE_APPS
+  unset FAKE_SUB_TENANT FAKE_EXISTING_SUB FAKE_FED_SUBJECTS FAKE_ROLES FAKE_PROVIDER_STATE FAKE_APPS FAKE_RBAC_ASSIGNMENT
   : > "$FAKE_LOG"
   mkdir -p "$FAKE_STATE/vars/david-acm_farkle"
   printf 22222222-2222-4222-8222-222222222222 > "$FAKE_STATE/vars/david-acm_farkle/AZURE_CLIENT_ID"
@@ -36,7 +36,7 @@ t_existing_subscription_least_privilege() {
   [ "$(calls 'role assignment create.*--role Contributor')" = 1 ] &&
   [ "$(calls 'role assignment create.*Role Based Access Control Administrator.*7f951dda')" = 1 ] &&
   [ "$(calls 'role assignment create.*--role Owner')" = 0 ] &&
-  [ "$(calls 'provider register')" = 7 ] &&
+  [ "$(calls 'provider register')" = 8 ] && [ "$(calls 'provider register --namespace Microsoft.AppConfiguration')" = 1 ] &&
   [ "$(calls 'account alias create')" = 0 ] &&
   [ "$(calls 'workflow run')" = 0 ] && [ -z "$(hoss_var DEPLOY_ENABLED)" ]
 }
@@ -49,10 +49,30 @@ t_rerun_changes_nothing() {
   printf 33333333-3333-4333-8333-333333333333 > "$FAKE_STATE/vars/david-acm_hoss/AZURE_SUBSCRIPTION_ID"
   export FAKE_FED_SUBJECTS='repo:david-acm/hoss:ref:refs/heads/main'
   export FAKE_ROLES='Contributor\nRole Based Access Control Administrator' FAKE_PROVIDER_STATE=Registered
+  export FAKE_RBAC_ASSIGNMENT="[{\"id\":\"ra1\",\"condition\":\"GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d, 516239f1-63e1-4d78-a4de-a74fb236a071}\"}]"
   run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
   [ "$(cat "$WORK/exit")" = 0 ] &&
   [ "$(calls 'variable set')" = 0 ] && [ "$(calls 'federated-credential create')" = 0 ] &&
-  [ "$(calls 'role assignment create')" = 0 ] && [ "$(calls 'provider register')" = 0 ]
+  [ "$(calls 'role assignment create')" = 0 ] && [ "$(calls 'role assignment update')" = 0 ] && [ "$(calls 'provider register')" = 0 ]
+}
+
+# Feature flags (docs/feature-flags.md): the Bicep gives the app's identity App Configuration Data Reader, so the
+# least-privilege deploy identity may assign that role too, and an identity set up before it gets its condition widened.
+t_least_privilege_may_assign_acr_pull_and_the_app_configuration_reader() {
+  setup; run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'role assignment create.*Role Based Access Control Administrator.*7f951dda.*516239f1-63e1-4d78-a4de-a74fb236a071')" = 1 ]
+}
+
+t_rerun_widens_an_older_condition_to_the_app_configuration_reader() {
+  setup
+  export FAKE_ROLES='Contributor\nRole Based Access Control Administrator' FAKE_PROVIDER_STATE=Registered
+  export FAKE_RBAC_ASSIGNMENT="[{\"id\":\"ra1\",\"condition\":\"GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d}\",\"conditionVersion\":\"2.0\"}]"
+  run --subscription-id 33333333-3333-4333-8333-333333333333 --no-deploy --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'role assignment create')" = 0 ] &&
+  [ "$(calls 'role assignment update.*"id":"ra1".*516239f1-63e1-4d78-a4de-a74fb236a071')" = 1 ] &&
+  grep -q 'App Configuration Data Reader' "$WORK/out.txt"
 }
 
 t_owner_role() {

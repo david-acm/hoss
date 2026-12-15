@@ -26,3 +26,6 @@ param budgetStartDate = readEnvironmentVariable('BUDGET_START_DATE', '')
 
 // The owner's feedback inbox key (repository secret FEEDBACK_INBOX_KEY, set by owner-setup.sh --inbox-key); empty: off.
 param feedbackInboxKey = readEnvironmentVariable('FEEDBACK_INBOX_KEY', '')
+
+// Feature flags (docs/feature-flags.md): the store prod and dev share, read with the `dev` label.
+param appConfigLabel = 'dev'

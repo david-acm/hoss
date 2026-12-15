@@ -44,7 +44,12 @@ public sealed class AppFixture : IAsyncLifetime
     await _sql.StartAsync();
     var connectionString = _sql.GetConnectionString();
 
-    Host = await AlbaHost.For<Program>(builder => builder.ConfigureServices(services =>
+    Host = await AlbaHost.For<Program>(builder => builder
+      // Feature flags from configuration, as without App Configuration (docs/feature-flags.md): one shipped feature
+      // switched off, one new one switched on, the rest unset (their defaults).
+      .UseSetting("FeatureManagement:Music", "false")
+      .UseSetting("FeatureManagement:HardBot", "true")
+      .ConfigureServices(services =>
     {
       services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();

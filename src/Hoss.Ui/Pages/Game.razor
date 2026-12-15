@@ -5,6 +5,7 @@
 @inject GameSettings Settings
 @inject NavigationManager Navigation
 @inject ThemeService Themes
+@inject FeatureFlags Flags
 @inject TimeProvider Clock
 @inject SeatMemory Memory
 @inject IJSRuntime JS
@@ -409,6 +410,12 @@
     }
   }
 
+  /// <summary>
+  /// The cue set hoss-feedback.js plays: the theme's own, or neon's on every theme while the ThemeSounds feature flag is
+  /// off (docs/feature-flags.md).
+  /// </summary>
+  private string SoundSet => Flags.IsOn(HossFeatures.ThemeSounds) ? Themes.Current.Name : HossThemes.Neon.Name;
+
   /// <summary>Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on; nothing with both off.</summary>
   private async Task PlayAsync(TableCue cue)
   {
@@ -423,7 +430,7 @@
       await _feedback.InvokeVoidAsync("play",
         tones.Select(t => new ToneCall(t.Sound.ToString().ToLowerInvariant(), (int)t.At.TotalMilliseconds)).ToArray(),
         buzzes.Select(b => new BuzzCall(b.Pattern.ToString().ToLowerInvariant(), (int)b.At.TotalMilliseconds)).ToArray(),
-        Themes.Current.Name);
+        SoundSet);
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {

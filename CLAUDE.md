@@ -25,7 +25,8 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
                               records), SeatToken (header/new/hash)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
-                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles
+                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
+                              GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
   Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
@@ -77,7 +78,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
-                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
+                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING), FeatureFlagsSetup.cs
+                              (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
                               wwwroot/index.html loads what App.razor loads on the web; the API/hub address is the
@@ -130,7 +132,8 @@ submission starts its own `feedback-{id}` stream with `FeedbackEvents.V1.Feedbac
 over-1000-character message is a 400; the text is never logged), `FeedbackInbox` (`GET /api/feedback?page=&category=`;
 the owner's inbox at `/feedback-inbox`: the `X-Hoss-Inbox-Key` header must match `Feedback:InboxKey` (constant time; off
 when unset or under 32 characters), else a bare 404; reads the `FeedbackNote` Inline snapshot of each feedback stream,
-newest first, 50 a page; docs/deploy.md), `GetGame` (`GET /api/games/{id}?playerId=N` with the
+newest first, 50 a page; docs/deploy.md), `GetFeatures` (`GET /api/features`: `{name: bool}` for every
+`HossFeatures` flag, for the iOS app; no store call, no secrets), `GetGame` (`GET /api/games/{id}?playerId=N` with the
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards).
 
@@ -600,6 +603,18 @@ builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CR
 `IMAGE_SCAN_SEVERITY`, `IMAGE_SCAN_IGNORE_UNFIXED`): a table in the job summary and SARIF in the Security tab (category
 `container-image`); report only, never a gate (`continue-on-error`, outside the roll's `needs`; guarded by
 `tests/scripts/image-scan.test.sh`; [`docs/deploy.md`](docs/deploy.md#image-scan)).
+
+**Feature flags** ([`docs/feature-flags.md`](docs/feature-flags.md)): one Azure App Configuration store (Free tier,
+`rg-hoss-shared`, shared by prod with no label and dev with label `dev`, local auth off, read by the app's managed
+identity as App Configuration Data Reader, endpoint in `AppConfiguration__Endpoint`). Every flag's name and default is in
+`Hoss.Shared/Features/GetFeatures/HossFeatures.cs` (shipped features default on: `ThemeSounds`, `Music`, `Christmas`;
+new ones off); the UI reads a flag only through the `FeatureFlags` singleton (`IsOn`, `Changed`), never from the server.
+On the web `Hoss.Web/FeatureFlagsSetup` fills it from Microsoft.FeatureManagement (store refresh at most every 5 min,
+polled every 30 s; no store or unreachable: the `FeatureManagement` configuration section, then the defaults, and the
+app starts as usual); the iOS app reads `GET /api/features` at launch and on resume (`FeatureFetch`,
+`Layout/FeatureFlagsKeeper`) and keeps the last answer in localStorage `hoss-features` (`FeatureMemory`). Tests set
+flags through configuration (`FeatureManagement:<Name>`, `AppFixture`) or `UiTest.Flags.Set`. A new feature adds its
+name and default to `HossFeatures`; nothing else.
 
 ## The released app's requests keep working ([ADR 0009](docs/decisions/0009-app-api-compatibility.md))
 

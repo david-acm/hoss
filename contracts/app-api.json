@@ -2,6 +2,15 @@
   "requests": [
     {
       "calls": [
+        "ReadFeaturesAsync"
+      ],
+      "method": "GET",
+      "route": "/api/features",
+      "query": [],
+      "headers": []
+    },
+    {
+      "calls": [
         "ReadFeedbackInboxAsync"
       ],
       "method": "GET",

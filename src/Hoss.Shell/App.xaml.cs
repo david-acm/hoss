@@ -1,8 +1,22 @@
+using Hoss.Ui;
+
 namespace Hoss.Shell;
 
 public partial class App : Application
 {
-  public App() => InitializeComponent();
+  private readonly FeatureFetch _features;
 
-  protected override Window CreateWindow(IActivationState? activationState) => new(new MainPage()) { Title = "Hoss" };
+  public App(FeatureFetch features)
+  {
+    _features = features;
+    InitializeComponent();
+  }
+
+  protected override Window CreateWindow(IActivationState? activationState)
+  {
+    var window = new Window(new MainPage()) { Title = "Hoss" };
+    // Back in the foreground: read the feature flags again (docs/feature-flags.md); launch reads them anyway.
+    window.Resumed += (_, _) => _features.Request();
+    return window;
+  }
 }

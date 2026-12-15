@@ -79,7 +79,15 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, FeatureMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+  }
+
+  [Fact]
+  public void SayOnlyTheAppKeepsTheFeatureFlags()
+  {
+    var item = Render<Privacy>().Find($"[data-key={FeatureMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("only the iOS app").And.Contain("nothing about you");
   }
 
   [Fact]
