@@ -5,7 +5,9 @@
 # With the `changes` job (ci-scope.sh, docs/ci-scope.md) among them, a skip is checked against what the change needs:
 # a job it says is not needed passes skipped, a job it says is needed fails skipped (its `if` went wrong).
 #
-# Usage: NEEDS='${{ toJSON(needs) }}' ci-result.sh            (writes a table to $GITHUB_STEP_SUMMARY when set)
+# Usage: NEEDS='${{ toJSON(needs) }}' ci-result.sh            (writes a table to $GITHUB_STEP_SUMMARY when set, headed
+#                                                            $RESULT_TITLE, default "CI result"; ios-shell.yml's
+#                                                            "iOS shell result" uses it too, with its `changes` job)
 #        ci-result.sh --check-needs <workflow>               (fails unless the job named "CI result" needs every other job)
 # Tested by tests/scripts/ci-result.test.sh.
 set -euo pipefail
@@ -35,7 +37,7 @@ fi
 : "${NEEDS:?set NEEDS to the JSON of toJSON(needs)}"
 rows="$(jq -r 'to_entries[] | "\(.key)\t\(.value.result)"' <<< "$NEEDS")"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "### CI result"; echo; echo "| Job | Result |"; echo "|---|---|"
+  { echo "### ${RESULT_TITLE:-CI result}"; echo; echo "| Job | Result |"; echo "|---|---|"
     [ -z "$rows" ] || while IFS=$'\t' read -r job outcome; do echo "| $job | $outcome |"; done <<< "$rows"
   } >> "$GITHUB_STEP_SUMMARY"
 fi

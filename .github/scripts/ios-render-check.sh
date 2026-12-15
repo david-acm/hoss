@@ -16,7 +16,10 @@
 # Leaves in <output dir>: screenshots (NN-*.png, final.png), console.txt (the app's stderr), os_log.txt (the app's and
 # WebKit's os_log), device.txt, bundle-files.txt, crash reports if any.
 # Environment: RENDER_TIMEOUT seconds to wait for the landing page (default 180), HAPTIC_TIMEOUT seconds to wait for the
-# relayed haptic after it (default 60).
+# relayed haptic after it (default 60), RENDER_POLL seconds between screenshots (default 5), RENDER_SETTLE seconds for the
+# entrance animation (default 3), SIM_STATE the simulator's state dir (ios-simulator.sh; default $RUNNER_TEMP/hoss-simulator).
+# The simulator is shut down when the check ends, pass or fail (ios-simulator.sh stop). Tested by
+# tests/scripts/ios-release.test.sh (fake xcrun).
 set -euo pipefail
 
 app="$1"
@@ -24,7 +27,10 @@ bundle="$2"
 out="$3"
 timeout="${RENDER_TIMEOUT:-180}"
 haptic_timeout="${HAPTIC_TIMEOUT:-60}"
+poll="${RENDER_POLL:-5}"
+settle="${RENDER_SETTLE:-3}"
 here="$(cd "$(dirname "$0")" && pwd)"
+sim_state="${SIM_STATE:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/hoss-simulator}"
 marker="render-probe: landing page rendered"
 haptic="haptic: turn"
 ambient="audio session: ambient"
@@ -34,26 +40,11 @@ find "$app" -type f | sed "s|^$app/||" | sort >"$out/bundle-files.txt"
 echo "The bundle holds $(wc -l <"$out/bundle-files.txt") files; its web root:"
 grep -E '^wwwroot/' "$out/bundle-files.txt" | grep -vE '^wwwroot/_content/MudBlazor/' || echo "  (no wwwroot/ in the bundle)"
 
-# The newest iOS runtime's first iPhone.
-read -r udid name runtime < <(xcrun simctl list devices available -j | python3 -I -c '
-import json, re, sys
-devices = json.load(sys.stdin)["devices"]
-def version(rt):
-    m = re.search(r"iOS-(\d+)-(\d+)", rt)
-    return (int(m.group(1)), int(m.group(2))) if m else None
-ios = sorted((rt for rt in devices if version(rt)), key=version, reverse=True)
-for rt in ios:
-    for d in devices[rt]:
-        if d["name"].startswith("iPhone"):
-            print(d["udid"], d["name"].replace(" ", "_"), rt.rsplit(".", 1)[-1])
-            sys.exit(0)
-sys.exit("no available iPhone simulator")
-')
+# The simulator .github/actions/ios-render started booting before the build (ios-simulator.sh start); waits for it,
+# or picks and boots one when none was started.
+read -r udid name runtime < <(bash "$here/ios-simulator.sh" ready "$sim_state")
 echo "Simulator: $name ($runtime) $udid" | tee "$out/device.txt"
-
-xcrun simctl boot "$udid" 2>/dev/null || true
-xcrun simctl bootstatus "$udid" -b >/dev/null
-xcrun simctl install "$udid" "$app"
+cp "$sim_state/boot.log" "$out/simulator-boot.log" 2>/dev/null || true
 
 pids=()
 cleanup() {
@@ -63,8 +54,12 @@ cleanup() {
   echo "::group::The app's own log lines"
   grep -h '\[Hoss\]' "$out/console.txt" 2>/dev/null || echo "(none on stderr)"
   echo "::endgroup::"
+  # Pass or fail, the simulator goes: the release job's signed AOT build runs next on this runner.
+  bash "$here/ios-simulator.sh" stop "$sim_state" || true
 }
 trap cleanup EXIT
+
+xcrun simctl install "$udid" "$app"
 
 xcrun simctl spawn "$udid" log stream --style compact --level debug \
   --predicate 'process == "Hoss.Shell" OR process BEGINSWITH "com.apple.WebKit"' >"$out/os_log.txt" 2>&1 &
@@ -77,16 +72,16 @@ pids+=($!)
 shot() { xcrun simctl io "$udid" screenshot --type="$2" "$out/$1.$2" >/dev/null 2>&1 || true; }
 
 rendered=false
-for (( elapsed = 0, n = 1; elapsed <= timeout; elapsed += 5, n++ )); do
+for (( elapsed = 0, n = 1; elapsed <= timeout; elapsed += poll, n++ )); do
   shot "$(printf '%02d-%03ds' "$n" "$elapsed")" png
   if grep -qF "$marker" "$out/console.txt" "$out/os_log.txt" 2>/dev/null; then
     rendered=true
     break
   fi
-  sleep 5
+  sleep "$poll"
 done
 
-sleep 3   # the landing page's own entrance animation
+sleep "$settle"   # the landing page's own entrance animation
 shot final png
 shot final bmp
 echo "Last probe reading:"

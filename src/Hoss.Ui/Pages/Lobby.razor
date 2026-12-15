@@ -90,7 +90,7 @@
 
 @if (_botTeam is { } botTeam)
 {
-  <BotLevelSheet Title="ADD A BOT"
+  <BotLevelSheet Title="ADD A BOT" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
                  Line="@($"Sits with {(botTeam == Session.Me?.Team ? "US" : "THEM")} · ready at once.")"
                  Busy="_busy"
                  OnPick="level => AddBotAsync(botTeam, level)"
