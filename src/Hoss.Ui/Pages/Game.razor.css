@@ -60,8 +60,8 @@
   box-shadow: var(--hoss-table-shadow);
 }
 
-/* The felt's brass frame (wood; none on neon): a band of sheen over the rim and the felt's outer edge, the dark inner
-   edge of the table shadow showing inside it. Drawn as a ring (the content box masked out), it never catches a tap. */
+/* The felt's brass frame (wood; none on neon): a band of sheen over the rim and the felt's outer edge, beveled like the
+   brass buttons (a light top edge, a darker foot), the dark inner edge of the table shadow showing inside it. Drawn as a ring (the content box masked out), it never catches a tap. */
 .felt::after {
   content: "";
   position: absolute;
@@ -69,6 +69,7 @@
   padding: 5px;
   border-radius: var(--hoss-radius-large);
   background: var(--hoss-table-frame);
+  box-shadow: var(--hoss-brass-bevel);
   -webkit-mask: linear-gradient(var(--hoss-text) 0 0) content-box, linear-gradient(var(--hoss-text) 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;

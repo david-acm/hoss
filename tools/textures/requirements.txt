@@ -1,0 +1,4 @@
+# Only for rendering the texture tiles offline (tools/textures/render.py); nothing in the app uses these.
+# Install into a scratch virtualenv:  python3 -m venv /tmp/textures && /tmp/textures/bin/pip install -r tools/textures/requirements.txt
+numpy==2.5.3
+pillow==13.0.0

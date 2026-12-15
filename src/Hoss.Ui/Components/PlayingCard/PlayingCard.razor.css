@@ -10,7 +10,7 @@
   padding: 0;
   border: 2px solid var(--hoss-card-edge);
   border-radius: var(--hoss-radius-card);
-  background: var(--hoss-card-face);
+  background: var(--hoss-card-stock);
   box-shadow: var(--hoss-card-shadow);
   font-family: var(--hoss-font-rank);
   font-size: calc(var(--w) * .34);

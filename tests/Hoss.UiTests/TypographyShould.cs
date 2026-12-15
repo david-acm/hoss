@@ -68,26 +68,6 @@ public sealed partial class TypographyShould : UiTest
     Contrast(p.Track, p.Background).Should().BeGreaterThanOrEqualTo(Graphic, $"a track on the page in {name}");
   }
 
-  /// <summary>The grain is a 600px tile; unstitched noise left a hard seam every 600px across the planks.</summary>
-  [Fact]
-  public void TileTheWoodGrainWithoutSeams()
-  {
-    var page = Uri.UnescapeDataString(HossThemes.Wood.Palette.Page);
-
-    Regex.Matches(page, "<feTurbulence[^>]*>").Should().NotBeEmpty()
-      .And.OnlyContain(m => m.Value.Contains("stitchTiles='stitch'"));
-  }
-
-  /// <summary>Stitching tiles the filter region, which by default overhangs the tile by 10% on each side.</summary>
-  [Fact]
-  public void FilterTheWoodGrainOverExactlyOneTile()
-  {
-    var page = Uri.UnescapeDataString(HossThemes.Wood.Palette.Page);
-
-    Regex.Matches(page, "<filter[^>]*>").Should().NotBeEmpty()
-      .And.OnlyContain(m => m.Value.Contains("x='0' y='0' width='1' height='1'"));
-  }
-
   [Fact]
   public void ScaleTheChromeUpOnALargeDesktop()
   {

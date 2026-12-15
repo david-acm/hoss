@@ -2,7 +2,9 @@ namespace Hoss.Ui.Theme;
 
 /// <summary>
 /// Every visual token the UI uses: colours (#RRGGBB, or #RRGGBBAA for translucent fills), CSS backgrounds
-/// (gradients for wood, felt and card backs — no image files), the font stacks, corner radii and shadows.
+/// (gradients, plus on wood small texture tiles of our own: the walnut planks, the felt's nap and the card stock, rendered
+/// by tools/textures/render.py and served from <c>_content/Hoss.Ui/textures</c>; TexturesShould keeps them under 150 KB
+/// all told), the font stacks, corner radii and shadows.
 /// Components never hard-code these. Each token reaches the page twice: through the MudTheme built from it
 /// and as a CSS custom property, <c>--hoss-{kebab-name}</c>, for scoped CSS.
 /// </summary>
@@ -65,6 +67,9 @@ public sealed record HossPalette
 
   // Cards
   public required string CardFace { get; init; }
+
+  /// <summary>The card face as drawn (a CSS background): paper with a slight tooth and sheen on wood, flat on neon. <see cref="CardFace"/> is its colour, for contrast checks.</summary>
+  public required string CardStock { get; init; }
   public required string CardEdge { get; init; }
   public required string CardShadow { get; init; }
 

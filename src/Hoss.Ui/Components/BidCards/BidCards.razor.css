@@ -38,7 +38,7 @@
   padding: 0 2px;
   border: 2px solid var(--hoss-card-edge);
   border-radius: var(--hoss-radius-card);
-  background: var(--hoss-card-face);
+  background: var(--hoss-card-stock);
   box-shadow: var(--hoss-card-shadow);
   color: var(--hoss-suit-black);
   text-align: center;
