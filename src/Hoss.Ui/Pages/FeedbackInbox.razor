@@ -40,6 +40,8 @@
             <div class="note-head">
               <span class="note-category category-@note.Category.ToLowerInvariant()" data-testid="note-category">@note.Category.ToUpperInvariant()</span>
               <span class="note-time" data-testid="note-time"><time datetime="@note.SubmittedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)">@note.SubmittedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</time> · @Ago(note.SubmittedAt, Clock.GetUtcNow())</span>
+              @* The FeedbackId of the note's milestone line: the key to its telemetry (docs/telemetry.md). *@
+              <span class="note-id" data-testid="note-id" title="FeedbackId in Application Insights">@FeedbackIdOf(note)</span>
             </div>
             <p class="note-message" data-testid="note-message">@note.Message</p>
             <div class="note-context" data-testid="note-context">
@@ -114,6 +116,10 @@ else if (_shut)
   }
 
   private static int Pages(FeedbackInboxResponse inbox) => Math.Max(1, (inbox.Total + inbox.PageSize - 1) / inbox.PageSize);
+
+  /// <summary>The note's FeedbackId: its stream key without the <c>feedback-</c> prefix.</summary>
+  private static string FeedbackIdOf(FeedbackNote note) =>
+    note.Id.StartsWith("feedback-", StringComparison.Ordinal) ? note.Id["feedback-".Length..] : note.Id;
 
   /// <summary>Where the note was sent from, as short parts: page, stage, theme, viewport, game link, browser.</summary>
   private static IReadOnlyList<RenderFragment> Context(FeedbackNote note)
