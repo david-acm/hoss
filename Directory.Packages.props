@@ -13,6 +13,11 @@
     <!-- OpenTelemetry -> Application Insights, only when APPLICATIONINSIGHTS_CONNECTION_STRING is set (docs/telemetry.md). -->
     <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
   </ItemGroup>
+  <ItemGroup Label="Feature flags">
+    <!-- Azure App Configuration's feature flags, read by Hoss.Web with its managed identity (docs/feature-flags.md). -->
+    <PackageVersion Include="Microsoft.Azure.AppConfiguration.AspNetCore" Version="8.6.1" />
+    <PackageVersion Include="Microsoft.FeatureManagement.AspNetCore" Version="4.8.0" />
+  </ItemGroup>
   <ItemGroup Label="UI">
     <PackageVersion Include="MudBlazor" Version="9.15.0" />
     <!-- MudBlazor 9.4 brings Components.Web 10.0.1, whose Microsoft.Extensions.Validation 10.0.1 has a high

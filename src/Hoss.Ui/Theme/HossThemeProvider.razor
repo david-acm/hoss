@@ -2,10 +2,12 @@
    self-hosted font faces, and the page ground. The choice is kept per browser (localStorage).
    Nothing is painted, the page included, until the stored choice is read: rendering the default first
    flashed the wooden table at players who picked neon. In season (SeasonCalendar, read once per circuit) the season's
-   tokens are laid over the theme's and its look cascades to the page's decorations (null out of season). *@
+   tokens are laid over the theme's and its look cascades to the page's decorations (null out of season). The Christmas
+   feature flag (docs/feature-flags.md) switched off keeps the season out, and switching it takes effect at once. *@
 @implements IDisposable
 @inject ThemeService Themes
 @inject SeasonCalendar Calendar
+@inject FeatureFlags Flags
 @inject IJSRuntime JS
 
 @if (_known)
@@ -45,8 +47,9 @@
 
   protected override async Task OnInitializedAsync()
   {
-    _season = Calendar.Today;
+    _season = SeasonNow;
     Themes.Changed += OnChanged;
+    Flags.Changed += OnFlagsChanged;
 
     // Interactive Server without prerender: JS is reachable before the first paint, so the stored theme is
     // applied before anything is drawn.
@@ -63,6 +66,17 @@
 
     _known = true;
   }
+
+  private Season SeasonNow => Flags.IsOn(HossFeatures.Christmas) ? Calendar.Today : Season.None;
+
+  private void OnFlagsChanged() => _ = InvokeAsync(() =>
+  {
+    var season = SeasonNow;
+    if (season == _season)
+      return;
+    _season = season;
+    StateHasChanged();
+  });
 
   private void OnChanged()
   {
@@ -83,5 +97,9 @@
     });
   }
 
-  public void Dispose() => Themes.Changed -= OnChanged;
+  public void Dispose()
+  {
+    Themes.Changed -= OnChanged;
+    Flags.Changed -= OnFlagsChanged;
+  }
 }

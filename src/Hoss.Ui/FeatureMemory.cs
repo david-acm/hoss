@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.JSInterop;
 
 namespace Hoss.Ui;
@@ -11,7 +12,33 @@ public sealed class FeatureMemory(IJSRuntime js)
 {
   public const string StorageKey = "hoss-features";
 
-  public Task<IReadOnlyDictionary<string, bool>?> RecallAsync() => throw new NotImplementedException(js.ToString());
+  /// <summary>The flags kept on this device, or null when none are (or what is stored is not ours).</summary>
+  public async Task<IReadOnlyDictionary<string, bool>?> RecallAsync()
+  {
+    try
+    {
+      var json = await js.InvokeAsync<string?>("localStorage.getItem", StorageKey);
+      return string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<Dictionary<string, bool>>(json);
+    }
+    catch (JsonException)
+    {
+      return null;
+    }
+    catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      return null;
+    }
+  }
 
-  public Task RememberAsync(IReadOnlyDictionary<string, bool> flags) => throw new NotImplementedException();
+  public async Task RememberAsync(IReadOnlyDictionary<string, bool> flags)
+  {
+    try
+    {
+      await js.InvokeVoidAsync("localStorage.setItem", StorageKey, JsonSerializer.Serialize(flags));
+    }
+    catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // no storage: the next launch offline uses the defaults
+    }
+  }
 }

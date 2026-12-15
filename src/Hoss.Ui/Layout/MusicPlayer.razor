@@ -2,12 +2,13 @@
 @implements IAsyncDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
+@inject FeatureFlags Flags
 @inject IJSRuntime JS
 @* The background music (docs/sound-and-haptics.md#music). In MainLayout, so it plays on every page: the landing page, the
    lobby and the table. It tells wwwroot/hoss-music.js which tune is wanted (the theme's, with Music on) or none; the
    module fetches it, starts it on the player's first tap, loops it, cross-fades on a theme change, fades out while the
-   page is hidden and ducks under the cues. With Music off (the default) the module is never even loaded. Renders
-   nothing. *@
+   page is hidden and ducks under the cues. With Music off (the default) the module is never even loaded. The Music
+   feature flag (docs/feature-flags.md) switched off silences it whatever the switch says. Renders nothing. *@
 
 @code {
   // What the module was last told (null: no tune, which it starts with). Set before the call, so a change arriving
@@ -16,12 +17,13 @@
   private IJSObjectReference? _music;
   private string? _told;
 
-  private string? Wanted => Settings.Music ? ThemeMusic.For(Themes.Current.Name) : null;
+  private string? Wanted => Settings.Music && Flags.IsOn(HossFeatures.Music) ? ThemeMusic.For(Themes.Current.Name) : null;
 
   protected override void OnInitialized()
   {
     Settings.Changed += OnChanged;
     Themes.Changed += OnChanged;
+    Flags.Changed += OnChanged;
   }
 
   private void OnChanged() => _ = InvokeAsync(TellAsync);
@@ -50,6 +52,7 @@
   {
     Settings.Changed -= OnChanged;
     Themes.Changed -= OnChanged;
+    Flags.Changed -= OnChanged;
     if (_music is null)
       return;
     try

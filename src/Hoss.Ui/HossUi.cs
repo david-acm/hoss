@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Hoss.Features.GetFeatures;
 using Hoss.Ui.Theme;
 using MudBlazor.Services;
 
@@ -15,10 +16,11 @@ public static class HossUi
   /// <paramref name="openLink"/> to open pages outside the game (<see cref="ExternalLinks"/>). A host whose web view has no
   /// share sheet (navigator.share) passes <paramref name="share"/> for the lobby's INVITE (<see cref="Sharing"/>), and one
   /// whose web view can't vibrate passes <paramref name="haptic"/> to play the table's vibration patterns natively
-  /// (<see cref="Haptics"/>).
+  /// (<see cref="Haptics"/>). A host that is not the server passes <paramref name="featuresFromApi"/> to read the feature
+  /// flags from <c>GET /api/features</c> (<see cref="FeatureFetch"/>); on the web the server keeps them itself.
   /// </summary>
   public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress = null, Func<Uri, Task>? openLink = null,
-    Func<Uri, string, Task>? share = null, Func<string, Task>? haptic = null)
+    Func<Uri, string, Task>? share = null, Func<string, Task>? haptic = null, bool featuresFromApi = false)
   {
     services.AddMudServices();
     var api = new ApiAddress(apiAddress);
@@ -26,6 +28,8 @@ public static class HossUi
     services.AddSingleton(new ExternalLinks(api, openLink));
     services.AddSingleton(new Sharing(share));
     services.AddSingleton(new Haptics(haptic));
+    services.TryAddSingleton(new FeatureFlags());   // the web host registers its own first and keeps it up to date
+    services.AddSingleton(new FeatureFetch(featuresFromApi));
     // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
     // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
     services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
@@ -41,6 +45,7 @@ public static class HossUi
     services.AddScoped<BotLevelMemory>();
     services.AddScoped<SettingsMemory>();
     services.AddScoped<WhatsNewMemory>();
+    services.AddScoped<FeatureMemory>();
     services.TryAddSingleton(_ => WhatsNew.ReleaseNotes.Embedded());   // What's new: the notes built into Hoss.Ui
     services.AddScoped(_ => new ThemeService(HossThemes.All));
     services.TryAddSingleton(sp => new SeasonCalendar(sp.GetRequiredService<TimeProvider>()));   // Christmas from Dec 1 to Jan 6

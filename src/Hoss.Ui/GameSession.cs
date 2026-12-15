@@ -7,6 +7,7 @@ using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
@@ -415,7 +416,18 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// The server's feature flags (<c>GET api/features</c>, docs/feature-flags.md): what the iOS app reads at launch and
   /// on coming back to the foreground. Null when the server can't be reached or answers anything else.
   /// </summary>
-  public Task<IReadOnlyDictionary<string, bool>?> ReadFeaturesAsync(CancellationToken ct = default) => throw new NotImplementedException();
+  public async Task<IReadOnlyDictionary<string, bool>?> ReadFeaturesAsync(CancellationToken ct = default)
+  {
+    try
+    {
+      using var response = await http.GetAsync(HossFeatures.Route.TrimStart('/'), ct);
+      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>(ct) : null;
+    }
+    catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+    {
+      return null;
+    }
+  }
 
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)

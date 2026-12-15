@@ -34,6 +34,7 @@ Nothing deletes games or feedback automatically today.
 | `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`) | `{"sound":bool,"vibration":bool,"music":bool}`: the Sound, Vibration and Music switches, written only when the player flips one; nothing stored means Sound and Vibration on and Music off (a value without `music`, stored before there was music, also keeps it off) | Browser settings |
 | `hoss-whats-new` | localStorage | `src/Hoss.Ui/WhatsNewMemory.cs` (written by `Components/WhatsNewList` when the notes are shown, and by the landing page when its "New since you last played" card is dismissed) | the ids of the newest day's release notes seen, space-separated (e.g. `2026-12-14-celebrations 2026-12-14-swap-asks-trump`); no player data | Browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
+| `hoss-features` | localStorage, **iOS app only** | `src/Hoss.Ui/FeatureMemory.cs` (written by `Layout/FeatureFlagsKeeper` when `FeatureFetch.FromApi`) | `{"Music":bool,"HardBot":bool,...}`: the feature flags the app last read from `GET /api/features` (docs/feature-flags.md), so it opens offline with them; no player data. The website never writes it (the server keeps the flags) | Deleting the app |
 | `hoss-inbox-key` | sessionStorage | `src/Hoss.Ui/Pages/FeedbackInbox.razor.js` | the feedback inbox's access key, from the `#key=` link (owner only; players never open that page) | Tab close |
 | `.AspNetCore.Antiforgery.<id>` | session cookie | `app.UseAntiforgery()` in `src/Hoss.Web/Program.cs` (Blazor sets it on page load; `LegalPagesShould.SetNoCookieButTheAntiforgeryOne` pins that it is the only one) | a random anti-CSRF value | Browser close |
 | Azure Container Apps session-affinity cookie | cookie set by the platform | `stickySessions: { affinity: 'sticky' }` in `infra/modules/workload.bicep` (SignalR state is per replica) | a routing value | Platform-defined |
@@ -70,10 +71,13 @@ server and telemetry holds for it too. What differs:
 
 - **Server address:** `HossApiAddress` in `Hoss.Shell.csproj` (the production site), read by `MauiProgram.ServerAddress`.
   The game's API calls and the game hub (`/hubs/game`) go there; there is no Blazor circuit (`/_blazor`) in the app.
-- **Storage:** `hoss-seat`, `hoss-bot-level`, `hoss-settings`, `hoss-whats-new` and `hoss-theme` are kept in the web view's localStorage, inside the app's own data; deleting
+- **Storage:** `hoss-seat`, `hoss-bot-level`, `hoss-settings`, `hoss-whats-new`, `hoss-theme` and `hoss-features` (the app only) are kept in the web view's localStorage, inside the app's own data; deleting
   the app removes them. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
   cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
   cookie, as a browser does.
+- **Feature flags:** the app reads `GET /api/features` from the server when it opens and when it comes back to the
+  foreground (`Layout/FeatureFlagsKeeper`, docs/feature-flags.md); the request carries no seat token and nothing about
+  the player, and the answer (which features are on) is kept as `hoss-features`.
 - **User agent:** a feedback note's `UserAgent` is the web view's; the server's request telemetry records the .NET HTTP
   client's (and SignalR's) user agent.
 - **Links out:** privacy, support and GitHub links open in Safari (`Launcher`, the `openLink` of `AddHossUi`), where
