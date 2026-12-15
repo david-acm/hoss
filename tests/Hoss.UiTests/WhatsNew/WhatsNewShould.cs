@@ -1,3 +1,4 @@
+using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
@@ -19,6 +20,7 @@ namespace Hoss.UiTests.WhatsNew;
 public sealed class WhatsNewShould : UiTest
 {
   private const string Swap = "2026-12-14-swap-asks-trump", Brass = "2026-12-14-brass-buttons", Leave = "2026-12-13-leave-button";
+  private const string HardBots = "2026-12-15-hard-bots";
 
   public WhatsNewShould() => Services.AddSingleton(new ReleaseNotes(
   [
@@ -26,7 +28,10 @@ public sealed class WhatsNewShould : UiTest
     new(Brass, new DateOnly(2026, 12, 14), "Polished brass", "players", ["The wooden table now has polished brass.", "Neon is unchanged."]),
     new(Swap, new DateOnly(2026, 12, 14), "Swapping asks for trump", "players", ["The swap asks your partner for their best trump."]),
     new("2026-12-14-testers-only", new DateOnly(2026, 12, 14), "Check the swap", "testers", ["Testers only."]),
+    new(HardBots, new DateOnly(2026, 12, 15), "Hard bots", "players", ["There is a new bot level, Hard."], HossFeatures.HardBot),
   ]));
+
+  private void HardBot(bool on) => Flags.Set(new Dictionary<string, bool> { [HossFeatures.HardBot] = on });
 
   private void Seen(string stored) =>
     JSInterop.Setup<string?>("localStorage.getItem", WhatsNewMemory.StorageKey).SetResult(stored);
@@ -224,6 +229,91 @@ public sealed class WhatsNewShould : UiTest
     }
 
     cut.FindAll("[data-testid=whats-new-sheet]").Should().BeEmpty();
+  }
+
+  // A note behind a feature flag: shown only while the flag is on
+
+  [Fact]
+  public void LeaveANoteWhoseFlagIsOffOutOfTheList()
+  {
+    var cut = Render<Home>();
+    cut.Find("[data-testid=whats-new-link]").Click();
+
+    cut.FindAll("[data-testid=whats-new-note]").Select(n => n.GetAttribute("data-id")).Should().Equal(Swap, Brass, Leave);
+  }
+
+  [Fact]
+  public void ListANoteWhoseFlagIsOn()
+  {
+    HardBot(true);
+    var cut = Render<Home>();
+    cut.Find("[data-testid=whats-new-link]").Click();
+
+    cut.FindAll("[data-testid=whats-new-note]").Select(n => n.GetAttribute("data-id")).Should().Equal(HardBots, Swap, Brass, Leave);
+  }
+
+  [Fact]
+  public void ListANoteOnceItsFlagIsSwitchedOnWhileTheListIsOpen()
+  {
+    var cut = Render<Home>();
+    cut.Find("[data-testid=whats-new-link]").Click();
+
+    HardBot(true);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=whats-new-note]").Select(n => n.GetAttribute("data-id")).Should().Equal(HardBots, Swap, Brass, Leave));
+  }
+
+  [Fact]
+  public void NotOfferTheCardForANoteWhoseFlagIsOff()
+  {
+    Seen($"{Swap} {Brass}");
+
+    var cut = Render<Home>();
+
+    cut.WaitForAssertion(() => JSInterop.Invocations["localStorage.getItem"].Should().Contain(i => (string?)i.Arguments[0] == WhatsNewMemory.StorageKey));
+    cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OfferTheCardForANoteWhoseFlagIsOn()
+  {
+    Seen($"{Swap} {Brass}");
+    HardBot(true);
+
+    var cut = LandingWithTheCard();
+
+    TextOf(cut.Find("[data-testid=whats-new-headline]")).Should().Be("Hard bots");
+  }
+
+  [Fact]
+  public void OfferTheCardOnceTheFlagIsSwitchedOnWhileTheLandingPageIsOpen()
+  {
+    Seen($"{Swap} {Brass}");
+    var cut = Render<Home>();
+    cut.WaitForAssertion(() => JSInterop.Invocations["localStorage.getItem"].Should().Contain(i => (string?)i.Arguments[0] == WhatsNewMemory.StorageKey));
+
+    HardBot(true);
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=whats-new-headline]")).Should().Be("Hard bots"));
+  }
+
+  [Fact]
+  public void LeaveAHiddenNoteOutOfWhatADismissedCardRemembers()
+  {
+    var cut = LandingWithTheCard();
+
+    cut.Find("[data-testid=whats-new-dismiss]").Click();
+
+    cut.WaitForAssertion(() => Remembered().Should().Equal($"{Swap} {Brass}"));
+  }
+
+  [Fact]
+  public void LeaveWhatsNewOutOfTheGameInfoSheetWhenEveryNoteIsBehindAFlagThatIsOff()
+  {
+    Services.AddSingleton(new ReleaseNotes(
+      [new(HardBots, new DateOnly(2026, 12, 15), "Hard bots", "players", ["Hard."], HossFeatures.HardBot)]));
+
+    InfoSheet().FindAll("[data-testid=whats-new-row]").Should().BeEmpty();
   }
 
   // The game info sheet

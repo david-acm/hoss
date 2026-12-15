@@ -1,8 +1,10 @@
-namespace Hoss.Domain.Bots;
+namespace Hoss.Domain;
 
 /// <summary>
 /// How good a hand is for a given trump, as a sensible player reckons it at the table. Pure and rough on
-/// purpose: card ordering comes from <see cref="Trumps"/>, the numbers are rules of thumb.
+/// purpose: card ordering comes from <see cref="Trumps"/>, the numbers are rules of thumb. The Medium bot bids by it
+/// (Hoss/Domain/Bots/MediumBot), and Guided mode's bid hint shows it to the player (Hoss.Ui/Table/BidHint), so it lives
+/// here, shared.
 /// </summary>
 public static class HandStrength
 {

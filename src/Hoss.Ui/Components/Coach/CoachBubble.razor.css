@@ -1,0 +1,118 @@
+/* On the felt, over its middle-top: under the partner's badge and their bid or card (--coach-top, measured by
+   hoss-coach.js), as wide as the felt allows. Above the cards on the felt; the side seats' cards step down while it is up
+   (Game.razor.css), so it covers no card of the trick. */
+.coach {
+  position: absolute;
+  top: var(--coach-top, 30%);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(calc(100% - 16px), 520px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* No bubble: the LESSON · SKIP pill in the felt's top-left corner, clear of the partner's badge and the trick. */
+.coach.idle {
+  top: 8px;
+  left: 8px;
+  transform: none;
+  width: auto;
+}
+
+.bubble,
+.lesson {
+  pointer-events: auto;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.bubble {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 8px 12px;
+  animation: coach-in var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .04em;
+  color: var(--hoss-primary);
+}
+
+.text {
+  font-family: var(--hoss-font);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 10px;
+}
+
+.lesson-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  color: var(--hoss-text-muted);
+}
+
+.skip,
+.ok {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(13px * var(--hoss-label-scale));
+  cursor: pointer;
+}
+
+.skip {
+  border: 1px solid var(--hoss-lines);
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+}
+
+.ok {
+  border: 2px solid var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+@keyframes coach-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble { animation: none; }
+}
+
+/* A short phone: a tighter bubble, so the partner's spot, the bubble and the trick's row all fit on the felt. */
+@media (max-height: 700px) {
+  .bubble { gap: 2px; padding: 4px 6px 6px 10px; }
+  .text { font-size: 13px; line-height: 1.22; }
+  .skip, .ok { min-height: 28px; padding: 0 10px; }
+}

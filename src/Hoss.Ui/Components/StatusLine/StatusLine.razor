@@ -28,7 +28,18 @@
   <div class="lines">
     <span class="text @(Error ? "error" : Turn ? "your-move" : "waiting") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status"
           data-nudge="@(Turn && !Error && Nudge > 0 ? Nudge : null)">@Text</span>
-    @if (Detail is not null)
+    @if (Hint is not null)
+    {
+      @* Guided mode's bid hint, a quiet chip beside the line under YOUR BID. *@
+      <span class="detail-row">
+        @if (Detail is not null)
+        {
+          <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
+        }
+        <span class="hint" data-testid="bid-hint"><SuitText Text="@Hint" /></span>
+      </span>
+    }
+    else if (Detail is not null)
     {
       <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
     }
@@ -57,6 +68,10 @@
   public string? Detail { get; set; }
 
   /// <summary>Your move has waited: the idle reminder's number (1, 2, 3), one breath of the banner each; 0 for none.</summary>
+  /// <summary>Guided mode's bid hint ("≈ 3 tricks if ♠ is trump"), or null: a small chip beside the second line.</summary>
+  [Parameter]
+  public string? Hint { get; set; }
+
   [Parameter]
   public int Nudge { get; set; }
 
