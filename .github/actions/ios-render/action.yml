@@ -4,7 +4,9 @@ description: >
   relay a turn cue to the native haptics (docs/ios-release.md, #17). About 25 minutes: a 16-minute Release build, then
   the launch. Screenshots and logs are uploaded as ios-render-<run id>-<attempt>, pass or fail. Needs the checkout and
   ./.github/actions/setup-maui first. The one copy of the check: ios-render.yml (PRs, nightly) and ios-release.yml (before
-  every signed build) both call it.
+  every signed build) both call it. The simulator boots in the background while the app builds, and is shut down when
+  the check ends, pass or fail, so the release job's signed build that follows has the runner to itself
+  (.github/scripts/ios-simulator.sh).
 
 runs:
   using: composite
@@ -16,6 +18,11 @@ runs:
         key: nuget-ios-${{ hashFiles('Directory.Packages.props', 'src/Hoss.Shell/Hoss.Shell.csproj', 'src/Hoss.Ui/Hoss.Ui.csproj', 'src/Hoss.Shared/Hoss.Shared.csproj') }}
         restore-keys: nuget-ios-
 
+    # Never fails: with no simulator or a failed boot here, the check picks or boots one itself after the build.
+    - name: Boot a simulator in the background
+      shell: bash
+      run: bash .github/scripts/ios-simulator.sh start "$RUNNER_TEMP/hoss-simulator"
+
     # Release, linked as the TestFlight build is (SdkOnly: the SDK trimmed, the app's own assemblies kept). The device
     # build is also AOT-compiled; a simulator runs the same IL on its JIT.
     - name: Build (Release, simulator)
@@ -26,9 +33,17 @@ runs:
 
     - name: Launch on a simulator and check the landing page
       shell: bash
+      env:
+        SIM_STATE: ${{ runner.temp }}/hoss-simulator
       run: >
         bash .github/scripts/ios-render-check.sh
         src/Hoss.Shell/bin/Release/net10.0-ios/iossimulator-arm64/Hoss.Shell.app com.davidacm.hoss "$RUNNER_TEMP/render"
+
+    # The check shuts it down itself; this covers a build that failed before the check ran.
+    - name: Shut the simulator down
+      if: always()
+      shell: bash
+      run: bash .github/scripts/ios-simulator.sh stop "$RUNNER_TEMP/hoss-simulator"
 
     - name: Upload screenshots and logs
       if: always()
