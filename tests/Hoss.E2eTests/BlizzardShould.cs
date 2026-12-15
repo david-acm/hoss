@@ -72,8 +72,8 @@ public sealed class BlizzardShould(HossAppFixture app)
     var strength = await RunAsync<double>("""
       const sky = b.create();
       let at = shake(sky, 2, 0);
-      at = swing(sky, 0.4, 0.4, at, 0) + 4500;   // a pause
-      b.read(sky, 0.4, at);
+      at += 4500;   // a pause, held still
+      b.read(sky, -0.4, at);
       at = shake(sky, 1, at);
       return b.intensity(sky, at + 1500);
       """);
@@ -150,6 +150,22 @@ public sealed class BlizzardShould(HossAppFixture app)
 
     await page.EvaluateAsync("() => clearInterval(window.__shake)");
     await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "off", new() { Timeout = 15000 });
+  }
+
+  [Fact]
+  public async Task BlowOnADesktopWhenTheMouseSweepsQuickly()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    var snowfall = page.Locator("[data-testid=snowfall]");
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-tilt", "on");
+
+    for (var i = 0; i < 4; i++)
+      await page.Mouse.MoveAsync(i % 2 == 0 ? 1200 : 80, 600, new() { Steps = 6 });
+
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "on");
   }
 
   /// <summary>Shakes the phone: left and right in turn, briskly, then held still.</summary>

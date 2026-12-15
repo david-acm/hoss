@@ -118,7 +118,7 @@ public sealed class ChristmasShould : UiTest
 
     var snow = cut.Find("[data-testid=snowfall]");
     snow.GetAttribute("aria-hidden").Should().Be("true");
-    snow.QuerySelectorAll("svg.flake").Count.Should().BeInRange(16, 32, "a snowfall in three depths, not a blizzard");
+    snow.QuerySelectorAll(":scope > .layer svg.flake").Count.Should().BeInRange(16, 32, "a snowfall in three depths; the blizzard's flakes wait unseen");
   }
 
   [Fact]

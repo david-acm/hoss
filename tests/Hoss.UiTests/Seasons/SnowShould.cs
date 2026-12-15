@@ -26,7 +26,7 @@ public sealed class SnowShould : UiTest
     var layers = cut.FindAll("[data-testid=snowfall] > .layer");
     layers.Select(l => l.GetAttribute("data-depth")).Should().Equal(["far", "mid", "near"], "drawn back to front");
     layers.Should().OnlyContain(l => l.QuerySelectorAll("svg.flake").Length > 0);
-    cut.FindAll("[data-testid=snowfall] svg.flake").Count.Should().BeInRange(16, 32, "more snow than before, still not a blizzard");
+    cut.FindAll("[data-testid=snowfall] > .layer svg.flake").Count.Should().BeInRange(16, 32, "more snow than before, still not a blizzard");
   }
 
   [Fact]
