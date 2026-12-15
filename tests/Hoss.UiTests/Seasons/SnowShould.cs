@@ -224,6 +224,108 @@ public sealed class SnowShould : UiTest
     cut.Find("[data-testid=join-by-code] [data-testid=snow-cap]").GetAttribute("data-style").Should().Be("arcade");
   }
 
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  public void GiveTheSnowOnATileVolume(string tile)
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var drift = cut.Find($"[data-testid={tile}] [data-testid=snow-cap] svg.drift");
+    drift.QuerySelectorAll("linearGradient stop").Length.Should().BeGreaterThanOrEqualTo(3, "lit on top, shaded underneath");
+    drift.QuerySelectorAll("path.underside").Length.Should().Be(1, "a shaded underside below the lip");
+    drift.QuerySelectorAll("path.body").Length.Should().Be(1);
+    drift.QuerySelectorAll("path.lit").Length.Should().BeGreaterThanOrEqualTo(2, "the light catches each mound");
+    drift.QuerySelectorAll("path.shine").Length.Should().Be(1);
+  }
+
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  public void LetTheDriftSagOverOneCornerAndDownTheSide(string tile)
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    var cap = cut.Find($"[data-testid={tile}] [data-testid=snow-cap]");
+
+    var tongues = cap.QuerySelectorAll("[data-part=tongue]");
+    tongues.Should().ContainSingle("one tongue of the drift slides over one side, never stamped on both");
+    tongues[0].GetAttribute("data-side").Should().BeOneOf("left", "right");
+    cap.QuerySelectorAll("[data-part=run], [data-part=bead]").Should().BeEmpty("no thin strip or bead bolted on beside the drift");
+  }
+
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  public void ShadeTheTongueLikeTheDriftItGrowsFrom(string tile)
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    var cap = cut.Find($"[data-testid={tile}] [data-testid=snow-cap]");
+    var tongue = cap.QuerySelector("[data-part=tongue]")!;
+
+    tongue.QuerySelectorAll("path.underside").Length.Should().Be(1, "the same shaded underside as the drift");
+    tongue.QuerySelectorAll("path.lit").Length.Should().BeGreaterThanOrEqualTo(2, "light on its lumps, as on the drift's mounds");
+    tongue.QuerySelectorAll(".shine").Should().BeEmpty("no separate stroke drawn along it");
+    tongue.QuerySelectorAll("path.body").Should().ContainSingle("one body: the slump and its drop in one shape");
+
+    // The same light from above, in the same pixels: drift and tongue shade alike where they meet, so no seam shows.
+    var gradients = cap.QuerySelectorAll("linearGradient");
+    var driftFill = cap.QuerySelector("svg.drift path.body")!.GetAttribute("fill");
+    var tongueFill = tongue.QuerySelector("path.body")!.GetAttribute("fill");
+    var driftShade = gradients.Single(g => driftFill == $"url(#{g.Id})");
+    var tongueShade = gradients.Single(g => tongueFill == $"url(#{g.Id})");
+    driftShade.GetAttribute("gradientUnits").Should().Be("userSpaceOnUse");
+    tongueShade.GetAttribute("gradientUnits").Should().Be("userSpaceOnUse");
+    tongueShade.QuerySelectorAll("stop").Select(t => t.ClassName)
+      .Should().Equal(driftShade.QuerySelectorAll("stop").Select(t => t.ClassName));
+  }
+
+  [Fact]
+  public void SagTheDriftDifferentlyFromButtonToButton()
+  {
+    var slumps = Enumerable.Range(0, 3).Select(variant =>
+      Render<Hoss.Ui.Components.SnowCap>(p => p.Add(c => c.Variant, variant).AddCascadingValue(Folk))
+        .Find("[data-part=tongue] path.body").GetAttribute("d")).ToList();
+
+    slumps.Should().OnlyHaveUniqueItems("each variant slumps its own way");
+  }
+
+  [Fact]
+  public void VaryTheSnowFromTileToTile()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var friends = cut.Find("[data-testid=play-friends] [data-testid=snow-cap]");
+    var bots = cut.Find("[data-testid=play-bots] [data-testid=snow-cap]");
+
+    friends.GetAttribute("data-variant").Should().NotBe(bots.GetAttribute("data-variant"), "two drifts side by side never look stamped");
+    friends.QuerySelector("[data-part=tongue]")!.GetAttribute("data-side")
+      .Should().NotBe(bots.QuerySelector("[data-part=tongue]")!.GetAttribute("data-side"), "the snow slides down a different side");
+  }
+
+  [Fact]
+  public void KeepEachDriftsShadingToItself()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    var ids = cut.FindAll("[data-testid=snow-cap] linearGradient").Select(g => g.Id).ToList();
+
+    ids.Should().OnlyHaveUniqueItems("a gradient id shared across buttons would paint one button's snow from another's");
+    ids.Should().HaveCountGreaterThanOrEqualTo(4, "a drift and its tongue on each tile");
+  }
+
+  [Fact]
+  public void VaryTheSnowOnTheLobbysTwoJoinButtons()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Navigation.NavigateTo($"/games/{Code}");
+
+    var cut = Render<Hoss.Ui.Pages.Lobby>(p => p.Add(l => l.GameId, Code).AddCascadingValue(Arcade));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=join-EastWest] [data-testid=snow-cap]"));
+    cut.Find("[data-testid=join-NorthSouth] [data-testid=snow-cap]").GetAttribute("data-variant")
+      .Should().NotBe(cut.Find("[data-testid=join-EastWest] [data-testid=snow-cap]").GetAttribute("data-variant"));
+  }
+
   [Fact]
   public void LeaveTheLandingButtonsPlainOutOfSeason()
   {

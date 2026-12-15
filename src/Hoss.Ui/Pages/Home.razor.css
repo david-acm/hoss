@@ -827,10 +827,19 @@
   }
 }
 
-/* In season a cap of snow (Components/Season/SnowCap) rests along each tile's top edge: the tile is its containing
-   block, so the snow fills the tile's own box and clips to its corners. */
+/* In season a drift of snow (Components/Season/SnowCap) lies on each tile and main button, over its top border and a
+   little past its edge: the button is its containing block. A MudButton clips its content (its ripple), so a capped one
+   shows what overhangs, and its ripple, which would spill past the edge, stays off while the snow is on it. */
 .tile {
   position: relative;
+}
+
+.landing ::deep .mud-button-root:has(.snow-cap) {
+  overflow: visible;
+}
+
+.landing ::deep .mud-button-root:has(.snow-cap) .mud-ripple-effect {
+  display: none;
 }
 
 /* A short screen's tiles keep only 6px above their title: a shallower cap there. */
