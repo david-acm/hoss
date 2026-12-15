@@ -53,6 +53,8 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(logo).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await AssertSnowStaysBehindAsync(page);
+      await AssertSnowHasVolumeAsync(page);
+      await AssertSnowCapsStayOnTheEdgeAsync(page, "play-friends", "play-bots");
       await AssertWiseMenStayBehindAsync(page, style);
       await AssertDecorationsCoverNothingAsync(page, "the landing page");
       await AssertTheLandingCrossStandsClearAsync(page, style);
@@ -146,6 +148,9 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=lobby]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-style", style);
       await AssertSnowStaysBehindAsync(page);
+      await Assertions.Expect(page.Locator("[data-testid=ready] [data-testid=snow-cap]")).ToHaveCountAsync(1);
+      await AssertSnowCapsStayOnTheEdgeAsync(page, "ready");
+      await AssertDecorationsCoverNothingAsync(page, "the lobby");
     }, theme, seatOf: $"/games/{code}/play?playerId={alice}");
 
     foreach (var id in ids.Values)
@@ -206,6 +211,136 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=won-cross]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await AssertDecorationsCoverNothingAsync(page, "the win");
     }, theme);
+  }
+
+  /// <summary>The near layer's and the far layer's horizontal offset (px), as the page draws them now.</summary>
+  private const string LayerShift = """
+    () => ['near', 'far'].map(d => {
+      const t = getComputedStyle(document.querySelector(`[data-testid=snowfall] > [data-depth=${d}]`)).transform;
+      return t === 'none' ? 0 : new DOMMatrix(t).m41;
+    })
+    """;
+
+  /// <summary>Keeps sending the phone's tilt (degrees left/right, gamma; held up at 45 degrees, beta) until told otherwise.</summary>
+  private static Task TiltAsync(IPage page, double gamma) => page.EvaluateAsync("""
+    g => {
+      clearInterval(window.__tilt);
+      const send = gamma => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
+      send(0);   // how the phone is held at first is the middle
+      window.__tilt = setInterval(() => send(g), 30);
+    }
+    """, gamma);
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task TiltTheSnowWithThePhone(string theme)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
+
+    await TiltAsync(page, 25);
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
+    var right = await page.EvaluateAsync<double[]>(LayerShift);
+    right[1].Should().BeNegative("the far snow moves the same way").And.BeGreaterThan(right[0] / 2, "but much less than the near snow");
+
+    await TiltAsync(page, -25);
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
+    var left = await page.EvaluateAsync<double[]>(LayerShift);
+    left[1].Should().BePositive().And.BeLessThan(left[0] / 2);
+    await AssertDecorationsCoverNothingAsync(page, "the tilted landing page");
+  }
+
+  [Fact]
+  public async Task FollowThePointerOnADesktop()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
+
+    await page.Mouse.MoveAsync(1270, 400, new() { Steps = 4 });
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
+    await page.Mouse.MoveAsync(10, 400, new() { Steps = 4 });
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
+  }
+
+  [Fact]
+  public async Task HoldTheSnowStillForReducedMotion()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, ReducedMotion = ReducedMotion.Reduce,
+    });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "off");
+
+    await TiltAsync(page, 25);
+    await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 500))");
+    (await page.EvaluateAsync<double[]>(LayerShift)).Should().Equal([0d, 0d], "still snow, no parallax");
+    (await page.Locator("[data-testid=snowfall] svg.flake").First.EvaluateAsync<string>("e => getComputedStyle(e).animationName"))
+      .Should().Be("none");
+  }
+
+  /// <summary>Every falling flake has a body, a highlight and a couple of shadows (wood) or a glow (neon).</summary>
+  private static async Task AssertSnowHasVolumeAsync(IPage page)
+  {
+    var flake = page.Locator("[data-testid=snowfall] [data-depth=near] svg.flake").First;
+    (await flake.Locator("path.shine").CountAsync()).Should().Be(1);
+    (await flake.EvaluateAsync<string>("e => getComputedStyle(e).filter")).Should().Contain("drop-shadow");
+  }
+
+  /// <summary>
+  /// The snow on each named button: inside its box and clipped to its rounded corners, above every letter and icon of it,
+  /// taking no tap and changing neither its size nor its place.
+  /// </summary>
+  private static async Task AssertSnowCapsStayOnTheEdgeAsync(IPage page, params string[] buttons)
+  {
+    await page.EvaluateAsync("document.fonts.ready");
+    var problems = await page.EvaluateAsync<string[]>("""
+      ids => ids.flatMap(id => {
+        const b = document.querySelector(`[data-testid=${id}]`);
+        if (!b) return [`${id}: not on the page`];
+        const cap = b.querySelector('[data-testid=snow-cap]');
+        if (!cap) return [`${id}: no snow`];
+        const out = [], bs = getComputedStyle(b), cs = getComputedStyle(cap);
+        const br = b.getBoundingClientRect(), cr = cap.getBoundingClientRect(), drift = cap.querySelector('svg').getBoundingClientRect();
+        if (cr.left < br.left - .5 || cr.right > br.right + .5 || cr.top < br.top - .5 || cr.bottom > br.bottom + .5) out.push('outside the button');
+        if (cs.overflow !== 'hidden' && cs.overflowY !== 'hidden') out.push('not clipped');
+        const inner = parseFloat(bs.borderTopLeftRadius) - parseFloat(bs.borderTopWidth);
+        if (parseFloat(cs.borderTopLeftRadius) + .5 < inner || parseFloat(cs.borderTopRightRadius) + .5 < inner)
+          out.push(`corners ${cs.borderTopLeftRadius} sharper than the button's ${bs.borderTopLeftRadius}`);
+        if (cs.pointerEvents !== 'none') out.push('takes taps');
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+          if (!n.textContent.trim() || cap.contains(n)) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          for (const t of r.getClientRects()) if (t.top < drift.bottom - .5) out.push(`over "${n.textContent.trim()}" (its line from ${(t.top - br.top).toFixed(1)}px, the snow to ${(drift.bottom - br.top).toFixed(1)}px)`);
+        }
+        for (const icon of b.querySelectorAll('svg')) {
+          if (cap.contains(icon)) continue;
+          const r = icon.getBoundingClientRect();
+          if (r.width > 1 && r.top < drift.bottom - .5) out.push('over an icon');
+        }
+        cap.style.display = 'none';
+        const without = b.getBoundingClientRect();
+        cap.style.display = '';
+        if (Math.abs(without.width - br.width) > .5 || Math.abs(without.height - br.height) > .5 || Math.abs(without.top - br.top) > .5)
+          out.push('changes the button\'s size');
+        return out.map(o => `${id}: ${o}`);
+      })
+      """, buttons);
+    problems.Should().BeEmpty($"the snow on the buttons stays on their top edge at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
   }
 
   /// <summary>Deals are done; bids until trump is named, then plays the leader's first legal card.</summary>
@@ -385,7 +520,8 @@ public sealed class ChristmasShould(HossAppFixture app)
   private static async Task AssertSnowStaysBehindAsync(IPage page)
   {
     var snow = page.Locator("[data-testid=snowfall]");
-    (await snow.Locator("svg.flake").CountAsync()).Should().BeInRange(8, 16, "a light snowfall");
+    (await snow.Locator("svg.flake").CountAsync()).Should().BeInRange(16, 32, "a snowfall in three depths");
+    (await snow.Locator(":scope > .layer").CountAsync()).Should().Be(3, "far, middle and near");
     (await snow.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
     (await snow.EvaluateAsync<string>("e => getComputedStyle(e).zIndex")).Should().Be("-1");
   }

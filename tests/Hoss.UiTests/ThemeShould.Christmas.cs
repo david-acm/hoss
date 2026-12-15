@@ -95,4 +95,16 @@ public sealed partial class ThemeShould
     Contrast(x.Berry, p.Background).Should().BeGreaterThanOrEqualTo(4.5, "the lit sign on the page");
     Contrast(x.Holly, p.Background).Should().BeGreaterThanOrEqualTo(3, "the green tubes round it");
   }
+
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void GiveTheSnowVolume(string name)
+  {
+    var x = HossThemes.All.Single(t => t.Name == name).Christmas!;
+
+    System.Text.RegularExpressions.Regex.Matches(x.SnowVolume, @"drop-shadow\(").Count
+      .Should().Be(2, $"a couple of soft shadows give the flakes body in {name}");
+    Luminance(x.SnowShine).Should().BeGreaterThanOrEqualTo(Luminance(x.Snow), $"the highlight is the lightest part of a flake in {name}");
+    Luminance(x.SnowShine).Should().BeGreaterThanOrEqualTo(Luminance(x.SnowCap), $"and of the snow on a button in {name}");
+  }
 }

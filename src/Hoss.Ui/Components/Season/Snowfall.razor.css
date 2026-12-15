@@ -6,6 +6,14 @@
   pointer-events: none;
 }
 
+/* One depth, a little larger than the screen so a tilted layer never shows its edge; hoss-snow.js moves it (transform
+   only). */
+.layer {
+  position: absolute;
+  inset: -40px;
+  will-change: transform;
+}
+
 .flake {
   position: absolute;
   left: var(--x);
@@ -14,16 +22,36 @@
   height: calc(var(--s) * 1px);
   color: var(--hoss-xmas-snow);
   opacity: var(--hoss-xmas-snow-opacity);
-  filter: var(--hoss-xmas-snow-glow);
+  filter: var(--hoss-xmas-snow-volume);
   will-change: transform;
   animation: snow-fall var(--d) linear var(--delay) infinite;
 }
 
+/* Far away: fainter and a little soft. Near: the full snow. */
+.far .flake {
+  opacity: calc(var(--hoss-xmas-snow-opacity) * .85);
+  filter: blur(.4px) var(--hoss-xmas-snow-volume);
+}
+
+.near .flake {
+  opacity: min(1, calc(var(--hoss-xmas-snow-opacity) + .15));
+}
+
 .flake path {
   fill: var(--hoss-clear);
-  stroke: currentColor;
-  stroke-width: 2;
   stroke-linecap: round;
+}
+
+.flake .body {
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+
+/* The highlight: the same arms, thinner, nudged up and left, where the light catches them. */
+.flake .shine {
+  stroke: var(--hoss-xmas-snow-shine);
+  stroke-width: .9;
+  transform: translate(-.45px, -.45px);
 }
 
 /* From just above the top to just below the bottom, wherever the flake rests, swaying once on the way. */
@@ -36,5 +64,9 @@
 @media (prefers-reduced-motion: reduce) {
   .flake {
     animation: none;
+  }
+
+  .layer {
+    transform: none !important;
   }
 }

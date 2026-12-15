@@ -47,7 +47,10 @@ IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesi
 `/_content/Hoss.Ui/music/<tune>.ogg` or `.m4a`, from Hoss's own server (in the iOS app, from the app's own bundle),
 only once Music is on; the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
-(`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
+(`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. In the Christmas season `hoss-snow.js`
+(`Components/Season/Snowfall`, landing page and lobby) reads the device's tilt (`deviceorientation`; on a desktop the
+mouse position) to lean the falling snow: read on the device, used for that frame and dropped, never kept and never
+sent. iOS Safari asks first (`DeviceOrientationEvent.requestPermission`), once, from a tap on the page's ground. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
 
 ## Telemetry (only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set; Azure)
@@ -86,7 +89,9 @@ server and telemetry holds for it too. What differs:
   Safari's own policy applies. The lobby's INVITE opens the iOS share sheet (`Share`, the `share` of `AddHossUi`) with the
   table's link; what happens next is the user's choice of app. The app's page loads nothing from another site (`wwwroot/index.html`, pinned by
   `PrivacyInventoryShould.LoadNoScriptStyleOrFontFromAnotherSiteInTheIosApp`).
-- **Permissions:** none asked (no camera, location, contacts, notifications, tracking).
+- **Permissions:** none asked (no camera, location, contacts, notifications, tracking). The web view's motion and
+  orientation question (the snow's tilt, above) is answered by the app itself (`Platforms/iOS/MotionPermission`):
+  the tilt stays on the device, so the app grants it without a prompt.
 - **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),
   Gameplay Content (moves), Customer Support (feedback) and Other Diagnostic Data (server telemetry), each not linked to
   the user, not used for tracking, purpose App Functionality. The App Store Connect answers are a draft in
