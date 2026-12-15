@@ -37,7 +37,8 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
+                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate, HardBot + its
+                              Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
@@ -171,10 +172,15 @@ scheduled delivery is not used: from a transactional handler it waits for the in
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
 stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
-four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
+four-bot games through the deciders: every one must finish, no move rejected. **Hard** (`HardBot`) looks ahead: for each
+bid, trump, exchange and card it guesses the hidden cards many times (counts, cards played, shown voids) and plays the
+hand out, then takes the choice that scored best; `BotStrengthShould` (seeded matches through `BotMatch`, each seed from
+both sides; nightly, `Category=BotStrength`) holds Medium over Easy and Hard over Medium, and `HOSS_BOT_MATCH_SEEDS=1000` re-measures. The server takes
+`Hard` whenever asked; the UI offers it only with `ShowHard` on `BotLevelSheet` and `ReplaceSeat` (off: the `HardBot`
+feature flag's hookup). Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
-level in `Components/BotLevelSheet` (EASY / MEDIUM; the last level highlighted and tagged LAST TIME through
+level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; the last level highlighted and tagged LAST TIME through
 `BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
 existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
 the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
@@ -258,6 +264,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
 | Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's three parallel `chaos` shard jobs, not in Build & test. |
 | Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job (`.github/scripts/chaos-summary.sh`, tested by `tests/scripts/chaos-summary.test.sh`) tables the seeds run, passed and failed, with each failing seed's invariant and repro, and fails the run when a seed failed or a planned seed left no outcome (the shards stay `continue-on-error`, so every shard still uploads). Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
+| Bot strength | `Hoss.Tests` (`Features/Bots/BotStrengthShould`; `Category=BotStrength`) | the bots' strength bars over seeded matches (`BotMatch`: each seed from both sides; Medium and Hard over Easy above 90%, Hard over Medium above 80%, equal levels splitting the seats 40-60%) and 100-game tables mixing Hard with the other levels (every game finishes, Hard goes alone too). A minute of Hard games (far longer under coverage), so never per PR: CI's unit step, `prepush.sh` and `coverage.sh` filter `Category!=BotStrength`, and `.github/workflows/bot-strength-nightly.yml` runs it (nightly cron or dispatch with `seeds`; a missed bar fails the run, the win rates go to the job summary). PRs keep a quick Hard check in `BotSimulationShould` (a few mixed tables, no rejected move; Hard wins most of six games against Medium). Locally: `dotnet test tests/Hoss.Tests --filter Category=BotStrength` (`HOSS_BOT_MATCH_SEEDS=1000` measures 2000 games a match). |
 
 **Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
 keeps out of production). One SQL Server container for the `ChaosCollection`; the real hub (not `RecordingHubContext`);
