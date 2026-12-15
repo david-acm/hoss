@@ -174,7 +174,7 @@
 
 @if (_askingLevel)
 {
-  <BotLevelSheet Title="PLAY WITH BOTS"
+  <BotLevelSheet Title="PLAY WITH BOTS" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
                  Line="You and a bot partner against two bots."
                  Busy="_busy"
                  OnPick="PlayWithBotsAsync"
