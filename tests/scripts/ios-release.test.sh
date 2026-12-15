@@ -26,9 +26,30 @@ f="$FAKE_API/$(printf '%s' "$2" | tr '/' '_').json"
 echo "gh: Not Found (HTTP 404)" >&2; exit 1
 SH
   # xcrun altool ...: records its arguments and the key file altool would read; exits $FAKE_ALTOOL_EXIT.
+  # xcrun simctl ...: records its arguments and plays a simulator:
+  #   list devices available -j   $FAKE_API/simctl-list.json, else one iPhone 17 (UDID-17) on iOS 27.0
+  #   bootstatus <udid> -b        waits (up to 20 s) while $FAKE_API/hold-boot exists; fails once if $FAKE_API/fail-boot
+  #                               exists (and removes it)
+  #   launch ...                  prints the render check's three log lines when $FAKE_API/renders exists
+  #   io <udid> screenshot ... f  copies $FAKE_API/screen.bmp to f (when it exists)
+  #   anything else               exits 0
   cat > "$FAKES/xcrun" <<'SH'
 #!/usr/bin/env bash
 echo "xcrun $*" >> "$FAKE_LOG"
+if [ "$1" = simctl ]; then
+  case "$2" in
+    list)
+      if [ -f "$FAKE_API/simctl-list.json" ]; then cat "$FAKE_API/simctl-list.json"
+      else echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-0":[{"udid":"UDID-17","name":"iPhone 17"}]}}'; fi ;;
+    bootstatus)
+      for _ in $(seq 200); do [ -f "$FAKE_API/hold-boot" ] || break; sleep 0.1; done
+      if [ -f "$FAKE_API/fail-boot" ]; then rm -f "$FAKE_API/fail-boot"; echo "boot failed" >&2; exit 3; fi ;;
+    launch)
+      [ -f "$FAKE_API/renders" ] && printf '%s\n' "render-probe: landing page rendered" "haptic: turn" "audio session: ambient" ;;
+    io) [ -f "$FAKE_API/screen.bmp" ] && cp "$FAKE_API/screen.bmp" "${*: -1}" ;;
+  esac
+  exit 0
+fi
 key="$(ls "$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8 2>/dev/null | head -1)"
 [ -n "$key" ] && { cp "$key" "$FAKE_API/key-seen-by-altool"; stat -c '%a' "$key" 2>/dev/null > "$FAKE_API/key-mode" || stat -f '%Lp' "$key" > "$FAKE_API/key-mode"; }
 echo '{"product-errors":[]}'
@@ -384,6 +405,127 @@ t_release_is_one_at_a_time_and_never_cancelled_once_started() {
   setup; workflow_check "re.search(r'^concurrency:\n  group: ios-release\n  cancel-in-progress: false', text, re.M) and 'cancel-in-progress: true' not in text"
 }
 
+# ── ios-simulator.sh: boot in the background during the build, wait before the launch, shut down after ───────────────
+SIM_STATE_DIR=""
+sim() { # sim <start|ready|stop> [env...]: the state dir is $WORK/sim
+  local cmd="$1"; shift; SIM_STATE_DIR="$WORK/sim"
+  env PATH="$FAKES:$PATH" HOME="$WORK/home" "$@" bash "$SCRIPTS/ios-simulator.sh" "$cmd" "$SIM_STATE_DIR" > "$WORK/out.txt" 2> "$WORK/err.txt"
+  echo $? > "$WORK/exit"
+}
+wait_for_file() { local _; for _ in $(seq 100); do [ -f "$1" ] && return 0; sleep 0.1; done; return 1; }
+calls() { grep '^xcrun simctl' "$FAKE_LOG" | sed 's/^xcrun simctl //'; }
+
+t_sim_start_picks_the_newest_runtimes_first_iphone() {
+  setup
+  cat > "$FAKE_API/simctl-list.json" <<'JSON'
+{"devices":{
+  "com.apple.CoreSimulator.SimRuntime.iOS-26-2":[{"udid":"OLD","name":"iPhone 16"}],
+  "com.apple.CoreSimulator.SimRuntime.iOS-27-1":[{"udid":"PAD","name":"iPad Pro 13-inch"},{"udid":"NEW","name":"iPhone 17 Pro"}],
+  "com.apple.CoreSimulator.SimRuntime.watchOS-12-0":[{"udid":"WATCH","name":"Apple Watch"}]}}
+JSON
+  sim start; wait_for_file "$WORK/sim/boot.status"
+  [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/sim/device")" = "NEW iPhone_17_Pro iOS-27-1" ]
+}
+t_sim_start_returns_before_the_boot_finishes() {
+  # The boot runs while the build does: start must not wait for it.
+  setup; touch "$FAKE_API/hold-boot"; sim start
+  local returned_early=false; [ ! -f "$WORK/sim/boot.status" ] && returned_early=true
+  rm -f "$FAKE_API/hold-boot"; wait_for_file "$WORK/sim/boot.status"
+  [ "$(exit_code)" = 0 ] && [ "$returned_early" = true ] && [ "$(cat "$WORK/sim/boot.status")" = 0 ] &&
+    calls | grep -qx 'boot UDID-17' && calls | grep -qx 'bootstatus UDID-17 -b'
+}
+t_sim_ready_waits_for_the_background_boot_then_prints_the_device() {
+  setup; touch "$FAKE_API/hold-boot"; sim start
+  ( sleep 0.5; rm -f "$FAKE_API/hold-boot" ) &
+  sim ready; wait
+  # stdout is the device line only: ios-render-check.sh reads it.
+  [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/out.txt")" = "UDID-17 iPhone_17 iOS-27-0" ] && [ "$(calls | grep -c '^bootstatus UDID-17 -b')" = 2 ]
+}
+t_sim_ready_boots_again_when_the_background_boot_failed() {
+  setup; touch "$FAKE_API/fail-boot"; sim start; wait_for_file "$WORK/sim/boot.status"
+  local status; status="$(cat "$WORK/sim/boot.status")"
+  : > "$FAKE_LOG"; sim ready
+  [ "$status" != 0 ] && [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/out.txt")" = "UDID-17 iPhone_17 iOS-27-0" ] &&
+    grep -q '::warning::The background boot' "$WORK/err.txt" &&
+    [ "$(calls | xargs)" = "shutdown UDID-17 boot UDID-17 bootstatus UDID-17 -b" ]
+}
+t_sim_ready_without_start_picks_and_boots() {
+  setup; sim ready
+  [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/out.txt")" = "UDID-17 iPhone_17 iOS-27-0" ] &&
+    calls | grep -qx 'boot UDID-17' && calls | grep -qx 'bootstatus UDID-17 -b'
+}
+t_sim_ready_fails_when_the_simulator_never_boots() {
+  setup; touch "$FAKE_API/fail-boot"; sim ready
+  [ "$(exit_code)" != 0 ] && [ ! -s "$WORK/out.txt" ]
+}
+t_sim_start_without_an_iphone_warns_and_passes() {
+  setup; echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-0":[{"udid":"PAD","name":"iPad mini"}]}}' > "$FAKE_API/simctl-list.json"
+  sim start
+  [ "$(exit_code)" = 0 ] && grep -q '::warning::No iPhone simulator' "$WORK/out.txt" && [ ! -f "$WORK/sim/device" ] && ! calls | grep -q '^boot'
+}
+t_sim_stop_shuts_the_simulator_down() {
+  setup; sim start; wait_for_file "$WORK/sim/boot.status"; sim stop
+  [ "$(exit_code)" = 0 ] && calls | grep -qx 'shutdown UDID-17'
+}
+t_sim_stop_with_no_simulator_does_nothing() {
+  setup; sim stop
+  [ "$(exit_code)" = 0 ] && [ -z "$(calls)" ]
+}
+
+# ── ios-render-check.sh: the simulator is shut down when the check ends, pass or fail ────────────────────────────────
+render_check() { # render_check [env...]: a fake .app, results in $WORK/render
+  mkdir -p "$WORK/Hoss.Shell.app/wwwroot"; : > "$WORK/Hoss.Shell.app/wwwroot/index.html"
+  env PATH="$FAKES:$PATH" HOME="$WORK/home" SIM_STATE="$WORK/sim" RENDER_POLL=1 RENDER_SETTLE=0 "$@" \
+    bash "$SCRIPTS/ios-render-check.sh" "$WORK/Hoss.Shell.app" com.davidacm.hoss "$WORK/render" > "$WORK/out.txt" 2>&1
+  echo $? > "$WORK/exit"
+}
+page_screenshot() { # a screen of another colour than the ground: rendered for ios-screen-check.py
+  python3 -I - "$FAKE_API/screen.bmp" <<'PY'
+import struct, sys
+w, h = 20, 40
+pixels = bytes([0xC0, 0x60, 0x20, 0xFF]) * (w * h)
+header = struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54)
+info = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 32, 0, len(pixels), 2835, 2835, 0, 0)
+open(sys.argv[1], "wb").write(header + info + pixels)
+PY
+}
+t_render_check_passes_and_shuts_the_simulator_down() {
+  setup; touch "$FAKE_API/renders"; page_screenshot; sim start; wait_for_file "$WORK/sim/boot.status"
+  : > "$FAKE_LOG"; render_check RENDER_TIMEOUT=20
+  # Shut down last: after the launch, never before it.
+  [ "$(exit_code)" = 0 ] && grep -q 'The audio session is ambient' "$WORK/out.txt" &&
+    [ "$(calls | tail -1)" = "shutdown UDID-17" ] && calls | grep -q '^launch' &&
+    grep -q 'UDID-17' "$WORK/render/device.txt" && [ -f "$WORK/render/simulator-boot.log" ]
+}
+t_render_check_failure_still_shuts_the_simulator_down() {
+  setup; sim start; wait_for_file "$WORK/sim/boot.status"
+  : > "$FAKE_LOG"; render_check RENDER_TIMEOUT=0
+  [ "$(exit_code)" = 1 ] && grep -q 'iOS app did not render' "$WORK/out.txt" && [ "$(calls | tail -1)" = "shutdown UDID-17" ]
+}
+t_render_check_boots_a_simulator_itself_when_none_was_started() {
+  setup; touch "$FAKE_API/renders"; page_screenshot; render_check RENDER_TIMEOUT=20
+  [ "$(exit_code)" = 0 ] && calls | grep -qx 'boot UDID-17' && [ "$(calls | tail -1)" = "shutdown UDID-17" ]
+}
+
+# ── .github/actions/ios-render: boot before the build, wait after it, shut down always ───────────────────────────────
+ACTION="$HERE/../../.github/actions/ios-render/action.yml"
+t_render_action_boots_before_the_build_and_shuts_down_always() {
+  setup
+  python3 - "$ACTION" > "$WORK/out.txt" 2>&1 <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+steps = re.split(r'\n    - ', text)
+def index(pattern):
+    hits = [i for i, s in enumerate(steps) if re.search(pattern, s)]
+    return hits[0] if hits else -1
+start, build = index(r'ios-simulator\.sh start'), index(r'dotnet build src/Hoss\.Shell')
+check, stop, upload = index(r'ios-render-check\.sh'), index(r'ios-simulator\.sh stop'), index(r'upload-artifact')
+ok = 0 <= start < build < check < stop < upload and re.search(r'if: always\(\)', steps[stop]) and re.search(r'if: always\(\)', steps[upload])
+if not ok: print('order', start, build, check, stop, upload)
+sys.exit(0 if ok else 1)
+PY
+}
+
 # ── ios-render-needed.sh ─────────────────────────────────────────────────────────────────────────────────────────────
 render_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output render; }
 render_needed_from_stdin() { run ios-render-needed.sh < "$WORK/files"; output render; }
@@ -403,6 +545,40 @@ t_render_skipped_for_ui_shared_and_icon_changes() {
 }
 t_render_skipped_for_unrelated_scripts() { setup; [ "$(render_needed .github/scripts/deploy-plan.sh)" = false ]; }
 t_render_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; [ "$(render_needed_from_stdin)" = true ]; }
+
+# compile: ios-shell.yml runs on every PR; only the PRs this says need it spend macOS minutes on the compile.
+compile_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output compile; }
+t_compile_runs_for_app_changes() {
+  setup; [ "$(compile_needed src/Hoss.Ui/Pages/Game.razor)" = true ] && [ "$(compile_needed src/Hoss.Shared/Domain/Card.cs)" = true ] &&
+  [ "$(compile_needed src/Hoss.Web/wwwroot/icons/icon.svg)" = true ] && [ "$(compile_needed src/Hoss.Shell/MauiProgram.cs)" = true ]
+}
+t_compile_runs_whenever_the_render_check_does() {
+  setup; [ "$(compile_needed .github/workflows/ios-shell.yml)" = true ] && [ "$(compile_needed .github/actions/ios-render/action.yml)" = true ] &&
+  [ "$(compile_needed .github/scripts/ios-simulator.sh)" = true ] && [ "$(compile_needed .github/actions/setup-maui/action.yml)" = true ]
+}
+t_compile_skipped_for_server_docs_and_other_changes() {
+  setup; [ "$(compile_needed src/Hoss/Features/PlayCard/PlayCardDecider.cs src/Hoss.Web/Program.cs docs/ios-release.md \
+    tests/Hoss.Tests/Domain/TrumpsShould.cs .github/workflows/ci.yml .github/scripts/deploy-plan.sh)" = false ]
+}
+t_compile_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; [ "$(output compile)" = true ]; }
+
+# ── ios-shell.yml: on every PR, one stable check ("iOS shell result"), macOS only when needed ───────────────────────
+SHELL_WORKFLOW="$HERE/../../.github/workflows/ios-shell.yml"
+shell_check() { WORKFLOW="$SHELL_WORKFLOW" workflow_check "$1"; }
+t_shell_runs_on_every_pull_request() {
+  setup; shell_check "re.search(r'^on:\n  pull_request:\n    branches: \[main\]\n', text, re.M) and 'paths' not in text.split('jobs:')[0]"
+}
+t_shell_compile_and_render_run_only_when_needed() {
+  # shellcheck disable=SC2016 # a Python expression, not shell
+  setup; shell_check 're.search(r"if: \$\{\{ needs\.changes\.outputs\.compile == .true. \}\}", jobs["compile"]) and re.search(r"if: \$\{\{ needs\.changes\.outputs\.render == .true. \}\}", jobs["render"]) and "ios-render-needed.sh" in jobs["changes"] and "runs-on: ubuntu-latest" in jobs["changes"]'
+}
+t_shell_result_is_the_stable_check() {
+  setup; shell_check "(lambda r: 'name: iOS shell result' in r and 'if: always()' in r and re.search(r'needs: \[changes, compile\]', r) and 'ci-result.sh' in r and 'runs-on: ubuntu-latest' in r)(jobs['result'])"
+}
+t_shell_runs_no_macos_job_of_its_own() {
+  # Its macOS work is in the called workflows, which run only when needed: no PR pays for macOS by default.
+  setup; shell_check "mac == []"
+}
 
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
 echo "ios-release: $PASS passed, $FAILED failed"
