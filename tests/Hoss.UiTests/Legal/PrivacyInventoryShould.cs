@@ -7,7 +7,8 @@ namespace Hoss.UiTests.Legal;
 public sealed class PrivacyInventoryShould
 {
   // The only code that keeps anything in the browser: the seat (SeatMemory), the last bot level (BotLevelMemory), the
-  // Sound and Vibration choices (SettingsMemory), the release notes seen (WhatsNewMemory), the iOS app's last feature flags (FeatureMemory) and the theme (HossThemeProvider).
+  // Sound and Vibration choices (SettingsMemory), the release notes seen (WhatsNewMemory), the iOS app's last feature flags (FeatureMemory), the
+  // player's record on this device (RecordMemory) and the theme (HossThemeProvider).
   private static readonly string[] KnownStorage =
   [
     Path.Combine("src", "Hoss.Ui", "SeatMemory.cs"),
@@ -15,6 +16,7 @@ public sealed class PrivacyInventoryShould
     Path.Combine("src", "Hoss.Ui", "SettingsMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "WhatsNewMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "FeatureMemory.cs"),
+    Path.Combine("src", "Hoss.Ui", "Records", "RecordMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "Theme", "HossThemeProvider.razor"),
     Path.Combine("src", "Hoss.Ui", "Pages", "FeedbackInbox.razor.js"),
   ];

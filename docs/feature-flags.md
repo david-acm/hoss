@@ -18,7 +18,7 @@ reached, means the default.
 | `BidHint` | off (not built yet) | |
 | `QuickReactions` | off (not built yet) | |
 | `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
-| `Records` | off (not built yet) | |
+| `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
 | `BotVoices` | off (not built yet) | |
 | `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
 | `HardBot` | off (not built yet) | |
