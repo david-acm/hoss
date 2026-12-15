@@ -1,0 +1,80 @@
+name: Bot strength nightly
+
+# The bots' strength matches (tests/Hoss.Tests/Features/Bots/BotStrengthShould.cs, Category=BotStrength): seeded games of
+# four bots through the deciders, each seed from both sides of the table. They hold the bars (Medium over Easy and Hard
+# over Easy above 90%, Hard over Medium above 80%, equal levels splitting the seats evenly) and play larger tables mixing
+# Hard with the other levels. About a minute of Hard games, so never per PR: ci.yml, prepush.sh and coverage.sh filter
+# Category!=BotStrength (PRs run a quick Hard check in BotSimulationShould). A missed bar fails the run. Locally:
+#   dotnet test tests/Hoss.Tests --filter Category=BotStrength            (HOSS_BOT_MATCH_SEEDS=1000 to measure more)
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Seeds per match (empty: the tests' defaults; each seed is played twice)"
+        required: false
+        default: ""
+
+concurrency:
+  group: bot-strength-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  strength:
+    name: Bot strength matches
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build tests/Hoss.Tests -c Release
+
+      - name: Strength matches
+        timeout-minutes: 20
+        env:
+          HOSS_BOT_MATCH_SEEDS: ${{ inputs.seeds }}
+        run: >
+          dotnet test tests/Hoss.Tests --no-build -c Release --filter Category=BotStrength
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
+          --logger "console;verbosity=detailed" --results-directory strength | tee strength.log;
+          exit "${PIPESTATUS[0]}"
+
+      - name: Win rates
+        if: always()
+        run: |
+          {
+            echo "### Bot strength"
+            echo '```'
+            grep -E ' vs |games finished' strength.log | sed 's/^ *//' || echo "no results (see the test step)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bot-strength-dumps-${{ github.run_id }}
+          path: strength/**/*.dmp
+          retention-days: 7
+          if-no-files-found: ignore

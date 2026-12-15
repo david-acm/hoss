@@ -224,10 +224,11 @@ jobs:
       # test finishes for 5 minutes (test-retry.sh never retries a hang: it fails the step), and the step's own
       # timeout-minutes (the 5-minute hang timeout + the slowest healthy run + room for the dump and a retry) stops
       # anything else. The dumps are uploaded on failure ("Upload hang dumps").
+      # The bots' strength matches (Category=BotStrength, a minute of Hard games) run nightly: bot-strength-nightly.yml.
       - name: Unit tests
         timeout-minutes: 8
         run: >
-          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --filter "Category!=BotStrength" --logger "console;verbosity=normal"
           --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 

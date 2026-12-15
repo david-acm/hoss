@@ -49,7 +49,8 @@ dotnet build Hoss.sln -c Release --nologo -v q || fail build
 
 for project in Hoss.Tests Hoss.UiTests; do
   step "$project"
-  dotnet test "tests/$project" --no-build -c Release --nologo \
+  # The bots' strength matches (Category=BotStrength) run nightly, not per push (bot-strength-nightly.yml).
+  dotnet test "tests/$project" --no-build -c Release --nologo --filter "Category!=BotStrength" \
     --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory "$COV" || fail "$project"
 done
 
