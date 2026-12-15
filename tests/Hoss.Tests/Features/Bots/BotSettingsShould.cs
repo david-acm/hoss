@@ -14,8 +14,9 @@ public class BotSettingsShould
   }
 
   [Fact]
-  public void Wait_4_seconds_before_dealing_after_a_scored_hand_by_default() =>
-    new BotSettings().DealDelay.Should().Be(TimeSpan.FromSeconds(4));
+  public void Wait_7_seconds_before_dealing_after_a_scored_hand_by_default() =>
+    // The last trick's collect (about 1.6 s) and the hand summary's 5 s cool-down (HandSummaryModal.CoolDown), with room to spare.
+    new BotSettings().DealDelay.Should().Be(TimeSpan.FromSeconds(7));
 
   [Fact]
   public void Bind_the_move_range_from_the_bots_section()

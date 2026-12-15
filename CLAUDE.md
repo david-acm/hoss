@@ -176,7 +176,7 @@ other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/dec
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
 `BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
 `Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
-`Bots:DealDelay`, default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
+`Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
@@ -336,7 +336,8 @@ keeps a small "bid 4" on its badge, `TableView.BidSlots`/`BidsGatherTo`/`Winning
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the ask is the best trump unless
 "Ask for something else" picks another (rule 8), the hand picks the card to give up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others, or until the next hand is
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others; for its first 5 s a bar runs down
+under the button and the dealer's NEXT HAND waits for it (`HandSummaryModal.CoolDown`), or until the next hand is
 dealt: then it fades out on every screen, so the deal plays in the clear, and one the deal overtakes never opens) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME

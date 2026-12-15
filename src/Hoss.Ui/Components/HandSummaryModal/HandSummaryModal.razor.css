@@ -119,6 +119,43 @@
   outline-offset: 2px;
 }
 
+/* The cool-down: a thin bar that runs down while the table reads the result, and one quiet line under it. */
+.cooldown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.cooldown .bar {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-action-disabled-background);
+}
+
+.cooldown .bar span {
+  display: block;
+  height: 100%;
+  background: var(--hoss-primary);
+  transform-origin: left;
+  animation: cool-down var(--cooldown) linear forwards;
+}
+
+.cooldown .note {
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+}
+
+@keyframes cool-down {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 /* SEE THE HANDS: a quiet text link under the button, nothing like a second action. */
 .quiet {
   align-self: center;
