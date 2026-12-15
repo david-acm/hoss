@@ -333,7 +333,8 @@ snowy card back). The provider cascades a `SeasonLook` (null out of season, `Fol
 few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall` (landing and lobby, behind the page
 at z-index -1, in three depths, far/mid/near, that `wwwroot/hoss-snow.js` shifts with the phone's tilt: the pointer on a
 desktop, a slow drift without either, nothing with reduced motion; iOS Safari asks once, from a tap on the page's ground,
-and the iOS app grants it, `Platforms/iOS/MotionPermission`; the tilt never leaves the device; text with no ground of its
+and the iOS app grants it and asks for the page as the snow starts, no tap, no prompt: `Platforms/iOS/MotionPermission`, installed after
+MAUI's own UI delegate and keeping it, and `MotionAccess`; the tilt never leaves the device; text with no ground of its
 own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift along the top edge of the landing
 page's tiles and main buttons and the lobby's JOIN and I'M READY, clipped to the button's corners, above its label;
 `--snow-cap-depth` where a button has little room); every flake has volume (a highlight, `--hoss-xmas-snow-shine`, and

@@ -9,8 +9,9 @@
 //
 // iOS asks before a page may read the orientation (DeviceOrientationEvent.requestPermission). That is asked only from a
 // tap on the page's own ground (never a button, a link or a field, so it never interrupts a move), never on load, and
-// only once while the page is open: a refusal is final. In the iOS app the shell answers for the web view
-// (Platforms/iOS/MotionPermission), so no question shows there.
+// only once while the page is open: a refusal is final. In the iOS app the shell answers for the web view and asks for
+// the page as the snow starts (Snowfall: MotionAccess; Platforms/iOS/MotionPermission), so no tap is needed and no
+// question shows there.
 //
 // The tilt is read on the device only: never kept, never sent anywhere.
 

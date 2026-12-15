@@ -12,5 +12,5 @@ public sealed class MotionAccess(Func<Task>? ask = null)
   public bool Native => ask is not null;
 
   /// <summary>Has the host ask for the page; nothing on the web.</summary>
-  public Task AskAsync() => throw new NotImplementedException();
+  public Task AskAsync() => ask is null ? Task.CompletedTask : ask();
 }
