@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Tests for .github/scripts/mac-runner.sh (ios-shell.yml's PR compile on the scarce xcode-27 runners): the wait for CI's
-# Linux build, the explanation in "iOS shell result", and the one automatic re-run of a compile GitHub dropped for want
-# of a runner (mac-runner-retry.yml). Against a fake gh answering from files: no GitHub, no macOS.
+# Tests for .github/scripts/mac-runner.sh (the PR compile and the TestFlight release on the scarce xcode-27 runners): the
+# wait for CI's Linux build, the explanation in "iOS shell result", and the one automatic re-run of a compile or a
+# release GitHub dropped for want of a runner (mac-runner-retry.yml). Against a fake gh answering from files: no GitHub,
+# no macOS.
 # Run: bash tests/scripts/mac-runner.test.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -11,6 +12,7 @@ PASS=0; FAILED=0
 REPO=david-acm/hoss
 SHA=0123456789abcdef0123456789abcdef01234567
 COMPILE='iOS shell / Compile (simulator, unsigned)'
+RELEASE='Render, build and upload to TestFlight'
 DROP_NOTE='The job was not acquired by Runner of type hosted even after multiple attempts'
 
 setup() {
@@ -108,7 +110,13 @@ t_retry_does_nothing_when_the_compile_passed_or_was_skipped() {
 t_retry_does_not_rerun_a_second_drop() {
   setup; compile_job 2 completed cancelled "$DROP_NOTE"; the_run completed 2
   run retry RUN_ID=55 ATTEMPT=2
-  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ]
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ] &&
+    grep -q '::warning title=iOS compile retry::.*dropped again' "$WORK/out.txt" && grep -q 'gh run rerun 55 --failed' "$WORK/out.txt"
+}
+t_retry_says_nothing_alarming_about_a_second_attempt_that_was_not_a_drop() {
+  setup; compile_job 2 completed failure "Process completed with exit code 1."; the_run completed 2
+  run retry RUN_ID=55 ATTEMPT=2
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && ! grep -q '::warning' "$WORK/out.txt"
 }
 t_retry_does_not_rerun_when_a_newer_push_replaced_the_run() {
   # Re-running it would cancel the newer run (ios-shell.yml's concurrency group).
@@ -135,6 +143,73 @@ t_retry_fails_when_github_refuses_the_rerun() {
 }
 t_retry_fails_when_the_jobs_cannot_be_read() {
   setup; run retry RUN_ID=55 ATTEMPT=1; [ "$(exit_code)" != 0 ] && [ -z "$(posted)" ]
+}
+
+# ── retry, TARGET=release: the TestFlight release on main, the same rules ───────────────────────────────────────────
+# release_job <attempt> <status> <conclusion> [annotation message]: run 77's jobs in that attempt (release job 800 +
+# attempt) and the release job's annotations.
+release_job() {
+  local attempt="$1" status="$2" conclusion="$3" note="${4:-}" id=$((800 + $1))
+  local c='null'; [ -z "$conclusion" ] || c="\"$conclusion\""
+  cat > "$API/repos_${REPO/\//_}_actions_runs_77_attempts_${attempt}_jobs?per_page=100.json" <<JSON
+{"jobs":[{"id":21,"name":"Plan","status":"completed","conclusion":"success"},
+         {"id":$id,"name":"$RELEASE","status":"$status","conclusion":$c,"steps":[]}]}
+JSON
+  if [ -n "$note" ]; then
+    printf '[{"annotation_level":"failure","message":"%s"}]\n' "$note" > "$API/repos_${REPO/\//_}_check-runs_${id}_annotations?per_page=100.json"
+  else
+    echo '[]' > "$API/repos_${REPO/\//_}_check-runs_${id}_annotations?per_page=100.json"
+  fi
+}
+# release_run <status> <attempt> [branch] [event] [newest release run id of main, any event]
+release_run() {
+  printf '{"id":77,"status":"%s","run_attempt":%s,"workflow_id":4,"head_branch":"%s","event":"%s"}\n' \
+    "$1" "$2" "${3:-main}" "${4:-push}" > "$API/repos_${REPO/\//_}_actions_runs_77.json"
+  printf '{"workflow_runs":[{"id":%s}]}\n' "${5:-77}" > "$API/repos_${REPO/\//_}_actions_workflows_4_runs?branch=main&per_page=1.json"
+}
+t_release_retry_reruns_a_release_dropped_for_want_of_a_runner() {
+  setup; release_job 1 completed cancelled "$DROP_NOTE"; release_run completed 1
+  run retry TARGET=release RUN_ID=77 ATTEMPT=1
+  [ "$(exit_code)" = 0 ] && [ "$(posted)" = "POST repos/$REPO/actions/runs/77/rerun-failed-jobs" ] &&
+    [ "$(output retried)" = true ] && grep -q 'TestFlight release' "$GITHUB_STEP_SUMMARY"
+}
+t_release_retry_reruns_a_dispatched_release_on_main() {
+  setup; release_job 1 completed cancelled "$DROP_NOTE"; release_run completed 1 main workflow_dispatch
+  run retry TARGET=release RUN_ID=77 ATTEMPT=1
+  [ "$(exit_code)" = 0 ] && [ "$(posted)" = "POST repos/$REPO/actions/runs/77/rerun-failed-jobs" ]
+}
+t_release_retry_never_reruns_a_real_failure() {
+  # A failed build, render check, signing or upload: its log says why, a re-run would not help.
+  setup; release_job 1 completed failure "Process completed with exit code 1."; release_run completed 1
+  run retry TARGET=release RUN_ID=77 ATTEMPT=1
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ]
+}
+t_release_retry_never_reruns_a_release_cancelled_by_a_newer_one() {
+  setup; release_job 1 completed cancelled "Canceling since a higher priority waiting request for ios-release exists"
+  release_run completed 1
+  run retry TARGET=release RUN_ID=77 ATTEMPT=1
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ]
+}
+t_release_retry_does_not_rerun_a_release_a_newer_one_replaced() {
+  # The newer release ships everything this one would: re-running the older one would only queue behind it.
+  setup; release_job 1 completed cancelled "$DROP_NOTE"; release_run completed 1 main push 99
+  run retry TARGET=release RUN_ID=77 ATTEMPT=1
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ] && grep -q '99' "$WORK/out.txt"
+}
+t_release_retry_does_not_rerun_a_release_off_main() {
+  setup; release_job 1 completed cancelled "$DROP_NOTE"; release_run completed 1 feature/x workflow_dispatch
+  run retry TARGET=release RUN_ID=77 ATTEMPT=1
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ]
+}
+t_release_retry_warns_how_to_rerun_a_second_drop_by_hand() {
+  setup; release_job 2 completed cancelled "$DROP_NOTE"; release_run completed 2
+  run retry TARGET=release RUN_ID=77 ATTEMPT=2
+  [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ] &&
+    grep -q '::warning title=TestFlight release retry::.*dropped again' "$WORK/out.txt" &&
+    grep -q 'gh run rerun 77 --failed' "$WORK/out.txt" && grep -q 'Re-run failed jobs' "$WORK/out.txt"
+}
+t_retry_rejects_an_unknown_target() {
+  setup; run retry TARGET=deploy RUN_ID=77 ATTEMPT=1; [ "$(exit_code)" = 2 ] && [ -z "$(posted)" ]
 }
 
 # ── explain: "iOS shell result" says why the compile did not pass ────────────────────────────────────────────────────
@@ -208,6 +283,9 @@ t_wait_rejects_a_short_sha() {
   setup; run wait-linux-build SHA=abc123; [ "$(exit_code)" != 0 ]
 }
 
+t_the_release_job_name_is_the_one_retry_looks_for() {
+  setup; wf grep -qF "name: $RELEASE" "$ROOT/.github/workflows/ios-release.yml"
+}
 # ── the workflows wire it as described ───────────────────────────────────────────────────────────────────────────────
 # job <workflow> <job>: the lines of one top-level job.
 job() { awk -v j="  $2:" '$0 == j { on = 1; next } on && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { on = 0 } on && /^[^ ]/ { on = 0 } on' "$1"; }
@@ -228,9 +306,12 @@ t_shell_result_explains_a_compile_that_did_not_pass() {
     grep -q 'actions: read' <<<"$r" && grep -q 'checks: read' <<<"$r" && ! grep -q 'actions: write' "$SHELL_WF"
 }
 # shellcheck disable=SC2016 # workflow expressions, not shell
-t_retry_workflow_follows_ios_shell_with_the_least_permission() {
+t_retry_workflow_follows_ios_shell_and_the_release_with_the_least_permission() {
   setup; local r; r="$(job "$RETRY_WF" retry)"
-  wf grep -qE '^  workflow_run:' "$RETRY_WF" && grep -q 'workflows: \[iOS shell\]' "$RETRY_WF" &&
+  wf grep -qE '^  workflow_run:' "$RETRY_WF" && grep -qF 'workflows: [iOS shell, iOS release (TestFlight)]' "$RETRY_WF" &&
+    [ "$(grep -c 'actions: write' "$RETRY_WF")" = 1 ] && [ "$(grep -cE '^  [A-Za-z0-9_-]+:[[:space:]]*$' "$RETRY_WF")" -le 2 ] &&
+    grep -qF "github.event.workflow_run.head_branch == 'main'" <<<"$r" && grep -qF 'TARGET:' <<<"$r" &&
+    ! grep -q 'secrets\.' "$RETRY_WF" && ! grep -q 'environment:' "$RETRY_WF" &&
     grep -q 'types: \[completed\]' "$RETRY_WF" && grep -qE '^permissions: \{\}' "$RETRY_WF" &&
     grep -q 'actions: write' <<<"$r" && grep -q 'checks: read' <<<"$r" && grep -q 'mac-runner.sh retry' <<<"$r" &&
     grep -qF 'ATTEMPT: ${{ github.event.workflow_run.run_attempt }}' <<<"$r" &&
