@@ -74,6 +74,9 @@ the game end at 31 — a whole game can be played — and a rematch.
   card is known only to the lone player and their partner.
 - *Implementation choice:* after a hand is scored, its last trick and its result (bid, trump, lone
   player, points, tricks per team) stay on the table until the next deal.
+- *Owner decision (SEE THE HANDS):* once a hand is scored, everyone may see every seat's cards as they were dealt and
+  the swap (what was asked and the card given), until the next deal. The discard is still never shown, and nothing of
+  a hand in play is.
 
 ## 7. Tricks
 - The bid winner leads the first trick (decision 11). After a Hoss or Double Hoss that is the lone player,

@@ -192,7 +192,9 @@ public static class SteadyState
 
     var view = await readServer();
     view.Version.Should().Be(ledger.Version, "the game was quiet while the fold was compared");
-    view.Should().BeEquivalentTo(GameView.For(folded, viewer: null), o => o.ComparingRecordsByMembers(), "the server shows the fold (scores included)");
+    // Series comes from the rematch chain (other streams), not from this stream's fold: GetGame adds it on top of the view.
+    view.Should().BeEquivalentTo(GameView.For(folded, viewer: null), o => o.ComparingRecordsByMembers().Excluding(v => v.Series),
+      "the server shows the fold (scores included)");
   }
 
   /// <summary>5. No 5xx from any game route (400 and 409 are answers, not failures), except those a test injected.</summary>

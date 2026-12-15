@@ -1,0 +1,112 @@
+/* Over the hand summary (which stays underneath), on its own scrim. */
+.deal-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--hoss-scrim);
+  animation: deal-in var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+.deal {
+  width: min(420px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 14px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font);
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-banner-muted);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.tag {
+  padding: 1px 6px;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(11px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+  color: var(--hoss-banner-muted);
+}
+
+/* Six small cards in a row, sized from the sheet's width. */
+.cards {
+  --card-w: min(52px, calc((100vw - 70px) / 6.4));
+  display: flex;
+  gap: 4px;
+}
+
+.swap {
+  text-align: center;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.main {
+  height: 48px;
+  margin-top: 4px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.main:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+@keyframes deal-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deal-scrim { animation: none; }
+}
+
+@media (max-height: 700px) {
+  .deal { gap: 6px; padding: 10px; }
+  .cards { --card-w: min(44px, calc((100vw - 70px) / 6.4)); }
+}

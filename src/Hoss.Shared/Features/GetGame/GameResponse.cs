@@ -63,6 +63,19 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
 
   /// <summary>Every scored hand so far, in order: the same for every viewer (nothing in it is hidden).</summary>
   public IReadOnlyList<HandHistoryView> History { get; init; } = [];
+
+  /// <summary>
+  /// Tonight's series: this game's place in its chain of rematches and the games each team has won in it (this one
+  /// included once it is won). Null for a game that is not a rematch. Read only in the lobby and once the game is
+  /// finished (the screens that show it); null in between. The same for every viewer.
+  /// </summary>
+  public SeriesView? Series { get; init; }
+
+  /// <summary>
+  /// The last scored hand as it was dealt, every seat's cards and the Hoss swap (SEE THE HANDS): from its scoring until
+  /// the next deal, the same for every viewer. Never the hand in play.
+  /// </summary>
+  public DealView? LastDeal { get; init; }
 }
 
 public record PlayerView(int PlayerId, string Name, Team Team, int Seat, bool Ready, int Cards)
@@ -100,3 +113,18 @@ public record HandResultView(int HandNumber, BidView WinningBid, Team BiddingTea
 /// <param name="Totals">The game score after this hand.</param>
 public record HandHistoryView(
   int HandNumber, int Dealer, int Bidder, Team BiddingTeam, Bid Bid, int BidderTricks, int NorthSouthPoints, int EastWestPoints, ScoresView Totals);
+
+/// <summary>"GAME 3 · US 2 – THEM 0": <paramref name="Game"/> is this game's number in the series (the first game is 1).</summary>
+public record SeriesView(int Game, int NorthSouth, int EastWest);
+
+/// <summary>A scored hand as it was dealt: every seat's six cards (before any swap), and the swap if one was made.</summary>
+public record DealView(int HandNumber, int Dealer, IReadOnlyList<SeatCardsView> Hands)
+{
+  /// <summary>The Hoss exchange of that hand, or null when nobody went alone.</summary>
+  public SwapView? Swap { get; init; }
+}
+
+public record SeatCardsView(int Seat, IReadOnlyList<Card> Cards);
+
+/// <summary>A lone player's exchange: what they asked for and the card their partner gave (null after a skip). Never the discard.</summary>
+public record SwapView(int LoneSeat, int Partner, PartnerAsk Ask, Card? Given);

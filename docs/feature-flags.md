@@ -17,11 +17,11 @@ reached, means the default.
 | `LearnMode` | off | No LEARN TO PLAY link on the landing page and no coach bubbles, even on a lesson's URL (`?learn=true`). |
 | `BidHint` | off | Guided mode shows no "≈ 3 tricks if ♠ is trump" chip by YOUR BID. |
 | `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
-| `Series` | off (not built yet) | |
+| `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
 | `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
 | `BotVoices` | off | Bots wear the plain robot mark and say the table's words, as before. |
-| `SeeTheHands` | off (not built yet) | |
-| `HardBot` | off (not built yet) | |
+| `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
+| `HardBot` | off | The bot level sheet and Replace with a bot offer EASY and MEDIUM only. The server still takes `Hard` if asked. |
 
 A new feature adds its name and default to `HossFeatures` and reads it through `FeatureFlags`; nothing else changes.
 

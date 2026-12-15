@@ -50,6 +50,15 @@ h1 {
   background: var(--hoss-surface);
 }
 
+/* Tonight's series (flag Series), above the code. */
+.series {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-primary);
+}
+
 .caption {
   font-family: var(--hoss-font-label);
   font-weight: 600;

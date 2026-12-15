@@ -84,6 +84,17 @@ public static partial class SeatBook
         Seats[(gameId, id)] = new RememberedSeat(gameId, id, body!.Value.GetProperty("name").GetString()!, joined.GetProperty("seatToken").GetString());
       }
 
+      // A rematch keeps every person's seat token (ADR 0005): the new game's seats are the same ones.
+      if (route.Success && request.Method == HttpMethod.Post && request.RequestUri.AbsolutePath.EndsWith("/rematch", StringComparison.Ordinal)
+          && response.IsSuccessStatusCode)
+      {
+        var text = await response.Content.ReadAsStringAsync(ct);
+        response.Content = new StringContent(text, System.Text.Encoding.UTF8, "application/json");
+        var next = JsonSerializer.Deserialize<JsonElement>(text).GetProperty("rematchGameId").GetInt32();
+        foreach (var kept in Seats.Values.Where(s => s.GameId == gameId).ToList())
+          Seats.TryAdd((next, kept.PlayerId), kept with { GameId = next });
+      }
+
       return response;
     }
   }

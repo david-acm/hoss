@@ -99,6 +99,22 @@ public static class Tables
   }
 
   /// <summary>
+  /// <see cref="Scored"/> with the hand's deal to look back at (SEE THE HANDS): Cy (seat 2) dealt hand 9, hearts trump.
+  /// With <paramref name="lone"/> the bid was a Hoss by that seat.
+  /// </summary>
+  public static GameResponse SeeTheHands(int? lone = null) =>
+    Scored(bidder: lone ?? 0, bid: lone is null ? Bid.Four : Bid.Hoss, lone: lone) with
+    {
+      LastDeal = new DealView(9, Dealer: 2,
+      [
+        new SeatCardsView(0, Cards("JH", "JD", "AH", "9S", "QC", "10D")),
+        new SeatCardsView(1, Cards("KH", "QH", "10H", "9H", "AS", "KS")),
+        new SeatCardsView(2, Cards("AC", "KC", "JC", "10C", "9C", "QS")),
+        new SeatCardsView(3, Cards("AD", "KD", "QD", "9D", "JS", "10S")),
+      ]),
+    };
+
+  /// <summary>
   /// The ten hands of the North-South win, as the mock-up shows them: Ana (seat 0), Cy (2) for North-South,
   /// Ben (1), Dee (3) for East-West; the deal moves one seat a hand from Ben. It ends 35 to 24 with Ana's Hoss.
   /// </summary>

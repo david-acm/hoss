@@ -1,6 +1,8 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
+using Hoss.Features.Rematch;
 using Hoss.WebTests.Harness;
+using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Slices;
 
@@ -79,6 +81,64 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
     game.History.Should().Equal(new HandHistoryView(1, Dealer: 1, Bidder: 2, Team.NorthSouth, Bid.One, BidderTricks: 0,
       NorthSouthPoints: -1, EastWestPoints: 0, Totals: new ScoresView(-1, 0)));
     (await SnapshotOf(gameId))!.History.Should().ContainSingle().Which.WinningBid.PlayerId.Should().Be(Seeded.Cid);
+  }
+
+  [Fact]
+  public async Task Show_every_seat_of_the_last_scored_hand_as_dealt_to_any_viewer()
+  {
+    var gameId = await Host.SeedGameAsync(424243, Seeded.FirstHandSet);
+    var dealt = ((V1.HandDealt)Seeded.Dealt.Last()).Hands;
+
+    var seated = (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}?playerId={Seeded.Ann.Value}"))!;
+    var anyone = (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}"))!;
+
+    seated.LastDeal.Should().BeEquivalentTo(new DealView(1, Dealer: 1,
+      [.. dealt.OrderBy(h => h.Key.Number).Select(h => new SeatCardsView(h.Key.Number, h.Value))]), o => o.WithStrictOrdering());
+    anyone.LastDeal.Should().BeEquivalentTo(seated.LastDeal);
+  }
+
+  [Fact]
+  public async Task Never_show_the_deal_of_the_hand_in_play()
+  {
+    var gameId = await Host.SeedGameAsync(424244, Seeded.Dealt);
+
+    (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}?playerId={Seeded.Ann.Value}"))!.LastDeal.Should().BeNull();
+    (await Host.GetAsJson<GameResponse>($"/api/games/{gameId}"))!.LastDeal.Should().BeNull();
+  }
+
+  [Fact]
+  public async Task Number_a_rematch_in_its_lobby_the_same_for_every_viewer()
+  {
+    var first = await Host.SeedGameAsync(424245, Seeded.Won);
+    var rematch = (await (await Host.Scenario(s =>
+    {
+      s.Post.Url($"/api/games/{first}/players/{Seeded.Bob.Value}/rematch");
+      s.StatusCodeShouldBeOk();
+    })).ReadAsJsonAsync<RematchResponse>())!.RematchGameId;
+
+    (await Host.GetAsJson<GameResponse>($"/api/games/{rematch}"))!.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 0));
+    (await Host.GetAsJson<GameResponse>($"/api/games/{rematch}?playerId={Seeded.Dee.Value}"))!.Series.Should().Be(new SeriesView(2, 1, 0));
+    (await Host.GetAsJson<GameResponse>($"/api/games/{first}"))!.Series.Should().BeNull("the first game of the night is no series yet");
+  }
+
+  [Fact]
+  public async Task Follow_the_whole_chain_of_rematches_and_count_a_finished_game()
+  {
+    await Host.SeedGameAsync(424246, [.. Seeded.Won, new V1.RematchStarted(new GameId(424247))]);                  // NS
+    await Host.SeedGameAsync(424247, [.. Seeded.Dealt, new V1.GameWon(Team.EastWest), new V1.RematchStarted(new GameId(424248))]);
+    await Host.SeedGameAsync(424248, [.. Seeded.Dealt, new V1.GameWon(Team.EastWest)]);
+
+    (await Host.GetAsJson<GameResponse>($"/api/games/424248"))!.Series.Should().Be(new SeriesView(3, NorthSouth: 1, EastWest: 2));
+    (await Host.GetAsJson<GameResponse>($"/api/games/424247"))!.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 1));
+  }
+
+  [Fact]
+  public async Task Leave_the_series_out_while_the_game_is_played()
+  {
+    await Host.SeedGameAsync(424249, [.. Seeded.Won, new V1.RematchStarted(new GameId(424250))]);
+    await Host.SeedGameAsync(424250, Seeded.Dealt);
+
+    (await Host.GetAsJson<GameResponse>($"/api/games/424250"))!.Series.Should().BeNull();
   }
 
   [Fact]
