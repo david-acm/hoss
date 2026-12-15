@@ -106,6 +106,19 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 }
 
 // ---------------------------------------------------------------------------
+// The telemetry dashboard (Azure Monitor dashboards with Grafana: free, preview), its panels the saved queries of
+// docs/telemetry/*.kql; shown under the Application Insights resource (docs/telemetry.md#the-dashboard).
+// ---------------------------------------------------------------------------
+module telemetryDashboard 'telemetry-dashboard.bicep' = {
+  name: 'telemetry-dashboard'
+  params: {
+    name: 'dash-${namePrefix}-${environmentName}'
+    location: location
+    appInsightsId: appInsights.id
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Registry: Basic, admin user off. The app pulls with its identity (AcrPull); the
 // pipeline builds with `az acr build` (no docker login, no runner Docker daemon).
 // ---------------------------------------------------------------------------

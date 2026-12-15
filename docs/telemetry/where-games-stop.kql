@@ -1,0 +1,9 @@
+customEvents
+| where timestamp > ago(30d)
+| where name startswith "Hoss." and isnotempty(customDimensions.Milestone)
+| extend Milestone = tostring(customDimensions.Milestone), GameId = toint(customDimensions.GameId)
+| where isnotnull(GameId)
+| summarize arg_max(timestamp, Milestone), Started = min(timestamp), Finished = countif(Milestone == "GameWon") by GameId
+| where Finished == 0 and Started < ago(1d)
+| summarize Games = count() by LastStep = Milestone
+| order by Games desc

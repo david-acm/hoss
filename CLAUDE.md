@@ -27,7 +27,8 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
                               trump; shared so Guided mode's bid hint reads it too)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
-                              GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags
+                              GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags,
+                              Usage/ (SendUsage + UsageEvent: the allow-list of usage events; Visit: the X-Hoss-Visit header)
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
   Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
@@ -45,7 +46,8 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/PlayerJoined/
                               BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
-                              FeedbackSubmitted (docs/telemetry.md; the funnel queries)
+                              FeedbackSubmitted (docs/telemetry.md; the funnel queries); VisitScope (the request's visit id,
+                              from X-Hoss-Visit), UsageLog (one line per usage event), Tags (span tag names)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -88,7 +90,9 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
-                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING), FeatureFlagsSetup.cs
+                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
+                              UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
+                              their VisitId), FeatureFlagsSetup.cs
                               (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
@@ -101,6 +105,8 @@ tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Har
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
+docs/telemetry/*.kql          the saved telemetry queries: shown in docs/telemetry.md and loaded by the Grafana dashboard
+                              (infra/modules/telemetry-dashboard.bicep); tests/scripts/telemetry-queries.test.sh keeps them in step
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
@@ -138,12 +144,15 @@ the seat keeps its id and cards and waits), `ReplaceWithBot` (`POST /api/games/{
 `PlayerReturned`) — see [ADR 0004](docs/decisions/0004-leaving-a-game.md); a seat that waits makes no move
 (`Domain/Seating`, `PlayerLeftTheGame`), so play pauses there, `SubmitFeedback` (`POST /api/feedback` `{message,
 category?, page?, gameId?, stage?, theme?, viewport?, userAgent?}`; no seat token, no game, no aggregate: each
-submission starts its own `feedback-{id}` stream with `FeedbackEvents.V1.FeedbackSubmitted`; an empty or
+submission starts its own `feedback-{id}` stream with `FeedbackEvents.V2.FeedbackSubmittedV2` (V1 plus the sender's
+random `VisitId`; V1 notes still fold); an empty or
 over-1000-character message is a 400; the text is never logged), `FeedbackInbox` (`GET /api/feedback?page=&category=`;
 the owner's inbox at `/feedback-inbox`: the `X-Hoss-Inbox-Key` header must match `Feedback:InboxKey` (constant time; off
 when unset or under 32 characters), else a bare 404; reads the `FeedbackNote` Inline snapshot of each feedback stream,
 newest first, 50 a page; docs/deploy.md), `GetFeatures` (`GET /api/features`: `{name: bool}` for every
-`HossFeatures` flag, for the iOS app; no store call, no secrets), `GetGame` (`GET /api/games/{id}?playerId=N` with the
+`HossFeatures` flag, for the iOS app; no store call, no secrets), `Usage` (`POST /api/usage` `{visitId, event, flag?}`:
+an allow-listed `UsageEvent` (LEARN TO PLAY steps, a flag seen on or off), no seat token, `UsageThrottle` 60 a minute per
+visit and 1200 in all (429), else one `UsageLog` line, a customEvent; **never stored**; docs/telemetry.md#usage-events), `GetGame` (`GET /api/games/{id}?playerId=N` with the
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards; for everyone alike, `LastDeal`: the last *scored* hand as dealt plus its swap, never the discard or the hand in
 play (`HossGame.LastDeal`, kept from scoring to the next deal); and in the lobby or once finished, `Series` (tonight's
@@ -262,8 +271,13 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 8. **TrackedSession:** track arrange requests too (the `Api` helpers do), or a cascaded message from an
    untracked request can land in the next tracked session.
 9. **Telemetry** ([`docs/telemetry.md`](docs/telemetry.md)): structured properties only, never a player's
-   name. The rejected-command and milestone lines are pinned by `Hoss.WebTests/Telemetry/DomainLogShould`
-   (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a case in `GameMilestones.Log`.
+   name, seat token, cards or feedback text. The rejected-command and milestone lines are pinned by
+   `Hoss.WebTests/Telemetry/DomainLogShould` (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a
+   case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`GameSession.VisitId`, sent as
+   `X-Hoss-Visit`; never derived from the player), carried on milestone and usage customEvents (`Hoss.<Name>`, by
+   `HossLogProcessor`) and stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
+   re-reads under it. A saved query lives once in `docs/telemetry/*.kql`, shown in the doc and loaded by the Grafana
+   dashboard.
 10. `describe` dumps every config value — don't paste its output anywhere.
 11. **Never `dotnet publish --no-restore` after a csproj-only restore (Dockerfile).** In .NET 10
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which

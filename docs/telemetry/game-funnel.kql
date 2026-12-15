@@ -1,0 +1,15 @@
+customEvents
+| where timestamp > ago(30d)
+| where name startswith "Hoss." and isnotempty(customDimensions.Milestone)
+| extend Milestone = tostring(customDimensions.Milestone), GameId = toint(customDimensions.GameId),
+         HandNumber = toint(customDimensions.HandNumber)
+| where isnotnull(GameId)
+| summarize Created = countif(Milestone == "GameCreated"), People = countif(Milestone == "PlayerJoined"),
+            Bots = countif(Milestone == "BotSeated"), Dealt = countif(Milestone == "HandDealt" and HandNumber == 1),
+            Scored = countif(Milestone == "HandScored"), Won = countif(Milestone == "GameWon"),
+            Rematch = countif(Milestone == "RematchStarted"), Left = countif(Milestone == "PlayerLeft") by GameId
+| where Created > 0
+| summarize Games = count(), Joined = countif(People > 0), FirstDeal = countif(Dealt > 0),
+            FirstHandScored = countif(Scored > 0), Won = countif(Won > 0), Rematch = countif(Rematch > 0),
+            SomeoneLeft = countif(Left > 0)
+         by Table = iff(Bots > 0, "with bots", "without bots")

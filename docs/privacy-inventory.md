@@ -20,6 +20,7 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 | Game history: seats, ready, deal, bids, trump, cards, tricks, scores, leaving/returning, bots, rematch | Every slice under `src/Hoss/Features` | Events in the `hoss-{id}` stream with Polecat's timestamp | As above (the public view) |
 | Rematch | `Rematch` | A new stream with the same names and seat-token hashes | As above |
 | Feedback: `Message` (≤ 1000 chars), `Category`, `Page` (path only: `FeedbackButton` drops `?` and `#`), `GameId`, `Stage`, `Theme`, `Viewport`, `UserAgent` (context clipped to 512 chars) | `SubmitFeedback` (`POST /api/feedback`) from `Layout/FeedbackButton` | `FeedbackEvents.V1.FeedbackSubmitted` in its own `feedback-{guid}` stream, with a timestamp. No name, no seat | The operator (read from the event store) |
+| Visit id with feedback: the random id of the visit (page load or app launch) a note was sent from | `GameSession.VisitId` (`Guid.NewGuid()`, never from the player, device or seat), sent as `X-Hoss-Visit` and in the feedback body | `FeedbackSubmittedV2.VisitId` in the note's `feedback-{id}` stream, kept with the note; shown in the owner's inbox | The owner (inbox) |
 | Wolverine envelopes (`GameChanged`, bot turns: game ids only) | outbox | Wolverine tables in `hoss`, transient | — |
 | Quick reactions (the `QuickReactions` flag): a fixed reaction id (`QuickReactions.All`: "nice", "oops", …) said from a seat | `GameHub.React` (`src/Hoss/Realtime/GameHub.cs`), from `Pages/Game.razor`'s fan; checked against the seat's token | **Not kept**: relayed at once to the game's SignalR group (every screen at the table, spectators too) as `ReactionSent` with the seat number, never stored, never logged. Only an in-memory "last reaction" time per game and seat (`ReactionThrottle`) for the 3 s limit | Everyone at the table, at that moment |
 | Deploy smoke-test games (players `smoke-<run id>-N`) | `infra/scripts/smoke-api.sh`, every deploy | Left in the production database | Not user data |
@@ -61,8 +62,21 @@ Insights browser script.
   `GameId`) and `Hoss.Telemetry.GameMilestones` (`GameCreated`, `PlayerJoined` + `Seat`/`Team`, `BotSeated` + `Seat`/`Level`,
   `HandDealt` + `HandNumber`/`Dealer` seat, `HandScored` + `Team`/`Points`, `GameWon` + `Team`, `RematchStarted` +
   `NewGameId`, `PlayerLeft` + `Seat`, `BotTookSeat` + `Seat`/`Level`, `PlayerReturned` + `Seat`, `FeedbackSubmitted` +
-  `Category`/`GameId`/`Stage`/`FeedbackId`, the note's random id, which links the line to the stored note). **Never a player's name, never the
+  `Category`/`GameId`/`Stage`/`FeedbackId`/`VisitId`, the note's random id, which links the line to the stored note). **Never a player's name, never the
   feedback text** (pinned by `Hoss.WebTests/Telemetry/DomainLogShould`).
+- **The visit id** (`X-Hoss-Visit`, made per page load or app launch by `GameSession`, kept in no storage): on request
+  spans (`hoss.visit_id`, `session.id`), on the milestone and usage customEvents (`VisitId`, `session_Id`) and on the
+  feedback line. Random, never derived from the player, the device or the seat.
+- **Usage events** (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event name (LEARN TO PLAY started, skipped,
+  finished, each coach idea reached; a feature flag seen on or off, with the flag's name) and the visit id. No free text,
+  no name, seat or game; rate-limited (60 a minute per visit); logged as `Hoss.Telemetry.UsageLog` (customEvent
+  `Hoss.<Usage>`), **never stored** in the database. Sent from `GameSession` on the web and in the iOS app.
+- **Blazor spans** (.NET 10's `Microsoft.AspNetCore.Components*` sources and meters): circuits, page navigations (route
+  template) and the component and handler a click ran; never what a field contained.
+- **A move's traceparent** on the `GameChanged` push (`GameResponse.TraceParent`, a W3C trace id, nothing about the
+  player), so the players' re-reads join the move's trace.
+- Milestone lines and usage events reach Application Insights as customEvents `Hoss.<Name>`; the dashboard
+  (`infra/modules/telemetry-dashboard.bicep`, in the same resource group) only reads them.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
 - Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner
   confirms it in `OwnerDetails.TelemetryRetention`.
@@ -79,6 +93,8 @@ server and telemetry holds for it too. What differs:
   the app removes them. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
   cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
   cookie, as a browser does.
+- **Usage events and the visit id:** as on the web (above): the app makes a new visit id each launch and sends the
+  same fixed usage events from the same code.
 - **Feature flags:** the app reads `GET /api/features` from the server when it opens and when it comes back to the
   foreground (`Layout/FeatureFlagsKeeper`, docs/feature-flags.md); the request carries no seat token and nothing about
   the player, and the answer (which features are on) is kept as `hoss-features`.
@@ -93,6 +109,8 @@ server and telemetry holds for it too. What differs:
   Gameplay Content (moves), Customer Support (feedback) and Other Diagnostic Data (server telemetry), each not linked to
   the user, not used for tracking, purpose App Functionality. The App Store Connect answers are a draft in
   [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted); the owner submits them.
+  **Open for the owner:** the usage events (LEARN TO PLAY steps, flags seen) are what Apple calls *Usage Data →
+  Product Interaction*; the manifest and the draft answers do not declare it yet, since those answers are the owner's.
 
 ## Third parties
 

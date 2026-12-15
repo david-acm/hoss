@@ -1,0 +1,5 @@
+requests
+| where timestamp > ago(24h)
+| where toint(resultCode) >= 500
+| summarize Failures = sum(itemCount) by name, resultCode
+| order by Failures desc
