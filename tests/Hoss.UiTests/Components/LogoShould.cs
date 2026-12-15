@@ -132,6 +132,44 @@ public sealed partial class LogoShould : UiTest
   }
 
   /// <summary>
+  /// Out of season (no SeasonLook cascaded: off the calendar, or the Christmas flag off) the crest is the spade, as ever.
+  /// </summary>
+  [Fact]
+  public void CrownThePlaqueWithTheSpadeOutOfSeason()
+  {
+    var cut = Render<Logo>();
+
+    cut.FindAll("path.spade").Should().HaveCount(1);
+    cut.FindAll("path.cross").Should().BeEmpty("the cross is for Christmas only");
+  }
+
+  /// <summary>
+  /// At Christmas a Latin cross takes the spade's place: the same spot and size, lettered in the same brass (or neon tube)
+  /// as HOSS; the plaque is still named Hoss.
+  /// </summary>
+  [Theory]
+  [InlineData(SeasonStyle.Folk)]
+  [InlineData(SeasonStyle.Arcade)]
+  public void CrownThePlaqueWithACrossAtChristmas(SeasonStyle style)
+  {
+    var spade = Render<Logo>().Find("path.spade");
+    var cut = Render<Logo>(p => p.AddCascadingValue(new SeasonLook(Season.Christmas, style)));
+
+    cut.FindAll("path.spade").Should().BeEmpty("the cross replaces the spade");
+    var cross = cut.Find("path.cross");
+    cross.GetAttribute("transform").Should().Be(spade.GetAttribute("transform"), "the cross sits where the spade does");
+    Gradient(cut, "path.cross").Id.Should().Be(Gradient(cut, "text.title").Id, "the cross is lettered like HOSS");
+    var points = Outline(cross);
+    points.Should().HaveCount(12, "a Latin cross: an upright and a crossbar");
+    points.Should().OnlyContain(p => points.Any(q => Math.Abs(q.X + p.X) < .05 && Math.Abs(q.Y - p.Y) < .05), "it is symmetric");
+    points.Min(p => p.Y).Should().BeApproximately(-10, 1e-6, "as tall as the spade");
+    points.Max(p => p.Y).Should().BeApproximately(10, 1e-6);
+    var bar = points.Where(p => Math.Abs(p.X - points.Max(q => q.X)) < 1e-6).Select(p => p.Y).ToList();
+    bar.Average().Should().BeLessThan(0, "a Latin cross's crossbar sits above the middle");
+    cut.Find("svg[data-testid=logo]").GetAttribute("aria-label").Should().Be("Hoss");
+  }
+
+  /// <summary>
   /// In season on wood, snow lies along the keystone's upper edge: across the flat top and on both notches' ledges, never
   /// floating where the old arch was; the holly sits in the left notch.
   /// </summary>
