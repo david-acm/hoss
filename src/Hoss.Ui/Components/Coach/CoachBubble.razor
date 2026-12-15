@@ -93,8 +93,10 @@
       if (_module is not null)
         await _module.DisposeAsync();
     }
-    catch (JSDisconnectedException)
+    catch (JSDisconnectedException ex)
     {
+      // The circuit is gone, and the module with it: there is nothing left to release.
+      _ = ex;
     }
   }
 }
