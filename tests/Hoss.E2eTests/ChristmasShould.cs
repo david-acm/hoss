@@ -258,6 +258,38 @@ public sealed class ChristmasShould(HossAppFixture app)
     await AssertDecorationsCoverNothingAsync(page, "the tilted landing page");
   }
 
+  /// <summary>
+  /// The iOS app's page has its own launch ground (Hoss.Shell's wwwroot/app.css), shown before the theme paints. It must
+  /// leave the snow and the wise men in view (#214): a background on <c>html</c> keeps the body's ground off the canvas,
+  /// and the body then paints an opaque box over everything at z-index -1. The landing page, with that stylesheet added,
+  /// must look different with the snow and the procession than without them.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task ShowTheSnowThroughTheAppsGround(string theme)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
+    await page.AddStyleTagAsync(new() { Content = File.ReadAllText(Path.Combine(Screens.RepositoryRoot(), "src", "Hoss.Shell", "wwwroot", "app.css")) });
+
+    var shot = new PageScreenshotOptions { Animations = ScreenshotAnimations.Disabled };
+    var dressed = await page.ScreenshotAsync(shot);
+    Directory.CreateDirectory(Screens.Directory);
+    await File.WriteAllBytesAsync(Path.Combine(Screens.Directory, $"41-christmas-app-ground-{theme}-mobile.png"), dressed);
+    await page.AddStyleTagAsync(new() { Content = "[data-testid=snowfall], [data-testid=wise-men] { visibility: hidden !important; }" });
+    var bare = await page.ScreenshotAsync(shot);
+
+    dressed.SequenceEqual(bare).Should().BeFalse("the snow and the wise men show through the app's launch ground");
+  }
+
   [Fact]
   public async Task FollowThePointerOnADesktop()
   {
