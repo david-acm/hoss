@@ -22,14 +22,12 @@
   </div>
 
   <div class="body">
-    @if (_book is null)
-    {
-    }
-    else if (_book.Played == 0)
+    @* Nothing shows until the device's record has been read. *@
+    @if (_book is { Played: 0 })
     {
       <p class="empty" data-testid="records-empty">Finish a game to start your record.</p>
     }
-    else
+    else if (_book is not null)
     {
       <dl class="stats">
         <div class="stat" data-testid="records-played"><dt>GAMES</dt><dd>@_book.Played</dd></div>
@@ -80,6 +78,8 @@
       }
       catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
       {
+        // Focus is a nicety: a prerender, a closed circuit or a missing element leaves the sheet usable as it is.
+        _ = ex;
       }
     }
   }
