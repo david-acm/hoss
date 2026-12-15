@@ -191,6 +191,42 @@ public sealed class DeckTheTableShould : UiTest
     wise.QuerySelector("svg.guiding-star").Should().NotBeNull("they follow the star");
   }
 
+  /// <summary>They walk (the owner's request): each camel steps on four legs that bend at the knee, under a rider in a
+  /// robe that swings, carrying his gift.</summary>
+  [Theory]
+  [MemberData(nameof(Styles))]
+  public void WalkTheWiseMenOnLegsThatStep(string style)
+  {
+    var wise = Render<Home>(p => p.AddCascadingValue(Look(style))).Find("[data-testid=wise-men]");
+
+    foreach (var king in wise.QuerySelectorAll("svg.king"))
+    {
+      king.QuerySelectorAll(".leg").Should().HaveCount(4, "a camel steps on four legs");
+      king.QuerySelectorAll(".leg.near").Should().HaveCount(2, "a pace: the near pair together");
+      king.QuerySelectorAll(".leg.far").Should().HaveCount(2, "and the far pair half a stride later");
+      king.QuerySelectorAll(".leg .shin").Should().HaveCount(4, "each bending at the knee");
+      king.QuerySelector(".rider .robe").Should().NotBeNull("a robe that swings");
+      king.QuerySelector(".rider .arm .gift").Should().NotBeNull("a gift carried in the hand");
+    }
+  }
+
+  [Fact]
+  public void KeepEachKingOutOfStepWithTheOthers()
+  {
+    var kings = Render<Home>(p => p.AddCascadingValue(Folk)).FindAll("[data-testid=wise-men] svg.king");
+
+    kings.Select(k => System.Text.RegularExpressions.Regex.Match(k.GetAttribute("style")!, @"--phase:\s*([^;]+)").Groups[1].Value)
+      .Should().OnlyHaveUniqueItems().And.HaveCount(3).And.NotContain("");
+  }
+
+  [Fact]
+  public void BringEachKingHisOwnGift()
+  {
+    var kings = Render<Home>(p => p.AddCascadingValue(Folk)).FindAll("[data-testid=wise-men] svg.king");
+
+    kings.Select(k => k.QuerySelector(".gift")!.InnerHtml).Should().OnlyHaveUniqueItems("gold, frankincense and myrrh");
+  }
+
   [Fact]
   public void LeaveTheLandingPageWithoutTheWiseMenOutOfSeason() =>
     Render<Home>().FindAll("[data-testid=wise-men]").Should().BeEmpty();

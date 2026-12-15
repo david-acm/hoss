@@ -1,29 +1,81 @@
 @namespace Hoss.Ui.Components
 @* The three wise men, in season: a faded procession on camels crossing the lower background of the landing page, the
    star they follow ahead of them. Very low contrast (--hoss-xmas-faded at --hoss-xmas-faded-opacity), behind the page
-   like the Snowfall (z-index -1: everything paints over it) and never taking a tap. They drift across very slowly;
-   with reduced motion they stand still. A silhouette on wood, a thin glowing outline on neon. Nothing at all out of
-   season. *@
+   like the Snowfall (z-index -1: everything paints over it) and never taking a tap. They walk (the owner's request): each
+   camel paces on four legs bending at the knee, its body bobbing, neck nodding and tail swishing, the rider swaying with
+   his robe swinging and his gift (or staff) carried along; each king a little out of step with the others. Only
+   transforms and opacity move; the walk pauses while the page is hidden; with reduced motion they stand still in
+   mid-stride. A silhouette on wood, a thin glowing outline on neon. Nothing at all out of season. *@
 
 @if (Season is { } look)
 {
   <div class="wise-men @look.StyleName" aria-hidden="true" data-testid="wise-men" data-season="@look.Name" data-style="@look.StyleName">
     <svg class="guiding-star" viewBox="0 0 24 32"><path d="@SeasonArt.GuidingStar" /></svg>
-    <div class="procession" style="--ride: @(RideSeconds)s">
-      @foreach (var (x, scale) in Kings)
+    <div class="procession" style="--ride: @(RideSeconds)s; --ride-phone: @(PhoneRideSeconds)s; --ride-wide: @(WideRideSeconds)s; --stride: @(StrideSeconds)s">
+      @for (var i = 0; i < Kings.Length; i++)
       {
-        <svg class="king" viewBox="0 -2 60 54" style="--x: @(x)px; --k: @scale"><path d="@SeasonArt.WiseMan" /></svg>
+        var (x, scale, phase) = Kings[i];
+        <svg class="king" viewBox="0 0 100 100" style="--x: @x; --k: @scale; --phase: @phase">
+          <g class="far">
+            @Leg("hind far", 31, 57, SeasonArt.Caravan.HindThigh)
+            @Leg("fore far", 64, 56, SeasonArt.Caravan.ForeThigh)
+          </g>
+          <g class="camel">
+            <path class="tail" d="@SeasonArt.Caravan.Tail" />
+            <path d="@SeasonArt.Caravan.Body" />
+            <path class="neck" d="@SeasonArt.Caravan.Neck" />
+            <g class="rider">
+              <path class="cape" d="@SeasonArt.Caravan.Cape" />
+              <path d="@SeasonArt.Caravan.Rider" />
+              <path class="crown" d="@SeasonArt.Caravan.Crowns[i]" />
+              <path class="robe" d="@SeasonArt.Caravan.Robe" />
+              <g class="arm">
+                @if (i == 0)
+                {
+                  <path class="staff" d="@SeasonArt.Caravan.Staff" />
+                }
+                <path d="@SeasonArt.Caravan.Arm" />
+                <g class="gift"><path d="@SeasonArt.Caravan.Gifts[i]" /></g>
+              </g>
+            </g>
+          </g>
+          <g class="near">
+            @Leg("hind near", 28, 57, SeasonArt.Caravan.HindThigh)
+            @Leg("fore near", 67, 56, SeasonArt.Caravan.ForeThigh)
+          </g>
+        </svg>
       }
     </div>
   </div>
 }
 
 @code {
-  /// <summary>Where each king rides in the procession (px from its start) and how large (the nearest leads).</summary>
-  internal static readonly (int X, string Scale)[] Kings = [(0, ".86"), (58, ".93"), (120, "1")];
+  /// <summary>
+  /// Where each king rides in the procession (in his own widths from its start), how large (the nearest leads) and where
+  /// in his stride he starts (a share of it), so no two step together. The last in line carries a staff as well.
+  /// </summary>
+  internal static readonly (string X, string Scale, string Phase)[] Kings = [("0", ".86", "0"), (".8", ".93", ".37"), ("1.66", "1", ".71")];
 
-  /// <summary>How long the procession takes to cross the page: very slow, so it is barely seen to move.</summary>
+  /// <summary>How long the procession takes to cross a desktop page: slow, at about the pace the camels step.</summary>
   public const int RideSeconds = 140;
+
+  /// <summary>The same crossing on a phone (narrower and smaller riders): shorter, so the feet don't slide.</summary>
+  public const int PhoneRideSeconds = 56;
+
+  /// <summary>The same crossing on a large desktop (1600px wide or more).</summary>
+  public const int WideRideSeconds = 210;
+
+  /// <summary>One stride of the lead camel (the others scale with their size).</summary>
+  public const string StrideSeconds = "1.9";
+
+  /// <summary>The camel's dark (far) or near side: an upper leg from its hip and a shin from its knee.</summary>
+  private static RenderFragment Leg(string side, int x, int y, string thigh) =>
+    @<g transform="translate(@x @y)">
+      <g class="leg @side">
+        <path d="@thigh" />
+        <g transform="translate(0 22)"><g class="shin"><path d="@SeasonArt.Caravan.Shin" /></g></g>
+      </g>
+    </g>;
 
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]

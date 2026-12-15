@@ -99,3 +99,14 @@
   document.addEventListener('pointerdown', rememberHand, true);
   window.addEventListener('resize', rememberHand);
 })();
+
+// While the page is hidden (another app, another tab) <html> carries data-page-hidden, so the background decorations'
+// CSS animations (the wise men's walk) pause instead of running unseen.
+(() => {
+  const mark = () => {
+    if (document.hidden) document.documentElement.dataset.pageHidden = '';
+    else delete document.documentElement.dataset.pageHidden;
+  };
+  document.addEventListener('visibilitychange', mark);
+  mark();
+})();
