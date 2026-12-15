@@ -8,4 +8,7 @@ public enum BotLevel
 {
   Easy,
   Medium,
+
+  /// <summary>Counts cards and looks ahead (HardBot). Appended last: every member's name is what is stored.</summary>
+  Hard,
 }

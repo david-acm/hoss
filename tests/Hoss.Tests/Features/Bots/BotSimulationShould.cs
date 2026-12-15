@@ -43,6 +43,32 @@ public class BotSimulationShould
   }
 
   /// <summary>
+  /// Tables that mix Hard with the other levels, partners of different levels included: every game finishes, no move
+  /// rejected. (Hard against one level per team is played over many more seeds by <see cref="BotStrengthShould"/>,
+  /// whose matches fail the same way on a rejected move or an unfinished game.)
+  /// </summary>
+  [Theory]
+  [InlineData(BotLevel.Hard, BotLevel.Easy, BotLevel.Medium, BotLevel.Hard)]
+  [InlineData(BotLevel.Easy, BotLevel.Hard, BotLevel.Hard, BotLevel.Medium)]
+  [InlineData(BotLevel.Hard, BotLevel.Hard, BotLevel.Hard, BotLevel.Hard)]
+  public void Finish_every_seeded_table_with_Hard_bots_and_no_rejected_move(BotLevel north, BotLevel east, BotLevel south, BotLevel west)
+  {
+    var lone = 0;
+    for (var seed = 0; seed < MixedGames; seed++)
+    {
+      var game = Play(Given(FourBots(north, east, south, west)), seed);
+
+      game.Stage.Should().Be(GameStage.Finished, $"game {seed} ends (hand {game.HandNumber}, scores {game.Scores})");
+      game.Scores.Winner.Should().Be(game.Winner);
+      lone += game.History.Count(h => h.WinningBid.Bid is Bid.Hoss or Bid.DoubleHoss);
+    }
+
+    lone.Should().BePositive("Hard also goes alone, exchange included");
+  }
+
+  private const int MixedGames = 100;
+
+  /// <summary>
   /// Medium against Easy, from both sides of the table: the Medium team must win clearly more often.
   /// Measured: Medium won all 300 games from either side, and all 300 again for seeds 1000, 5000 and 20000
   /// onwards (Medium against Medium splits about evenly), so the 90% bar is conservative.

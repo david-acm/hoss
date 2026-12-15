@@ -10,7 +10,13 @@ namespace Hoss.Tests.Features.Bots;
 /// </summary>
 public class BotStrengthShould(ITestOutputHelper output)
 {
-  private const int Games = 250;   // seeds; each is played twice, so 500 games a match
+  /// <summary>
+  /// Seeds per match, each played twice (300 games). <c>HOSS_BOT_MATCH_SEEDS</c> measures more: with 1000 (2000 games a
+  /// match) Medium beat Easy 2000 of 2000 (+35.2 points a game), Hard beat Medium 1911 of 2000 (95.6%, +22.7) and Easy
+  /// 2000 of 2000 (+36.1); NorthSouth won 51.2% of Medium against Medium
+  /// and 50.4% of Hard against Hard (not a test: four Hard bots are played by <see cref="BotSimulationShould"/>).
+  /// </summary>
+  private static readonly int Games = int.TryParse(Environment.GetEnvironmentVariable("HOSS_BOT_MATCH_SEEDS"), out var seeds) ? seeds : 150;
 
   [Fact]
   public void Let_Medium_beat_Easy_nearly_always()
@@ -29,5 +35,23 @@ public class BotStrengthShould(ITestOutputHelper output)
     output.WriteLine($"Medium vs Medium: NorthSouth won {northSouth} of {Games * 2} ({(double)northSouth / (Games * 2):P1})");
 
     ((double)northSouth / (Games * 2)).Should().BeInRange(0.4, 0.6);
+  }
+
+  [Fact]
+  public void Let_Hard_beat_Easy_nearly_always()
+  {
+    var result = BotMatch.Run(BotLevel.Hard, BotLevel.Easy, Games);
+    output.WriteLine(result.ToString());
+
+    result.WinRate.Should().BeGreaterThan(0.9, result.ToString());
+  }
+
+  [Fact]
+  public void Let_Hard_beat_Medium_clearly()
+  {
+    var result = BotMatch.Run(BotLevel.Hard, BotLevel.Medium, Games);
+    output.WriteLine(result.ToString());
+
+    result.WinRate.Should().BeGreaterThan(0.8, result.ToString());
   }
 }

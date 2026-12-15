@@ -144,7 +144,7 @@
       ],
       "body": {
         "team": "enum(NorthSouth|EastWest)",
-        "level": "enum(Easy|Medium)"
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
@@ -236,7 +236,7 @@
       ],
       "body": {
         "seat": "integer",
-        "level": "enum(Easy|Medium)"
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
