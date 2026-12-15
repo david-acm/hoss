@@ -139,6 +139,46 @@ def harp(f, seed, vel):
     return vel * ks_string(f, 1.2, 0.85, 0.8, 0.09, seed)
 
 
+# The fuller ("warm") sound the carols use, and the waltz only on request (render_waltz(warm=True), an A/B for the
+# owner): the same instruments, plucked softer and darker (a duller excitation, a pick further from the bridge, a few
+# milliseconds of attack so a pluck blooms instead of clicking), ringing longer, and the dulcimer's melody course
+# chorused by a third string; the guitar bass rings longer with more of its low-mid body.
+def soft_attack(x, ms=6):
+    n = int(ms / 1000 * SR)
+    x[:n] *= np.linspace(0, 1, n) ** 1.5
+    return x
+
+
+def warm_dulcimer(f, length_beats, beat, seed, vel):
+    t60 = 1.4 + 0.6 * length_beats
+    s = ks_string(f, t60 * 1.1, t60, 0.45, 0.19, seed)
+    s += 0.75 * ks_string(f * 2 ** (3 / 1200), t60 * 1.1, t60 * 0.95, 0.42, 0.2, seed + 1)
+    s += 0.6 * ks_string(f * 2 ** (-4 / 1200), t60 * 1.1, t60 * 0.9, 0.4, 0.21, seed + 2)
+    return vel * soft_attack(s, 7)
+
+
+def warm_bass(f, seed, vel):
+    return vel * soft_attack(ks_string(f, 3.6, 3.4, 0.3, 0.25, seed), 8)
+
+
+def warm_harp(f, seed, vel):
+    return vel * soft_attack(ks_string(f, 1.8, 1.4, 0.38, 0.17, seed), 5)
+
+
+def warm_folk_master(mix):
+    """A soft room for the warm folk sound: a longer, darker reverb that blends the notes, a gentle top rolled off from
+    about 4.2 kHz, and a little more low-mid weight (a low band added back under the mix)."""
+    mix = add_reverb(mix, reverb_ir(3.2, 2.3, 9, 3200), 0.36)
+    mix = mix + 0.45 * signal.lfilter(*signal.butter(2, 320 / (SR / 2)), mix, axis=1)
+    mix = signal.lfilter(*signal.butter(2, 4200 / (SR / 2)), mix, axis=1)
+    return signal.lfilter(*signal.butter(2, 40 / (SR / 2), "high"), mix, axis=1)
+
+
+def round_off(x, fc):
+    """Takes the corners off a chip voice: a gentle two-pole low-pass at `fc`."""
+    return signal.lfilter(*signal.butter(2, fc / (SR / 2)), x)
+
+
 # ---------------------------------------------------------------------------------------------------- the fiddle
 def fiddle(f, seconds, seed, vel, glide_from=None):
     """A bowed string: band-limited sawtooth (Helmholtz motion) with a slow bow attack, delayed vibrato, bow noise
@@ -199,7 +239,7 @@ def add_reverb(buf, irs, wet):
 
 
 # --------------------------------------------------------------------------------------------------------- waltz
-def render_waltz(score, passes=3):
+def render_waltz(score, passes=3, warm=False):
     loop = score["loop_seconds"]
     bar_s = loop / score["bars"]
     beat = bar_s / score["beats_per_bar"]
@@ -216,7 +256,10 @@ def render_waltz(score, passes=3):
         for bar in range(score["bars"]):
             t = p * loop + bar * bar_s
             c = score["chord_tones"][score["chords"][bar]]
-            bassline.add(t + jitter(bar, 0), bass(hz(c["root"]), bar * 3 + 11, vel(bar, 0)), 0.5, -0.2)
+            if warm:
+                bassline.add(t + jitter(bar, 0), warm_bass(hz(c["root"]), bar * 3 + 11, vel(bar, 0)), 0.72, -0.15)
+            else:
+                bassline.add(t + jitter(bar, 0), bass(hz(c["root"]), bar * 3 + 11, vel(bar, 0)), 0.5, -0.2)
             # the dulcimer's drone strings, brushed softly on the downbeat
             for k, m in enumerate([50, 57]):
                 strings.add(t + 0.012 * k + jitter(bar, 1), ks_string(hz(m), 1.6, 1.4, 0.6, 0.13, bar * 5 + k), 0.035, 0.05)
@@ -224,9 +267,11 @@ def render_waltz(score, passes=3):
             for b in (1, 2):
                 order = c["harp"][2:] if b == 1 else c["harp"][2:][::-1]
                 for k, m in enumerate(order):
-                    strings.add(t + b * beat + k * 0.014 + jitter(bar, b), harp(hz(m), bar * 97 + b * 13 + k, vel(bar, b + k)), 0.05 if b == 1 else 0.04, 0.35)
+                    pluck = (warm_harp if warm else harp)(hz(m), bar * 97 + b * 13 + k, vel(bar, b + k))
+                    strings.add(t + b * beat + k * 0.014 + jitter(bar, b), pluck, 0.05 if b == 1 else 0.04, 0.35)
             for i, (bt, m, ln) in enumerate(score["melody"][bar]):
-                melody.add(t + bt * beat + jitter(bar, i + 3), dulcimer(hz(m), ln, beat, bar * 53 + i, vel(bar, i + 3)), 0.42, 0.0)
+                note = (warm_dulcimer if warm else dulcimer)(hz(m), ln, beat, bar * 53 + i, vel(bar, i + 3))
+                melody.add(t + bt * beat + jitter(bar, i + 3), note, 0.56 if warm else 0.42, 0.0)
             prev = None
             for i, (bt, m, ln) in enumerate(score["fiddle"].get(bar, [])):
                 fid.add(t + bt * beat + 0.03, fiddle(hz(m), ln * beat * 0.97, bar * 71 + i, 0.9, prev), 1.0, -0.3)
@@ -238,6 +283,8 @@ def render_waltz(score, passes=3):
             mix[ch] += signal.fftconvolve(tr.buf[ch], body)[: tr.buf.shape[1]]
     for ch in range(2):
         mix[ch] += 0.11 * fiddle_body(fid.buf[ch])
+    if warm:
+        return warm_folk_master(mix)
     mix = add_reverb(mix, reverb_ir(2.2, 1.5, 9, 5500), 0.22)
     # a warm top: rolled off from 9 kHz
     mix = signal.lfilter(*signal.butter(2, 9000 / (SR / 2)), mix, axis=1)
@@ -493,26 +540,26 @@ def render_carol_folk(c):
             i = b * 16 + beat
             if c["feel"] == "lilt":  # 6/8: bass on 1 and 4, the autoharp picked string by string on every eighth
                 if beat in (0, 3):
-                    bassline.add(at * u + jitter(i), bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i) * (1 if beat == 0 else 0.7)), 0.5, -0.2)
+                    bassline.add(at * u + jitter(i), warm_bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i) * (1 if beat == 0 else 0.7)), 0.72, -0.15)
                 strings_up = ch["harp"][1:6]
                 m = strings_up[[0, 2, 3, 4, 3, 2][beat] % len(strings_up)]
-                strings.add(at * u + jitter(i + 1), harp(hz(m), i * 7 + 3, vel(i + 1)), 0.055, 0.35)
+                strings.add(at * u + jitter(i + 1), warm_harp(hz(m), i * 7 + 3, vel(i + 1)), 0.05, 0.35)
             else:  # 4/4: bass on 1 and 3 (root, fifth), autoharp strums on 2 and 4 (an upstroke on 4)
                 if beat in (0, 2):
-                    bassline.add(at * u + jitter(i), bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i)), 0.5, -0.2)
+                    bassline.add(at * u + jitter(i), warm_bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i)), 0.72, -0.15)
                 else:
                     order = ch["harp"][2:8] if beat == 1 else ch["harp"][2:8][::-1]
                     for k, m in enumerate(order):
-                        strings.add(at * u + k * 0.014 + jitter(i), harp(hz(m), i * 97 + k, vel(i + k)), 0.045 if beat == 1 else 0.036, 0.35)
+                        strings.add(at * u + k * 0.016 + jitter(i), warm_harp(hz(m), i * 97 + k, vel(i + k)), 0.042 if beat == 1 else 0.032, 0.35)
                 if c["bells"] and at >= c["intro"] + c["counter_from"]:
-                    bells.add(at * u + jitter(i + 2), sleigh_bell(i, 1.0 if beat % 2 else 0.6), 0.05, 0.45)
+                    bells.add(at * u + jitter(i + 2), sleigh_bell(i, 1.0 if beat % 2 else 0.6), 0.03, 0.45)
     # the last chord, strummed once more and left to ring
     last = chord(carol_chord_at(c, end - 0.01, pass_len))
-    bassline.add(end * u, bass(hz(last["root"]), 7, 0.9), 0.5, -0.2)
+    bassline.add(end * u, warm_bass(hz(last["root"]), 7, 0.9), 0.72, -0.15)
     for k, m in enumerate(last["harp"][1:7]):
-        strings.add(end * u + k * 0.03, harp(hz(m), 900 + k, 0.9), 0.045, 0.35)
+        strings.add(end * u + k * 0.03, warm_harp(hz(m), 900 + k, 0.9), 0.042, 0.35)
     for i, (at, m, ln) in enumerate(notes):
-        melody.add(at * u + jitter(i + 3), dulcimer(hz(m), ln * u / 0.68, u, i * 53, vel(i + 3)), 0.42, 0.0)
+        melody.add(at * u + jitter(i + 3), warm_dulcimer(hz(m), ln * u / 0.68, u, i * 53, vel(i + 3)), 0.56, 0.0)
     prev = None
     for i, (at, m, ln) in enumerate(counter_line(c, pass_len, 57, 69)):
         fid.add(at * u + 0.03, fiddle(hz(m), ln * u * 0.97, i * 71, 0.8, prev), 1.0, -0.3)
@@ -524,17 +571,16 @@ def render_carol_folk(c):
             mix[ch_] += signal.fftconvolve(tr.buf[ch_], body)[: tr.buf.shape[1]]
     for ch_ in range(2):
         mix[ch_] += 0.09 * fiddle_body(fid.buf[ch_])
-    mix += bells.buf
-    mix = add_reverb(mix, reverb_ir(2.2, 1.5, 9, 5500), 0.24)
-    mix = signal.lfilter(*signal.butter(2, 9000 / (SR / 2)), mix, axis=1)
-    mix = signal.lfilter(*signal.butter(2, 45 / (SR / 2), "high"), mix, axis=1)
+    mix += signal.lfilter(*signal.butter(2, 7000 / (SR / 2)), bells.buf, axis=1)
+    mix = warm_folk_master(mix)
     return mix[:, : int(round(total * SR))]
 
 
 def render_carol_arcade(c):
     """Neon: a pulse lead (with its soft octave layer) through the ping-pong echo, the stepped-triangle bass and a thin
     pulse arpeggio; the pad, the drums and (Jingle Bells) noise-register sleigh bells join on the second pass. Silent
-    Night keeps no drums, only a soft hat."""
+    Night keeps no drums, only a soft hat. Rounded for a fuller sound: wider pulses with their corners filtered off, the
+    lead doubled a few cents sharp, a weighty filtered triangle bass, softer noise, and more room."""
     u = c["unit"]
     notes, pass_len = carol_notes(c)
     end = c["intro"] + pass_len * c["passes"]
@@ -554,28 +600,28 @@ def render_carol_arcade(c):
             if lilt:
                 if beat in (0, 3):
                     ln = 3 * u * 0.85
-                    n = triangle(hz(ch["root"] + 12 if beat == 0 else ch["fifth"]), ln + 0.05)
-                    dry.add(t, n * adsr(len(n), 0.005, ln, 0.08), 0.26, 0.0)
+                    n = round_off(triangle(hz(ch["root"] + 12 if beat == 0 else ch["fifth"]), ln + 0.12), 1100)
+                    dry.add(t, n * adsr(len(n), 0.008, ln, 0.12), 0.29, 0.0)
             else:
                 for e in range(2):
                     ln = u / 2 * 0.72
-                    n = triangle(hz(ch["root"] + (12 if e else 0)), ln + 0.03)
-                    dry.add(t + e * u / 2, n * adsr(len(n), 0.004, ln, 0.03), 0.26, 0.0)
+                    n = round_off(triangle(hz(ch["root"] + (12 if e else 0)), ln + 0.06), 1100)
+                    dry.add(t + e * u / 2, n * adsr(len(n), 0.006, ln, 0.05), 0.29, 0.0)
             # arpeggio: 12.5% pulse, an eighth each (lilt: one per unit, up and back)
             steps = [(0, 0)] if lilt else [(0, 0), (0.5, 1)]
             for off, k in steps:
                 idx = ([0, 1, 2, 3, 2, 1][beat] if lilt else (beat * 2 + k)) % len(ch["arp"])
                 ln = (u if lilt else u / 2) * 0.6
-                n = pulse(hz(ch["arp"][idx]), ln + 0.03, 0.125)
-                note = n * adsr(len(n), 0.003, ln, 0.03)
-                dry.add(t + off * u, note, 0.03, -0.35)
+                n = round_off(pulse(hz(ch["arp"][idx]), ln + 0.06, 0.3), 2400)
+                note = n * adsr(len(n), 0.006, ln, 0.06)
+                dry.add(t + off * u, note, 0.026, -0.35)
                 echo_send.add(t + off * u, note, 0.026, -0.35)
             if at >= second:
                 # drums: march only; kick on 1 and 3, noise snare on 2 and 4, hats on the off-beats; lilt a soft hat
                 if lilt:
                     if beat in (0, 3):
                         n = lfsr_noise(0.04, 3, short=True, seed=at)
-                        dry.add(t, n * np.exp(-np.arange(len(n)) / SR / 0.01), 0.025, 0.3)
+                        dry.add(t, round_off(n, 5000) * np.exp(-np.arange(len(n)) / SR / 0.01), 0.02, 0.3)
                 else:
                     if beat % 2 == 0:
                         tt = np.arange(int(0.16 * SR)) / SR
@@ -584,37 +630,38 @@ def render_carol_arcade(c):
                     else:
                         n = lfsr_noise(0.12, 12, seed=at)
                         tone = triangle(hz(50), 0.12)
-                        dry.add(t, (0.7 * n + 0.5 * tone) * np.exp(-np.arange(len(n)) / SR / 0.04), 0.05, 0.1)
+                        dry.add(t, round_off(0.7 * n + 0.5 * tone, 4000) * np.exp(-np.arange(len(n)) / SR / 0.04), 0.035, 0.1)
                     n = lfsr_noise(0.04, 3, short=True, seed=at * 3)
-                    dry.add(t + u / 2, n * np.exp(-np.arange(len(n)) / SR / 0.012), 0.035, 0.3)
+                    dry.add(t + u / 2, round_off(n, 5000) * np.exp(-np.arange(len(n)) / SR / 0.012), 0.022, 0.3)
                     if c["bells"]:  # sleigh bells: a short-mode noise shake on every eighth
                         for e in range(2):
                             n = lfsr_noise(0.07, 2, short=True, seed=at * 5 + e)
                             env = np.exp(-np.arange(len(n)) / SR / 0.025)
-                            dry.add(t + e * u / 2, n * env, 0.028 if e == 0 else 0.02, 0.45)
+                            dry.add(t + e * u / 2, round_off(n, 6000) * env, 0.02 if e == 0 else 0.014, 0.45)
     # pad: two pulses a few cents apart per chord tone, from the second pass, swelling with each chord
     for at, m, ln in counter_line(c, pass_len, 55, 67):
         for k, tone in enumerate(chord(carol_chord_at(c, at, pass_len))["pad"]):
-            for cents, duty in ((-6, 0.5), (6, 0.3)):
+            for cents, duty in ((-6, 0.5), (6, 0.42)):
                 n = pulse(hz(tone) * 2 ** (cents / 1200), ln * u + 0.4, duty)
                 pad_bus.add(at * u, n * adsr(len(n), 0.35, ln * u - 0.1, 0.45), 0.015, -0.5 + k / 3)
     prev = None
     for at, m, ln in notes:
         dur = ln * u * 0.92
-        n = pulse(hz(m), dur + 0.08, 0.25, vibrato=0.006, glide_from=prev)
-        lay = pulse(hz(m - 12), dur + 0.08, 0.5, vibrato=0.006, glide_from=prev / 2 if prev else None)
-        note = (n + 0.35 * lay) * adsr(len(n), 0.006, dur, 0.08)
+        n = pulse(hz(m), dur + 0.16, 0.38, vibrato=0.006, glide_from=prev)
+        n += 0.5 * pulse(hz(m) * 2 ** (7 / 1200), dur + 0.16, 0.45, vibrato=0.006, glide_from=prev * 2 ** (7 / 1200) if prev else None)
+        lay = pulse(hz(m - 12), dur + 0.16, 0.5, vibrato=0.006, glide_from=prev / 2 if prev else None)
+        note = round_off(n + 0.4 * lay, 3000) * adsr(len(n), 0.015, dur, 0.14)
         dry.add(at * u, note, 0.075, 0.1)
         echo_send.add(at * u, note, 0.05, 0.1)
         prev = hz(m)
     # the last chord, an arpeggio rising and held
     last = chord(carol_chord_at(c, end - 0.01, pass_len))
     for k, m in enumerate(last["arp"]):
-        n = pulse(hz(m), 2.2 - k * 0.08, 0.125)
+        n = round_off(pulse(hz(m), 2.2 - k * 0.08, 0.3), 2400)
         dry.add(end * u + k * 0.09, n * adsr(len(n), 0.004, 1.6 - k * 0.08, 0.5), 0.04, -0.35 + k * 0.2)
         echo_send.add(end * u + k * 0.09, n * adsr(len(n), 0.004, 1.6 - k * 0.08, 0.5), 0.03, 0.0)
-    n = triangle(hz(last["root"]), 2.4)
-    dry.add(end * u, n * adsr(len(n), 0.005, 1.8, 0.5), 0.26, 0.0)
+    n = round_off(triangle(hz(last["root"]), 2.4), 1100)
+    dry.add(end * u, n * adsr(len(n), 0.008, 1.8, 0.5), 0.29, 0.0)
 
     d = int(round(u * (1.0 if lilt else 0.75) * SR))
     wet = np.zeros_like(echo_send.buf)
@@ -628,8 +675,8 @@ def render_carol_arcade(c):
         src = signal.lfilter(*signal.butter(1, 3400 / (SR / 2)), src)
     pad = signal.lfilter(*signal.butter(2, 1800 / (SR / 2)), pad_bus.buf, axis=1)
     mix = dry.buf + wet + pad
-    mix = add_reverb(mix, reverb_ir(1.6, 0.9, 21, 7000), 0.14)
-    mix = signal.lfilter(*signal.butter(2, 9000 / (SR / 2)), mix, axis=1)
+    mix = add_reverb(mix, reverb_ir(2.2, 1.4, 21, 4500), 0.24)
+    mix = signal.lfilter(*signal.butter(2, 6500 / (SR / 2)), mix, axis=1)
     mix = signal.lfilter(*signal.butter(2, 30 / (SR / 2), "high"), mix, axis=1)
     return mix[:, : int(round(total * SR))]
 

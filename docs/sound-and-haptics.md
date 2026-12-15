@@ -175,6 +175,16 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   Hoss from the traditional tunes (`tools/music/carols.py`), not copied from any modern arrangement, recording, MIDI or
   score file; the harmony, accompaniment, counter-lines, intros and endings are our own arrangements, synthesized by
   `tools/music/render.py` with the theme tunes' own instruments (no samples). Instrumental only: no lyrics anywhere.
+- **A fuller sound than the theme tunes** (owner's feedback, 2026-12-15: the first renders sounded "metallic and
+  clinky"): the same instruments and notes, voiced warmer. On wood the strings are plucked softer and darker (a duller
+  excitation, the pick further from the bridge, a few milliseconds of attack), ring longer, the dulcimer's melody course
+  is chorused by a third string, the guitar bass rings longer and louder, and a longer, darker room blends the notes
+  with the top rolled off from about 4.2 kHz and a little low-mid weight added (`warm_dulcimer`, `warm_harp`,
+  `warm_bass`, `warm_folk_master` in `render.py`). On neon the pulses are wider (lead 38%, arpeggio 30% instead of 25%
+  and 12.5%) with their corners filtered off, the lead is doubled 7 cents sharp, the triangle bass is filtered and
+  heavier, the noise drums and bells are softer, and the room is larger (`round_off`). Measured against the first
+  renders, the share of energy above 3 kHz fell from 23-30% to 10-13% on wood. The theme tunes are unchanged;
+  `render_waltz(warm=True)` renders the waltz in the fuller sound for comparison only.
 - **Played through, not looped:** each carol has a short intro and an ending that rings out, and its file fades to
   silence over its last 2.5 s. The page asks the module for the theme's playlist (`ThemeMusic.For(theme, season)`:
   `christmas-folk` or `christmas-arcade`); `hoss-music.js` plays a carol through and, as it fades, cross-fades into the
@@ -187,7 +197,7 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   iOS session, best effort throughout. Only the carol playing (and, for a moment, the next) is decoded: about 23 to
   30 MB each, so a carol leaves memory once the next has taken over.
 - **Files:** `<carol>-folk` and `<carol>-arcade` (`silent-night`, `deck-the-halls`, `jingle-bells`), Opus 40 kb/s
-  and AAC 64 kb/s, 380 to 640 KB each (a little leaner than the loops, being about twice as long). The iOS app bundles
+  and AAC 64 kb/s, 360 to 640 KB each (a little leaner than the loops, being about twice as long). The iOS app bundles
   all 16 files, about 7.8 MB.
 
 - **Files:** `src/Hoss.Ui/wwwroot/music/<tune>.ogg` (Opus 64 kb/s) and `.m4a` (AAC 96 kb/s), 340 to 510 KB each (the
