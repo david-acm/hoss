@@ -55,6 +55,12 @@ public sealed class GameSettings
     Changed?.Invoke();
   }
 
+  /// <summary>The corner's one-tap mute: silences everything (not yet).</summary>
+  public void Mute() => throw new NotImplementedException();
+
+  /// <summary>The corner's unmute: brings back what was on before <see cref="Mute"/> (not yet).</summary>
+  public void Unmute() => throw new NotImplementedException();
+
   public void SetGuided(bool on)
   {
     Guided = on;

@@ -1,11 +1,13 @@
+using Hoss.Features.GetFeatures;
 using Hoss.Ui.Layout;
 using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.Layout;
 
 /// <summary>
-/// The top-right corner of every screen (MainLayout): Sound, Settings and Send feedback, in one bar. Sound mutes or
-/// unmutes in one tap and shows which; the gear opens the settings sheet.
+/// The top-right corner of every screen (MainLayout): Sound, Settings and Send feedback, in one bar. Sound mutes
+/// everything (game sounds and music) or brings back what was on in one tap and shows which; the gear opens the
+/// settings sheet.
 /// </summary>
 public sealed class CornerBarShould : UiTest
 {
@@ -69,15 +71,92 @@ public sealed class CornerBarShould : UiTest
   }
 
   [Fact]
-  public void LeaveTheOtherSoundsAlone()
+  public void MuteTheMusicToo()
   {
     Settings.SetMusic(true);
     var cut = Render<CornerBar>();
 
     cut.Find("[data-testid=sound-button]").Click();
 
-    Settings.Vibration.Should().BeTrue("vibration is its own switch");
-    Settings.Music.Should().BeTrue("music is its own switch");
+    Settings.Sound.Should().BeFalse();
+    Settings.Music.Should().BeFalse("one tap silences everything (owner's decision)");
+    Settings.Vibration.Should().BeTrue("vibration is no sound: its own switch");
+    cut.Find("[data-testid=sound-button]").GetAttribute("aria-pressed").Should().Be("false");
+  }
+
+  [Fact]
+  public void BringTheMusicBackOnTheNextTapWhenItWasOn()
+  {
+    Settings.SetMusic(true);
+    var cut = Render<CornerBar>();
+
+    cut.Find("[data-testid=sound-button]").Click();
+    cut.Find("[data-testid=sound-button]").Click();
+
+    Settings.Sound.Should().BeTrue();
+    Settings.Music.Should().BeTrue("it was on before the mute");
+  }
+
+  [Fact]
+  public void LeaveTheMusicOffOnTheNextTapWhenItWasOff()
+  {
+    var cut = Render<CornerBar>();
+
+    cut.Find("[data-testid=sound-button]").Click();
+    cut.Find("[data-testid=sound-button]").Click();
+
+    Settings.Sound.Should().BeTrue();
+    Settings.Music.Should().BeFalse("it was off before the mute");
+  }
+
+  [Fact]
+  public void ShowUnmutedWhileOnlyTheMusicPlays()
+  {
+    Settings.SetSound(false);
+    Settings.SetMusic(true);
+
+    var sound = Render<CornerBar>().Find("[data-testid=sound-button]");
+
+    sound.GetAttribute("aria-pressed").Should().Be("true", "something is audible: the music");
+    sound.QuerySelector("[data-testid=sound-on-icon]").Should().NotBeNull();
+  }
+
+  [Fact]
+  public void SilenceTheMusicWhenOnlyTheMusicPlays()
+  {
+    Settings.SetSound(false);
+    Settings.SetMusic(true);
+    var cut = Render<CornerBar>();
+
+    cut.Find("[data-testid=sound-button]").Click();
+
+    Settings.Music.Should().BeFalse();
+    cut.Find("[data-testid=sound-button]").GetAttribute("aria-pressed").Should().Be("false");
+  }
+
+  [Fact]
+  public void ShowMutedWhenTheMusicIsOnButItsFlagIsOff()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.Music] = false });
+    Settings.SetSound(false);
+    Settings.SetMusic(true);
+
+    var sound = Render<CornerBar>().Find("[data-testid=sound-button]");
+
+    sound.GetAttribute("aria-pressed").Should().Be("false", "nothing plays: no sound, and no music without its flag");
+  }
+
+  [Fact]
+  public void FollowTheMusicSwitchInTheSettingsSheet()
+  {
+    Settings.SetSound(false);
+    var cut = Render<CornerBar>();
+    cut.Find("[data-testid=sound-button]").GetAttribute("aria-pressed").Should().Be("false");
+    cut.Find("[data-testid=settings-button]").Click();
+
+    cut.Find("[data-testid=switch-music]").Click();
+
+    cut.Find("[data-testid=sound-button]").GetAttribute("aria-pressed").Should().Be("true");
   }
 
   [Fact]

@@ -7,7 +7,8 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The sound and settings buttons in the top-right corner bar (Layout/CornerBar), with the feedback button: in the same
 /// place on the landing page, the lobby and the table, at every size and in both themes (and dressed for Christmas),
-/// covering nothing and adding no scroll; one tap mutes, the gear opens the settings sheet anywhere.
+/// covering nothing and adding no scroll; one tap mutes the sounds and the music, the gear opens the settings sheet
+/// anywhere.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -82,6 +83,32 @@ public sealed class SettingsCornerShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=sound-button]")).ToHaveAttributeAsync("aria-pressed", "false");
     await page.ClickAsync("[data-testid=settings-button]");
     await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+  }
+
+  [Fact]
+  public async Task MuteTheMusicTooAndBringBackWhatWasOn()
+  {
+    await using var context = await NewContextAsync("wood", 390, 844, "/");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await page.ClickAsync("[data-testid=settings-button]");
+    await page.ClickAsync("[data-testid=switch-music]");
+    await page.ClickAsync("[data-testid=close-settings]");
+    var sound = page.Locator("[data-testid=sound-button]");
+
+    await sound.ClickAsync();
+
+    await Assertions.Expect(sound).ToHaveAttributeAsync("aria-pressed", "false");
+    await page.WaitForFunctionAsync("() => { const s = JSON.parse(localStorage.getItem('hoss-settings')); return s.sound === false && s.music === false; }");
+    await page.ClickAsync("[data-testid=settings-button]");
+    await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
+    await Assertions.Expect(page.Locator("[data-testid=switch-music]")).ToHaveAttributeAsync("aria-checked", "false");
+    await page.ClickAsync("[data-testid=close-settings]");
+
+    await sound.ClickAsync();
+
+    await Assertions.Expect(sound).ToHaveAttributeAsync("aria-pressed", "true");
+    await page.WaitForFunctionAsync("() => { const s = JSON.parse(localStorage.getItem('hoss-settings')); return s.sound === true && s.music === true; }");
   }
 
   [Theory]
