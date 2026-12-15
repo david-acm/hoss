@@ -11,7 +11,8 @@
    unchanged). It fills its box's width unless the page sizes it.
    In season (the cascaded SeasonLook) the plaque dresses up along the keystone's upper edge: on wood snow rests on its
    flat top and on both notches' ledges, with a sprig of holly in the left notch; on neon a string of blinking lights is
-   swagged across the top and down into each notch. *@
+   swagged across the top and down into each notch. And the spade in the crest gives way to a Latin cross, in its place
+   and size and lettered like HOSS (brass on wood, the neon tube on neon). *@
 
 <svg class="hoss-logo @Class" data-testid="logo" viewBox="64 56 272 208" role="img" aria-label="Hoss">
   <defs>
@@ -71,8 +72,16 @@
     }
     </g>
   }
-  <path class="spade" fill="url(#@(_id)-letter)" transform="translate(200 88) scale(0.8)"
-        d="M0,-10 C-12,0 -9,7 -3,5.4 C-2,5 -1.2,4.2 -0.8,3.4 L-3,10 L3,10 L0.8,3.4 C1.2,4.2 2,5 3,5.4 C9,7 12,0 0,-10Z" />
+  @if (Season is null)
+  {
+    <path class="spade" fill="url(#@(_id)-letter)" transform="translate(200 88) scale(0.8)"
+          d="M0,-10 C-12,0 -9,7 -3,5.4 C-2,5 -1.2,4.2 -0.8,3.4 L-3,10 L3,10 L0.8,3.4 C1.2,4.2 2,5 3,5.4 C9,7 12,0 0,-10Z" />
+  }
+  else
+  {
+    <path class="cross" fill="url(#@(_id)-letter)" transform="translate(200 88) scale(0.8)"
+          d="M-2.2,-10 L2.2,-10 L2.2,-5.2 L7.4,-5.2 L7.4,-1 L2.2,-1 L2.2,10 L-2.2,10 L-2.2,-1 L-7.4,-1 L-7.4,-5.2 L-2.2,-5.2Z" />
+  }
   <text class="title" fill="url(#@(_id)-letter)" x="200" y="166">HOSS</text>
   <line class="rule" x1="129" y1="182" x2="271" y2="182" />
   <text class="line" data-testid="logo-line" x="200" y="206">BID BIG. GO HOSS.</text>

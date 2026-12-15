@@ -37,7 +37,9 @@
   stroke-width: .6;
 }
 
-.spade {
+/* The crest: the spade, or at Christmas the cross in its place, outlined like HOSS. */
+.spade,
+.cross {
   stroke: var(--hoss-brass-outline);
   stroke-width: 1.1;
   paint-order: stroke;
