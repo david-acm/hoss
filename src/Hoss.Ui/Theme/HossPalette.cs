@@ -67,6 +67,9 @@ public sealed record HossPalette
 
   // Cards
   public required string CardFace { get; init; }
+
+  /// <summary>The card face as drawn (a CSS background): paper with a slight tooth and sheen on wood, flat on neon. <see cref="CardFace"/> is its colour, for contrast checks.</summary>
+  public required string CardStock { get; init; }
   public required string CardEdge { get; init; }
   public required string CardShadow { get; init; }
 

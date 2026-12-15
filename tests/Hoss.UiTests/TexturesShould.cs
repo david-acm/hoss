@@ -37,6 +37,24 @@ public sealed partial class TexturesShould
   }
 
   [Fact]
+  public void PrintTheWoodenTablesCardsOnCardStock()
+  {
+    HossThemes.Wood.Palette.CardStock.Should().Contain($"url('{Folder}card-stock.webp')")
+      .And.EndWith(HossThemes.Wood.Palette.CardFace, "the face's own colour is under the paper's tooth");
+    HossThemes.Neon.Palette.CardStock.Should().Be(HossThemes.Neon.Palette.CardFace, "neon's cards stay flat");
+  }
+
+  [Theory]
+  [InlineData("src/Hoss.Ui/Components/PlayingCard/PlayingCard.razor.css")]
+  [InlineData("src/Hoss.Ui/Components/BidCards/BidCards.razor.css")]
+  public void DrawEveryCardFaceOnTheStock(string file)
+  {
+    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+
+    css.Should().Contain("background: var(--hoss-card-stock);").And.NotContain("background: var(--hoss-card-face);");
+  }
+
+  [Fact]
   public void LoadEveryTextureFromThisLibraryAndNoOtherHost()
   {
     foreach (var (theme, token, value) in Backgrounds())
