@@ -327,7 +327,8 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
 - **Icon and launch screen:** `Resources/AppIcon/appicon.svg` and `Resources/Splash/splash.svg` are copies of
   `src/Hoss.Web/wwwroot/icons/icon-ios.svg` (the Iron Marker, full-bleed; iOS rounds the corners) and `icon-wood.svg`
   (rounded, on the wooden ground), each with a size added. MAUI names an asset after its file and rejects hyphens, so
-  the site's files can't be used in place: **copy them again when the logo changes**. The iOS workflows also run for
+  the site's files can't be used in place: `assets/logo/render.js` writes them with the site's icons, and
+  `AppIconsShould` fails if they drift. The iOS workflows also run for
   `src/Hoss.Web/wwwroot/icons/**`, so a logo change on main still starts a build.
 - **Pipeline:** `ios-shell.yml` and `ios-release.yml` also run for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons, so **every
   merged change to the game's screens starts a TestFlight release run, which uploads without an approval** once the

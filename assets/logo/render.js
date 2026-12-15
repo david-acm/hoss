@@ -8,6 +8,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..', '..');
 const fonts = path.join(root, 'src', 'Hoss.Ui', 'wwwroot', 'fonts');
 const icons = path.join(root, 'src', 'Hoss.Web', 'wwwroot', 'icons');
+const shell = path.join(root, 'src', 'Hoss.Shell', 'Resources');
 const here = __dirname;
 
 const face = (family, weight, file) =>
@@ -21,32 +22,43 @@ const fontCss = [
 ].join('');
 
 // The icon's single H as outlines, traced from each face at 1000px (both glyphs are straight-edged): x from the pen's
-// origin, y from the baseline (up is negative), with the glyph's advance for text-anchor="middle".
+// origin, y from the baseline (up is negative). The masters carry the outline (no font, so every renderer agrees),
+// placed by its ink box: the glyph's own bounds are centred on the plaque's face at (50, 50), not its advance or
+// baseline (Alfa Slab One's cap height sat the H 2.7 units low; Press Start 2P's advance pulled it 2.9 left).
 const glyphs = {
-  wood: { size: 60, advance: 840, points: [
+  wood: { size: 60, points: [
     [20, -778], [398, -778], [398, -614], [350, -614], [350, -462], [490, -462], [490, -614], [442, -614], [442, -778],
     [820, -778], [820, -614], [770, -614], [770, -164], [820, -164], [820, 0], [442, 0], [442, -164], [490, -164],
     [490, -329], [350, -329], [350, -164], [398, -164], [398, 0], [20, 0], [20, -164], [70, -164], [70, -614], [20, -614]] },
-  neon: { size: 46.8, advance: 1000, points: [
+  neon: { size: 46.8, points: [
     [0, -1000], [250, -1000], [250, -625], [625, -625], [625, -1000], [875, -1000], [875, -125], [625, -125],
     [625, -500], [250, -500], [250, -125], [0, -125]] },
 };
 
-const outlinedH = (theme, fill) => {
-  const { size, advance, points } = glyphs[theme];
-  const s = size / 1000, x0 = 50 - advance * s / 2, y0 = 76;
+const centre = 50;
+const outlineH = theme => {
+  const { size, points } = glyphs[theme];
+  const s = size / 1000, xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  const x0 = centre - (Math.min(...xs) + Math.max(...xs)) * s / 2, y0 = centre - (Math.min(...ys) + Math.max(...ys)) * s / 2;
   const n = v => +v.toFixed(2);
-  return `<path fill="${fill}" d="M${points.map(([x, y]) => `${n(x0 + x * s)},${n(y0 + y * s)}`).join(' L')}Z"/>`;
+  return `M${points.map(([x, y]) => `${n(x0 + x * s)},${n(y0 + y * s)}`).join(' L')}Z`;
 };
 
-// icon-wood.svg / icon-neon.svg with the <text> H replaced by its outline; fullBleed squares the outer corners (iOS).
-const outlinedIcon = (theme, fullBleed = false) => {
-  let svg = fs.readFileSync(path.join(here, `icon-${theme}.svg`), 'utf8').trim();
-  const fill = svg.match(/<text[^>]*fill="([^"]+)"/)[1];
-  svg = svg.replace(/<text[^>]*>H<\/text>/, outlinedH(theme, fill));
-  if (fullBleed) svg = svg.replace('<rect width="100" height="100" rx="22"', '<rect width="100" height="100"');
-  return svg + '\n';
+// A master with its H outline (every <path class="h…">) traced again, written back so the masters stay the source.
+const master = theme => {
+  const file = path.join(here, `icon-${theme}.svg`);
+  const svg = fs.readFileSync(file, 'utf8').trim().replace(/(<path class="h[^"]*" d=")[^"]*"/g, `$1${outlineH(theme)}"`) + '\n';
+  fs.writeFileSync(file, svg);
+  return svg;
 };
+// iOS: square outer corners and no dark outer edge (the plaque fills the square; Apple applies its own mask).
+const fullBleed = svg => svg.replace(/<rect class="edge"[^>]*\/>/, '')
+  .replace('<rect width="100" height="100" rx="22"', '<rect width="100" height="100"');
+// The favicon (16 to 32 px): the same brass without the hairlines (the outer edge, the H's dark outline).
+const simple = svg => svg.replace(/<rect class="edge"[^>]*\/>/, '').replace(/<path class="h detail"[^>]*\/>/, '');
+// The app's copies (Hoss.Shell): MAUI names an asset after its file and rejects a hyphen, so they can't be the site's.
+const shellCopy = (svg, size, note) => `<?xml version="1.0" encoding="UTF-8"?>\n<!-- ${note} Written by assets/logo/render.js. -->\n` +
+  svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
 
 const glow = 'filter:drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)';
 
@@ -62,13 +74,17 @@ const glow = 'filter:drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)
     await page.close();
   };
 
-  const wood = outlinedIcon('wood'), neon = outlinedIcon('neon'), ios = outlinedIcon('wood', true);
-  fs.writeFileSync(path.join(icons, 'favicon.svg'), wood);
+  const wood = master('wood'), neon = master('neon'), ios = fullBleed(wood), favicon = simple(wood);
+  fs.writeFileSync(path.join(icons, 'favicon.svg'), favicon);
   fs.writeFileSync(path.join(icons, 'icon-wood.svg'), wood);
   fs.writeFileSync(path.join(icons, 'icon-neon.svg'), neon);
   fs.writeFileSync(path.join(icons, 'icon-ios.svg'), ios);
+  fs.writeFileSync(path.join(shell, 'AppIcon', 'appicon.svg'), shellCopy(ios, 1024,
+    'The app icon: src/Hoss.Web/wwwroot/icons/icon-ios.svg (full-bleed; iOS rounds the corners) with a size.'));
+  fs.writeFileSync(path.join(shell, 'Splash', 'splash.svg'), shellCopy(wood, 128,
+    'The launch mark: src/Hoss.Web/wwwroot/icons/icon-wood.svg (rounded) with a size, on the wooden table\'s ground (MauiSplashScreen Color in Hoss.Shell.csproj).'));
 
-  await shoot(wood, path.join(icons, 'favicon-32.png'), 32, 32, { transparent: true });
+  await shoot(favicon, path.join(icons, 'favicon-32.png'), 32, 32, { transparent: true });
   for (const size of [192, 512, 1024])
     await shoot(wood, path.join(icons, `icon-${size}.png`), size, size, { transparent: true });
   // Apple's: opaque, square corners; the plaque fills the square and iOS applies its own mask.
