@@ -23,7 +23,8 @@ single implementation. Plain records and enums.
 src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the server and the UI share, same namespaces
   Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
-                              records), SeatToken (header/new/hash)
+                              records), SeatToken (header/new/hash), HandStrength (the Medium bot's estimate of a hand per
+                              trump; shared so Guided mode's bid hint reads it too)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags
@@ -37,7 +38,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate, HardBot + its
+                              (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
                               Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
@@ -356,7 +357,14 @@ In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands ea
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug (checked by CI's
 "iOS app renders").
-Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
+Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
+`BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
+`HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
+quiet link on the landing page deals an Easy bot table (`PlayWithBotsAsync`), turns Guided on and opens
+`/games/{id}/play?playerId=N&learn=true`; `Components/Coach/CoachBubble` shows one `Table/Coach` idea at a time (bidding,
+going Hoss, naming trump, the bars of the trump named, following the suit led, the hand's score), worded from what
+happened, each dismissable, SKIP always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the game
+plays on as normal. No endpoint, nothing stored.
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held

@@ -5,7 +5,9 @@
 @inject ReleaseNotes Notes
 @inject WhatsNewMemory SeenNotes
 @inject FeatureFlags Flags
+@inject GameSettings Settings
 @inject RecordMemory Records
+@implements IDisposable
 
 <PageTitle>Hoss</PageTitle>
 
@@ -141,6 +143,12 @@
       <button type="button" class="join-link" data-testid="show-join" @onclick="() => _joining = true">Have a code? <span class="join-link-action">JOIN A GAME</span></button>
     }
 
+    @if (Flags.IsOn(HossFeatures.LearnMode))
+    {
+      @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. *@
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="LearnAsync">New to Hoss? <span class="join-link-action">LEARN TO PLAY</span></button>
+    }
+
     @if (Session.Error is { } error)
     {
       <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
@@ -200,6 +208,7 @@
 
   protected override async Task OnInitializedAsync()
   {
+    Flags.Changed += OnFlagsChanged;
     await RecallTheGameAsync();
     // New since you last played: only without a way back to a game (one card at a time), and only on a device that
     // can remember the card was seen (WhatsNewMemory), so it is offered once.
@@ -344,6 +353,35 @@
       _busy = false;
     }
   }
+
+  /// <summary>
+  /// LEARN TO PLAY: an Easy bot table (the same calls as PLAY WITH BOTS) opened as a one-hand lesson, the coach's bubbles
+  /// on (<c>learn=true</c>) and Guided on, so the cards you can't play are faded. It is a real game: after the lesson it
+  /// plays on as one.
+  /// </summary>
+  private async Task LearnAsync()
+  {
+    if (!await NamedAsync())
+      return;
+    _busy = true;
+    try
+    {
+      if (await Session.PlayWithBotsAsync(BotLevel.Easy) is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        Settings.SetGuided(true);
+        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
+      }
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose() => Flags.Changed -= OnFlagsChanged;
 
   private async Task JoinAsync()
   {
