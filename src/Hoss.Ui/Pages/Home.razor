@@ -147,7 +147,7 @@
     }
   </div>
 
-  <footer class="foot">
+  <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "")">
     @if (Notes.All.Count > 0)
     {
       <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">What's new</button>
