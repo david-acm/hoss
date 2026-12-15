@@ -14,8 +14,8 @@ reached, means the default.
 | `ThemeSounds` | on (shipped) | Every theme plays the neon sound set: the wooden table loses its knocks, bell and dulcimer. |
 | `Music` | on (shipped) | The Music switch is hidden from the game info sheet and no music plays (a tune already playing stops). |
 | `Christmas` | on (shipped) | No seasonal layer, even from Dec 1 to Jan 6 (taking it down mid-season removes it from open pages). |
-| `LearnMode` | off (not built yet) | |
-| `BidHint` | off (not built yet) | |
+| `LearnMode` | off | No LEARN TO PLAY link on the landing page and no coach bubbles, even on a lesson's URL (`?learn=true`). |
+| `BidHint` | off | Guided mode shows no "≈ 3 tricks if ♠ is trump" chip by YOUR BID. |
 | `QuickReactions` | off (not built yet) | |
 | `Series` | off (not built yet) | |
 | `Records` | off (not built yet) | |
