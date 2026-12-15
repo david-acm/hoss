@@ -357,6 +357,26 @@ public sealed class ChristmasShould(HossAppFixture app)
         const parts = [...cap.querySelectorAll('svg')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
         const drift = driftEl.getBoundingClientRect();
         const hit = (a, r) => a.left < r.right - .5 && r.left < a.right - .5 && a.top < r.bottom - .5 && r.top < a.bottom - .5;
+        // Where a part's box meets something, whether the snow's painted shape (not just its box) is there: hit-test
+        // the overlap pixel by pixel with the snow made hittable for the moment.
+        const painted = r => {
+          const shapes = [...cap.querySelectorAll('path')];
+          shapes.forEach(s => s.style.pointerEvents = 'visiblePainted');
+          cap.style.pointerEvents = 'auto';
+          try {
+            for (const p of parts) {
+              if (!hit(p, r)) continue;
+              const x0 = Math.max(p.left, r.left), x1 = Math.min(p.right, r.right), y0 = Math.max(p.top, r.top), y1 = Math.min(p.bottom, r.bottom);
+              for (let y = y0 + .5; y < y1; y++)
+                for (let x = x0 + .5; x < x1; x++)
+                  if (document.elementsFromPoint(x, y).some(e => cap.contains(e) && e.tagName === 'path')) return true;
+            }
+            return false;
+          } finally {
+            shapes.forEach(s => s.style.pointerEvents = '');
+            cap.style.pointerEvents = '';
+          }
+        };
 
         if (drift.top > br.top - 1) out.push(`the drift starts ${(drift.top - br.top).toFixed(1)}px below the button's top edge: it sits inside the border, not on it`);
         if (drift.bottom < br.top + border + 3) out.push('the drift does not reach onto the button\'s face');
@@ -383,17 +403,17 @@ public sealed class ChristmasShould(HossAppFixture app)
         for (let n; (n = walk.nextNode());) {
           if (!n.textContent.trim() || cap.contains(n)) continue;
           const r = document.createRange(); r.selectNodeContents(n);
-          for (const t of r.getClientRects()) if (parts.some(p => hit(p, t))) out.push(`over "${n.textContent.trim()}"`);
+          for (const t of r.getClientRects()) if (painted(t)) out.push(`over "${n.textContent.trim()}"`);
         }
         for (const icon of b.querySelectorAll('svg')) {
           if (cap.contains(icon)) continue;
           const r = icon.getBoundingClientRect();
-          if (r.width > 1 && parts.some(p => hit(p, r))) out.push('over an icon');
+          if (r.width > 1 && painted(r)) out.push('over an icon');
         }
         for (const e of document.querySelectorAll('button, a, input, label, h1, h2, p, [role=status], [data-testid=corner-bar]')) {
           if (e === b || e.contains(b) || b.contains(e) || e.closest('[data-season]')) continue;
           const r = e.getBoundingClientRect();
-          if (r.width > 1 && r.height > 1 && parts.some(p => hit(p, r))) out.push(`over ${e.dataset.testid ?? e.tagName.toLowerCase()}`);
+          if (r.width > 1 && r.height > 1 && painted(r)) out.push(`over ${e.dataset.testid ?? e.tagName.toLowerCase()}`);
         }
 
         cap.style.display = 'none';
