@@ -548,19 +548,34 @@ t_render_skipped_for_ui_shared_and_icon_changes() {
 t_render_skipped_for_unrelated_scripts() { setup; [ "$(render_needed .github/scripts/deploy-plan.sh)" = false ]; }
 t_render_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; [ "$(render_needed_from_stdin)" = true ]; }
 
-# compile: ios-shell.yml runs on every PR; only the PRs this says need it spend macOS minutes on the compile.
+# compile: ios-shell.yml runs on every PR; only the PRs this says need it spend macOS minutes on the compile: a change
+# that can break the iOS build (the shell, project/package/SDK files, NuGet config, the iOS pipeline). Hoss.Ui and
+# Hoss.Shared are already compiled for the web; their iOS build is checked on main by the TestFlight release.
 compile_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output compile; }
-t_compile_runs_for_app_changes() {
-  setup; [ "$(compile_needed src/Hoss.Ui/Pages/Game.razor)" = true ] && [ "$(compile_needed src/Hoss.Shared/Domain/Card.cs)" = true ] &&
-  [ "$(compile_needed src/Hoss.Web/wwwroot/icons/icon.svg)" = true ] && [ "$(compile_needed src/Hoss.Shell/MauiProgram.cs)" = true ]
+t_compile_runs_for_shell_changes() { setup; [ "$(compile_needed src/Hoss.Shell/MauiProgram.cs)" = true ]; }
+t_compile_runs_for_project_package_and_sdk_files() {
+  setup; local f
+  for f in src/Hoss.Ui/Hoss.Ui.csproj src/Hoss.Shared/Hoss.Shared.csproj src/Hoss/Hoss.csproj Directory.Packages.props \
+      Directory.Build.props Directory.Build.targets global.json nuget.config NuGet.Config; do
+    [ "$(compile_needed docs/x.md "$f")" = true ] || { echo "no compile for $f"; return 1; }
+  done
+}
+t_compile_skipped_for_ui_shared_and_icon_changes() {
+  setup; [ "$(compile_needed src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/Components/Hand/Hand.razor.css src/Hoss.Ui/GameSession.cs \
+    src/Hoss.Shared/Domain/Card.cs src/Hoss.Web/wwwroot/icons/icon.svg)" = false ]
 }
 t_compile_runs_whenever_the_render_check_does() {
   setup; [ "$(compile_needed .github/workflows/ios-shell.yml)" = true ] && [ "$(compile_needed .github/actions/ios-render/action.yml)" = true ] &&
-  [ "$(compile_needed .github/scripts/ios-simulator.sh)" = true ] && [ "$(compile_needed .github/actions/setup-maui/action.yml)" = true ]
+  [ "$(compile_needed .github/scripts/ios-simulator.sh)" = true ] && [ "$(compile_needed .github/actions/setup-maui/action.yml)" = true ] &&
+  [ "$(compile_needed .github/scripts/select-xcode.sh)" = true ]
 }
 t_compile_skipped_for_server_docs_and_other_changes() {
   setup; [ "$(compile_needed src/Hoss/Features/PlayCard/PlayCardDecider.cs src/Hoss.Web/Program.cs docs/ios-release.md \
-    tests/Hoss.Tests/Domain/TrumpsShould.cs .github/workflows/ci.yml .github/scripts/deploy-plan.sh)" = false ]
+    tests/Hoss.Tests/Domain/TrumpsShould.cs .github/workflows/ci.yml .github/scripts/deploy-plan.sh \
+    .github/workflows/mac-runner-retry.yml .github/scripts/mac-runner.sh)" = false ]
+}
+t_render_stays_off_for_project_files() {
+  setup; [ "$(render_needed src/Hoss.Ui/Hoss.Ui.csproj Directory.Packages.props global.json)" = false ]
 }
 t_compile_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; [ "$(output compile)" = true ]; }
 
@@ -665,7 +680,7 @@ t_shell_compile_and_render_run_only_when_needed() {
   setup; shell_check 're.search(r"if: \$\{\{ needs\.changes\.outputs\.compile == .true. \}\}", jobs["compile"]) and re.search(r"if: \$\{\{ needs\.changes\.outputs\.render == .true. \}\}", jobs["render"]) and "ios-render-needed.sh" in jobs["changes"] and "runs-on: ubuntu-latest" in jobs["changes"]'
 }
 t_shell_result_is_the_stable_check() {
-  setup; shell_check "(lambda r: 'name: iOS shell result' in r and 'if: always()' in r and re.search(r'needs: \[changes, compile\]', r) and 'ci-result.sh' in r and 'runs-on: ubuntu-latest' in r)(jobs['result'])"
+  setup; shell_check "(lambda r: 'name: iOS shell result' in r and 'if: always()' in r and re.search(r'needs: \[changes, linux-build, compile\]', r) and 'ci-result.sh' in r and 'runs-on: ubuntu-latest' in r)(jobs['result'])"
 }
 t_shell_runs_no_macos_job_of_its_own() {
   # Its macOS work is in the called workflows, which run only when needed: no PR pays for macOS by default.

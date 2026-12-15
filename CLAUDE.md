@@ -498,7 +498,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, chromium-deps, test shards, CI result, image scan, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
@@ -592,9 +592,19 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
 (`ios-shell.yml`) runs on **every** PR and ends in one stable check, **`iOS shell result`** (the iOS check main's ruleset
 can require: [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md#the-ios-check)); its first Linux job
-(`ios-render-needed.sh`: `compile`, `render`) decides what spends macOS minutes. It compiles the app unsigned for the
-simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs a macOS job),
-and the result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
+(`ios-render-needed.sh`: `compile`, `render`) decides what spends macOS minutes. GitHub's `xcode-27` runners are scarce
+(a job no runner picks up in 15 min is dropped: docs/ios-release.md#when-no-mac-runner-comes), so it compiles the app
+unsigned for the simulator only on PRs that can break the iOS build: `src/Hoss.Shell`, a `*.csproj`, `Directory.*`,
+`global.json`, the NuGet config or the iOS pipeline (workflows, `setup-maui`, iOS actions and scripts); a Razor/CSS/C#
+change in `Hoss.Ui`/`Hoss.Shared` or an icon change is not compiled for iOS on its PR (the web build compiles it; the
+trade-off: an iOS-only compile break shows on `main`, in the TestFlight release's build, before any upload). Any macOS
+job waits first for CI's **Build & test** on the PR's head (`linux-build`, `.github/scripts/mac-runner.sh
+wait-linux-build`; passes when it passed or was not needed), so a push that fails on Linux takes no Mac. A compile
+GitHub dropped for want of a runner is re-run **once** by **iOS compile retry** (`mac-runner-retry.yml`, `workflow_run`
+after the run ends, `actions: write` on that job only; `mac-runner.sh retry` reads the job's annotation "not acquired by
+Runner", and skips a real failure, a cancel, a run a newer push replaced and a second drop); "iOS shell result" says
+which it was (`mac-runner.sh explain`; tested by `tests/scripts/mac-runner.test.sh`, fake `gh`, in Build & test).
+The result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
 **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page shown; advisory on a PR,
 not in the result) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change, on
 main before every signed build (in the release job, see below) and nightly. The render action shuts the simulator down when the

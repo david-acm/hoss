@@ -34,7 +34,10 @@ Every PR runs **iOS shell** (`ios-shell.yml`, no path filter), so its last job, 
 and main's ruleset can require it ([ci-merge-gate.md](ci-merge-gate.md#the-ios-check)). Its first job (Linux, seconds,
 `.github/scripts/ios-render-needed.sh`) reads the PR's files and decides what needs macOS:
 - the **compile** (`iOS shell / Compile (simulator, unsigned)`: an unsigned simulator build, about 2 minutes, no
-  secrets) for a PR that changes the app (`src/Hoss.Shell/**`, `Hoss.Ui`, `Hoss.Shared`, the icons) or its pipeline;
+  secrets) for a PR that can break the iOS build: `src/Hoss.Shell/**`, a `*.csproj`, `Directory.Build.*`,
+  `Directory.Packages.props`, `global.json`, the NuGet config, or the iOS pipeline (`.github/workflows/ios-*.yml`,
+  `setup-maui`, `.github/actions/ios-*`, the iOS scripts and `select-xcode.sh`). A Razor, CSS or C# change in `Hoss.Ui`
+  or `Hoss.Shared`, or an icon change, is not compiled for iOS on its PR ([below](#when-no-mac-runner-comes));
 - the slow **iOS app renders** check (`ios-render.yml`) only when it changes `src/Hoss.Shell/**`, the iOS workflows,
   `setup-maui`, the iOS composite actions or the iOS scripts; a change to `Hoss.Ui`, `Hoss.Shared` or the icons is
   render-checked on `main` before its TestFlight build (above), and every night (06:43 UTC; or Actions → iOS app
@@ -50,11 +53,41 @@ scripts (`ios-*`, `select-xcode*`, `testflight-*`), `src/Hoss.Ui/wwwroot/**/*.js
 earlier successful release, or an API error, means render. Actions → "iOS release (TestFlight)" → Run workflow takes
 `render: auto | always | skip` (default `auto`). The decision and the files behind it are in `plan`'s job summary.
 
-`iOS shell result` is green when the compile passed or was not needed, red when it failed, was cancelled or was skipped
-although needed (`.github/scripts/ci-result.sh`, as CI's `CI result`). It does not wait for the render check, which
+Both wait on Linux first: **Linux build passed?** (`linux-build`) waits for CI's **Build & test** on the PR's head
+commit and passes when it passed or CI did not need it, so a push that fails to build on Linux takes no Mac.
+
+`iOS shell result` is green when the compile passed or was not needed, red when it failed, was dropped, was cancelled or
+was skipped although needed (`.github/scripts/ci-result.sh`, as CI's `CI result`), and names the reason (below). It does not wait for the render check, which
 stays advisory on a PR. Web-only PRs run no macOS job. The scripts' logic is
 tested on Linux in CI's **Build & test** job (`tests/scripts/ios-release.test.sh`, `tests/scripts/select-xcode.test.sh`,
 with fake `gh`/`xcrun`/`curl`).
+
+### When no Mac runner comes
+
+GitHub's `xcode-27` image runs only on its arm64 macOS pool, which is often short: a job no runner picks up within
+**15 minutes** is dropped with the annotation `The job was not acquired by Runner of type hosted even after multiple
+attempts` (0 steps, no runner; 14 PR compiles on 2026-12-14, 7 on 12-15). Nothing in the workflow controls that limit
+(`timeout-minutes` starts only once a runner has the job). So PRs spend fewer Mac jobs and retry a drop once:
+
+- **Fewer Mac jobs.** The PR compile runs only for the changes above, and only after Linux **Build & test** passed.
+  The trade-off: a Razor construct in `Hoss.Ui`/`Hoss.Shared` that breaks only the iOS compile is no longer caught on
+  its PR. It shows on `main`, where every such change starts a TestFlight release whose signed build fails before any
+  upload (and in the nightly `iOS app renders`); fix it with a follow-up PR. To check a UI PR on iOS anyway, run
+  Actions → iOS app renders → Run workflow on its branch.
+- **One retry of a drop.** When an `iOS shell` run ends, **iOS compile retry** (`mac-runner-retry.yml`, `workflow_run`,
+  Linux, `actions: write` + `checks: read` on its one job, main's copy of the scripts) runs `.github/scripts/mac-runner.sh
+  retry`: it re-runs the compile job (and `iOS shell result` after it) once, only when the compile's annotations say it
+  was dropped for want of a runner, the run is on its first attempt, nobody re-ran it already and no newer push replaced
+  it (re-running an older run would cancel the newer one through the concurrency group). A real build failure, a cancel
+  by a newer push, a second drop or annotations it cannot read are never re-run. A re-run happens after the whole run
+  ends, so it can wait for the render check.
+- **What the PR shows.** `iOS shell result` runs `mac-runner.sh explain` when the compile did not pass and puts the
+  reason in a `::error::` and the job summary: dropped (re-run once automatically), dropped again (not re-run: re-run
+  the failed jobs later or push again), a real build failure (never re-run), or cancelled. A drop stays red: the check
+  never reports an unbuilt compile as green. It is not a required check (`CI result` is), so a drop does not block a
+  merge.
+
+Tested on Linux by `tests/scripts/mac-runner.test.sh` (fake `gh`), in CI's Build & test.
 
 ## Secrets and variables
 
@@ -362,7 +395,8 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   the site's files can't be used in place: `assets/logo/render.js` writes them with the site's icons, and
   `AppIconsShould` fails if they drift. The iOS workflows also run for
   `src/Hoss.Web/wwwroot/icons/**`, so a logo change on main still starts a build.
-- **Pipeline:** `ios-shell.yml` and `ios-release.yml` also run for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons, so **every
+- **Pipeline:** `ios-release.yml` also runs for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons (their PRs no
+  longer compile for iOS: [When no Mac runner comes](#when-no-mac-runner-comes)), so **every
   merged change to the game's screens starts a TestFlight release run, which uploads without an approval** once the
   render check and the signed build pass. Cancel the run before its upload step when you don't want that build.
 - **Still to check on a device:** the hub's WebSocket from a phone network; the package scan doesn't see the shell
