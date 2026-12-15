@@ -136,7 +136,7 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
+                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
     <IdleReminder Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
@@ -269,6 +269,7 @@
   {
     Session.Changed += OnSessionChanged;
     Settings.Changed += OnSessionChanged;
+    Flags.Changed += OnFlagsChanged;
     Hub.GameChanged += OnGameChangedAsync;
   }
 
@@ -868,12 +869,23 @@
     StateHasChanged();
   });
 
+  /// <summary>A flag switched while the page is open (docs/feature-flags.md): what it shows follows at once.</summary>
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
+
+  /// <summary>
+  /// Guided mode's bid hint on your bid ("≈ 3 tricks if ♠ is trump"), only with the BidHint flag on (owner decision 2);
+  /// otherwise null, and the status line is as it always was.
+  /// </summary>
+  private string? BidHintOf(TableView view) =>
+    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Hand) : null;
+
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 
   public async ValueTask DisposeAsync()
   {
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
+    Flags.Changed -= OnFlagsChanged;
     Hub.GameChanged -= OnGameChangedAsync;
     await Hub.DisconnectAsync();
     if (_feedback is not null)

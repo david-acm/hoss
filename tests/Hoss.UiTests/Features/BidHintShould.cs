@@ -1,6 +1,8 @@
+using Hoss.Domain;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.BiddingTables;
 using static Hoss.UiTests.Harness.Tables;
@@ -35,7 +37,7 @@ public sealed class BidHintShould : UiTest
 
     var cut = Open(AnasBidToBeatThree());
 
-    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=bid-hint]")).Should().Be("≈ 3 tricks if ♥ is trump"));
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=bid-hint]")).Should().Be($"≈ 3 tricks if {CardText.Symbol(Suit.Hearts)} is trump"));
     cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR BID");
   }
 
@@ -65,7 +67,7 @@ public sealed class BidHintShould : UiTest
     FlagOn();
     Settings.SetGuided(true);
 
-    var cut = Open(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Hoss.Domain.Bid.Two), new(3, 2, Hoss.Domain.Bid.Pass)] });
+    var cut = Open(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
 
     cut.FindAll("[data-testid=bid-hint]").Should().BeEmpty();
   }
