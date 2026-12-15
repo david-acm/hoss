@@ -58,8 +58,10 @@ Insights browser script.
 - Requests (path and query, status, duration, user agent; not `/health/*`), SQL and HTTP dependencies, Wolverine and
   Polecat spans and metrics, exceptions, standard metrics.
 - Logs: Warning+ from everything, Information+ from `Hoss.*`. Domain lines: `Hoss.Features.Rejection` (`RuleBroken`,
-  `GameId`) and `Hoss.Telemetry.GameMilestones` (`GameCreated`, `GameWon` + `Team`, `BotSeated` + `Seat`/`Level`,
-  `PlayerLeft` + `Seat`, `FeedbackSubmitted` + `Category`/`GameId`/`Stage`). **Never a player's name, never the
+  `GameId`) and `Hoss.Telemetry.GameMilestones` (`GameCreated`, `PlayerJoined` + `Seat`/`Team`, `BotSeated` + `Seat`/`Level`,
+  `HandDealt` + `HandNumber`/`Dealer` seat, `HandScored` + `Team`/`Points`, `GameWon` + `Team`, `RematchStarted` +
+  `NewGameId`, `PlayerLeft` + `Seat`, `BotTookSeat` + `Seat`/`Level`, `PlayerReturned` + `Seat`, `FeedbackSubmitted` +
+  `Category`/`GameId`/`Stage`/`FeedbackId`, the note's random id, which links the line to the stored note). **Never a player's name, never the
   feedback text** (pinned by `Hoss.WebTests/Telemetry/DomainLogShould`).
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
 - Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner

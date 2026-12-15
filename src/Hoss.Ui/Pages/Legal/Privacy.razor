@@ -165,8 +165,9 @@
     <p>
       To keep the game running we use Microsoft Application Insights. Our server records the requests it handles (the
       address asked for, the time, how long it took, the result and the browser's or app's user agent), its calls to the
-      database, errors, and a few log lines: a game created or won, a bot taking a seat, a player leaving, a move the
-      rules refused (by the rule's name), and feedback sent (by its kind). These carry the game's code and a seat
+      database, errors, and a few log lines: a game created, joined, dealt, scored, won or played again, a bot taking a
+      seat, a player leaving or coming back, a move the rules refused (by the rule's name), and feedback sent (by its kind
+      and the note's reference number). These carry the game's code and a seat
       number, never your name, and never the text of your feedback. Microsoft may receive your IP address with this
       data and uses it to estimate a rough location (country and city); by default it does not keep the address. The
       browser sends nothing to Application Insights itself: there is no tracking script in the page.

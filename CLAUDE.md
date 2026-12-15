@@ -43,8 +43,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
-  Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/GameWon/
-                              BotSeated/PlayerLeft/FeedbackSubmitted (docs/telemetry.md)
+  Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/PlayerJoined/
+                              BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
+                              FeedbackSubmitted (docs/telemetry.md; the funnel queries)
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
