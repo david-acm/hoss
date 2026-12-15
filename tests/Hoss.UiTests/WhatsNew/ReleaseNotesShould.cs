@@ -1,3 +1,4 @@
+using Hoss.Features.GetFeatures;
 using Hoss.Ui.WhatsNew;
 
 namespace Hoss.UiTests.WhatsNew;
@@ -9,8 +10,8 @@ namespace Hoss.UiTests.WhatsNew;
 /// </summary>
 public sealed class ReleaseNotesShould
 {
-  private static ReleaseNote Note(string id, string audience = "players") =>
-    new(id, DateOnly.ParseExact(id[..10], "yyyy-MM-dd"), $"Title of {id}", audience, ["Body."]);
+  private static ReleaseNote Note(string id, string audience = "players", string? flag = null) =>
+    new(id, DateOnly.ParseExact(id[..10], "yyyy-MM-dd"), $"Title of {id}", audience, ["Body."], flag);
 
   private static readonly ReleaseNotes Notes = new(
   [
@@ -79,6 +80,76 @@ public sealed class ReleaseNotesShould
     none.All.Should().BeEmpty();
     none.NewSince(new HashSet<string>()).Should().BeEmpty();
     none.SeenMark.Should().BeEmpty();
+  }
+
+  // Notes behind a feature flag: shown only while it is on
+
+  private static readonly ReleaseNotes Flagged = new(
+  [
+    Note("2026-12-14-brass-buttons"),
+    Note("2026-12-15-hard-bots", flag: HossFeatures.HardBot),
+    Note("2026-12-15-brass-app-icon"),
+    Note("2026-12-18-later"),
+  ]);
+
+  private static FeatureFlags HardBot(bool on)
+  {
+    var flags = new FeatureFlags();
+    flags.Set(new Dictionary<string, bool> { [HossFeatures.HardBot] = on });
+    return flags;
+  }
+
+  [Fact]
+  public void LeaveOutANoteWhoseFlagIsOff()
+  {
+    Ids(Flagged.Shown(HardBot(false)).All).Should().Equal("2026-12-18-later", "2026-12-15-brass-app-icon", "2026-12-14-brass-buttons");
+  }
+
+  [Fact]
+  public void ShowANoteWhoseFlagIsOn()
+  {
+    Ids(Flagged.Shown(HardBot(true)).All).Should().Equal("2026-12-18-later", "2026-12-15-hard-bots", "2026-12-15-brass-app-icon", "2026-12-14-brass-buttons");
+  }
+
+  [Fact]
+  public void LeaveOutANoteBehindAFlagHossDoesNotHave()
+  {
+    var notes = new ReleaseNotes([Note("2026-12-15-ghost", flag: "NoSuchFlag")]);
+
+    notes.Shown(new FeatureFlags()).All.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void CountAHiddenNoteNewOnceItsFlagIsOnEvenAfterANewerDayWasSeen()
+  {
+    var seenWhileOff = Flagged.Shown(HardBot(false)).SeenMark;
+
+    var seen = seenWhileOff.Split(' ').ToHashSet();
+    Ids(Flagged.Shown(HardBot(true)).NewSince(seen)).Should().Equal("2026-12-15-hard-bots");
+  }
+
+  [Fact]
+  public void MarkAFlaggedNoteSeenOnceItWasShown()
+  {
+    var shown = Flagged.Shown(HardBot(true));
+
+    shown.SeenMark.Should().Be("2026-12-18-later 2026-12-15-hard-bots");
+    shown.NewSince(shown.SeenMark.Split(' ').ToHashSet()).Should().BeEmpty();
+  }
+
+  [Fact]
+  public void NameOnlyRealFlagsInTheRepositorysNotes()
+  {
+    foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "release-notes"), "*.md"))
+      if (ReleaseNoteParser.Parse(File.ReadAllText(file))?.Flag is { } flag)
+        HossFeatures.Defaults.Should().ContainKey(flag, $"{Path.GetFileName(file)} names a flag HossFeatures defines");
+  }
+
+  [Fact]
+  public void PutTheHardBotsNoteBehindItsFlag()
+  {
+    ReleaseNoteParser.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "release-notes", "2026-12-15-hard-bots.md")))!.Flag
+      .Should().Be(HossFeatures.HardBot);
   }
 
   [Fact]

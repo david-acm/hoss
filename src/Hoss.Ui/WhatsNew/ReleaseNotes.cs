@@ -1,4 +1,5 @@
 using System.Reflection;
+using Hoss.Features.GetFeatures;
 
 namespace Hoss.Ui.WhatsNew;
 
@@ -33,6 +34,9 @@ public sealed class ReleaseNotes
 
   /// <summary>What a device stores once it has seen the notes: the newest day's ids, space-separated ("" without notes).</summary>
   public string SeenMark => All.Count == 0 ? "" : string.Join(' ', All.TakeWhile(n => n.Date == All[0].Date).Select(n => n.Id));
+
+  /// <summary>The notes players see while <paramref name="flags"/> are as they are now.</summary>
+  public ReleaseNotes Shown(FeatureFlags flags) => throw new NotImplementedException();
 
   /// <summary>The notes in <paramref name="texts"/> (each one file's markdown); a text that is no note is skipped.</summary>
   public static ReleaseNotes From(IEnumerable<string> texts) =>
