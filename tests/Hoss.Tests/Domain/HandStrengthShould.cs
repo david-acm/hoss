@@ -15,6 +15,14 @@ public class HandStrengthShould
   private static readonly IReadOnlyList<Card> Bars = Hand("JS", "JC", "AS", "9H", "10D", "KD");
 
   [Fact]
+  public void LiveInHossSharedSoTheUiCanReadItToo()
+  {
+    // The bid hint (Hoss.Ui) estimates a hand the way the Medium bot does; Hoss.Ui never references Hoss.
+    typeof(HandStrength).Assembly.GetName().Name.Should().Be("Hoss.Shared");
+    typeof(HandStrength).Namespace.Should().Be("Hoss.Domain");
+  }
+
+  [Fact]
   public void OrderTheTrumpsFromTheRightBarDown()
   {
     HandStrength.TrumpOrder(Suit.Hearts).Select(c => c.ToString())
