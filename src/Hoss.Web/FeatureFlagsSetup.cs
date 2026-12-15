@@ -24,9 +24,12 @@ public static class FeatureFlagsSetup
 
   /// <summary>As <see cref="AddHossFeatureFlags(WebApplicationBuilder)"/>, reading the store with the given credential (tests).</summary>
   public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, TokenCredential credential) =>
-    throw new NotImplementedException();
+    builder.AddHossFeatureFlags(() => credential);
 
-  public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder)
+  public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder) =>
+    builder.AddHossFeatureFlags(() => Credential(builder.Configuration["AZURE_CLIENT_ID"]));
+
+  private static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, Func<TokenCredential> credential)
   {
     var endpoint = builder.Configuration[$"{Section}:Endpoint"];
     if (Uri.TryCreate(endpoint, UriKind.Absolute, out var store))
@@ -35,7 +38,7 @@ public static class FeatureFlagsSetup
       IConfigurationRefresher? refresher = null;
       builder.Configuration.AddAzureAppConfiguration(options =>
       {
-        options.Connect(store, Credential(builder.Configuration["AZURE_CLIENT_ID"]))
+        options.Connect(store, credential())
           .Select("Hoss:*", label)   // settings, if the owner ever keeps any there; none today
           .UseFeatureFlags(flags =>
           {
