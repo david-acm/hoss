@@ -34,13 +34,17 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   `Features/Rejection.From`. Category `Hoss.Features.Rejection`; properties `RuleBroken` (the `IHossError`
   type, e.g. `NotYourTurn`, `MustFollowSuit`) and `GameId`. A bot move the rules reject is a bug, not a
   rejection: it is a separate Warning from `BotTurnHandler`.
-- **A game milestone:** one line per committed `GameCreated`, `GameWon`, `BotSeated` and `PlayerLeft`, written by
-  `Telemetry/GameMilestones`, a Polecat session listener that runs after every commit (a request's or a
-  bot's). Category `Hoss.Telemetry.GameMilestones`; properties `Milestone`, `GameId`, and `Team` (won),
-  `Seat` + `Level` (bot seated) or `Seat` (left).
+- **A game milestone:** one line per committed `GameCreated`, `PlayerJoined`, `BotSeated`, `HandDealt`, `HandScored`,
+  `GameWon`, `RematchStarted`, `PlayerLeft`, `BotTookSeat` and `PlayerReturned`, written by `Telemetry/GameMilestones`, a
+  Polecat session listener that runs after every commit (a request's or a bot's). Category
+  `Hoss.Telemetry.GameMilestones`; properties `Milestone`, `GameId`, and: `Seat` + `Team` (a person joined; never the
+  name), `Seat` + `Level` (bot seated, bot took a seat), `HandNumber` + `Dealer` seat (dealt; never the cards), `Team` +
+  `Points` (hand scored), `Team` (won), `NewGameId` (rematch, logged on the old game), `Seat` (left, returned). These
+  are the steps of the funnel query below.
 - **Feedback sent:** one line per committed `FeedbackSubmitted` (the in-app feedback button, `POST /api/feedback`),
   from the same listener: `Milestone` = `FeedbackSubmitted`, `Category` (`Bug`/`Idea`/`Other`), `GameId` and `Stage`
-  (both empty when it was sent away from a table). **Never the text the player typed**; read that from the event
+  (both empty when it was sent away from a table), and `FeedbackId`, the note's random id, which the owner's inbox shows
+  under each note: the key from a note to its telemetry (query below). **Never the text the player typed**; read that from the event
   store (below).
 
 - **A lost follow-up message:** one Error line when a `GameChanged` (the push or the bot driver) or a `BotTurn` is
@@ -125,6 +129,80 @@ traces
 | render columnchart
 ```
 
+**The game funnel** (per game: created → a person joined → first deal → first hand scored → won → rematch, split by
+tables with bots and without; the Funnels blade needs a user or session id, which Hoss does not collect, so this is a
+query). Every deploy's smoke game (four people, dealt, never scored) counts in "without bots" up to the first deal:
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"
+| extend Milestone = tostring(customDimensions.Milestone), GameId = toint(customDimensions.GameId),
+         HandNumber = toint(customDimensions.HandNumber)
+| where isnotnull(GameId)
+| summarize Created = countif(Milestone == "GameCreated"), People = countif(Milestone == "PlayerJoined"),
+            Bots = countif(Milestone == "BotSeated"), Dealt = countif(Milestone == "HandDealt" and HandNumber == 1),
+            Scored = countif(Milestone == "HandScored"), Won = countif(Milestone == "GameWon"),
+            Rematch = countif(Milestone == "RematchStarted"), Left = countif(Milestone == "PlayerLeft") by GameId
+| where Created > 0
+| summarize Games = count(), Joined = countif(People > 0), FirstDeal = countif(Dealt > 0),
+            FirstHandScored = countif(Scored > 0), Won = countif(Won > 0), Rematch = countif(Rematch > 0),
+            SomeoneLeft = countif(Left > 0)
+         by Table = iff(Bots > 0, "with bots", "without bots")
+```
+
+**Where games stop** (the last milestone of each game that never finished, after a day's grace):
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"
+| extend Milestone = tostring(customDimensions.Milestone), GameId = toint(customDimensions.GameId)
+| where isnotnull(GameId)
+| summarize arg_max(timestamp, Milestone), Started = min(timestamp), Finished = countif(Milestone == "GameWon") by GameId
+| where Finished == 0 and Started < ago(1d)
+| summarize Games = count() by LastStep = Milestone
+| order by Games desc
+```
+
+**From a feedback note to its game** (paste the id the inbox shows under the note). The first part finds the note's
+line and the request it came with; the second lists everything logged or requested for that game around it:
+
+```kusto
+let feedbackId = "<id from the inbox>";
+let note = traces
+  | where timestamp > ago(30d)
+  | where customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"
+  | where tostring(customDimensions.FeedbackId) == feedbackId
+  | project sentAt = timestamp, operation_Id, gameId = toint(customDimensions.GameId), stage = tostring(customDimensions.Stage);
+let sentAt = toscalar(note | project sentAt);
+let gameId = toscalar(note | project gameId);
+union
+  (traces | where toint(customDimensions.GameId) == gameId
+          | project timestamp, kind = "log", what = message, operation_Id),
+  (requests | where url matches regex strcat(@"/api/games/", gameId, @"([/?]|$)")
+            | project timestamp, kind = "request", what = strcat(name, " ", resultCode), operation_Id),
+  (exceptions | where operation_Id in (note | project operation_Id)
+              | project timestamp, kind = "exception", what = type, operation_Id)
+| where timestamp between ((sentAt - 2h) .. (sentAt + 10m))
+| order by timestamp asc
+```
+
+A note sent away from a table has no game: then only its own request (`operation_Id`) and the time are known; nothing
+ties it to the player's earlier requests, because Hoss collects no session id (a proposal awaiting the owner, not
+built).
+
+**From a game to its feedback:**
+
+```kusto
+traces
+| where timestamp > ago(30d)
+| where customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"
+| where tostring(customDimensions.Milestone) == "FeedbackSubmitted" and toint(customDimensions.GameId) == <game code>
+| project timestamp, Category = tostring(customDimensions.Category), Stage = tostring(customDimensions.Stage),
+          FeedbackId = tostring(customDimensions.FeedbackId)
+```
+
 **Request failures** (server errors; a 400 is a rejection and is counted by the first query):
 
 ```kusto
@@ -161,7 +239,7 @@ No personal data is sent beyond what the platform collects on its own:
   page path (no query string), the game code and stage when at a table, the theme, the viewport size and the
   browser's user agent. No name, seat or player id. It is stored in the **production database** as a
   `FeedbackSubmitted` event in its own `feedback-{id}` stream (append-only, kept like the game streams), and only
-  category, game code and stage reach Application Insights. This is the data inventory until a privacy policy
+  category, game code, stage and the note's random id reach Application Insights. This is the data inventory until a privacy policy
   exists; that policy must list it.
 
 When something new would leave the server (a new property, a new log line with user input, browser
