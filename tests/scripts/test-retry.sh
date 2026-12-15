@@ -11,6 +11,11 @@
 #   names a TRX logger's file <name>-retry.trx, so the first run's TRX stays.
 # - A rerun that passes: exit 0, one ::warning:: per retried test, and a table in $GITHUB_STEP_SUMMARY. A rerun that fails:
 #   the job fails, with the same table. Either way the retried tests are listed, so a flake is never silent.
+# - No retry when the run was aborted: a hang caught by --blame-hang-timeout ("The specified inactivity time of ... has
+#   elapsed", CI's test steps pass 5m) or a crashed test host. Tests that failed before the abort are NOT retried: a
+#   passing rerun of those would turn the hang into a green step with a warning. The step fails with a ::error:: naming
+#   the test that was running and a section in $GITHUB_STEP_SUMMARY; the hang dump (*_hangdump.dmp, under the
+#   --results-directory) is in the job's uploaded artifact (docs/ci-timeouts.md). A rerun that aborts is reported alike.
 # - No retry when the output names no failed test (a build error, a crashed host) or more than $RETRY_MAX (default 5)
 #   failed: that is a break, not a flake. The first run's exit code is returned.
 set -uo pipefail
@@ -33,6 +38,30 @@ code=${PIPESTATUS[0]}
 failed_tests() {
   sed -nE 's/^[[:space:]]*Failed ([A-Za-z_][A-Za-z0-9_.]*)(\(.*\))? \[[^]]*\][[:space:]]*$/\1/p' "$1" | awk '!seen[$0]++'
 }
+
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+
+# An aborted run (a hang or a crashed test host): reports it and returns 0; returns 1 when the run was not aborted.
+reported_abort() {   # reported_abort <log> <label>
+  local log=$1 name=$2 limit running
+  grep -qE '^Test Run Aborted|The active test run was aborted' "$log" || return 1
+  # The tests VSTest names after "The test(s) running when the crash occurred:", up to the blank line.
+  running=$(awk '/^The tests? running when the crash occurred:/{f=1; next} f && /^[[:space:]]*$/{exit}
+    f {gsub(/^[[:space:]]+|[[:space:]]+$/, ""); printf "%s%s", (n++ ? ", " : ""), $0}' "$log")
+  running=${running:-unknown}
+  limit=$(sed -nE 's/.*The specified inactivity time of (.*) has elapsed.*/\1/p' "$log" | head -1)
+  if [[ -n $limit ]]; then
+    echo "::error title=Test hang::$name: no test finished for $limit; the test running: $running. Not retried: a hang fails the step; the hang dump (*_hangdump.dmp) is in the job's uploaded test results"
+    { echo "### Test hang: $name"; echo; echo "No test finished for $limit (\`--blame-hang-timeout\`): the run was aborted with a hang dump."
+      echo "The test running: \`$running\`. Not retried. The dump (\`*_hangdump.dmp\`) is in the job's test-results artifact."; echo; } >> "$summary"
+  else
+    echo "::error title=Test host crashed::$name: the test host crashed; the test running: $running. Not retried"
+    { echo "### Test host crashed: $name"; echo; echo "The test running: \`$running\`. Not retried."; echo; } >> "$summary"
+  fi
+  return 0
+}
+
+if reported_abort "$work/first.log" "$label"; then exit "$code"; fi
 
 mapfile -t failed < <(failed_tests "$work/first.log")
 if [[ ${#failed[@]} -eq 0 ]]; then
@@ -69,9 +98,9 @@ narrowed="($only)"
 echo "test-retry: $label: retrying ${#failed[@]} failed test(s) once: ${failed[*]}" >&2
 "${rerun[@]}" --filter "$narrowed" 2>&1 | tee "$work/rerun.log"
 rerun_code=${PIPESTATUS[0]}
+[[ $rerun_code -ne 0 ]] && reported_abort "$work/rerun.log" "$label (rerun)"
 mapfile -t still < <(failed_tests "$work/rerun.log")
 
-summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 {
   echo "### Retried tests: $label"
   echo
