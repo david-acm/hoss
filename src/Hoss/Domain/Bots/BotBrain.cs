@@ -11,6 +11,7 @@ public static class BotBrain
   {
     BotLevel.Easy => EasyBot.Decide(view, rng),
     BotLevel.Medium => MediumBot.Decide(view, rng),
+    BotLevel.Hard => HardBot.Decide(view, rng),
     _ => throw new ArgumentOutOfRangeException(nameof(level), level, "No strategy for this level."),
   };
 }

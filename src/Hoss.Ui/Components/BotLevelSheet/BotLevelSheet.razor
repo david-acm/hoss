@@ -1,6 +1,6 @@
 @namespace Hoss.Ui.Components
 @implements IDisposable
-@* Which bot? EASY or MEDIUM, one tap picks (and deals, on the landing page). A bottom sheet on a phone, a centred dialog
+@* Which bot? EASY or MEDIUM (and HARD when ShowHard: the HardBot feature flag), one tap picks (and deals, on the landing page). A bottom sheet on a phone, a centred dialog
    on a wide screen. The level picked last is highlighted and tagged LAST TIME (BotLevelMemory), MEDIUM the first time;
    it is still asked. Close (✕), a tap outside, Escape or the back button cancel. Shared by the landing page's PLAY WITH
    BOTS and the lobby's + ADD BOT. *@
@@ -22,7 +22,7 @@
   @if (_recalled)
   {
     <div class="levels">
-      @foreach (var (level, words) in Levels)
+      @foreach (var (level, words) in Offered)
       {
         var highlighted = level == Highlighted;
         <button type="button"
@@ -51,6 +51,7 @@
   [
     (BotLevel.Easy, "Relaxed bots · good for learning"),
     (BotLevel.Medium, "Bid and play like a steady player"),
+    (BotLevel.Hard, "Counts every card · plays to win"),
   ];
 
   private ElementReference _sheet;
@@ -66,11 +67,11 @@
   [Parameter, EditorRequired]
   public string Line { get; set; } = "";
 
-  /// <summary>A pick is under way: the levels don't take a second tap.</summary>
-  /// <summary>Offer HARD too (to come).</summary>
+  /// <summary>Offer HARD too. Off until the HardBot feature flag turns it on (the flag's one hookup).</summary>
   [Parameter]
   public bool ShowHard { get; set; }
 
+  /// <summary>A pick is under way: the levels don't take a second tap.</summary>
   [Parameter]
   public bool Busy { get; set; }
 
@@ -80,7 +81,10 @@
   [Parameter]
   public EventCallback OnClose { get; set; }
 
-  private BotLevel Highlighted => _remembered ?? BotLevel.Medium;
+  private IEnumerable<(BotLevel Level, string Words)> Offered => Levels.Where(l => ShowHard || l.Level != BotLevel.Hard);
+
+  /// <summary>The level picked last when it is still offered (a HARD pick while the flag is off is not), else MEDIUM.</summary>
+  private BotLevel Highlighted => _remembered is { } level && Offered.Any(l => l.Level == level) ? level : BotLevel.Medium;
 
   protected override async Task OnInitializedAsync()
   {
