@@ -18,7 +18,7 @@ reached, means the default.
 | `BidHint` | off (not built yet) | |
 | `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
 | `Series` | off (not built yet) | |
-| `Records` | off (not built yet) | |
+| `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
 | `BotVoices` | off | Bots wear the plain robot mark and say the table's words, as before. |
 | `SeeTheHands` | off (not built yet) | |
 | `HardBot` | off (not built yet) | |

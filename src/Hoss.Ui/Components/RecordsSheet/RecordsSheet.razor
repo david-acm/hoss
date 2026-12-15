@@ -1,0 +1,105 @@
+@namespace Hoss.Ui.Components
+@implements IDisposable
+@inject RecordMemory Records
+@* Records (flag Records, owner decision 6): the player's record card, kept on this device only (RecordMemory), opened
+   from the landing page's foot. A bottom sheet on a phone, a centred dialog on a wide screen, as What's new is. Close
+   (✕), a tap outside, Escape or the back button close it. *@
+
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigation" />
+
+<div class="sheet-scrim" data-testid="records-scrim" @onclick="CloseAsync"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="records-title" data-testid="records-sheet"
+         @onkeydown="OnKeyDown" tabindex="-1" @ref="_sheet">
+  <span class="grabber" aria-hidden="true"></span>
+  <div class="sheet-head">
+    <div class="titles">
+      <h2 class="sheet-title" id="records-title">YOUR RECORD</h2>
+      <span class="kept" data-testid="records-kept">Kept on this device</span>
+    </div>
+    <button type="button" class="close" aria-label="Close your record" data-testid="records-close" @onclick="CloseAsync">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+
+  <div class="body">
+    @* Nothing shows until the device's record has been read. *@
+    @if (_book is { Played: 0 })
+    {
+      <p class="empty" data-testid="records-empty">Finish a game to start your record.</p>
+    }
+    else if (_book is not null)
+    {
+      <dl class="stats">
+        <div class="stat" data-testid="records-played"><dt>GAMES</dt><dd>@_book.Played</dd></div>
+        <div class="stat" data-testid="records-won"><dt>WON</dt><dd>@_book.Won</dd></div>
+        <div class="stat" data-testid="records-hosses"><dt>HOSSES MADE</dt><dd>@_book.HossesMade of @_book.HossesCalled</dd></div>
+        <div class="stat" data-testid="records-double-hosses"><dt>DOUBLE HOSSES</dt><dd>@_book.DoubleHossesMade of @_book.DoubleHossesCalled</dd></div>
+        <div class="stat" data-testid="records-sets"><dt>SETS ON THEM</dt><dd>@_book.SetsOnThem</dd></div>
+        <div class="stat" data-testid="records-comeback"><dt>BEST COMEBACK</dt><dd>@(_book.BestComeback > 0 ? $"{_book.BestComeback} down" : "—")</dd></div>
+        <div class="stat wide" data-testid="records-streak"><dt>LONGEST WIN STREAK</dt><dd>@_book.LongestStreak</dd></div>
+      </dl>
+    }
+    @if (_book is not null)
+    {
+      <h3 class="feats-title">FEATS</h3>
+      <ul class="feats">
+        @foreach (var feat in Enum.GetValues<Feat>())
+        {
+          var earned = _book.Feats.Contains(feat);
+          <li class="feat @(earned ? "earned" : "")" data-testid="records-feat" data-feat="@feat" data-earned="@(earned ? "true" : "false")">
+            <span class="mark" aria-hidden="true">@(earned ? "★" : "☆")</span>
+            <span>@RecordBook.Name(feat)</span>
+            <span class="sr">@(earned ? "earned" : "not yet")</span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>
+
+@code {
+  private ElementReference _sheet;
+  private RecordBook? _book;
+  private bool _done;
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  /// <summary>The record as stored; one that can't be read shows as none yet.</summary>
+  protected override async Task OnInitializedAsync() => _book = await Records.RecallAsync() ?? RecordBook.Empty;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+    {
+      try
+      {
+        await _sheet.FocusAsync();   // so Escape reaches the sheet, and a screen reader starts in it
+      }
+      catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+      {
+        // Focus is a nicety: a prerender, a closed circuit or a missing element leaves the sheet usable as it is.
+        _ = ex;
+      }
+    }
+  }
+
+  private Task CloseAsync()
+  {
+    _done = true;
+    return OnClose.InvokeAsync();
+  }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+  /// <summary>The back button (or any link) while the sheet is open closes the sheet and stays on the page.</summary>
+  private async Task OnBeforeNavigation(LocationChangingContext context)
+  {
+    if (_done)
+      return;
+    context.PreventNavigation();
+    await CloseAsync();
+  }
+
+  public void Dispose() => _done = true;
+}
