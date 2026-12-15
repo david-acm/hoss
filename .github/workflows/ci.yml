@@ -212,6 +212,13 @@ jobs:
           bash tests/scripts/select-xcode.test.sh
           bash tests/scripts/ios-screen-check.test.sh
 
+      # The PR iOS compile on GitHub's scarce xcode-27 runners (docs/ios-release.md#when-no-mac-runner-comes): the wait for
+      # this Linux build, the explanation in "iOS shell result" and the one re-run of a compile dropped for want of a runner.
+      - name: Script tests (Mac runner retry)
+        run: |
+          shellcheck .github/scripts/mac-runner.sh tests/scripts/mac-runner.test.sh
+          bash tests/scripts/mac-runner.test.sh
+
       - name: NuGet cache
         uses: actions/cache@v6
         with:
