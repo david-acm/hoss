@@ -18,7 +18,7 @@ for project in Hoss.Tests Hoss.UiTests Hoss.WebTests; do
     echo "coverage: FAST=1, skipping Hoss.WebTests (Hoss.Web is then measured by no suite)"
     export EXPECT_ASSEMBLIES="${EXPECT_ASSEMBLIES:-Hoss,Hoss.Ui}"; continue
   fi
-  dotnet test "tests/$project" --no-build -c Release --nologo --filter "Category!=ChaosExplore" \
+  dotnet test "tests/$project" --no-build -c Release --nologo --filter "Category!=ChaosExplore&Category!=BotStrength" \
     --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory "$COV"
 done
 

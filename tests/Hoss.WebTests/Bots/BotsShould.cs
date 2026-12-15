@@ -11,13 +11,15 @@ namespace Hoss.WebTests.Bots;
 
 public class BotsShould(AppFixture fixture) : IntegrationTest(fixture)
 {
-  [Fact]
-  public async Task Deal_and_play_through_to_the_human_once_the_human_readies()
+  [Theory]
+  [InlineData(BotLevel.Easy)]
+  [InlineData(BotLevel.Hard)]
+  public async Task Deal_and_play_through_to_the_human_once_the_human_readies(BotLevel level)
   {
     var gameId = await Host.CreateGameAsync();
     var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
     foreach (var team in new[] { Team.EastWest, Team.NorthSouth, Team.EastWest })
-      await Host.AddBotAsync(gameId, ann.PlayerId, team, BotLevel.Easy);
+      await Host.AddBotAsync(gameId, ann.PlayerId, team, level);
 
     // Readying up cascades GameChanged -> BotTurn -> GameChanged ... until it is Ann's move.
     var tracked = await Host.TrackActivity(TimeSpan.FromSeconds(60)).ExecuteAndWaitAsync((IMessageContext _) =>

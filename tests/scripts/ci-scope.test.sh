@@ -67,7 +67,9 @@ SQL_JOBS="build-test chaos e2e smoke-scripts"
 declare -A STARTS=(
   [deploy.yml:push]="server shared ui icons infra-bicep infra-scripts deploy-script nuget-bump actions-bump dockerfile"
   [ios-release.yml:push]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions actions-bump"
-  [ios-shell.yml:pull_request]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions render-needed-script actions-bump"
+  # Every PR: its "iOS shell result" check must always appear (main's ruleset can require it); the first job decides
+  # what spends macOS minutes (ios-render-needed.sh, tested in ios-release.test.sh).
+  [ios-shell.yml:pull_request]="${!FILES[*]}"
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
                                ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts
                                release-script"

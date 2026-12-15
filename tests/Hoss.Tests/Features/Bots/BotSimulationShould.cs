@@ -43,6 +43,37 @@ public class BotSimulationShould
   }
 
   /// <summary>
+  /// A quick check per PR on tables that mix Hard with the other levels, partners of different levels included: every
+  /// game finishes, no move rejected. A Hard game is dear (far more so under the coverage run's instrumentation), so the
+  /// larger tables and the strength bars run nightly (<see cref="BotStrengthShould"/>, Category=BotStrength).
+  /// </summary>
+  [Theory]
+  [InlineData(BotLevel.Hard, BotLevel.Easy, BotLevel.Medium, BotLevel.Hard)]
+  [InlineData(BotLevel.Easy, BotLevel.Hard, BotLevel.Hard, BotLevel.Medium)]
+  [InlineData(BotLevel.Hard, BotLevel.Hard, BotLevel.Hard, BotLevel.Hard)]
+  public void Finish_a_few_seeded_tables_with_Hard_bots_and_no_rejected_move(BotLevel north, BotLevel east, BotLevel south, BotLevel west)
+  {
+    for (var seed = 0; seed < QuickHardGames; seed++)
+    {
+      var game = Play(Given(FourBots(north, east, south, west)), seed);
+
+      game.Stage.Should().Be(GameStage.Finished, $"game {seed} ends (hand {game.HandNumber}, scores {game.Scores})");
+      game.Scores.Winner.Should().Be(game.Winner);
+    }
+  }
+
+  /// <summary>A strength smoke per PR: Hard wins most of a few seeded games against Medium, from both sides.</summary>
+  [Fact]
+  public void Let_Hard_win_most_of_a_few_games_against_Medium()
+  {
+    var result = BotMatch.Run(BotLevel.Hard, BotLevel.Medium, QuickHardGames);
+
+    result.Wins.Should().BeGreaterThan(result.Games / 2, result.ToString());
+  }
+
+  private const int QuickHardGames = 3;
+
+  /// <summary>
   /// Medium against Easy, from both sides of the table: the Medium team must win clearly more often.
   /// Measured: Medium won all 300 games from either side, and all 300 again for seeds 1000, 5000 and 20000
   /// onwards (Medium against Medium splits about evenly), so the 90% bar is conservative.
