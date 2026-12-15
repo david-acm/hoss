@@ -96,6 +96,43 @@ public sealed class SnowShould : UiTest
   }
 
   [Fact]
+  public void LetTheSnowFallWhenTheTiltCannotStart()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetException(new Microsoft.JSInterop.JSException("no orientation here"));
+
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+    cut.FindAll("[data-testid=snowfall] svg.flake").Should().NotBeEmpty();
+  }
+
+  [Fact]
+  public async Task LeaveQuietlyWhenThePageIsAlreadyGone()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("start", _ => true).SetVoidResult();
+    module.SetupVoid("stop", _ => true).SetException(new Microsoft.JSInterop.JSDisconnectedException("circuit gone"));
+    var cut = Render<Home>(p => p.AddCascadingValue(Folk));
+    cut.WaitForAssertion(() => module.VerifyInvoke("start"));
+
+    var leave = async () => await DisposeComponentsAsync();
+
+    await leave.Should().NotThrowAsync();
+  }
+
+  [Fact]
+  public async Task HaveNothingToStopOutOfSeason()
+  {
+    Render<Home>();
+
+    var leave = async () => await DisposeComponentsAsync();
+
+    await leave.Should().NotThrowAsync();
+    JSInterop.Invocations.Should().NotContain(i => i.Identifier == "stop");
+  }
+
+  [Fact]
   public void ReadNoTiltOutOfSeason()
   {
     Render<Home>();
