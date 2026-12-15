@@ -15,7 +15,13 @@ public static class GameView
   /// Tonight's series for <paramref name="game"/>, given the games before it in its rematch chain (oldest first): its
   /// number and each team's wins (finished games only, this one included). Null when it is the first game.
   /// </summary>
-  public static SeriesView? SeriesOf(IReadOnlyList<HossGame> earlier, HossGame game) => throw new NotImplementedException();
+  public static SeriesView? SeriesOf(IReadOnlyList<HossGame> earlier, HossGame game)
+  {
+    if (earlier.Count == 0)
+      return null;
+    var winners = earlier.Append(game).Select(g => g.Winner).ToList();
+    return new SeriesView(earlier.Count + 1, winners.Count(w => w == Team.NorthSouth), winners.Count(w => w == Team.EastWest));
+  }
 
   public static GameResponse For(HossGame game, PlayerId? viewer, SeriesView? series = null) => new(
     game.GameId.Value,
@@ -46,6 +52,15 @@ public static class GameView
     Winner = game.Winner,
     RematchGameId = game.RematchGameId?.Value,
     History = [.. game.History.Select(ToView)],
+    Series = series,
+    LastDeal = game.LastDeal is { } deal ? ToView(deal) : null,
+  };
+
+  // A scored hand only (HossGame keeps nothing else here): every seat, and the swap without the discard.
+  private static DealView ToView(DealtHand deal) => new(deal.HandNumber, deal.Dealer.Number,
+    [.. deal.Hands.OrderBy(h => h.Key.Number).Select(h => new SeatCardsView(h.Key.Number, h.Value))])
+  {
+    Swap = deal is { LoneSeat: { } lone, SittingOut: { } partner, Ask: { } ask } ? new SwapView(lone.Number, partner.Number, ask, deal.Given) : null,
   };
 
   private static PlayView ToView(Play play) => new(play.Seat.Number, play.Card);

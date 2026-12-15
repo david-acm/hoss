@@ -196,6 +196,8 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     Dealer = e.Dealer,
     CurrentSeat = e.Dealer.Next(),
     Hands = e.Hands,
+    Dealt = e.Hands,
+    LastDeal = null,
     Bids = [],
     WinningBid = null,
     LoneSeat = null,
@@ -320,8 +322,19 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
       ? [.. History, new ScoredHand(HandNumber, Dealer ?? FirstDealer, won, TricksWonBy(won.Seat.Team),
           e.Team == Team.NorthSouth ? e.Points : 0, e.Team == Team.EastWest ? e.Points : 0, e.Totals)]
       : History;
-    return (this with { Scores = e.Totals, LastHand = result, History = history }).NextHand();
+    return (this with { Scores = e.Totals, LastHand = result, History = history, LastDeal = DealtThisHand() }).NextHand();
   }
+
+  /// <summary>
+  /// This hand as it was dealt, with its swap. Null for a hand whose deal the snapshot never saw (one dealt before the
+  /// snapshot kept deals).
+  /// </summary>
+  private DealtHand? DealtThisHand() => Dealt.Count == Seat.Count
+    ? new DealtHand(HandNumber, Dealer ?? FirstDealer, Dealt)
+    {
+      LoneSeat = LoneSeat, SittingOut = SittingOut, Ask = LoneSeat is null ? null : PartnerAsk, Given = LoneSeat is null ? null : ReceivedCard,
+    }
+    : null;
 
   public HossGame Apply(V1.GameWon e) => this with { Stage = GameStage.Finished, Winner = e.Team, CurrentSeat = null };
 
@@ -350,6 +363,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     return this with
     {
       Stage = GameStage.ReadyToDeal, Dealer = dealer, CurrentSeat = dealer, Hands = new Dictionary<Seat, IReadOnlyList<Card>>(),
+      Dealt = new Dictionary<Seat, IReadOnlyList<Card>>(),
       Bids = [], WinningBid = null, LoneSeat = null, SittingOut = null, PartnerAsk = null, ReceivedCard = null,
       Discarded = false, Trump = null, TrickLeader = null, TrickPlays = [], TricksTaken = [],
     };
