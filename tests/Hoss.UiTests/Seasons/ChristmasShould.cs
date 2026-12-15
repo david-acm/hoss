@@ -32,7 +32,7 @@ public sealed class ChristmasShould : UiTest
     var season = cut.Find("[data-testid=logo-season]");
     season.GetAttribute("data-season").Should().Be("christmas");
     season.GetAttribute("data-style").Should().Be("folk");
-    season.QuerySelector("path.snow").Should().NotBeNull("snow rests on the marker's arched top");
+    season.QuerySelector("path.snow").Should().NotBeNull("snow rests on the marker's keystone top");
     season.QuerySelectorAll(".holly .berry").Should().HaveCount(3);
   }
 
