@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Tests for test-retry.sh against a fake dotnet: each call follows the next entry of FAKE_RUNS (';'-separated):
 #   pass | fail:<Ns.Class.Method>,... (prints those as failed, exit 1; a trailing ~ prints a theory's arguments) |
-#   crash (a build error: exit 1, no failed test)
+#   crash (a build error: exit 1, no failed test) |
+#   hang:<Ns.Class.Method>,...:<running test> (what --blame-hang-timeout prints: the failed tests before the hang, then
+#   the aborted run naming the test that was running; exit 1) |
+#   abort:<Ns.Class.Method>,...:<running test> (a test host that crashed after those failures: the same, without the
+#   inactivity message)
 # and logs its arguments, one call per line, to FAKE_LOG.
 # shellcheck disable=SC2016  # the expected summary lines hold literal backticks
 set -uo pipefail
@@ -32,6 +36,22 @@ case $run in
     echo "Failed!  - Failed:     ${#failed[@]}, Passed:     2"
     exit 1 ;;
   crash) echo "error CS1002: ; expected"; exit 1 ;;
+  hang:*|abort:*)
+    rest=${run#*:}
+    IFS=',' read -r -a failed <<< "${rest%%:*}"
+    for t in "${failed[@]}"; do [[ -n $t ]] && echo "  Failed $t [12 ms]"; done
+    echo "  Passed Ns.Other.Fine [1 ms]"
+    echo "The active test run was aborted. Reason: Test host process crashed"
+    [[ $run == hang:* ]] && echo "Data collector 'Blame' message: The specified inactivity time of 5 minutes has elapsed. Collecting hang dumps from testhost and its child processes."
+    echo
+    echo "Test Run Aborted."
+    echo
+    echo "The active Test Run was aborted because the host process exited unexpectedly. Please inspect the call stack above, if available, to get more information about where the exception originated from."
+    echo "The test running when the crash occurred: "
+    echo "${rest#*:}"
+    echo
+    echo "This test may, or may not be the source of the crash."
+    exit 1 ;;
 esac
 FAKE
 chmod +x "$WORK/bin/dotnet"
@@ -108,12 +128,77 @@ run crash "crash" -- web dotnet test tests/Hoss.WebTests
 check "a run that names no failed test (build error, crash) is not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
 check "it says why" says 'names no failed test: not retried'
 
+# A hang caught by --blame-hang-timeout aborts the run. The tests that failed before it must not be retried: a passing
+# rerun would turn the hang into a green step with a warning. A hang fails the step, with the hang dump as evidence.
+run hang "hang:Ns.A.First:Ns.Z.Stuck;pass" -- chaos dotnet test tests/Hoss.WebTests --filter "Category=Chaos" \
+  --blame-hang-timeout 5m --blame-hang-dump-type mini --results-directory coverage
+check "a hang is not retried, even with failed tests before it" test "$CODE" -ne 0 -a "$CALLS" -eq 1
+check "a hang is an error naming the test that was running and the limit" \
+  says '::error title=Test hang::chaos: no test finished for 5 minutes; the test running: Ns.Z.Stuck'
+check "it points at the hang dump" says '_hangdump.dmp'
+check "the summary names the hang" has '### Test hang: chaos' "$CASE/summary"
+check "the hung run's earlier failure is not listed as retried" bash -c "! grep -qF 'Retried tests' '$CASE/summary'"
+
+run hangonly "hang::Ns.Z.Stuck" -- e2e dotnet test tests/Hoss.E2eTests --blame-hang-timeout 5m
+check "a hang with no failed test before it fails the step, not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
+check "it is still reported as a hang" says '::error title=Test hang::e2e: no test finished for 5 minutes'
+
+run abort "abort:Ns.A.First:Ns.Z.Boom;pass" -- web dotnet test tests/Hoss.WebTests
+check "a crashed test host is not retried, even with failed tests before it" test "$CODE" -ne 0 -a "$CALLS" -eq 1
+check "a crash is an error naming the test that was running" \
+  says '::error title=Test host crashed::web: the test host crashed; the test running: Ns.Z.Boom'
+
+run rerunhang "fail:Ns.A.First;hang::Ns.A.First" -- e2e dotnet test tests/Hoss.E2eTests --blame-hang-timeout 5m
+check "a rerun that hangs fails the step" test "$CODE" -ne 0 -a "$CALLS" -eq 2
+check "the rerun's hang is reported too" says '::error title=Test hang::e2e (rerun): no test finished for 5 minutes'
+
+run blame "fail:Ns.A.First;pass" -- e2e dotnet test tests/Hoss.E2eTests --filter "Category=E2E" \
+  --blame-hang-timeout 5m --blame-hang-dump-type mini --results-directory r
+check "the rerun keeps the hang timeout and dump type" \
+  bash -c "sed -n 2p '$CASE/log' | grep -qF -- '--blame-hang-timeout 5m --blame-hang-dump-type mini'"
+
 run many "fail:N.A.a,N.A.b,N.A.c;pass" RETRY_MAX=2 -- web dotnet test tests/Hoss.WebTests
 check "more failures than RETRY_MAX are a break, not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
 check "it says so" says 'more than 2'
 
 run usage "pass" -- unit
 check "no command is a usage error" test "$CODE" -eq 2 -a "$CALLS" -eq 0
+
+# ── The workflows' wiring ───────────────────────────────────────────────────────────────────────────────────────────
+# Every `dotnet test` step in CI (and the deploy's live browser smoke) bounds a hang twice: --blame-hang-timeout ends the
+# run with a hang dump when no test finishes for 5 minutes, and the step's own timeout-minutes stops anything else that
+# hangs (docs/ci-timeouts.md). A new test step without them is the 20-minute hang this guards against.
+wiring() {
+  python3 - "$ROOT/.github/workflows/$1" <<'PY'
+import re, sys
+lines = open(sys.argv[1]).read().split('\n')
+steps, cur = [], None
+for line in lines:
+    m = re.match(r'^(\s*)- (name|uses|run):', line)
+    if m:
+        cur = {'indent': len(m.group(1)), 'text': []}
+        steps.append(cur)
+    elif cur is not None and line.strip() and (len(line) - len(line.lstrip())) <= cur['indent']:
+        cur = None
+    if cur is not None: cur['text'].append(line)
+ok, seen = True, 0
+for st in steps:
+    body = '\n'.join(st['text'])
+    if 'dotnet test' not in body: continue
+    seen += 1
+    name = re.search(r'name: (.*)', body)
+    name = name.group(1) if name else body.split('\n')[0]
+    if not re.search(r'^\s*timeout-minutes: \d+', body, re.M): ok = False; print(f'{name}: no step timeout-minutes')
+    if '--blame-hang-timeout 5m' not in body or '--blame-hang-dump-type mini' not in body:
+        ok = False; print(f'{name}: no --blame-hang-timeout 5m --blame-hang-dump-type mini')
+if seen == 0: ok = False; print('no dotnet test step found')
+sys.exit(0 if ok else 1)
+PY
+}
+CODE=0; CALLS=0; OUT=$(wiring ci.yml 2>&1) || CODE=1
+check "every dotnet test step in ci.yml has a step timeout and the hang timeout" test "$CODE" -eq 0
+CODE=0; OUT=$(wiring deploy-azure.yml 2>&1) || CODE=1
+check "the live browser smoke test has them too" test "$CODE" -eq 0
 
 echo "test-retry.test.sh: $pass passed, $fail failed"
 [[ $fail -eq 0 ]]
