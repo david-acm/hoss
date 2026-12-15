@@ -60,6 +60,25 @@ const simple = svg => svg.replace(/<rect class="edge"[^>]*\/>/, '').replace(/<pa
 const shellCopy = (svg, size, note) => `<?xml version="1.0" encoding="UTF-8"?>\n<!-- ${note} Written by assets/logo/render.js. -->\n` +
   svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
 
+// The Christmas icon (in season with the Christmas flag on: Hoss.Ui's SeasonIcons): the same plaque with snow resting on
+// its top edge and a sprig of holly on the snow's left end, in the Christmas logo's colours (marker-wood-christmas.svg)
+// and its holly leaf (Hoss.Ui's SeasonArt.HollyLeaf). Drawn under the H (the H stays the last path; nothing overlaps it).
+const hollyLeaf = 'M0 0C3-3.4 5.6-2.2 7.3-5.4 8.1-2.9 10.6-2.6 12.4-5.1 13.1-2.4 15.8-1.7 18-4 18.3-1.6 20.2-.4 22 0 ' +
+  '20.2.4 18.3 1.6 18 4 15.8 1.7 13.1 2.4 12.4 5.1 10.6 2.6 8.1 2.9 7.3 5.4 5.6 2.2 3 3.4 0 0z';
+const snowUnderside = 'C97,17 93,19.5 90,15.5 C86,18.5 81,14.6 76,17.4 C71,14.4 65,17.8 59,15.6 C55,18.4 45,18.4 41,15.6 ' +
+  'C35,17.8 29,14.4 24,17.4 C19,14.6 14,18.5 10,15.5 C7,19.5 3,17 0.6,21Z';
+const christmas = (svg, { square = false } = {}) => {
+  const top = square ? 'M0.6,21 L0.6,0.6 L99.4,0.6 L99.4,21 ' : 'M0.6,21 A21.4,21.4 0 0 1 22,0.6 L78,0.6 A21.4,21.4 0 0 1 99.4,21 ';
+  const snow = `<path class="snow" d="${top}${snowUnderside}" fill="#FBF8F1" stroke="#C3CDD8" stroke-width="1" stroke-linejoin="round"/>`;
+  const holly = '<g class="holly" transform="translate(3 1)" stroke="#1F5A2C">' +
+    `<path transform="translate(19 16) rotate(198)" d="${hollyLeaf}" fill="#3D8A4A" stroke-width=".9"/>` +
+    `<path transform="translate(21 16) rotate(-22)" d="${hollyLeaf}" fill="#1F5A2C" stroke-width=".9"/>` +
+    '<g fill="#C9332A" stroke-width=".6"><circle class="berry" cx="17.6" cy="17.4" r="2.7"/>' +
+    '<circle class="berry" cx="22.6" cy="17.6" r="2.7"/><circle class="berry" cx="20.1" cy="13.6" r="2.7"/></g></g>';
+  return svg.replace('aria-label="Hoss"', 'aria-label="Hoss, dressed for Christmas"')
+    .replace('<path class="h', `${snow}${holly}<path class="h`);
+};
+
 const glow = 'filter:drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)';
 
 (async () => {
@@ -90,6 +109,22 @@ const glow = 'filter:drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)
   // Apple's: opaque, square corners; the plaque fills the square and iOS applies its own mask.
   await shoot(ios, path.join(icons, 'apple-touch-icon.png'), 180, 180);
   await shoot(ios, path.join(icons, 'icon-1024-ios.png'), 1024, 1024);
+
+  // The Christmas set (icons/christmas, the same files) and the iOS app's alternate icon (Seasonal.xcassets).
+  const xmas = path.join(icons, 'christmas');
+  fs.mkdirSync(xmas, { recursive: true });
+  const xmasWood = christmas(wood), xmasIos = christmas(ios, { square: true }), xmasFavicon = christmas(favicon);
+  fs.writeFileSync(path.join(xmas, 'favicon.svg'), xmasFavicon);
+  fs.writeFileSync(path.join(xmas, 'icon-wood.svg'), xmasWood);
+  fs.writeFileSync(path.join(xmas, 'icon-ios.svg'), xmasIos);
+  await shoot(xmasFavicon, path.join(xmas, 'favicon-32.png'), 32, 32, { transparent: true });
+  for (const size of [192, 512, 1024])
+    await shoot(xmasWood, path.join(xmas, `icon-${size}.png`), size, size, { transparent: true });
+  await shoot(xmasIos, path.join(xmas, 'apple-touch-icon.png'), 180, 180);
+  await shoot(xmasIos, path.join(xmas, 'icon-1024-ios.png'), 1024, 1024);
+  const alternate = path.join(root, 'src', 'Hoss.Shell', 'Platforms', 'iOS', 'Resources', 'Seasonal.xcassets');
+  fs.mkdirSync(path.join(alternate, 'AppIconChristmas.appiconset'), { recursive: true });
+  fs.copyFileSync(path.join(xmas, 'icon-1024-ios.png'), path.join(alternate, 'AppIconChristmas.appiconset', 'icon-1024.png'));
 
   // The masters as pictures, with the real fonts (marker 1600x1200 with its post, transparent).
   await shoot(fs.readFileSync(path.join(here, 'marker-wood.svg'), 'utf8'), path.join(here, 'marker-wood.png'), 1600, 1200, { transparent: true });
