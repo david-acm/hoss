@@ -32,7 +32,7 @@ its macOS **compile** (`ios-render-needed.sh`), the rest run only its two Linux 
 | `contracts/**` (App API compatibility) | Build & test, SQL Server image | – | – | – | ✓ |
 | Tests only (`tests/**`) | ✓ all but Container image | – | – | – | ✓ |
 | `ci.yml`, CI or deploy scripts (`.github/**`) | ✓ all | deploy's own files only | – | – | ✓ |
-| iOS workflows, actions and scripts (`ios-*.yml`, `.github/actions/ios-*`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-render-needed.sh`: PR-only) | ✓ | ✓ |
+| iOS workflows, actions and scripts (`ios-*.yml`, `.github/actions/ios-*`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-render-needed.sh`: it changes no app) | ✓ | ✓ |
 | NuGet bump (`Directory.Packages.props`) | ✓ all | ✓ | – | – | ✓ |
 | Actions bump (every workflow) | ✓ all | ✓ | ✓ | ✓ | ✓ |
 | Anything else (build-wide files, a new folder) | ✓ all | as its path says | – | – | ✓ |
@@ -90,7 +90,8 @@ ran or was skipped as not needed, so a deploy of an infra-only commit (where CI 
 `src/Hoss.Ui/**`, `src/Hoss.Shell/**`, `src/Hoss.Shared/**`, the site icons (the app's icon and splash are copies of
 them; a logo change on main starts a build so the copy is not forgotten) and the release pipeline (`ios-release.yml`,
 `ios-build.yml`, `ios-render.yml`, setup-maui, the `ios-render` and `ios-signed-ipa` actions and the release scripts). Not docs, server code, infra, tests, or a
-non-iOS workflow; and not `ios-render-needed.sh`, which only decides a PR's render check.
+non-iOS workflow; and not `ios-render-needed.sh`, which only decides the render check (a PR's, and a release's with
+`MODE=release`) and changes nothing in the app.
 
 **`src/Hoss.Shared` counts whole.** `Hoss.Shared.csproj` has no package, no framework reference and no exclusion: the
 SDK compiles every `.cs` file in it, and `Hoss.Ui` (so the app) references the project. There is no server-only folder

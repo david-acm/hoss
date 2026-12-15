@@ -12,7 +12,8 @@ push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or t
   release     xcode-27, env ios-signing   ONE job; each step runs only if every step before it passed:
                 1. the four secrets are set (ios-release-secrets.sh; seconds, not after the builds)
                 2. iOS app renders: the app built Release launches on a simulator and shows the landing page
-                   (.github/actions/ios-render, about 20-25 minutes; the same check as ios-render.yml). The
+                   (.github/actions/ios-render, about 20 minutes; the same check as ios-render.yml), only when
+                   plan says the release needs it (see "When a release renders" below). The
                    simulator is shut down when the check ends, pass or fail (.github/scripts/ios-simulator.sh), so
                    step 3 has the runner to itself. Booting it during the build is an opt-in input
                    (boot-during-build), off: the build beside a booting simulator took twice as long (PR #179)
@@ -38,6 +39,16 @@ and main's ruleset can require it ([ci-merge-gate.md](ci-merge-gate.md#the-ios-c
   `setup-maui`, the iOS composite actions or the iOS scripts; a change to `Hoss.Ui`, `Hoss.Shared` or the icons is
   render-checked on `main` before its TestFlight build (above), and every night (06:43 UTC; or Actions → iOS app
   renders → Run workflow).
+
+**When a release renders.** `plan` (Linux) runs `.github/scripts/ios-release-render.sh`: it takes the commits since the
+previous **successful** release run (`release-base.sh`) and asks `MODE=release ios-render-needed.sh` whether any file can
+break the app's startup: `src/Hoss.Shell/**`, the iOS workflows, `setup-maui` and `.github/actions/ios-*`, the iOS
+scripts (`ios-*`, `select-xcode*`, `testflight-*`), `src/Hoss.Ui/wwwroot/**/*.js`, `index.html`, `App.razor`,
+`Routes.razor`, `_Imports.razor`, `HossUi.cs`, `src/Hoss.Ui/Layout/**`, the Ui and Shared `.csproj`,
+`Directory.Packages.props`, `Directory.Build.*`, `global.json` and the site icons. If none did (pages, components, C# in
+`Hoss.Ui` or `Hoss.Shared`), the release goes straight to the signed `.ipa`; the nightly run still renders `main`. No
+earlier successful release, or an API error, means render. Actions → "iOS release (TestFlight)" → Run workflow takes
+`render: auto | always | skip` (default `auto`). The decision and the files behind it are in `plan`'s job summary.
 
 `iOS shell result` is green when the compile passed or was not needed, red when it failed, was cancelled or was skipped
 although needed (`.github/scripts/ci-result.sh`, as CI's `CI result`). It does not wait for the render check, which
