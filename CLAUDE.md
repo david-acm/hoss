@@ -387,7 +387,8 @@ setup; no shared mutable state; pick the lowest layer that can catch the bug.
 those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the `Failed …` lines of the
 first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
 summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
-`RETRY_MAX` (5) failures is not retried. The retry is a signal, not a fix: **a test that needed a retry twice in a week
+`RETRY_MAX` (5) failures is not retried, and neither is an aborted run (a hang or a crashed test host), even when tests
+failed before it: a hang fails the step with `::error title=Test hang::` naming the running test. The retry is a signal, not a fix: **a test that needed a retry twice in a week
 moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`) with an issue naming the
 runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
 flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
@@ -436,7 +437,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, image scan, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, chromium-deps, test shards, CI result, image scan, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
@@ -448,7 +449,15 @@ first **SQL Server image** job and never pull from mcr.microsoft.com themselves:
 retried, `::error::` naming the registry) only on a miss; each job restores and loads it in the background
 (`.github/actions/sql-image`) and waits for it before its tests (`.github/scripts/sql-image.sh`, tested by
 `tests/scripts/sql-image.test.sh`); it needs `changes` too and runs only when one of those jobs does (its own
-`sql-image` output). `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+`sql-image` output). `Category=ChaosExplore` runs in no PR job. **Time limits** ([`docs/ci-timeouts.md`](docs/ci-timeouts.md), the numbers
+behind them): every `dotnet test` in CI and the live smoke passes `--blame-hang-timeout 5m --blame-hang-dump-type mini`
+(no test finishing for 5 min aborts the run with a dump of the test host; uploaded as `hang-dumps-*` or in the E2E
+`test-results`) and has a step `timeout-minutes` (8 for Build & test's test steps and the deploy smoke scripts, 10 for
+the Chaos and E2E shards: the hang timeout + the slowest healthy run + room for the dump), so a hang fails in minutes
+with evidence instead of at the 15-20 min job timeout; `test-retry.test.sh` fails a test step without them. Chromium's
+OS packages (`.github/actions/chromium`, E2E shards and live smoke) come from a cache of apt's `.deb` files and are
+installed by `.github/scripts/chromium-deps.sh` in 150 s attempts, three at most (a slow apt mirror once took 13 min;
+tested by `tests/scripts/chromium-deps.test.sh`). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 **`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
 only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left

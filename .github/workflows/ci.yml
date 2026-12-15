@@ -178,6 +178,12 @@ jobs:
           shellcheck tests/scripts/test-retry.sh tests/scripts/test-retry.test.sh
           bash tests/scripts/test-retry.test.sh
 
+      # The E2E jobs' bounded, retried, cached Chromium OS packages (.github/actions/chromium), against fake pwsh/dpkg.
+      - name: Script tests (chromium-deps.sh)
+        run: |
+          shellcheck .github/scripts/chromium-deps.sh tests/scripts/chromium-deps.test.sh
+          bash tests/scripts/chromium-deps.test.sh
+
       - name: Script tests (prepush.sh)
         run: |
           shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
@@ -214,14 +220,22 @@ jobs:
 
       # Every test step goes through test-retry.sh: a failed test is rerun once, alone; a pass on the rerun is a
       # warning and a row in the job summary, a second failure fails the job (the flaky-test policy, CLAUDE.md).
+      # Every test step is bounded twice (docs/ci-timeouts.md): --blame-hang-timeout ends the run with a hang dump when no
+      # test finishes for 5 minutes (test-retry.sh never retries a hang: it fails the step), and the step's own
+      # timeout-minutes (the 5-minute hang timeout + the slowest healthy run + room for the dump and a retry) stops
+      # anything else. The dumps are uploaded on failure ("Upload hang dumps").
       - name: Unit tests
+        timeout-minutes: 8
         run: >
           bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: UI component tests (bUnit)
+        timeout-minutes: 8
         run: >
           bash tests/scripts/test-retry.sh ui dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
@@ -233,11 +247,12 @@ jobs:
       # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         id: integration
+        timeout-minutes: 8
         env:
           APP_API_REPORT: ${{ runner.temp }}/app-api-compatibility.md
         run: >
           bash tests/scripts/test-retry.sh web dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
-          --logger "console;verbosity=normal"
+          --logger "console;verbosity=normal" --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # The App API compatibility check (docs/decisions/0009-app-api-compatibility.md) runs in the integration tests above
@@ -270,6 +285,18 @@ jobs:
             echo "::error::src/Hoss.Web/Internal/Generated is stale. Run 'dotnet run --project src/Hoss.Web --no-launch-profile -- codegen write' and commit."
             exit 1
           }
+
+      # A hang's evidence: the dump of the test host (and its child processes) and VSTest's sequence of the tests run.
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hang-dumps-build-test-${{ github.run_id }}
+          path: |
+            coverage/**/*_hangdump.dmp
+            coverage/**/Sequence_*.xml
+          retention-days: 7
+          if-no-files-found: ignore
 
       # The three reports above (unit, bUnit, non-chaos WebTests) go to the `coverage` job, which gates them together
       # with the chaos shards' reports.
@@ -331,14 +358,29 @@ jobs:
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 133 s + the 5-minute hang
+      # timeout + room for the dump and a retry.
       - name: Chaos experiments (SQL Server 2025 via Testcontainers)
+        timeout-minutes: 10
         env:
           CLASSES: ${{ matrix.chaos_classes }}
         run: |
           # shellcheck disable=SC2086 # one word per class
           filter="Category=Chaos&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
           bash tests/scripts/test-retry.sh chaos dotnet test tests/Hoss.WebTests --no-build -c Release --filter "$filter" --logger "console;verbosity=normal" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini \
             --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hang-dumps-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: |
+            coverage/**/*_hangdump.dmp
+            coverage/**/Sequence_*.xml
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v7
@@ -437,32 +479,21 @@ jobs:
       - name: Build E2E tests
         run: dotnet build tests/Hoss.E2eTests -c Release
 
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
-
-      - name: Playwright browser cache
-        id: browser-cache
-        uses: actions/cache@v6
+      # The browser (cached per Playwright version) and its OS packages (cached .debs, installed bounded and retried by
+      # .github/scripts/chromium-deps.sh: a slow apt mirror once held this for 13 min). Shard 1 saves the .deb cache.
+      - name: Chromium and its OS packages
+        uses: ./.github/actions/chromium
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      # Uses the Playwright package's own script, so the browser always matches the package version.
-      # A cache hit skips the download; the OS dependencies are installed either way.
-      - name: Install Chromium
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
-
-      - name: Install Chromium OS dependencies
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install-deps chromium
+          save-debs: ${{ matrix.shard == 1 }}
 
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 233 s + the 5-minute hang
+      # timeout + room for the dump and a retry. A hang dump lands in test-results/trx, uploaded below.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
+        timeout-minutes: 10
         env:
           CLASSES: ${{ matrix.e2e_classes }}
         run: |
@@ -470,6 +501,7 @@ jobs:
           filter="Category=E2E&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
           bash tests/scripts/test-retry.sh e2e dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "$filter" \
             --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini \
             --results-directory test-results/trx
 
       - name: Upload screenshots and test results
@@ -519,7 +551,10 @@ jobs:
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
+      # Healthy runs take 17-28 s; the script's own waits give up after 3 min each. 8 min stops a hang well before the
+      # job's 15 (docs/ci-timeouts.md).
       - name: Deploy smoke scripts (wait-ready.sh + smoke-api.sh against a local host)
+        timeout-minutes: 8
         run: |
           shellcheck infra/scripts/smoke-api.sh infra/scripts/wait-ready.sh tests/scripts/smoke-api.test.sh
           bash tests/scripts/smoke-api.test.sh
