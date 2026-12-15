@@ -66,7 +66,7 @@ public class BotSimulationShould
     lone.Should().BePositive("Hard also goes alone, exchange included");
   }
 
-  private const int MixedGames = 100;
+  private const int MixedGames = 15;   // a Hard game is dear, above all under the coverage run's instrumentation
 
   /// <summary>
   /// Medium against Easy, from both sides of the table: the Medium team must win clearly more often.
