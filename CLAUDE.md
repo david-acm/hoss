@@ -622,5 +622,7 @@ is `off` the rule is reported, not enforced.
 ### Autonomy boundaries (AI agents)
 Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or
 the schema; adding/changing a public HTTP endpoint or contract beyond the task; adding or upgrading a
-dependency; implementing a game rule not settled in `docs/rules.md`; anything destructive (force-push,
-history rewrite, data deletion); anything touching auth or secrets.
+dependency; implementing a game rule not settled in `docs/rules.md`; removing, loosening or merging a game rule or
+one of its rule errors (`IHossError` records in `HossErrors`), even one that looks unreachable or redundant after your
+change (an `AddBot` change once deleted `BotsNeedAHuman` that way, #174; `Domain/RuleErrorsShould` pins the list);
+anything destructive (force-push, history rewrite, data deletion); anything touching auth or secrets.
