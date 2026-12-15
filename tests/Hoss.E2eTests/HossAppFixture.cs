@@ -12,6 +12,8 @@ using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
 using Microsoft.Extensions.Configuration.Memory;
 using Hoss.Ui.Theme;
+using Hoss.Web;
+using Microsoft.FeatureManagement;
 using Polecat;
 using Testcontainers.MsSql;
 
@@ -57,6 +59,27 @@ public sealed class HossAppFixture : IAsyncLifetime
     return new Restore(() => calendar.Forced = DefaultSeason);
   }
 
+  private readonly E2eFlags _flags = new();
+
+  /// <summary>
+  /// Pages opened until the result is disposed see the named feature flags on (the local host only): set in the host's
+  /// configuration and read into its flags at once, as the store's refresh would.
+  /// </summary>
+  public async Task<IDisposable> WithFlagsAsync(params string[] names)
+  {
+    var services = _factory?.Services ?? throw new InvalidOperationException("Flags can only be switched on the local host.");
+    _flags.On(names);
+    await ReadFlagsAsync(services);
+    return new Restore(() =>
+    {
+      _flags.Clear();
+      ReadFlagsAsync(services).GetAwaiter().GetResult();
+    });
+  }
+
+  private static async Task ReadFlagsAsync(IServiceProvider services) =>
+    services.GetRequiredService<FeatureFlags>().Set(await FeatureFlagsSetup.ReadAsync(
+      services.GetRequiredService<IFeatureManager>(), services.GetRequiredService<IFeatureDefinitionProvider>()));
   /// <summary>
   /// Pages opened until the result is disposed see the feature flags <paramref name="on"/> switched on (the local host
   /// only), as the owner would switch them in App Configuration (docs/feature-flags.md): set in the host's configuration
@@ -147,20 +170,21 @@ public sealed class HossAppFixture : IAsyncLifetime
     _sql = new MsSqlBuilder(SqlServerImage.Name).Build();
     await _sql.StartAsync();
 
-    _factory = new HostFactory(_sql.GetConnectionString());
+    _factory = new HostFactory(_sql.GetConnectionString(), _flags);
     _factory.UseKestrel(0);
     _factory.StartServer();
     return _factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!
       .Addresses.First().Replace("[::]", "localhost").TrimEnd('/');
   }
 
-  private sealed class HostFactory(string connectionString) : WebApplicationFactory<Program>
+  private sealed class HostFactory(string connectionString, E2eFlags flags) : WebApplicationFactory<Program>
   {
     public FlagSwitches Switches { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
       builder.UseEnvironment("Development");
+      builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       // Last, so it wins: where WithFlags switches flags on for a test.
       builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());

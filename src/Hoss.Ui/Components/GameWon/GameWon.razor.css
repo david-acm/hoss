@@ -37,6 +37,15 @@
   color: var(--hoss-text-muted);
 }
 
+/* Tonight's series (flag Series): a small brass line under GAME OVER. */
+.series {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-primary);
+}
+
 /* The winners' crown is stroked in brass (its own gradient, the stroke attribute); the losers' stays muted. */
 .crown {
   flex: none;
@@ -291,6 +300,7 @@
 }
 
 .hero > .over { --enter-i: 0; }
+.hero > .series { --enter-i: 1; }
 .hero > .crown { --enter-i: 2; animation-name: crown-drop; animation-timing-function: var(--hoss-motion-ease-spring); }
 .hero > .headline { --enter-i: 3; animation-name: headline-pop; animation-timing-function: var(--hoss-motion-ease-spring); }
 .hero > .team { --enter-i: 5; }
