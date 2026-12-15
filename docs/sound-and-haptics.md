@@ -158,7 +158,40 @@ behind a switch of its own that is off by default.
 | Wooden table | **"Brass Rail Waltz"**: a slow 3/4 waltz in D. Mountain dulcimer melody over its drone strings, a low guitar bass on 1, autoharp strums on 2 and 3; a fiddle joins with a counter-line for the second eight bars. | 16 bars, 32.75 s |
 | Neon | **"Night Shift"**: relaxed chiptune in A minor, 96 bpm. Stepped-triangle bass, a thin pulse arpeggio through a ping-pong echo, a pulse lead with a soft octave layer, a pulse-width pad, kick, noise snare and hats; the lead rests for bars 9 to 12 while a high counter-arpeggio answers. | 16 bars, 40 s |
 
-- **Files:** `src/Hoss.Ui/wwwroot/music/<tune>.ogg` (Opus 64 kb/s) and `.m4a` (AAC 96 kb/s), 340 to 510 KB each,
+### Christmas carols
+
+The owner's decision (2026-12-15): in the Christmas season each theme plays three carols instead of its tune, arranged
+in its own style, in a random order. In season means what the decorations follow: the `Christmas` feature flag on and
+December 1 to January 6 (`SeasonCalendar`), i.e. a `SeasonLook` cascaded by `HossThemeProvider`; out of season, or with
+the flag off, the theme's tune as above. Music stays behind the `Music` flag and the player's Music switch.
+
+| Carol | The melody (public domain) | Wooden table (folk) | Neon (arcade) | Length |
+|---|---|---|---|---|
+| **Silent Night** | Franz Xaver Gruber, 1818 | 6/8 in D, a lullaby: the dulcimer over the autoharp picked string by string, the guitar bass on 1 and 4; the fiddle's counter-line from the second phrase. | 6/8 in D: the pulse lead over a rocking pulse arpeggio and triangle bass, no drums; the pad and a soft hat from the second phrase. | 60 s |
+| **Deck the Halls** | *Nos Galan*, traditional Welsh (18th century) | 4/4 in D, 107 bpm: the verse twice, bass on 1 and 3, autoharp strums on 2 and 4; the fiddle joins the second time. | 4/4 in D: the verse twice, octave-bounce bass, an eighth-note arpeggio; the pad, kick, snare and hats the second time. | 78 s |
+| **Jingle Bells** | James Lord Pierpont, 1857 (the chorus) | 4/4 in G, a relaxed 112 bpm: the chorus twice as Deck the Halls, with sleigh bells the second time. | 4/4 in G: as Deck the Halls, with noise-register sleigh bells the second time. | 75 s |
+
+- **Only the melodies are borrowed**, and all three are long in the public domain. The notes were written down for
+  Hoss from the traditional tunes (`tools/music/carols.py`), not copied from any modern arrangement, recording, MIDI or
+  score file; the harmony, accompaniment, counter-lines, intros and endings are our own arrangements, synthesized by
+  `tools/music/render.py` with the theme tunes' own instruments (no samples). Instrumental only: no lyrics anywhere.
+- **Played through, not looped:** each carol has a short intro and an ending that rings out, and its file fades to
+  silence over its last 2.5 s. The page asks the module for the theme's playlist (`ThemeMusic.For(theme, season)`:
+  `christmas-folk` or `christmas-arcade`); `hoss-music.js` plays a carol through and, as it fades, cross-fades into the
+  next (1.5 s), then the next, for as long as Music is on.
+- **Random order:** each round plays all three in a shuffled order, then reshuffles; a new round never starts with
+  the carol that just ended, so the same carol never plays twice in a row. The module's `seed(n)` makes the shuffle
+  repeatable (the tests use it; the game uses `Math.random`).
+- **Everything else as above:** the same level and loudness (-16 LUFS files), ducking, fade on hide (a carol resumes
+  where it was when the page is shown again), the theme cross-fade (each theme's carol keeps its place), the ambient
+  iOS session, best effort throughout. Only the carol playing (and, for a moment, the next) is decoded: about 23 to
+  30 MB each, so a carol leaves memory once the next has taken over.
+- **Files:** `<carol>-folk` and `<carol>-arcade` (`silent-night`, `deck-the-halls`, `jingle-bells`), Opus 40 kb/s
+  and AAC 64 kb/s, 380 to 640 KB each (a little leaner than the loops, being about twice as long). The iOS app bundles
+  all 16 files, about 7.8 MB.
+
+- **Files:** `src/Hoss.Ui/wwwroot/music/<tune>.ogg` (Opus 64 kb/s) and `.m4a` (AAC 96 kb/s), 340 to 510 KB each (the
+  carols: above),
   in `Hoss.Ui`'s static assets, so the iOS app bundles them. `hoss-music.js` fetches one only once Music is on (Opus
   where the browser says it plays it, else AAC, else the other) and decodes it once. A decoded loop holds about 12 to
   15 MB; only the tunes that may play again soon stay decoded.
@@ -170,8 +203,8 @@ behind a switch of its own that is off by default.
   `hoss-music.js` (`seams`); measured in Edge's own decoder the step there is under 0.01 of full scale, smaller than
   the music's ordinary sample-to-sample movement. The loop lengths are whole samples at 44.1 and 48 kHz.
 - **Where:** everywhere: the landing page, the lobby and the table (`Layout/MusicPlayer` is in `MainLayout`). It tells
-  the module the theme's tune (`ThemeMusic.For`) with Music on, `null` with it off; with Music off the module is not
-  even loaded.
+  the module the theme's tune (`ThemeMusic.For`) with Music on (its carols' playlist in season), `null` with it off;
+  with Music off the module is not even loaded.
 - **Starting:** browsers start audio only after a gesture. A page that has had one (the switch's own tap, a page
   reached by tapping) starts at once; a reloaded page starts on the first tap or key. Fade in 1.5 s.
 - **Level:** one fixed level, no slider: the files are at -16 LUFS and play at a gain of 0.045, about -43 LUFS, the
@@ -190,11 +223,15 @@ behind a switch of its own that is off by default.
 - **Sound and Music are independent:** music without the clicks, or the reverse; both off, nothing plays.
 - **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, off by
   default, old values), `GameInfoSheetShould` (the switch), `MusicFilesShould` (both formats shipped, sizes, the
-  loop length the score was rendered to), and in a real browser `MusicShould` (plays once turned on, swaps with the
-  theme, plays on the landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue;
-  the module's `state()` reports what plays).
+  loop length the score was rendered to, each carol 40 to 90 s and played through, the module's playlists equal to
+  `ThemeMusic.Carols`), and in a real browser `MusicShould` (plays once turned on, swaps with the theme, plays on the
+  landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue, in season the carols
+  one after another, shuffled, never one twice in a row; the module's `state()` reports what plays, `next()` and
+  `seed(n)` move and fix the shuffle).
 - **Regenerating:** `python3 tools/music/render.py` (numpy and scipy in a scratch virtualenv, ffmpeg with libopus; see
-  `tools/music/requirements.txt`) rewrites the four files and the seams; the scores are `tools/music/scores.py`.
+  `tools/music/requirements.txt`) rewrites the files and the seams (`--tunes` or `--carols` for one kind only, an
+  output folder to try a change without touching the shipped files); the scores are `tools/music/scores.py` and
+  `tools/music/carols.py`.
   The output is byte-for-byte the same on every run with the same ffmpeg.
 - **Not yet checked on a real device:** the silent switch muting the music, mixing with the player's own audio and the
   app going to the background, on an iPhone; playback on an Android phone.
@@ -312,7 +349,10 @@ Vibration switch:
 Every sound is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
 oscillators, filtered noise, sine partials for the wood and the bell, and plucked strings computed by the code itself):
 no samples or recordings, and no third-party audio assets. The music files (`src/Hoss.Ui/wwwroot/music`) are our own
-work too: both melodies were written for Hoss (no traditional or borrowed tune), and `tools/music/render.py`
+work too: both theme melodies were written for Hoss (no traditional or borrowed tune), the Christmas carols are our
+own arrangements of three public-domain melodies (Gruber's *Silent Night*, 1818; the Welsh *Nos Galan*, the tune of
+*Deck the Halls*; Pierpont's *Jingle Bells*, 1857), written down from the tunes themselves with nothing taken from any
+modern arrangement, recording or score file (see Christmas carols above), and `tools/music/render.py`
 synthesizes every note itself (plucked strings and the fiddle by physical modelling, the chiptune voices as plain
 waveforms and a noise register), with no samples, loops or presets from anywhere else.
 The success and fail motifs are two plain intervals chosen for this game (a rising fifth, a falling major third), not

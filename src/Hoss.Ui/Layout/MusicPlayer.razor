@@ -7,7 +7,8 @@
 @* The background music (docs/sound-and-haptics.md#music). In MainLayout, so it plays on every page: the landing page, the
    lobby and the table. It tells wwwroot/hoss-music.js which tune is wanted (the theme's, with Music on) or none; the
    module fetches it, starts it on the player's first tap, loops it, cross-fades on a theme change, fades out while the
-   page is hidden and ducks under the cues. With Music off (the default) the module is never even loaded. The Music
+   page is hidden and ducks under the cues. In the Christmas season (the cascaded SeasonLook) it asks for the theme's
+   carols instead, which the module plays through one after another in a shuffled order (ThemeMusic.For). With Music off (the default) the module is never even loaded. The Music
    feature flag (docs/feature-flags.md) switched off silences it whatever the switch says. Renders nothing. *@
 
 @code {
@@ -17,7 +18,11 @@
   private IJSObjectReference? _music;
   private string? _told;
 
-  private string? Wanted => Settings.Music && Flags.IsOn(HossFeatures.Music) ? ThemeMusic.For(Themes.Current.Name) : null;
+  /// <summary>The season HossThemeProvider cascades (null out of season): its carols replace the theme's tune.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  private string? Wanted => Settings.Music && Flags.IsOn(HossFeatures.Music) ? ThemeMusic.For(Themes.Current.Name, Season) : null;
 
   protected override void OnInitialized()
   {

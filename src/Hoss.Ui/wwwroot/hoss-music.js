@@ -10,14 +10,29 @@
 // - Starts only after a tap or key (browsers require it); a page that already had one starts at once.
 // - One fixed level, well under the cues; ducks under every cue but the card flicks and the bid tok (onCue); fades out
 //   while the page is hidden and back in, where it left off, when it is shown; a theme change cross-fades.
+// - In the Christmas season the page asks for a playlist instead (`playlists`): the theme's three carols, each played
+//   through and then another, cross-fading as one ends; shuffled each round, never the same carol twice in a row.
 // Best effort throughout: no audio, a file that will not load or decode, just stays quiet; nothing here throws.
 
 import { audioContext, onCue } from './hoss-feedback.js';
 
-// The loop lengths the files were rendered to (tools/music/scores.py; MusicFilesShould keeps them equal).
+// The loop lengths the files were rendered to (tools/music/scores.py; MusicFilesShould keeps them equal); a carol
+// (tools/music/carols.py) is played through once instead.
 export const tunes = {
   'brass-rail-waltz': { loop: 32.75 },
   'night-shift': { loop: 40 },
+  'silent-night-folk': { carol: true },
+  'deck-the-halls-folk': { carol: true },
+  'jingle-bells-folk': { carol: true },
+  'silent-night-arcade': { carol: true },
+  'deck-the-halls-arcade': { carol: true },
+  'jingle-bells-arcade': { carol: true },
+};
+
+// The season's carols per style (ThemeMusic.Carols; MusicFilesShould keeps them equal), played in a shuffled order.
+export const playlists = {
+  'christmas-folk': ['silent-night-folk', 'deck-the-halls-folk', 'jingle-bells-folk'],
+  'christmas-arcade': ['silent-night-arcade', 'deck-the-halls-arcade', 'jingle-bells-arcade'],
 };
 
 // Where each file's loop starts (seconds into the file; it ends one loop later): inside the half second of the loop
@@ -31,19 +46,70 @@ const FADE = 1.5; // in, out and the theme cross-fade
 const HIDE = 0.6; // out when the page is hidden
 const DUCK = 0.45; // about -7 dB under a cue
 const CALM = new Set(['deal', 'card', 'collect', 'bid']); // too small and too frequent to duck for
+const NEXT = 2.5; // a carol hands over to the next this long before its file ends (the files fade out over 2.5 s)
 
-let wanted = null; // the tune Layout/MusicPlayer asked for, or null
+let wanted = null; // the tune or playlist Layout/MusicPlayer asked for, or null
 let bus = null; // { ctx, duck: GainNode } -> ctx.destination
 let current = null; // { name, source, gain, origin } playing (origin: context time at the loop's start)
 let duckUntil = 0;
 let watched = null;
 const positions = new Map(); // tune -> seconds into its loop when it last stopped
 const buffers = new Map(); // tune -> Promise<AudioBuffer>
+const rounds = new Map(); // playlist -> { playing, left: the rest of this round, in order }
+let random = Math.random; // seed() replaces it, for the tests
 
-/** The tune to play (a key of `tunes`), or null for none. Starts on the next tap if the page has had none yet. */
+/** The tune or playlist to play (a key of `tunes` or `playlists`), or null for none. Starts on the next tap if the page has had none yet. */
 export function want(name) {
-  wanted = name && tunes[name] ? name : null;
+  wanted = name && (tunes[name] || playlists[name]) ? name : null;
   sync();
+}
+
+/** Moves the playlist on to its next carol now, as the end of a carol does (the tests, MusicShould, and a curious console). */
+export function next() {
+  const round = rounds.get(wanted);
+  if (!round) return;
+  round.playing = draw(round, playlists[wanted]);
+  sync();
+}
+
+/** Shuffles with a seeded generator from now on, and deals every playlist again (the tests: no Math.random there). */
+export function seed(value) {
+  let a = value >>> 0;
+  random = () => {
+    // mulberry32
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  rounds.clear();
+  sync();
+}
+
+// The next carol of a playlist: the rest of this round, or a new shuffled round that never starts with the one just
+// played.
+function draw(round, list) {
+  if (!round.left.length) {
+    const deck = [...list];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    if (deck.length > 1 && deck[0] === round.playing) [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]];
+    round.left = deck;
+  }
+  return round.left.shift();
+}
+
+// The tune `want`ed names now: itself, or the carol its playlist is on (dealing the first round when it has none).
+function track(name) {
+  if (!name || tunes[name]) return name;
+  if (!rounds.has(name)) {
+    const round = { playing: null, left: [] };
+    round.playing = draw(round, playlists[name]);
+    rounds.set(name, round);
+  }
+  return rounds.get(name).playing;
 }
 
 /** What is playing, for the tests (MusicShould) and a curious console. */
@@ -51,8 +117,10 @@ export function state() {
   const source = current?.source;
   return {
     wanted,
+    playlist: playlists[wanted] ? wanted : null,
     track: current?.name ?? null,
     playing: !!current && bus?.ctx.state === 'running',
+    loop: source?.loop ?? null,
     duck: bus ? bus.duck.gain.value : 1,
     loopStart: source?.loopStart ?? null,
     loopEnd: source?.loopEnd ?? null,
@@ -113,21 +181,51 @@ function start(ctx, name, buffer) {
   gain.gain.exponentialRampToValueAtTime(LEVEL, now + FADE);
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.loop = true;
-  source.loopStart = seams[name];
-  source.loopEnd = seams[name] + loop;
   source.connect(gain).connect(output(ctx).duck);
   const at = positions.get(name) ?? 0;
-  source.start(now, seams[name] + at);
+  if (loop) {
+    source.loop = true;
+    source.loopStart = seams[name];
+    source.loopEnd = seams[name] + loop;
+    source.start(now, seams[name] + at);
+  } else {
+    source.start(now, at);
+  }
   current = { name, source, gain, origin: now - at };
+  if (!loop) handOver(current, buffer.duration);
+}
+
+// A carol, played through: as it fades out the playlist moves on, so the next one cross-fades in. Timers run on the
+// page's clock and the music on the AudioContext's (which stops while it is suspended), so the timer checks the music's
+// own time and waits again when it is early; the source's end is the fallback.
+function handOver(playing, duration) {
+  const ctx = bus.ctx;
+  const due = () => playing.origin + duration - NEXT;
+  const done = () => {
+    if (current !== playing || playing.handed || !playlists[wanted]) return;
+    playing.handed = true; // once: the next carol may take a moment to load while this one rings out
+    next();
+  };
+  const check = () => {
+    if (current !== playing) return;
+    const left = due() - ctx.currentTime;
+    if (left > 0.05) playing.timer = setTimeout(check, left * 1000);
+    else done();
+  };
+  playing.source.onended = done;
+  check();
 }
 
 function stop(fade) {
   if (!current) return;
-  const { name, source, gain, origin } = current;
+  const { name, source, gain, origin, timer } = current;
   const ctx = bus.ctx;
   const now = ctx.currentTime;
-  positions.set(name, (now - origin) % tunes[name].loop);
+  clearTimeout(timer);
+  const at = now - origin;
+  if (tunes[name].loop) positions.set(name, at % tunes[name].loop);
+  else if (at < source.buffer.duration - NEXT && [...rounds.values()].some(r => r.playing === name)) positions.set(name, at);
+  else positions.delete(name); // a carol cut short (hidden, a theme change) resumes where it was; one moved past starts over
   current = null;
   try {
     gain.gain.cancelScheduledValues(now);
@@ -136,8 +234,8 @@ function stop(fade) {
     source.stop(now + fade + 0.05);
     source.onended = () => {
       gain.disconnect();
-      // Keep only the decoded tunes that may play again soon (a decoded loop is several MB).
-      if (name !== wanted && name !== current?.name) buffers.delete(name);
+      // Keep only the decoded tunes that may play again soon (a decoded loop is several MB, a carol more).
+      if (name !== wantedTrack() && name !== current?.name) buffers.delete(name);
     };
   } catch {
     // Already stopped.
@@ -180,8 +278,13 @@ async function sync() {
   }
 }
 
+// The tune that should play now: the wanted one (or its playlist's carol), none while the page is hidden.
+function wantedTrack() {
+  return wanted && !document.hidden ? track(wanted) : null;
+}
+
 async function step() {
-  const target = wanted && !document.hidden ? wanted : null;
+  const target = wantedTrack();
   if ((current?.name ?? null) === target) return;
   if (!target) {
     stop(document.hidden ? HIDE : FADE);
@@ -195,7 +298,7 @@ async function step() {
   }
   if (ctx.state !== 'running') return; // resuming: statechange brings it back here
   const buffer = await load(ctx, target);
-  if (target !== (wanted && !document.hidden ? wanted : null)) {
+  if (target !== wantedTrack()) {
     again = true; // the wish changed while it loaded
     return;
   }

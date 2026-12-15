@@ -66,7 +66,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
                               state + HTTP calls), GameSettings (sound, vibration, music, guided, reactions; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
-                              one pre-rendered tune per theme from wwwroot/music, rendered by tools/music), GameHubClient (SignalR),
+                              one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
+                              theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),

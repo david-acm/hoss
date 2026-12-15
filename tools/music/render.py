@@ -1,12 +1,14 @@
-"""Renders Hoss's two background loops from scores.py into seamless, compressed files.
+"""Renders Hoss's two background loops from scores.py into seamless, compressed files, and the Christmas carols from
+carols.py (each in both styles, played through rather than looped).
 
-    python3 tools/music/render.py [out_dir]          (default: src/Hoss.Ui/wwwroot/music)
+    python3 tools/music/render.py [--tunes | --carols] [out_dir]    (default: both, into src/Hoss.Ui/wwwroot/music)
 
 Needs numpy and scipy (pip, in a scratch venv; nothing here is a dependency of the app) and ffmpeg with libopus and
 its built-in AAC encoder. Every sound is synthesized here: plucked strings and the fiddle by physical modelling
 (Karplus-Strong waveguides with tuned fractional delay, pick position and a resonant body; a bowed sawtooth with
 vibrato through violin body resonances), the neon voices as band-limited pulse and stepped-triangle waves and a
-15-bit noise register. No samples, no recordings, no borrowed tunes: our own work (docs/sound-and-haptics.md).
+15-bit noise register. No samples, no recordings, no borrowed tunes (the carols' melodies are public domain, the
+arrangements our own): our own work (docs/sound-and-haptics.md).
 
 How the loop is seamless: the tune is the same every pass, so three passes are rendered and the middle one is kept,
 with the first pass's ringing and reverb flowing into its start and the third's early notes at its end. The file holds that loop plus PAD seconds of the
@@ -28,6 +30,7 @@ import numpy as np
 from scipy import signal
 
 sys.path.insert(0, os.path.dirname(__file__))
+from carols import CAROLS  # noqa: E402
 from scores import NIGHT, WALTZ  # noqa: E402
 
 SR = 48000
@@ -35,6 +38,9 @@ PAD = 0.5
 LOUDNESS = -16.0  # LUFS of the files; hoss-music.js sets the playing level
 OPUS_KBPS = 64
 AAC_KBPS = 96
+# The carols are about twice a loop's length; a little leaner, so each file stays as small as a theme tune's.
+CAROL_OPUS_KBPS = 40
+CAROL_AAC_KBPS = 64
 
 
 def hz(m):
@@ -381,6 +387,253 @@ def render_night(score, passes=3):
     return mix
 
 
+# ------------------------------------------------------------------------------------------------------------ carols
+# The carols (carols.py) are played through, not looped: one render from the intro to the last chord's ring, faded at
+# the very end. Each is arranged in both styles from the same notes, with the theme tunes' own instruments.
+NAMES = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
+TAIL = 4.0  # seconds after the last note: the ring and the reverb, faded out over its last part
+
+
+def chord(name):
+    """A chord's root (in the bass's octave) and its tones by range: autoharp strings, arpeggio and pad."""
+    root = name[:2] if name[1:2] == "#" else name[:1]
+    kind = name[len(root):]
+    steps = {"": [0, 4, 7], "m": [0, 3, 7], "7": [0, 4, 7, 10]}[kind]
+    pcs = {(NAMES[root] + s) % 12 for s in steps}
+
+    def between(lo, hi):
+        return [m for m in range(lo, hi + 1) if m % 12 in pcs]
+
+    return {
+        "root": next(m for m in range(38, 50) if m % 12 == NAMES[root]),
+        "fifth": next(m for m in range(43, 57) if m % 12 == (NAMES[root] + 7) % 12),
+        "harp": between(55, 79),
+        "arp": between(64, 81)[:4],
+        "pad": between(55, 67)[-4:],
+    }
+
+
+def carol_notes(c):
+    """The melody as (unit, midi, units) from the intro's end, every pass, and the length of one pass in units."""
+    notes, at = [], 0.0
+    for _ in range(c["passes"]):
+        for m, ln in c["melody"]:
+            if m is not None:
+                notes.append((c["intro"] + at, m, ln))
+            at += ln
+    return notes, at / c["passes"]
+
+
+def carol_chord_at(c, unit, pass_len):
+    """The chord sounding at a unit from the start (the first chord through the intro; each pass repeats the chart)."""
+    u = max(0.0, unit - c["intro"]) % pass_len
+    name = c["chords"][0][1]
+    for at, ch in c["chords"]:
+        if at <= u + 1e-9:
+            name = ch
+    return name
+
+
+def counter_line(c, pass_len, lo, hi):
+    """Our own counter-line: from `counter_from`, one long note per chord, the chord tone nearest the last one."""
+    out, prev = [], (lo + hi) // 2
+    end = c["intro"] + pass_len * c["passes"]
+    starts = sorted({c["intro"] + p * pass_len + at for p in range(c["passes"]) for at, _ in c["chords"]} | {end})
+    for a, b in zip(starts, starts[1:]):
+        if a < c["intro"] + c["counter_from"]:
+            continue
+        pcs = {t % 12 for t in chord(carol_chord_at(c, a, pass_len))["harp"]}
+        tones = [m for m in range(lo, hi + 1) if m % 12 in pcs]
+        m = min(tones, key=lambda t: (abs(t - prev), t))
+        out.append((a, m, b - a))
+        prev = m
+    return out
+
+
+def sleigh_bell(seed, gain=1.0):
+    """A shake of small bells: a few short bursts of inharmonic metal partials over a breath of high noise."""
+    r = det(seed)
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k in range(3):
+        at = int((k * 0.018 + r.uniform(0, 0.006)) * SR)
+        tt = t[: n - at]
+        hit = sum(np.sin(2 * np.pi * f * r.uniform(0.98, 1.02) * tt + r.uniform(0, 6)) for f in (3900, 5300, 6600, 7400))
+        out[at:] += (0.6 if k else 1.0) * hit * np.exp(-tt / 0.03)
+    out += 0.4 * signal.lfilter(*signal.butter(2, 6000 / (SR / 2), "high"), r.normal(0, 1, n)) * np.exp(-t / 0.04)
+    return gain * out / 4
+
+
+def render_carol_folk(c):
+    """Wood: the dulcimer sings the tune over its drones, the guitar bass and the autoharp; the fiddle's counter-line and
+    (Jingle Bells) sleigh bells join on the second pass."""
+    u = c["unit"]
+    notes, pass_len = carol_notes(c)
+    end = c["intro"] + pass_len * c["passes"]
+    total = end * u + TAIL
+    melody, strings, bassline, fid, bells = (Track(total) for _ in range(5))
+
+    def jitter(i):
+        return (det(i * 31 + 1).random() - 0.5) * 0.018
+
+    def vel(i):
+        return 0.86 + det(i * 17 + 5).random() * 0.22
+
+    bar = c["bar"]
+    for b in range(int(np.ceil(end / bar))):
+        t0 = b * bar
+        for k, m in enumerate(c["drone"]):
+            strings.add(t0 * u + 0.012 * k + jitter(b), ks_string(hz(m), 1.6, 1.4, 0.6, 0.13, b * 5 + k), 0.03, 0.05)
+        for beat in range(bar):
+            at = t0 + beat
+            if at >= end:
+                break
+            ch = chord(carol_chord_at(c, at, pass_len))
+            i = b * 16 + beat
+            if c["feel"] == "lilt":  # 6/8: bass on 1 and 4, the autoharp picked string by string on every eighth
+                if beat in (0, 3):
+                    bassline.add(at * u + jitter(i), bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i) * (1 if beat == 0 else 0.7)), 0.5, -0.2)
+                strings_up = ch["harp"][1:6]
+                m = strings_up[[0, 2, 3, 4, 3, 2][beat] % len(strings_up)]
+                strings.add(at * u + jitter(i + 1), harp(hz(m), i * 7 + 3, vel(i + 1)), 0.055, 0.35)
+            else:  # 4/4: bass on 1 and 3 (root, fifth), autoharp strums on 2 and 4 (an upstroke on 4)
+                if beat in (0, 2):
+                    bassline.add(at * u + jitter(i), bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i)), 0.5, -0.2)
+                else:
+                    order = ch["harp"][2:8] if beat == 1 else ch["harp"][2:8][::-1]
+                    for k, m in enumerate(order):
+                        strings.add(at * u + k * 0.014 + jitter(i), harp(hz(m), i * 97 + k, vel(i + k)), 0.045 if beat == 1 else 0.036, 0.35)
+                if c["bells"] and at >= c["intro"] + c["counter_from"]:
+                    bells.add(at * u + jitter(i + 2), sleigh_bell(i, 1.0 if beat % 2 else 0.6), 0.05, 0.45)
+    # the last chord, strummed once more and left to ring
+    last = chord(carol_chord_at(c, end - 0.01, pass_len))
+    bassline.add(end * u, bass(hz(last["root"]), 7, 0.9), 0.5, -0.2)
+    for k, m in enumerate(last["harp"][1:7]):
+        strings.add(end * u + k * 0.03, harp(hz(m), 900 + k, 0.9), 0.045, 0.35)
+    for i, (at, m, ln) in enumerate(notes):
+        melody.add(at * u + jitter(i + 3), dulcimer(hz(m), ln * u / 0.68, u, i * 53, vel(i + 3)), 0.42, 0.0)
+    prev = None
+    for i, (at, m, ln) in enumerate(counter_line(c, pass_len, 57, 69)):
+        fid.add(at * u + 0.03, fiddle(hz(m), ln * u * 0.97, i * 71, 0.8, prev), 1.0, -0.3)
+        prev = hz(m)
+
+    mix = np.zeros_like(melody.buf)
+    for tr, body in ((melody, DULCIMER_BODY), (strings, HARP_BODY), (bassline, GUITAR_BODY)):
+        for ch_ in range(2):
+            mix[ch_] += signal.fftconvolve(tr.buf[ch_], body)[: tr.buf.shape[1]]
+    for ch_ in range(2):
+        mix[ch_] += 0.09 * fiddle_body(fid.buf[ch_])
+    mix += bells.buf
+    mix = add_reverb(mix, reverb_ir(2.2, 1.5, 9, 5500), 0.24)
+    mix = signal.lfilter(*signal.butter(2, 9000 / (SR / 2)), mix, axis=1)
+    mix = signal.lfilter(*signal.butter(2, 45 / (SR / 2), "high"), mix, axis=1)
+    return mix[:, : int(round(total * SR))]
+
+
+def render_carol_arcade(c):
+    """Neon: a pulse lead (with its soft octave layer) through the ping-pong echo, the stepped-triangle bass and a thin
+    pulse arpeggio; the pad, the drums and (Jingle Bells) noise-register sleigh bells join on the second pass. Silent
+    Night keeps no drums, only a soft hat."""
+    u = c["unit"]
+    notes, pass_len = carol_notes(c)
+    end = c["intro"] + pass_len * c["passes"]
+    total = end * u + TAIL
+    dry, echo_send, pad_bus = Track(total), Track(total), Track(total)
+    second = c["intro"] + c["counter_from"]
+    bar = c["bar"]
+    lilt = c["feel"] == "lilt"
+    for b in range(int(np.ceil(end / bar))):
+        for beat in range(bar):
+            at = b * bar + beat
+            if at >= end:
+                break
+            ch = chord(carol_chord_at(c, at, pass_len))
+            t = at * u
+            # bass: lilt plays root and fifth on 1 and 4; march an octave bounce in eighths
+            if lilt:
+                if beat in (0, 3):
+                    ln = 3 * u * 0.85
+                    n = triangle(hz(ch["root"] + 12 if beat == 0 else ch["fifth"]), ln + 0.05)
+                    dry.add(t, n * adsr(len(n), 0.005, ln, 0.08), 0.26, 0.0)
+            else:
+                for e in range(2):
+                    ln = u / 2 * 0.72
+                    n = triangle(hz(ch["root"] + (12 if e else 0)), ln + 0.03)
+                    dry.add(t + e * u / 2, n * adsr(len(n), 0.004, ln, 0.03), 0.26, 0.0)
+            # arpeggio: 12.5% pulse, an eighth each (lilt: one per unit, up and back)
+            steps = [(0, 0)] if lilt else [(0, 0), (0.5, 1)]
+            for off, k in steps:
+                idx = ([0, 1, 2, 3, 2, 1][beat] if lilt else (beat * 2 + k)) % len(ch["arp"])
+                ln = (u if lilt else u / 2) * 0.6
+                n = pulse(hz(ch["arp"][idx]), ln + 0.03, 0.125)
+                note = n * adsr(len(n), 0.003, ln, 0.03)
+                dry.add(t + off * u, note, 0.03, -0.35)
+                echo_send.add(t + off * u, note, 0.026, -0.35)
+            if at >= second:
+                # drums: march only; kick on 1 and 3, noise snare on 2 and 4, hats on the off-beats; lilt a soft hat
+                if lilt:
+                    if beat in (0, 3):
+                        n = lfsr_noise(0.04, 3, short=True, seed=at)
+                        dry.add(t, n * np.exp(-np.arange(len(n)) / SR / 0.01), 0.025, 0.3)
+                else:
+                    if beat % 2 == 0:
+                        tt = np.arange(int(0.16 * SR)) / SR
+                        kick = np.sin(2 * np.pi * np.cumsum(45 + 95 * np.exp(-tt / 0.03)) / SR) * np.exp(-tt / 0.06)
+                        dry.add(t, kick, 0.3, 0.0)
+                    else:
+                        n = lfsr_noise(0.12, 12, seed=at)
+                        tone = triangle(hz(50), 0.12)
+                        dry.add(t, (0.7 * n + 0.5 * tone) * np.exp(-np.arange(len(n)) / SR / 0.04), 0.05, 0.1)
+                    n = lfsr_noise(0.04, 3, short=True, seed=at * 3)
+                    dry.add(t + u / 2, n * np.exp(-np.arange(len(n)) / SR / 0.012), 0.035, 0.3)
+                    if c["bells"]:  # sleigh bells: a short-mode noise shake on every eighth
+                        for e in range(2):
+                            n = lfsr_noise(0.07, 2, short=True, seed=at * 5 + e)
+                            env = np.exp(-np.arange(len(n)) / SR / 0.025)
+                            dry.add(t + e * u / 2, n * env, 0.028 if e == 0 else 0.02, 0.45)
+    # pad: two pulses a few cents apart per chord tone, from the second pass, swelling with each chord
+    for at, m, ln in counter_line(c, pass_len, 55, 67):
+        for k, tone in enumerate(chord(carol_chord_at(c, at, pass_len))["pad"]):
+            for cents, duty in ((-6, 0.5), (6, 0.3)):
+                n = pulse(hz(tone) * 2 ** (cents / 1200), ln * u + 0.4, duty)
+                pad_bus.add(at * u, n * adsr(len(n), 0.35, ln * u - 0.1, 0.45), 0.015, -0.5 + k / 3)
+    prev = None
+    for at, m, ln in notes:
+        dur = ln * u * 0.92
+        n = pulse(hz(m), dur + 0.08, 0.25, vibrato=0.006, glide_from=prev)
+        lay = pulse(hz(m - 12), dur + 0.08, 0.5, vibrato=0.006, glide_from=prev / 2 if prev else None)
+        note = (n + 0.35 * lay) * adsr(len(n), 0.006, dur, 0.08)
+        dry.add(at * u, note, 0.075, 0.1)
+        echo_send.add(at * u, note, 0.05, 0.1)
+        prev = hz(m)
+    # the last chord, an arpeggio rising and held
+    last = chord(carol_chord_at(c, end - 0.01, pass_len))
+    for k, m in enumerate(last["arp"]):
+        n = pulse(hz(m), 2.2 - k * 0.08, 0.125)
+        dry.add(end * u + k * 0.09, n * adsr(len(n), 0.004, 1.6 - k * 0.08, 0.5), 0.04, -0.35 + k * 0.2)
+        echo_send.add(end * u + k * 0.09, n * adsr(len(n), 0.004, 1.6 - k * 0.08, 0.5), 0.03, 0.0)
+    n = triangle(hz(last["root"]), 2.4)
+    dry.add(end * u, n * adsr(len(n), 0.005, 1.8, 0.5), 0.26, 0.0)
+
+    d = int(round(u * (1.0 if lilt else 0.75) * SR))
+    wet = np.zeros_like(echo_send.buf)
+    src = signal.lfilter(*signal.butter(1, 2600 / (SR / 2)), echo_send.buf.sum(axis=0))
+    level = 1.0
+    for k in range(1, 7):
+        level *= 0.42
+        shifted = np.zeros(src.shape)
+        shifted[k * d:] = src[: -k * d]
+        wet[k % 2] += level * shifted
+        src = signal.lfilter(*signal.butter(1, 3400 / (SR / 2)), src)
+    pad = signal.lfilter(*signal.butter(2, 1800 / (SR / 2)), pad_bus.buf, axis=1)
+    mix = dry.buf + wet + pad
+    mix = add_reverb(mix, reverb_ir(1.6, 0.9, 21, 7000), 0.14)
+    mix = signal.lfilter(*signal.butter(2, 9000 / (SR / 2)), mix, axis=1)
+    mix = signal.lfilter(*signal.butter(2, 30 / (SR / 2), "high"), mix, axis=1)
+    return mix[:, : int(round(total * SR))]
+
+
 # ------------------------------------------------------------------------------------------------- loudness + I/O
 def lufs(x):
     """Integrated loudness (ITU-R BS.1770: K-weighting, 400 ms blocks, absolute and relative gates)."""
@@ -415,10 +668,10 @@ def write_wav(path, x):
         w.writeframes(pcm.tobytes())
 
 
-def encode(wav, out_base):
+def encode(wav, out_base, opus=OPUS_KBPS, aac=AAC_KBPS):
     ff = ["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-map_metadata", "-1", "-fflags", "+bitexact"]
-    subprocess.run(ff + ["-c:a", "libopus", "-b:a", f"{OPUS_KBPS}k", "-vbr", "on", "-flags", "+bitexact", out_base + ".ogg"], check=True)
-    subprocess.run(ff + ["-c:a", "aac", "-b:a", f"{AAC_KBPS}k", "-flags", "+bitexact", "-movflags", "+faststart", out_base + ".m4a"], check=True)
+    subprocess.run(ff + ["-c:a", "libopus", "-b:a", f"{opus}k", "-vbr", "on", "-flags", "+bitexact", out_base + ".ogg"], check=True)
+    subprocess.run(ff + ["-c:a", "aac", "-b:a", f"{aac}k", "-flags", "+bitexact", "-movflags", "+faststart", out_base + ".m4a"], check=True)
 
 
 def decoded(path):
@@ -449,14 +702,43 @@ def write_seams(module, seams):
     open(module, "w").write(text)
 
 
+def render_carols(out, keep_wav, report):
+    """Each carol in both styles: normalized like the tunes, its last seconds faded to silence, no loop points."""
+    for carol in CAROLS:
+        for style, render in (("folk", render_carol_folk), ("arcade", render_carol_arcade)):
+            name = f"{carol['title']}-{style}"
+            mix = render(carol)
+            fade = int(2.5 * SR)
+            mix[:, -fade:] *= np.linspace(1, 0, fade) ** 2
+            mix *= 10 ** ((LOUDNESS - lufs(mix)) / 20)
+            if np.max(np.abs(mix)) > 0.89:
+                mix = np.tanh(mix / 0.89) * 0.89
+            with tempfile.TemporaryDirectory() as tmp:
+                wav = os.path.join(keep_wav or tmp, name + ".wav")
+                write_wav(wav, mix)
+                encode(wav, os.path.join(out, name), CAROL_OPUS_KBPS, CAROL_AAC_KBPS)
+            report[name] = {
+                "seconds": round(mix.shape[1] / SR, 2),
+                "lufs": round(lufs(mix), 1),
+                "peak": round(float(np.max(np.abs(mix))), 3),
+                "ogg": os.path.getsize(os.path.join(out, name + ".ogg")),
+                "m4a": os.path.getsize(os.path.join(out, name + ".m4a")),
+            }
+
+
 def main():
+    """python3 tools/music/render.py [--tunes | --carols] [out_dir]: both by default."""
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "src", "Hoss.Ui", "wwwroot", "music")
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    only = {a for a in sys.argv[1:] if a.startswith("--")}
+    out = args[0] if args else os.path.join(root, "src", "Hoss.Ui", "wwwroot", "music")
     keep_wav = os.environ.get("KEEP_WAV")
     os.makedirs(out, exist_ok=True)
     report = {}
     seams = {}
-    for score, render in ((WALTZ, render_waltz), (NIGHT, render_night)):
+    if "--tunes" not in only:
+        render_carols(out, keep_wav, report)
+    for score, render in ((WALTZ, render_waltz), (NIGHT, render_night)) if "--carols" not in only else ():
         mix = render(score)
         file, one = cut_loop(mix, score["loop_seconds"])
         gain = 10 ** ((LOUDNESS - lufs(one)) / 20)
@@ -479,7 +761,7 @@ def main():
             "ogg": os.path.getsize(os.path.join(out, score["name"] + ".ogg")),
             "m4a": os.path.getsize(os.path.join(out, score["name"] + ".m4a")),
         }
-    if not sys.argv[1:]:  # the shipped files: keep the module's loop points in step
+    if not args and seams:  # the shipped files: keep the module's loop points in step
         write_seams(os.path.join(root, "src", "Hoss.Ui", "wwwroot", "hoss-music.js"), seams)
     print(json.dumps(report, indent=2))
 
