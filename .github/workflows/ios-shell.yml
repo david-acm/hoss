@@ -1,29 +1,24 @@
 name: iOS shell
 
-# Checks of src/Hoss.Shell on PRs, no secrets, no upload, only on PRs that touch the app or its pipeline (web-only PRs
-# spend no macOS minutes). The release is ios-release.yml.
-#   iOS shell         a cheap compile (about 2 minutes): an unsigned simulator build. Every PR below.
-#   iOS app renders   the app built Release runs on a simulator and must show the landing page (ios-render.yml, about
-#                     25 minutes). On a PR only when it changes the shell itself, the iOS workflows or setup, or the
-#                     render-check scripts (.github/scripts/ios-render-needed.sh); a Hoss.Ui / Hoss.Shared / icon change
-#                     is render-checked on main before its TestFlight build, and nightly. After the landing page, a
-#                     turn cue sent through the page's hoss-feedback.js must reach the native haptics ("haptic: turn"
-#                     in the app's log): TestFlight builds never vibrated (#17).
+# Checks of src/Hoss.Shell on PRs, no secrets, no upload. The release is ios-release.yml.
+# Runs on EVERY PR (no path filter), so its last job, "iOS shell result", always reports and main's ruleset can require
+# it (docs/ci-merge-gate.md): a required check from a workflow that did not start would leave the PR waiting forever.
+# The first job (Linux, seconds) decides what the PR needs (.github/scripts/ios-render-needed.sh); a PR that needs
+# neither spends no macOS minutes.
+#   iOS shell          a cheap compile (about 2 minutes): an unsigned simulator build. Only for a PR that changes the
+#                      app (src/Hoss.Shell, Hoss.Ui, Hoss.Shared, the site icons) or its pipeline.
+#   iOS app renders    the app built Release runs on a simulator and must show the landing page (ios-render.yml, about
+#                      20 minutes). On a PR only when it changes the shell itself, the iOS workflows, setup or
+#                      composite actions, or the iOS scripts; a Hoss.Ui / Hoss.Shared / icon change is render-checked on
+#                      main before its TestFlight build, and nightly. After the landing page, a turn cue sent through the
+#                      page's hoss-feedback.js must reach the native haptics ("haptic: turn" in the app's log):
+#                      TestFlight builds never vibrated (#17).
+#   iOS shell result   green when the compile passed or was not needed (ci-result.sh, as CI's "CI result"); red when
+#                      it failed, was cancelled, or was skipped although needed. It does not wait for the render check.
 
 on:
   pull_request:
     branches: [main]
-    paths:
-      - src/Hoss.Shell/**
-      - src/Hoss.Ui/**
-      - src/Hoss.Shared/**
-      - src/Hoss.Web/wwwroot/icons/**
-      - .github/workflows/ios-*.yml
-      - .github/actions/setup-maui/**
-      - .github/scripts/select-xcode.sh
-      - .github/scripts/ios-render-check.sh
-      - .github/scripts/ios-render-needed.sh
-      - .github/scripts/ios-screen-check.py
 
 concurrency:
   group: ios-shell-${{ github.ref }}
@@ -33,20 +28,15 @@ permissions:
   contents: read
 
 jobs:
-  compile:
-    name: iOS shell
-    uses: ./.github/workflows/ios-build.yml
-    with:
-      signed: false
-
-  scope:
-    name: Render check needed?
+  changes:
+    name: iOS checks needed?
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read   # the PR's changed files
     outputs:
+      compile: ${{ steps.scope.outputs.compile }}
       render: ${{ steps.scope.outputs.render }}
     steps:
       - uses: actions/checkout@v7
@@ -61,12 +51,36 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          # No list (the API failed) is an empty list, which ios-render-needed.sh treats as "run it".
+          # No list (the API failed) is an empty list, which ios-render-needed.sh treats as "run both".
           files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' || true)"
           printf '%s\n' "$files" | bash .github/scripts/ios-render-needed.sh
 
+  compile:
+    name: iOS shell
+    needs: changes
+    if: ${{ needs.changes.outputs.compile == 'true' }}
+    uses: ./.github/workflows/ios-build.yml
+
   render:
     name: iOS app renders
-    needs: scope
-    if: ${{ needs.scope.outputs.render == 'true' }}
+    needs: changes
+    if: ${{ needs.changes.outputs.render == 'true' }}
     uses: ./.github/workflows/ios-render.yml
+
+  result:
+    name: iOS shell result
+    # The check main's ruleset can require (docs/ci-merge-gate.md). Runs even when the compile failed or was cancelled.
+    needs: [changes, compile]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The compile passed or was not needed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RESULT_TITLE: iOS shell result
+        run: bash .github/scripts/ci-result.sh

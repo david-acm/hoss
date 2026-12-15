@@ -1,5 +1,9 @@
+/* Edge to edge on a phone (viewport-fit=cover): the page ground (body) fills the notch / Dynamic Island and the home
+   indicator bands, and every screen's content sits inside them (--hoss-safe-*, HossThemeProvider; 0 elsewhere). */
 .hoss-page {
   min-height: 100dvh;
+  padding: var(--hoss-safe-top) var(--hoss-safe-right) var(--hoss-safe-bottom) var(--hoss-safe-left);
+  box-sizing: border-box;
   color: var(--hoss-text);
   font-family: var(--hoss-font);
   font-variant-numeric: lining-nums;

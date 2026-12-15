@@ -1,0 +1,33 @@
+# PSRule for Azure: the Bicep security scan (.github/workflows/iac-scan.yml, docs/deploy.md#bicep-security-scan).
+# Report only: it never gates a merge or a deploy. Rules that clash with a deliberate decision are suppressed, with
+# the reason, in .ps-rule/Hoss.Rule.yaml; everything else it finds is a real finding for the owner to weigh.
+
+requires:
+  PSRule.Rules.Azure: '>=1.47.0'
+
+include:
+  module:
+    - PSRule.Rules.Azure
+  # .ps-rule/ (the suppression groups) is the action's default rule source.
+
+# The baseline is the workflow's `baseline` input (PSRule 2.9 reads none from this file): Azure.Pillar.Security, the
+# Well-Architected security pillar and nothing else. Reliability and cost rules would only restate the single-replica,
+# scale-to-zero, small-SKU choices the app makes on purpose (docs/deploy.md).
+
+input:
+  # Only the two parameter files: each expands main.bicep + modules/workload.bicep with that environment's values,
+  # so a finding names the environment (…-prod / …-dev). main.bicep alone has required parameters and is not
+  # expanded on its own.
+  pathIgnore:
+    - '**'
+    - '!infra/env/*.bicepparam'
+
+configuration:
+  AZURE_BICEP_PARAMS_FILE_EXPANSION: true
+  AZURE_BICEP_FILE_EXPANSION: false
+  AZURE_PARAMETER_FILE_EXPANSION: false
+  AZURE_BICEP_CHECK_TOOL: true
+
+output:
+  culture:
+    - en-US

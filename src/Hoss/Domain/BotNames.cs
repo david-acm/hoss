@@ -7,7 +7,7 @@ namespace Hoss.Domain;
 /// </summary>
 public static class BotNames
 {
-  public static IReadOnlyList<string> All { get; } = ["Ada", "Bix", "Cleo", "Dot"];
+  public static IReadOnlyList<string> All => BotRoster.Names;
 
   /// <summary>
   /// A stand-in's name for the seat of a player who left: the first name nobody at the table shows and that is not

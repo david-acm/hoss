@@ -1,0 +1,4 @@
+# Only for rendering the music files offline (tools/music/render.py); nothing in the app uses these.
+# Install into a scratch virtualenv:  python3 -m venv /tmp/music && /tmp/music/bin/pip install -r tools/music/requirements.txt
+numpy==2.5.5
+scipy==1.18.1

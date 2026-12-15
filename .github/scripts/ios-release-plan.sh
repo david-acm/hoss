@@ -2,17 +2,19 @@
 # iOS release, step 1 (no secrets): refuse to build or upload unless every piece of the TestFlight gate is in place.
 #
 # GitHub creates an environment that a workflow names but that does not exist, on first use and WITHOUT protection. So
-# before any job that is released a secret runs, this reads both environments through the API and fails closed:
-#   testflight   (the .p8 upload key)        must have a required reviewer and deploy from main only
-#   ios-signing  (the certificate + profile) must deploy from main only
+# before the job that is given the secrets runs, this reads its environment through the API and fails closed:
+#   ios-signing  (the certificate, the profile and the .p8 upload key)  must deploy from main only
 # and the three repository variables must be set and well-formed. docs/ios-release.md has the setup.
+# There is no approval step: TestFlight builds reach only the owner's internal testers. An environment checked with
+# "no" that still has a required reviewer is a warning, not a failure: the release waits for that approval before it
+# gets a macOS runner, until the owner removes the reviewer.
 #
 # testflight-status.yml runs the same gate for its own environment: ENVIRONMENTS="testflight-status:no" (the processing
 # check's copy of the key, no reviewer, main only).
 #
 # Inputs (env): REPO (owner/name), ASC_KEY_ID, ASC_ISSUER_ID, IOS_BUNDLE_ID; gh authenticated (GH_TOKEN);
 #   ENVIRONMENTS: the environments to check, as name:yes|no (yes = needs a required reviewer), space-separated
-#   (default "testflight:yes ios-signing:no").
+#   (default "ios-signing:no").
 # Outputs: bundle_id (stdout and $GITHUB_OUTPUT); a table in $GITHUB_STEP_SUMMARY.
 set -euo pipefail
 
@@ -20,11 +22,13 @@ REPO="${REPO:?REPO is required (owner/name)}"
 ASC_KEY_ID="${ASC_KEY_ID:-}"
 ASC_ISSUER_ID="${ASC_ISSUER_ID:-}"
 IOS_BUNDLE_ID="${IOS_BUNDLE_ID:-}"
-ENVIRONMENTS="${ENVIRONMENTS:-testflight:yes ios-signing:no}"
+ENVIRONMENTS="${ENVIRONMENTS:-ios-signing:no}"
 readonly RUNBOOK="docs/ios-release.md"
 
 problems=()
 problem() { problems+=("$1"); echo "::error title=iOS release gate::$1 ($RUNBOOK)" >&2; }
+warnings=()
+warning() { warnings+=("$1"); echo "::warning title=iOS release gate::$1 ($RUNBOOK)" >&2; }
 
 # ── Repository variables ───────────────────────────────────────────────────────────────────────────────────────────
 for name in ASC_KEY_ID ASC_ISSUER_ID IOS_BUNDLE_ID; do
@@ -54,9 +58,11 @@ check_environment() {
     problem "Environment '$name' does not exist. Create it (with its protection) before setting its secrets"
     return
   fi
+  reviewers="$(jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' <<<"$env_json")"
   if [ "$reviewer" = yes ]; then
-    reviewers="$(jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' <<<"$env_json")"
     [ "$reviewers" -ge 1 ] || problem "Environment '$name' has no required reviewer, so an upload would not wait for approval"
+  elif [ "$reviewers" -ge 1 ]; then
+    warning "Environment '$name' still has a required reviewer: this run waits for that approval before it gets a runner. Remove the reviewer"
   fi
   main_only "$env_json" "$name" || problem "Environment '$name' must allow deployments from the branch main only (a custom branch policy: main)"
 }
@@ -88,9 +94,11 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
       if [ "${entry##*:}" = yes ]; then echo "| \`${entry%%:*}\`: required reviewer, main only | ✅ |"
       else echo "| \`${entry%%:*}\`: main only | ✅ |"; fi
     done
-    if [ "$ENVIRONMENTS" = "testflight:yes ios-signing:no" ]; then
+    for w in "${warnings[@]}"; do echo "| ⚠️ $w | |"; done
+    if [ "$ENVIRONMENTS" = "ios-signing:no" ]; then
       echo
-      echo "The signed build runs next; the TestFlight upload waits for a reviewer's approval."
+      echo "One macOS job runs next: the render check (when needed, below), the signed build, then the TestFlight upload, each only if the"
+      echo "step before it passed."
     fi
   } >> "$GITHUB_STEP_SUMMARY"
 fi

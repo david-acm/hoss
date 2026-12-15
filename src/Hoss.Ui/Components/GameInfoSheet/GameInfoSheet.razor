@@ -1,11 +1,12 @@
 @namespace Hoss.Ui.Components
 @* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
-   trump, trick, bids in order and what the bidders need, tricks per team, the last trick, the Sound /
-   Guided / Reactions / Theme switches and how Hoss works. Rules live only here. Leaving the game is the table's own
-   button beside the ⓘ (ScoreBar, LeaveConfirm), not a row here. *@
+   trump, trick, bids in order and what the bidders need, tricks per team, the last trick, how Hoss works and what's new
+   (the release notes, folded). Rules live only here. The switches and the theme are the settings sheet's
+   (Components/SettingsSheet, the gear in the top-right corner); leaving the game is the table's own button beside the
+   ⓘ (ScoreBar, LeaveConfirm). Neither is a row here. *@
 @implements IDisposable
-@inject GameSettings Settings
-@inject ThemeService Themes
+@inject FeatureFlags Flags
+@inject ReleaseNotes Notes
 
 @if (Open)
 {
@@ -88,42 +89,24 @@
     </div>
 
     <div class="rows">
-      <button type="button" role="switch" class="row" aria-checked="@(Settings.Sound ? "true" : "false")" data-testid="switch-sound"
-              @onclick="() => Settings.SetSound(!Settings.Sound)">
-        <span class="row-text"><span class="row-title">Sound</span><span class="muted small">Soft sounds for cards, tricks and your turn</span></span>
-        <span class="toggle @(Settings.Sound ? "on" : "")"><span class="knob"></span></span>
-      </button>
-      <button type="button" role="switch" class="row" aria-checked="@(Settings.Vibration ? "true" : "false")" data-testid="switch-vibration"
-              @onclick="() => Settings.SetVibration(!Settings.Vibration)">
-        <span class="row-text"><span class="row-title">Vibration</span><span class="muted small">Light taps on a phone as cards land, on your turn and at the end</span></span>
-        <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
-      </button>
-      <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
-              @onclick="() => Settings.SetGuided(!Settings.Guided)">
-        <span class="row-text"><span class="row-title">Guided</span><span class="muted small">Fade and lock cards you can't play (for new players)</span></span>
-        <span class="toggle @(Settings.Guided ? "on" : "")"><span class="knob"></span></span>
-      </button>
-      <button type="button" role="switch" class="row" aria-checked="@(Settings.Reactions ? "true" : "false")" data-testid="switch-reactions"
-              @onclick="() => Settings.SetReactions(!Settings.Reactions)">
-        <span class="row-text"><span class="row-title">Reactions</span><span class="muted small">Short shouts from the table when something happens</span></span>
-        <span class="toggle @(Settings.Reactions ? "on" : "")"><span class="knob"></span></span>
-      </button>
-      <div class="row theme-row" role="radiogroup" aria-label="Theme" data-testid="switch-theme">
-        <span class="row-title">Theme</span>
-        <span class="themes">
-          @foreach (var theme in Themes.Themes)
-          {
-            <button type="button" role="radio" class="theme @(theme == Themes.Current ? "on" : "")" data-testid="theme-@theme.Name"
-                    aria-checked="@(theme == Themes.Current ? "true" : "false")" @onclick="() => Themes.Select(theme.Name)">@theme.Title</button>
-          }
-        </span>
-      </div>
       <button type="button" class="row" aria-expanded="@(_rules ? "true" : "false")" data-testid="how-hoss-works" @onclick="() => _rules = !_rules">
         <span class="row-title">How Hoss works</span><span class="chevron @(_rules ? "up" : "")" aria-hidden="true">›</span>
       </button>
       @if (_rules)
       {
         <HowHossWorks />
+      }
+      @if (Notes.Shown(Flags).All.Count > 0)
+      {
+        <button type="button" class="row" aria-expanded="@(_news ? "true" : "false")" data-testid="whats-new-row" @onclick="() => _news = !_news">
+          <span class="row-title">What's new</span><span class="chevron @(_news ? "up" : "")" aria-hidden="true">›</span>
+        </button>
+        @if (_news)
+        {
+          <div class="news">
+            <WhatsNewList />
+          </div>
+        }
       }
     </div>
     <LegalLinks NewTab="true" data-testid="sheet-legal-links" />
@@ -133,6 +116,7 @@
 
 @code {
   private bool _rules;
+  private bool _news;
 
   [Parameter]
   public bool Open { get; set; }
@@ -145,8 +129,7 @@
 
   protected override void OnInitialized()
   {
-    Settings.Changed += OnChanged;
-    Themes.Changed += OnChanged;
+    Flags.Changed += OnChanged;
   }
 
   private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
@@ -159,7 +142,6 @@
 
   public void Dispose()
   {
-    Settings.Changed -= OnChanged;
-    Themes.Changed -= OnChanged;
+    Flags.Changed -= OnChanged;
   }
 }

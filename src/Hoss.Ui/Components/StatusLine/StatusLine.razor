@@ -5,7 +5,20 @@
    what your move needs). Both announced politely to screen readers. *@
 
 <div class="status-line">
-  @if (Name is not null)
+  @if (Name is not null && Fan is not null)
+  {
+    @* Quick reactions: your badge is a button that opens the fan of reactions above it. *@
+    <div class="me-wrap">
+      <button type="button" class="me reacts @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"
+              aria-haspopup="menu" aria-expanded="@(FanOpen ? "true" : "false")" aria-label="@($"{Name}: say something to the table")"
+              @onclick="OnBadge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
+        {
+          <span class="out-tag">SITS OUT</span>
+        }</button>
+      @Fan
+    </div>
+  }
+  else if (Name is not null)
   {
     <span class="me @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
     {
@@ -15,7 +28,18 @@
   <div class="lines">
     <span class="text @(Error ? "error" : Turn ? "your-move" : "waiting") @(Turn && Arrived && !Error ? "cue" : "")" role="status" aria-live="polite" data-testid="status"
           data-nudge="@(Turn && !Error && Nudge > 0 ? Nudge : null)">@Text</span>
-    @if (Detail is not null)
+    @if (Hint is not null)
+    {
+      @* Guided mode's bid hint, a quiet chip beside the line under YOUR BID. *@
+      <span class="detail-row">
+        @if (Detail is not null)
+        {
+          <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
+        }
+        <span class="hint" data-testid="bid-hint"><SuitText Text="@Hint" /></span>
+      </span>
+    }
+    else if (Detail is not null)
     {
       <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
     }
@@ -44,11 +68,29 @@
   public string? Detail { get; set; }
 
   /// <summary>Your move has waited: the idle reminder's number (1, 2, 3), one breath of the banner each; 0 for none.</summary>
+  /// <summary>Guided mode's bid hint ("≈ 3 tricks if ♠ is trump"), or null: a small chip beside the second line.</summary>
+  [Parameter]
+  public string? Hint { get; set; }
+
   [Parameter]
   public int Nudge { get; set; }
 
   [Parameter, EditorRequired]
   public string Text { get; set; } = "";
+
+  /// <summary>
+  /// Quick reactions (the QuickReactions flag): the fan your badge opens. Given, the badge is a button raising
+  /// <see cref="OnBadge"/>; null keeps the plain badge of before.
+  /// </summary>
+  [Parameter]
+  public RenderFragment? Fan { get; set; }
+
+  /// <summary>The fan is open (for screen readers: the badge's menu is expanded).</summary>
+  [Parameter]
+  public bool FanOpen { get; set; }
+
+  [Parameter]
+  public EventCallback OnBadge { get; set; }
 
   /// <summary>The line is a rejection from the server, worded for the player.</summary>
   [Parameter]

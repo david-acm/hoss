@@ -5,6 +5,7 @@
 @inject GameSettings Settings
 @inject NavigationManager Navigation
 @inject ThemeService Themes
+@inject FeatureFlags Flags
 @inject TimeProvider Clock
 @inject SeatMemory Memory
 @inject IJSRuntime JS
@@ -13,7 +14,7 @@
 
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
-<div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? "open" : null)">
+<div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? (_summaryClosing ? "closing" : "open") : null)">
   @if (View is { Stage: GameStage.Finished } won)
   {
     <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration" />
@@ -37,7 +38,7 @@
         var place = Place(position);
         <div class="seat seat-@place @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@place" style="@DealFrom(view, seat)">
           <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Arrived="_motion.TurnArrived == seat"
-                     Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot">
+                     Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot" Face="@FaceOf(view, seat)">
             @if (view.WinningBidTag(seat) is { } won)
             {
               <span class="won-bid" data-testid="won-bid">@won@BidSuit(view)</span>
@@ -45,7 +46,7 @@
           </SeatBadge>
           @if (view.CanReplace(seat))
           {
-            <ReplaceSeat Seat="seat" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
+            <ReplaceSeat Seat="seat" ShowHard="Flags.IsOn(HossFeatures.HardBot)" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
           }
           <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
                      Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, seat, 0)" />
@@ -54,17 +55,25 @@
     </div>
 
     <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "")" data-testid="table">
+      @* In season: a few snowflakes falling inside the felt, first, so everything on it (the trump mark too) paints over. *@
+      <FeltSnow />
       @* Trump, pressed into the felt behind everything else, from the swap until the next deal (option C). Outside the
          stage scene, so it stays put (and still) from the swap into play and under the summary. *@
       @if (view.TrumpShown is { } shown)
       {
-        <TrumpMark Suit="shown" Reveal="_motion.TrumpRevealed" @key="(view.Game.HandNumber, shown)" />
+        <TrumpMark Suit="shown" Reveal="_motion.TrumpRevealed" Delay="_trumpWait" @key="(view.Game.HandNumber, shown)" />
       }
       @* Thin strips in the team colours: yours along the top and bottom (your partner and you), theirs on the sides. *@
       <span class="felt-edge edge-top us" data-testid="felt-edge-top" aria-hidden="true"></span>
       <span class="felt-edge edge-bottom us" data-testid="felt-edge-bottom" aria-hidden="true"></span>
       <span class="felt-edge edge-left them" data-testid="felt-edge-left" aria-hidden="true"></span>
       <span class="felt-edge edge-right them" data-testid="felt-edge-right" aria-hidden="true"></span>
+      @* In season: a garland along the felt's top edge, behind the cards (they come after it), under the seats. *@
+      <Garland />
+      @* In season: a sprig of holly (wood) or a neon star (neon) pinned in the felt's empty top-left corner. *@
+      <SeasonSprig TestId="felt-season" Class="felt-corner" />
+      @* In season: a small still cross in the felt's other top corner, in the same style. *@
+      <SeasonCross TestId="felt-cross" Class="felt-corner-right" />
       @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner.
          Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
@@ -79,8 +88,9 @@
       {
         <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" />
       }
-      @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in. *@
-      <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)">
+      @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in, once what was
+         leaving it has gone (--enter-delay). *@
+      <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)" style="@Waits(_sceneWait)">
       @if (view.Stage == GameStage.Playing)
       {
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
@@ -116,6 +126,11 @@
           <span class="won-bid" data-testid="won-bid"><span class="who">@MyName(view)</span> @mine@BidSuit(view)</span>
         }
       </div>
+      @* LEARN TO PLAY: the coach, only on a lesson table (?learn=true) and only with the LearnMode flag on. *@
+      @if (Learn && Flags.IsOn(HossFeatures.LearnMode) && view.Stage is not (GameStage.Finished or GameStage.Lobby))
+      {
+        <CoachBubble View="view" OnEnd="EndLesson" Hidden="@(_summary is not null && !_summaryWaits)" />
+      }
       @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
       @if (_celebrating is { } big)
       {
@@ -132,8 +147,9 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? view.Status)" Detail="@view.StatusDetail" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)" />
-    <IdleReminder Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
+                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
+                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" />
+    <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
@@ -153,11 +169,11 @@
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
               Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)"
-              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="_motion.Received" />
+              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
       }
     </div>
 
-    <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)">
+    <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)" style="@Waits(_actionWait)">
       @if (view.IsAway)
       {
         <button type="button" class="main" data-testid="come-back" disabled="@_busy" @onclick="ComeBackAsync">COME BACK TO YOUR SEAT</button>
@@ -213,14 +229,20 @@
 
     @if (_summary is { } summary && !_summaryWaits)
     {
-      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync"
-                        Continue="@(view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
+      <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" Closing="_summaryClosing"
+                        Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)"
+                        Dealer="@(view.Game.Dealer is { } dealer ? view.NameOf(dealer) : null)"
+                        SeeHands="@(HandsOf(view, summary) is not null)" OnSeeHands="() => _handsOpen = summary.HandNumber" />
+      @if (_handsOpen == summary.HandNumber && !_summaryClosing && HandsOf(view, summary) is { } hands)
+      {
+        <DealSheet Review="hands" Trump="view.Game.LastHand?.Trump" OnClose="() => _handsOpen = null" />
+      }
     }
   }
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
+  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -236,10 +258,16 @@
   private Card? _selected;
   private Suit? _trump;
 
-  /// <summary>The scored hand on screen; it stays up (even over the next deal) until NEXT HAND.</summary>
+  /// <summary>The scored hand on screen; it stays up until NEXT HAND (CONTINUE), or until the next hand is dealt.</summary>
   private HandSummary? _summary;
+
+  /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
+  private int? _handsOpen;
   private int? _summaryHand;
   private bool _summaryWaits;
+  // The next deal closes it: it fades out with the button it had (CONTINUE stays CONTINUE), then goes.
+  private bool _summaryClosing;
+  private bool _summaryContinued;
   // Kept after the summary opens: the count it started with must not change its timing mid-way.
   private bool _countAfterTrick;
   private GameStage? _stageSeen;
@@ -249,6 +277,10 @@
 
   [SupplyParameterFromQuery]
   public int? PlayerId { get; set; }
+
+  /// <summary>A LEARN TO PLAY lesson (the landing page's link): the coach's bubbles, while the LearnMode flag is on.</summary>
+  [SupplyParameterFromQuery]
+  public bool Learn { get; set; }
 
   private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId) : null;
 
@@ -262,8 +294,19 @@
   {
     Session.Changed += OnSessionChanged;
     Settings.Changed += OnSessionChanged;
+    Flags.Changed += OnSessionChanged;
     Hub.GameChanged += OnGameChangedAsync;
+    Flags.Changed += OnFlagsChanged;
+    Hub.Reacted += OnReactedAsync;
   }
+
+  /// <summary>
+  /// The scored hand on the summary as it was dealt, when SEE THE HANDS is on and the server kept that hand's deal; else null.
+  /// </summary>
+  private DealReview? HandsOf(TableView view, HandSummary summary) =>
+    Flags.IsOn(HossFeatures.SeeTheHands) && DealReview.For(view) is { } review && review.HandNumber == summary.HandNumber ? review : null;
+
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
 
   protected override async Task OnParametersSetAsync()
   {
@@ -305,6 +348,7 @@
     var before = view is not null && _motionView is { } shown && shown.Game.GameId == view.Game.GameId && shown.MySeat == view.MySeat ? shown : null;
     _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
+    Sequence(before, view);
     _previousView = before;
     Celebrate(before, view);
 
@@ -324,6 +368,46 @@
     if (!cue.IsEmpty)
       _cue = cue;
   }
+
+  // A stage change plays in order: what leaves the table (the deal, the bids gathered to the winner, the swap's card)
+  // keeps it busy until _tableFreeAt, and each entrance new with a change (the scene, the action, the trump mark)
+  // waits until then. A wait is set once, with its change, so a re-read never retimes an entrance already running.
+  private DateTimeOffset _tableFreeAt;
+  private TimeSpan _sceneWait;
+  private TimeSpan _actionWait;
+  private TimeSpan _trumpWait;
+
+  // The partner's card lands in the lone player's hand once: its motion is drawn only while it plays, so a card
+  // drawn afresh later (it takes taps again, or stops taking them) never lands a second time.
+  private DateTimeOffset _receivedUntil;
+
+  private Card? ReceivedNow => Clock.GetUtcNow() < _receivedUntil ? _motion.Received : null;
+
+  private void Sequence(TableView? before, TableView? view)
+  {
+    if (view is null || before is null)
+    {
+      (_sceneWait, _actionWait, _trumpWait) = (TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
+      return;
+    }
+
+    var now = Clock.GetUtcNow();
+    var timing = StageTiming.For(Themes.Current);
+    if (TableMotion.Busy(before, view, _motion, timing) is var busy && now + busy > _tableFreeAt)
+      _tableFreeAt = now + busy;
+    var wait = _tableFreeAt > now ? _tableFreeAt - now : TimeSpan.Zero;
+
+    if (view.Stage != before.Stage)
+      _sceneWait = wait;
+    if (TableMotion.ActionOf(view) != TableMotion.ActionOf(before))
+      _actionWait = wait;
+    if (view.TrumpShown is not null && before.TrumpShown is null)
+      _trumpWait = wait;
+    if (TableMotion.JustReceived(before, view))
+      _receivedUntil = now + timing.Received;
+  }
+
+  private static string? Waits(TimeSpan wait) => wait > TimeSpan.Zero ? $"--enter-delay: {(long)wait.TotalMilliseconds}ms" : null;
 
   private bool _moveArrived;
   private TableCue? _cue;
@@ -362,6 +446,12 @@
     }
   }
 
+  /// <summary>
+  /// The cue set hoss-feedback.js plays: the theme's own, or neon's on every theme while the ThemeSounds feature flag is
+  /// off (docs/feature-flags.md).
+  /// </summary>
+  private string SoundSet => Flags.IsOn(HossFeatures.ThemeSounds) ? Themes.Current.Name : HossThemes.Neon.Name;
+
   /// <summary>Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on; nothing with both off.</summary>
   private async Task PlayAsync(TableCue cue)
   {
@@ -376,7 +466,7 @@
       await _feedback.InvokeVoidAsync("play",
         tones.Select(t => new ToneCall(t.Sound.ToString().ToLowerInvariant(), (int)t.At.TotalMilliseconds)).ToArray(),
         buzzes.Select(b => new BuzzCall(b.Pattern.ToString().ToLowerInvariant(), (int)b.At.TotalMilliseconds)).ToArray(),
-        Themes.Current.Name);
+        SoundSet);
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
@@ -394,6 +484,59 @@
     StateHasChanged();
     await PlayAsync(new TableCue([], [new Buzz(Pattern.Nudge, TimeSpan.Zero)]));
   }
+
+  // Quick reactions (the QuickReactions flag, docs/feature-flags.md): your badge opens the fan; what anyone at the
+  // table says comes from the hub and pops as a bubble by their seat (TableReactions.Quick).
+  private TableReactions? _reactions;
+  private IdleReminder? _reminder;
+  private bool _fanOpen;
+  private DateTimeOffset? _reactedAt;
+
+  /// <summary>A seated person (not one who left) at a table with quick reactions on may say something.</summary>
+  private bool CanReact(TableView view) => Flags.IsOn(HossFeatures.QuickReactions) && view.Seated && Session.PlayerId is not null;
+
+  /// <summary>Your last reaction was under three seconds ago: the fan's reactions wait (the hub would refuse them).</summary>
+  private bool ReactionWaits => _reactedAt is { } at && Clock.GetUtcNow() - at < QuickReactions.Gap;
+
+  private RenderFragment QuickFan => __builder =>
+  {
+    <ReactionFan Open="_fanOpen" Waiting="ReactionWaits" OnPick="ReactAsync" OnClose="CloseFan" />
+  };
+
+  private void ToggleFan() => _fanOpen = !_fanOpen;
+
+  private void CloseFan() => _fanOpen = false;
+
+  private async Task ReactAsync(string reaction)
+  {
+    _fanOpen = false;
+    if (Session.PlayerId is not { } me || ReactionWaits)
+      return;
+    var at = _reactedAt = Clock.GetUtcNow();
+    _ = Task.Delay(QuickReactions.Gap, Clock).ContinueWith(_ => InvokeAsync(() =>
+    {
+      if (_reactedAt == at)
+        StateHasChanged();   // the fan's reactions are ready again
+    }), TaskScheduler.Default);
+    await Hub.ReactAsync(GameId, me, Session.Token, reaction);
+  }
+
+  /// <summary>
+  /// A reaction said at the table (the hub's <c>Reacted</c>): its bubble, unless quick reactions are off. "Your turn!"
+  /// from someone else while the table waits on you brings your idle reminder forward (once per move).
+  /// </summary>
+  private Task OnReactedAsync(ReactionSent sent) => InvokeAsync(async () =>
+  {
+    if (!Flags.IsOn(HossFeatures.QuickReactions) || sent.GameId != GameId)
+      return;
+    _reactions?.Quick(sent);
+    if (sent.Reaction == QuickReactions.YourTurn && View is { Seated: true, IsMyMove: true } view && view.MySeat != sent.Seat && _reminder is not null)
+      await _reminder.PokeAsync();
+  });
+
+  /// <summary>The bot's own face on its badge with the BotVoices flag on; null (the plain bot mark) otherwise.</summary>
+  private BotFace? FaceOf(TableView view, int seat) =>
+    Flags.IsOn(HossFeatures.BotVoices) ? BotVoices.Of(view.At(seat))?.Face : null;
 
   private sealed record ToneCall(string Sound, int At);
 
@@ -569,6 +712,7 @@
     {
       _summaryHand = hand.HandNumber;
       _summary = HandSummary.For(view);
+      _summaryClosing = false;
       _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
       _countAfterTrick = _summaryWaits;
       // A big win celebrates first, as the summary would open, and holds the hand's shout until the summary does.
@@ -582,7 +726,48 @@
       if (_summaryWaits)
         _ = OpenSummaryAfterTheLastTrickAsync(hand.HandNumber);
     }
+    else if (_summary is not null && !_summaryClosing && View is { Stage: not (GameStage.ReadyToDeal or GameStage.Finished or GameStage.Lobby) } dealt
+             && dealt.Game.HandNumber != _summaryHand)
+      CloseSummaryForTheDeal();
     _stageSeen = stage;
+  }
+
+  /// <summary>
+  /// The next hand is dealt (on any screen, by whoever deals): the summary fades out so the deal plays in the clear. One
+  /// that has not opened yet (the last trick or a big win's celebration still on the felt) never opens; the celebration
+  /// plays on to its end.
+  /// </summary>
+  private void CloseSummaryForTheDeal()
+  {
+    if (_summaryWaits)
+    {
+      _summary = null;
+      return;
+    }
+
+    _summaryClosing = true;
+    _summaryContinued = _previousView is not { IsDealer: true };
+    _ = CloseSummaryAfterTheFadeAsync(_summaryHand);
+  }
+
+  private async Task CloseSummaryAfterTheFadeAsync(int? hand)
+  {
+    await Task.Delay(StageTiming.For(Themes.Current).Quick, Clock);
+    try
+    {
+      await InvokeAsync(() =>
+      {
+        if (_summaryHand != hand || !_summaryClosing)
+          return;
+        _summary = null;
+        _summaryClosing = false;
+        StateHasChanged();
+      });
+    }
+    catch (ObjectDisposedException)
+    {
+      // The player left the table meanwhile.
+    }
   }
 
   private async Task OpenSummaryAfterTheLastTrickAsync(int hand)
@@ -677,6 +862,7 @@
   }
 
   // The Hoss swap: the ask and the card (given up by the lone player, or given by the partner) stay local until sent.
+  // No ask chosen means the default one, the best trump (TableView.DefaultAsk).
   private PartnerAsk? _swapAsk;
   private Card? _swapCard;
 
@@ -685,6 +871,9 @@
   private void ChooseSwapCard(Card? card) => _swapCard = card;
 
   private bool Skipping => _swapAsk is { Request: PartnerCardRequest.Skip };
+
+  /// <summary>What the lone player's swap asks for: their choice, else the best trump.</summary>
+  private PartnerAsk? SwapAsk(TableView view) => _swapAsk ?? view.DefaultAsk;
 
   /// <summary>The hand takes taps while the lone player may give up a card (not when skipping) or the partner gives one.</summary>
   private bool SwapCardsOpen(TableView view) => (view.IsAskingPartner && !Skipping) || view.IsGivingCard;
@@ -700,19 +889,22 @@
     : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
     : null;
 
-  private bool SwapReady(TableView view) => Skipping || (_swapAsk is not null && SwapCard(view) is not null);
+  private bool SwapReady(TableView view) => Skipping || (SwapAsk(view) is not null && SwapCard(view) is not null);
 
-  private string SwapLabel(TableView view) => _swapAsk switch
+  /// <summary>The banner while the lone player has chosen to skip: there is no card to pick any more.</summary>
+  private string? SwapStatus(TableView view) => view.IsAskingPartner && Skipping ? "NO SWAP · PLAY YOUR 6" : null;
+
+  private string SwapLabel(TableView view) => SwapAsk(view) switch
   {
     { Request: PartnerCardRequest.Skip } => "NO SWAP · PLAY MY 6",
-    { } ask when SwapCard(view) is { } card =>
-      $"SWAP: GIVE UP {CardText.Short(card)}, ASK BEST {(ask.Suit is { } suit ? CardText.Symbol(suit) : "CARD")}",
+    { } ask => $"ASK FOR BEST {(ask.Suit is { } suit ? CardText.Symbol(suit) : "CARD")} & GIVE UP "
+      + (SwapCard(view) is { } card ? CardText.Short(card) : "A CARD"),
     _ => "SWAP",
   };
 
   private async Task SwapAsync(TableView view)
   {
-    if (_swapAsk is not { } ask || !SwapReady(view))
+    if (SwapAsk(view) is not { } ask || !SwapReady(view))
       return;
 
     _busy = true;
@@ -765,13 +957,28 @@
     StateHasChanged();
   });
 
+  /// <summary>The lesson is over (SKIP, or PLAY ON): the same table, as a normal game, without the coach.</summary>
+  private void EndLesson() =>
+    Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play", replace: true);
+
+  /// <summary>A flag switched while the page is open (docs/feature-flags.md): what it shows follows at once.</summary>
+  /// <summary>
+  /// Guided mode's bid hint on your bid ("≈ 3 tricks if ♠ is trump"), only with the BidHint flag on (owner decision 2);
+  /// otherwise null, and the status line is as it always was.
+  /// </summary>
+  private string? BidHintOf(TableView view) =>
+    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Hand) : null;
+
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 
   public async ValueTask DisposeAsync()
   {
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
+    Flags.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
+    Flags.Changed -= OnFlagsChanged;
+    Hub.Reacted -= OnReactedAsync;
     await Hub.DisconnectAsync();
     if (_feedback is not null)
     {

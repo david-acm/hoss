@@ -4,7 +4,8 @@ name: iOS app renders
 # launched and must show more than the plain ground (build 2c5b3ba reached TestFlight showing only the brown ground, #17).
 # About 25 minutes of macOS (a 16-minute Release build, then the launch), so it runs:
 #   - on PRs that change the shell, the iOS workflows or the render check (ios-shell.yml, ios-render-needed.sh);
-#   - on main before every TestFlight build: ios-release.yml runs it beside the signed build, and the upload needs it;
+#   - on main before every TestFlight build: ios-release.yml's one macOS job runs the same check
+#     (.github/actions/ios-render) before the signed build, and builds and uploads only if it passed;
 #   - nightly, and from the Actions tab (Run workflow), so a change it skipped on its PR is checked within a day.
 on:
   workflow_call:
@@ -23,33 +24,9 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
-      PROJECT: src/Hoss.Shell/Hoss.Shell.csproj
-      APP: src/Hoss.Shell/bin/Release/net10.0-ios/iossimulator-arm64/Hoss.Shell.app
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-maui
-      - name: NuGet cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-ios-${{ hashFiles('Directory.Packages.props', 'src/Hoss.Shell/Hoss.Shell.csproj', 'src/Hoss.Ui/Hoss.Ui.csproj', 'src/Hoss.Shared/Hoss.Shared.csproj') }}
-          restore-keys: nuget-ios-
-
-      # Release, linked as the TestFlight build is (SdkOnly: the SDK trimmed, the app's own assemblies kept). The device
-      # build is also AOT-compiled; a simulator runs the same IL on its JIT.
-      - name: Build (Release, simulator)
-        run: >
-          dotnet build "$PROJECT" -f net10.0-ios -c Release
-          -p:RuntimeIdentifier=iossimulator-arm64 -p:MtouchLink=SdkOnly
-
-      - name: Launch on a simulator and check the landing page
-        run: bash .github/scripts/ios-render-check.sh "$APP" com.davidacm.hoss "$RUNNER_TEMP/render"
-
-      - name: Upload screenshots and logs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-render-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/render
-          retention-days: 7
-          if-no-files-found: warn
+      # The check itself is the composite action, so the release job runs exactly the same steps.
+      - name: iOS app renders (Release build on a simulator)
+        uses: ./.github/actions/ios-render

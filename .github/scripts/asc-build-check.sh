@@ -9,7 +9,8 @@
 #   BUILD_NUMBER   CFBundleVersion of the upload
 #   WAIT_SECONDS   how long to wait for processing (default 1800); POLL_SECONDS between reads (default 60)
 #   KEY_ENVIRONMENT  the GitHub environment that holds ASC_API_KEY_P8, for the error message (default testflight-status)
-# Outputs: processing_state, beta_state (stdout and $GITHUB_OUTPUT); a line in $GITHUB_STEP_SUMMARY.
+# Outputs: processing_state, beta_state (stdout and $GITHUB_OUTPUT; when it fails, the states it reached, for
+#   testflight-status.yml's report job); a line in $GITHUB_STEP_SUMMARY. The token comes from asc-token.sh.
 # The key is copied owner-only to a temp dir that is deleted on exit. Tested by tests/scripts/ios-release.test.sh
 # (fake curl; a throwaway key, and the token's signature is verified).
 set -euo pipefail
@@ -38,27 +39,10 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 ( umask 077 && printf '%s\n' "$ASC_API_KEY_P8" > "$work/key.p8" )
 
-b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
-
+# shellcheck source=.github/scripts/asc-token.sh
+source "$(dirname "${BASH_SOURCE[0]}")/asc-token.sh"
 # A fresh token per request: Apple caps a token at 20 minutes and the wait can be longer.
-jwt() {
-  local now header claims sig
-  now="$(date -u +%s)"
-  header="$(printf '{"alg":"ES256","kid":"%s","typ":"JWT"}' "$ASC_KEY_ID" | b64url)"
-  claims="$(printf '{"iss":"%s","iat":%d,"exp":%d,"aud":"appstoreconnect-v1"}' "$ASC_ISSUER_ID" "$now" "$((now + 1200))" | b64url)"
-  # openssl signs in ASN.1 DER; a JWS ES256 signature is the raw 64-byte r||s.
-  sig="$(printf '%s.%s' "$header" "$claims" | openssl dgst -sha256 -sign "$work/key.p8" -binary \
-    | python3 -c '
-import sys
-d = sys.stdin.buffer.read()
-i = 2 if d[1] < 0x80 else 2 + (d[1] & 0x7f)
-out = b""
-for _ in range(2):
-    assert d[i] == 2; n = d[i + 1]; v = d[i + 2:i + 2 + n]; i += 2 + n
-    out += v.lstrip(b"\0").rjust(32, b"\0")
-sys.stdout.buffer.write(out)' | b64url)" || die "could not sign the App Store Connect token (is ASC_API_KEY_P8 a valid .p8?)"
-  printf '%s.%s.%s' "$header" "$claims" "$sig"
-}
+jwt() { asc_token "$work/key.p8" || die "could not sign the App Store Connect token (is ASC_API_KEY_P8 a valid .p8?)"; }
 
 api() { # api <url>: GET with a fresh token (passed in a file, never on the command line); prints the body
   local body
@@ -86,9 +70,10 @@ while :; do
   if [ -n "$build_id" ]; then state="$(jq -r '.data[0].attributes.processingState' <<<"$build")"; fi
   case "$state" in
     VALID) break ;;
-    FAILED|INVALID) die "App Store Connect processing of build $BUILD_NUMBER ended $state: see Apple's email and the build in App Store Connect" ;;
+    FAILED|INVALID) emit processing_state "$state"; die "App Store Connect processing of build $BUILD_NUMBER ended $state: see Apple's email and the build in App Store Connect" ;;
   esac
   if [ "$(date -u +%s)" -ge "$deadline" ]; then
+    emit processing_state "$state"
     die "build $BUILD_NUMBER was uploaded and is still $state at Apple after ${WAIT_SECONDS}s. Apple usually finishes on its own and TestFlight then offers it to the testers: look in TestFlight, and do not re-run the release for this (Apple refuses the same build number again)"
   fi
   echo "Build $BUILD_NUMBER: $state, waiting ${POLL_SECONDS}s..."

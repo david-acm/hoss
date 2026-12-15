@@ -95,10 +95,10 @@ else if (_collecting.Count > 0)
     if (_mounted && _sawBidding)
     {
       // Bidding just ended: the last bid lands, the cards are held, then gathered to the winner.
-      var landing = Slots.Any(s => Placed.Contains(s.Seat)) ? motion.Play : TimeSpan.Zero;
+      var gathered = motion.BidsGathered(landing: Slots.Any(s => Placed.Contains(s.Seat)));
       (_collecting, _collectTo, _collectKey) = (Slots, to, _collectKey + 1);
-      _collectDelay = landing + motion.Hold;
-      _collectEnds = now + _collectDelay + motion.Collect;
+      _collectDelay = gathered - motion.Collect;
+      _collectEnds = now + gathered;
     }
     else if (_collecting.Count > 0 && now > _collectEnds + motion.Play)
     {

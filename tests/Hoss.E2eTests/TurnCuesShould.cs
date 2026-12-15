@@ -39,7 +39,7 @@ public sealed class TurnCuesShould(HossAppFixture app)
   [Theory]
   [InlineData("wood")]
   [InlineData("neon")]
-  public async Task SwitchVibrationOffInTheGameInfoSheet(string theme)
+  public async Task SwitchVibrationOffInTheSettingsSheet(string theme)
   {
     using var api = app.Api();
     var table = await DealtAsync(api);
@@ -47,7 +47,7 @@ public sealed class TurnCuesShould(HossAppFixture app)
 
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"28-turn-vibration-off-{theme}", table.Path(bidder), async page =>
     {
-      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=settings-button]");
       await page.ClickAsync("[data-testid=switch-vibration]");
       await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "false");
       await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
@@ -103,9 +103,9 @@ public sealed class TurnCuesShould(HossAppFixture app)
       var errors = WatchErrors(page);
 
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync($"Waiting for {table.Names[bidder]} to bid");
-      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=settings-button]");
       await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "true");
-      await page.ClickAsync("[data-testid=close-game-info]");
+      await page.ClickAsync("[data-testid=close-settings]");
       (await page.EvaluateAsync<int>("() => window.__audio.made")).Should().Be(1, "the player's first tap starts the audio, as sound is on");
 
       // The bid lands with a tok and it is this player's move: both sound, with nothing switched on first.
@@ -126,14 +126,14 @@ public sealed class TurnCuesShould(HossAppFixture app)
 
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "29-sound-remembered", table.Path(bidder), async page =>
     {
-      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=settings-button]");
       await page.ClickAsync("[data-testid=switch-sound]");
       await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
-      await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-settings') === '{\"sound\":false,\"vibration\":true}'");
+      await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-settings') === '{\"sound\":false,\"vibration\":true,\"music\":false}'");
 
       await page.ReloadAsync();
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");
-      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=settings-button]");
       await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
       await Assertions.Expect(page.Locator("[data-testid=switch-vibration]")).ToHaveAttributeAsync("aria-checked", "true");
     }, viewports: [Screens.Viewports[0]]);
@@ -192,10 +192,10 @@ public sealed class TurnCuesShould(HossAppFixture app)
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"26-turn-partner-winning-guided-{theme}", table.Path(viewer), async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
-      await page.ClickAsync("[data-testid=game-info]");
+      await page.ClickAsync("[data-testid=settings-button]");
       await page.ClickAsync("[data-testid=switch-guided]");
-      await page.ClickAsync("[data-testid=close-game-info]");
-      await Assertions.Expect(page.Locator("[data-testid=game-info-sheet]")).ToHaveCountAsync(0);
+      await page.ClickAsync("[data-testid=close-settings]");
+      await Assertions.Expect(page.Locator("[data-testid=settings-sheet]")).ToHaveCountAsync(0);
       await Assertions.Expect(page.Locator("[data-testid=status-detail]")).ToHaveTextAsync("Your team is winning this trick");
       await Assertions.Expect(page.Locator("[data-testid=table] [data-testid=trick-area] [data-testid^=trick-] .win-us [data-testid=crown]")).ToHaveCountAsync(1);
       await Assertions.Expect(page.Locator("[data-testid=hand] [data-testid=card-note]")).ToHaveCountAsync(hinted);

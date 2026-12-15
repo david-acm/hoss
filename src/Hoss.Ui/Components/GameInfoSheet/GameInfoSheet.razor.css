@@ -57,9 +57,17 @@
   display: flex;
   align-items: center;
   min-height: 48px;
-  /* Like the score bar: the top-right corner is the feedback button's (Layout/FeedbackButton), which zooms on a large
-     desktop while this sheet does not: its width, its 20px corner offset and a gap, less this sheet's 16px padding. */
-  padding-right: calc(12px + 44px * var(--hoss-zoom));
+  /* Like the score bar: the top-right corner is the corner bar's (Layout/CornerBar: Sound, Settings, feedback), which
+     zooms on a large desktop while this sheet does not. The sheet's own close button sits where the ⓘ was: the bar's
+     width and the score bar's gap (138px, zoomed) plus the bar's offset from the screen's edge (10px on a phone, 20px
+     from 1024px), less this sheet's 16px padding. */
+  padding-right: calc(138px * var(--hoss-zoom) - 6px);
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .head {
+    padding-right: calc(138px * var(--hoss-zoom) + 4px);
+  }
 }
 
 h2 {
@@ -174,9 +182,6 @@ h2 {
   line-height: 1.3;
 }
 
-.small {
-  font-size: 13px;
-}
 
 .last {
   display: flex;
@@ -230,76 +235,9 @@ h2 {
   cursor: pointer;
 }
 
-.row-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: 1;
-}
-
 .row-title {
   font-weight: 700;
   font-size: 16px;
-}
-
-.toggle {
-  position: relative;
-  width: 40px;
-  height: 22px;
-  flex: none;
-  box-sizing: border-box;
-  border: 2px solid var(--hoss-track);
-  border-radius: var(--hoss-radius-pill);
-  background: var(--hoss-raised);
-}
-
-.knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--hoss-radius-pill);
-  background: var(--hoss-text-muted);
-}
-
-.toggle.on {
-  border-color: var(--hoss-primary);
-  background: var(--hoss-primary);
-}
-
-.toggle.on .knob {
-  left: 19px;
-  background: var(--hoss-primary-contrast);
-}
-
-.theme-row {
-  cursor: default;
-}
-
-.themes {
-  display: flex;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.theme {
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1.5px solid var(--hoss-lines);
-  border-radius: var(--hoss-radius-pill);
-  background: var(--hoss-raised);
-  color: var(--hoss-text);
-  font-family: var(--hoss-font);
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.theme.on {
-  border-color: var(--hoss-primary);
-  background: var(--hoss-primary);
-  color: var(--hoss-primary-contrast);
 }
 
 .chevron {
@@ -322,10 +260,14 @@ h2 {
 }
 
 .row:focus-visible,
-.theme:focus-visible,
 .close:focus-visible {
   outline-width: 3px;
   outline-style: solid;
   outline-color: var(--hoss-text);
   outline-offset: 2px;
+}
+
+/* What's new, unfolded under its row: the notes in the sheet's own scroll. */
+.news {
+  padding: 10px 4px 4px;
 }

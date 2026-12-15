@@ -15,7 +15,7 @@ setup() {
   export FAKE_LOG="$WORK/calls.log" FAKE_API="$WORK/api" GITHUB_OUTPUT="$WORK/github_output" GITHUB_STEP_SUMMARY="$WORK/summary"
   : > "$FAKE_LOG"; : > "$GITHUB_OUTPUT"; : > "$GITHUB_STEP_SUMMARY"
   # gh api <path>?<query>: answers from $FAKE_API/<path with / as _>.json, or the next of <key>.1.json, <key>.2.json, ...
-  # (the last one repeats); no file is a 404. FAKE_GH_FAIL=1 makes every call fail.
+  # (the last one repeats); no file is a 404; an answer of !502 is a server error. FAKE_GH_FAIL=1 makes every call fail.
   cat > "$FAKES/gh" <<'SH'
 #!/usr/bin/env bash
 echo "gh $*" >> "$FAKE_LOG"
@@ -25,7 +25,9 @@ key="$(printf '%s' "${2%%\?*}" | tr '/' '_')"
 if [ -f "$FAKE_API/$key.json" ]; then cat "$FAKE_API/$key.json"; exit 0; fi
 if ls "$FAKE_API/$key".*.json >/dev/null 2>&1; then
   n=$(( $(cat "$FAKE_API/$key.calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_API/$key.calls"
-  f="$FAKE_API/$key.$n.json"; [ -f "$f" ] || f="$(ls "$FAKE_API/$key".*.json | sort -V | tail -1)"; cat "$f"; exit 0
+  f="$FAKE_API/$key.$n.json"; [ -f "$f" ] || f="$(ls "$FAKE_API/$key".*.json | sort -V | tail -1)"
+  if [ "$(cat "$f")" = '!502' ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi
+  cat "$f"; exit 0
 fi
 echo "gh: Not Found (HTTP 404)" >&2; exit 1
 SH
@@ -256,6 +258,23 @@ t_plan_full_when_the_last_deploy_is_not_in_history() {
   earlier_runs "[{\"id\":60,\"head_sha\":\"$gone\",\"event\":\"push\"}]"; applied 60 "$gone"
   plan
   [ "$(output full)" = true ]
+}
+t_ci_goes_on_after_a_failed_read_of_the_ci_jobs() {
+  setup; self_run; deploy_runs '[]'; ci_run completed '"success"'
+  answer "repos/$REPO/actions/runs/500/jobs" '!502' 1; aggregate completed '"success"' 2
+  wait_ci WAIT_SECONDS=600
+  [ "$(exit_code)" = 0 ] && [ "$(output verdict)" = green ]
+}
+t_ci_goes_on_after_a_failed_read_of_the_ci_runs() {
+  setup; self_run; deploy_runs '[]'; aggregate completed '"success"'
+  answer "$CI_RUNS" '!502' 1; ci_run completed '"success"' 2
+  wait_ci WAIT_SECONDS=600
+  [ "$(exit_code)" = 0 ] && [ "$(output verdict)" = green ]
+}
+t_ci_fails_when_github_cannot_be_read_until_the_deadline() {
+  setup; self_run; deploy_runs '[]'; answer "$CI_RUNS" '!502' 1
+  wait_ci WAIT_SECONDS=0
+  [ "$(exit_code)" = 1 ] && out | grep -q "could not read CI" && [ -z "$(output verdict)" ]
 }
 t_plan_full_when_github_cannot_be_read() {
   prod_setup; plan FAKE_GH_FAIL=1

@@ -9,6 +9,15 @@
   box-sizing: border-box;
 }
 
+/* A tall phone: the plaque would reach the corner bar (Layout/CornerBar, fixed top-right), so the page starts below it
+   (the sign gives that height back, at the end of this file). A short phone has no height to spare: its sign is small
+   and sits in the strip beside the bar, as it does with BACK TO YOUR GAME (.resuming below). */
+@media (max-width: 479px) and (min-height: 761px) {
+  .landing:not(.resuming) {
+    padding-top: calc(12px + 44px + 8px);
+  }
+}
+
 /* The Iron Marker plaque (Components/Logo) as the page's title, sized by its height so each height step below can
    take it down. */
 .logo {
@@ -333,8 +342,8 @@
   }
 }
 
-/* On a phone the BACK TO YOUR GAME card would reach the feedback button in the top-right corner: the sign goes first,
-   in the strip beside the button, and the card starts below both. */
+/* On a phone the BACK TO YOUR GAME card would reach the corner bar in the top-right corner: the sign goes first,
+   in the strip beside the bar, and the card starts below both. */
 @media (max-width: 539px) {
   .landing.resuming .logo {
     order: -1;
@@ -363,7 +372,7 @@
   gap: 10px;
 }
 
-/* On a phone the card reaches the feedback button's corner (Layout/FeedbackButton): the title keeps clear of it. */
+/* On a phone the card reaches toward the corner bar (Layout/CornerBar): the title keeps clear of it. */
 @media (max-width: 480px) {
   .resume-head {
     padding-right: 36px;
@@ -414,6 +423,13 @@
 .resume ::deep .main {
   height: 52px;
   margin-top: 4px;
+}
+
+/* RESUME is a filled MudButton, flat Primary by MudBlazor: polished brass like the other main buttons, with
+   MudBlazor's own elevation, so neon (flat brass, an empty bevel) is unchanged. */
+.resume ::deep .main:not(:disabled) {
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
 }
 
 .forget {
@@ -564,9 +580,185 @@
   }
 }
 
-/* Privacy and support, quietly at the foot. */
+/* New since you last played (What's new): in the fan's place, once, while this device has not seen the newest notes.
+   A quiet card like BACK TO YOUR GAME's, with a brass edge on wood; the whole line under the title opens the notes. */
+.news {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: clamp(14px, 3dvh, 30px) 0 clamp(14px, 3dvh, 26px);
+  padding: 2px 4px 2px 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.news-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.news-title {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+  letter-spacing: .08em;
+  color: var(--hoss-primary);
+}
+
+.news-dismiss {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.news-dismiss svg {
+  width: 18px;
+  height: 18px;
+}
+
+.news-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 0 10px 4px 0;
+  border: 0;
+  background: var(--hoss-clear);
+  font: inherit;
+  text-align: left;
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.news-headline {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.news-more {
+  font-weight: 600;
+  color: var(--hoss-text-muted);
+}
+
+.news-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--hoss-primary);
+}
+
+.news-dismiss:focus-visible,
+.news-open:focus-visible,
+.whats-new-link:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Short screens: the card's own air goes first, then (the shortest, where the fan steps aside) a smaller sign. */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .news {
+    margin: 10px 0 12px;
+  }
+}
+
+@media (max-height: 600px) {
+  .news {
+    margin: 4px 0 8px;
+  }
+
+  .landing.news-shown .logo {
+    --logo-h: 64px;
+  }
+
+  /* The card says what the tagline would: the line steps out of sight (still read out), and the headline keeps one
+     row (neon's wide face would take two). */
+  .landing.news-shown .tagline {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .news-headline {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* What's new, privacy and support, quietly at the foot. */
 .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   margin-top: 2px;
+}
+
+.whats-new-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.whats-new-link:hover {
+  color: var(--hoss-text);
+}
+
+.foot-dot {
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--hoss-text-muted);
+}
+
+/* With Records (a fourth link) a phone keeps the foot on one row: the links' side padding shrinks (still 44px tall). */
+@media (max-width: 419px) {
+  .foot.with-records {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .foot.with-records .whats-new-link,
+  .foot.with-records ::deep .legal-links a {
+    padding: 0 6px;
+  }
 }
 
 /* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
@@ -574,8 +766,76 @@
 @media (min-width: 720px) {
   .foot {
     position: fixed;
-    left: 16px;
-    bottom: 4px;
+    left: calc(16px + var(--hoss-safe-left));
+    bottom: calc(4px + var(--hoss-safe-bottom));
     margin: 0;
+  }
+}
+
+/* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
+   page's (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
+.tagline,
+.field-label,
+.or label,
+.join-link {
+  position: relative;
+  z-index: 0;
+}
+
+/* The foot is already fixed in the corner from 720px wide: only the phone's in-flow foot needs a position for its patch. */
+.foot {
+  z-index: 0;
+}
+
+@media (max-width: 719px) {
+  .foot {
+    position: relative;
+  }
+}
+
+.tagline::before,
+.field-label::before,
+.or label::before,
+.join-link::before,
+.foot::before {
+  content: "";
+  position: absolute;
+  inset: -8px -22px;
+  z-index: -1;
+  background: var(--hoss-xmas-text-ground, none);
+  pointer-events: none;
+}
+
+/* LEARN TO PLAY (LearnMode flag): the join link's quiet look, a touch tighter so the landing still fits a short phone. */
+.learn-link {
+  min-height: 36px;
+  margin-top: -6px;
+}
+
+/* A tall phone: the page starts below the corner bar (top of this file), and the sign gives back that height, so the
+   foot (and the season's small cross below it) stays where it was. Short phones have their own, smaller sign above. */
+@media (max-width: 479px) and (min-height: 761px) {
+  .landing:not(.resuming) .logo {
+    --logo-h: clamp(96px, calc(16dvh - 36px), 150px);
+  }
+}
+
+@media (max-width: 479px) and (max-height: 760px) {
+  .landing:not(.resuming) .logo {
+    --logo-h: 52px;
+    margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
+  }
+}
+
+/* In season a cap of snow (Components/Season/SnowCap) rests along each tile's top edge: the tile is its containing
+   block, so the snow fills the tile's own box and clips to its corners. */
+.tile {
+  position: relative;
+}
+
+/* A short screen's tiles keep only 6px above their title: a shallower cap there. */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .tile {
+    --snow-cap-depth: 6px;
   }
 }

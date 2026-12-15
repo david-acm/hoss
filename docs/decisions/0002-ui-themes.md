@@ -30,7 +30,10 @@ mechanism: the theme tokens in `src/Hoss.Ui/Theme`, and a test that forbids hard
     Wood draws them as metal (a highlight and a shade); neon maps each to its flat value (`Primary`, `LogoRim`,
     `none`), so it renders as before. `ThemeShould` checks every stop (text on the face, the logo's lettering and
     rim, the crown, the frame) and that the ring stays the brightest, most saturated brass.
-- Wood grain, planks and felt are CSS gradients plus an inline SVG noise data URI. There are no image files.
+- Wood grain, planks and felt were first CSS gradients plus an inline SVG noise data URI. Now they are small
+  tiles of our own (WebP, rendered from seeded noise by `tools/textures/render.py`, committed with the script, served by
+  `Hoss.Ui` from `_content/Hoss.Ui/textures`, so the iOS app gets them too) under CSS lighting gradients; 150 KB at most
+  for all of them (`TexturesShould`). No photographs, nothing from another host.
 - A second test (`KeepClearOfMudBlazorsGlobalColourClasses`) keeps component CSS from using class names such
   as `.black` or `.red`. MudBlazor defines those globally as background utilities, and one of them once
   painted every spade black.
@@ -57,6 +60,15 @@ mechanism: the theme tokens in `src/Hoss.Ui/Theme`, and a test that forbids hard
 - `HossThemeProvider` stores the theme name in `localStorage["hoss-theme"]` and restores it on the first
   interactive render. An unknown stored name falls back to the default.
 - Nothing is stored server-side.
+
+**Seasons are a layer over the theme, not a theme (Christmas, 2026).**
+- `SeasonCalendar` says which season it is from the device's local date (Christmas: December 1 to January 6), read
+  through the injected `TimeProvider`; nothing is stored, and there is no switch for players.
+- Each theme carries its own `ChristmasPalette` (folk on wood, arcade on neon): `--hoss-xmas-*` tokens laid over the
+  theme's variables only while the season is on, contrast-tested like the theme. Out of season nothing changes.
+- The decorations are few and small (the logo, a snowfall behind the landing page and the lobby, an ornament on the
+  felt and the hand summary, snowflakes by the winner's crown, snowy card backs) and never change a layout, a label or
+  a rule. Another season is one more `Season` value, a palette per theme and the decorations that read it.
 
 ## Consequences
 - A third theme is one more `HossPalette` in the registry, with no component changes. The contrast test

@@ -4,20 +4,19 @@
 @inject ThemeService Themes
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
-@* The feedback button on every screen (MainLayout): a round button in the top-right corner, beside the game's ⓘ
-   (ScoreBar keeps its right end free for it), clear of every action button and the hand (FeedbackShould checks it
-   at the three viewports, in both themes, on every screen). It opens a small dialog: a category, the text, SEND. *@
+@* The feedback button on every screen: the last of the corner bar's round buttons (CornerBar, top-right, beside the
+   game's ⓘ: ScoreBar keeps its right end free for the bar), clear of every action button and the hand (FeedbackShould
+   checks it at the three viewports, in both themes, on every screen). It opens a small dialog: a category, the text,
+   SEND. *@
 
-<div class="feedback-corner">
-  <button type="button" class="feedback-open" data-testid="feedback-button" aria-label="Send feedback"
-          aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z" />
-      <path d="M8 9.5h8M8 12.5h5" />
-    </svg>
-  </button>
-</div>
+<button type="button" class="feedback-open" data-testid="feedback-button" aria-label="Send feedback"
+        aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z" />
+    <path d="M8 9.5h8M8 12.5h5" />
+  </svg>
+</button>
 
 @if (_open)
 {

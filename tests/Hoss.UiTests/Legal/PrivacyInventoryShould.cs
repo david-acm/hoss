@@ -7,12 +7,16 @@ namespace Hoss.UiTests.Legal;
 public sealed class PrivacyInventoryShould
 {
   // The only code that keeps anything in the browser: the seat (SeatMemory), the last bot level (BotLevelMemory), the
-  // Sound and Vibration choices (SettingsMemory) and the theme (HossThemeProvider).
+  // Sound and Vibration choices (SettingsMemory), the release notes seen (WhatsNewMemory), the iOS app's last feature flags (FeatureMemory), the
+  // player's record on this device (RecordMemory) and the theme (HossThemeProvider).
   private static readonly string[] KnownStorage =
   [
     Path.Combine("src", "Hoss.Ui", "SeatMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "BotLevelMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "SettingsMemory.cs"),
+    Path.Combine("src", "Hoss.Ui", "WhatsNewMemory.cs"),
+    Path.Combine("src", "Hoss.Ui", "FeatureMemory.cs"),
+    Path.Combine("src", "Hoss.Ui", "Records", "RecordMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "Theme", "HossThemeProvider.razor"),
     Path.Combine("src", "Hoss.Ui", "Pages", "FeedbackInbox.razor.js"),
   ];
@@ -28,6 +32,42 @@ public sealed class PrivacyInventoryShould
       .Where(f => !f.Contains($"Pages{Path.DirectorySeparatorChar}Legal{Path.DirectorySeparatorChar}"));
 
     storing.Should().BeEquivalentTo(KnownStorage, "new browser storage must be added to Privacy.razor and docs/privacy-inventory.md");
+  }
+
+  // The only code that reads a device sensor: the landing page's and lobby's snow follows the tilt (hoss-snow.js), and
+  // the iOS app lets its web view read it without asking (MotionPermission). Read on the device, never kept or sent.
+  private static readonly string[] KnownSensors =
+  [
+    Path.Combine("src", "Hoss.Ui", "wwwroot", "hoss-snow.js"),
+    Path.Combine("src", "Hoss.Shell", "Platforms", "iOS", "MotionPermission.cs"),
+  ];
+
+  [Fact]
+  public void NameEverySensorThePageReads()
+  {
+    var root = RepositoryRoot();
+    var reading = Sources(root)
+      .Where(f => File.ReadAllText(f) is var text
+        && (text.Contains("deviceorientation", StringComparison.OrdinalIgnoreCase) || text.Contains("devicemotion", StringComparison.OrdinalIgnoreCase)))
+      .Select(f => Path.GetRelativePath(root, f))
+      .Where(f => !f.Contains($"Pages{Path.DirectorySeparatorChar}Legal{Path.DirectorySeparatorChar}"));
+
+    reading.Should().BeEquivalentTo(KnownSensors, "a new sensor read must be added to Privacy.razor and docs/privacy-inventory.md");
+    File.ReadAllText(Path.Combine(root, "src", "Hoss.Ui", "Pages", "Legal", "Privacy.razor"))
+      .Should().Contain("data-testid=\"privacy-tilt\"", "the privacy page says what the tilt is used for");
+    File.ReadAllText(Path.Combine(root, "docs", "privacy-inventory.md")).Should().Contain("hoss-snow.js");
+  }
+
+  [Fact]
+  public void ListEverySettingTheDeviceRemembers()
+  {
+    var inventory = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "privacy-inventory.md"));
+    var row = inventory.Split('\n').Single(l => l.StartsWith("| `hoss-settings`"));
+    var fields = typeof(Hoss.Ui.SettingsMemory.Stored).GetProperties().Select(p => char.ToLowerInvariant(p.Name[0]) + p.Name[1..]);
+
+    foreach (var field in fields)
+      row.Should().Contain($"\"{field}\":bool", "every field hoss-settings holds is listed in docs/privacy-inventory.md");
+    row.Should().Contain("\"music\":bool");
   }
 
   [Fact]

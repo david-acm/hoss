@@ -32,7 +32,8 @@ public static class AppApiRecorder
     using var http = new HttpClient(handler) { BaseAddress = new Uri("http://app.test/") };
     var session = new GameSession(http) { Name = "Ana" };
 
-    // Not seated yet: the landing page.
+    // Not seated yet: the landing page (the iOS app reads the flags at launch).
+    await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
@@ -58,7 +59,7 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.ReturnToSeatAsync), () => session.ReturnToSeatAsync());
     await handler.As(nameof(GameSession.RematchAsync), () => session.RematchAsync());
 
-    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"])]));
+    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"])]));
   }
 
   /// <summary>The <see cref="GameSession"/> calls <see cref="RecordAsync"/> must drive: every public method returning a task.</summary>

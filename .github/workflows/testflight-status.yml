@@ -5,6 +5,15 @@ name: TestFlight processing
 # On Linux, outside the release's concurrency group: the next release need not wait for Apple, and no macOS minutes are
 # spent waiting. The key comes from its own environment, `testflight-status` (no reviewer, main only, a copy of
 # ASC_API_KEY_P8): see docs/ios-release.md#the-processing-check. Until that environment exists, `gate` fails and says so.
+#
+# It also tells testers and GitHub what the build holds (docs/release-notes.md):
+#   announce  (no secrets; GITHUB_TOKEN with contents/issues/pull-requests: write) the notes since the previous
+#             uploaded build (release-base.sh + release-notes.sh), the pre-release "TestFlight <version> (build <N>)"
+#             and each shipped PR's (and closed issue's) TestFlight line + label (testflight-github.sh announce)
+#   check     (testflight-status) What to Test and the beta app description (asc-test-info.sh: once the build is
+#             listed, again once processed), between them the processing wait
+#   report    (no secrets) the build's final state on the release and the PR lines (testflight-github.sh state)
+# Nothing after the upload can fail the upload: the notes and links only warn when GitHub or Apple refuse them.
 on:
   workflow_run:
     workflows: ['iOS release (TestFlight)']
@@ -33,6 +42,7 @@ jobs:
     outputs:
       bundle_id: ${{ steps.gate.outputs.bundle_id }}
       build_number: ${{ steps.version.outputs.build_number }}
+      display_version: ${{ steps.version.outputs.display_version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,23 +65,107 @@ jobs:
         id: version
         env:
           RUN_NUMBER: ${{ github.event.workflow_run.run_number || inputs.build_number }}
+          MARKETING_VERSION: ${{ vars.IOS_MARKETING_VERSION || '1.0' }}
         run: bash .github/scripts/ios-version.sh
+
+  announce:
+    name: Notes, GitHub release and PR links
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # the pre-release and its tag (no commit, no push to a branch)
+      issues: write          # the where-it-shipped comment and label on the issues a PR closes
+      pull-requests: write   # ... and on the PRs
+      actions: read          # the earlier release runs (the previous uploaded build)
+    outputs:
+      whats_new_b64: ${{ steps.notes.outputs.whats_new_b64 }}
+      prs: ${{ steps.notes.outputs.prs }}
+      head: ${{ steps.range.outputs.head }}
+      previous_build: ${{ steps.range.outputs.previous_build }}
+    steps:
+      # Full history: the notes are the release-notes/ files added between the two builds' commits.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The commits of this build and the previous one
+        id: range
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MODE: testflight
+          BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
+        run: bash .github/scripts/release-base.sh
+
+      - name: What changed
+        id: notes
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+          OUT: ${{ runner.temp }}/notes
+          SINCE: ${{ steps.range.outputs.base_from }}
+          # What the app is built from (ios-release.yml's paths, without the pipeline): a PR touching none of these and
+          # adding no note is not in the app.
+          PATHS: |
+            src/Hoss.Shell
+            src/Hoss.Ui
+            src/Hoss.Shared
+            src/Hoss.Web/wwwroot/icons
+        run: bash .github/scripts/release-notes.sh
+
+      - name: GitHub release and PR links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
+          DISPLAY_VERSION: ${{ needs.gate.outputs.display_version }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+          PREVIOUS_BUILD: ${{ steps.range.outputs.previous_build }}
+          NOTES_FILE: ${{ runner.temp }}/notes/notes.md
+          PRS: ${{ steps.notes.outputs.prs }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/testflight-github.sh announce
 
   check:
     name: Wait until TestFlight can give it to testers
-    needs: gate
+    needs: [gate, announce]
+    # Runs whether or not the notes could be written: the processing check comes first.
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40              # up to 30 minutes of Apple's processing (ASC_PROCESSING_TIMEOUT_SECONDS)
+    # Up to 15 minutes for Apple to list the build (the notes), then up to 30 of processing (ASC_PROCESSING_TIMEOUT_SECONDS).
+    timeout-minutes: 55
     environment: testflight-status   # main only, no reviewer; holds a copy of ASC_API_KEY_P8
     concurrency:
       group: testflight-status-${{ needs.gate.outputs.build_number }}
       cancel-in-progress: false
+    outputs:
+      processing_state: ${{ steps.wait.outputs.processing_state }}
+      beta_state: ${{ steps.wait.outputs.beta_state }}
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            .github/testflight
+
+      # As soon as Apple lists the build (a few minutes after the upload, while it still processes), so testers who get
+      # it by automatic distribution see the notes. Warns, never fails.
+      - name: What to Test and the beta app description
+        id: info
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          BUNDLE_ID: ${{ needs.gate.outputs.bundle_id }}
+          BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
+          WHATS_NEW_B64: ${{ needs.announce.outputs.whats_new_b64 }}
+          FEEDBACK_EMAIL: ${{ vars.TESTFLIGHT_FEEDBACK_EMAIL }}
+          WAIT_SECONDS: 900
+        run: bash .github/scripts/asc-test-info.sh
 
       - name: Wait for Apple's processing
+        id: wait
         env:
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
@@ -81,3 +175,46 @@ jobs:
           BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
           WAIT_SECONDS: ${{ vars.ASC_PROCESSING_TIMEOUT_SECONDS || '1800' }}
         run: bash .github/scripts/asc-build-check.sh
+
+      # Again, if the first try could not (the build was not listed yet, or Apple refused it while processing).
+      - name: What to Test, once processed
+        if: ${{ steps.info.outputs.whats_new_set != 'true' }}
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          BUNDLE_ID: ${{ needs.gate.outputs.bundle_id }}
+          BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
+          WHATS_NEW_B64: ${{ needs.announce.outputs.whats_new_b64 }}
+          FEEDBACK_EMAIL: ${{ vars.TESTFLIGHT_FEEDBACK_EMAIL }}
+          WAIT_SECONDS: 60
+        run: bash .github/scripts/asc-test-info.sh
+
+  report:
+    name: Build state on GitHub
+    needs: [gate, announce, check]
+    # After the check, whatever it found (ready, failed, still processing), as long as the release was announced.
+    if: ${{ !cancelled() && needs.announce.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The build's state on the release and the PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BUILD_NUMBER: ${{ needs.gate.outputs.build_number }}
+          DISPLAY_VERSION: ${{ needs.gate.outputs.display_version }}
+          PRS: ${{ needs.announce.outputs.prs }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          PROCESSING_STATE: ${{ needs.check.outputs.processing_state }}
+          BETA_STATE: ${{ needs.check.outputs.beta_state }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/testflight-github.sh state

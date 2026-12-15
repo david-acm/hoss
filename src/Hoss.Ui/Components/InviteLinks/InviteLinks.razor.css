@@ -25,7 +25,9 @@
 }
 
 .invite {
-  background: var(--hoss-primary);
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
   color: var(--hoss-primary-contrast);
 }
 

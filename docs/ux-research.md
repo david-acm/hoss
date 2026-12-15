@@ -10,13 +10,40 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Teams.** Teams read "US" / "THEM", with your own team first. The game screens never say NS/EW. Show
   partner names where they fit.
 - **Top bar (phone).**
-  - Score block "GAME SCORE · FIRST TO 31 / ◆ US 18 · ● THEM 24", plus a round 44 px ⓘ button
-    (aria-label "Game info") and, left of it in the same look, a round exit button (aria-label "Leave game", only for a
+  - Score block "GAME SCORE · FIRST TO 31 / ◆ US 18 · ● THEM 24" (on a phone two short lines, "◆ US 18" over
+    "● THEM 24", the caption left to the info sheet, so all the round buttons fit), plus a round 44 px ⓘ button
+    (aria-label "Game info") and, left of it in the same pill, a round exit button (aria-label "Leave game", only for a
     seated player in a game in play) that asks STAY / LEAVE in a centred dialog before the seat is given up.
   - The button pulls down a **game info sheet** with: the score with partners, hand number, dealer, trump,
-    the bids in order and who needs how many tricks, tricks per team, the last trick, the Sound, Guided and
-    Theme switches and "How Hoss works" (leaving is the top bar's own button, not a row here).
+    the bids in order and who needs how many tricks, tricks per team, the last trick, "How Hoss works" and "What's
+    new". Only the game: the switches are the settings sheet's, leaving is the top bar's own button.
   - While the sheet is open the button is a filled accent circle labelled "Close game info".
+- **Settings, sound and feedback: the top-right corner of every screen (owner's request, Dec 2026: "separate the info
+  and settings; the settings and sound buttons on the landing and lobby too").** One pill of three round 44 px buttons,
+  fixed top-right, in the same place on the landing page, the lobby and the table (`Layout/CornerBar`):
+  - **Sound** (aria-label "Sound", `aria-pressed`): one tap silences everything, the game's sounds and the music
+    (owner's decision on #198); the next tap brings back what was on before: Sound on, and Music on again only if it
+    was on. It shows muted (a cross, in the muted colour) whenever nothing can be heard: Sound off and no music playing
+    (the Music switch off, or Music not shipped behind its flag); otherwise the speaker shows waves. It sets the same
+    Sound and Music switches the settings sheet shows (remembered on the device; what was on before a mute is kept
+    only for the visit, so after a reload the tap turns the sounds on). Vibration is not sound and keeps its own switch.
+  - **Settings** (the gear): pulls down the **settings sheet** over the page: Sound, Vibration, Music, Guided,
+    Reactions and the theme. On a phone it takes the width, on a wide screen it drops under the corner.
+  - **Send feedback**, last (`Layout/FeedbackButton`, its small dialog).
+  - On the table the Leave game / ⓘ pill sits just left of it on the same line; the lobby's header and the landing
+    page's sign keep clear of it (on a tall phone the landing page starts below the bar and its sign is a little
+    smaller; on a short one a small sign sits in the strip beside the bar).
+- **Christmas ("Deck the Table", behind the `Christmas` flag, Dec 1 to Jan 6, both themes).** The owner picked
+  direction B: a twinkling garland along the felt's top edge (never over the partner's badge), Santa hats on the seat
+  badges, gift-wrapped card backs, a MERRY CHRISTMAS ribbon on the win, a few Christmas shouts ("Ho ho Hoss!", "Bah,
+  humbug!") and a small sparkle when a trick is won; plus direction A's light snow inside the felt (about nine flakes on
+  a phone, opacity at most 0.7, behind the cards and the trump mark, nothing *on* the trump watermark), with text that
+  has no ground of its own given a soft one so no flake drifts behind it. Christian Christmas, small and reverent, never
+  animated playfully and never over game information: a small still cross above the win's ribbon, one standing under
+  the wise men's star on the landing page (never on the logo) and one in the felt's top-right corner, across from the
+  corner ornament, the nativity in outline in
+  the hand summary's top-right corner, and the three wise men as a faded, slowly drifting procession behind the landing
+  page under their star (still with reduced motion). Carved line on wood, a thin glowing outline on neon.
 - **Seats.**
   - Three minimal badges, each a team marker plus a name.
   - The seat whose turn it is gets an accent ring.
@@ -40,17 +67,27 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Playing a card.** Tap a card to select it, then confirm with the main button ("PLAY K♠"). Tapping the
   selected card again also plays it.
 - **Hoss swap is one move.**
-  - The lone player picks what to ask for (the best ♠/♥/♦/♣, the best card, or "No thanks · play my 6").
-    They also tap the card to give up. One button confirms both: "SWAP: GIVE UP 9♦, ASK BEST ♠".
+  - The ask defaults to the best trump ("ASK CY FOR THE BEST ♠"), so the lone player normally only taps the
+    card to give up. One button confirms both: "ASK FOR BEST ♠ & GIVE UP 9♦". A quiet "Ask for something
+    else" link still offers the best of another suit or the best card (rule 8); "No thanks · play my 6"
+    stays on the felt.
   - The partner may give any card. The best match is pre-selected and tagged "BEST ♠".
   - The card received is tagged "FROM CY".
 - **Hand summary.**
   - An expressive modal first: "WE MADE IT! +5" / "SET! −4" / the other team's result.
   - Then one short line ("You bid 4 · took 5"), the game score with this hand's change, and a single
     "NEXT HAND" button.
-  - With reduced motion: no burst, no shake, no count-up.
+  - A 5 s cool-down so everyone can read it: a thin bar runs down under the button, the dealer's NEXT HAND is disabled
+    until it has, and the players who wait read "Dee can deal in a moment" (CONTINUE still closes their own summary at
+    once). Bots deal after it (`Bots:DealDelay`, 7 s from the scored hand).
+  - It closes by itself on every screen when the next hand is dealt (a quick fade), so a player still reading it sees
+    the deal instead of coming back to bidding already under way. A summary the deal overtakes before it opened (the
+    last trick or a big win's celebration still on the felt) never opens.
+  - With reduced motion: no burst, no shake, no count-up; it still fades out on the deal.
 - **Wording.** No teaching or explainer sentences on game screens; the rules live only in the sheet's "How
-  Hoss works". Short state lines are fine ("Everyone passed. You must bid.").
+  Hoss works". Short state lines are fine ("Everyone passed. You must bid."). Two exceptions, both owner decisions of
+  2026-12-15 and each behind its flag: the LEARN TO PLAY lesson's coach bubbles (only on a lesson table), and Guided
+  mode's bid hint chip ("≈ 3 tricks if ♠ is trump", an estimate, never a command).
 - **Sound.** No sound icon in the status line; sound is a switch in the sheet.
 - **Motion pace.** The table's motion runs at **1.2** times the durations the themes are designed with, in both
   themes (`MotionPace.Table`). One pace scales the card flight, the trick's hold and collect, the deal, the scenes,
@@ -109,6 +146,21 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     it), then the hand summary, only on those hands. Game won: Crown rain, Victory fan, Fireworks finale, on the won
     screen. Random, never the same twice in a row; no screen flashes; reduced motion is a still seal. They follow
     Reactions.
+
+- **What's new** (2026-12-14): customer-friendly release notes inside the app, the same on the web and in the iOS app.
+  - Source: one `release-notes/<YYYY-MM-DD>-<slug>.md` per user-facing change (front matter `id`, `title`,
+    `audience: players | testers`; one or two plain sentences). Only `players` notes are shown, newest first; they are
+    built into `Hoss.Ui`, so reading them needs no server and works offline in the app.
+  - Where: a quiet "What's new" link at the landing page's foot (beside Privacy and Support), a folded "What's new" row
+    in the game info sheet (under How Hoss works), and once, on the landing page, a "New since you last played" card in
+    the fan's place, naming the newest note ("· and 2 more"). Never mid-game, and not while BACK TO YOUR GAME is shown
+    (one card at a time). The whole line opens the notes; ✕ dismisses. Either way the card does not come back until
+    a newer note ships.
+  - The notes open in a sheet (a bottom sheet on a phone, a centred dialog on a wide screen) that scrolls inside itself:
+    each note's day, a NEW tag for the ones this device had not seen, its title and words.
+  - Remembered per device in one localStorage value, `hoss-whats-new` (the newest day's note ids). A device that
+    can't keep it never gets the card (it could not be dismissed for good); the link and the row still work.
+  - Short phones (≤ 600px tall): the card takes the tagline's place too and its line keeps one row.
 
 ### Status after the table foundation (#12)
 

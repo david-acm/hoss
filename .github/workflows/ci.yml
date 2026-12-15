@@ -16,6 +16,36 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: What changed
+    # Which jobs this change needs (.github/scripts/ci-scope.sh, docs/ci-scope.md). CI itself always runs, so the
+    # required "CI result" check always appears; each job below runs only when its output here is true, and "CI result"
+    # counts a job skipped as not needed as a pass. A docs-only change runs this job and "CI result" only.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build-test: ${{ steps.scope.outputs['build-test'] }}
+      chaos: ${{ steps.scope.outputs['chaos'] }}
+      coverage: ${{ steps.scope.outputs['coverage'] }}
+      e2e: ${{ steps.scope.outputs['e2e'] }}
+      smoke-scripts: ${{ steps.scope.outputs['smoke-scripts'] }}
+      image: ${{ steps.scope.outputs['image'] }}
+      sql-image: ${{ steps.scope.outputs['sql-image'] }}
+      release-notes: ${{ steps.scope.outputs['release-notes'] }}
+    steps:
+      # Two commits: on a PR the merge commit and its first parent (the base it is merged into); on a push, the script
+      # fetches the push's `before` commit itself.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Changed files, jobs needed
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .github/scripts/ci-scope.sh --git
+
   sql-image:
     name: SQL Server image
     # The SQL Server 2025 image every test job starts (tests/sql/Dockerfile, pinned by digest), cached as a `docker save`
@@ -24,6 +54,10 @@ jobs:
     # saves it. The jobs that start SQL Server need this one and load the tarball (.github/actions/sql-image), so a slow
     # mcr.microsoft.com costs one pull per image instead of one per job, and none on most runs. Main's entry is read
     # by every PR; a PR's own entry (a Dependabot digest bump) only by that PR.
+    # Runs only when one of those jobs does (the `changes` job's `sql-image` output: build-test, chaos, e2e or
+    # smoke-scripts), so a docs-only change does not even look the cache up.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['sql-image'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -62,7 +96,8 @@ jobs:
 
   build-test:
     name: Build & test
-    needs: [sql-image]
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['build-test'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -112,6 +147,25 @@ jobs:
           shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
           bash tests/scripts/ci-result.test.sh
 
+      # The Chaos nightly's summary (chaos-nightly.yml): a failed or missing seed fails the nightly run.
+      - name: Script tests (chaos nightly summary)
+        run: |
+          shellcheck .github/scripts/chaos-summary.sh tests/scripts/chaos-summary.test.sh
+          bash tests/scripts/chaos-summary.test.sh
+
+      # The prod image scan's report and its report-only wiring in deploy.yml (docs/deploy.md#image-scan).
+      - name: Script tests (image scan)
+        run: |
+          shellcheck .github/scripts/image-scan-summary.sh tests/scripts/image-scan.test.sh
+          bash tests/scripts/image-scan.test.sh
+
+      # What runs for which change (docs/ci-scope.md): the `changes` job's script, ci.yml's wiring, and the path
+      # filters of deploy.yml, ios-release.yml, ios-shell.yml and security.yml.
+      - name: Script tests (CI scope)
+        run: |
+          shellcheck .github/scripts/ci-scope.sh tests/scripts/ci-scope.test.sh
+          bash tests/scripts/ci-scope.test.sh
+
       # CI's SQL Server image cache (the `sql-image` job and .github/actions/sql-image), against a fake docker.
       - name: Script tests (sql-image.sh)
         run: |
@@ -124,12 +178,26 @@ jobs:
           shellcheck tests/scripts/test-retry.sh tests/scripts/test-retry.test.sh
           bash tests/scripts/test-retry.test.sh
 
+      # The E2E jobs' bounded, retried, cached Chromium OS packages (.github/actions/chromium), against fake pwsh/dpkg.
+      - name: Script tests (chromium-deps.sh)
+        run: |
+          shellcheck .github/scripts/chromium-deps.sh tests/scripts/chromium-deps.test.sh
+          bash tests/scripts/chromium-deps.test.sh
+
       - name: Script tests (prepush.sh)
         run: |
           shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
           bash tests/scripts/prepush.test.sh
 
       # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
+      # The release notes (docs/release-notes.md): the note check, the notes since the last release, the previous
+      # released commit, and where a change shipped (PR comments and labels, the TestFlight pre-release, What to Test).
+      - name: Script tests (release notes and links)
+        run: |
+          shellcheck tests/scripts/release-notes.test.sh tests/scripts/release-links.test.sh
+          bash tests/scripts/release-notes.test.sh
+          bash tests/scripts/release-links.test.sh
+
       - name: Script tests (iOS release)
         run: |
           shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh tests/scripts/ios-screen-check.test.sh
@@ -152,14 +220,23 @@ jobs:
 
       # Every test step goes through test-retry.sh: a failed test is rerun once, alone; a pass on the rerun is a
       # warning and a row in the job summary, a second failure fails the job (the flaky-test policy, CLAUDE.md).
+      # Every test step is bounded twice (docs/ci-timeouts.md): --blame-hang-timeout ends the run with a hang dump when no
+      # test finishes for 5 minutes (test-retry.sh never retries a hang: it fails the step), and the step's own
+      # timeout-minutes (the 5-minute hang timeout + the slowest healthy run + room for the dump and a retry) stops
+      # anything else. The dumps are uploaded on failure ("Upload hang dumps").
+      # The bots' strength matches (Category=BotStrength, a minute of Hard games) run nightly: bot-strength-nightly.yml.
       - name: Unit tests
+        timeout-minutes: 8
         run: >
-          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --logger "console;verbosity=normal"
+          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --filter "Category!=BotStrength" --logger "console;verbosity=normal"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       - name: UI component tests (bUnit)
+        timeout-minutes: 8
         run: >
           bash tests/scripts/test-retry.sh ui dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
@@ -171,11 +248,12 @@ jobs:
       # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
       - name: Integration tests (SQL Server 2025 via Testcontainers)
         id: integration
+        timeout-minutes: 8
         env:
           APP_API_REPORT: ${{ runner.temp }}/app-api-compatibility.md
         run: >
           bash tests/scripts/test-retry.sh web dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
-          --logger "console;verbosity=normal"
+          --logger "console;verbosity=normal" --blame-hang-timeout 5m --blame-hang-dump-type mini
           --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
 
       # The App API compatibility check (docs/decisions/0009-app-api-compatibility.md) runs in the integration tests above
@@ -209,6 +287,18 @@ jobs:
             exit 1
           }
 
+      # A hang's evidence: the dump of the test host (and its child processes) and VSTest's sequence of the tests run.
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hang-dumps-build-test-${{ github.run_id }}
+          path: |
+            coverage/**/*_hangdump.dmp
+            coverage/**/Sequence_*.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
       # The three reports above (unit, bUnit, non-chaos WebTests) go to the `coverage` job, which gates them together
       # with the chaos shards' reports.
       - name: Upload coverage data
@@ -225,7 +315,8 @@ jobs:
     # Each shard is its own ChaosCollection (one SQL Server container, one host), so no class depends on another
     # having run first. The classes are balanced by their measured time on CI; tests/scripts/test-shards.sh (Build &
     # test) fails when a Chaos class is in no shard or in two.
-    needs: [sql-image]
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['chaos'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -268,14 +359,29 @@ jobs:
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 133 s + the 5-minute hang
+      # timeout + room for the dump and a retry.
       - name: Chaos experiments (SQL Server 2025 via Testcontainers)
+        timeout-minutes: 10
         env:
           CLASSES: ${{ matrix.chaos_classes }}
         run: |
           # shellcheck disable=SC2086 # one word per class
           filter="Category=Chaos&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
           bash tests/scripts/test-retry.sh chaos dotnet test tests/Hoss.WebTests --no-build -c Release --filter "$filter" --logger "console;verbosity=normal" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini \
             --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hang-dumps-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: |
+            coverage/**/*_hangdump.dmp
+            coverage/**/Sequence_*.xml
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v7
@@ -291,7 +397,8 @@ jobs:
     # shard; a missing or empty one fails). Always: fails on a missing or near-empty report, and writes per-assembly
     # line coverage. On a PR also gates the lines it adds or changes (diff-cover; the threshold is FAIL_UNDER in
     # tests/scripts/coverage-gate.sh). Reproduce locally: bash tests/scripts/coverage.sh
-    needs: [build-test, chaos]
+    needs: [changes, build-test, chaos]
+    if: ${{ needs.changes.outputs['coverage'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -328,10 +435,11 @@ jobs:
 
   e2e:
     name: E2E (Playwright, ${{ matrix.shard }})
-    # Parallel to build-test (it needs only the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
+    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
-    needs: [sql-image]
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['e2e'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -339,12 +447,12 @@ jobs:
       matrix:
         include:
           # Seconds of tests per shard on CI (#126's run), plus ~30 s of host and browser start-up each.
-          - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally)
-            e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould
-          - shard: 2   # ~87 s
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould
-          - shard: 3   # ~92 s
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould
+          - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally) and SettingsCornerShould
+            e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould SettingsCornerShould ButtonCornersShould
+          - shard: 2   # ~87 s, plus SeriesAndHandsShould (~108 s locally), QuickReactionsShould (~30 s locally) and RecordCardShould (~43 s locally)
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
+          - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally) and LearnToPlayShould (~65 s locally)
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -372,32 +480,21 @@ jobs:
       - name: Build E2E tests
         run: dotnet build tests/Hoss.E2eTests -c Release
 
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
-
-      - name: Playwright browser cache
-        id: browser-cache
-        uses: actions/cache@v6
+      # The browser (cached per Playwright version) and its OS packages (cached .debs, installed bounded and retried by
+      # .github/scripts/chromium-deps.sh: a slow apt mirror once held this for 13 min). Shard 1 saves the .deb cache.
+      - name: Chromium and its OS packages
+        uses: ./.github/actions/chromium
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      # Uses the Playwright package's own script, so the browser always matches the package version.
-      # A cache hit skips the download; the OS dependencies are installed either way.
-      - name: Install Chromium
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
-
-      - name: Install Chromium OS dependencies
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install-deps chromium
+          save-debs: ${{ matrix.shard == 1 }}
 
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 233 s + the 5-minute hang
+      # timeout + room for the dump and a retry. A hang dump lands in test-results/trx, uploaded below.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
+        timeout-minutes: 10
         env:
           CLASSES: ${{ matrix.e2e_classes }}
         run: |
@@ -405,6 +502,7 @@ jobs:
           filter="Category=E2E&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
           bash tests/scripts/test-retry.sh e2e dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "$filter" \
             --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini \
             --results-directory test-results/trx
 
       - name: Upload screenshots and test results
@@ -420,7 +518,8 @@ jobs:
     name: Deploy smoke scripts
     # The deploy job's API smoke script (wait-ready.sh + smoke-api.sh) against this build's host on a local SQL Server
     # 2025. Its own small job, parallel to the rest, so it never waits for a browser test.
-    needs: [sql-image]
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['smoke-scripts'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -453,7 +552,10 @@ jobs:
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
+      # Healthy runs take 17-28 s; the script's own waits give up after 3 min each. 8 min stops a hang well before the
+      # job's 15 (docs/ci-timeouts.md).
       - name: Deploy smoke scripts (wait-ready.sh + smoke-api.sh against a local host)
+        timeout-minutes: 8
         run: |
           shellcheck infra/scripts/smoke-api.sh infra/scripts/wait-ready.sh tests/scripts/smoke-api.test.sh
           bash tests/scripts/smoke-api.test.sh
@@ -462,6 +564,8 @@ jobs:
     name: Container image
     # Parallel to the other jobs. Builds the production image exactly as the deploy does and checks
     # it can serve the Blazor UI: an image without _framework/blazor.web.js renders blank pages.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['image'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -484,11 +588,31 @@ jobs:
             || { echo "::error::the image does not route _framework/blazor.web.js"; exit 1; }
           echo "blazor.web.js is in the image and routed"
 
+  release-notes:
+    name: Release notes
+    # Every release-notes/*.md is a note the in-app "What's new" screen and the TestFlight notes can read
+    # (docs/release-notes.md). Seconds, no .NET; runs when a note changes (a note-only PR runs only this) or with every job.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['release-notes'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            release-notes
+            src/Hoss.Shared/Features/GetFeatures
+
+      - name: Every note's front matter
+        run: bash .github/scripts/release-notes-check.sh
+
   result:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
-    # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped.
-    needs: [sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image]
+    # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
+    # skip is one the `changes` job asked for (docs/ci-scope.md).
+    needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

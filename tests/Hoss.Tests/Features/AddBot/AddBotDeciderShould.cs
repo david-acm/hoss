@@ -20,6 +20,7 @@ public class AddBotDeciderShould
   [Theory]
   [InlineData(Team.NorthSouth, 2, BotLevel.Easy)]
   [InlineData(Team.EastWest, 1, BotLevel.Medium)]
+  [InlineData(Team.EastWest, 1, BotLevel.Hard)]
   public void Seat_the_bot_at_the_lowest_free_seat_of_its_team_with_its_level(Team team, int seat, BotLevel level) =>
     Add(Given(Created, AnnSeated), team, level).Should().Equal(Bot(2, "Ada", team, seat, level));
 

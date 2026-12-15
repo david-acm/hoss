@@ -2,6 +2,15 @@
   "requests": [
     {
       "calls": [
+        "ReadFeaturesAsync"
+      ],
+      "method": "GET",
+      "route": "/api/features",
+      "query": [],
+      "headers": []
+    },
+    {
+      "calls": [
         "ReadFeedbackInboxAsync"
       ],
       "method": "GET",
@@ -144,7 +153,7 @@
       ],
       "body": {
         "team": "enum(NorthSouth|EastWest)",
-        "level": "enum(Easy|Medium)"
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
@@ -236,7 +245,7 @@
       ],
       "body": {
         "seat": "integer",
-        "level": "enum(Easy|Medium)"
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
@@ -272,6 +281,15 @@
         "method": "JoinGame",
         "args": [
           "integer"
+        ]
+      },
+      {
+        "method": "React",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "string"
         ]
       }
     ]

@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
+using Hoss.Ui.Theme;
 
 namespace Hoss.Ui.Table;
 
@@ -134,6 +135,32 @@ public sealed record TableMotion
   }
 
   /// <summary>
+  /// How long what this change sets going on the table keeps it busy: the deal of a new hand, the bids gathered to
+  /// the winner as bidding ends, the partner's card crossing to the lone player (or landing in their hand). The next
+  /// stage's scene, its action and the trump mark wait for it, so a stage change plays in order, never on top of it.
+  /// Zero when nothing leaves.
+  /// </summary>
+  public static TimeSpan Busy(TableView before, TableView after, TableMotion motion, StageTiming timing)
+  {
+    var busy = TimeSpan.Zero;
+    if (motion.Dealt && after.Game.HandNumber != before.Game.HandNumber)
+      busy = Max(busy, timing.Dealt);
+    if (before.Stage == GameStage.Bidding && after.Game.HandNumber == before.Game.HandNumber && after.BidsGatherTo is not null
+        && after.Stage is GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
+      busy = Max(busy, timing.Cards.BidsGathered(landing: motion.BidsPlaced.Count > 0));
+    if (Receive(before, after) is not null)
+      busy = Max(busy, timing.Received);
+    if (HandOver(before, after) is not null)
+      busy = Max(busy, timing.Crossing);
+    return busy;
+  }
+
+  /// <summary>The partner's card just landed in the viewer's hand (the lone player's view of the swap ending).</summary>
+  public static bool JustReceived(TableView before, TableView after) => Receive(before, after) is not null;
+
+  private static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
+
+  /// <summary>
   /// The card's place in the deal (0 for the first card dealt): one card a seat a round, starting left of
   /// the dealer, six rounds. The delay before it flies is this times the deal step.
   /// </summary>
@@ -190,4 +217,26 @@ public sealed record TableMotion
     && !(after.Seated && after.MySeat == lone)
       ? (after.PositionOf(partner), after.PositionOf(lone))
       : null;
+}
+
+/// <summary>
+/// The theme's timings of a stage change, on the same tokens the CSS animates with (<see cref="CardMotion"/>,
+/// <see cref="HossMotion"/>): how long the deal, the bids' gather and the swap's card keep the table busy.
+/// </summary>
+public sealed record StageTiming(CardMotion Cards, TimeSpan Quick, TimeSpan Move, TimeSpan Pop, TimeSpan DealStep, TimeSpan Deal)
+{
+  /// <summary>The swap's card crosses the table in <see cref="Move"/> times this (PlayingCard.razor.css: card-handover, card-receive).</summary>
+  public const double CrossingScale = 1.4;
+
+  public static StageTiming For(HossTheme theme) => new(CardMotion.For(theme.Palette), CardMotion.Ms(theme.Motion.Quick),
+    CardMotion.Ms(theme.Motion.Move), CardMotion.Ms(theme.Motion.Pop), CardMotion.Ms(theme.Motion.DealStep), CardMotion.Ms(theme.Motion.Deal));
+
+  /// <summary>The whole deal: 24 cards a deal step apart, the last one landing a flight later.</summary>
+  public TimeSpan Dealt => DealStep * (Seat.Count * TableView.TricksPerHand - 1) + Deal;
+
+  /// <summary>The partner's card crossing the table, as everyone else sees it.</summary>
+  public TimeSpan Crossing => Move * CrossingScale;
+
+  /// <summary>The partner's card landing in the lone player's hand, then its FROM tag popping.</summary>
+  public TimeSpan Received => Quick + Crossing + Pop;
 }

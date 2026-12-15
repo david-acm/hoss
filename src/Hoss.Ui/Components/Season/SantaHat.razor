@@ -1,0 +1,19 @@
+@namespace Hoss.Ui.Components
+@* A Santa hat on a seat badge in season, set on its top-left corner at a tilt: red felt with a white brim and bobble on
+   wood, a neon outline on neon. Decoration only (aria-hidden, no tap); it sits outside the badge's text, so the name
+   and the turn ring stay as they are. Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <svg class="santa-hat @look.StyleName" viewBox="0 0 32 28" aria-hidden="true" data-testid="santa-hat" data-season="@look.Name" data-style="@look.StyleName">
+    <path class="body" d="@SeasonArt.HatBody" />
+    <rect class="trim" x="2" y="19" width="22" height="6" rx="3" />
+    <circle class="pom" cx="28.5" cy="14" r="3.2" />
+  </svg>
+}
+
+@code {
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

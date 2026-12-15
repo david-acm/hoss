@@ -1,0 +1,70 @@
+.whats-new-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One note: its day (and NEW) in the label face, the title, then a sentence or two. */
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hoss-lines);
+}
+
+.note:last-child {
+  padding-bottom: 4px;
+  border-bottom: 0;
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-date {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hoss-text-muted);
+}
+
+/* NEW: a small brass pill (neon's flat yellow), as LAST TIME is in the bot level sheet. */
+.note-new {
+  padding: 1px 8px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-brass-face);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  letter-spacing: .1em;
+}
+
+.note-title {
+  margin: 0;
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--hoss-text);
+}
+
+.note-body p {
+  margin: 0;
+  font-family: var(--hoss-font);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--hoss-text-muted);
+}
+
+.note-body p + p {
+  margin-top: 6px;
+}

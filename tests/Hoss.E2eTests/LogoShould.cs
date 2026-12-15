@@ -51,4 +51,23 @@ public sealed class LogoShould(HossAppFixture app)
     response.Status.Should().Be(200);
     response.Headers["content-type"].Should().StartWith(type);
   }
+
+  [Theory]
+  [InlineData("link[rel=icon][type='image/svg+xml']", "image/svg+xml")]
+  [InlineData("link[rel=icon][type='image/png']", "image/png")]
+  [InlineData("link[rel=apple-touch-icon]", "image/png")]
+  public async Task ServeTheChristmasIconsThePageLinksInSeason(string link, string type)
+  {
+    using var season = app.InSeason(Hoss.Ui.Theme.Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+
+    var href = await page.Locator(link).GetAttributeAsync("href");
+    var response = await page.APIRequest.GetAsync(href!);
+
+    href.Should().StartWith("icons/christmas/");
+    response.Status.Should().Be(200);
+    response.Headers["content-type"].Should().StartWith(type);
+  }
 }

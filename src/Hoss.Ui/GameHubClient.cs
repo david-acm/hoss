@@ -1,4 +1,5 @@
 using Hoss.Features.GetGame;
+using Hoss.Features.QuickReactions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.AspNetCore.SignalR;
@@ -32,6 +33,12 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
   public event Func<Task>? GameChanged;
 
+  /// <summary>A quick reaction said at the table (<c>Reacted</c>): every screen in the game's group gets it, the sender's too.</summary>
+  public event Func<ReactionSent, Task>? Reacted;
+
+  /// <summary>The hub method that says a quick reaction (<c>GameHub.React(gameId, playerId, seatToken, reaction)</c>).</summary>
+  public const string ReactMethod = QuickReactions.ReactMethod;
+
   public virtual async Task ConnectAsync(int gameId, CancellationToken ct = default)
   {
     await DisconnectAsync();
@@ -43,6 +50,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       .Build();
 
     connection.On<GameResponse>("GameChanged", _ => RaiseGameChangedAsync());
+    connection.On<ReactionSent>(QuickReactions.ReactedMethod, RaiseReactedAsync);
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
     // closes anyway (the server closed it for good) is started again the same way, until the page leaves.
     connection.Reconnected += _ => RejoinAsync(connection, gameId, live.Token);
@@ -110,6 +118,27 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   }
 
   protected Task RaiseGameChangedAsync() => GameChanged?.Invoke() ?? Task.CompletedTask;
+
+  protected Task RaiseReactedAsync(ReactionSent sent) => Reacted?.Invoke(sent) ?? Task.CompletedTask;
+
+  /// <summary>
+  /// Says a quick reaction from this seat (the seat's token proves it). Null when there is no live connection or the
+  /// call fails: a reaction is never retried or queued (it belongs to its moment).
+  /// </summary>
+  public virtual async Task<ReactOutcome?> ReactAsync(int gameId, int playerId, string? seatToken, string reaction, CancellationToken ct = default)
+  {
+    if (_connection is not { State: HubConnectionState.Connected } connection)
+      return null;
+    try
+    {
+      return await connection.InvokeAsync<ReactOutcome>(ReactMethod, gameId, playerId, seatToken, reaction, ct);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    {
+      logger.LogInformation("A reaction in game {GameId} was not sent: {Reason}", gameId, ex.Message);
+      return null;
+    }
+  }
 
   public virtual async ValueTask DisposeAsync()
   {

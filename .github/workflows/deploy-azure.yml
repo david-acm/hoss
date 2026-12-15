@@ -44,6 +44,9 @@ on:
       fqdn:
         description: 'The app FQDN, once it rolled'
         value: ${{ jobs.roll.outputs.fqdn }}
+      rolled_at:
+        description: 'When the app rolled (UTC), for the where-it-shipped links'
+        value: ${{ jobs.roll.outputs.rolled_at }}
 
 permissions:
   id-token: write
@@ -359,6 +362,7 @@ jobs:
     outputs:
       # Set once the app has rolled; the live-smoke job runs only when it is.
       fqdn: ${{ steps.roll.outputs.fqdn }}
+      rolled_at: ${{ steps.roll.outputs.rolled_at }}
     steps:
       - uses: actions/checkout@v7
 
@@ -414,8 +418,11 @@ jobs:
           fi
           fqdn=$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$WEB_APP" \
             --query properties.configuration.ingress.fqdn -o tsv)
-          echo "fqdn=$fqdn" >> "$GITHUB_OUTPUT"
-          echo "image=$CONTAINER_IMAGE" >> "$GITHUB_OUTPUT"
+          {
+            echo "fqdn=$fqdn"
+            echo "image=$CONTAINER_IMAGE"
+            echo "rolled_at=$(date -u '+%Y-%m-%d %H:%M UTC')"
+          } >> "$GITHUB_OUTPUT"
 
       # The readiness gate: /health/ready answers 200 once the app has started (it applies its schema at
       # startup) and can reach the event store. Allows for scale-from-zero plus a serverless database
@@ -473,31 +480,18 @@ jobs:
       - name: Build E2E tests
         run: dotnet build tests/Hoss.E2eTests -c Release
 
-      # Same browser install and cache key as the `e2e` job in ci.yml.
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
+      # Same browser install and caches as the `e2e` job in ci.yml (the .deb cache is read here, saved by CI).
+      - name: Chromium and its OS packages
+        uses: ./.github/actions/chromium
 
-      - name: Playwright browser cache
-        id: browser-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-
-      - name: Install Chromium
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
-
-      - name: Install Chromium OS dependencies
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install-deps chromium
-
-      # HOSS_BASE_URL (job env) makes the fixture use the live site: no local host, no SQL container.
+      # HOSS_BASE_URL (job env) makes the fixture use the live site: no local host, no SQL container. Bounded like CI's
+      # test steps (docs/ci-timeouts.md): a hang ends with a dump in test-results/trx.
       - name: SmokeShould against the live site
+        timeout-minutes: 10
         run: >
           dotnet test tests/Hoss.E2eTests --no-build -c Release
           --filter "FullyQualifiedName~Hoss.E2eTests.SmokeShould"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
           --logger "console;verbosity=normal" --logger "trx;LogFileName=live-smoke.trx"
           --results-directory test-results/trx
 

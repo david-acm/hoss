@@ -69,7 +69,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
         add('my-bid', '.my-bid [data-testid=won-bid]');
         add('hand', '[data-testid=hand] .playing-card');
         add('actions', '.actions button');
-        add('top', '[data-testid=game-score], [data-testid=game-info], [data-testid=feedback-button]');
+        add('top', '[data-testid=game-score], [data-testid=game-info], [data-testid=corner-bar]');
         add('leave', '[data-testid=leave-game]');
         for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
           const [ga, a] = groups[i], [gb, b] = groups[j];
@@ -159,14 +159,24 @@ public sealed class PhoneFitShould(HossAppFixture app)
       await BidAsync(api, code, ids, bid);
     await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
 
-    // Every ask can be tapped (the trump pill once sat on BEST ♠), and the card to give up too.
+    // The ask defaults to the best trump: the card to give up is all there is to pick.
     await CaptureAsync("42-phone-swap-ask", Table(code, ids[0]), async page =>
     {
       await Screens.AssertTrumpMarkClearAsync(page, "the Hoss swap");
-      foreach (var suit in new[] { "Spades", "Hearts", "Diamonds", "Clubs" })
-        await page.ClickAsync($"[data-testid=ask-{suit}]", new() { Timeout = 5_000 });
-      await page.ClickAsync("[data-testid=ask-best-card]", new() { Timeout = 5_000 });
-      await page.ClickAsync("[data-testid=ask-Spades]", new() { Timeout = 5_000 });
+      await page.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync(new() { Timeout = 5_000 });
+      await Assertions.Expect(page.Locator("[data-testid=swap]")).ToBeEnabledAsync();
+    });
+
+    // Every other ask can be tapped behind the quiet link (the trump pill once sat on BEST ♠), and the card to give up
+    // too; the frame keeps the other asks open.
+    await CaptureAsync("42-phone-swap-ask-other", Table(code, ids[0]), async page =>
+    {
+      foreach (var ask in new[] { "Spades", "Hearts", "Diamonds", "Clubs", "best-card" })
+      {
+        await page.ClickAsync("[data-testid=ask-other]", new() { Timeout = 5_000 });
+        await page.ClickAsync($"[data-testid=ask-{ask}]", new() { Timeout = 5_000 });
+      }
+      await page.ClickAsync("[data-testid=ask-other]", new() { Timeout = 5_000 });
       await page.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync(new() { Timeout = 5_000 });
       await Assertions.Expect(page.Locator("[data-testid=swap]")).ToBeEnabledAsync();
     });
@@ -271,13 +281,14 @@ public sealed class PhoneFitShould(HossAppFixture app)
   }
 
   [Fact]
-  public async Task KeepTheFeedbackButtonOffTheBackToYourGameCard()
+  public async Task KeepTheCornerBarOffTheBackToYourGameCard()
   {
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
     var seat = new Dictionary<string, string> { ["hoss-seat"] = SeatBook.Stored(code, ids[0]) };
 
-    // The landing page itself may still scroll on the shortest phones; the button must still cover nothing.
+    // The landing page itself may still scroll on the shortest phones; the corner bar (sound, settings, feedback) must
+    // still cover nothing.
     foreach (var theme in Themes)
       foreach (var (name, width, height) in Screens.Phones)
       {
@@ -291,9 +302,9 @@ public sealed class PhoneFitShould(HossAppFixture app)
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
         await page.Locator("[data-testid=resume-card]").WaitForAsync();
-        var check = await page.EvaluateAsync<JsonElement>(FeedbackShould.Guard);
+        var check = await page.EvaluateAsync<JsonElement>(FeedbackShould.Guard, FeedbackShould.Corner);
         check.GetProperty("covered").EnumerateArray().Select(e => e.GetString())
-          .Should().BeEmpty($"the feedback button covers nothing on the landing page at {name} {width}x{height} ({theme})");
+          .Should().BeEmpty($"the corner bar covers nothing on the landing page at {name} {width}x{height} ({theme})");
       }
   }
 

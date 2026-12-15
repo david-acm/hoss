@@ -6,7 +6,7 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The Hoss swap in a real browser: the lobby, the deal, the bids and trump go through the API (their
 /// screens are elsewhere). Ana (seat 0) calls Hoss and names spades; she asks Cy (seat 2, sitting out) for
-/// his best spade while giving up a card (the E2E deal is seeded, #122: Cy holds spades, so his best one is suggested and
+/// his best spade (the ask defaults to trump) while giving up a card (the E2E deal is seeded, #122: Cy holds spades, so his best one is suggested and
 /// GIVE is ready), Cy gives a card, and Ana sees it in her hand tagged FROM CY.
 /// </summary>
 [Collection(nameof(E2eCollection))]
@@ -26,16 +26,16 @@ public sealed class HossSwapShould(HossAppFixture app)
     var askAt = $"/games/{code}/play?playerId={ids["Ana"]}";
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "05-hoss-swap-ask", askAt, async page =>
     {
-      await page.ClickAsync("[data-testid=ask-Spades]");
+      // The ask is the best trump unless Ana asks for something else: she only picks the card to give up.
+      await Assertions.Expect(page.Locator("[data-testid=swap-ask]")).ToContainTextAsync("ASK CY FOR THE BEST");
       await page.Locator("[data-testid=hand] button[data-testid^=card-]").Last.ClickAsync();
-      await Assertions.Expect(page.Locator("[data-testid=swap]")).ToContainTextAsync("SWAP: GIVE UP");
+      await Assertions.Expect(page.Locator("[data-testid=swap]")).ToContainTextAsync("ASK FOR BEST ♠︎ & GIVE UP");
     });
 
     var ana = await OpenAsync(askAt);
     var cy = await OpenAsync($"/games/{code}/play?playerId={ids["Cy"]}");
     await Assertions.Expect(cy.Locator("[data-testid=exchange-waiting]")).ToContainTextAsync("Deciding on a swap with you");
 
-    await ana.ClickAsync("[data-testid=ask-Spades]");
     var discard = ana.Locator("[data-testid=hand] button[data-testid^=card-]").Last;
     var discarded = (await discard.GetAttributeAsync("data-testid"))!;
     await discard.ClickAsync();
@@ -43,6 +43,7 @@ public sealed class HossSwapShould(HossAppFixture app)
 
     // Cy's page moves on through the push alone.
     await Assertions.Expect(cy.Locator("[data-testid=exchange-give]")).ToContainTextAsync("ANA ASKS FOR");
+    await Assertions.Expect(cy.Locator("[data-testid=exchange-give] .suit-chip")).ToHaveAttributeAsync("aria-label", "spades");
     await Assertions.Expect(ana.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(5);
     await Assertions.Expect(ana.Locator($"[data-testid=hand] [data-testid={discarded}]")).ToHaveCountAsync(0);
 

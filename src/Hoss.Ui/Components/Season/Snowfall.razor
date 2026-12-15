@@ -1,0 +1,99 @@
+@namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* The snowfall behind the page in season (landing and lobby): three layers of flakes, far (small, slow, soft), middle and
+   near (big, quick), under everything else (z-index -1: cards, buttons and text paint over them), never taking a tap.
+   Each flake has volume: a body, a highlight along its arms and the theme's two soft shadows or glow
+   (--hoss-xmas-snow-volume, --hoss-xmas-snow-shine). The fall is pure CSS (transforms only); wwwroot/hoss-snow.js shifts
+   each layer by its depth as the phone tilts (the pointer on a desktop, a gentle drift without either), so the near snow
+   moves most: transforms only, one frame at a time, paused while the page is hidden. With reduced motion the flakes rest
+   where they are and nothing follows the tilt. The tilt is read on the device and never kept or sent. Nothing at all out
+   of season. *@
+
+@if (Season is { } look)
+{
+  <div class="snowfall" aria-hidden="true" data-testid="snowfall" data-season="@look.Name" data-style="@look.StyleName" @ref="_root">
+    @foreach (var layer in Layers)
+    {
+      <div class="layer @layer.Depth" data-depth="@layer.Depth" data-shift="@layer.Shift">
+        @foreach (var f in layer.Flakes)
+        {
+          <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
+            <path class="body" d="@SeasonArt.Snowflake" />
+            <path class="shine" d="@SeasonArt.Snowflake" />
+          </svg>
+        }
+      </div>
+    }
+  </div>
+}
+
+@code {
+  /// <summary>Where a flake rests (x %, y vh), its size (px), how long a fall takes (s), where in it the page opens (s) and how far it sways (px).</summary>
+  public sealed record Flake(int X, int Y, int Size, int Seconds, int Offset, int Sway);
+
+  /// <summary>One depth of the snowfall: its name, how far it moves at full tilt (px) and its flakes.</summary>
+  public sealed record Layer(string Depth, int Shift, Flake[] Flakes);
+
+  /// <summary>The snowfall's depths, back to front: fixed, so every page load looks the same.</summary>
+  public static IReadOnlyList<Layer> Layers { get; } =
+  [
+    new("far", 8,
+    [
+      new(3, 56, 9, 27, 7, 10), new(10, 9, 12, 26, 7, -6), new(22, 73, 10, 30, 13, 7), new(27, 31, 9, 30, 17, -7),
+      new(38, 15, 10, 31, 3, 10), new(45, 93, 9, 26, 19, -7), new(52, 65, 12, 31, 14, 10), new(63, 44, 11, 30, 7, -7),
+      new(68, 91, 10, 27, 18, 8), new(79, 69, 12, 31, 23, -9), new(85, 38, 9, 27, 16, 9), new(93, 23, 11, 28, 15, -9),
+    ]),
+    new("mid", 18,
+    [
+      new(3, 60, 13, 25, 2, 12), new(18, 22, 13, 19, 9, -15), new(29, 75, 16, 21, 12, 15), new(39, 46, 13, 22, 11, -11),
+      new(52, 8, 13, 22, 1, 11), new(60, 38, 14, 24, 7, -13), new(73, 52, 16, 19, 5, 13), new(84, 83, 17, 21, 4, -16),
+      new(95, 27, 17, 21, 13, 12), new(46, 64, 14, 20, 16, -12),
+    ]),
+    new("near", 32,
+    [
+      new(11, 18, 21, 13, 7, 16), new(29, 52, 22, 13, 2, -20), new(48, 84, 22, 17, 10, 16), new(67, 34, 26, 17, 1, -21),
+      new(88, 70, 26, 17, 12, 20), new(57, 4, 23, 15, 6, -18),
+    ]),
+  ];
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  private const string Module = "./_content/Hoss.Ui/hoss-snow.js";
+  private ElementReference _root;
+  private IJSObjectReference? _module;
+  private bool _started;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_started || Season is null)
+      return;
+    _started = true;
+    try
+    {
+      _module = await JS.InvokeAsync<IJSObjectReference>("import", Module);
+      await _module.InvokeVoidAsync("start", _root);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser (prerendering, a lost circuit): the snow falls without following the tilt.
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (_module is null)
+      return;
+    try
+    {
+      await _module.InvokeVoidAsync("stop", _root);
+      await _module.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is already gone.
+    }
+  }
+}

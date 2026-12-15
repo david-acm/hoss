@@ -10,7 +10,7 @@
   padding: 0;
   border: 2px solid var(--hoss-card-edge);
   border-radius: var(--hoss-radius-card);
-  background: var(--hoss-card-face);
+  background: var(--hoss-card-stock);
   box-shadow: var(--hoss-card-shadow);
   font-family: var(--hoss-font-rank);
   font-size: calc(var(--w) * .34);
@@ -74,6 +74,9 @@ button.playing-card {
   border-bottom-right-radius: var(--hoss-radius-card);
   background: var(--hoss-trump-band);
   box-shadow: var(--hoss-trump-band-glow);
+  /* The glow (neon) lights the face above the band only: clipped at the band's sides and rounded foot, it never spills
+     past the card's border and rounded corners (ButtonCornersShould). */
+  clip-path: inset(-100vh 0 0 0 round 0 0 var(--hoss-radius-card) var(--hoss-radius-card));
   pointer-events: none;
 }
 

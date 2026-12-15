@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Hoss.E2eTests;
@@ -43,5 +46,57 @@ public sealed class ResumeGameShould(HossAppFixture app)
       await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"01d-landing-resume-{theme}", "/", p =>
         Assertions.Expect(p.Locator("[data-testid=resume-card]")).ToBeVisibleAsync(), theme, seat);
     await context.DisposeAsync();
+  }
+
+  /// <summary>
+  /// RESUME on BACK TO YOUR GAME is a filled MudButton, which MudBlazor paints flat in Primary unless the page reaches
+  /// it: on wood it wears the polished brass face of the other main buttons (#148), on neon it stays the flat yellow.
+  /// The lobby's I'M READY, the button that follows it, is the same kind of button.
+  /// </summary>
+  [Fact]
+  public async Task FaceTheResumeAndReadyButtonsInBrassOnWoodOnly()
+  {
+    using var api = app.Api();
+    var code = await CreateGameAsync(api);
+    using var joined = await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = "Alice", team = "NorthSouth" });
+    joined.EnsureSuccessStatusCode();
+    var playerId = (await joined.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("playerId").GetInt32();
+    var seat = SeatBook.Stored(code, playerId);
+
+    foreach (var (theme, brass) in new[] { ("wood", true), ("neon", false) })
+    {
+      await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}'); localStorage.setItem('hoss-seat', {JsonSerializer.Serialize(seat)});");
+      var page = await context.NewPageAsync();
+
+      await page.GotoAsync("/");
+      var resume = page.Locator("[data-testid=resume-game]");
+      await resume.WaitForAsync();
+      (await FaceOf(resume)).Should().Be(brass ? "brass" : "flat", $"RESUME on {theme}");
+
+      await page.GotoAsync($"/games/{code}?playerId={playerId}");
+      var ready = page.Locator("[data-testid=ready]");
+      await Assertions.Expect(ready).ToBeEnabledAsync();
+      (await FaceOf(ready)).Should().Be(brass ? "brass" : "flat", $"I'M READY on {theme}");
+    }
+  }
+
+  /// <summary>"brass" for a gradient face, "flat" for a plain colour.</summary>
+  private static Task<string> FaceOf(ILocator button) =>
+    button.EvaluateAsync<string>("b => getComputedStyle(b).backgroundImage.includes('linear-gradient') ? 'brass' : 'flat'");
+
+  private static async Task<int> CreateGameAsync(HttpClient api)
+  {
+    for (var attempt = 0; attempt < 3; attempt++)
+    {
+      using var response = await api.PostAsync("/api/games", null);
+      if (response.StatusCode != HttpStatusCode.Conflict)
+      {
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("gameId").GetInt32();
+      }
+    }
+
+    throw new InvalidOperationException("Couldn't create a game.");
   }
 }

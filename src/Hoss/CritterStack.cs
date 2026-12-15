@@ -2,10 +2,12 @@ using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetFeatures;
 using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Polecat;
 using Wolverine;
@@ -42,12 +44,18 @@ public static class CritterStack
 
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();
+    // Quick reactions: one per seat per 3 s, remembered in memory (Realtime/GameHub.React).
+    services.TryAddSingleton(TimeProvider.System);
+    services.AddSingleton<Realtime.ReactionThrottle>();
 
     services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
     services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
     services.AddSingleton(new BotPace(Random.Shared));   // the thinking time's randomness, method-injected into BotDriverHandler
+
+    // The feature flags now (docs/feature-flags.md): Hoss.Web keeps them up to date; GET /api/features answers with them.
+    services.AddSingleton(new FeatureFlags());
 
     // The feedback inbox's key (Feedback:InboxKey, a Container App secret); unset keeps the inbox off.
     services.AddOptions<FeedbackInboxSettings>().BindConfiguration(FeedbackInboxSettings.Section);

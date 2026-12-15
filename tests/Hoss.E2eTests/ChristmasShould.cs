@@ -1,0 +1,543 @@
+using System.Net.Http.Json;
+using Hoss.Domain;
+using Hoss.Features.JoinGame;
+using Hoss.Ui.Theme;
+using static Hoss.E2eTests.SummaryShould;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// The Christmas layer in a real browser, forced on through the host's season calendar: the dressed-up logo, the
+/// snowfall and the three wise men on the landing page, the snowfall in the lobby; at the table ("Deck the Table") the
+/// garland along the felt's top edge, snow falling inside the felt, Santa hats on the seats, the gift-wrapped card backs
+/// and the felt's corner ornament (bidding and trick play); the holly or star and the nativity on the hand summary; the
+/// MERRY CHRISTMAS ribbon with its small cross and the snowflakes by the winner's crown. In both themes, at the three
+/// supported sizes and an iPhone's visible area. Every frame fits without scrolling, the logo keeps clear of the
+/// feedback button, and no decoration sits over anything a player taps or reads.
+/// </summary>
+[Collection(nameof(E2eCollection))]
+[Trait("Category", "E2E")]
+public sealed class ChristmasShould(HossAppFixture app)
+{
+  /// <summary>The three supported sizes and an iPhone 15 in Safari (its visible area).</summary>
+  private static readonly (string Name, int Width, int Height)[] Sizes = [.. Screens.Viewports, ("iphone", 393, 659)];
+
+  /// <summary>An iPhone 15/16 Pro drawn edge to edge, the Dynamic Island band on top and the home indicator below.</summary>
+  private static readonly (string Name, int Width, int Height)[] Island = [("iphone-island", 393, 852)];
+
+  /// <summary>
+  /// A frame at each of <see cref="Sizes"/>, then one on the edge-to-edge iPhone, where nothing a player taps or reads
+  /// may sit in the island's or the home indicator's band (the snow, being decoration, may).
+  /// </summary>
+  private async Task CaptureAsync(string step, string path, Func<IPage, Task> prepare, string theme, string? seatOf = null, bool touch = true)
+  {
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, path, prepare, Sizes, theme, seatOf: seatOf, touch: touch);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, path, async page =>
+    {
+      await prepare(page);
+      await Screens.AssertClearOfSafeAreaAsync(page, Screens.SafeArea.DynamicIsland, step);
+    }, Island, theme, seatOf: seatOf, touch: touch, safeArea: Screens.SafeArea.DynamicIsland);
+  }
+
+  [Theory]
+  [InlineData("wood", "folk")]
+  [InlineData("neon", "arcade")]
+  public async Task DressTheLandingPageWithoutScrolling(string theme, string style)
+  {
+    using var season = app.InSeason(Season.Christmas);
+
+    async Task Dressed(IPage page)
+    {
+      var logo = page.Locator("h1 [data-testid=logo]");
+      await Assertions.Expect(logo.Locator("[data-testid=logo-season]")).ToHaveAttributeAsync("data-style", style);
+      await Assertions.Expect(logo).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await AssertSnowStaysBehindAsync(page);
+      await AssertSnowHasVolumeAsync(page);
+      await AssertSnowCapsStayOnTheEdgeAsync(page, "play-friends", "play-bots");
+      await AssertWiseMenStayBehindAsync(page, style);
+      await AssertDecorationsCoverNothingAsync(page, "the landing page");
+      await AssertTheLandingCrossStandsClearAsync(page, style);
+
+      var plaque = (await logo.BoundingBoxAsync())!;
+      var corner = (await page.Locator("[data-testid=corner-bar]").BoundingBoxAsync())!;
+      var overlaps = plaque.X < corner.X + corner.Width && corner.X < plaque.X + plaque.Width
+                  && plaque.Y < corner.Y + corner.Height && corner.Y < plaque.Y + plaque.Height;
+      overlaps.Should().BeFalse("the corner bar (sound, settings, feedback) keeps the top-right corner to itself");
+    }
+
+    await CaptureAsync($"40-christmas-landing-{theme}", "/", Dressed, theme, touch: false);
+    // The small phone too (an iPhone SE in Safari): the bigger procession adds no scroll there either.
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"40-christmas-landing-{theme}", "/", Dressed,
+      Screens.Phones.Where(p => p.Name == "se-safari"), theme, touch: false);
+  }
+
+  [Fact]
+  public async Task LeaveTheLandingPagePlainOutOfSeason()
+  {
+    using var season = app.InSeason(Season.None);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+
+    await Assertions.Expect(page.Locator("h1 [data-testid=logo]")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-testid=logo-season]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=landing-cross]")).ToHaveCountAsync(0);
+  }
+
+  /// <summary>Under reduced motion the procession stands still; while the page is hidden the walk pauses.</summary>
+  [Fact]
+  public async Task StillTheWiseMenUnderReducedMotionAndPauseThemWhileHidden()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    const string Running = "[...document.querySelectorAll('[data-testid=wise-men] *')].flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length";
+
+    await using (var still = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce }))
+    {
+      var page = await still.NewPageAsync();
+      await page.GotoAsync("/");
+      await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
+      (await page.EvaluateAsync<int>(Running)).Should().Be(0, "a still procession under reduced motion");
+    }
+
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var walking = await context.NewPageAsync();
+    await walking.GotoAsync("/");
+    await Assertions.Expect(walking.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
+    (await walking.EvaluateAsync<int>(Running)).Should().BeGreaterThan(12, "they walk while the page is shown");
+
+    await walking.EvaluateAsync("""
+      () => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+      """);
+    (await walking.EvaluateAsync<int>(Running)).Should().Be(0, "nothing walks while the page is hidden");
+
+    await walking.EvaluateAsync("""
+      () => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+      """);
+    (await walking.EvaluateAsync<int>(Running)).Should().BeGreaterThan(12, "and they walk on when it is shown again");
+  }
+
+  [Theory]
+  [InlineData("wood", "folk")]
+  [InlineData("neon", "arcade")]
+  public async Task DressTheTableFromTheLobbyToTheWin(string theme, string style)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    using var api = app.Api();
+    var code = await CreateGameAsync(api);
+    var ids = new Dictionary<int, int>();   // seat → player id
+    foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
+    {
+      var joined = await ReadAsync<JoinGameResponse>(await api.PostAsJsonAsync($"/api/games/{code}/players", new { name, team }));
+      ids[joined.Seat] = joined.PlayerId;
+    }
+
+    var alice = ids[0];
+    await CaptureAsync($"41-christmas-lobby-{theme}", $"/games/{code}?playerId={alice}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=lobby]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-style", style);
+      await AssertSnowStaysBehindAsync(page);
+      await Assertions.Expect(page.Locator("[data-testid=ready] [data-testid=snow-cap]")).ToHaveCountAsync(1);
+      await AssertSnowCapsStayOnTheEdgeAsync(page, "ready");
+      await AssertDecorationsCoverNothingAsync(page, "the lobby");
+    }, theme, seatOf: $"/games/{code}/play?playerId={alice}");
+
+    foreach (var id in ids.Values)
+      (await api.PostAsync($"/api/games/{code}/players/{id}/ready", null)).EnsureSuccessStatusCode();
+    var game = await GameAsync(api, code);
+    await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[game.Dealer!.Value] });
+
+    // Bidding: the face-down cards around the felt are flecked with snow.
+    var bidder = ids[(await GameAsync(api, code)).CurrentSeat!.Value];
+    await CaptureAsync($"42-christmas-bidding-{theme}", $"/games/{code}/play?playerId={bidder}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Bidding");
+      await AssertSnowyCardBacksAsync(page);
+      await Assertions.Expect(page.Locator("[data-testid=table] [data-testid=felt-season]")).ToHaveAttributeAsync("data-style", style);
+      await AssertTheTableIsDeckedAsync(page, style);
+    }, theme);
+
+    // Trick play: one bid of one, spades trump, the leader's card on the felt.
+    await PlayUntilACardIsOnTheFeltAsync(api, code, ids);
+    var next = ids[(await GameAsync(api, code)).CurrentSeat!.Value];
+    await CaptureAsync($"43-christmas-trick-{theme}", $"/games/{code}/play?playerId={next}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Playing");
+      await AssertSnowyCardBacksAsync(page);
+      await Screens.AssertTrumpMarkClearAsync(page, "a card led in season");
+      await AssertTheTableIsDeckedAsync(page, style);
+    }, theme);
+
+    // The hand summary: holly (wood) or a star (neon) in the banner's corner.
+    await PlayHandAsync(api, code, ids);
+    (await GameAsync(api, code)).Stage.Should().Be(GameStage.ReadyToDeal);
+    await CaptureAsync($"44-christmas-summary-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
+    {
+      var sprig = page.Locator("[data-testid=hand-summary] [data-testid=summary-season]");
+      await Assertions.Expect(sprig).ToHaveAttributeAsync("data-style", style);
+      await Assertions.Expect(sprig).ToBeInViewportAsync(new() { Ratio = 1 });
+      var nativity = page.Locator("[data-testid=hand-summary] [data-testid=summary-nativity]");
+      await Assertions.Expect(nativity).ToHaveAttributeAsync("data-style", style);
+      await Assertions.Expect(nativity).ToBeInViewportAsync(new() { Ratio = 1 });
+      await AssertDecorationsCoverNothingAsync(page, "the hand summary");
+    }, theme);
+
+    // The win: a snowflake on each side of the crown.
+    for (var hand = 2; (await GameAsync(api, code)).Stage != GameStage.Finished; hand++)
+    {
+      hand.Should().BeLessThan(60, "North-South bids one every hand, so they reach 31 long before this");
+      await PlayHandAsync(api, code, ids);
+    }
+
+    await CaptureAsync($"45-christmas-won-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=won-headline]")).ToHaveTextAsync("WE WIN!");
+      await Assertions.Expect(page.Locator("[data-testid=won-season]")).ToHaveAttributeAsync("data-style", style);
+      var ribbon = page.Locator("[data-testid=won-ribbon]");
+      await Assertions.Expect(ribbon).ToHaveAttributeAsync("data-style", style);
+      await Assertions.Expect(ribbon).ToContainTextAsync("MERRY CHRISTMAS");
+      await Assertions.Expect(ribbon).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=won-cross]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await AssertDecorationsCoverNothingAsync(page, "the win");
+    }, theme);
+  }
+
+  /// <summary>The near layer's and the far layer's horizontal offset (px), as the page draws them now.</summary>
+  private const string LayerShift = """
+    () => ['near', 'far'].map(d => {
+      const t = getComputedStyle(document.querySelector(`[data-testid=snowfall] > [data-depth=${d}]`)).transform;
+      return t === 'none' ? 0 : new DOMMatrix(t).m41;
+    })
+    """;
+
+  /// <summary>Keeps sending the phone's tilt (degrees left/right, gamma; held up at 45 degrees, beta) until told otherwise.</summary>
+  private static Task TiltAsync(IPage page, double gamma) => page.EvaluateAsync("""
+    g => {
+      clearInterval(window.__tilt);
+      const send = gamma => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
+      send(0);   // how the phone is held at first is the middle
+      window.__tilt = setInterval(() => send(g), 30);
+    }
+    """, gamma);
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task TiltTheSnowWithThePhone(string theme)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
+
+    await TiltAsync(page, 25);
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
+    var right = await page.EvaluateAsync<double[]>(LayerShift);
+    right[1].Should().BeNegative("the far snow moves the same way").And.BeGreaterThan(right[0] / 2, "but much less than the near snow");
+
+    await TiltAsync(page, -25);
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
+    var left = await page.EvaluateAsync<double[]>(LayerShift);
+    left[1].Should().BePositive().And.BeLessThan(left[0] / 2);
+    await AssertDecorationsCoverNothingAsync(page, "the tilted landing page");
+  }
+
+  [Fact]
+  public async Task FollowThePointerOnADesktop()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
+
+    await page.Mouse.MoveAsync(1270, 400, new() { Steps = 4 });
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
+    await page.Mouse.MoveAsync(10, 400, new() { Steps = 4 });
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
+  }
+
+  [Fact]
+  public async Task HoldTheSnowStillForReducedMotion()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, ReducedMotion = ReducedMotion.Reduce,
+    });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "off");
+
+    await TiltAsync(page, 25);
+    await page.EvaluateAsync("() => new Promise(r => setTimeout(r, 500))");
+    (await page.EvaluateAsync<double[]>(LayerShift)).Should().Equal([0d, 0d], "still snow, no parallax");
+    (await page.Locator("[data-testid=snowfall] svg.flake").First.EvaluateAsync<string>("e => getComputedStyle(e).animationName"))
+      .Should().Be("none");
+  }
+
+  /// <summary>Every falling flake has a body, a highlight and a couple of shadows (wood) or a glow (neon).</summary>
+  private static async Task AssertSnowHasVolumeAsync(IPage page)
+  {
+    var flake = page.Locator("[data-testid=snowfall] [data-depth=near] svg.flake").First;
+    (await flake.Locator("path.shine").CountAsync()).Should().Be(1);
+    (await flake.EvaluateAsync<string>("e => getComputedStyle(e).filter")).Should().Contain("drop-shadow");
+  }
+
+  /// <summary>
+  /// The snow on each named button: inside its box and clipped to its rounded corners, above every letter and icon of it,
+  /// taking no tap and changing neither its size nor its place.
+  /// </summary>
+  private static async Task AssertSnowCapsStayOnTheEdgeAsync(IPage page, params string[] buttons)
+  {
+    await page.EvaluateAsync("document.fonts.ready");
+    var problems = await page.EvaluateAsync<string[]>("""
+      ids => ids.flatMap(id => {
+        const b = document.querySelector(`[data-testid=${id}]`);
+        if (!b) return [`${id}: not on the page`];
+        const cap = b.querySelector('[data-testid=snow-cap]');
+        if (!cap) return [`${id}: no snow`];
+        const out = [], bs = getComputedStyle(b), cs = getComputedStyle(cap);
+        const br = b.getBoundingClientRect(), cr = cap.getBoundingClientRect(), drift = cap.querySelector('svg').getBoundingClientRect();
+        if (cr.left < br.left - .5 || cr.right > br.right + .5 || cr.top < br.top - .5 || cr.bottom > br.bottom + .5) out.push('outside the button');
+        if (cs.overflow !== 'hidden' && cs.overflowY !== 'hidden') out.push('not clipped');
+        const inner = parseFloat(bs.borderTopLeftRadius) - parseFloat(bs.borderTopWidth);
+        if (parseFloat(cs.borderTopLeftRadius) + .5 < inner || parseFloat(cs.borderTopRightRadius) + .5 < inner)
+          out.push(`corners ${cs.borderTopLeftRadius} sharper than the button's ${bs.borderTopLeftRadius}`);
+        if (cs.pointerEvents !== 'none') out.push('takes taps');
+        const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+          if (!n.textContent.trim() || cap.contains(n)) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          for (const t of r.getClientRects()) if (t.top < drift.bottom - .5) out.push(`over "${n.textContent.trim()}" (its line from ${(t.top - br.top).toFixed(1)}px, the snow to ${(drift.bottom - br.top).toFixed(1)}px)`);
+        }
+        for (const icon of b.querySelectorAll('svg')) {
+          if (cap.contains(icon)) continue;
+          const r = icon.getBoundingClientRect();
+          if (r.width > 1 && r.top < drift.bottom - .5) out.push('over an icon');
+        }
+        cap.style.display = 'none';
+        const without = b.getBoundingClientRect();
+        cap.style.display = '';
+        if (Math.abs(without.width - br.width) > .5 || Math.abs(without.height - br.height) > .5 || Math.abs(without.top - br.top) > .5)
+          out.push('changes the button\'s size');
+        return out.map(o => `${id}: ${o}`);
+      })
+      """, buttons);
+    problems.Should().BeEmpty($"the snow on the buttons stays on their top edge at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
+  }
+
+  /// <summary>Deals are done; bids until trump is named, then plays the leader's first legal card.</summary>
+  private static async Task PlayUntilACardIsOnTheFeltAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
+  {
+    for (var step = 0; step < 20; step++)
+    {
+      var game = await GameAsync(api, code);
+      var seat = game.CurrentSeat!.Value;
+      switch (game.Stage)
+      {
+        case GameStage.Bidding:
+          var ours = new Seat(seat).Team == Team.NorthSouth && game.Bids.All(b => new Seat(b.Seat).Team != Team.NorthSouth || b.Bid == Bid.Pass);
+          await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid = ours ? "One" : "Pass" });
+          break;
+        case GameStage.SelectingTrump:
+          await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/trump", new { suit = "Spades" });
+          break;
+        case GameStage.Playing:
+          await PlayAnyCardAsync(api, code, ids[seat]);
+          return;
+        default:
+          throw new InvalidOperationException($"Unexpected stage {game.Stage} before the first card.");
+      }
+    }
+
+    throw new InvalidOperationException("No card reached the felt.");
+  }
+
+  /// <summary>
+  /// The table decked out: the garland on the felt's top edge (behind everything on the felt), a light snow inside the
+  /// felt (nine flakes, at most .7 opaque, under the trump mark and the cards), a Santa hat on each of the three seats,
+  /// and nothing of it over anything a player taps or reads (the partner's badge on a phone included).
+  /// </summary>
+  private static async Task AssertTheTableIsDeckedAsync(IPage page, string style)
+  {
+    var garland = page.Locator("[data-testid=table] > [data-testid=felt-garland]");
+    await Assertions.Expect(garland).ToHaveAttributeAsync("data-style", style);
+    await Assertions.Expect(garland).ToBeVisibleAsync();
+    (await garland.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
+
+    var snow = page.Locator("[data-testid=table] > [data-testid=felt-snow]");
+    (await snow.Locator("svg.flake").CountAsync()).Should().Be(9, "a light snow on the felt");
+    (await snow.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
+    (await snow.Locator("svg.flake").First.EvaluateAsync<double>("e => +getComputedStyle(e).opacity"))
+      .Should().BeLessThanOrEqualTo(.7, "the snow stays in the background");
+
+    await Assertions.Expect(page.Locator("[data-testid^=seat-badge-] > [data-testid=santa-hat]")).ToHaveCountAsync(3);
+    await AssertDecorationsCoverNothingAsync(page, "the decked table");
+
+    // The cross in the felt's other top corner: still, and clear of the trump mark, the cards, the seats and their tags.
+    var cross = page.Locator("[data-testid=table] > [data-testid=felt-cross]");
+    await Assertions.Expect(cross).ToHaveAttributeAsync("data-style", style);
+    await Assertions.Expect(cross).ToBeInViewportAsync(new() { Ratio = 1 });
+    await AssertStillAndClearAsync(page, "[data-testid=felt-cross]",
+      "[data-testid=trump-mark] svg, .felt .playing-card, .felt .bid-card, .felt .placeholder, [data-testid^=seat-badge-], " +
+      "[data-testid=won-bid], [data-testid^=card-backs-], .felt .label, .felt .caption, [data-testid=felt-season], button");
+  }
+
+  /// <summary>
+  /// The landing page's small cross: there in season, still, and clear of the logo, the tiles, every text and control.
+  /// On a short screen (under 720px tall) the page's own content fills it and the cross stays out of sight.
+  /// </summary>
+  private static async Task AssertTheLandingCrossStandsClearAsync(IPage page, string style)
+  {
+    var cross = page.Locator("[data-testid=landing-cross]");
+    await Assertions.Expect(cross).ToHaveAttributeAsync("data-style", style);
+    (await cross.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
+    if (page.ViewportSize!.Height < 720)
+    {
+      await Assertions.Expect(cross).ToBeHiddenAsync();
+      return;
+    }
+
+    await Assertions.Expect(cross).ToBeInViewportAsync(new() { Ratio = 1 });
+    await AssertStillAndClearAsync(page, "[data-testid=landing-cross]",
+      "h1, [data-testid=logo], button, a, input, label, p, h2, section, .tile, .foot, .tagline, [data-testid=corner-bar]");
+  }
+
+  /// <summary>The decoration at <paramref name="selector"/> never moves and its box meets none of <paramref name="others"/>.</summary>
+  private static async Task AssertStillAndClearAsync(IPage page, string selector, string others)
+  {
+    var deco = page.Locator(selector);
+    (await deco.EvaluateAsync<string>("e => getComputedStyle(e).animationName")).Should().Be("none", $"{selector} stays still");
+    var hits = await page.EvaluateAsync<string[]>("""
+      ([sel, others]) => {
+        const d = document.querySelector(sel).getBoundingClientRect();
+        return [...document.querySelectorAll(others)].filter(e => {
+          if (e.closest('[data-season]')) return false;
+          const r = e.getBoundingClientRect();
+          return r.width > 1 && r.height > 1 && r.left < d.right && d.left < r.right && r.top < d.bottom && d.top < r.bottom;
+        }).map(e => e.dataset.testid ?? (e.tagName.toLowerCase() + '.' + e.className));
+      }
+      """, new[] { selector, others });
+    hits.Should().BeEmpty($"{selector} keeps clear of what a player taps or reads at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
+  }
+
+  /// <summary>
+  /// Nothing the season draws (every decoration carries data-season) is the topmost thing at the middle or near the
+  /// corners of anything a player taps or reads: buttons, links, fields, seat badges, cards, the score, the status line.
+  /// </summary>
+  private static async Task AssertDecorationsCoverNothingAsync(IPage page, string what)
+  {
+    await page.EvaluateAsync("document.fonts.ready");
+    var covered = await page.EvaluateAsync<string[]>("""
+      () => {
+        const read = 'button, a, input, label, h1, h2, p, [data-testid^=seat-badge-], .playing-card, [data-testid=status], ' +
+          '[data-testid=score-bar] *, [data-testid^=summary-], [data-testid^=won-], [data-testid=hand-summary] .line, .tagline';
+        const out = [];
+        for (const e of document.querySelectorAll(read)) {
+          if (e.closest('[data-season]')) continue;   // a decoration's own parts
+          const r = e.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
+          for (const [fx, fy] of [[.5, .5], [.25, .25], [.75, .25], [.25, .75], [.75, .75]]) {
+            const x = r.left + r.width * fx, y = r.top + r.height * fy;
+            if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+            const top = document.elementFromPoint(x, y);
+            const deco = top && top.closest('[data-season]');
+            // Over it, or (a hat on a badge) inside it but on its middle.
+            if (deco && (!e.contains(deco) || (fx === .5 && fy === .5))) {
+              out.push(`${deco.dataset.testid} over ${e.dataset.testid ?? e.tagName.toLowerCase() + '.' + e.className} at ${fx},${fy}`);
+              break;
+            }
+          }
+        }
+        return out;
+      }
+      """);
+    covered.Should().BeEmpty($"no decoration covers anything to tap or read on {what} at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
+  }
+
+  /// <summary>The wise men cross behind the page (z-index -1, like the snow), faint, and never take a tap.</summary>
+  private static async Task AssertWiseMenStayBehindAsync(IPage page, string style)
+  {
+    var wise = page.Locator("[data-testid=wise-men]");
+    await Assertions.Expect(wise).ToHaveAttributeAsync("data-style", style);
+    (await wise.Locator("svg.king").CountAsync()).Should().Be(3);
+    (await wise.EvaluateAsync<string>("e => getComputedStyle(e).zIndex")).Should().Be("-1");
+    (await wise.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
+    (await wise.EvaluateAsync<double>("e => +getComputedStyle(e).opacity")).Should().BeLessThanOrEqualTo(.25, "a faded silhouette");
+
+    // A bit bigger than the first procession (54px tall), and walking: every leg of every camel is stepping.
+    var phone = page.ViewportSize!.Width < 720;
+    (await wise.Locator("svg.king").Last.EvaluateAsync<double>("e => e.getBoundingClientRect().height"))
+      .Should().BeGreaterThanOrEqualTo(phone ? 60 : 70, "the lead king rides a bit bigger");
+    var stepping = await wise.EvaluateAsync<int[]>("""
+      e => [...e.querySelectorAll('svg.king')].map(k =>
+        [...k.querySelectorAll('.leg')].filter(l => l.getAnimations().some(a => a.playState === 'running')).length)
+      """);
+    stepping.Should().Equal([4, 4, 4], "each camel walks on all four legs");
+
+    await AssertTheCrossStandsUnderTheStarAsync(page);
+  }
+
+  /// <summary>
+  /// The star the kings follow and the small cross under it stay in one column; where the cross shows above the
+  /// procession (a screen 720px wide and tall or more) it stands between the star and the tallest rider.
+  /// </summary>
+  private static async Task AssertTheCrossStandsUnderTheStarAsync(IPage page)
+  {
+    var cross = page.Locator("[data-testid=landing-cross]");
+    if (!await cross.IsVisibleAsync())
+      return;
+    var star = (await page.Locator("[data-testid=wise-men] svg.guiding-star").BoundingBoxAsync())!;
+    var mark = (await cross.BoundingBoxAsync())!;
+    ((double)mark.X + mark.Width / 2).Should().BeApproximately((double)star.X + star.Width / 2, 4, "the cross stands in the star's column");
+    // A phone's column runs down to the riders (the cross stands below its foot there, SeasonCross): column only.
+    if (page.ViewportSize!.Width < 720)
+      return;
+    var riders = await page.EvaluateAsync<double>(
+      "Math.min(...[...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect().top))");
+    ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
+    ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders");
+  }
+
+  /// <summary>The snow is behind the page (z-index -1) and never takes a tap.</summary>
+  private static async Task AssertSnowStaysBehindAsync(IPage page)
+  {
+    var snow = page.Locator("[data-testid=snowfall]");
+    (await snow.Locator("svg.flake").CountAsync()).Should().BeInRange(16, 32, "a snowfall in three depths");
+    (await snow.Locator(":scope > .layer").CountAsync()).Should().Be(3, "far, middle and near");
+    (await snow.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
+    (await snow.EvaluateAsync<string>("e => getComputedStyle(e).zIndex")).Should().Be("-1");
+  }
+
+  /// <summary>
+  /// The face-down cards paint the season's back: the theme's stripes under a tiled snowflake. The desktop table shows
+  /// the other seats' backs around the felt; a phone's table has none, but the token is laid over the theme there too.
+  /// </summary>
+  private static async Task AssertSnowyCardBacksAsync(IPage page)
+  {
+    (await page.EvaluateAsync<string>("getComputedStyle(document.documentElement).getPropertyValue('--hoss-card-back')"))
+      .Should().Contain("data:image/svg+xml");
+    if (page.ViewportSize!.Width < 1024)
+      return;
+    var back = page.Locator("[data-testid^=card-backs-] .back").First;
+    await Assertions.Expect(back).ToBeVisibleAsync();
+    (await back.EvaluateAsync<string>("e => getComputedStyle(e).backgroundImage")).Should().Contain("data:image/svg+xml");
+  }
+}

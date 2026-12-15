@@ -27,6 +27,14 @@
   width: 44px;
 }
 
+/* Where the column reaches the corner bar (Layout/CornerBar: Sound, Settings, feedback, fixed top-right), the header
+   keeps its width free, and LOBBY sits centred in what is left. */
+@media (max-width: 1023px) {
+  .spacer {
+    width: calc(3 * 44px * var(--hoss-zoom) - 6px);
+  }
+}
+
 h1:focus {
   outline-style: none;   /* the heading takes focus on navigation (for screen readers); it is no control */
 }
@@ -48,6 +56,15 @@ h1 {
   border: 2px solid var(--hoss-lines);
   border-radius: var(--hoss-radius);
   background: var(--hoss-surface);
+}
+
+/* Tonight's series (flag Series), above the code. */
+.series {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-primary);
 }
 
 .caption {
@@ -121,6 +138,12 @@ h1 {
   height: 56px;
 }
 
+/* I'M READY in polished brass while it can be pressed (a filled MudButton; neon unchanged, as on the landing page). */
+.lobby ::deep button.ready:not(:disabled) {
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
+}
+
 @media (max-width: 600px) {
   .table {
     column-gap: 8px;
@@ -171,4 +194,27 @@ h1 {
   .lobby ::deep button.ready {
     height: 50px;
   }
+}
+
+/* In season the snow passes behind the page. Text with no ground of its own gets a soft patch of the page's
+   (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
+.lobby-header h1,
+.lobby-status {
+  position: relative;
+  z-index: 0;
+}
+
+.lobby-header h1::before,
+.lobby-status::before {
+  content: "";
+  position: absolute;
+  inset: -8px -22px;
+  z-index: -1;
+  background: var(--hoss-xmas-text-ground, none);
+  pointer-events: none;
+}
+
+/* The waiting line runs the lobby's full width: its patch stays inside it. */
+.lobby-status::before {
+  inset: -8px 0;
 }

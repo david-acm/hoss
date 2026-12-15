@@ -1,6 +1,7 @@
 using Hoss.Features.SubmitFeedback;
 using Hoss.Ui;
 using Hoss.Ui.Pages.Legal;
+using Hoss.Ui.Records;
 using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
 
@@ -20,6 +21,14 @@ public sealed class PrivacyShould : UiTest
     notice.Should().Contain("Draft");
     foreach (var label in OwnerDetails.Missing)
       notice.Should().Contain(label);
+  }
+
+  [Fact]
+  public void SayAQuickReactionIsSentToTheTableAndNotKept()
+  {
+    var said = TextOf(Render<Privacy>().Find("[data-testid=privacy-quick-reactions]"));
+
+    said.Should().Contain("sent to the table").And.Contain("keeps nothing").And.Contain("not stored");
   }
 
   [Fact]
@@ -79,7 +88,37 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key"]);
+  }
+
+  [Fact]
+  public void SayTheRecordStaysOnThisDeviceAndHowToClearIt()
+  {
+    var item = Render<Privacy>().Find($"[data-key={RecordMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("only on this device").And.Contain("never sent").And.Contain("Records");
+  }
+
+  [Fact]
+  public void SayOnlyTheAppKeepsTheFeatureFlags()
+  {
+    var item = Render<Privacy>().Find($"[data-key={FeatureMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("only the iOS app").And.Contain("nothing about you");
+  }
+
+  [Fact]
+  public void SayTheSettingsKeyRemembersSoundVibrationAndMusic()
+  {
+    var item = Render<Privacy>().Find($"[data-key={SettingsMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("Sound").And.Contain("Vibration").And.Contain("Music");
+  }
+
+  [Fact]
+  public void SayTheMusicComesFromHossItself()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("music is served by Hoss itself");
   }
 
   [Fact]

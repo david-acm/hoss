@@ -1,9 +1,7 @@
 using Hoss.Features.GetGame;
 using Hoss.Ui.Components;
 using Hoss.Ui.Table;
-using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
-using Microsoft.Extensions.DependencyInjection;
 using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests.Components;
@@ -79,62 +77,13 @@ public sealed class GameInfoSheetShould : UiTest
   }
 
   [Fact]
-  public void SwitchGuidedModeOnAndOff()
+  public void LeaveTheSwitchesAndTheThemeToTheSettingsSheet()
   {
+    // One place for them: the gear in the top-right corner (Layout/CornerBar) opens Components/SettingsSheet.
     var cut = Sheet();
 
-    cut.Find("[data-testid=switch-guided]").Click();
-
-    Settings.Guided.Should().BeTrue();
-    cut.Find("[data-testid=switch-guided]").GetAttribute("aria-checked").Should().Be("true");
-  }
-
-  [Fact]
-  public void SwitchSoundOffFromOn()
-  {
-    var cut = Sheet();
-    cut.Find("[data-testid=switch-sound]").GetAttribute("aria-checked").Should().Be("true", "sound is on until the player turns it off");
-
-    cut.Find("[data-testid=switch-sound]").Click();
-
-    Settings.Sound.Should().BeFalse();
-    cut.Find("[data-testid=switch-sound]").GetAttribute("aria-checked").Should().Be("false");
-  }
-
-  [Fact]
-  public void SwitchVibrationOffNextToSound()
-  {
-    var cut = Sheet();
-    var vibration = cut.Find("[data-testid=switch-vibration]");
-    vibration.GetAttribute("role").Should().Be("switch");
-    vibration.GetAttribute("aria-checked").Should().Be("true");
-    vibration.PreviousElementSibling!.GetAttribute("data-testid").Should().Be("switch-sound");
-
-    vibration.Click();
-
-    Settings.Vibration.Should().BeFalse();
-    Settings.Sound.Should().BeTrue("sound is its own switch");
-    cut.Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
-  }
-
-  [Fact]
-  public void KeepVibrationOffWhenTheSheetOpensAgain()
-  {
-    Sheet().Find("[data-testid=switch-vibration]").Click();
-
-    Sheet().Find("[data-testid=switch-vibration]").GetAttribute("aria-checked").Should().Be("false");
-  }
-
-  [Fact]
-  public void SwitchTheTheme()
-  {
-    var cut = Sheet();
-    cut.Find("[data-testid=theme-wood]").GetAttribute("aria-checked").Should().Be("true");
-
-    cut.Find("[data-testid=theme-neon]").Click();
-
-    Services.GetRequiredService<ThemeService>().Current.Should().BeSameAs(HossThemes.Neon);
-    cut.Find("[data-testid=theme-neon]").GetAttribute("aria-checked").Should().Be("true");
+    cut.FindAll("[role=switch]").Should().BeEmpty();
+    cut.FindAll("[data-testid^=switch-], [data-testid^=theme-]").Should().BeEmpty();
   }
 
   [Fact]

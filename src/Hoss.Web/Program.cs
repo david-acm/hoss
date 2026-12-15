@@ -17,6 +17,7 @@ var connectionString = builder.Configuration.GetConnectionString("Hoss")
 
 builder.Services.AddHoss(connectionString);
 builder.Services.AddHossTelemetry(builder.Configuration);   // a no-op without APPLICATIONINSIGHTS_CONNECTION_STRING
+builder.AddHossFeatureFlags();   // App Configuration with AppConfiguration:Endpoint, else configuration and the defaults
 
 // Codegen: Production runs on the committed code in Internal/Generated (Wolverine 7's default is Static +
 // AssertAllPreGeneratedTypesExist); Development and the tests generate in memory. The slices live in the

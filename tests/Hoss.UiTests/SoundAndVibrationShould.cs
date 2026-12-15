@@ -2,6 +2,8 @@ using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Theme;
+using Microsoft.Extensions.DependencyInjection;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.Tables;
 
@@ -85,7 +87,22 @@ public sealed class SoundAndVibrationShould : UiTest
     cut.WaitForAssertion(() => module.VerifyInvoke("play"));
     var args = module.VerifyInvoke("play").Arguments;
     args[0].Should().BeEquivalentTo(new[] { new { Sound = "turn", At = 0 } });
-    args[2].Should().Be("wood", "the theme picks the timbre");
+    args[2].Should().Be("wood", "the theme picks the cue set");
+  }
+
+  [Fact]
+  public void SendTheThemeOnScreenWithEachCueSoAThemeChangeIsHeardAtOnce()
+  {
+    var module = Feedback();
+    var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
+    var themes = Services.GetRequiredService<ThemeService>();
+
+    cut.InvokeAsync(() => themes.Select("neon"));
+    Api.Game = AnasTurnToFollowSpades();
+    Push(cut, Hub);
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("play"));
+    module.VerifyInvoke("play").Arguments[2].Should().Be("neon", "the next cue after the change plays neon's set");
   }
 
   [Fact]

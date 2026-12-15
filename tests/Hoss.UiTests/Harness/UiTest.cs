@@ -1,5 +1,6 @@
 using Bunit.TestDoubles;
 using Hoss.Domain;
+using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Ui;
 using Hoss.Ui.Theme;
@@ -31,13 +32,24 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<SeatMemory>();
     Services.AddScoped<BotLevelMemory>();
     Services.AddScoped<SettingsMemory>();
+    Services.AddScoped<WhatsNewMemory>();
+    Services.AddScoped<Hoss.Ui.Records.RecordMemory>();
+    Services.AddSingleton(_ => new Hoss.Ui.WhatsNew.ReleaseNotes([]));   // no notes unless a test gives some (WhatsNewShould)
     Services.AddSingleton(new Sharing());   // the web: the browser's own share sheet, where it has one
     Services.AddSingleton<TimeProvider>(Clock);
+    Services.AddSingleton(Flags);   // the defaults until a test sets a flag
+    Services.AddSingleton(new FeatureFetch());   // the web: the server keeps the flags
+    Services.AddScoped<FeatureMemory>();
+    Services.AddSingleton(_ => new SeasonCalendar(Clock));   // the clock reads December: Christmas, where a provider draws it
+    Services.AddSingleton(sp => new SeasonIcons(sp.GetRequiredService<SeasonCalendar>(), Flags));   // the last calendar a test adds
   }
 
   protected FakeApi Api { get; } = new();
 
   protected FakeHub Hub { get; } = new();
+
+  /// <summary>The process's feature flags (docs/feature-flags.md): the defaults until a test sets one.</summary>
+  protected FeatureFlags Flags { get; } = new();
 
   /// <summary>The clock the card motion times its queue with; it only moves when a test advances it.</summary>
   protected FakeClock Clock { get; } = new();

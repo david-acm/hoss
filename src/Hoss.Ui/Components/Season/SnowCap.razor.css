@@ -1,0 +1,41 @@
+/* The button's own box (inside its border), clipped to its rounded corners: the drift can never show outside them. */
+.snow-cap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--hoss-radius);
+  pointer-events: none;
+}
+
+.snow-cap svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: var(--snow-cap-depth, 8px);   /* a button with little room above its label sets less */
+  overflow: visible;
+  filter: var(--hoss-xmas-snow-volume);
+}
+
+.snow {
+  fill: var(--hoss-xmas-snow-cap);
+}
+
+.shade {
+  fill: var(--hoss-xmas-snow-shade);
+  opacity: .8;
+}
+
+.shine {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-xmas-snow-shine);
+  stroke-width: 1;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Neon: snow as a lit tube's glow, so the drift is a little see-through over the button. */
+.arcade .snow {
+  opacity: .9;
+}

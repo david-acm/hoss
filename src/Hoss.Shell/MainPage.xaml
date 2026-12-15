@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- One BlazorWebView fills the window and runs the game (Hoss.Ui's Routes). SafeAreaEdges="Container" keeps it clear of
-     the notch, the status bar and the home indicator; the page's colour, the wooden table's ground, fills those strips.
-     The web view handles the keyboard itself. -->
+<!-- One BlazorWebView fills the whole screen, edge to edge, and runs the game (Hoss.Ui's Routes). SafeAreaEdges="None":
+     the web view goes under the status bar / Dynamic Island and the home indicator, so the theme's own ground (the wooden
+     table or neon) fills those bands; the page keeps its content clear of them with env(safe-area-inset-*)
+     (viewport-fit=cover in wwwroot/index.html, the theme's hoss-safe-* inset variables). The page's colour, the wooden table's
+     ground (as the splash), only shows before the web view paints. The web view handles the keyboard itself. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:ui="clr-namespace:Hoss.Ui;assembly=Hoss.Ui"
              xmlns:web="clr-namespace:Microsoft.AspNetCore.Components.Web;assembly=Microsoft.AspNetCore.Components.Web"
              x:Class="Hoss.Shell.MainPage"
              BackgroundColor="#3A2416"
-             SafeAreaEdges="Container">
+             SafeAreaEdges="None">
     <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
         <BlazorWebView.RootComponents>
             <RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />

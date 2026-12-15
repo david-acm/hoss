@@ -24,6 +24,24 @@
   font-size: 14px;
 }
 
+/* Quick reactions: the badge is a button (same look) that opens the fan above it. */
+.me-wrap {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+
+button.me {
+  font-family: var(--hoss-font);
+  cursor: pointer;
+}
+
+button.me:focus-visible {
+  outline-style: none;
+  box-shadow: var(--hoss-ring);
+}
+
 /* On a narrow phone your own name gives way (an ellipsis) before the line above your hand does. */
 .name {
   min-width: 0;
@@ -98,11 +116,37 @@
   color: var(--hoss-text-muted);
 }
 
+/* Guided mode's bid hint: a quiet outlined chip on the second line, read as an estimate, never as the move. */
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hint {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--hoss-text);
+}
+
 /* A narrow phone (360px and so): a little smaller, so "PICK A CARD TO PLAY" keeps one line and "GIVE A CARD TO
    ALEXANDRA" its name, next to a badge that may read "CHRISTOPHER SITS OUT". */
 @media (max-width: 400px) {
   .status-line {
     gap: 8px;
+  }
+
+  .me-wrap {
+    flex: 0 1 auto;
   }
 
   .me {

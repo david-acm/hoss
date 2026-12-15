@@ -43,9 +43,13 @@
   <ItemGroup>
     <!-- The icon and launch mark: copies of the site's icon-ios.svg (full-bleed; iOS rounds the corners) and icon-wood.svg
          (rounded), on the wooden table's ground (#3A2416). Copies because MAUI names each asset after its file and
-         rejects a hyphen (icon-wood); refresh them when the logo changes. -->
+         rejects a hyphen (icon-wood); assets/logo/render.js writes them. -->
     <MauiIcon Include="Resources\AppIcon\appicon.svg" Color="#9C7536" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#3A2416" BaseSize="128,128" />
+    <!-- The Christmas icon, an alternate app icon (CFBundleAlternateIcons): MAUI makes one icon from MauiIcon, so this
+         one is its own asset catalog, Platforms/iOS/Resources/Seasonal.xcassets (its picture written by
+         assets/logo/render.js). The app switches to it in season with the Christmas flag on (NativeAppIcon). -->
+    <AlternateAppIcon Include="AppIconChristmas" />
   </ItemGroup>
 
   <ItemGroup>

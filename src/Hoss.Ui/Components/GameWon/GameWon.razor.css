@@ -37,6 +37,15 @@
   color: var(--hoss-text-muted);
 }
 
+/* Tonight's series (flag Series): a small brass line under GAME OVER. */
+.series {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-primary);
+}
+
 /* The winners' crown is stroked in brass (its own gradient, the stroke attribute); the losers' stays muted. */
 .crown {
   flex: none;
@@ -107,6 +116,76 @@
 .last { color: var(--hoss-text-muted); }
 .last.made { color: var(--hoss-success); }
 .last.set { color: var(--hoss-error); }
+
+/* Records: NEW BEST under the last hand, small, so the screen keeps its height. */
+.best {
+  margin-top: -6px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: .1em;
+  color: var(--hoss-primary);
+}
+
+/* Records: a feat earned with this game, once, over the top of the screen, clear of the feedback button in the
+   top-right corner; it fades on its own (a tap closes it sooner) and takes no room in the page. */
+.feat-toast {
+  position: fixed;
+  top: calc(12px + var(--hoss-safe-top));
+  left: 64px;
+  right: 64px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 8px 14px;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+  color: var(--hoss-text);
+  font: inherit;
+  cursor: pointer;
+  animation: feat-toast calc(var(--hoss-motion-breathe) * 3) var(--hoss-motion-ease-out) forwards;
+}
+
+.feat-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .14em;
+  color: var(--hoss-primary);
+}
+
+.feat-names {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+@keyframes feat-toast {
+  0% { opacity: 0; transform: translateY(-12px); }
+  6% { opacity: 1; transform: none; }
+  88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; visibility: hidden; }
+}
+
+@keyframes feat-toast-fade {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feat-toast {
+    animation-name: feat-toast-fade;
+  }
+}
 
 .panel {
   width: 100%;
@@ -221,11 +300,13 @@
 }
 
 .hero > .over { --enter-i: 0; }
+.hero > .series { --enter-i: 1; }
 .hero > .crown { --enter-i: 2; animation-name: crown-drop; animation-timing-function: var(--hoss-motion-ease-spring); }
 .hero > .headline { --enter-i: 3; animation-name: headline-pop; animation-timing-function: var(--hoss-motion-ease-spring); }
 .hero > .team { --enter-i: 5; }
 .hero > .final { --enter-i: 6; }
 .hero > .last { --enter-i: 7; }
+.hero > .best { --enter-i: 8; }
 .panel { --enter-i: 8; }
 .actions { --enter-i: 10; }
 
@@ -254,4 +335,36 @@
   .actions {
     animation: won-fade var(--hoss-motion-quick) linear backwards;
   }
+}
+
+/* In season: a snowflake on each side of the crown, outside its box. */
+.crown {
+  overflow: visible;
+}
+
+.crown .season .flake {
+  filter: var(--hoss-xmas-snow-volume);
+}
+
+.crown .season path {
+  fill: var(--hoss-clear);
+  stroke-linecap: round;
+}
+
+.crown .season .body {
+  stroke: var(--hoss-xmas-snow);
+  stroke-width: 2.4;
+}
+
+/* The highlight along the arms, where the light catches them. */
+.crown .season .shine {
+  stroke: var(--hoss-xmas-snow-shine);
+  stroke-width: 1;
+  transform: translate(-.5px, -.5px);
+}
+
+/* In season the ribbon's small cross stands at the top middle: the sparkle that twinkles there steps aside, so the cross
+   is never part of a playful animation. */
+.hero:has(.christmas-ribbon) ::deep .sparkles .s7 {
+  display: none;
 }

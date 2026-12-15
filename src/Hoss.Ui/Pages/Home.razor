@@ -1,11 +1,21 @@
 @page "/"
+@implements IDisposable
 @inject GameSession Session
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
+@inject ReleaseNotes Notes
+@inject WhatsNewMemory SeenNotes
+@inject FeatureFlags Flags
+@inject GameSettings Settings
+@inject RecordMemory Records
 
 <PageTitle>Hoss</PageTitle>
 
-<div class="landing @(_resume is null ? "" : "resuming")">
+<Snowfall />
+<WiseMen />
+<SeasonCross TestId="landing-cross" Class="landing-cross" />
+
+<div class="landing @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
   @if (_resume is { } resume)
   {
     var us = resume.Game.Players.First(p => p.PlayerId == resume.Seat.PlayerId).Team;
@@ -29,7 +39,7 @@
                  Size="Size.Large"
                  Class="main"
                  data-testid="resume-game"
-                 OnClick="Resume">Resume</MudButton>
+                 OnClick="Resume"><SnowCap />Resume</MudButton>
       <button type="button" class="forget" data-testid="forget-game" @onclick="ForgetAsync">Forget it</button>
     </section>
   }
@@ -40,7 +50,26 @@
     <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
   }
 
-  @if (_resume is null)
+  @if (_resume is null && _news.Count > 0)
+  {
+    @* New since you last played: once, in the fan's place, while this device has not seen the newest notes. *@
+    <section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
+      <div class="news-head">
+        <h2 class="news-title" id="news-title">NEW SINCE YOU LAST PLAYED</h2>
+        <button type="button" class="news-dismiss" aria-label="Dismiss what's new" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OpenWhatsNew">
+        <span class="news-headline" data-testid="whats-new-headline">@_news[0].Title@if (_news.Count > 1)
+        {
+          <span class="news-more">&nbsp;· and @(_news.Count - 1) more</span>
+        }</span>
+        <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </section>
+  }
+  else if (_resume is null)
   {
   <div class="fan" aria-hidden="true">
     @foreach (var (card, turn) in Fan)
@@ -66,6 +95,7 @@
     }
 
     <button type="button" class="tile @TileLook" data-testid="play-friends" disabled="@_busy" @onclick="PlayWithFriendsAsync">
+      <SnowCap />
       <span class="tile-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="8" r="3.5" /><circle cx="16.5" cy="9" r="3" /><path d="M1.5 19c0-3.6 3.1-6 7-6s7 2.4 7 6v1h-14z" /><path d="M16.5 13.5c3.4 0 6 2 6 5.2V20h-5.2v-1c0-2.1-.8-3.9-2.3-5.2.5-.2 1-.3 1.5-.3z" /></svg>
       </span>
@@ -77,6 +107,7 @@
     </button>
 
     <button type="button" class="tile @TileLook" data-testid="play-bots" disabled="@_busy" @onclick="AskTheLevelAsync">
+      <SnowCap />
       <span class="tile-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3" /><rect x="4" y="6" width="16" height="13" rx="3" /><path d="M9 11.5v1M15 11.5v1M9.5 16h5" /></svg>
       </span>
@@ -108,12 +139,18 @@
                    Class="quiet"
                    data-testid="join-by-code"
                    Disabled="@(_code is not > 0)"
-                   OnClick="JoinAsync">Join</MudButton>
+                   OnClick="JoinAsync"><SnowCap />Join</MudButton>
       </div>
     }
     else
     {
       <button type="button" class="join-link" data-testid="show-join" @onclick="() => _joining = true">Have a code? <span class="join-link-action">JOIN A GAME</span></button>
+    }
+
+    @if (Flags.IsOn(HossFeatures.LearnMode))
+    {
+      @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. *@
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="LearnAsync">New to Hoss? <span class="join-link-action">LEARN TO PLAY</span></button>
     }
 
     @if (Session.Error is { } error)
@@ -122,14 +159,34 @@
     }
   </div>
 
-  <footer class="foot">
+  <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "")">
+    @if (Notes.Shown(Flags).All.Count > 0)
+    {
+      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">What's new</button>
+      <span class="foot-dot" aria-hidden="true">·</span>
+    }
+    @if (Flags.IsOn(HossFeatures.Records))
+    {
+      <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">Records</button>
+      <span class="foot-dot" aria-hidden="true">·</span>
+    }
     <LegalLinks data-testid="legal-links" />
   </footer>
 </div>
 
+@if (_whatsNew)
+{
+  <WhatsNewSheet OnClose="() => _whatsNew = false" />
+}
+
+@if (_records && Flags.IsOn(HossFeatures.Records))
+{
+  <RecordsSheet OnClose="() => _records = false" />
+}
+
 @if (_askingLevel)
 {
-  <BotLevelSheet Title="PLAY WITH BOTS"
+  <BotLevelSheet Title="PLAY WITH BOTS" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
                  Line="You and a bot partner against two bots."
                  Busy="_busy"
                  OnPick="PlayWithBotsAsync"
@@ -149,12 +206,41 @@
   private bool _nameFirst;
   private MudTextField<string>? _nameField;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
+  private IReadOnlyList<ReleaseNote> _news = [];
+  private IReadOnlySet<string>? _seenNotes;
+  private bool _newsDone;
+  private bool _whatsNew;
+  private bool _records;
+
+  protected override async Task OnInitializedAsync()
+  {
+    Flags.Changed += OnFlagsChanged;
+    await RecallTheGameAsync();
+    // New since you last played: only without a way back to a game (one card at a time), and only on a device that
+    // can remember the card was seen (WhatsNewMemory), so it is offered once.
+    if (_resume is null && Notes.All.Count > 0)
+      _seenNotes = await SeenNotes.RecallAsync();
+    FindNews();
+  }
+
+  /// <summary>The notes for the card: those shown now (a note behind a flag that is off is not) this device has not seen.</summary>
+  private void FindNews() =>
+    _news = _newsDone || _resume is not null || _seenNotes is null ? [] : Notes.Shown(Flags).NewSince(_seenNotes);
+
+  /// <summary>A flag switched on can bring a note (and the card) in; switched off, take it away.</summary>
+  private void OnFlagsChanged() => _ = InvokeAsync(() =>
+  {
+    FindNews();
+    StateHasChanged();
+  });
+
+  public void Dispose() => Flags.Changed -= OnFlagsChanged;
 
   /// <summary>
   /// The game this browser was seated in, offered while it is still going. A game that is over or gone, or no longer
   /// has this player, is forgotten without a word; if the server can't say right now, it is kept for next time.
   /// </summary>
-  protected override async Task OnInitializedAsync()
+  private async Task RecallTheGameAsync()
   {
     if (await Memory.RecallAsync() is not { } seat)
       return;
@@ -169,6 +255,9 @@
       return;
     }
 
+    if (game is { Stage: GameStage.Finished } && Flags.IsOn(HossFeatures.Records))
+      await Records.CountAsync(game, seat.PlayerId);   // a game that ended while this device was away still counts, once
+
     if (game is not { Stage: not GameStage.Finished } || game.Players.All(p => p.PlayerId != seat.PlayerId))
     {
       await Memory.ForgetAsync();
@@ -178,6 +267,21 @@
     _resume = (seat, game);
     if (string.IsNullOrWhiteSpace(Session.Name))
       Session.Name = seat.Name;
+  }
+
+  /// <summary>What's new: the sheet opens and the card is done (the sheet's list remembers the notes as seen).</summary>
+  private void OpenWhatsNew()
+  {
+    _newsDone = true;
+    _news = [];
+    _whatsNew = true;
+  }
+
+  private async Task DismissNewsAsync()
+  {
+    _newsDone = true;
+    _news = [];
+    await SeenNotes.RememberAsync(Notes.Shown(Flags).SeenMark);
   }
 
   /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>
@@ -264,6 +368,31 @@
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
+      }
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>
+  /// LEARN TO PLAY: an Easy bot table (the same calls as PLAY WITH BOTS) opened as a one-hand lesson, the coach's bubbles
+  /// on (<c>learn=true</c>) and Guided on, so the cards you can't play are faded. It is a real game: after the lesson it
+  /// plays on as one.
+  /// </summary>
+  private async Task LearnAsync()
+  {
+    if (!await NamedAsync())
+      return;
+    _busy = true;
+    try
+    {
+      if (await Session.PlayWithBotsAsync(BotLevel.Easy) is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        Settings.SetGuided(true);
+        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
       }
     }
     finally

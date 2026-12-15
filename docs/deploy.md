@@ -2,7 +2,7 @@
 
 Hoss runs as one container app on Azure Container Apps, with Azure SQL as its only store
 (Polecat events and documents, plus the Wolverine outbox). Everything lives in one resource
-group. `.github/workflows/deploy.yml` (**CD - Deploy**) deploys production; its steps live in
+group, except the feature-flag store that prod and dev share (`rg-hoss-shared`, [feature flags](feature-flags.md)). `.github/workflows/deploy.yml` (**CD - Deploy**) deploys production; its steps live in
 `.github/workflows/deploy-azure.yml`, which **Deploy to dev** (`deploy-dev.yml`) reuses to put any
 branch on a separate [dev site](#the-dev-environment).
 
@@ -24,6 +24,7 @@ the commit's CI being green.
 | SQL database | `sqldb-hoss` | `Basic` (5 DTU, 2 GB, always on); see [Database SKU](#database-sku-and-replicas). |
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
 | Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. |
+| App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
 | Budget | `hoss-budget-prod` | Emails at 80% and 100% of $20/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
 
 The files involved:
@@ -127,8 +128,9 @@ it (`az sql db restore --dest-name ... --time ...` restores to a **new** databas
 
 ## How a deploy runs
 
-A deploy is triggered by a push to `main` that touches `src/**`, `infra/**`, `Dockerfile`, the
-build props, the deploy workflows or their scripts; by the **weekly full run** (Mondays 05:17 UTC); or by
+A deploy is triggered by a push to `main` that touches `src/**` (except the iOS app, `src/Hoss.Shell/**`, which is not
+in the image), `infra/**`, `Dockerfile`, the build props, the deploy workflows or their scripts (a docs-only, tests-only
+or CI-only merge never rolls prod: [ci-scope.md](ci-scope.md)); by the **weekly full run** (Mondays 05:17 UTC); or by
 a manual **Run workflow**. Prod never rolls a commit CI has not passed, and it skips the infrastructure
 steps when they have nothing to do.
 
@@ -141,6 +143,8 @@ push to main
   ci      ─┘              waits for CI's verdict on the same commit (wait-for-ci.sh)        as long as CI
   roll                    az containerapp update, /health/ready, API smoke test            ~1 min
   live-smoke              the browser smoke test against the live site                     ~1.7 min
+  iac-scan                the Bicep security scan, report only (beside live-smoke)          ~2 min
+  image-scan              Trivy scan of the released image (report only; deploy.yml)    a few min
 ```
 
 1. **validate** and **scripts.** `az bicep build` (which runs the linter; the security rules in
@@ -200,6 +204,9 @@ push to main
    `SmokeShould` from `tests/Hoss.E2eTests` in headless Chromium against `https://<fqdn>`
    (`HOSS_BASE_URL`). It turns the run red but cannot stop or undo the deploy. Screenshots + TRX:
    artifact `live-smoke-<run id>`, 7 days.
+4. **Bicep security scan** (job `iac-scan`, once the app rolled, beside `live-smoke`): the
+   [scan below](#bicep-security-scan) on the commit this run deployed. Report only.
+5. **Image vulnerability scan** (job `image-scan` in `deploy.yml`, once prod rolled; see [below](#image-scan)).
 
 **Timing** (from the runs of 12-14 Dec 2026). Before the gate, the deploy job took about 4.3 minutes
 (median; Bicep 1.2, image 2.0) and rolled whatever CI said. Now the image and the infrastructure are ready
@@ -223,6 +230,63 @@ steps when nothing changed. `skip_ci_wait` rolls without waiting for CI: emergen
 **Rolling back:** Run workflow → `image_tag = <older sha>` (the full 40-character SHA of a `main` commit).
 This skips the build and rolls to that tag, once CI on that commit is confirmed green (it was, if it ever
 deployed); `skip_ci_wait` skips that check.
+
+## Bicep security scan
+
+**PSRule for Azure** (Microsoft's rules for the Well-Architected Framework, baseline `Azure.Pillar.Security`) reads
+`infra/env/prod.bicepparam` and `dev.bicepparam`, expands each with `infra/main.bicep` and `modules/workload.bicep` the
+way a deploy would, and checks the resources: public network access, minimum TLS, Entra-only auth, local auth,
+auditing and diagnostic logs, Defender, managed identity, secrets in deployment history. It complements **validate**
+(the Bicep linter checks the code; this checks the configured resources).
+
+- **Workflow:** `.github/workflows/iac-scan.yml`, the action `microsoft/ps-rule` pinned to a commit (v2.9.0) with the
+  `PSRule.Rules.Azure` module from the PowerShell Gallery (newest release, `>=1.47.0` per `ps-rule.yaml`, so new rules
+  show up as they ship, like CodeQL's queries).
+- **When:** once per prod release (`deploy.yml`'s `iac-scan` job, after the roll, on the deployed commit; a
+  rollback or the weekly full run is a release too), by hand (Actions → Bicep security scan → Run workflow), and on a
+  PR that changes the scan's own files. Not on every infra PR.
+- **Report only**, like `security.yml`: never a required check, never in the roll's `needs`, and a finding never turns
+  the job red (PSRule's step is `continue-on-error`; its "assertions failed" annotation is expected). Read the job
+  summary: one row per finding (rule, resource, level, fix) and the suppressions. The same findings go to the
+  Security tab under the code-scanning category `iac`; the SARIF is kept as the artifact `iac-scan-<run id>`, 30 days.
+  The parameter files read placeholders for the image, budget email and inbox key, so the app, budget and inbox
+  secret are in the expansion; nothing calls Azure.
+- **Suppressions:** a rule that clashes with a deliberate decision is suppressed in `.ps-rule/Hoss.Rule.yaml`, one
+  suppression group per decision, its `# Synopsis:` line the reason (shown in the summary): the public game site
+  (external ingress), no private networking (Container Apps environment public access, SQL "allow Azure services"),
+  the Basic registry (no network rules or export policy without Premium). Reliability and cost rules are not in the
+  baseline, so the one replica (ADR 0006), scale to zero and the database SKUs need no suppression. A real finding is
+  either fixed in the Bicep (an infra change: the owner decides) or, once decided against, suppressed there with
+  the reason. Never suppress a finding nobody has weighed.
+
+## Image scan
+
+Every production release (a push that rolled prod, a manual run, a rollback, the weekly full run) ends with a
+**container image vulnerability scan**: `deploy.yml`'s `image-scan` job, once the deploy (roll and smoke tests) has finished.
+Like `security.yml` it is **a report, not a gate**: it is not in the roll's `needs`, it is `continue-on-error`, and
+Trivy runs with `exit-code: 0`, so neither a finding nor a failed scan holds up, fails or undoes a deploy (new
+advisories are published after the code was written). It does not run for dev deploys or pull requests.
+
+- **What is scanned.** The job builds the repo's `Dockerfile` at the commit that was rolled (the `image_tag` commit on
+  a rollback) on the runner and scans that, rather than pulling `hoss-web:<sha>` from the registry: no Azure login or
+  registry token in a job that does not need one. The base images are pinned by tag (`sdk:10.0.405`,
+  `aspnet:10.0.16`), so it is the rolled image's content unless MCR re-published the tag in between (a rebuilt tag
+  only ever carries newer OS packages).
+- **How.** [Trivy](https://trivy.dev) through `aquasecurity/trivy-action` (pinned to a commit SHA; Dependabot bumps
+  it), Trivy itself pinned by the action's `version` input, OS packages and .NET libraries (`--scanners vuln`).
+- **Where the findings go.** The job summary: a table of severity, package, installed → fixed version, advisory and
+  where it was found, CRITICAL first, with a `::warning::` annotation when there are any
+  (`.github/scripts/image-scan-summary.sh`, tested by `tests/scripts/image-scan.test.sh` in Build & test, which also
+  checks that the job stays report only). The same findings as SARIF in **Security → Code scanning**, category
+  `container-image`; an alert closes by itself once a later release's scan no longer finds it.
+- **Settings** (repository variables, both optional): `IMAGE_SCAN_SEVERITY` (default `HIGH,CRITICAL`; e.g.
+  `MEDIUM,HIGH,CRITICAL`) and `IMAGE_SCAN_IGNORE_UNFIXED` (`true` leaves out findings with no fix released yet;
+  default: they are listed as "no fix yet").
+- **Acting on a finding.** An OS package (Ubuntu, in the `aspnet` base image) is fixed by a newer base image tag:
+  Dependabot's weekly docker PR, or bump the `aspnet` tag in the `Dockerfile` by hand. A .NET library is fixed by a NuGet
+  bump or a pin in `Directory.Packages.props` (the `Vulnerable NuGet packages` job in `security.yml` reports those too).
+- **Locally.** `docker build -t hoss-web:scan .` then `trivy image --scanners vuln --severity HIGH,CRITICAL
+  hoss-web:scan` (or `--format json -o trivy.json` and `bash .github/scripts/image-scan-summary.sh trivy.json`).
 
 ## The dev environment
 

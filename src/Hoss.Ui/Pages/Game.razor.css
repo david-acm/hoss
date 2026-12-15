@@ -7,7 +7,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  /* The screen less the phone's unsafe bands (MainLayout pads the page by them). */
+  height: calc(100dvh - var(--hoss-safe-top) - var(--hoss-safe-bottom));
   max-width: 760px;
   margin: 0 auto;
   padding: 0 10px;
@@ -59,8 +60,8 @@
   box-shadow: var(--hoss-table-shadow);
 }
 
-/* The felt's brass frame (wood; none on neon): a band of sheen over the rim and the felt's outer edge, the dark inner
-   edge of the table shadow showing inside it. Drawn as a ring (the content box masked out), it never catches a tap. */
+/* The felt's brass frame (wood; none on neon): a band of sheen over the rim and the felt's outer edge, beveled like the
+   brass buttons (a light top edge, a darker foot), the dark inner edge of the table shadow showing inside it. Drawn as a ring (the content box masked out), it never catches a tap. */
 .felt::after {
   content: "";
   position: absolute;
@@ -68,6 +69,7 @@
   padding: 5px;
   border-radius: var(--hoss-radius-large);
   background: var(--hoss-table-frame);
+  box-shadow: var(--hoss-brass-bevel);
   -webkit-mask: linear-gradient(var(--hoss-text) 0 0) content-box, linear-gradient(var(--hoss-text) 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -382,6 +384,14 @@
   .seat {
     grid-area: felt;
     z-index: 4;
+  }
+
+  /* In season the partner's hat is a size smaller: it sits just under the score. */
+  .seat-top ::deep .santa-hat {
+    top: -10px;
+    left: -7px;
+    width: 19px;
+    height: 17px;
   }
 
   /* The seat across sits on the felt's top edge, above the opponents on the sides: its name has the whole edge. */
@@ -757,23 +767,30 @@
 
 /* ---- Table transitions (TableMotion). Every one has its reduced-motion version at the end. ---- */
 
-/* A new stage slides onto the felt (one table, not a page swap), and the action area rises with it. */
+/* A new stage slides onto the felt (one table, not a page swap), and the action area rises with it, once what was
+   leaving the table has gone (--enter-delay, Game.razor: the deal, the bids gathered, the swap's card). While it
+   waits it is hidden, so nothing can be tapped before it shows. */
+.scene[data-enter],
+.actions[data-enter] {
+  --enter-delay: 0ms; /* none unless something is still leaving the table (set inline) */
+}
+
 .scene[data-enter] {
-  animation: scene-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+  animation: scene-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) var(--enter-delay) backwards;
 }
 
 .actions[data-enter] {
-  animation: actions-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) calc(var(--hoss-motion-quick) * .5) backwards;
+  animation: actions-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) calc(var(--enter-delay) + var(--hoss-motion-quick) * .5) backwards;
 }
 
 @keyframes scene-in {
-  from { transform: translateX(7%) scale(.98); opacity: 0; filter: blur(2px); }
-  to { transform: none; opacity: 1; filter: none; }
+  from { transform: translateX(7%) scale(.98); opacity: 0; filter: blur(2px); visibility: hidden; }
+  to { transform: none; opacity: 1; filter: none; visibility: visible; }
 }
 
 @keyframes actions-in {
-  from { transform: translateY(22px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateY(22px); opacity: 0; visibility: hidden; }
+  to { transform: none; opacity: 1; visibility: visible; }
 }
 
 /* The lone player's discard leaves from the middle of the hand. */
@@ -810,10 +827,65 @@
 @media (prefers-reduced-motion: reduce) {
   .scene[data-enter],
   .actions[data-enter] {
-    animation: fade-in var(--hoss-motion-quick) linear backwards;
+    animation: fade-in var(--hoss-motion-quick) linear var(--enter-delay) backwards;
   }
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
+  from { opacity: 0; visibility: hidden; }
+  to { visibility: visible; }
+}
+
+/* In season: a small ornament pinned in the felt's top-left corner, clear of the seats, the trick and the team strips. */
+.felt ::deep .season-sprig.felt-corner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 1;
+  width: calc(32px * var(--hoss-zoom));
+  height: auto;
+}
+
+/* In season: a small cross in the felt's top-right corner, opposite the ornament, clear of the seats and the trick. */
+.felt ::deep .season-cross.felt-corner-right {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 1;
+  width: calc(13px * var(--hoss-zoom));
+  height: calc(17px * var(--hoss-zoom));
+}
+
+/* LEARN TO PLAY: while a coach bubble is up over the felt's middle-top (Components/Coach/CoachBubble), the side seats'
+   cards and bids step down beside yours, so the bubble sits between your partner's spot and the rest of the trick and
+   covers none of it. Only on a lesson table: no other table has a bubble. */
+.felt:has([data-testid=coach-tip]) ::deep .slot.left,
+.felt:has([data-testid=coach-tip]) ::deep .slot.right {
+  top: auto;
+  bottom: 0;
+  transform: none;
+}
+
+/* On the phone table the trick spots are inset by the side seats' width: the side cards step out past it, to the
+   felt's corners (the side badges sit higher up). */
+@media (max-width: 1023px), (orientation: portrait) {
+  .felt:has([data-testid=coach-tip]) ::deep .slot.left { left: calc(var(--felt-side-clear) * -1 + 8px); }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.right { right: calc(var(--felt-side-clear) * -1 + 8px); }
+}
+
+/* A felt too short for the partner's spot, the bubble and a row of cards (a laptop while you bid, a short phone): the
+   cards and bids on it shrink while the bubble is up, each toward its own edge of the felt. */
+@media (max-height: 900px) {
+  .felt:has([data-testid=coach-tip]) ::deep .slot.top { transform: translateX(-50%) scale(.6); transform-origin: top center; }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.bottom { transform: translateX(-50%) scale(.6); transform-origin: bottom center; }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.left { transform: scale(.6); transform-origin: bottom left; }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.right { transform: scale(.6); transform-origin: bottom right; }
+}
+
+/* A short phone (375×553): a three-line bubble needs half-size cards to fit between the partner's and the bottom row. */
+@media (max-height: 600px) {
+  .felt:has([data-testid=coach-tip]) ::deep .slot.top { transform: translateX(-50%) scale(.5); }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.bottom { transform: translateX(-50%) scale(.5); }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.left,
+  .felt:has([data-testid=coach-tip]) ::deep .slot.right { transform: scale(.5); }
 }

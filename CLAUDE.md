@@ -23,9 +23,11 @@ single implementation. Plain records and enums.
 src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the server and the UI share, same namespaces
   Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
-                              records), SeatToken (header/new/hash)
+                              records), SeatToken (header/new/hash), HandStrength (the Medium bot's estimate of a hand per
+                              trump; shared so Guided mode's bid hint reads it too)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
-                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles
+                              GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
+                              GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
   Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
@@ -36,7 +38,8 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
-                              (one strategy per BotLevel: EasyBot, MediumBot + its HandStrength estimate)
+                              (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
+                              Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
@@ -47,12 +50,16 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
-                              TrumpMark, TrickArea, StatusLine, GameInfoSheet, SuitIcon, TeamMarker,
+                              TrumpMark, TrickArea, StatusLine, GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
+                              SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
                               app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
-                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks), Layout/FeedbackButton (every screen, top-right corner:
-                              ScoreBar and the info sheet keep that corner free; FeedbackShould checks it covers nothing),
+                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks), Layout/CornerBar (every
+                              screen, fixed top-right, in the same place on landing, lobby and table: one pill of Sound (one
+                              tap mutes the sounds and the music, the next brings back what was on: GameSettings.Mute/Unmute), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
+                              game + ⓘ pill sits left of it, the info sheet, the lobby header and the landing sign keep clear of it;
+                              FeedbackShould and SettingsCornerShould check it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
@@ -60,19 +67,28 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
-                              HossThemeProvider), wwwroot/fonts (self-hosted woff2), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, vibration, guided, reactions; Sound and Vibration remembered on the device by SettingsMemory +
-                              Layout/SettingsKeeper, localStorage hoss-settings), GameHubClient (SignalR),
+                              HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
+                              stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
+                              TexturesShould: our own files, 150 KB at most), GameSession (scoped
+                              state + HTTP calls), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
+                              SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
+                              one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
+                              theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
+                              WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
+                              notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
+                              WhatsNewMemory (the notes this device has seen, localStorage hoss-whats-new),
+                              Components/WhatsNewList + WhatsNewSheet (the landing page's What's new),
                               HossUi.AddHossUi(apiAddress, openLink, share, haptic): ApiAddress (API + hub at the page's origin
                               unless a host sets the server's), ExternalLinks (Components/ExternalLink: a new tab on the web,
                               the host's opener in the app), Sharing (the lobby's INVITE: the browser's Web Share
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
 src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
-                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING),
+                              Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING), FeatureFlagsSetup.cs
+                              (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
                               wwwroot/index.html loads what App.razor loads on the web; the API/hub address is the
@@ -84,6 +100,9 @@ tests/Hoss.WebTests/          Alba + Testcontainers.MsSql integration tests (Har
 tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeHub)
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
+README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
+release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
+                              the app's What's new shows the players' ones
 contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
                               app-api.released.json (what the latest released app build sends), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
@@ -122,9 +141,12 @@ submission starts its own `feedback-{id}` stream with `FeedbackEvents.V1.Feedbac
 over-1000-character message is a 400; the text is never logged), `FeedbackInbox` (`GET /api/feedback?page=&category=`;
 the owner's inbox at `/feedback-inbox`: the `X-Hoss-Inbox-Key` header must match `Feedback:InboxKey` (constant time; off
 when unset or under 32 characters), else a bare 404; reads the `FeedbackNote` Inline snapshot of each feedback stream,
-newest first, 50 a page; docs/deploy.md), `GetGame` (`GET /api/games/{id}?playerId=N` with the
+newest first, 50 a page; docs/deploy.md), `GetFeatures` (`GET /api/features`: `{name: bool}` for every
+`HossFeatures` flag, for the iOS app; no store call, no secrets), `GetGame` (`GET /api/games/{id}?playerId=N` with the
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
-cards).
+cards; for everyone alike, `LastDeal`: the last *scored* hand as dealt plus its swap, never the discard or the hand in
+play (`HossGame.LastDeal`, kept from scoring to the next deal); and in the lobby or once finished, `Series` (tonight's
+series, read back along the stored `RematchStarted` links by `GetGame/RematchChain`: no event or table of its own)).
 
 Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
 as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place that says who plays.
@@ -154,16 +176,21 @@ other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/dec
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
 `BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
 `Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
-`Bots:DealDelay`, default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
+`Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
 stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
 cards, and choose among `BotView.LegalBids`/`LegalPlays`. `BotSimulationShould` plays hundreds of seeded
-four-bot games through the deciders: every one must finish, no move rejected. Because Wolverine 7 gives
+four-bot games through the deciders: every one must finish, no move rejected. **Hard** (`HardBot`) looks ahead: for each
+bid, trump, exchange and card it guesses the hidden cards many times (counts, cards played, shown voids) and plays the
+hand out, then takes the choice that scored best; `BotStrengthShould` (seeded matches through `BotMatch`, each seed from
+both sides; nightly, `Category=BotStrength`) holds Medium over Easy and Hard over Medium, and `HOSS_BOT_MATCH_SEEDS=1000` re-measures. The server takes
+`Hard` whenever asked; the UI offers it only with `ShowHard` on `BotLevelSheet` and `ReplaceSeat`, which the landing page, the lobby and
+the table set from the `HardBot` feature flag (off by default). Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
-level in `Components/BotLevelSheet` (EASY / MEDIUM; the last level highlighted and tagged LAST TIME through
+level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; the last level highlighted and tagged LAST TIME through
 `BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
 existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
 the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
@@ -189,6 +216,11 @@ stored in the command's transaction), so a stop between commit and push loses no
 0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
 dropped). `GameChangedDeliveryShould` holds the experiments.
+**Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
+seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
+3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
+answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
+`IdleReminder` once per move. Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
 `GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
@@ -246,7 +278,8 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
 | Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's three parallel `chaos` shard jobs, not in Build & test. |
-| Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job tables the seeds run, passed and failed, with each failing seed's invariant and repro. Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
+| Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job (`.github/scripts/chaos-summary.sh`, tested by `tests/scripts/chaos-summary.test.sh`) tables the seeds run, passed and failed, with each failing seed's invariant and repro, and fails the run when a seed failed or a planned seed left no outcome (the shards stay `continue-on-error`, so every shard still uploads). Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
+| Bot strength | `Hoss.Tests` (`Features/Bots/BotStrengthShould`; `Category=BotStrength`) | the bots' strength bars over seeded matches (`BotMatch`: each seed from both sides; Medium and Hard over Easy above 90%, Hard over Medium above 80%, equal levels splitting the seats 40-60%) and 100-game tables mixing Hard with the other levels (every game finishes, Hard goes alone too). A minute of Hard games (far longer under coverage), so never per PR: CI's unit step, `prepush.sh` and `coverage.sh` filter `Category!=BotStrength`, and `.github/workflows/bot-strength-nightly.yml` runs it (nightly cron or dispatch with `seeds`; a missed bar fails the run, the win rates go to the job summary). PRs keep a quick Hard check in `BotSimulationShould` (a few mixed tables, no rejected move; Hard wins most of six games against Medium). Locally: `dotnet test tests/Hoss.Tests --filter Category=BotStrength` (`HOSS_BOT_MATCH_SEEDS=1000` measures 2000 games a match). |
 
 **Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
 keeps out of production). One SQL Server container for the `ChaosCollection`; the real hub (not `RecordingHubContext`);
@@ -266,7 +299,7 @@ pool blocking period). A `ChaosPlayer` is one circuit: the real
 makes it reconnect at once) and
 `SeatMemory`, on an exclusive scheduler standing in for the renderer; it reaches the current host through `ChaosIngress`,
 so it carries on across a restart. Waits are on events (`ChaosHold.Reached`, a player's change, a push attempt) or
-Wolverine tracking, never sleeps. `ChaosTable` stages a game at an exact moment (its events appended to the store, as `Seeded` does) so a race can be set up on a known card or seat change; `SeatRacesShould` (#93) races bot moves, seat changes, the end of a hand, rematch presses and the last seat that way, in both orders. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. `Deals` (`ChaosDeals`) is the hosts' shuffle: the tests' seeded stream by default, or, keyed by a run's seed (`KeyBy`), the same deck for every shuffle until a deal commits, so a raced or retried deal never changes the game. Known on main (#92): a bot turn on its way when the host restarts is lost (`ConnectionsShould`, skipped).
+Wolverine tracking, never sleeps. `ChaosTable` stages a game at an exact moment (its events appended to the store, as `Seeded` does) so a race can be set up on a known card or seat change; `SeatRacesShould` (#93) races bot moves, seat changes, the end of a hand, rematch presses and the last seat that way, in both orders. `CapturedLogs.WaitForAsync` waits for a line written after a tracked action ended. `Deals` (`ChaosDeals`) is the hosts' shuffle: the tests' seeded stream by default, or, keyed by a run's seed (`KeyBy`), the same deck for every shuffle until a deal commits, so a raced or retried deal never changes the game. A bot turn on its way when the host restarts is sent again by the new host's `BotRecovery` (#92, fixed by #104; `ConnectionsShould.Follow_a_bot_that_was_due_when_the_host_restarted`).
 
 **UI conventions** (from HotDice): game screens never scroll at those three viewports; scoped `.razor.css`
 reaches MudBlazor children only through `::deep` from an element the component renders itself; select
@@ -277,7 +310,27 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). Display-face sizes are written
 `max(var(--hoss-display-min), calc(Npx * var(--hoss-display-scale)))` so a pixel face never drops below 14px
 (`TypographyShould` checks every CSS file); suit glyphs inside a display-face label go through `SuitText` (body
-face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. **Seasons:** `Theme/HossSeason.cs` —
+`SeasonCalendar` (singleton, the injected `TimeProvider`'s local date: Christmas Dec 1 to Jan 6; `Forced` is the hook
+the tests and the E2E fixture's `InSeason` use; the E2E host defaults to no season, `HOSS_E2E_SEASON` changes it) and
+each theme's `ChristmasPalette` (`--hoss-xmas-*`, laid over the theme by `HossThemeProvider` only in season, plus the
+snowy card back). The provider cascades a `SeasonLook` (null out of season, `Folk` on wood, `Arcade` on neon) to the
+few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall` (landing and lobby, behind the page
+at z-index -1, in three depths, far/mid/near, that `wwwroot/hoss-snow.js` shifts with the phone's tilt: the pointer on a
+desktop, a slow drift without either, nothing with reduced motion; iOS Safari asks once, from a tap on the page's ground,
+and the iOS app grants it, `Platforms/iOS/MotionPermission`; the tilt never leaves the device; text with no ground of its
+own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift along the top edge of the landing
+page's tiles and main buttons and the lobby's JOIN and I'M READY, clipped to the button's corners, above its label;
+`--snow-cap-depth` where a button has little room); every flake has volume (a highlight, `--hoss-xmas-snow-shine`, and
+two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
+(the felt's top-left corner, the hand summary), the snowflakes by the game-won crown, and "Deck the Table" (owner's
+pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
+paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
+trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
+men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
+`Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
+without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Every stage has its screen: bidding (bids are played like cards: `BidCards` lays each seat's latest bid
@@ -287,9 +340,11 @@ dashed spot; when bidding ends they are gathered to the winner like a taken tric
 keeps a small "bid 4" on its badge, `TableView.BidSlots`/`BidsGatherTo`/`WinningBidTag`; `BidBoard` keeps the bid order),
 `BidPad` of the legal bids for the player whose turn it is; legality from `Domain/BidRules`), trump selection
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
-see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the hand picks the card to give
-up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others) and the game-won screen (in place of the table at
+see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the ask is the best trump unless
+"Ask for something else" picks another (rule 8), the hand picks the card to give up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others; for its first 5 s a bar runs down
+under the button and the dealer's NEXT HAND waits for it (`HandSummaryModal.CoolDown`), or until the next hand is
+dealt: then it fades out on every screen, so the deal plays in the clear, and one the deal overtakes never opens) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
 goes to `/`). From 1024px wide, held sideways, the table is a desktop layout (CSS grid in
@@ -306,7 +361,7 @@ screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, 
 lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
-TO PLAY`, `ASK & GIVE UP A CARD`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
+TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
 (that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
@@ -323,7 +378,14 @@ In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands ea
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug (checked by CI's
 "iOS app renders").
-Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`).
+Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
+`BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
+`HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
+quiet link on the landing page deals an Easy bot table (`PlayWithBotsAsync`), turns Guided on and opens
+`/games/{id}/play?playerId=N&learn=true`; `Components/Coach/CoachBubble` shows one `Table/Coach` idea at a time (bidding,
+going Hoss, naming trump, the bars of the trump named, following the suit led, the hand's score), worded from what
+happened, each dismissable, SKIP always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the game
+plays on as normal. No endpoint, nothing stored.
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
@@ -335,7 +397,11 @@ summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measur
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
-hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens.
+hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens. A stage change plays in
+order: what leaves the table (the deal, the bids gathered to the winner, the swap's card; `TableMotion.Busy` on
+`StageTiming`) keeps it busy, and the next scene, its action and the trump mark wait for it (`--enter-delay`, set once
+with their change so a re-read never retimes them); a card's own motion that a redraw would restart (the received
+card, whose element changes when the hand starts or stops taking taps) is drawn only while it plays.
 Every animation has a `prefers-reduced-motion` version. `HossThemeProvider` reads the stored theme before it paints anything
 (the layout waits for it), so a neon player never sees the wooden table first. Reuse the shared components
 and `TableView` (rules come from `Trumps`, never a copy) rather than restating them.
@@ -367,7 +433,8 @@ setup; no shared mutable state; pick the lowest layer that can catch the bug.
 those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`, read from the `Failed …` lines of the
 first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
 summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
-`RETRY_MAX` (5) failures is not retried. The retry is a signal, not a fix: **a test that needed a retry twice in a week
+`RETRY_MAX` (5) failures is not retried, and neither is an aborted run (a hang or a crashed test host), even when tests
+failed before it: a hang fails the step with `::error title=Test hang::` naming the running test. The retry is a signal, not a fix: **a test that needed a retry twice in a week
 moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`) with an issue naming the
 runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
 flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
@@ -383,7 +450,7 @@ it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, 
 scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
 adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
-only: CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
+only (the container image vulnerability scan runs once per prod release, below): CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
 crashed Docker and filled the disk. A PR's verification section says which tests ran locally (with counts and
 filters) and that the rest is left to CI; it never reports a suite as run when only CI ran it.
@@ -409,9 +476,14 @@ Local dev uses the `master` database of the compose container (Polecat won't cre
 in the `hoss` schema). `--no-launch-profile` runs codegen in Production with `ConnectionStrings:Hoss` from
 the environment — any string works, it never connects.
 
-CI (`.github/workflows/ci.yml`, PRs + pushes to `main`), all jobs in parallel except the last: **Build & test** (build,
+CI (`.github/workflows/ci.yml`, PRs + pushes to `main`, no path filter), first **What changed** (`changes`:
+`.github/scripts/ci-scope.sh` lists the changed files and says which jobs they need; a docs-only change needs none, an
+`infra/` Bicep change none, a `tests/` change all but the image, `src/`, `.github/` or an unknown path all; every other
+job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci-scope.md), tested with a fixture row per
+kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
+ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, test shards, CI result, the iOS release scripts),
+`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, chromium-deps, test shards, CI result, image scan, the iOS release scripts),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
@@ -422,12 +494,23 @@ first **SQL Server image** job and never pull from mcr.microsoft.com themselves:
 `tests/sql/Dockerfile` in `actions/cache` as a `docker save` tarball keyed by the exact reference, pulling (bounded,
 retried, `::error::` naming the registry) only on a miss; each job restores and loads it in the background
 (`.github/actions/sql-image`) and waits for it before its tests (`.github/scripts/sql-image.sh`, tested by
-`tests/scripts/sql-image.test.sh`). `Category=ChaosExplore` runs in no PR job. The iOS app has its own workflows (see **iOS app and TestFlight** below).
+`tests/scripts/sql-image.test.sh`); it needs `changes` too and runs only when one of those jobs does (its own
+`sql-image` output). `Category=ChaosExplore` runs in no PR job. **Time limits** ([`docs/ci-timeouts.md`](docs/ci-timeouts.md), the numbers
+behind them): every `dotnet test` in CI and the live smoke passes `--blame-hang-timeout 5m --blame-hang-dump-type mini`
+(no test finishing for 5 min aborts the run with a dump of the test host; uploaded as `hang-dumps-*` or in the E2E
+`test-results`) and has a step `timeout-minutes` (8 for Build & test's test steps and the deploy smoke scripts, 10 for
+the Chaos and E2E shards: the hang timeout + the slowest healthy run + room for the dump), so a hang fails in minutes
+with evidence instead of at the 15-20 min job timeout; `test-retry.test.sh` fails a test step without them. Chromium's
+OS packages (`.github/actions/chromium`, E2E shards and live smoke) come from a cache of apt's `.deb` files and are
+installed by `.github/scripts/chromium-deps.sh` in 150 s attempts, three at most (a slow apt mirror once took 13 min;
+tested by `tests/scripts/chromium-deps.test.sh`). The iOS app has its own workflows (see **iOS app and TestFlight** below).
 **`CI result` is the one check to wait for** (#121): the last job of `ci.yml`, it needs every other CI job and is green
-only when each succeeded or was skipped; it is the check main's ruleset requires (settings for the owner:
+only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
 out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
-per commit), so every merged commit gets a result.
+per commit), so every merged commit gets a result. The prod deploy and the TestFlight release likewise start only for
+their own paths: no deploy for docs, tests, CI-only or `src/Hoss.Shell` changes; no release for docs, server code, infra,
+tests or non-iOS workflows (`src/Hoss.Shared` counts whole: the app compiles all of it; [`docs/ci-scope.md`](docs/ci-scope.md)).
 
 **Coverage gate.** The three suites (`Hoss.Tests`, `Hoss.UiTests`, `Hoss.WebTests`) collect Coverlet coverage of
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
@@ -451,6 +534,17 @@ Reproduce locally: `dotnet build tests/Hoss.E2eTests -c Release && pwsh
 tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotnet test tests/Hoss.E2eTests
 --no-build -c Release --filter Category=E2E` (Docker running), or skip the install and point
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at an installed Chromium/Edge.
+
+**What's new** ([`docs/ux-research.md`](docs/ux-research.md)): the release notes in `release-notes/` are embedded in
+`Hoss.Ui` at build time (an `EmbeddedResource` in `Hoss.Ui.csproj`; the Dockerfile copies the folder), parsed by the pure
+`WhatsNew/ReleaseNoteParser`: no endpoint, no server call, so the iOS app has them offline. Only `audience: players`
+notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
+sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
+never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
+dismissing the card writes it). A note with `flag: <HossFeatures name>` is shown only while that flag is on
+(`ReleaseNotes.Shown`, re-rendered on `FeatureFlags.Changed`), and its id stays in the seen mark so it counts as new
+whenever its flag is switched on. The contract for a note (front matter, file name = id) is the release pipeline's;
+`ReleaseNotesShould` checks every players' note of the folder is built in.
 
 **Privacy policy and support** (`/privacy`, `/support`: `src/Hoss.Ui/Pages/Legal/`, linked from the landing page's
 foot and the game info sheet, which opens them in a new tab): written from what the code collects, listed with code
@@ -481,14 +575,33 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 
 **iOS app and TestFlight** ([`docs/ios-release.md`](docs/ios-release.md), [ADR 0007](docs/decisions/0007-ios-shell-placeholder.md)):
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
-(`ios-shell.yml`) compiles it unsigned for the simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs
-a macOS job); the slow **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page
-shown) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change (`ios-render-needed.sh`), on
-main beside every signed build (the TestFlight upload needs it green) and nightly. So **every merged UI change also starts a TestFlight run waiting for approval**. **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`):
-`plan` (no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set, `testflight`
-has a required reviewer and both `testflight` and `ios-signing` deploy from `main` only), `build` (`ios-build.yml`, the
-`ios-signing` environment: signed `.ipa`, `CFBundleVersion` = the run number), then `testflight` (environment
-`testflight`: needs build and render green, waits for the owner's approval, uploads with `altool` and the API key). Apple's
+(`ios-shell.yml`) runs on **every** PR and ends in one stable check, **`iOS shell result`** (the iOS check main's ruleset
+can require: [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md#the-ios-check)); its first Linux job
+(`ios-render-needed.sh`: `compile`, `render`) decides what spends macOS minutes. It compiles the app unsigned for the
+simulator on PRs that touch it, `Hoss.Ui`, `Hoss.Shared`, the site icons or its pipeline (no other PR runs a macOS job),
+and the result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
+**iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page shown; advisory on a PR,
+not in the result) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change, on
+main before every signed build (in the release job, see below) and nightly. The render action shuts the simulator down when the
+check ends, pass or fail (`.github/scripts/ios-simulator.sh` ready/stop), so the signed AOT build after it has the runner
+to itself; booting it during the build (`start`, the action's `boot-during-build` input) is off: measured on #179, the
+Release build beside a booting simulator took 32 min instead of about 14, more than the 8 min the early boot saved. So **every merged UI change also starts a
+TestFlight release, which uploads with no approval step** (TestFlight builds reach only the owner's internal testers).
+**iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`): `plan`
+(Linux, no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set and
+`ios-signing` deploys from `main` only; warns if `ios-signing` still has a reviewer), then **one macOS job** `release`
+in the `ios-signing` environment (certificate, profile and the App Store Connect key `ASC_API_KEY_P8`), each step only
+if the ones before passed: the secrets are set (`ios-release-secrets.sh`), the render check (composite action
+`.github/actions/ios-render`, also used by `ios-render.yml`; about 19 min, so only when the commits since the previous
+successful release can break startup: `plan` decides on Linux with `ios-release-render.sh` → `release-base.sh` +
+`MODE=release ios-render-needed.sh` (the shell, iOS workflows/actions/scripts, `Hoss.Ui/wwwroot` JS, `index.html` /
+`App.razor` / `Routes.razor` / `HossUi.cs`, `Hoss.Ui/Layout`, the Ui/Shared csproj, `Directory.*`, `global.json`, the
+icons); no base or an API error renders; dispatch input `render: auto|always|skip`; decision and files in the job
+summary), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
+`CFBundleVersion` = the run number), the `altool` upload (`testflight-upload.sh`). One job means one wait for a macOS
+runner (a separate upload job once waited 10.6 min and twice never got one). Concurrency group `ios-release`,
+`cancel-in-progress: false`: one at a time, a newer release replaces one still waiting, a started one is never
+cancelled. `ios-build.yml` is now the PR compile only. Apple's
 processing is then checked by **TestFlight processing** (`testflight-status.yml`, `workflow_run`, Linux, environment
 `testflight-status` with a copy of the key, outside the `ios-release` lock; its `gate` fails until that environment
 exists, main only: docs/ios-release.md#the-processing-check).
@@ -497,6 +610,27 @@ asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK r
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
 (`tests/scripts/ios-release.test.sh`, `select-xcode.test.sh`; fake `gh`/`xcrun`/`curl`). Build locally:
 `dotnet build src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -r iossimulator-arm64` (a Mac whose Xcode matches the workload).
+
+**Release notes and where a change shipped** ([`docs/release-notes.md`](docs/release-notes.md)): each user-facing PR
+adds `release-notes/<YYYY-MM-DD>-<slug>.md` (front matter `id` = file name, `title` ≤ 60 characters in players' words,
+`audience: players | testers`, optional `testers:` how-to-test line; then one or two plain sentences, no PR numbers);
+CI's **Release notes** job checks every note (`.github/scripts/release-notes-check.sh`; a note-only PR runs it and Build
+& test). Nothing is committed to `main` after a merge: **TestFlight processing** (`testflight-status.yml`) collects the
+notes added and the app PRs merged since the previous successful release run (`release-base.sh`, `release-notes.sh`;
+a PR without a note falls back to its title, TestFlight only), sets the build's **What to Test** and the beta app
+description (`.github/testflight/beta-app-description.txt`) through the App Store Connect API (`asc-test-info.sh`, the
+`testflight-status` key, token from `asc-token.sh`), opens a **pre-release** `testflight-build-<N>` with the notes and PR
+list and its state (uploaded → ready for testers / failed / still processing; `testflight-github.sh`); `deploy.yml`'s
+**released** job does the same for prod after a roll. Each PR and the issues it closes get ONE comment
+(`<!-- hoss-release-status -->`, edited in place, a Production and a TestFlight line) and the labels `released:prod` /
+`released:testflight` (`release-links.sh`). These steps only warn when GitHub or Apple refuse: they never fail an upload
+or a deploy. Tested by `tests/scripts/release-notes.test.sh` and `release-links.test.sh` (fake `gh`/`curl`), in Build & test.
+
+**Bicep security scan** (`.github/workflows/iac-scan.yml`, [`docs/deploy.md`](docs/deploy.md#bicep-security-scan)): PSRule
+for Azure (`ps-rule.yaml`, baseline `Azure.Pillar.Security`) over `infra/env/*.bicepparam`, once per prod release
+(deploy.yml's `iac-scan` job, after the roll), by hand, and on PRs that change the scan. Report only: job summary +
+code scanning (`iac`), never a gate. A rule that clashes with a deliberate decision is suppressed in
+`.ps-rule/Hoss.Rule.yaml` with its reason; never suppress an unweighed finding, and fixing one is an infra change.
 
 **Dev environment:** **Deploy to dev** (`.github/workflows/deploy-dev.yml`, manual `workflow_dispatch` on any
 branch: `gh workflow run deploy-dev.yml --ref <branch>`) deploys that branch to one dev site, `rg-hoss-dev`
@@ -520,6 +654,24 @@ fixture starts no host or SQL container and uses that URL. Each deploy leaves th
 production database. When a route or body the script uses changes, update the script:
 `tests/scripts/smoke-api.test.sh` (CI job `smoke-scripts`) runs it against a local host. How to read a failure:
 [`docs/azure-setup-walkthrough.md`](docs/azure-setup-walkthrough.md).
+
+**Image scan:** after every prod release `deploy.yml`'s `image-scan` job
+builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CRITICAL by default; repo variables
+`IMAGE_SCAN_SEVERITY`, `IMAGE_SCAN_IGNORE_UNFIXED`): a table in the job summary and SARIF in the Security tab (category
+`container-image`); report only, never a gate (`continue-on-error`, outside the roll's `needs`; guarded by
+`tests/scripts/image-scan.test.sh`; [`docs/deploy.md`](docs/deploy.md#image-scan)).
+
+**Feature flags** ([`docs/feature-flags.md`](docs/feature-flags.md)): one Azure App Configuration store (Free tier,
+`rg-hoss-shared`, shared by prod with no label and dev with label `dev`, local auth off, read by the app's managed
+identity as App Configuration Data Reader, endpoint in `AppConfiguration__Endpoint`). Every flag's name and default is in
+`Hoss.Shared/Features/GetFeatures/HossFeatures.cs` (shipped features default on: `ThemeSounds`, `Music`, `Christmas`;
+new ones off); the UI reads a flag only through the `FeatureFlags` singleton (`IsOn`, `Changed`), never from the server.
+On the web `Hoss.Web/FeatureFlagsSetup` fills it from Microsoft.FeatureManagement (store refresh at most every 5 min,
+polled every 30 s; no store or unreachable: the `FeatureManagement` configuration section, then the defaults, and the
+app starts as usual); the iOS app reads `GET /api/features` at launch and on resume (`FeatureFetch`,
+`Layout/FeatureFlagsKeeper`) and keeps the last answer in localStorage `hoss-features` (`FeatureMemory`). Tests set
+flags through configuration (`FeatureManagement:<Name>`, `AppFixture`) or `UiTest.Flags.Set`. A new feature adds its
+name and default to `HossFeatures`; nothing else.
 
 ## The released app's requests keep working ([ADR 0009](docs/decisions/0009-app-api-compatibility.md))
 
@@ -551,5 +703,7 @@ is `off` the rule is reported, not enforced.
 ### Autonomy boundaries (AI agents)
 Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or
 the schema; adding/changing a public HTTP endpoint or contract beyond the task; adding or upgrading a
-dependency; implementing a game rule not settled in `docs/rules.md`; anything destructive (force-push,
-history rewrite, data deletion); anything touching auth or secrets.
+dependency; implementing a game rule not settled in `docs/rules.md`; removing, loosening or merging a game rule or
+one of its rule errors (`IHossError` records in `HossErrors`), even one that looks unreachable or redundant after your
+change (an `AddBot` change once deleted `BotsNeedAHuman` that way, #174; `Domain/RuleErrorsShould` pins the list);
+anything destructive (force-push, history rewrite, data deletion); anything touching auth or secrets.

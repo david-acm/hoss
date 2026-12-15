@@ -32,12 +32,65 @@ public sealed partial class BrassShould
       .And.Contain("box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow)");
   }
 
+  /// <summary>
+  /// The filled MudButtons (RESUME on BACK TO YOUR GAME, I'M READY, a team's JOIN): MudBlazor paints them flat in
+  /// Primary unless the page reaches them through <c>::deep</c>. They keep MudBlazor's own elevation, so neon (whose
+  /// brass is its flat yellow and whose bevel is empty) is unchanged.
+  /// </summary>
+  [Theory]
+  [InlineData("src/Hoss.Ui/Pages/Home.razor.css", ".resume ::deep .main:not(:disabled)")]
+  [InlineData("src/Hoss.Ui/Pages/Lobby.razor.css", ".lobby ::deep button.ready:not(:disabled)")]
+  [InlineData("src/Hoss.Ui/Pages/TeamPanel.razor.css", ".team-panel ::deep .join:not(:disabled)")]
+  public void FaceTheFilledMudButtonsInBrass(string file, string selector)
+  {
+    var rule = Rule(file, selector);
+
+    rule.Should().Contain("background: var(--hoss-brass-face)")
+      .And.Contain("box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2)");
+  }
+
+  /// <summary>
+  /// The other filled buttons that act (a dialog's safe choice, SEND, INVITE, a stand-in bot's level, the reconnect
+  /// banner's TRY NOW / RESUME): the brass face and bevel, and the brass edge where they have a border.
+  /// </summary>
+  [Theory]
+  [InlineData("src/Hoss.Ui/Components/LeaveConfirm/LeaveConfirm.razor.css", ".stay")]
+  [InlineData("src/Hoss.Ui/Components/LeaveGuard/LeaveGuard.razor.css", ".stay")]
+  [InlineData("src/Hoss.Ui/Layout/FeedbackButton.razor.css", ".send:not(:disabled)")]
+  [InlineData("src/Hoss.Ui/Components/InviteLinks/InviteLinks.razor.css", ".invite")]
+  [InlineData("src/Hoss.Ui/Components/ReplaceSeat/ReplaceSeat.razor.css", ".level:not(:disabled)")]
+  public void FaceTheOtherFilledButtonsInBrass(string file, string selector)
+  {
+    var rule = Rule(file, selector);
+
+    rule.Should().Contain("background: var(--hoss-brass-face)")
+      .And.Contain("border-color: var(--hoss-brass-edge)")
+      .And.Contain("box-shadow: var(--hoss-brass-bevel)");
+  }
+
+  [Fact]
+  public void FaceTheReconnectButtonsInBrass()
+  {
+    var rule = Rule("src/Hoss.Ui/Layout/ReconnectModal.razor.css", ".reconnect-banner button");
+
+    rule.Should().Contain("background: var(--hoss-brass-face)").And.Contain("box-shadow: var(--hoss-brass-bevel)");
+  }
+
   [Fact]
   public void FrameTheFeltInBrassWithoutCatchingATap()
   {
     var rule = Rule("src/Hoss.Ui/Pages/Game.razor.css", ".felt::after");
 
     rule.Should().Contain("background: var(--hoss-table-frame)").And.Contain("pointer-events: none");
+  }
+
+  /// <summary>The frame is beveled like the brass buttons: it catches the light on its top edge and is shaded at its foot.</summary>
+  [Fact]
+  public void BevelTheFeltsFrameLikeTheBrassButtons()
+  {
+    var rule = Rule("src/Hoss.Ui/Pages/Game.razor.css", ".felt::after");
+
+    rule.Should().Contain("box-shadow: var(--hoss-brass-bevel)");
   }
 
   [Fact]

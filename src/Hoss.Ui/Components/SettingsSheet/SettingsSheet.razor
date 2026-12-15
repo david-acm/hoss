@@ -1,0 +1,95 @@
+@namespace Hoss.Ui.Components
+@* The settings sheet (opened by the gear in the top-right corner, Layout/CornerBar, on every screen): the Sound /
+   Vibration / Music / Guided / Reactions switches and the theme. The one place they are switched; the game info sheet
+   keeps only the game. It drops from the top like the info sheet, over the whole page (the corner too). *@
+@implements IDisposable
+@inject GameSettings Settings
+@inject ThemeService Themes
+@inject FeatureFlags Flags
+
+@if (Open)
+{
+  <div class="settings-scrim" data-testid="settings-scrim" @onclick="Close"></div>
+  <section class="settings" data-enter="pull-down" role="dialog" aria-modal="true" aria-labelledby="settings-title" data-testid="settings-sheet"
+           @onkeydown="OnKeyDown">
+    <div class="head">
+      <h2 id="settings-title">SETTINGS</h2>
+      <button type="button" class="close" aria-label="Close settings" data-testid="close-settings" @onclick="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="rows">
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Sound ? "true" : "false")" data-testid="switch-sound"
+              @onclick="() => Settings.SetSound(!Settings.Sound)">
+        <span class="row-text"><span class="row-title">Sound</span><span class="muted">Soft sounds for cards, tricks and your turn</span></span>
+        <span class="toggle @(Settings.Sound ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Vibration ? "true" : "false")" data-testid="switch-vibration"
+              @onclick="() => Settings.SetVibration(!Settings.Vibration)">
+        <span class="row-text"><span class="row-title">Vibration</span><span class="muted">Light taps on a phone as cards land, on your turn and at the end</span></span>
+        <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      @if (Flags.IsOn(HossFeatures.Music))
+      {
+        @* The Music feature flag (docs/feature-flags.md) switched off: no switch, no music. *@
+        <button type="button" role="switch" class="row" aria-checked="@(Settings.Music ? "true" : "false")" data-testid="switch-music"
+                @onclick="() => Settings.SetMusic(!Settings.Music)">
+          <span class="row-text"><span class="row-title">Music</span><span class="muted">A quiet tune, one for each theme</span></span>
+          <span class="toggle @(Settings.Music ? "on" : "")"><span class="knob"></span></span>
+        </button>
+      }
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
+              @onclick="() => Settings.SetGuided(!Settings.Guided)">
+        <span class="row-text"><span class="row-title">Guided</span><span class="muted">Fade and lock cards you can't play (for new players)</span></span>
+        <span class="toggle @(Settings.Guided ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <button type="button" role="switch" class="row" aria-checked="@(Settings.Reactions ? "true" : "false")" data-testid="switch-reactions"
+              @onclick="() => Settings.SetReactions(!Settings.Reactions)">
+        <span class="row-text"><span class="row-title">Reactions</span><span class="muted">Short shouts from the table when something happens</span></span>
+        <span class="toggle @(Settings.Reactions ? "on" : "")"><span class="knob"></span></span>
+      </button>
+      <div class="row theme-row" role="radiogroup" aria-label="Theme" data-testid="switch-theme">
+        <span class="row-title">Theme</span>
+        <span class="themes">
+          @foreach (var theme in Themes.Themes)
+          {
+            <button type="button" role="radio" class="theme @(theme == Themes.Current ? "on" : "")" data-testid="theme-@theme.Name"
+                    aria-checked="@(theme == Themes.Current ? "true" : "false")" @onclick="() => Themes.Select(theme.Name)">@theme.Title</button>
+          }
+        </span>
+      </div>
+    </div>
+    <div class="handle" aria-hidden="true"></div>
+  </section>
+}
+
+@code {
+  [Parameter]
+  public bool Open { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  protected override void OnInitialized()
+  {
+    Settings.Changed += OnChanged;
+    Themes.Changed += OnChanged;
+    Flags.Changed += OnChanged;
+  }
+
+  private Task Close() => OnClose.InvokeAsync();
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    Settings.Changed -= OnChanged;
+    Themes.Changed -= OnChanged;
+    Flags.Changed -= OnChanged;
+  }
+}

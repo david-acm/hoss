@@ -7,5 +7,18 @@
     <!-- Wolverine 7 ships no runtime compiler: Dynamic codegen (Development, tests) needs this. -->
     <PackageReference Include="WolverineFx.RuntimeCompilation" />
     <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" />
+    <!-- Feature flags from Azure App Configuration, or the FeatureManagement section without it (docs/feature-flags.md). -->
+    <PackageReference Include="Microsoft.Azure.AppConfiguration.AspNetCore" />
+    <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" />
   </ItemGroup>
+  <!-- Azure.Core 1.61 (from App Configuration) now carries Azure.Identity's credentials itself, while SqlClient still brings
+       Azure.Identity 1.18 with the same types: both compile into this project. Hide the old assembly behind an alias so
+       FeatureFlagsSetup's credentials are Azure.Core's; SqlClient keeps using its own at run time. -->
+  <Target Name="AliasLegacyAzureIdentity" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Condition="'%(FileName)' == 'Azure.Identity'">
+        <Aliases>LegacyAzureIdentity</Aliases>
+      </ReferencePath>
+    </ItemGroup>
+  </Target>
 </Project>

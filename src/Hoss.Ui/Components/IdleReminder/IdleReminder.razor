@@ -57,6 +57,27 @@
     }
   }
 
+  private string? _poked;
+
+  /// <summary>
+  /// Someone at the table said "Your turn!" (quick reactions): the next reminder of the move comes now instead of at its
+  /// time, once per move however often it is said. Nothing when the table waits on someone else.
+  /// </summary>
+  public async Task PokeAsync()
+  {
+    if (Move is null || _poked == Move || _module is null)
+      return;
+    _poked = Move;
+    try
+    {
+      await _module.InvokeVoidAsync("poke");
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to keep time: no reminder.
+    }
+  }
+
   /// <summary>hoss-reminder.js: reminder <paramref name="reminder"/> of the move is due.</summary>
   [JSInvokable]
   public Task Nudged(int reminder) => Move is null ? Task.CompletedTask : OnNudge.InvokeAsync(reminder);

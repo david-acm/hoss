@@ -1,0 +1,28 @@
+@namespace Hoss.Ui.Components
+@* A small cross in season, drawn like the felt's corner ornament: a brass cross with a dark carved edge on wood (folk),
+   a glowing tube in the star's yellow on neon (arcade). Small, quiet and still: never animated, and the place that sets
+   it keeps it clear of the game's information. Decoration only (aria-hidden, no tap). Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <svg class="season-cross @look.StyleName @Class" viewBox="0 0 12 16" aria-hidden="true" data-testid="@TestId" data-season="@look.Name" data-style="@look.StyleName">
+    @if (look.Style == SeasonStyle.Folk)
+    {
+      <path class="edge" d="@SeasonArt.Cross" />
+    }
+    <path class="beam" d="@SeasonArt.Cross" />
+  </svg>
+}
+
+@code {
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  [Parameter]
+  public string? TestId { get; set; }
+
+  /// <summary>Extra classes for the place that sets it.</summary>
+  [Parameter]
+  public string? Class { get; set; }
+}
