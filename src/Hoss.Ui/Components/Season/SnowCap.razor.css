@@ -11,6 +11,7 @@
   height: calc(var(--snow-cap-lift) + var(--snow-cap-depth, 8px));   /* a button with little room above its label sets less depth */
   pointer-events: none;
   z-index: 1;
+  filter: var(--hoss-xmas-snow-cast);   /* one shadow for the drift and its tongue together: no seam where they meet */
 }
 
 .snow-cap svg {
@@ -20,7 +21,8 @@
 }
 
 .drift {
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
 }
@@ -29,47 +31,28 @@
   transform: scaleX(-1);
 }
 
-/* The melt: down the side edge, starting inside the drift's lip so the two read as one. */
-.run {
-  top: calc(var(--snow-cap-lift) + var(--snow-cap-depth, 8px) * .2);
-  width: 9px;
-  height: 18px;
+/* The drift's end slumped over the corner and down the side: drawn in pixels (never stretched), over the drift's end. */
+.tongue {
+  top: 0;
+  width: 30px;
+  height: 41px;
 }
 
-.snow-cap[data-variant="1"] .run {
-  height: 14px;
+.snow-cap[data-variant="1"] .tongue {
+  height: 30px;
 }
 
-.snow-cap[data-variant="2"] .run {
-  height: 12px;
+.snow-cap[data-variant="2"] .tongue {
+  height: 26px;
 }
 
-.run.right {
-  right: 1px;
+.tongue.right {
+  right: 0;
 }
 
-.run.left {
-  left: 1px;
+.tongue.left {
+  left: 0;
   transform: scaleX(-1);
-}
-
-/* A drop off the lip, just in from the run (inside the button's padding, clear of any label). */
-.bead {
-  top: calc(var(--snow-cap-lift) + var(--snow-cap-depth, 8px) - 3px);
-  width: 4px;
-  height: 6px;
-}
-
-.bead.right {
-  right: 12px;
-}
-
-.bead.left {
-  left: 12px;
-}
-
-.cast {
-  filter: var(--hoss-xmas-snow-cast);
 }
 
 .lit-stop {
