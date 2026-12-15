@@ -601,10 +601,12 @@ unsigned for the simulator only on PRs that can break the iOS build: `src/Hoss.S
 change in `Hoss.Ui`/`Hoss.Shared` or an icon change is not compiled for iOS on its PR (the web build compiles it; the
 trade-off: an iOS-only compile break shows on `main`, in the TestFlight release's build, before any upload). Any macOS
 job waits first for CI's **Build & test** on the PR's head (`linux-build`, `.github/scripts/mac-runner.sh
-wait-linux-build`; passes when it passed or was not needed), so a push that fails on Linux takes no Mac. A compile
-GitHub dropped for want of a runner is re-run **once** by **iOS compile retry** (`mac-runner-retry.yml`, `workflow_run`
-after the run ends, `actions: write` on that job only; `mac-runner.sh retry` reads the job's annotation "not acquired by
-Runner", and skips a real failure, a cancel, a run a newer push replaced and a second drop); "iOS shell result" says
+wait-linux-build`; passes when it passed or was not needed), so a push that fails on Linux takes no Mac. A compile,
+or a TestFlight release on `main`, GitHub dropped for want of a runner is re-run **once** by **iOS runner retry**
+(`mac-runner-retry.yml`, `workflow_run` after an iOS shell or iOS release run ends, `actions: write` on its one job only,
+no secrets; `mac-runner.sh retry`, `TARGET=compile|release`, reads the job's annotation "not acquired by Runner", and
+skips a real failure, a cancel, a run a newer push or release replaced, a release off `main` and a second drop, which
+warns how to re-run it by hand); "iOS shell result" says
 which it was (`mac-runner.sh explain`; tested by `tests/scripts/mac-runner.test.sh`, fake `gh`, in Build & test).
 The result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
 **iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page shown; advisory on a PR,

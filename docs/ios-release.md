@@ -67,20 +67,30 @@ with fake `gh`/`xcrun`/`curl`).
 GitHub's `xcode-27` image runs only on its arm64 macOS pool, which is often short: a job no runner picks up within
 **15 minutes** is dropped with the annotation `The job was not acquired by Runner of type hosted even after multiple
 attempts` (0 steps, no runner; 14 PR compiles on 2026-12-14, 7 on 12-15). Nothing in the workflow controls that limit
-(`timeout-minutes` starts only once a runner has the job). So PRs spend fewer Mac jobs and retry a drop once:
+(`timeout-minutes` starts only once a runner has the job). So PRs spend fewer Mac jobs, and a dropped compile or release is retried once:
 
 - **Fewer Mac jobs.** The PR compile runs only for the changes above, and only after Linux **Build & test** passed.
   The trade-off: a Razor construct in `Hoss.Ui`/`Hoss.Shared` that breaks only the iOS compile is no longer caught on
   its PR. It shows on `main`, where every such change starts a TestFlight release whose signed build fails before any
   upload (and in the nightly `iOS app renders`); fix it with a follow-up PR. To check a UI PR on iOS anyway, run
   Actions → iOS app renders → Run workflow on its branch.
-- **One retry of a drop.** When an `iOS shell` run ends, **iOS compile retry** (`mac-runner-retry.yml`, `workflow_run`,
-  Linux, `actions: write` + `checks: read` on its one job, main's copy of the scripts) runs `.github/scripts/mac-runner.sh
-  retry`: it re-runs the compile job (and `iOS shell result` after it) once, only when the compile's annotations say it
-  was dropped for want of a runner, the run is on its first attempt, nobody re-ran it already and no newer push replaced
-  it (re-running an older run would cancel the newer one through the concurrency group). A real build failure, a cancel
-  by a newer push, a second drop or annotations it cannot read are never re-run. A re-run happens after the whole run
-  ends, so it can wait for the render check.
+- **One retry of a drop.** When an `iOS shell` run of a PR ends, **iOS runner retry** (`mac-runner-retry.yml`,
+  `workflow_run`, Linux, `actions: write` + `checks: read` on its one job, no secrets, main's copy of the scripts) runs
+  `.github/scripts/mac-runner.sh retry`: it re-runs the compile job (and `iOS shell result` after it) once, only when
+  the compile's annotations say it was dropped for want of a runner, the run is on its first attempt, nobody re-ran it
+  already and no newer push replaced it (re-running an older run would cancel the newer one through the concurrency
+  group). A real build failure, a cancel by a newer push, a second drop or annotations it cannot read are never re-run.
+  A re-run happens after the whole run ends, so it can wait for the render check.
+- **Releases are retried once too.** When an `iOS release (TestFlight)` run of `main` (a push or a dispatch) ends with
+  its one macOS job, `Render, build and upload to TestFlight`, dropped the same way, the same workflow re-runs the run's
+  failed jobs once (`TARGET=release`). The re-run job uses its own `ios-signing` environment, so the retry needs no
+  secret. Never re-run: a real failure (render check, build, signing, upload), a cancel by a newer release (the
+  `ios-release` concurrency group), a run a newer release of `main` has replaced (it ships the same commits and more),
+  a run off `main`, or a second drop.
+- **A second drop** (attempt 2 dropped again, compile or release) is not re-run automatically: the retry job warns
+  (`::warning::` and its summary) and says how to re-run it by hand once runners are free: the run's page → **Re-run
+  failed jobs**, or `gh run rerun <run id> --failed -R david-acm/hoss`. For a release, dispatching Actions → iOS release
+  (TestFlight) → Run workflow on `main` works too.
 - **What the PR shows.** `iOS shell result` runs `mac-runner.sh explain` when the compile did not pass and puts the
   reason in a `::error::` and the job summary: dropped (re-run once automatically), dropped again (not re-run: re-run
   the failed jobs later or push again), a real build failure (never re-run), or cancelled. A drop stays red: the check
