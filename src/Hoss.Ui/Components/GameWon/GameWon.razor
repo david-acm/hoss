@@ -6,7 +6,8 @@
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
    table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle (bursting out
-   as the screen enters); a loss stays plain. In season a snowflake drifts on each side of the crown. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
+   as the screen enters); a loss stays plain. After a rematch (flag Series) tonight's series sits under GAME OVER,
+   "GAME 3 · US 2 – THEM 0", and PLAY AGAIN reads PLAY GAME 4. In season a snowflake drifts on each side of the crown. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
 
 <section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won" data-enter="won">
   <div class="hero">
@@ -19,6 +20,10 @@
     <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
   }
   <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
+  @if (Series is { } series)
+  {
+    <div class="series" data-testid="won-series">@SeriesLine.For(series, View.Us)</div>
+  }
   <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#@(_crown))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <defs>
       <linearGradient id="@_crown" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20">
@@ -69,7 +74,7 @@
 
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
-            disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@(Rematched ? "JOIN REMATCH" : "PLAY AGAIN")</button>
+            disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
     <button type="button" class="quiet" data-testid="home" @onclick="OnHome">HOME</button>
   </div>
 </section>
@@ -128,6 +133,11 @@
   private bool Ours => View.Game.Winner == View.Us;
 
   private bool Rematched => View.Game.RematchGameId is not null;
+
+  /// <summary>Tonight's series, when the flag is on and this game is a rematch.</summary>
+  private SeriesView? Series => Flags.IsOn(HossFeatures.Series) ? View.Game.Series : null;
+
+  private string PlayAgainLabel => Rematched ? "JOIN REMATCH" : Series is { } series ? SeriesLine.PlayNext(series) : "PLAY AGAIN";
 
   /// <summary>Only a seated player starts a rematch; anyone may follow one.</summary>
   private bool CanPlayAgain => Rematched || View.Me is not null;

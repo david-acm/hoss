@@ -30,3 +30,23 @@ public sealed record ScoredHand(
   [JsonIgnore]
   public Team BiddingTeam => WinningBid.Seat.Team;
 }
+
+/// <summary>
+/// A scored hand's cards as they were dealt (before any Hoss swap), and the swap itself: kept from the hand's scoring
+/// until the next deal so the players can look back at it (SEE THE HANDS). Only a scored hand is ever kept here; the
+/// hand in play is not. The lone player's discard is not part of it: it is never kept or shown (rules: the exchange).
+/// </summary>
+public sealed record DealtHand(int HandNumber, Seat Dealer, IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands)
+{
+  /// <summary>The seat that went alone (Hoss or Double Hoss), or null.</summary>
+  public Seat? LoneSeat { get; init; }
+
+  /// <summary>The lone player's partner, who sat out, or null.</summary>
+  public Seat? SittingOut { get; init; }
+
+  /// <summary>What the lone player asked their partner for (a skip included), or null without a lone player.</summary>
+  public PartnerAsk? Ask { get; init; }
+
+  /// <summary>The card the partner gave, or null (a skip, or no lone player).</summary>
+  public Card? Given { get; init; }
+}

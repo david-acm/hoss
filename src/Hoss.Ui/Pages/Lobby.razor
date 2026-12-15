@@ -22,6 +22,11 @@
   </div>
 
   <div class="code-panel">
+    @* After a rematch (flag Series): tonight's series, "GAME 2 · US 1 – THEM 0", from the viewer's side. *@
+    @if (Flags.IsOn(HossFeatures.Series) && Session.Game?.Series is { } series)
+    {
+      <span class="series" data-testid="lobby-series">@SeriesLine.For(series, Session.Me?.Team ?? Team.NorthSouth)</span>
+    }
     <span class="caption">GAME CODE · SHARE WITH 3 FRIENDS</span>
     <span class="code" data-testid="game-code">@GameId</span>
     <InviteLinks GameId="GameId" />
@@ -128,6 +133,7 @@
   {
     Session.Changed += OnSessionChanged;
     Hub.GameChanged += OnGameChangedAsync;
+    Flags.Changed += OnFlagsChanged;
   }
 
   protected override async Task OnParametersSetAsync()
@@ -216,12 +222,15 @@
       StateHasChanged();
   });
 
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
+
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 
   public async ValueTask DisposeAsync()
   {
     Session.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
+    Flags.Changed -= OnFlagsChanged;
     // Going to the table: the game page takes over the (scoped) hub connection.
     if (!_toTable)
       await Hub.DisconnectAsync();

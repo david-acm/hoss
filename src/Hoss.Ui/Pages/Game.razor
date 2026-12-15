@@ -219,7 +219,12 @@
     @if (_summary is { } summary && !_summaryWaits)
     {
       <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" Closing="_summaryClosing"
-                        Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
+                        Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)"
+                        SeeHands="@(HandsOf(view, summary) is not null)" OnSeeHands="() => _handsOpen = summary.HandNumber" />
+      @if (_handsOpen == summary.HandNumber && !_summaryClosing && HandsOf(view, summary) is { } hands)
+      {
+        <DealSheet Review="hands" Trump="view.Game.LastHand?.Trump" OnClose="() => _handsOpen = null" />
+      }
     }
   }
   }
@@ -243,6 +248,9 @@
 
   /// <summary>The scored hand on screen; it stays up until NEXT HAND (CONTINUE), or until the next hand is dealt.</summary>
   private HandSummary? _summary;
+
+  /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
+  private int? _handsOpen;
   private int? _summaryHand;
   private bool _summaryWaits;
   // The next deal closes it: it fades out with the button it had (CONTINUE stays CONTINUE), then goes.
@@ -272,8 +280,17 @@
     Settings.Changed += OnSessionChanged;
     Flags.Changed += OnSessionChanged;
     Hub.GameChanged += OnGameChangedAsync;
+    Flags.Changed += OnFlagsChanged;
     Hub.Reacted += OnReactedAsync;
   }
+
+  /// <summary>
+  /// The scored hand on the summary as it was dealt, when SEE THE HANDS is on and the server kept that hand's deal; else null.
+  /// </summary>
+  private DealReview? HandsOf(TableView view, HandSummary summary) =>
+    Flags.IsOn(HossFeatures.SeeTheHands) && DealReview.For(view) is { } review && review.HandNumber == summary.HandNumber ? review : null;
+
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
 
   protected override async Task OnParametersSetAsync()
   {
@@ -932,6 +949,7 @@
     Settings.Changed -= OnSessionChanged;
     Flags.Changed -= OnSessionChanged;
     Hub.GameChanged -= OnGameChangedAsync;
+    Flags.Changed -= OnFlagsChanged;
     Hub.Reacted -= OnReactedAsync;
     await Hub.DisconnectAsync();
     if (_feedback is not null)
