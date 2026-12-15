@@ -11,7 +11,13 @@ namespace Hoss.Features.GetGame;
 /// </summary>
 public static class GameView
 {
-  public static GameResponse For(HossGame game, PlayerId? viewer) => new(
+  /// <summary>
+  /// Tonight's series for <paramref name="game"/>, given the games before it in its rematch chain (oldest first): its
+  /// number and each team's wins (finished games only, this one included). Null when it is the first game.
+  /// </summary>
+  public static SeriesView? SeriesOf(IReadOnlyList<HossGame> earlier, HossGame game) => throw new NotImplementedException();
+
+  public static GameResponse For(HossGame game, PlayerId? viewer, SeriesView? series = null) => new(
     game.GameId.Value,
     [.. game.Players.Select(p => new PlayerView(p.Id.Value, p.DisplayName, p.Team, p.Seat.Number, p.Ready, HandOf(game, p.Seat).Count)
       { Tricks = game.TricksWonBy(p.Seat), Bot = p.Bot, Left = p.Left })],

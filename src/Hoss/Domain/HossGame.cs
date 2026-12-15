@@ -82,6 +82,15 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// </summary>
   public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
 
+  /// <summary>
+  /// This hand's cards as they were dealt, kept until the hand is scored (then it becomes <see cref="LastDeal"/>).
+  /// Never sent to a client: <c>GameView</c> does not show it.
+  /// </summary>
+  public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Dealt { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
+
+  /// <summary>The last scored hand as it was dealt, with its Hoss swap; kept from its scoring until the next deal.</summary>
+  public DealtHand? LastDeal { get; init; }
+
   /// <summary>This hand's bids in bidding order.</summary>
   public IReadOnlyList<PlacedBid> Bids { get; init; } = [];
 
