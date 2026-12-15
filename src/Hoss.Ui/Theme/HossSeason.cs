@@ -72,6 +72,15 @@ public sealed record ChristmasPalette
   public required string SnowCap { get; init; }
   public required string SnowShade { get; init; }
 
+  /// <summary>The crease under a snow cap's lip on a button: the darkest part of the snow (a glowing rim on neon).</summary>
+  public required string SnowDeep { get; init; }
+
+  /// <summary>
+  /// The shadow a snow cap casts onto the button it lies on (a CSS filter): a soft shadow below it on folk snow, a glow
+  /// round it on arcade snow.
+  /// </summary>
+  public required string SnowCast { get; init; }
+
   /// <summary>Holly leaves (a light and a dark side) and berries.</summary>
   public required string Holly { get; init; }
   public required string HollyShade { get; init; }

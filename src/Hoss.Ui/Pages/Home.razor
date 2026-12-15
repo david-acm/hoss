@@ -39,7 +39,7 @@
                  Size="Size.Large"
                  Class="main"
                  data-testid="resume-game"
-                 OnClick="Resume"><SnowCap />Resume</MudButton>
+                 OnClick="Resume"><SnowCap Variant="2" />Resume</MudButton>
       <button type="button" class="forget" data-testid="forget-game" @onclick="ForgetAsync">Forget it</button>
     </section>
   }
@@ -107,7 +107,7 @@
     </button>
 
     <button type="button" class="tile @TileLook" data-testid="play-bots" disabled="@_busy" @onclick="AskTheLevelAsync">
-      <SnowCap />
+      <SnowCap Variant="1" />
       <span class="tile-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3" /><rect x="4" y="6" width="16" height="13" rx="3" /><path d="M9 11.5v1M15 11.5v1M9.5 16h5" /></svg>
       </span>
@@ -139,7 +139,7 @@
                    Class="quiet"
                    data-testid="join-by-code"
                    Disabled="@(_code is not > 0)"
-                   OnClick="JoinAsync"><SnowCap />Join</MudButton>
+                   OnClick="JoinAsync"><SnowCap Variant="2" />Join</MudButton>
       </div>
     }
     else

@@ -133,3 +133,13 @@
     display: none;
   }
 }
+
+/* In season a drift of snow (Components/Season/SnowCap) lies on the button, a little past its edge: a capped MudButton
+   shows what overhangs, and its ripple, which would spill past the edge, stays off while the snow is on it. */
+.team-panel ::deep .mud-button-root:has(.snow-cap) {
+  overflow: visible;
+}
+
+.team-panel ::deep .mud-button-root:has(.snow-cap) .mud-ripple-effect {
+  display: none;
+}

@@ -107,4 +107,18 @@ public sealed partial class ThemeShould
     Luminance(x.SnowShine).Should().BeGreaterThanOrEqualTo(Luminance(x.Snow), $"the highlight is the lightest part of a flake in {name}");
     Luminance(x.SnowShine).Should().BeGreaterThanOrEqualTo(Luminance(x.SnowCap), $"and of the snow on a button in {name}");
   }
+
+  [Theory]
+  [MemberData(nameof(Themes))]
+  public void GiveTheSnowOnTheButtonsAShadedUndersideAndACastShadow(string name)
+  {
+    var theme = HossThemes.All.Single(t => t.Name == name);
+    var css = theme.SeasonCss(Season.Christmas);
+    string Token(string variable) =>
+      System.Text.RegularExpressions.Regex.Match(css, $@"--hoss-xmas-{variable}: ([^;]+);") is { Success: true } m ? m.Groups[1].Value : "";
+
+    Token("snow-cast").Should().Contain("drop-shadow(", $"the drift casts a shadow (or a glow) onto the button in {name}");
+    Token("snow-deep").Should().MatchRegex("^#[0-9A-F]{6}$", $"the crease under the drift's lip in {name}");
+    Luminance(Token("snow-deep")).Should().BeLessThan(Luminance(theme.Christmas!.SnowShade), $"the lip's crease is the darkest part of the snow in {name}");
+  }
 }
