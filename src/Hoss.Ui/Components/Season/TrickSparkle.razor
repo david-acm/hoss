@@ -1,0 +1,20 @@
+@namespace Hoss.Ui.Components
+@* A small sparkle round the card that took a trick, in season: four little stars that spring out once and fade while
+   the trick is held, before it is gathered to the winner. Decoration only (aria-hidden, no tap); with reduced motion
+   they show still and faint. Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <span class="trick-sparkle @look.StyleName" aria-hidden="true" data-testid="trick-sparkle" data-season="@look.Name" data-style="@look.StyleName">
+    @for (var i = 0; i < 4; i++)
+    {
+      <svg class="spark s@(i)" viewBox="0 0 24 24" style="--i: @i"><path d="@SeasonArt.Sparkle" /></svg>
+    }
+  </span>
+}
+
+@code {
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

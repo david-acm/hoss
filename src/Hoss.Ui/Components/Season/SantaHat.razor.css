@@ -1,0 +1,42 @@
+/* Over the badge's top-left corner, tipped back. The badge places it (SeatBadge.razor.css). */
+.santa-hat {
+  position: absolute;
+  top: -14px;
+  left: -8px;
+  width: 24px;
+  height: 21px;
+  rotate: -20deg;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.body {
+  fill: var(--hoss-xmas-berry);
+  stroke: var(--hoss-xmas-holly-shade);
+  stroke-width: .8;
+  stroke-opacity: .5;
+}
+
+.trim,
+.pom {
+  fill: var(--hoss-xmas-snow-cap);
+  stroke: var(--hoss-xmas-snow-shade);
+  stroke-width: .8;
+}
+
+/* Neon: the hat drawn in tubes. */
+.arcade .body {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-xmas-berry);
+  stroke-width: 2;
+  stroke-opacity: 1;
+  color: var(--hoss-xmas-berry);
+  filter: var(--hoss-xmas-glow);
+}
+
+.arcade .trim,
+.arcade .pom {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-xmas-snow-cap);
+  stroke-width: 1.6;
+}

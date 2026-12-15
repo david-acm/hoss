@@ -1,0 +1,31 @@
+@namespace Hoss.Ui.Components
+@* The three wise men, in season: a faded procession on camels crossing the lower background of the landing page, the
+   star they follow ahead of them. Very low contrast (--hoss-xmas-faded at --hoss-xmas-faded-opacity), behind the page
+   like the Snowfall (z-index -1: everything paints over it) and never taking a tap. They drift across very slowly;
+   with reduced motion they stand still. A silhouette on wood, a thin glowing outline on neon. Nothing at all out of
+   season. *@
+
+@if (Season is { } look)
+{
+  <div class="wise-men @look.StyleName" aria-hidden="true" data-testid="wise-men" data-season="@look.Name" data-style="@look.StyleName">
+    <svg class="guiding-star" viewBox="0 0 24 32"><path d="@SeasonArt.GuidingStar" /></svg>
+    <div class="procession" style="--ride: @(RideSeconds)s">
+      @foreach (var (x, scale) in Kings)
+      {
+        <svg class="king" viewBox="0 -2 60 54" style="--x: @(x)px; --k: @scale"><path d="@SeasonArt.WiseMan" /></svg>
+      }
+    </div>
+  </div>
+}
+
+@code {
+  /// <summary>Where each king rides in the procession (px from its start) and how large (the nearest leads).</summary>
+  internal static readonly (int X, string Scale)[] Kings = [(0, ".86"), (58, ".93"), (120, "1")];
+
+  /// <summary>How long the procession takes to cross the page: very slow, so it is barely seen to move.</summary>
+  public const int RideSeconds = 140;
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

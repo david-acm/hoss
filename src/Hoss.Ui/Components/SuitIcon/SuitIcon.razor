@@ -1,5 +1,6 @@
 @namespace Hoss.Ui.Components
-@* A suit as a shape (the glyph shape is the cue, colour only adds to it). Takes the colour of its text. *@
+@* A suit as a shape (the glyph shape is the cue, colour only adds to it). Takes the colour of its text. Each suit is
+   one path with one closed outline (SuitIconShould), so a see-through or outlined suit has no seams. *@
 
 <svg class="suit-icon" width="@Size" height="@Size" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
   @switch (Suit)
@@ -14,10 +15,9 @@
       <path d="M12 2L20 12L12 22L4 12Z" />
       break;
     default:
-      <circle cx="12" cy="7" r="4.4" />
-      <circle cx="6.8" cy="13.6" r="4.4" />
-      <circle cx="17.2" cy="13.6" r="4.4" />
-      <path d="M10.7 13H13.3L14.6 22H9.4Z" />
+      @* One outline round three lobes and the stem (no separate circles): the trump watermark draws it large and
+         see-through, where overlapping pieces showed darker seams and a hole between the lobes. *@
+      <path d="M8.09 9.24A4.5 4.5 0 1 1 15.91 9.24A4.5 4.5 0 1 1 13.99 16.95L14.9 22H9.1L10.01 16.95A4.5 4.5 0 1 1 8.09 9.24Z" />
       break;
   }
 </svg>

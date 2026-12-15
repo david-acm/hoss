@@ -1,0 +1,75 @@
+/* A band along the bottom of the page, behind everything (like the Snowfall). */
+.wise-men {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--hoss-safe-bottom, 0px) + 10px);
+  height: 150px;
+  z-index: -1;
+  overflow: hidden;
+  opacity: var(--hoss-xmas-faded-opacity);
+  color: var(--hoss-xmas-faded);
+  pointer-events: none;
+}
+
+.guiding-star {
+  position: absolute;
+  top: 0;
+  right: 14%;
+  width: 22px;
+  height: 30px;
+}
+
+.guiding-star path {
+  fill: currentColor;
+}
+
+/* The three, riding left to right towards the star: in from the left, across, and gently out, then round again. */
+.procession {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 180px;
+  height: 56px;
+  margin-left: -90px;
+  animation: wise-men-ride var(--ride) linear calc(var(--ride) * -.4) infinite;
+}
+
+.king {
+  position: absolute;
+  left: var(--x);
+  bottom: 0;
+  width: calc(60px * var(--k));
+  height: calc(54px * var(--k));
+}
+
+.king path {
+  fill: currentColor;
+}
+
+/* Neon: the same figures as thin glowing outlines. */
+.arcade .king path,
+.arcade .guiding-star path {
+  fill: var(--hoss-clear);
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.arcade .procession,
+.arcade .guiding-star {
+  filter: var(--hoss-xmas-glow);
+}
+
+@keyframes wise-men-ride {
+  0% { transform: translateX(-60vw); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translateX(40vw); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .procession {
+    animation: none;
+  }
+}

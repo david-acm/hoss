@@ -1,0 +1,28 @@
+@namespace Hoss.Ui.Components
+@* The nativity in simple outline, in season: the star over the stable, Mary kneeling, the Child in the manger, Joseph
+   with his staff. A carved line on wood, a thin glowing line on neon (--hoss-xmas-carving). Small and still: never
+   animated, never over the result it sits beside (the place that sets it keeps it in a clear corner). Decoration only
+   (aria-hidden). Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <svg class="nativity @look.StyleName @Class" viewBox="0 0 64 48" aria-hidden="true" data-testid="@TestId" data-season="@look.Name" data-style="@look.StyleName">
+    @foreach (var line in SeasonArt.Nativity)
+    {
+      <path d="@line" />
+    }
+  </svg>
+}
+
+@code {
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  [Parameter]
+  public string? TestId { get; set; }
+
+  /// <summary>Extra classes for the place that sets it.</summary>
+  [Parameter]
+  public string? Class { get; set; }
+}
