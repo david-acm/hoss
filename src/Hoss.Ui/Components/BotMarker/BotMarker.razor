@@ -21,5 +21,8 @@
   [Parameter]
   public bool ShowLevel { get; set; }
 
+  [Parameter]
+  public BotFace? Face { get; set; }
+
   private string Label => $"{Level} bot";
 }

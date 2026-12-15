@@ -1,0 +1,35 @@
+@namespace Hoss.Ui.Components
+@* Quick reactions (the QuickReactions flag): the small fan of eight fixed reactions that opens over your own badge
+   (StatusLine). A tap says one to the table and closes the fan; for three seconds after it the fan's reactions wait
+   (the hub refuses sooner ones anyway). Escape or a tap outside closes it. Read out as a menu. *@
+
+@if (Open)
+{
+  <div class="fan-scrim" data-testid="reaction-fan-scrim" @onclick="OnClose"></div>
+  <div class="fan" role="menu" aria-label="Say something to the table" data-testid="reaction-fan" @onkeydown="OnKeyDown">
+    @foreach (var id in QuickReactions.All)
+    {
+      var shout = QuickReactionWords.ShoutOf(id)!;
+      <button type="button" role="menuitem" class="quick @(shout.Alone ? "solo" : "")" data-testid="quick-@id"
+              disabled="@Waiting" aria-label="@shout.Spoken" @onclick="() => OnPick.InvokeAsync(id)">@shout.Text</button>
+    }
+  </div>
+}
+
+@code {
+  [Parameter]
+  public bool Open { get; set; }
+
+  /// <summary>Your last reaction was under three seconds ago: the reactions wait.</summary>
+  [Parameter]
+  public bool Waiting { get; set; }
+
+  /// <summary>A reaction id was chosen.</summary>
+  [Parameter]
+  public EventCallback<string> OnPick { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+}

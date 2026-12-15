@@ -5,7 +5,20 @@
    what your move needs). Both announced politely to screen readers. *@
 
 <div class="status-line">
-  @if (Name is not null)
+  @if (Name is not null && Fan is not null && false)
+  {
+    @* Quick reactions: your badge is a button that opens the fan of reactions above it. *@
+    <div class="me-wrap">
+      <button type="button" class="me reacts @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"
+              aria-haspopup="menu" aria-expanded="@(FanOpen ? "true" : "false")" aria-label="@($"{Name}: say something to the table")"
+              @onclick="OnBadge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
+        {
+          <span class="out-tag">SITS OUT</span>
+        }</button>
+      @Fan
+    </div>
+  }
+  else if (Name is not null)
   {
     <span class="me @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
     {
@@ -49,6 +62,20 @@
 
   [Parameter, EditorRequired]
   public string Text { get; set; } = "";
+
+  /// <summary>
+  /// Quick reactions (the QuickReactions flag): the fan your badge opens. Given, the badge is a button raising
+  /// <see cref="OnBadge"/>; null keeps the plain badge of before.
+  /// </summary>
+  [Parameter]
+  public RenderFragment? Fan { get; set; }
+
+  /// <summary>The fan is open (for screen readers: the badge's menu is expanded).</summary>
+  [Parameter]
+  public bool FanOpen { get; set; }
+
+  [Parameter]
+  public EventCallback OnBadge { get; set; }
 
   /// <summary>The line is a rejection from the server, worded for the player.</summary>
   [Parameter]

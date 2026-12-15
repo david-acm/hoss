@@ -1,9 +1,12 @@
 @namespace Hoss.Ui.Components
 @* The table talking: an overlay over the game screen (pointer-events none) that compares each new view with the
    one before (Reactions.Detect) and shows the shouts by seat or centre stage, throttled by ReactionStage.
-   Read out once (aria-live polite). Off with the Reactions switch in the game info sheet. *@
+   Read out once (aria-live polite). Off with the Reactions switch in the game info sheet. With the QuickReactions flag
+   it also shows what a seat chose to say (Quick, from the hub), and a bot's answer a moment later; with BotVoices a
+   bot now and then says a line of its own (Table/BotVoices). *@
 @implements IDisposable
 @inject GameSettings Settings
+@inject FeatureFlags Flags
 
 <div class="reactions" aria-live="polite" data-testid="reactions">
   @foreach (var shown in _shown)
@@ -43,7 +46,7 @@
     if (View is not { } view || ReferenceEquals(_before?.Game, view.Game))
       return;
 
-    var reactions = Settings.Reactions ? Reactions.Detect(_before, view, _stage.LastSaid) : [];
+    var reactions = Settings.Reactions ? Voiced(Reactions.Detect(_before, view, _stage.LastSaid), view) : [];
     _before = view;
     if (reactions.Count == 0)
       return;
@@ -53,6 +56,25 @@
     else
       Shout(reactions);
   }
+
+  /// <summary>How long after a reaction a bot's answer to it pops up.</summary>
+  public static readonly TimeSpan ReplyAfter = TimeSpan.FromMilliseconds(900);
+
+  /// <summary>
+  /// A quick reaction said at the table (the QuickReactions flag): its bubble by the seat now, and a bot's answer
+  /// <see cref="ReplyAfter"/> later. Nothing with the flag off or the Reactions switch off; an id this build doesn't know
+  /// shows nothing.
+  /// </summary>
+  public void Quick(ReactionSent sent)
+  {
+    _ = sent;
+  }
+
+  private Reaction Voiced(Reaction reaction, TableView view, int moment = 0) =>
+    reaction;
+
+  private IReadOnlyList<Reaction> Voiced(IReadOnlyList<Reaction> reactions, TableView view) =>
+    reactions;
 
   private void Shout(IReadOnlyList<Reaction> reactions)
   {

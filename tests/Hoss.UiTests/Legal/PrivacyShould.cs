@@ -23,6 +23,14 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void SayAQuickReactionIsSentToTheTableAndNotKept()
+  {
+    var said = TextOf(Render<Privacy>().Find("[data-testid=privacy-quick-reactions]"));
+
+    said.Should().Contain("sent to the table").And.Contain("keeps nothing").And.Contain("not stored");
+  }
+
+  [Fact]
   public void StartWithEveryOwnerFactMissing()
   {
     OwnerDetails.Missing.Should().BeEquivalentTo(
