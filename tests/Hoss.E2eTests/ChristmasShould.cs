@@ -54,7 +54,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await AssertSnowStaysBehindAsync(page);
       await AssertSnowHasVolumeAsync(page);
-      await AssertSnowCapsStayOnTheEdgeAsync(page, "play-friends", "play-bots");
+      await AssertSnowCapsLieOnTheButtonsAsync(page, "play-friends", "play-bots");
       await AssertWiseMenStayBehindAsync(page, style);
       await AssertDecorationsCoverNothingAsync(page, "the landing page");
       await AssertTheLandingCrossStandsClearAsync(page, style);
@@ -149,7 +149,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-style", style);
       await AssertSnowStaysBehindAsync(page);
       await Assertions.Expect(page.Locator("[data-testid=ready] [data-testid=snow-cap]")).ToHaveCountAsync(1);
-      await AssertSnowCapsStayOnTheEdgeAsync(page, "ready");
+      await AssertSnowCapsLieOnTheButtonsAsync(page, "ready");
       await AssertDecorationsCoverNothingAsync(page, "the lobby");
     }, theme, seatOf: $"/games/{code}/play?playerId={alice}");
 
@@ -301,37 +301,66 @@ public sealed class ChristmasShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// The snow on each named button: inside its box and clipped to its rounded corners, above every letter and icon of it,
-  /// taking no tap and changing neither its size nor its place.
+  /// The snow on each named button lies on it like a real drift: over its top border (the border runs under it, never
+  /// over it) and a little past its top edge and corners, never clipped by the button or anything round it, with one run
+  /// of melt down one side edge; above every letter and icon of it, over nothing else a player taps or reads, taking no
+  /// tap and changing neither the button's size nor its place.
   /// </summary>
-  private static async Task AssertSnowCapsStayOnTheEdgeAsync(IPage page, params string[] buttons)
+  private static async Task AssertSnowCapsLieOnTheButtonsAsync(IPage page, params string[] buttons)
   {
     await page.EvaluateAsync("document.fonts.ready");
     var problems = await page.EvaluateAsync<string[]>("""
       ids => ids.flatMap(id => {
+        const Overhang = 6;
         const b = document.querySelector(`[data-testid=${id}]`);
         if (!b) return [`${id}: not on the page`];
         const cap = b.querySelector('[data-testid=snow-cap]');
         if (!cap) return [`${id}: no snow`];
         const out = [], bs = getComputedStyle(b), cs = getComputedStyle(cap);
-        const br = b.getBoundingClientRect(), cr = cap.getBoundingClientRect(), drift = cap.querySelector('svg').getBoundingClientRect();
-        if (cr.left < br.left - .5 || cr.right > br.right + .5 || cr.top < br.top - .5 || cr.bottom > br.bottom + .5) out.push('outside the button');
-        if (cs.overflow !== 'hidden' && cs.overflowY !== 'hidden') out.push('not clipped');
-        const inner = parseFloat(bs.borderTopLeftRadius) - parseFloat(bs.borderTopWidth);
-        if (parseFloat(cs.borderTopLeftRadius) + .5 < inner || parseFloat(cs.borderTopRightRadius) + .5 < inner)
-          out.push(`corners ${cs.borderTopLeftRadius} sharper than the button's ${bs.borderTopLeftRadius}`);
+        const br = b.getBoundingClientRect(), border = parseFloat(bs.borderTopWidth);
+        const driftEl = cap.querySelector('svg.drift'), runEl = cap.querySelector('[data-part=run]');
+        if (!driftEl) return [`${id}: no drift`];
+        if (!runEl) out.push('no run of melt down a side');
+        const parts = [...cap.querySelectorAll('svg')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0);
+        const drift = driftEl.getBoundingClientRect();
+        const hit = (a, r) => a.left < r.right - .5 && r.left < a.right - .5 && a.top < r.bottom - .5 && r.top < a.bottom - .5;
+
+        if (drift.top > br.top - 1) out.push(`the drift starts ${(drift.top - br.top).toFixed(1)}px below the button's top edge: it sits inside the border, not on it`);
+        if (drift.bottom < br.top + border + 3) out.push('the drift does not reach onto the button\'s face');
+        for (const r of parts)
+          if (r.left < br.left - Overhang || r.right > br.right + Overhang || r.top < br.top - Overhang || r.bottom > br.bottom)
+            out.push(`a part of the snow (${r.left.toFixed(0)},${r.top.toFixed(0)} ${r.width.toFixed(0)}x${r.height.toFixed(0)}) overhangs more than ${Overhang}px`);
+        if (runEl) {
+          const run = runEl.getBoundingClientRect(), side = runEl.dataset.side;
+          const edge = side === 'left' ? br.left : br.right;
+          if (!(run.left < edge && edge < run.right)) out.push(`the run is not on the ${side} edge`);
+        }
+        for (let e = b; e && e !== document.documentElement; e = e.parentElement) {
+          const s = getComputedStyle(e);
+          if (s.overflowX === 'visible' && s.overflowY === 'visible' && s.clipPath === 'none') continue;
+          const er = e.getBoundingClientRect();
+          if (parts.some(r => r.left < er.left - .5 || r.right > er.right + .5 || r.top < er.top - .5 || r.bottom > er.bottom + .5))
+            out.push(`clipped by ${e === b ? 'the button itself' : e.tagName.toLowerCase() + '.' + e.className}`);
+        }
         if (cs.pointerEvents !== 'none') out.push('takes taps');
+
         const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
         for (let n; (n = walk.nextNode());) {
           if (!n.textContent.trim() || cap.contains(n)) continue;
           const r = document.createRange(); r.selectNodeContents(n);
-          for (const t of r.getClientRects()) if (t.top < drift.bottom - .5) out.push(`over "${n.textContent.trim()}" (its line from ${(t.top - br.top).toFixed(1)}px, the snow to ${(drift.bottom - br.top).toFixed(1)}px)`);
+          for (const t of r.getClientRects()) if (parts.some(p => hit(p, t))) out.push(`over "${n.textContent.trim()}"`);
         }
         for (const icon of b.querySelectorAll('svg')) {
           if (cap.contains(icon)) continue;
           const r = icon.getBoundingClientRect();
-          if (r.width > 1 && r.top < drift.bottom - .5) out.push('over an icon');
+          if (r.width > 1 && parts.some(p => hit(p, r))) out.push('over an icon');
         }
+        for (const e of document.querySelectorAll('button, a, input, label, h1, h2, p, [role=status], [data-testid=corner-bar]')) {
+          if (e === b || e.contains(b) || b.contains(e) || e.closest('[data-season]')) continue;
+          const r = e.getBoundingClientRect();
+          if (r.width > 1 && r.height > 1 && parts.some(p => hit(p, r))) out.push(`over ${e.dataset.testid ?? e.tagName.toLowerCase()}`);
+        }
+
         cap.style.display = 'none';
         const without = b.getBoundingClientRect();
         cap.style.display = '';
@@ -340,7 +369,7 @@ public sealed class ChristmasShould(HossAppFixture app)
         return out.map(o => `${id}: ${o}`);
       })
       """, buttons);
-    problems.Should().BeEmpty($"the snow on the buttons stays on their top edge at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
+    problems.Should().BeEmpty($"the snow lies on the buttons' top edge at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
   }
 
   /// <summary>Deals are done; bids until trump is named, then plays the leader's first legal card.</summary>
