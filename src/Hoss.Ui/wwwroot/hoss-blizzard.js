@@ -16,7 +16,7 @@ export const settings = Object.freeze({
   build: 1000,       // ms to build in
   hold: 5000,        // ms it holds after the last brisk tilt
   calm: 3000,        // ms to calm back
-  start: 0.7,        // how strong a blizzard starts
+  start: 0.8,        // how strong a blizzard starts: thick from the first moment
   step: 0.1,         // and how much stronger each further brisk tilt makes it
   peak: 1,           // the cap: still behind the page, never hiding a word or a button
 });

@@ -28,16 +28,21 @@
         }
       </div>
     }
-    @* The blizzard's extra flakes: drawn once, unseen (and still) until hoss-blizzard.js raises --storm. *@
-    <div class="storm" data-depth="storm" data-shift="@Storm.Shift">
-      @foreach (var f in Storm.Flakes)
-      {
-        <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
-          <path class="body" d="@SeasonArt.Snowflake" />
-          <path class="shine" d="@SeasonArt.Snowflake" />
-        </svg>
-      }
-    </div>
+    @* The blizzard: a haze, more flakes and big near ones; drawn once, unseen (and still) until hoss-blizzard.js raises
+       --storm. The haze is part of the snowfall, so it stays behind the page. *@
+    <div class="veil"></div>
+    @foreach (var layer in new[] { Storm, Gust })
+    {
+      <div class="blizzard" data-depth="@layer.Depth" data-shift="@layer.Shift">
+        @foreach (var f in layer.Flakes)
+        {
+          <svg class="flake" viewBox="0 0 24 24" style="--x: @(f.X)%; --y: @f.Y; --s: @f.Size; --d: @(f.Seconds)s; --delay: -@(f.Offset)s; --sway: @(f.Sway)px">
+            <path class="body" d="@SeasonArt.Snowflake" />
+            <path class="shine" d="@SeasonArt.Snowflake" />
+          </svg>
+        }
+      </div>
+    }
   </div>
 }
 
@@ -81,10 +86,24 @@
     new(74, 55, 14, 12, 5, 14), new(82, 29, 16, 11, 10, -12), new(90, 73, 13, 10, 3, 13), new(97, 44, 15, 12, 6, -15),
     new(9, 68, 16, 11, 11, 12), new(27, 6, 14, 10, 4, -13), new(45, 87, 15, 12, 8, 16), new(62, 40, 13, 11, 1, -14),
     new(78, 95, 17, 10, 9, 15), new(87, 9, 14, 12, 5, -12),
+    new(2, 33, 18, 9, 2, 16), new(18, 58, 15, 10, 7, -14), new(30, 93, 19, 9, 3, 17), new(37, 71, 14, 11, 10, -12),
+    new(48, 15, 18, 9, 5, 15), new(55, 52, 16, 10, 1, -16), new(69, 75, 19, 9, 8, 14), new(71, 31, 15, 11, 4, -13),
+    new(85, 50, 18, 10, 6, 16), new(93, 88, 16, 9, 2, -15), new(99, 18, 19, 11, 9, 13), new(12, 3, 17, 10, 11, -17),
+    new(24, 39, 15, 9, 0, 14), new(64, 66, 18, 11, 7, -14), new(80, 84, 16, 10, 3, 15), new(96, 60, 19, 9, 5, -13),
+    new(7, 80, 17, 10, 4, 15), new(19, 21, 16, 9, 8, -16), new(34, 49, 18, 11, 2, 14), new(53, 97, 15, 10, 6, -13),
+    new(76, 8, 17, 9, 10, 16), new(91, 36, 18, 11, 1, -15),
   ]);
 
-  /// <summary>The blizzard's big near flakes: not yet.</summary>
-  public static Layer Gust { get; } = new("gust", 0, []);
+  /// <summary>
+  /// The blizzard's big flakes, nearer than the near snow and quick, blowing past; hidden until it blows.
+  /// </summary>
+  public static Layer Gust { get; } = new("gust", 44,
+  [
+    new(8, 30, 30, 6, 2, 26), new(23, 72, 34, 5, 4, -30), new(37, 12, 29, 7, 1, 24), new(52, 55, 36, 6, 5, -28),
+    new(66, 85, 31, 5, 3, 30), new(81, 22, 33, 7, 6, -26), new(94, 63, 30, 6, 0, 28), new(15, 92, 35, 5, 2, -24),
+    new(44, 38, 32, 7, 4, 26), new(73, 4, 29, 6, 1, -30), new(59, 78, 34, 5, 6, 24), new(3, 47, 31, 7, 3, -28),
+    new(30, 52, 33, 6, 5, 30), new(87, 90, 30, 5, 2, -26), new(48, 97, 35, 7, 0, 28), new(97, 14, 32, 6, 4, -24),
+  ]);
 
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]

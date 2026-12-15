@@ -26,8 +26,8 @@ const ease = 0.08;            // how much of the way to the target each frame co
 const range = 30;             // degrees of tilt for the full shift
 const recentre = 0.004;       // how fast the middle follows the way the phone is held
 const idleAfter = 4000;       // ms without a reading or a pointer before the drift takes over
-const faster = 1.5;           // how much faster the snow falls at the blizzard's peak (1.5: two and a half times)
-const slant = 10;             // degrees the snow slants at full tilt in the blizzard's peak
+const faster = 2.5;           // how much faster the snow falls at the blizzard's peak (2.5: three and a half times)
+const slant = 18;             // degrees the blizzard's own flakes slant at full tilt at its peak (the everyday snow half)
 
 const runs = new Map();       // root element -> its run
 let asked = false;            // iOS: the question was asked (once while the page is open)
@@ -69,9 +69,9 @@ function frame(run, now) {
   run.at.x += (goal.x - run.at.x) * ease;
   run.at.y += (goal.y - run.at.y) * ease;
   const storm = blow(run, now);
-  const skew = storm ? ` skewX(${(run.at.x * slant * storm).toFixed(2)}deg)` : '';
   for (const layer of run.layers) {
     const shift = layer.shift;
+    const skew = storm ? ` skewX(${(run.at.x * slant * storm * layer.slant).toFixed(2)}deg)` : '';
     layer.el.style.transform = `translate3d(${(-run.at.x * shift).toFixed(2)}px, ${(-run.at.y * shift * 0.5).toFixed(2)}px, 0)${skew}`;
   }
   run.raf = requestAnimationFrame(t => frame(run, t));
@@ -101,7 +101,9 @@ export function start(root) {
     return;
   }
   const run = {
-    layers: [...root.querySelectorAll('[data-shift]')].map(el => ({ el, shift: +el.dataset.shift || 0 })),
+    layers: [...root.querySelectorAll('[data-shift]')].map(el => ({
+      el, shift: +el.dataset.shift || 0, slant: el.classList.contains('blizzard') ? 1 : 0.5,
+    })),
     at: { x: 0, y: 0 }, target: { x: 0, y: 0 }, centre: null, sensor: -Infinity, pointer: -Infinity, raf: 0,
     root, sky: blizzard.create(), storm: 0,
   };
