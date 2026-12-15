@@ -33,9 +33,7 @@ public sealed class ShippedFlagsShould : UiTest
   private static IEnumerable<object?> Asked(BunitJSModuleInterop module) =>
     module.Invocations.Where(i => i.Identifier == "want").Select(i => i.Arguments[0]);
 
-  private IRenderedComponent<GameInfoSheet> Sheet() => Render<GameInfoSheet>(p => p
-    .Add(s => s.Open, true)
-    .Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), 1)));
+  private IRenderedComponent<SettingsSheet> Sheet() => Render<SettingsSheet>(p => p.Add(s => s.Open, true));
 
   [Fact]
   public void ShowTheMusicSwitchWhileTheMusicFlagIsOn()

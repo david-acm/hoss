@@ -21,8 +21,12 @@ public sealed class FeedbackShould(HossAppFixture app)
 
   private static readonly string[] Themes = ["wood", "neon"];
 
+  /// <summary>The whole top-right corner bar (sound, settings, feedback): <see cref="Guard"/> checks it as one box.</summary>
+  internal const string Corner = "[data-testid=corner-bar]";
+
   // Every control and the main things a player reads, never covered by the button (the feedback button unless another
-  // selector is given, e.g. the table's Leave game button). Its own box is left out.
+  // selector is given, e.g. the table's Leave game button or the whole corner bar). Its own box and what it holds are
+  // left out.
   internal const string Guard = """
     selector => {
       const button = document.querySelector(selector || '[data-testid=feedback-button]');
@@ -179,6 +183,13 @@ public sealed class FeedbackShould(HossAppFixture app)
         check.GetProperty("onTop").GetBoolean().Should().BeTrue($"nothing may cover the feedback button on {at}");
         check.GetProperty("inView").GetBoolean().Should().BeTrue($"the feedback button must sit inside the viewport, at least 40px, on {at}");
         check.GetProperty("scrolls").GetBoolean().Should().BeFalse($"{at} must not scroll");
+
+        // The bar the button sits in (sound, settings, feedback): the same promise for the whole of it.
+        var corner = await page.EvaluateAsync<JsonElement>(Guard, Corner);
+        corner.GetProperty("missing").GetBoolean().Should().BeFalse($"{at} must show the corner bar");
+        corner.GetProperty("covered").EnumerateArray().Select(e => e.GetString()).Should().BeEmpty($"the corner bar must cover nothing on {at}");
+        corner.GetProperty("onTop").GetBoolean().Should().BeTrue($"nothing may cover the corner bar on {at}");
+        corner.GetProperty("inView").GetBoolean().Should().BeTrue($"the corner bar must sit inside the viewport on {at}");
 
         if (!leave)
           continue;

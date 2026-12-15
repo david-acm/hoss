@@ -58,10 +58,10 @@ public sealed class ChristmasShould(HossAppFixture app)
       await AssertTheLandingCrossStandsClearAsync(page, style);
 
       var plaque = (await logo.BoundingBoxAsync())!;
-      var button = (await page.Locator("[data-testid=feedback-button]").BoundingBoxAsync())!;
-      var overlaps = plaque.X < button.X + button.Width && button.X < plaque.X + plaque.Width
-                  && plaque.Y < button.Y + button.Height && button.Y < plaque.Y + plaque.Height;
-      overlaps.Should().BeFalse("the feedback button keeps the top-right corner to itself");
+      var corner = (await page.Locator("[data-testid=corner-bar]").BoundingBoxAsync())!;
+      var overlaps = plaque.X < corner.X + corner.Width && corner.X < plaque.X + plaque.Width
+                  && plaque.Y < corner.Y + corner.Height && corner.Y < plaque.Y + plaque.Height;
+      overlaps.Should().BeFalse("the corner bar (sound, settings, feedback) keeps the top-right corner to itself");
     }, theme, touch: false);
   }
 
@@ -237,7 +237,7 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     await Assertions.Expect(cross).ToBeInViewportAsync(new() { Ratio = 1 });
     await AssertStillAndClearAsync(page, "[data-testid=landing-cross]",
-      "h1, [data-testid=logo], button, a, input, label, p, h2, section, .tile, .foot, .tagline, [data-testid=feedback-button]");
+      "h1, [data-testid=logo], button, a, input, label, p, h2, section, .tile, .foot, .tagline, [data-testid=corner-bar]");
   }
 
   /// <summary>The decoration at <paramref name="selector"/> never moves and its box meets none of <paramref name="others"/>.</summary>
