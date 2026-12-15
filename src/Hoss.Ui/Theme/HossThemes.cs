@@ -120,7 +120,10 @@ public static class HossThemes
     TableBase = "#1F4D3A",
     TableRim = "#6E4D31",
     TableShadow = "inset 0 0 0 3px #B08A4A, inset 0 0 0 5px #24160D, inset 0 8px 26px #0000008C",
-    TableFrame = "linear-gradient(155deg, #9C7536 0%, #C99A42 14%, #FFEDB8 26%, #D4A548 40%, #9C7536 62%, #D4A548 80%, #FFE6A0 92%, #9C7330 100%)",
+    // Polished brass round the felt, lit from the top left: a conic sweep, so each side and corner of the rail catches the
+    // light as a curved rail would (a bright run along the top, glints at the top-left and right-hand corners, the foot
+    // and the left side in shade), and under it the old diagonal sheen, broken up.
+    TableFrame = "conic-gradient(from 0deg at 50% 50%, #E8BE62 0deg, #FFE6A0 30deg, #FFF3CC 42deg, #D4A548 58deg, #B8893C 95deg, #9C7536 135deg, #C99A42 168deg, #A8803A 196deg, #9C7536 228deg, #B8893C 262deg, #D4A548 292deg, #FFEDB8 316deg, #FFF6D6 324deg, #F0C866 336deg, #E8BE62 360deg)",
     Seat = "#24160D",
     SeatMine = "#D9B36A",
     TeamUs = "#9CCBEB",
