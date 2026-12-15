@@ -177,16 +177,49 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   Hoss from the traditional tunes (`tools/music/carols.py`), not copied from any modern arrangement, recording, MIDI or
   score file; the harmony, accompaniment, counter-lines, intros and endings are our own arrangements, synthesized by
   `tools/music/render.py` with the theme tunes' own instruments (no samples). Instrumental only: no lyrics anywhere.
-- **A fuller sound than the theme tunes** (owner's feedback, 2026-12-15: the first renders sounded "metallic and
-  clinky"): the same instruments and notes, voiced warmer. On wood the strings are plucked softer and darker (a duller
-  excitation, the pick further from the bridge, a few milliseconds of attack), ring longer, the dulcimer's melody course
-  is chorused by a third string, the guitar bass rings longer and louder, and a longer, darker room blends the notes
-  with the top rolled off from about 4.2 kHz and a little low-mid weight added (`warm_dulcimer`, `warm_harp`,
-  `warm_bass`, `warm_folk_master` in `render.py`). On neon the pulses are wider (lead 38%, arpeggio 30% instead of 25%
-  and 12.5%) with their corners filtered off, the lead is doubled 7 cents sharp, the triangle bass is filtered and
-  heavier, the noise drums and bells are softer, and the room is larger (`round_off`). Measured against the first
-  renders, the share of energy above 3 kHz fell from 23-30% to 10-13% on wood. The theme tunes are unchanged;
-  `render_waltz(warm=True)` renders the waltz in the fuller sound for comparison only.
+- **A fuller, more realistic sound than the theme tunes.** The owner heard the first renders as "metallic and
+  clinky" (2026-12-15). The notes, arrangements and instruments are unchanged; the instruments themselves were rebuilt
+  and checked against real recordings (below).
+  - **Wood:**
+    - The autoharp (`autoharp`) strums its bass strings too, from G2 up (`chord(...)["strum"]`).
+    - Its pick is dark: the excitation is low-passed at 3.4 kHz and plucked a fifth of the way along the string.
+    - Its strings ring for seconds, through a body with strong low modes (`AUTOHARP_BODY`), until the chord bar damps
+      them (`Ringing`).
+    - The mountain dulcimer (`mountain_dulcimer`) has two steel strings 2 cents apart per course, ringing long until
+      the next note stops them; the drones ring on to the next bar.
+    - The guitar bass rings longer and louder (`warm_bass`), and a soft room blends it all (`folk_room`).
+  - **Neon:**
+    - The pulses are wider (lead 38%, arpeggio 30%, instead of 25% and 12.5%) with their sharp edges filtered off.
+    - The lead is doubled 7 cents sharp, and the triangle bass is filtered and heavier.
+    - The noise drums and bells are softer, and the room is larger (`round_off`).
+  - **Theme tunes:** unchanged. `render_waltz(warm=True)` renders the waltz with the carols' wood voices, for
+    comparison only.
+- **How the wood voices were checked:** each instrument was measured the same way as real CC0 recordings from
+  Freesound. The recordings were used only for comparison and are not in the repository:
+  - an autoharp chord strike, sound 254348 by cmorris035;
+  - an autoharp glissando, sound 413987 by scruss;
+  - Appalachian dulcimer chords, sound 167517 by jurpobiltema. This was the only CC0 mountain dulcimer recording
+    there; the other "dulcimer" results were hammered dulcimers or a home-made instrument.
+
+  The measures, each taken from a clip's onset:
+  - the spectral centroid, where the sound's weight sits;
+  - the share of energy above 3 kHz and below 300 Hz;
+  - the decay over 0.2–2 s, in dB per second;
+  - the attack.
+
+  | Instrument | Centroid | >3 kHz | <300 Hz | Decay |
+  |---|---|---|---|---|
+  | Autoharp, real (two recordings) | 0.9–1.2 kHz | 4–7% | 15–37% | −6 dB/s |
+  | Autoharp, ours before | 2.5–5.7 kHz | 25–60% | 0–1% | −57 to −121 dB/s |
+  | Autoharp, ours now | 1.1 kHz | 6% | 21% | −7 dB/s |
+  | Dulcimer, real (median of its cleanest, longest-ringing strums) | 2.2 kHz | 21% | 10% | −9 dB/s |
+  | Dulcimer, ours before | 1.8–3.2 kHz | 19–36% | 2–14% | −23 to −28 dB/s |
+  | Dulcimer, ours now | 2.2 kHz | 24% | 4% | −8 dB/s |
+
+  - **The autoharp's gap:** our old strings were far too bright and thin, and died in about a second where a real one
+    rings for ten.
+  - **The dulcimer's gap:** our old one's brightness was already in the real range, but it died three times too
+    fast. That short "plink" was the clink.
 - **Played through, not looped:** each carol has a short intro and an ending that rings out, and its file fades to
   silence over its last 2.5 s. The page asks the module for the theme's playlist (`ThemeMusic.For(theme, season)`:
   `christmas-folk` or `christmas-arcade`); `hoss-music.js` plays a carol through and, as it fades, cross-fades into the
@@ -367,7 +400,9 @@ own arrangements of three public-domain melodies (Gruber's *Silent Night*, 1818;
 *Deck the Halls*; Pierpont's *Jingle Bells*, 1857), written down from the tunes themselves with nothing taken from any
 modern arrangement, recording or score file (see Christmas carols above), and `tools/music/render.py`
 synthesizes every note itself (plucked strings and the fiddle by physical modelling, the chiptune voices as plain
-waveforms and a noise register), with no samples, loops or presets from anywhere else.
+waveforms and a noise register), with no samples, loops or presets from anywhere else. Three CC0 recordings from Freesound were
+only measured, to check the wood voices against real instruments (see Christmas carols); none is in the repository or
+in the music.
 The success and fail motifs are two plain intervals chosen for this game (a rising fifth, a falling major third), not
 a tune from any game, jingle or song; the bigger rungs only add a note to them (an octave, the root), and the game's
 four notes are a plain major arpeggio. The neon coin, power-up, 1-up and game-over are our own short figures in that style, built on the same intervals,

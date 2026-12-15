@@ -139,38 +139,96 @@ def harp(f, seed, vel):
     return vel * ks_string(f, 1.2, 0.85, 0.8, 0.09, seed)
 
 
-# The fuller ("warm") sound the carols use, and the waltz only on request (render_waltz(warm=True), an A/B for the
-# owner): the same instruments, plucked softer and darker (a duller excitation, a pick further from the bridge, a few
-# milliseconds of attack so a pluck blooms instead of clicking), ringing longer, and the dulcimer's melody course
-# chorused by a third string; the guitar bass rings longer with more of its low-mid body.
+# The carols' wood sound (and the waltz only on request, render_waltz(warm=True), an A/B for the owner), measured
+# against real recordings (docs/sound-and-haptics.md#how-the-wood-voices-were-checked): the same instruments, built
+# closer to the real ones. The autoharp's strings are plucked dark (a low-passed pick, away from the bridge), the bass
+# strings strummed too and weighted like a real strum, ringing for seconds through a body with strong low modes until
+# the chord bar damps them; the dulcimer's melody string rings like a steel string until the next fret stops it, and
+# its drones ring on. The guitar bass rings longer with more of its low-mid body.
 def soft_attack(x, ms=6):
     n = int(ms / 1000 * SR)
     x[:n] *= np.linspace(0, 1, n) ** 1.5
     return x
 
 
-def warm_dulcimer(f, length_beats, beat, seed, vel):
-    t60 = 1.4 + 0.6 * length_beats
-    s = ks_string(f, t60 * 1.1, t60, 0.45, 0.19, seed)
-    s += 0.75 * ks_string(f * 2 ** (3 / 1200), t60 * 1.1, t60 * 0.95, 0.42, 0.2, seed + 1)
-    s += 0.6 * ks_string(f * 2 ** (-4 / 1200), t60 * 1.1, t60 * 0.9, 0.4, 0.21, seed + 2)
-    return vel * soft_attack(s, 7)
-
-
 def warm_bass(f, seed, vel):
     return vel * soft_attack(ks_string(f, 3.6, 3.4, 0.3, 0.25, seed), 8)
 
 
-def warm_harp(f, seed, vel):
-    return vel * soft_attack(ks_string(f, 1.8, 1.4, 0.38, 0.17, seed), 5)
+RING = 8.0  # the longest a string is left ringing, in seconds (by then it is about 50 dB down)
+_rings = {}
 
 
-def warm_folk_master(mix):
-    """A soft room for the warm folk sound: a longer, darker reverb that blends the notes, a gentle top rolled off from
-    about 4.2 kHz, and a little more low-mid weight (a low band added back under the mix)."""
-    mix = add_reverb(mix, reverb_ir(3.2, 2.3, 9, 3200), 0.36)
-    mix = mix + 0.45 * signal.lfilter(*signal.butter(2, 320 / (SR / 2)), mix, axis=1)
-    mix = signal.lfilter(*signal.butter(2, 4200 / (SR / 2)), mix, axis=1)
+def _ring(kind, f, seed, make):
+    """One string's full ring, made once per pitch and pluck (three plucks per string: real plucks differ a little)."""
+    key = (kind, round(f, 3), seed % 3)
+    if key not in _rings:
+        _rings[key] = make(f, seed % 3)
+    return _rings[key]
+
+
+def autoharp(f, seed):
+    """An autoharp string: a dark pick (the excitation low-passed at 3.4 kHz, plucked a fifth of the way along), a
+    long ring (14 s t60 for the lowest strings to 7 s for the highest) and the bass strings louder, as a strum sounds."""
+    def make(f, variant):
+        m = 69 + 12 * np.log2(f / 440)
+        n = int(SR / f)
+        excite = signal.lfilter(*signal.butter(2, 3400 / (SR / 2)), det(variant * 7919 + int(f)).uniform(-1, 1, n * 2))[:n]
+        s = ks_string(f, RING, float(np.interp(m, [43, 79], [14, 7])), 0.15, 0.18, variant, excite=excite)
+        return float(np.interp(m, [43, 74], [2.2, 0.7])) * soft_attack(s, 4)
+    return _ring("autoharp", f, seed, make)
+
+
+def mountain_dulcimer(f, seed):
+    """A mountain dulcimer course: two steel strings 2 cents apart, picked near the end (bright, as a real one is) and
+    ringing long (10 s t60); the player's next fret or damping hand stops it (Ringing)."""
+    def make(f, variant):
+        s = ks_string(f, RING, 10.0, 0.85, 0.11, 40 + variant)
+        s += 0.75 * ks_string(f * 2 ** (2 / 1200), RING, 9.7, 0.83, 0.12, 50 + variant)
+        return soft_attack(s, 4)
+    return _ring("dulcimer", f, seed, make)
+
+
+AUTOHARP_BODY = body_ir([(110, 3.6, 0.12), (150, 4.8, 0.11), (210, 4.2, 0.10), (290, 3.9, 0.09), (400, 1.1, 0.07),
+                         (560, 0.9, 0.05), (800, 0.4, 0.03), (1400, 0.15, 0.02)], seconds=0.6, seed=4)
+
+
+class Ringing:
+    """Plucked strings that ring on until something stops them, as on the real instruments: the same string (or
+    course) plucked again, or, on the autoharp, a chord bar pressed that leaves the string out (`damp_at`: the times
+    the chord changes and the pitch classes it leaves open). A stopped string dies in 60 ms, as under a felt pad."""
+
+    def __init__(self, voice, damp_at=()):
+        self.voice = voice
+        self.damp_at = sorted(damp_at)
+        self.plucks = []
+
+    def pluck(self, at, m, gain, pan, seed, vel=1.0, course=None):
+        self.plucks.append((at, m, gain, pan, seed, vel, m if course is None else course))
+
+    def render(self, track, end=None):
+        by_course = {}
+        for p in sorted(self.plucks):
+            by_course.setdefault(p[6], []).append(p[0])
+        for at, m, gain, pan, seed, vel, course in self.plucks:
+            later = [t for t in by_course[course] if t > at + 1e-6]
+            stop = min([at + RING - 0.1] + later[:1] + [t for t, keep in self.damp_at if t > at + 1e-6 and m % 12 not in keep][:1])
+            if end is not None:
+                stop = min(stop, end)
+            ring = self.voice(hz(m), seed)
+            n = min(len(ring), int((stop - at + 0.06) * SR))
+            note = ring[:n] * vel
+            fade = min(n, int(0.06 * SR))
+            note[n - fade:] *= np.linspace(1, 0, fade)
+            track.add(at, note, gain, pan)
+
+
+def folk_room(mix):
+    """The room the wood carols play in: a soft reverb that blends the ringing strings, a little low-mid weight and
+    only the very top taken off (the instruments are dark enough by themselves now)."""
+    mix = add_reverb(mix, reverb_ir(3.0, 2.0, 9, 4500), 0.28)
+    mix = mix + 0.2 * signal.lfilter(*signal.butter(2, 320 / (SR / 2)), mix, axis=1)
+    mix = signal.lfilter(*signal.butter(2, 7500 / (SR / 2)), mix, axis=1)
     return signal.lfilter(*signal.butter(2, 40 / (SR / 2), "high"), mix, axis=1)
 
 
@@ -245,6 +303,10 @@ def render_waltz(score, passes=3, warm=False):
     beat = bar_s / score["beats_per_bar"]
     total = loop * passes
     melody, strings, bassline, fid = Track(total), Track(total), Track(total), Track(total)
+    if warm:  # the carols' wood voices (an A/B only; the shipped waltz never takes this path)
+        bar_down = [((p * score["bars"] + bar) * bar_s, {m % 12 for m in score["chord_tones"][ch]["harp"]})
+                    for p in range(passes) for bar, ch in enumerate(score["chords"])]
+        harp_strings, dulcimer_strings = Ringing(autoharp, bar_down), Ringing(mountain_dulcimer)
 
     def jitter(bar, i):
         return (det(bar * 31 + i * 7 + 1).random() - 0.5) * 0.018
@@ -262,29 +324,44 @@ def render_waltz(score, passes=3, warm=False):
                 bassline.add(t + jitter(bar, 0), bass(hz(c["root"]), bar * 3 + 11, vel(bar, 0)), 0.5, -0.2)
             # the dulcimer's drone strings, brushed softly on the downbeat
             for k, m in enumerate([50, 57]):
-                strings.add(t + 0.012 * k + jitter(bar, 1), ks_string(hz(m), 1.6, 1.4, 0.6, 0.13, bar * 5 + k), 0.035, 0.05)
+                if warm:
+                    dulcimer_strings.pluck(t + 0.012 * k + jitter(bar, 1), m, 0.05, 0.05, bar * 5 + k, course=("drone", k))
+                else:
+                    strings.add(t + 0.012 * k + jitter(bar, 1), ks_string(hz(m), 1.6, 1.4, 0.6, 0.13, bar * 5 + k), 0.035, 0.05)
             # autoharp strums on 2 and 3 (an upstroke on 3), strings 14 ms apart
             for b in (1, 2):
+                if warm:  # with the bass strings: the chord's tones from G2 up
+                    tones = [m for m in range(43, 75) if m % 12 in {x % 12 for x in c["harp"]}]
+                    order = tones if b == 1 else tones[len(tones) // 2:][::-1]
+                    for k, m in enumerate(order):
+                        harp_strings.pluck(t + b * beat + k * 0.01 + jitter(bar, b), m, 0.03 if b == 1 else 0.022, 0.35, bar * 97 + b * 13 + k, vel(bar, b + k))
+                    continue
                 order = c["harp"][2:] if b == 1 else c["harp"][2:][::-1]
                 for k, m in enumerate(order):
-                    pluck = (warm_harp if warm else harp)(hz(m), bar * 97 + b * 13 + k, vel(bar, b + k))
+                    pluck = harp(hz(m), bar * 97 + b * 13 + k, vel(bar, b + k))
                     strings.add(t + b * beat + k * 0.014 + jitter(bar, b), pluck, 0.05 if b == 1 else 0.04, 0.35)
             for i, (bt, m, ln) in enumerate(score["melody"][bar]):
-                note = (warm_dulcimer if warm else dulcimer)(hz(m), ln, beat, bar * 53 + i, vel(bar, i + 3))
-                melody.add(t + bt * beat + jitter(bar, i + 3), note, 0.56 if warm else 0.42, 0.0)
+                if warm:
+                    dulcimer_strings.pluck(t + bt * beat + jitter(bar, i + 3), m, 0.5, 0.0, bar * 53 + i, vel(bar, i + 3), course="melody")
+                    continue
+                note = dulcimer(hz(m), ln, beat, bar * 53 + i, vel(bar, i + 3))
+                melody.add(t + bt * beat + jitter(bar, i + 3), note, 0.42, 0.0)
             prev = None
             for i, (bt, m, ln) in enumerate(score["fiddle"].get(bar, [])):
                 fid.add(t + bt * beat + 0.03, fiddle(hz(m), ln * beat * 0.97, bar * 71 + i, 0.9, prev), 1.0, -0.3)
                 prev = hz(m)
 
+    if warm:
+        harp_strings.render(strings, total)
+        dulcimer_strings.render(melody, total)
     mix = np.zeros_like(melody.buf)
-    for tr, body in ((melody, DULCIMER_BODY), (strings, HARP_BODY), (bassline, GUITAR_BODY)):
+    for tr, body in ((melody, DULCIMER_BODY), (strings, AUTOHARP_BODY if warm else HARP_BODY), (bassline, GUITAR_BODY)):
         for ch in range(2):
             mix[ch] += signal.fftconvolve(tr.buf[ch], body)[: tr.buf.shape[1]]
     for ch in range(2):
         mix[ch] += 0.11 * fiddle_body(fid.buf[ch])
     if warm:
-        return warm_folk_master(mix)
+        return folk_room(mix)
     mix = add_reverb(mix, reverb_ir(2.2, 1.5, 9, 5500), 0.22)
     # a warm top: rolled off from 9 kHz
     mix = signal.lfilter(*signal.butter(2, 9000 / (SR / 2)), mix, axis=1)
@@ -455,6 +532,7 @@ def chord(name):
         "root": next(m for m in range(38, 50) if m % 12 == NAMES[root]),
         "fifth": next(m for m in range(43, 57) if m % 12 == (NAMES[root] + 7) % 12),
         "harp": between(55, 79),
+        "strum": between(43, 74),
         "arp": between(64, 81)[:4],
         "pad": between(55, 67)[-4:],
     }
@@ -514,12 +592,16 @@ def sleigh_bell(seed, gain=1.0):
 
 def render_carol_folk(c):
     """Wood: the dulcimer sings the tune over its drones, the guitar bass and the autoharp; the fiddle's counter-line and
-    (Jingle Bells) sleigh bells join on the second pass."""
+    (Jingle Bells) sleigh bells join on the second pass. The strings ring on until stopped (Ringing)."""
     u = c["unit"]
     notes, pass_len = carol_notes(c)
     end = c["intro"] + pass_len * c["passes"]
     total = end * u + TAIL
-    melody, strings, bassline, fid, bells = (Track(total) for _ in range(5))
+    melody, harp_bus, bassline, fid, bells = (Track(total) for _ in range(5))
+    changes = sorted({(c["intro"] + p * pass_len + at) * u for p in range(c["passes"]) for at, _ in c["chords"]})
+    bar_down = [(t, {m % 12 for m in chord(carol_chord_at(c, t / u + 1e-6, pass_len))["strum"]}) for t in changes]
+    harp_strings = Ringing(autoharp, bar_down)
+    dulcimer = Ringing(mountain_dulcimer)
 
     def jitter(i):
         return (det(i * 31 + 1).random() - 0.5) * 0.018
@@ -530,8 +612,8 @@ def render_carol_folk(c):
     bar = c["bar"]
     for b in range(int(np.ceil(end / bar))):
         t0 = b * bar
-        for k, m in enumerate(c["drone"]):
-            strings.add(t0 * u + 0.012 * k + jitter(b), ks_string(hz(m), 1.6, 1.4, 0.6, 0.13, b * 5 + k), 0.03, 0.05)
+        for k, m in enumerate(c["drone"]):  # the drones, brushed on each downbeat, ringing on to the next
+            dulcimer.pluck(t0 * u + 0.012 * k + jitter(b), m, 0.05, 0.05, b * 5 + k, course=("drone", k))
         for beat in range(bar):
             at = t0 + beat
             if at >= end:
@@ -541,38 +623,43 @@ def render_carol_folk(c):
             if c["feel"] == "lilt":  # 6/8: bass on 1 and 4, the autoharp picked string by string on every eighth
                 if beat in (0, 3):
                     bassline.add(at * u + jitter(i), warm_bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i) * (1 if beat == 0 else 0.7)), 0.72, -0.15)
+                if beat == 0:  # the chord's low strings, brushed with the thumb as the bar goes down
+                    for k, m in enumerate(ch["strum"][:3]):
+                        harp_strings.pluck(at * u + k * 0.012 + jitter(i), m, 0.03, 0.35, i * 7 + k, vel(i + k))
                 strings_up = ch["harp"][1:6]
                 m = strings_up[[0, 2, 3, 4, 3, 2][beat] % len(strings_up)]
-                strings.add(at * u + jitter(i + 1), warm_harp(hz(m), i * 7 + 3, vel(i + 1)), 0.05, 0.35)
+                harp_strings.pluck(at * u + jitter(i + 1), m, 0.05, 0.35, i * 7 + 3, vel(i + 1))
             else:  # 4/4: bass on 1 and 3 (root, fifth), autoharp strums on 2 and 4 (an upstroke on 4)
                 if beat in (0, 2):
                     bassline.add(at * u + jitter(i), warm_bass(hz(ch["root"] if beat == 0 else ch["fifth"]), i + 11, vel(i)), 0.72, -0.15)
-                else:
-                    order = ch["harp"][2:8] if beat == 1 else ch["harp"][2:8][::-1]
+                else:  # a down-strum from the bass strings up; the upstroke catches only the upper half
+                    order = ch["strum"] if beat == 1 else ch["strum"][len(ch["strum"]) // 2:][::-1]
                     for k, m in enumerate(order):
-                        strings.add(at * u + k * 0.016 + jitter(i), warm_harp(hz(m), i * 97 + k, vel(i + k)), 0.042 if beat == 1 else 0.032, 0.35)
+                        harp_strings.pluck(at * u + k * 0.01 + jitter(i), m, 0.03 if beat == 1 else 0.022, 0.35, i * 97 + k, vel(i + k))
                 if c["bells"] and at >= c["intro"] + c["counter_from"]:
                     bells.add(at * u + jitter(i + 2), sleigh_bell(i, 1.0 if beat % 2 else 0.6), 0.03, 0.45)
     # the last chord, strummed once more and left to ring
     last = chord(carol_chord_at(c, end - 0.01, pass_len))
     bassline.add(end * u, warm_bass(hz(last["root"]), 7, 0.9), 0.72, -0.15)
-    for k, m in enumerate(last["harp"][1:7]):
-        strings.add(end * u + k * 0.03, warm_harp(hz(m), 900 + k, 0.9), 0.042, 0.35)
+    for k, m in enumerate(last["strum"]):
+        harp_strings.pluck(end * u + k * 0.03, m, 0.03, 0.35, 900 + k, 0.9)
     for i, (at, m, ln) in enumerate(notes):
-        melody.add(at * u + jitter(i + 3), warm_dulcimer(hz(m), ln * u / 0.68, u, i * 53, vel(i + 3)), 0.56, 0.0)
+        dulcimer.pluck(at * u + jitter(i + 3), m, 0.5, 0.0, i * 53, vel(i + 3), course="melody")
+    harp_strings.render(harp_bus, total)
+    dulcimer.render(melody, total)
     prev = None
     for i, (at, m, ln) in enumerate(counter_line(c, pass_len, 57, 69)):
         fid.add(at * u + 0.03, fiddle(hz(m), ln * u * 0.97, i * 71, 0.8, prev), 1.0, -0.3)
         prev = hz(m)
 
     mix = np.zeros_like(melody.buf)
-    for tr, body in ((melody, DULCIMER_BODY), (strings, HARP_BODY), (bassline, GUITAR_BODY)):
+    for tr, body in ((melody, DULCIMER_BODY), (harp_bus, AUTOHARP_BODY), (bassline, GUITAR_BODY)):
         for ch_ in range(2):
             mix[ch_] += signal.fftconvolve(tr.buf[ch_], body)[: tr.buf.shape[1]]
     for ch_ in range(2):
         mix[ch_] += 0.09 * fiddle_body(fid.buf[ch_])
     mix += signal.lfilter(*signal.butter(2, 7000 / (SR / 2)), bells.buf, axis=1)
-    mix = warm_folk_master(mix)
+    mix = folk_room(mix)
     return mix[:, : int(round(total * SR))]
 
 
