@@ -66,17 +66,25 @@ step_aside() {
 deadline=$(( $(date -u +%s) + WAIT_SECONDS ))
 state="no CI run for $short yet"
 while :; do
-  runs="$(gh api "repos/$REPO/actions/workflows/$CI_WORKFLOW/runs?head_sha=$SHA&event=push&per_page=20")" \
-    || die "could not read the CI runs of $short"
-  run="$(jq -c '[.workflow_runs[]] | max_by(.id) // empty' <<<"$runs")"
+  read_failed=""
+  if ! runs="$(gh api "repos/$REPO/actions/workflows/$CI_WORKFLOW/runs?head_sha=$SHA&event=push&per_page=20")"; then
+    read_failed="the CI runs of $short"; run=""
+  else
+    run="$(jq -c '[.workflow_runs[]] | max_by(.id) // empty' <<<"$runs")"
+  fi
   if [ -n "$run" ]; then
     id="$(jq -r '.id' <<<"$run")"
     url="$(jq -r '.html_url // "run \(.id)"' <<<"$run")"
     status="$(jq -r '.status' <<<"$run")"
-    jobs="$(gh api "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100")" || die "could not read the jobs of CI run $url"
-    aggregate="$(jq -c --arg n "$CI_JOB" '[.jobs[] | select(.name == $n)] | max_by(.id) // empty' <<<"$jobs")"
-    verdict=""; reason=""
-    if [ -n "$aggregate" ]; then
+    verdict=""; reason=""; aggregate=""
+    if ! jobs="$(gh api "repos/$REPO/actions/runs/$id/jobs?filter=latest&per_page=100")"; then
+      read_failed="the jobs of CI run $url"
+    else
+      aggregate="$(jq -c --arg n "$CI_JOB" '[.jobs[] | select(.name == $n)] | max_by(.id) // empty' <<<"$jobs")"
+    fi
+    if [ -n "$read_failed" ]; then
+      :
+    elif [ -n "$aggregate" ]; then
       if [ "$(jq -r '.status' <<<"$aggregate")" = completed ]; then
         conclusion="$(jq -r '.conclusion' <<<"$aggregate")"
         if [ "$conclusion" = success ]; then verdict=green; else verdict=red; reason="'$CI_JOB' ended $conclusion"; fi
@@ -106,8 +114,16 @@ while :; do
     fi
   fi
 
+  # A failed read (GitHub answered 5xx or not at all) says nothing about CI: poll again until the deadline.
+  if [ -n "$read_failed" ]; then
+    state="could not read $read_failed (GitHub API error)"
+    echo "::warning title=CI gate::$state; trying again"
+  fi
   if newer="$(superseded)"; then step_aside "$newer"; fi
   if [ "$(date -u +%s)" -ge "$deadline" ]; then
+    if [ -n "$read_failed" ]; then
+      die "could not read CI on $short within ${WAIT_SECONDS}s: GitHub kept failing ($state). Not deploying. Re-run this deploy's failed jobs."
+    fi
     if [ -n "$run" ]; then
       die "CI did not finish on $short within ${WAIT_SECONDS}s ($state). Not deploying. Re-run this deploy's failed jobs once CI is green."
     fi
