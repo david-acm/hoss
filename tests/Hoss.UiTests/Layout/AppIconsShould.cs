@@ -1,3 +1,4 @@
+using Hoss.Ui.Theme;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
@@ -14,16 +15,14 @@ namespace Hoss.UiTests.Layout;
 /// </summary>
 public sealed class AppIconsShould
 {
-  [Theory]
-  [InlineData("<link rel=\"icon\" href=\"icons/favicon.svg\" type=\"image/svg+xml\" />")]
-  [InlineData("<link rel=\"icon\" href=\"icons/favicon-32.png\" type=\"image/png\" sizes=\"32x32\" />")]
-  [InlineData("<link rel=\"apple-touch-icon\" href=\"icons/apple-touch-icon.png\" sizes=\"180x180\" />")]
-  public void BeLinkedFromThePageHead(string link)
+  [Fact]
+  public void BeLinkedFromThePageHeadForTheSeason()
   {
     var app = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "Components", "App.razor"));
     var head = app[..app.IndexOf("</head>", StringComparison.Ordinal)];
 
-    head.Should().Contain(link);
+    head.Should().Contain("<IconLinks />", "the links come from the season (IconLinksShould)")
+      .And.NotContain("<link rel=\"icon\"", "no icon is linked past the season");
   }
 
   [Theory]
@@ -33,6 +32,12 @@ public sealed class AppIconsShould
   [InlineData("icon-512.png", 512)]
   [InlineData("icon-1024.png", 1024)]
   [InlineData("icon-1024-ios.png", 1024)]
+  [InlineData("christmas/favicon-32.png", 32)]
+  [InlineData("christmas/apple-touch-icon.png", 180)]
+  [InlineData("christmas/icon-192.png", 192)]
+  [InlineData("christmas/icon-512.png", 512)]
+  [InlineData("christmas/icon-1024.png", 1024)]
+  [InlineData("christmas/icon-1024-ios.png", 1024)]
   public void ComeInTheSizeItsNameSays(string file, int size)
   {
     var (width, height, _) = Header(Icon(file));
@@ -43,6 +48,8 @@ public sealed class AppIconsShould
   [Theory]
   [InlineData("icon-1024-ios.png")]
   [InlineData("apple-touch-icon.png")]
+  [InlineData("christmas/icon-1024-ios.png")]
+  [InlineData("christmas/apple-touch-icon.png")]
   public void GiveApplesIconsNoTransparency(string file)
   {
     var (_, _, colourType) = Header(Icon(file));
@@ -54,6 +61,9 @@ public sealed class AppIconsShould
   [InlineData("favicon.svg")]
   [InlineData("icon-wood.svg")]
   [InlineData("icon-neon.svg")]
+  [InlineData("christmas/favicon.svg")]
+  [InlineData("christmas/icon-wood.svg")]
+  [InlineData("christmas/icon-ios.svg")]
   public void DrawTheSvgIconsWithoutAFont(string file)
   {
     var svg = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
@@ -71,6 +81,9 @@ public sealed class AppIconsShould
   [InlineData("src/Hoss.Web/wwwroot/icons/icon-ios.svg")]
   [InlineData("src/Hoss.Shell/Resources/AppIcon/appicon.svg")]
   [InlineData("src/Hoss.Shell/Resources/Splash/splash.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/christmas/favicon.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/christmas/icon-wood.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/christmas/icon-ios.svg")]
   public void CentreTheHsOutlineOnThePlaque(string file)
   {
     var (minX, minY, maxX, maxY) = OutlineBounds(File.ReadAllText(Path.Combine(RepositoryRoot(), file)));
@@ -86,6 +99,10 @@ public sealed class AppIconsShould
   [InlineData("icon-512.png")]
   [InlineData("icon-1024.png")]
   [InlineData("icon-1024-ios.png")]
+  [InlineData("christmas/favicon-32.png")]
+  [InlineData("christmas/apple-touch-icon.png")]
+  [InlineData("christmas/icon-1024.png")]
+  [InlineData("christmas/icon-1024-ios.png")]
   public void CentreTheRenderedHWithinAPixel(string file)
   {
     var image = Png.Decode(Icon(file));
@@ -102,6 +119,8 @@ public sealed class AppIconsShould
   [InlineData("src/Hoss.Web/wwwroot/icons/icon-ios.svg")]
   [InlineData("src/Hoss.Shell/Resources/AppIcon/appicon.svg")]
   [InlineData("src/Hoss.Shell/Resources/Splash/splash.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/christmas/icon-wood.svg")]
+  [InlineData("src/Hoss.Web/wwwroot/icons/christmas/icon-ios.svg")]
   public void DrawTheWoodenIconInPolishedBrass(string file)
   {
     var svg = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
@@ -122,6 +141,42 @@ public sealed class AppIconsShould
       .Replace($" width=\"{size}\" height=\"{size}\"", "", StringComparison.Ordinal);
 
     svg.Should().Be(Encoding.UTF8.GetString(Icon(siteIcon)).Trim());
+  }
+
+  [Theory]
+  [InlineData("favicon.svg")]
+  [InlineData("icon-wood.svg")]
+  [InlineData("icon-ios.svg")]
+  public void DressTheChristmasIconsInSnowAndHolly(string file)
+  {
+    var svg = Encoding.UTF8.GetString(Icon($"christmas/{file}"));
+
+    svg.Should().Contain("class=\"snow\"", "snow rests on the plaque's top edge");
+    Regex.Matches(svg, "class=\"berry\"").Should().HaveCount(3, "a sprig of holly with three berries");
+  }
+
+  // The iOS app's alternate icon (CFBundleAlternateIcons, written by the build from AlternateAppIcon): an asset catalog
+  // of its own, its one 1024 picture the site's full-bleed Christmas icon.
+  private const string Catalog = "src/Hoss.Shell/Platforms/iOS/Resources/Seasonal.xcassets";
+
+  [Fact]
+  public void GiveTheAppTheChristmasIconAsAnAlternateIcon()
+  {
+    var root = RepositoryRoot();
+    var set = Path.Combine(root, Catalog, $"{IconSet.Christmas.IosName}.appiconset");
+
+    File.Exists(Path.Combine(root, Catalog, "Contents.json")).Should().BeTrue("an asset catalog has its own Contents.json");
+    File.ReadAllText(Path.Combine(set, "Contents.json")).Should()
+      .Contain("\"filename\" : \"icon-1024.png\"").And.Contain("\"size\" : \"1024x1024\"").And.Contain("\"platform\" : \"ios\"");
+    File.ReadAllBytes(Path.Combine(set, "icon-1024.png")).Should().Equal(Icon("christmas/icon-1024-ios.png"));
+  }
+
+  [Fact]
+  public void DeclareTheAlternateIconToTheBuild()
+  {
+    var project = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Shell", "Hoss.Shell.csproj"));
+
+    project.Should().Contain($"<AlternateAppIcon Include=\"{IconSet.Christmas.IosName}\" />");
   }
 
   /// <summary>The bounding box of the H: every coordinate of the icon's last path (the H's face), in viewBox units.</summary>
