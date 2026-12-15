@@ -33,6 +33,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<BotLevelMemory>();
     Services.AddScoped<SettingsMemory>();
     Services.AddScoped<WhatsNewMemory>();
+    Services.AddScoped<Hoss.Ui.Records.RecordMemory>();
     Services.AddSingleton(_ => new Hoss.Ui.WhatsNew.ReleaseNotes([]));   // no notes unless a test gives some (WhatsNewShould)
     Services.AddSingleton(new Sharing());   // the web: the browser's own share sheet, where it has one
     Services.AddSingleton<TimeProvider>(Clock);

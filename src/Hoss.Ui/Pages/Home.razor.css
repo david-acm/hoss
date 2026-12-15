@@ -739,6 +739,19 @@
   color: var(--hoss-text-muted);
 }
 
+/* With Records (a fourth link) a phone keeps the foot on one row: the links' side padding shrinks (still 44px tall). */
+@media (max-width: 419px) {
+  .foot.with-records {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .foot.with-records .whats-new-link,
+  .foot.with-records ::deep .legal-links a {
+    padding: 0 6px;
+  }
+}
+
 /* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
    the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
 @media (min-width: 720px) {

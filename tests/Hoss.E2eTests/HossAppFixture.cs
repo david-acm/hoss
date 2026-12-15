@@ -3,11 +3,13 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetFeatures;
 using Hoss.Ui.Theme;
 using Polecat;
 using Testcontainers.MsSql;
@@ -52,6 +54,26 @@ public sealed class HossAppFixture : IAsyncLifetime
       ?? throw new InvalidOperationException("The season can only be forced on the local host.");
     calendar.Forced = season;
     return new Restore(() => calendar.Forced = DefaultSeason);
+  }
+
+  /// <summary>
+  /// Feature flag <paramref name="name"/> (docs/feature-flags.md) is on until the result is disposed (the local host only):
+  /// set in the host's <c>FeatureManagement</c> configuration, so its own refresh agrees, and in <see cref="FeatureFlags"/> at
+  /// once, so the next page sees it.
+  /// </summary>
+  public IDisposable WithFeature(string name)
+  {
+    if (_factory is null)
+      throw new InvalidOperationException("A feature flag can only be switched on the local host.");
+    Switch(name, true);
+    return new Restore(() => Switch(name, false));
+  }
+
+  private void Switch(string name, bool on)
+  {
+    _factory!.Switches.Set(name, on);
+    var flags = _factory.Services.GetRequiredService<FeatureFlags>();
+    flags.Set(flags.All.ToDictionary(f => f.Key, f => f.Key == name ? on : f.Value));
   }
 
   private sealed class Restore(Action undo) : IDisposable
@@ -103,9 +125,12 @@ public sealed class HossAppFixture : IAsyncLifetime
 
   private sealed class HostFactory(string connectionString) : WebApplicationFactory<Program>
   {
+    public FlagSwitches Switches { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
       builder.UseEnvironment("Development");
+      builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
@@ -120,6 +145,18 @@ public sealed class HossAppFixture : IAsyncLifetime
         });
       });
     }
+  }
+}
+
+/// <summary>The E2E host's <c>FeatureManagement</c> switches (<see cref="HossAppFixture.WithFeature"/>), last of its configuration.</summary>
+public sealed class FlagSwitches : ConfigurationProvider, IConfigurationSource
+{
+  public IConfigurationProvider Build(IConfigurationBuilder builder) => this;
+
+  public void Set(string name, bool on)
+  {
+    Data[$"FeatureManagement:{name}"] = on ? "true" : "false";
+    OnReload();
   }
 }
 
