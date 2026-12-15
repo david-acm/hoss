@@ -411,6 +411,12 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     }
   }
 
+  /// <summary>
+  /// The server's feature flags (<c>GET api/features</c>, docs/feature-flags.md): what the iOS app reads at launch and
+  /// on coming back to the foreground. Null when the server can't be reached or answers anything else.
+  /// </summary>
+  public Task<IReadOnlyDictionary<string, bool>?> ReadFeaturesAsync(CancellationToken ct = default) => throw new NotImplementedException();
+
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)
   {
