@@ -46,7 +46,7 @@ public sealed class ChristmasShould(HossAppFixture app)
   {
     using var season = app.InSeason(Season.Christmas);
 
-    await CaptureAsync($"40-christmas-landing-{theme}", "/", async page =>
+    async Task Dressed(IPage page)
     {
       var logo = page.Locator("h1 [data-testid=logo]");
       await Assertions.Expect(logo.Locator("[data-testid=logo-season]")).ToHaveAttributeAsync("data-style", style);
@@ -62,7 +62,12 @@ public sealed class ChristmasShould(HossAppFixture app)
       var overlaps = plaque.X < corner.X + corner.Width && corner.X < plaque.X + plaque.Width
                   && plaque.Y < corner.Y + corner.Height && corner.Y < plaque.Y + plaque.Height;
       overlaps.Should().BeFalse("the corner bar (sound, settings, feedback) keeps the top-right corner to itself");
-    }, theme, touch: false);
+    }
+
+    await CaptureAsync($"40-christmas-landing-{theme}", "/", Dressed, theme, touch: false);
+    // The small phone too (an iPhone SE in Safari): the bigger procession adds no scroll there either.
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"40-christmas-landing-{theme}", "/", Dressed,
+      Screens.Phones.Where(p => p.Name == "se-safari"), theme, touch: false);
   }
 
   [Fact]
@@ -78,6 +83,46 @@ public sealed class ChristmasShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-testid=landing-cross]")).ToHaveCountAsync(0);
+  }
+
+  /// <summary>Under reduced motion the procession stands still; while the page is hidden the walk pauses.</summary>
+  [Fact]
+  public async Task StillTheWiseMenUnderReducedMotionAndPauseThemWhileHidden()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    const string Running = "[...document.querySelectorAll('[data-testid=wise-men] *')].flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length";
+
+    await using (var still = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce }))
+    {
+      var page = await still.NewPageAsync();
+      await page.GotoAsync("/");
+      await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
+      (await page.EvaluateAsync<int>(Running)).Should().Be(0, "a still procession under reduced motion");
+    }
+
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var walking = await context.NewPageAsync();
+    await walking.GotoAsync("/");
+    await Assertions.Expect(walking.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
+    (await walking.EvaluateAsync<int>(Running)).Should().BeGreaterThan(12, "they walk while the page is shown");
+
+    await walking.EvaluateAsync("""
+      () => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+      """);
+    (await walking.EvaluateAsync<int>(Running)).Should().Be(0, "nothing walks while the page is hidden");
+
+    await walking.EvaluateAsync("""
+      () => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+      """);
+    (await walking.EvaluateAsync<int>(Running)).Should().BeGreaterThan(12, "and they walk on when it is shown again");
   }
 
   [Theory]
@@ -301,6 +346,38 @@ public sealed class ChristmasShould(HossAppFixture app)
     (await wise.EvaluateAsync<string>("e => getComputedStyle(e).zIndex")).Should().Be("-1");
     (await wise.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
     (await wise.EvaluateAsync<double>("e => +getComputedStyle(e).opacity")).Should().BeLessThanOrEqualTo(.25, "a faded silhouette");
+
+    // A bit bigger than the first procession (54px tall), and walking: every leg of every camel is stepping.
+    var phone = page.ViewportSize!.Width < 720;
+    (await wise.Locator("svg.king").Last.EvaluateAsync<double>("e => e.getBoundingClientRect().height"))
+      .Should().BeGreaterThanOrEqualTo(phone ? 60 : 70, "the lead king rides a bit bigger");
+    var stepping = await wise.EvaluateAsync<int[]>("""
+      e => [...e.querySelectorAll('svg.king')].map(k =>
+        [...k.querySelectorAll('.leg')].filter(l => l.getAnimations().some(a => a.playState === 'running')).length)
+      """);
+    stepping.Should().Equal([4, 4, 4], "each camel walks on all four legs");
+
+    await AssertTheCrossStandsUnderTheStarAsync(page);
+  }
+
+  /// <summary>
+  /// The star the kings follow and the small cross under it stay in one column; where the cross shows above the
+  /// procession (a screen 720px wide and tall or more) it stands between the star and the tallest rider.
+  /// </summary>
+  private static async Task AssertTheCrossStandsUnderTheStarAsync(IPage page)
+  {
+    var cross = page.Locator("[data-testid=landing-cross]");
+    if (!await cross.IsVisibleAsync())
+      return;
+    var star = (await page.Locator("[data-testid=wise-men] svg.guiding-star").BoundingBoxAsync())!;
+    var mark = (await cross.BoundingBoxAsync())!;
+    ((double)mark.X + mark.Width / 2).Should().BeApproximately((double)star.X + star.Width / 2, 4, "the cross stands in the star's column");
+    if (page.ViewportSize!.Width < 720)
+      return;
+    var riders = await page.EvaluateAsync<double>(
+      "Math.min(...[...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect().top))");
+    ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
+    ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders");
   }
 
   /// <summary>The snow is behind the page (z-index -1) and never takes a tap.</summary>
