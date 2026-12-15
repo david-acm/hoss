@@ -176,8 +176,8 @@ four-bot games through the deciders: every one must finish, no move rejected. **
 bid, trump, exchange and card it guesses the hidden cards many times (counts, cards played, shown voids) and plays the
 hand out, then takes the choice that scored best; `BotStrengthShould` (seeded matches through `BotMatch`, each seed from
 both sides; nightly, `Category=BotStrength`) holds Medium over Easy and Hard over Medium, and `HOSS_BOT_MATCH_SEEDS=1000` re-measures. The server takes
-`Hard` whenever asked; the UI offers it only with `ShowHard` on `BotLevelSheet` and `ReplaceSeat` (off: the `HardBot`
-feature flag's hookup). Because Wolverine 7 gives
+`Hard` whenever asked; the UI offers it only with `ShowHard` on `BotLevelSheet` and `ReplaceSeat`, which the landing page, the lobby and
+the table set from the `HardBot` feature flag (off by default). Because Wolverine 7 gives
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
 level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; the last level highlighted and tagged LAST TIME through
