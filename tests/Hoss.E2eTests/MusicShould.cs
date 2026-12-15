@@ -1,12 +1,14 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Hoss.Ui.Theme;
 
 namespace Hoss.E2eTests;
 
 /// <summary>
 /// The background music in a real browser: off by default and nothing fetched; turned on in the settings sheet it
 /// plays the theme's tune (after a tap, as browsers require), loops it seamlessly, swaps it with the theme, is
-/// remembered and plays on the landing page too, fades out while the page is hidden and ducks under a cue.
+/// remembered and plays on the landing page too, fades out while the page is hidden and ducks under a cue; in season the
+/// theme's carols, each played through and then another, shuffled.
 /// hoss-music.js reports what it plays through <c>state()</c>, the hook these tests read.
 /// </summary>
 [Collection(nameof(E2eCollection))]
@@ -115,6 +117,37 @@ public sealed class MusicShould(HossAppFixture app)
 
       await page.WaitForFunctionAsync("() => __music.state().duck < 0.6");
       await page.WaitForFunctionAsync("() => __music.state().duck > 0.95");
+    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
+  }
+
+  [Fact]
+  public async Task PlayTheThemesCarolsOneAfterAnotherInARandomOrderInSeason()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "64-music-carols", "/", async page =>
+    {
+      await page.Locator("[data-testid=play-friends]").WaitForAsync();
+      await page.EvaluateAsync(Hook);
+      await page.EvaluateAsync("() => __music.seed(7)");   // a fixed shuffle: the test never draws Math.random
+      await page.Mouse.ClickAsync(2, 2);
+
+      var played = new List<string>();
+      for (var i = 0; i < 7; i++)
+      {
+        if (i > 0)
+          await page.EvaluateAsync("() => __music.next()");   // what the end of a carol does, without waiting a minute
+        var previous = played.LastOrDefault() ?? "";
+        await page.WaitForFunctionAsync($"() => __music.state().playing && __music.state().track !== '{previous}' && __music.state().track?.endsWith('-folk')");
+        var state = await page.EvaluateAsync<JsonElement>("() => __music.state()");
+        state.GetProperty("playlist").GetString().Should().Be("christmas-folk");
+        state.GetProperty("loop").GetBoolean().Should().BeFalse("a carol is played through, then the next");
+        played.Add(state.GetProperty("track").GetString()!);
+      }
+
+      string[] carols = ["silent-night-folk", "deck-the-halls-folk", "jingle-bells-folk"];
+      played.Take(3).Should().BeEquivalentTo(carols, "each round plays all three");
+      played.Skip(3).Take(3).Should().BeEquivalentTo(carols, "and is shuffled again");
+      played.Zip(played.Skip(1)).Should().OnlyContain(pair => pair.First != pair.Second, "never the same carol twice in a row");
     }, viewports: [Screens.Viewports[0]], storage: MusicOn);
   }
 

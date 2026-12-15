@@ -160,7 +160,99 @@ behind a switch of its own that is off by default.
 | Wooden table | **"Brass Rail Waltz"**: a slow 3/4 waltz in D. Mountain dulcimer melody over its drone strings, a low guitar bass on 1, autoharp strums on 2 and 3; a fiddle joins with a counter-line for the second eight bars. | 16 bars, 32.75 s |
 | Neon | **"Night Shift"**: relaxed chiptune in A minor, 96 bpm. Stepped-triangle bass, a thin pulse arpeggio through a ping-pong echo, a pulse lead with a soft octave layer, a pulse-width pad, kick, noise snare and hats; the lead rests for bars 9 to 12 while a high counter-arpeggio answers. | 16 bars, 40 s |
 
-- **Files:** `src/Hoss.Ui/wwwroot/music/<tune>.ogg` (Opus 64 kb/s) and `.m4a` (AAC 96 kb/s), 340 to 510 KB each,
+### Christmas carols
+
+The owner's decision (2026-12-15): in the Christmas season each theme plays three carols instead of its tune, arranged
+in its own style, in a random order. In season means what the decorations follow: the `Christmas` feature flag on and
+December 1 to January 6 (`SeasonCalendar`), i.e. a `SeasonLook` cascaded by `HossThemeProvider`; out of season, or with
+the flag off, the theme's tune as above. Music stays behind the `Music` flag and the player's Music switch.
+
+| Carol | The melody (public domain) | Wooden table (folk) | Neon (arcade) | Length |
+|---|---|---|---|---|
+| **Silent Night** | Franz Xaver Gruber, 1818 | 6/8 in D, a lullaby: the dulcimer over the autoharp picked string by string, the guitar bass on 1 and 4; the fiddle's counter-line from the second phrase. | 6/8 in D: the pulse lead over a rocking pulse arpeggio and triangle bass, no drums; the pad and a soft hat from the second phrase. | 60 s |
+| **Deck the Halls** | *Nos Galan*, traditional Welsh (18th century) | 4/4 in D, 107 bpm: the verse twice, bass on 1 and 3, autoharp strums on 2 and 4; the fiddle joins the second time. | 4/4 in D: the verse twice, octave-bounce bass, an eighth-note arpeggio; the pad, kick, snare and hats the second time. | 78 s |
+| **Jingle Bells** | James Lord Pierpont, 1857 (the chorus) | 4/4 in G, a relaxed 112 bpm: the chorus twice as Deck the Halls, with sleigh bells the second time. | 4/4 in G: as Deck the Halls, with noise-register sleigh bells the second time. | 75 s |
+
+- **Only the melodies are borrowed**, and all three are long in the public domain. The notes were written down for
+  Hoss from the traditional tunes (`tools/music/carols.py`), not copied from any modern arrangement, recording, MIDI or
+  score file; the harmony, accompaniment, counter-lines, intros and endings are our own arrangements, synthesized by
+  `tools/music/render.py` with the theme tunes' own instruments (no samples). Instrumental only: no lyrics anywhere.
+- **A fuller, more realistic sound than the theme tunes.** The owner heard the first renders as "metallic and
+  clinky" (2026-12-15). The notes, arrangements and instruments are unchanged; the instruments themselves were rebuilt
+  and checked against real recordings (below).
+  - **Wood:**
+    - Every string is plucked, not excited with noise (`pluck_shape`): the excitation is the slope of a string pulled
+      aside at the pick, as the bridge feels it, so the partials fall off like a real pluck's, plus a little of the
+      pick's own noise. Its upper partials ring for seconds, as on the real recordings' spectrograms.
+    - The autoharp (`autoharp`) strums from G2 up (`chord(...)["strum"]`), plucked a fifth of the way along. Its
+      strings ring through a body (`AUTOHARP_BODY`) that radiates the lowest notes weakly, as a soundboard does, until
+      the chord bar damps them (`Ringing`).
+    - The mountain dulcimer (`mountain_dulcimer`) has two steel strings 2 cents apart per course, picked near the end
+      and ringing about 8 s until the next note stops them; the drones ring on to the next bar. Its high frets are a
+      little softer.
+    - The playing varies as a player's does: four plucks per string, a harder pluck brighter as well as louder, a
+      stopped string dying in 45 to 85 ms, a strum's pace 8 to 13 ms a string. Each pluck carries a short hiss of
+      the pick or quill (`pick_noise`), as heard on the real recordings.
+    - The guitar bass (`warm_bass`) is thumbed with a round pluck and carries the low end of the mix; a soft room
+      blends it all (`folk_room`).
+  - **Neon:**
+    - The pulses are wider (lead 38%, arpeggio 30%, instead of 25% and 12.5%) with their sharp edges filtered off.
+    - The lead is doubled 7 cents sharp, and the triangle bass is filtered and heavier.
+    - The noise drums and bells are softer, and the room is larger (`round_off`).
+  - **Theme tunes:** the Brass Rail Waltz plays with the carols' wood voices too (the owner's pick after hearing
+    both; `render_waltz(warm=False)` still renders its earlier voices). Night Shift is unchanged.
+- **How the wood voices were checked:** each instrument was measured the same way as real CC0 recordings from
+  Freesound. The recordings were used only for comparison and are not in the repository:
+  - an autoharp chord strike, sound 254348 by cmorris035;
+  - autoharp glissandos up and down, sounds 413987 and 413988 by scruss;
+  - Appalachian dulcimer chords, sound 167517 by jurpobiltema. This was the only CC0 mountain dulcimer recording
+    there; the other "dulcimer" results were hammered dulcimers or a home-made instrument.
+
+  The measures, each taken from a clip's onset:
+  - the spectral centroid, where the sound's weight sits;
+  - the share of energy above 3 kHz and below 300 Hz;
+  - the decay over 0.2–2 s, in dB per second, of the whole sound and of its 2–6 kHz band (how long the upper
+    partials ring);
+  - the pick's hiss: the 4–12 kHz level in the first 25 ms over that at 150–400 ms.
+
+  Ours are the average of four strums with different plucks (a G chord on the autoharp; the dulcimer's drones and
+  melody string), through the instrument's body, without the room.
+
+  | Instrument | Centroid | >3 kHz | <300 Hz | Decay | 2–6 kHz decay | Pick hiss |
+  |---|---|---|---|---|---|---|
+  | Autoharp, real (rod strike; glissandos) | 0.9; 1.2 kHz | 4; 7% | 37; 15% | −6 dB/s | −12 dB/s | +14 dB (rod) |
+  | Autoharp, ours first | 2.5–5.7 kHz | 25–60% | 0–1% | −57 to −121 dB/s | | |
+  | Autoharp, ours with noise-excited strings | 1.1 kHz | 5% | 23% | −7 dB/s | −15 dB/s | +9 dB |
+  | Autoharp, ours now | 1.1 kHz | 6% | 28% | −6 dB/s | −11 dB/s | +6 dB |
+  | Dulcimer, real (median of its cleanest, longest-ringing strums) | 2.2 kHz | 21% | 10% | −9 dB/s | −10 dB/s | +6 dB |
+  | Dulcimer, ours first | 1.8–3.2 kHz | 19–36% | 2–14% | −23 to −28 dB/s | | |
+  | Dulcimer, ours with noise-excited strings | 2.2 kHz | 26% | 6% | −8 dB/s | −17 dB/s | +9 dB |
+  | Dulcimer, ours now | 2.2 kHz | 19% | 12% | −9 dB/s | −12 dB/s | +5 dB |
+
+  The folk carols' mix now measures 1.3–1.5 kHz centroid, 11–14% above 3 kHz and 19–33% below 300 Hz (the noise-excited
+  strings: 1.8–2.1 kHz, 19–25%, 14–25%): the bass carries the bottom, the strings' fundamentals the middle.
+
+  - **The autoharp's gap:** our old strings were far too bright and thin, and died in about a second where a real one
+    rings for ten.
+  - **The dulcimer's gap:** our old one's brightness was already in the real range, but it died three times too
+    fast. That short "plink" was the clink.
+- **Played through, not looped:** each carol has a short intro and an ending that rings out, and its file fades to
+  silence over its last 2.5 s. The page asks the module for the theme's playlist (`ThemeMusic.For(theme, season)`:
+  `christmas-folk` or `christmas-arcade`); `hoss-music.js` plays a carol through and, as it fades, cross-fades into the
+  next (1.5 s), then the next, for as long as Music is on.
+- **Random order:** each round plays all three in a shuffled order, then reshuffles; a new round never starts with
+  the carol that just ended, so the same carol never plays twice in a row. The module's `seed(n)` makes the shuffle
+  repeatable (the tests use it; the game uses `Math.random`).
+- **Everything else as above:** the same level and loudness (-16 LUFS files), ducking, fade on hide (a carol resumes
+  where it was when the page is shown again), the theme cross-fade (each theme's carol keeps its place), the ambient
+  iOS session, best effort throughout. Only the carol playing (and, for a moment, the next) is decoded: about 23 to
+  30 MB each, so a carol leaves memory once the next has taken over.
+- **Files:** `<carol>-folk` and `<carol>-arcade` (`silent-night`, `deck-the-halls`, `jingle-bells`), Opus 40 kb/s
+  and AAC 64 kb/s, 360 to 640 KB each (a little leaner than the loops, being about twice as long). The iOS app bundles
+  all 16 files, about 7.8 MB.
+
+- **Files:** `src/Hoss.Ui/wwwroot/music/<tune>.ogg` (Opus 64 kb/s) and `.m4a` (AAC 96 kb/s), 340 to 510 KB each (the
+  carols: above),
   in `Hoss.Ui`'s static assets, so the iOS app bundles them. `hoss-music.js` fetches one only once Music is on (Opus
   where the browser says it plays it, else AAC, else the other) and decodes it once. A decoded loop holds about 12 to
   15 MB; only the tunes that may play again soon stay decoded.
@@ -172,8 +264,8 @@ behind a switch of its own that is off by default.
   `hoss-music.js` (`seams`); measured in Edge's own decoder the step there is under 0.01 of full scale, smaller than
   the music's ordinary sample-to-sample movement. The loop lengths are whole samples at 44.1 and 48 kHz.
 - **Where:** everywhere: the landing page, the lobby and the table (`Layout/MusicPlayer` is in `MainLayout`). It tells
-  the module the theme's tune (`ThemeMusic.For`) with Music on, `null` with it off; with Music off the module is not
-  even loaded.
+  the module the theme's tune (`ThemeMusic.For`) with Music on (its carols' playlist in season), `null` with it off;
+  with Music off the module is not even loaded.
 - **Starting:** browsers start audio only after a gesture. A page that has had one (the switch's own tap, a page
   reached by tapping) starts at once; a reloaded page starts on the first tap or key. Fade in 1.5 s.
 - **Level:** one fixed level, no slider: the files are at -16 LUFS and play at a gain of 0.045, about -43 LUFS, the
@@ -193,11 +285,15 @@ behind a switch of its own that is off by default.
   The corner's sound button is the one control over both: one tap turns both off, the next brings back what was on.
 - **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, off by
   default, old values), `SettingsSheetShould` (the switch), `CornerBarShould` and `GameSettingsMuteShould` (the corner mute), `MusicFilesShould` (both formats shipped, sizes, the
-  loop length the score was rendered to), and in a real browser `MusicShould` (plays once turned on, swaps with the
-  theme, plays on the landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue;
-  the module's `state()` reports what plays).
+  loop length the score was rendered to, each carol 40 to 90 s and played through, the module's playlists equal to
+  `ThemeMusic.Carols`), and in a real browser `MusicShould` (plays once turned on, swaps with the theme, plays on the
+  landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue, in season the carols
+  one after another, shuffled, never one twice in a row; the module's `state()` reports what plays, `next()` and
+  `seed(n)` move and fix the shuffle).
 - **Regenerating:** `python3 tools/music/render.py` (numpy and scipy in a scratch virtualenv, ffmpeg with libopus; see
-  `tools/music/requirements.txt`) rewrites the four files and the seams; the scores are `tools/music/scores.py`.
+  `tools/music/requirements.txt`) rewrites the files and the seams (`--tunes` or `--carols` for one kind only, an
+  output folder to try a change without touching the shipped files); the scores are `tools/music/scores.py` and
+  `tools/music/carols.py`.
   The output is byte-for-byte the same on every run with the same ffmpeg.
 - **Not yet checked on a real device:** the silent switch muting the music, mixing with the player's own audio and the
   app going to the background, on an iPhone; playback on an Android phone.
@@ -315,9 +411,14 @@ Vibration switch:
 Every sound is generated at runtime by Hoss's own code in `src/Hoss.Ui/wwwroot/hoss-feedback.js` (Web Audio
 oscillators, filtered noise, sine partials for the wood and the bell, and plucked strings computed by the code itself):
 no samples or recordings, and no third-party audio assets. The music files (`src/Hoss.Ui/wwwroot/music`) are our own
-work too: both melodies were written for Hoss (no traditional or borrowed tune), and `tools/music/render.py`
+work too: both theme melodies were written for Hoss (no traditional or borrowed tune), the Christmas carols are our
+own arrangements of three public-domain melodies (Gruber's *Silent Night*, 1818; the Welsh *Nos Galan*, the tune of
+*Deck the Halls*; Pierpont's *Jingle Bells*, 1857), written down from the tunes themselves with nothing taken from any
+modern arrangement, recording or score file (see Christmas carols above), and `tools/music/render.py`
 synthesizes every note itself (plucked strings and the fiddle by physical modelling, the chiptune voices as plain
-waveforms and a noise register), with no samples, loops or presets from anywhere else.
+waveforms and a noise register), with no samples, loops or presets from anywhere else. Three CC0 recordings from Freesound were
+only measured, to check the wood voices against real instruments (see Christmas carols); none is in the repository or
+in the music.
 The success and fail motifs are two plain intervals chosen for this game (a rising fifth, a falling major third), not
 a tune from any game, jingle or song; the bigger rungs only add a note to them (an octave, the root), and the game's
 four notes are a plain major arpeggio. The neon coin, power-up, 1-up and game-over are our own short figures in that style, built on the same intervals,
