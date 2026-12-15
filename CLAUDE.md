@@ -135,7 +135,9 @@ when unset or under 32 characters), else a bare 404; reads the `FeedbackNote` In
 newest first, 50 a page; docs/deploy.md), `GetFeatures` (`GET /api/features`: `{name: bool}` for every
 `HossFeatures` flag, for the iOS app; no store call, no secrets), `GetGame` (`GET /api/games/{id}?playerId=N` with the
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
-cards).
+cards; for everyone alike, `LastDeal`: the last *scored* hand as dealt plus its swap, never the discard or the hand in
+play (`HossGame.LastDeal`, kept from scoring to the next deal); and in the lobby or once finished, `Series` (tonight's
+series, read back along the stored `RematchStarted` links by `GetGame/RematchChain`: no event or table of its own)).
 
 Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
 as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place that says who plays.

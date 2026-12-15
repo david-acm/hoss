@@ -17,10 +17,10 @@ reached, means the default.
 | `LearnMode` | off (not built yet) | |
 | `BidHint` | off (not built yet) | |
 | `QuickReactions` | off (not built yet) | |
-| `Series` | off (not built yet) | |
+| `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
 | `Records` | off (not built yet) | |
 | `BotVoices` | off (not built yet) | |
-| `SeeTheHands` | off (not built yet) | |
+| `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
 | `HardBot` | off (not built yet) | |
 
 A new feature adds its name and default to `HossFeatures` and reads it through `FeatureFlags`; nothing else changes.

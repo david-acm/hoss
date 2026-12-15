@@ -448,8 +448,8 @@ jobs:
           # Seconds of tests per shard on CI (#126's run), plus ~30 s of host and browser start-up each.
           - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally)
             e2e_classes: PhoneFitShould SmokeShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould
-          - shard: 2   # ~87 s
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould
+          - shard: 2   # ~87 s, plus SeriesAndHandsShould (~108 s locally: two games played through the API)
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould
           - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally)
             e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould
     env:
