@@ -1,4 +1,5 @@
 @page "/"
+@implements IDisposable
 @inject GameSession Session
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
@@ -148,7 +149,7 @@
   </div>
 
   <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "")">
-    @if (Notes.All.Count > 0)
+    @if (Notes.Shown(Flags).All.Count > 0)
     {
       <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">What's new</button>
       <span class="foot-dot" aria-hidden="true">·</span>
@@ -195,17 +196,34 @@
   private MudTextField<string>? _nameField;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
   private IReadOnlyList<ReleaseNote> _news = [];
+  private IReadOnlySet<string>? _seenNotes;
+  private bool _newsDone;
   private bool _whatsNew;
   private bool _records;
 
   protected override async Task OnInitializedAsync()
   {
+    Flags.Changed += OnFlagsChanged;
     await RecallTheGameAsync();
     // New since you last played: only without a way back to a game (one card at a time), and only on a device that
     // can remember the card was seen (WhatsNewMemory), so it is offered once.
-    if (_resume is null && Notes.All.Count > 0 && await SeenNotes.RecallAsync() is { } seen)
-      _news = Notes.NewSince(seen);
+    if (_resume is null && Notes.All.Count > 0)
+      _seenNotes = await SeenNotes.RecallAsync();
+    FindNews();
   }
+
+  /// <summary>The notes for the card: those shown now (a note behind a flag that is off is not) this device has not seen.</summary>
+  private void FindNews() =>
+    _news = _newsDone || _resume is not null || _seenNotes is null ? [] : Notes.Shown(Flags).NewSince(_seenNotes);
+
+  /// <summary>A flag switched on can bring a note (and the card) in; switched off, take it away.</summary>
+  private void OnFlagsChanged() => _ = InvokeAsync(() =>
+  {
+    FindNews();
+    StateHasChanged();
+  });
+
+  public void Dispose() => Flags.Changed -= OnFlagsChanged;
 
   /// <summary>
   /// The game this browser was seated in, offered while it is still going. A game that is over or gone, or no longer
@@ -243,14 +261,16 @@
   /// <summary>What's new: the sheet opens and the card is done (the sheet's list remembers the notes as seen).</summary>
   private void OpenWhatsNew()
   {
+    _newsDone = true;
     _news = [];
     _whatsNew = true;
   }
 
   private async Task DismissNewsAsync()
   {
+    _newsDone = true;
     _news = [];
-    await SeenNotes.RememberAsync(Notes.SeenMark);
+    await SeenNotes.RememberAsync(Notes.Shown(Flags).SeenMark);
   }
 
   /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>

@@ -93,7 +93,7 @@ tests/Hoss.UiTests/           bUnit component tests (FakeApi HTTP handler, FakeH
 tests/Hoss.E2eTests/          Playwright smoke + screenshots (Category=E2E; CI job `e2e`)
 docs/rules.md                 the game rules
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
-release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers):
+release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
 contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
                               app-api.released.json (what the latest released app build sends), app-live (the switch)
@@ -510,7 +510,9 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
 sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
 never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
-dismissing the card writes it). The contract for a note (front matter, file name = id) is the release pipeline's;
+dismissing the card writes it). A note with `flag: <HossFeatures name>` is shown only while that flag is on
+(`ReleaseNotes.Shown`, re-rendered on `FeatureFlags.Changed`), and its id stays in the seen mark so it counts as new
+whenever its flag is switched on. The contract for a note (front matter, file name = id) is the release pipeline's;
 `ReleaseNotesShould` checks every players' note of the folder is built in.
 
 **Privacy policy and support** (`/privacy`, `/support`: `src/Hoss.Ui/Pages/Legal/`, linked from the landing page's

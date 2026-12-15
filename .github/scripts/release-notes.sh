@@ -70,6 +70,9 @@ while IFS= read -r sha; do
   [ -n "$added_note" ] || fallback+=("$title (#$n)")
 done < <(git rev-list --first-parent --reverse "$BASE..$HEAD_SHA")
 
+# flag_words <file>: " (HardBot flag on)" for a note behind a flag (testers can switch flags; players see it only then).
+flag_words() { local g; g="$(note_field "$1" flag)"; [ -z "$g" ] || printf ' (%s flag on)' "$g"; }
+
 # whats-new.txt: plain text, as TestFlight shows it.
 indent() { sed 's/^/  /'; }
 {
@@ -77,7 +80,7 @@ indent() { sed 's/^/  /'; }
     echo "WHAT'S NEW"
     for f in "${players[@]}"; do
       echo "• $(note_field "$f" title)"; note_body "$f" | indent
-      t="$(note_field "$f" testers)"; [ -z "$t" ] || echo "  To test: $t"
+      t="$(note_field "$f" testers)"; [ -z "$t" ] || echo "  To test$(flag_words "$f"): $t"
     done
   fi
   if [ "${#testers[@]}" -gt 0 ]; then
@@ -85,7 +88,7 @@ indent() { sed 's/^/  /'; }
     echo "FOR TESTERS"
     for f in "${testers[@]}"; do
       echo "• $(note_field "$f" title)"; note_body "$f" | indent
-      t="$(note_field "$f" testers)"; [ -z "$t" ] || echo "  To test: $t"
+      t="$(note_field "$f" testers)"; [ -z "$t" ] || echo "  To test$(flag_words "$f"): $t"
     done
   fi
   if [ "${#fallback[@]}" -gt 0 ]; then
@@ -113,7 +116,7 @@ PY
 note_md() { # note_md <file>
   local t; t="$(note_field "$1" testers)"
   printf -- '- **%s** — %s' "$(note_field "$1" title)" "$(note_body "$1" | tr '\n' ' ' | sed 's/ $//')"
-  [ -z "$t" ] || printf '<br>*To test:* %s' "$t"
+  [ -z "$t" ] || printf '<br>*To test%s:* %s' "$(flag_words "$1")" "$t"
   echo
 }
 {

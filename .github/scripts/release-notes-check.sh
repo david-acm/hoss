@@ -7,6 +7,8 @@
 #   title: Swapping asks for trump     player language, at most 60 characters
 #   audience: players                  players | testers (testers: only in the TestFlight notes)
 #   testers: Start a Hoss hand...      optional: how to test it, for TestFlight only
+#   flag: HardBot                      optional: the HossFeatures flag the feature is behind; the app shows the note to
+#                                      players only while it is on (TestFlight keeps it, naming the flag)
 #   ---
 #   One or two plain sentences for players (at most 400 characters).
 #
@@ -18,7 +20,10 @@
 # Output: one ::error file=...:: line per problem; exit 1 when any note is wrong. Tested by tests/scripts/release-notes.test.sh.
 set -euo pipefail
 
-readonly NOTE_KEYS="id title audience testers"
+readonly NOTE_KEYS="id title audience testers flag"
+# The flags a note may name: HossFeatures' nameof constants (not Route). HOSS_FEATURES overrides the file.
+HOSS_FEATURES="${HOSS_FEATURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/src/Hoss.Shared/Features/GetFeatures/HossFeatures.cs}"
+hoss_flags() { sed -nE 's/^[[:space:]]*public const string ([A-Za-z0-9_]+) = nameof\(\1\);.*/\1/p' "$HOSS_FEATURES" 2>/dev/null; }
 readonly TITLE_MAX=60 TEXT_MAX=400
 
 # note_front <file>: the front-matter lines (between the first two --- lines), or exit 1 when there is none.
@@ -58,6 +63,12 @@ check_note() { # check_note <path>: prints one problem per line
   [ -z "$id" ] || [ "$id" = "$name" ] || echo "id '$id' must be the file name without .md ('$name')"
   value="$(note_field "$f" audience)"
   [ -z "$value" ] || [[ "$value" =~ ^(players|testers)$ ]] || echo "audience must be players or testers, not '$value'"
+  if [[ " ${keys[*]:-} " == *" flag "* ]]; then
+    value="$(note_field "$f" flag)"
+    if [ -z "$value" ] || ! hoss_flags | grep -qxF -- "$value"; then
+      echo "flag '$value' is not a flag in HossFeatures ($(hoss_flags | xargs | sed 's/ /, /g'))"
+    fi
+  fi
   value="$(note_field "$f" title)"
   [ "${#value}" -le "$TITLE_MAX" ] || echo "title is ${#value} characters: keep it to $TITLE_MAX"
   body="$(note_body "$f")"
