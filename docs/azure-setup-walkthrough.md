@@ -276,13 +276,14 @@ The message shows the subject GitHub sent, so compare it with the credential.
 
 ## Step 3. Give the identity rights on the new subscription
 
-**Goal:** the identity can create the resource group, deploy into it, and create one role
-assignment (the app identity's AcrPull on the new registry).
+**Goal:** the identity can create the resource groups, deploy into them, and create two role
+assignments (the app identity's AcrPull on the new registry and its App Configuration Data Reader on the
+shared feature-flag store, [`feature-flags.md`](feature-flags.md)).
 
 | The pipeline does | Rights needed |
 |---|---|
 | `az deployment sub create` (creates `rg-hoss-prod` and everything in it, including the budget) | Contributor on the subscription |
-| Bicep's `identityAcrPull` role assignment | `Microsoft.Authorization/roleAssignments/write`: Owner, User Access Administrator, or Role Based Access Control Administrator |
+| Bicep's `identityAcrPull` and `appConfigReader` role assignments | `Microsoft.Authorization/roleAssignments/write`: Owner, User Access Administrator, or Role Based Access Control Administrator |
 | `az acr build`, SQL firewall rules, `az containerapp update` | Contributor |
 | Registers providers that are missing during deployment | `*/register/action`, which Contributor has |
 
@@ -295,7 +296,10 @@ subscription only; on the new one it has none until you add them. Pick one of th
 
 - **Simple: Owner** on the new subscription. Fine for a subscription that only holds Hoss.
 - **Least privilege: Contributor + Role Based Access Control Administrator**, with a condition that
-  lets it assign only **AcrPull** (`7f951dda-4ed3-4680-a7ca-43fe172d538d`), the one role Hoss assigns.
+  lets it assign only **AcrPull** (`7f951dda-4ed3-4680-a7ca-43fe172d538d`) and **App Configuration Data
+  Reader** (`516239f1-63e1-4d78-a4de-a74fb236a071`), the two roles Hoss assigns. An identity set up before
+  the feature flags may assign AcrPull only: rerun `infra/scripts/owner-setup.sh`, which widens the
+  condition in place, or the deploy fails at the `appConfigReader` assignment.
 
 First get the service principal's object ID:
 ```bash
@@ -317,15 +321,15 @@ az role assignment create --assignee-object-id "$SP" --assignee-principal-type S
 az role assignment create --assignee-object-id "$SP" --assignee-principal-type ServicePrincipal \
   --role "Role Based Access Control Administrator" --scope "$SUB" \
   --condition-version 2.0 \
-  --condition "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d}))"
+  --condition "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d, 516239f1-63e1-4d78-a4de-a74fb236a071})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d, 516239f1-63e1-4d78-a4de-a74fb236a071}))"
 ```
 
 **Portal:** Subscriptions → **Hoss** → **Access control (IAM)** → **Add** → **Add role assignment**.
 - Owner: *Privileged administrator roles* → **Owner** → Members: *User, group, or service principal* →
   select farkle's deploy app → *Conditions*: keep the recommended "Allow user to assign all roles
-  except privileged administrator roles" (AcrPull is not one of those).
+  except privileged administrator roles" (AcrPull and App Configuration Data Reader are not among those).
 - Least privilege: add **Contributor** the same way, then **Role Based Access Control Administrator** →
-  Conditions: "Allow user to only assign selected roles" → **AcrPull**.
+  Conditions: "Allow user to only assign selected roles" → **AcrPull** and **App Configuration Data Reader**.
 
 You need Owner (or User Access Administrator) on the new subscription to do this. As its creator you
 have it.

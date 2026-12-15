@@ -2,7 +2,7 @@
 
 Hoss runs as one container app on Azure Container Apps, with Azure SQL as its only store
 (Polecat events and documents, plus the Wolverine outbox). Everything lives in one resource
-group. `.github/workflows/deploy.yml` (**CD - Deploy**) deploys production; its steps live in
+group, except the feature-flag store that prod and dev share (`rg-hoss-shared`, [feature flags](feature-flags.md)). `.github/workflows/deploy.yml` (**CD - Deploy**) deploys production; its steps live in
 `.github/workflows/deploy-azure.yml`, which **Deploy to dev** (`deploy-dev.yml`) reuses to put any
 branch on a separate [dev site](#the-dev-environment).
 
@@ -24,6 +24,7 @@ the commit's CI being green.
 | SQL database | `sqldb-hoss` | `Basic` (5 DTU, 2 GB, always on); see [Database SKU](#database-sku-and-replicas). |
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
 | Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. |
+| App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
 | Budget | `hoss-budget-prod` | Emails at 80% and 100% of $20/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
 
 The files involved:
