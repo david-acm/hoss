@@ -65,6 +65,8 @@ public sealed partial class ThemeShould
 
     Contrast(x.Carving, p.BannerBase).Should().BeGreaterThanOrEqualTo(3, $"the nativity's line on the hand result in {name}");
     Contrast(x.Star, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the cross over the win, on the page, in {name}");
+    Contrast(x.Star, p.Background).Should().BeGreaterThanOrEqualTo(3, $"the landing page's cross, on the page, in {name}");
+    Contrast(x.Star, p.TableBase).Should().BeGreaterThanOrEqualTo(3, $"the cross in the felt's corner, on the felt, in {name}");
   }
 
   [Theory]

@@ -195,6 +195,41 @@ public sealed class DeckTheTableShould : UiTest
   public void LeaveTheLandingPageWithoutTheWiseMenOutOfSeason() =>
     Render<Home>().FindAll("[data-testid=wise-men]").Should().BeEmpty();
 
+  // ---- The crosses (the owner's request): one on the landing page, one in the felt's other top corner ----
+
+  [Theory]
+  [MemberData(nameof(Styles))]
+  public void StandASmallCrossOnTheLandingPage(string style)
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Look(style)));
+
+    var cross = cut.Find("[data-testid=landing-cross]");
+    cross.GetAttribute("aria-hidden").Should().Be("true");
+    cross.GetAttribute("data-style").Should().Be(style);
+    cross.QuerySelector("path")!.GetAttribute("d").Should().Be(SeasonArt.Cross);
+  }
+
+  [Fact]
+  public void LeaveTheLandingPageWithoutTheCrossOutOfSeason() =>
+    Render<Home>().FindAll("[data-testid=landing-cross]").Should().BeEmpty();
+
+  [Theory]
+  [MemberData(nameof(Styles))]
+  public void PinASmallCrossInTheFeltsOtherTopCorner(string style)
+  {
+    var cut = OpenGame(AnasTurnToFollowSpades(), Look(style));
+
+    var cross = cut.Find("[data-testid=table] > [data-testid=felt-cross]");
+    cross.GetAttribute("aria-hidden").Should().Be("true");
+    cross.GetAttribute("data-style").Should().Be(style);
+    cross.ClassList.Should().Contain("felt-corner-right", "the top-right corner: the holly or star keeps the top-left");
+    cross.QuerySelector("path")!.GetAttribute("d").Should().Be(SeasonArt.Cross);
+  }
+
+  [Fact]
+  public void LeaveTheFeltWithoutTheCrossOutOfSeason() =>
+    OpenGame(AnasTurnToFollowSpades(), look: null).FindAll("[data-testid=felt-cross]").Should().BeEmpty();
+
   // ---- Through the provider: the flag and the calendar decide ----
 
   [Fact]
@@ -205,6 +240,7 @@ public sealed class DeckTheTableShould : UiTest
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=felt-garland]").Should().HaveCount(1));
     cut.FindAll("[data-testid=felt-snow]").Should().HaveCount(1);
     cut.FindAll("[data-testid=santa-hat]").Should().HaveCount(3);
+    cut.FindAll("[data-testid=felt-cross]").Should().HaveCount(1);
   }
 
   [Fact]
@@ -218,6 +254,7 @@ public sealed class DeckTheTableShould : UiTest
     cut.FindAll("[data-testid=felt-garland]").Should().BeEmpty();
     cut.FindAll("[data-testid=felt-snow]").Should().BeEmpty();
     cut.FindAll("[data-testid=santa-hat]").Should().BeEmpty();
+    cut.FindAll("[data-testid=felt-cross]").Should().BeEmpty();
   }
 
   [Fact]
@@ -230,6 +267,7 @@ public sealed class DeckTheTableShould : UiTest
     cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Playing"));
     cut.FindAll("[data-testid=felt-garland]").Should().BeEmpty();
     cut.FindAll("[data-testid=santa-hat]").Should().BeEmpty();
+    cut.FindAll("[data-testid=felt-cross]").Should().BeEmpty();
   }
 
   [Fact]
@@ -237,10 +275,20 @@ public sealed class DeckTheTableShould : UiTest
   {
     var on = Render<HossThemeProvider>(p => p.AddChildContent<Home>());
     on.FindAll("[data-testid=wise-men]").Should().HaveCount(1, "the harness's clock reads December");
+    on.FindAll("[data-testid=landing-cross]").Should().HaveCount(1);
 
     Flags.Set(new Dictionary<string, bool> { [HossFeatures.Christmas] = false });
 
     on.WaitForAssertion(() => on.FindAll("[data-testid=wise-men]").Should().BeEmpty());
+    on.FindAll("[data-testid=landing-cross]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void LeaveTheLandingPageWithoutTheCrossInJuly()
+  {
+    Services.AddSingleton(new SeasonCalendar(new FixedTime(new DateTimeOffset(2026, 7, 14, 12, 0, 0, TimeSpan.Zero))));
+
+    Render<HossThemeProvider>(p => p.AddChildContent<Home>()).FindAll("[data-testid=landing-cross]").Should().BeEmpty();
   }
 
   // ---- The season's tokens ----

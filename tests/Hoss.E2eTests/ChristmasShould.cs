@@ -55,6 +55,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       await AssertSnowStaysBehindAsync(page);
       await AssertWiseMenStayBehindAsync(page, style);
       await AssertDecorationsCoverNothingAsync(page, "the landing page");
+      await AssertTheLandingCrossStandsClearAsync(page, style);
 
       var plaque = (await logo.BoundingBoxAsync())!;
       var button = (await page.Locator("[data-testid=feedback-button]").BoundingBoxAsync())!;
@@ -76,6 +77,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=logo-season]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=landing-cross]")).ToHaveCountAsync(0);
   }
 
   [Theory]
@@ -208,6 +210,52 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     await Assertions.Expect(page.Locator("[data-testid^=seat-badge-] > [data-testid=santa-hat]")).ToHaveCountAsync(3);
     await AssertDecorationsCoverNothingAsync(page, "the decked table");
+
+    // The cross in the felt's other top corner: still, and clear of the trump mark, the cards, the seats and their tags.
+    var cross = page.Locator("[data-testid=table] > [data-testid=felt-cross]");
+    await Assertions.Expect(cross).ToHaveAttributeAsync("data-style", style);
+    await Assertions.Expect(cross).ToBeInViewportAsync(new() { Ratio = 1 });
+    await AssertStillAndClearAsync(page, "[data-testid=felt-cross]",
+      "[data-testid=trump-mark] svg, .felt .playing-card, .felt .bid-card, .felt .placeholder, [data-testid^=seat-badge-], " +
+      "[data-testid=won-bid], [data-testid^=card-backs-], .felt .label, .felt .caption, [data-testid=felt-season], button");
+  }
+
+  /// <summary>
+  /// The landing page's small cross: there in season, still, and clear of the logo, the tiles, every text and control.
+  /// On a short screen (under 720px tall) the page's own content fills it and the cross stays out of sight.
+  /// </summary>
+  private static async Task AssertTheLandingCrossStandsClearAsync(IPage page, string style)
+  {
+    var cross = page.Locator("[data-testid=landing-cross]");
+    await Assertions.Expect(cross).ToHaveAttributeAsync("data-style", style);
+    (await cross.EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents")).Should().Be("none");
+    if (page.ViewportSize!.Height < 720)
+    {
+      await Assertions.Expect(cross).ToBeHiddenAsync();
+      return;
+    }
+
+    await Assertions.Expect(cross).ToBeInViewportAsync(new() { Ratio = 1 });
+    await AssertStillAndClearAsync(page, "[data-testid=landing-cross]",
+      "h1, [data-testid=logo], button, a, input, label, p, h2, section, .tile, .foot, .tagline, [data-testid=feedback-button]");
+  }
+
+  /// <summary>The decoration at <paramref name="selector"/> never moves and its box meets none of <paramref name="others"/>.</summary>
+  private static async Task AssertStillAndClearAsync(IPage page, string selector, string others)
+  {
+    var deco = page.Locator(selector);
+    (await deco.EvaluateAsync<string>("e => getComputedStyle(e).animationName")).Should().Be("none", $"{selector} stays still");
+    var hits = await page.EvaluateAsync<string[]>("""
+      ([sel, others]) => {
+        const d = document.querySelector(sel).getBoundingClientRect();
+        return [...document.querySelectorAll(others)].filter(e => {
+          if (e.closest('[data-season]')) return false;
+          const r = e.getBoundingClientRect();
+          return r.width > 1 && r.height > 1 && r.left < d.right && d.left < r.right && r.top < d.bottom && d.top < r.bottom;
+        }).map(e => e.dataset.testid ?? (e.tagName.toLowerCase() + '.' + e.className));
+      }
+      """, new[] { selector, others });
+    hits.Should().BeEmpty($"{selector} keeps clear of what a player taps or reads at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
   }
 
   /// <summary>
