@@ -1,39 +1,21 @@
-/* The feedback button: fixed in the top-right corner, so it adds no scroll and needs no room in any page's flow.
-   It lines up with the game's ⓘ button (same size and look), which ScoreBar moves one slot left to keep this corner
-   free: on a phone the table column has 10px sides and the score bar 8px above it; from 1024px the top bar has 6px
-   above and 20px sides. The chrome zooms on a large desktop, the corner's offsets don't. */
-.feedback-corner {
-  position: fixed;
-  top: calc(12px + var(--hoss-safe-top));
-  right: calc(10px + var(--hoss-safe-right));
-  z-index: 40;   /* above the hand summary (30) and the table's shouts (35); below dialogs */
-}
-
-@media (min-width: 1024px) and (orientation: landscape) {
-  .feedback-corner {
-    top: calc(6px + 4px * var(--hoss-zoom) + var(--hoss-safe-top));
-    right: calc(20px + var(--hoss-safe-right));
-  }
-}
-
+/* The feedback button: the corner bar's last round button (CornerBar positions the bar and draws its edge). */
 .feedback-open {
-  zoom: var(--hoss-zoom);
   display: flex;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
+  flex: none;
   padding: 0;
   box-sizing: border-box;
-  border: 1.5px solid var(--hoss-lines);
+  border: 0;
   border-radius: var(--hoss-radius-pill);
-  background: var(--hoss-surface);
+  background: var(--hoss-clear);
   color: var(--hoss-text);
   cursor: pointer;
 }
 
 .feedback-open[aria-expanded="true"] {
-  border-color: var(--hoss-primary);
   background: var(--hoss-primary);
   color: var(--hoss-primary-contrast);
 }
@@ -42,7 +24,7 @@
   outline-width: 3px;
   outline-style: solid;
   outline-color: var(--hoss-text);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 
 .feedback-scrim {

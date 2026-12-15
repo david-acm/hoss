@@ -10,13 +10,26 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Teams.** Teams read "US" / "THEM", with your own team first. The game screens never say NS/EW. Show
   partner names where they fit.
 - **Top bar (phone).**
-  - Score block "GAME SCORE · FIRST TO 31 / ◆ US 18 · ● THEM 24", plus a round 44 px ⓘ button
-    (aria-label "Game info") and, left of it in the same look, a round exit button (aria-label "Leave game", only for a
+  - Score block "GAME SCORE · FIRST TO 31 / ◆ US 18 · ● THEM 24" (on a phone two short lines, "◆ US 18" over
+    "● THEM 24", the caption left to the info sheet, so all the round buttons fit), plus a round 44 px ⓘ button
+    (aria-label "Game info") and, left of it in the same pill, a round exit button (aria-label "Leave game", only for a
     seated player in a game in play) that asks STAY / LEAVE in a centred dialog before the seat is given up.
   - The button pulls down a **game info sheet** with: the score with partners, hand number, dealer, trump,
-    the bids in order and who needs how many tricks, tricks per team, the last trick, the Sound, Guided and
-    Theme switches and "How Hoss works" (leaving is the top bar's own button, not a row here).
+    the bids in order and who needs how many tricks, tricks per team, the last trick, "How Hoss works" and "What's
+    new". Only the game: the switches are the settings sheet's, leaving is the top bar's own button.
   - While the sheet is open the button is a filled accent circle labelled "Close game info".
+- **Settings, sound and feedback: the top-right corner of every screen (owner's request, Dec 2026: "separate the info
+  and settings; the settings and sound buttons on the landing and lobby too").** One pill of three round 44 px buttons,
+  fixed top-right, in the same place on the landing page, the lobby and the table (`Layout/CornerBar`):
+  - **Sound** (aria-label "Sound", `aria-pressed`): one tap mutes or unmutes the game's sounds; the speaker shows waves
+    when on and a cross, in the muted colour, when off. It is the same setting as the Sound switch (remembered on the
+    device); vibration and music keep their own switches.
+  - **Settings** (the gear): pulls down the **settings sheet** over the page: Sound, Vibration, Music, Guided,
+    Reactions and the theme. On a phone it takes the width, on a wide screen it drops under the corner.
+  - **Send feedback**, last (`Layout/FeedbackButton`, its small dialog).
+  - On the table the Leave game / ⓘ pill sits just left of it on the same line; the lobby's header and the landing
+    page's sign keep clear of it (on a tall phone the landing page starts below the bar and its sign is a little
+    smaller; on a short one a small sign sits in the strip beside the bar).
 - **Christmas ("Deck the Table", behind the `Christmas` flag, Dec 1 to Jan 6, both themes).** The owner picked
   direction B: a twinkling garland along the felt's top edge (never over the partner's badge), Santa hats on the seat
   badges, gift-wrapped card backs, a MERRY CHRISTMAS ribbon on the win, a few Christmas shouts ("Ho ho Hoss!", "Bah,

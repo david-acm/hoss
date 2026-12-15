@@ -27,6 +27,14 @@
   width: 44px;
 }
 
+/* Where the column reaches the corner bar (Layout/CornerBar: Sound, Settings, feedback, fixed top-right), the header
+   keeps its width free, and LOBBY sits centred in what is left. */
+@media (max-width: 1023px) {
+  .spacer {
+    width: calc(3 * 44px * var(--hoss-zoom) - 6px);
+  }
+}
+
 h1:focus {
   outline-style: none;   /* the heading takes focus on navigation (for screen readers); it is no control */
 }

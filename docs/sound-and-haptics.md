@@ -140,7 +140,8 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
   `docs/privacy-inventory.md`; pinned by `SettingsKeeperShould`.
 - **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
-- Both stay in the game info sheet. Both off: `Game.razor` makes no call at all.
+- Both are switches in the settings sheet (the gear in the top-right corner of every screen, `Layout/CornerBar`), and
+  the corner's sound button mutes or unmutes Sound in one tap. Both off: `Game.razor` makes no call at all.
 - **Audio unlock:** browsers start Web Audio only after a user gesture. With Sound on, the table tells the module so
   as it opens (`want(true)`; `want(false)` when the player turns Sound off), and the player's first tap or key then
   creates the `AudioContext` inside that gesture, so the first sound after it plays. The module never creates one
@@ -210,7 +211,7 @@ behind a switch of its own that is off by default.
 | Desktop browsers | The system or tab volume. | None. |
 
 We do not guess silent mode (no probing audio output, no heuristics): where the platform gives no switch, the
-player's own control is the Sound switch in the game info sheet.
+player's own control is the sound button in the top-right corner (or the Sound switch in the settings sheet).
 - **Reduced motion:** sounds still play (they are not motion). The deal's cards only fade in then, so the deal is
   **one tap** for the whole deal; a card played still taps once at its arrival time (the fade starts with the same
   delay).

@@ -1,7 +1,8 @@
 namespace Hoss.Ui;
 
 /// <summary>
-/// The player's table settings, per circuit (scoped): switched in the game info sheet. Components re-render
+/// The player's table settings, per circuit (scoped): switched in the settings sheet
+/// (Components/SettingsSheet, the gear in the top-right corner) and, for Sound, by the corner's sound button. Components re-render
 /// on <see cref="Changed"/>.
 /// </summary>
 public sealed class GameSettings
