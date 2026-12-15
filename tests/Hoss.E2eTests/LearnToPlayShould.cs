@@ -105,7 +105,11 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     var status = (await page.Locator("[data-testid=status]").TextContentAsync() ?? "").Trim();
     try
     {
-      if (status == "YOUR BID")
+      if (await page.Locator("[data-testid=next-hand]:not([disabled])").IsVisibleAsync())
+      {
+        await page.Locator("[data-testid=next-hand]").ClickAsync(new() { Timeout = 2_000 });   // the hand summary: CONTINUE
+      }
+      else if (status == "YOUR BID")
       {
         var pass = page.Locator("[data-testid=bid-Pass]");
         await (await pass.IsEnabledAsync() ? pass : page.Locator("[data-testid=bid-pad] button:not([disabled])").First).ClickAsync(new() { Timeout = 2_000 });
@@ -143,10 +147,19 @@ public sealed class LearnToPlayShould(HossAppFixture app)
       const hits = r => r.width > 1 && r.height > 1 && r.left < bubble.right - .5 && r.right > bubble.left + .5
         && r.top < bubble.bottom - .5 && r.bottom > bubble.top + .5;
       const name = e => e.dataset.testid ?? e.closest('[data-place]')?.dataset.place ?? e.className;
+      const shown = e => {
+        for (let a = e; a && a !== document.body; a = a.parentElement) {
+          const style = getComputedStyle(a);
+          if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) < .05) return false;
+        }
+        return true;
+      };
+      // The partner (badge, and their bid or card), every card of the trick, and the status line. The opponents' and
+      // your own bids may sit under it while you read: they are the bids, not the trick.
       const covered = [];
       for (const e of document.querySelectorAll('[data-testid=table-seat-top] [data-testid^=seat-badge], [data-testid=status], '
-          + '.felt [data-place] .playing-card, .felt [data-place] .bid-card, .felt [data-testid=bid-next]'))
-        if (hits(e.getBoundingClientRect())) covered.push(name(e) + ' ' + (e.textContent ?? '').trim().slice(0, 20));
+          + '.felt [data-place] .playing-card, .felt [data-place=top] .bid-card, .felt [data-place=top] [data-testid=bid-next]'))
+        if (shown(e) && hits(e.getBoundingClientRect())) covered.push(name(e) + ' ' + (e.textContent ?? '').trim().slice(0, 20));
       const tappable = ['coach-ok', 'coach-skip'].filter(id => {
         const r = document.querySelector(`[data-testid=${id}]`).getBoundingClientRect();
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -173,7 +186,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
   /// <summary>A coach bubble is up, or it is the learner's move.</summary>
   private const string NextMoment = """
-    () => !!document.querySelector('[data-testid=coach-tip]')
+    () => !!document.querySelector('[data-testid=coach-tip], [data-testid=next-hand]:not([disabled])')
       || /^(YOUR BID|PICK A CARD TO PLAY|GIVE A CARD TO)/.test(document.querySelector('[data-testid=status]')?.textContent.trim() ?? '')
     """;
 

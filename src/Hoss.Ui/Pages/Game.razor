@@ -120,6 +120,11 @@
           <span class="won-bid" data-testid="won-bid"><span class="who">@MyName(view)</span> @mine@BidSuit(view)</span>
         }
       </div>
+      @* LEARN TO PLAY: the coach, only on a lesson table (?learn=true) and only with the LearnMode flag on. *@
+      @if (Learn && Flags.IsOn(HossFeatures.LearnMode) && view.Stage is not (GameStage.Finished or GameStage.Lobby))
+      {
+        <CoachBubble View="view" OnEnd="EndLesson" Hidden="@(_summary is not null && !_summaryWaits)" />
+      }
       @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
       @if (_celebrating is { } big)
       {
@@ -221,12 +226,6 @@
                         Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)" />
     }
   }
-  }
-
-  @* LEARN TO PLAY: the coach, only on a lesson table (?learn=true) and only with the LearnMode flag on. *@
-  @if (Learn && Flags.IsOn(HossFeatures.LearnMode) && View is { Stage: not (GameStage.Finished or GameStage.Lobby) } lesson)
-  {
-    <CoachBubble View="lesson" OnEnd="EndLesson" />
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@

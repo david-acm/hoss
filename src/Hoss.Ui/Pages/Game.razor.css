@@ -836,3 +836,29 @@
   width: calc(32px * var(--hoss-zoom));
   height: auto;
 }
+
+/* LEARN TO PLAY: while a coach bubble is up over the felt's middle-top (Components/Coach/CoachBubble), the side seats'
+   cards and bids step down beside yours, so the bubble sits between your partner's spot and the rest of the trick and
+   covers none of it. Only on a lesson table: no other table has a bubble. */
+.felt:has([data-testid=coach-tip]) ::deep .slot.left,
+.felt:has([data-testid=coach-tip]) ::deep .slot.right {
+  top: auto;
+  bottom: 0;
+  transform: none;
+}
+
+/* On the phone table the trick spots are inset by the side seats' width: the side cards step out past it, to the
+   felt's corners (the side badges sit higher up). */
+@media (max-width: 1023px), (orientation: portrait) {
+  .felt:has([data-testid=coach-tip]) ::deep .slot.left { left: calc(var(--felt-side-clear) * -1 + 8px); }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.right { right: calc(var(--felt-side-clear) * -1 + 8px); }
+}
+
+/* A felt too short for the partner's spot, the bubble and a row of cards (a laptop while you bid, a short phone): the
+   cards and bids on it shrink while the bubble is up, each toward its own edge of the felt. */
+@media (max-height: 900px) {
+  .felt:has([data-testid=coach-tip]) ::deep .slot.top { transform: translateX(-50%) scale(.6); transform-origin: top center; }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.bottom { transform: translateX(-50%) scale(.6); transform-origin: bottom center; }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.left { transform: scale(.6); transform-origin: bottom left; }
+  .felt:has([data-testid=coach-tip]) ::deep .slot.right { transform: scale(.6); transform-origin: bottom right; }
+}

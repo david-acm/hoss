@@ -1,16 +1,24 @@
-/* Over the table, under the top bar, centred: clear of the feedback button (top right) and of the hand and actions
-   below. Above the hand summary (30) so the scoring bubble reads with it; below the feedback button (40). */
+/* On the felt, over its middle-top: under the partner's badge and their bid or card (--coach-top, measured by
+   hoss-coach.js), as wide as the felt allows. Above the cards on the felt; the side seats' cards step down while it is up
+   (Game.razor.css), so it covers no card of the trick. */
 .coach {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  position: absolute;
+  top: var(--coach-top, 30%);
   left: 50%;
   transform: translateX(-50%);
-  z-index: 36;
-  width: min(92vw, 440px);
+  z-index: 8;
+  width: min(calc(100% - 16px), 520px);
   display: flex;
   justify-content: center;
   pointer-events: none;
-  zoom: var(--hoss-zoom);
+}
+
+/* No bubble: the LESSON · SKIP pill in the felt's top-left corner, clear of the partner's badge and the trick. */
+.coach.idle {
+  top: 8px;
+  left: 8px;
+  transform: none;
+  width: auto;
 }
 
 .bubble,
@@ -100,4 +108,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bubble { animation: none; }
+}
+
+/* A short phone: a tighter bubble, so the partner's spot, the bubble and the trick's row all fit on the felt. */
+@media (max-height: 700px) {
+  .bubble { gap: 2px; padding: 4px 6px 6px 10px; }
+  .text { font-size: 13px; line-height: 1.22; }
+  .skip, .ok { min-height: 28px; padding: 0 10px; }
 }

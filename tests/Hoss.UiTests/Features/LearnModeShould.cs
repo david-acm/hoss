@@ -179,6 +179,11 @@ public sealed class LearnModeShould : UiTest
   {
     FlagOn();
     var cut = Table(Scored(bidder: 0, bid: Bid.Four, taken: 5, points: 5));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=next-hand]"));
+    cut.FindAll("[data-testid=coach-tip]").Should().BeEmpty("the hand summary is over the table: the coach waits for it");
+
+    cut.Find("[data-testid=next-hand]").Click();   // CONTINUE: Dee deals
+
     cut.WaitForAssertion(() => cut.Find("[data-testid=coach-title]").TextContent.Should().Be("SCORING"));
 
     TextOf(cut.Find("[data-testid=coach-ok]")).Should().Be("PLAY ON");

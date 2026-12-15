@@ -1,10 +1,17 @@
 @namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 @* The LEARN TO PLAY coach (owner decision 1): only on a lesson table, never on a normal game. One short bubble at a
    time near the top of the table, saying the idea that fits the moment (Table/Coach); GOT IT dismisses it and the next
    one comes when its moment does. SKIP is always on screen and ends the lesson; the last bubble (scoring) ends it with
-   PLAY ON. Either way the game goes on as a normal game. *@
+   PLAY ON. Either way the game goes on as a normal game. The bubble sits on the felt over its middle-top, under the
+   partner's badge and bid (hoss-coach.js measures where); while it is up the table moves the side seats' cards down
+   beside yours (Game.razor.css), so the trick stays in view. With no bubble, a small LESSON · SKIP pill sits in the
+   felt's top-left corner. *@
 
-<div class="coach" data-testid="coach" role="region" aria-label="Lesson">
+@if (!Hidden)
+{
+<div class="coach @(_line is null ? "idle" : "")" data-testid="coach" role="region" aria-label="Lesson" @ref="_root">
   @if (_line is { } line)
   {
     <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" role="status" aria-live="polite" @key="line.Tip">
@@ -24,6 +31,7 @@
     </div>
   }
 </div>
+}
 
 @code {
   private readonly HashSet<CoachTip> _seen = [];
@@ -37,8 +45,16 @@
   [Parameter]
   public EventCallback OnEnd { get; set; }
 
+  /// <summary>The hand summary is over the table: nothing shows, and the next idea waits until it closes.</summary>
+  [Parameter]
+  public bool Hidden { get; set; }
+
   // A bubble on screen stays, as worded when it came, until it is dismissed: one idea at a time, never swapped mid-read.
-  protected override void OnParametersSet() => _line ??= Coach.Next(View, _seen);
+  protected override void OnParametersSet()
+  {
+    if (!Hidden)
+      _line ??= Coach.Next(View, _seen);
+  }
 
   private async Task DismissAsync(CoachLine line)
   {
@@ -51,4 +67,34 @@
   }
 
   private Task EndAsync() => OnEnd.InvokeAsync();
+
+  private ElementReference _root;
+  private IJSObjectReference? _module;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_line is null || Hidden)
+      return;
+    try
+    {
+      _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-coach.js");
+      await _module.InvokeVoidAsync("place", _root);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to measure in (prerendering, a lost circuit): the bubble keeps its default place on the felt.
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (_module is not null)
+        await _module.DisposeAsync();
+    }
+    catch (JSDisconnectedException)
+    {
+    }
+  }
 }
