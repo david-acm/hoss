@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Hoss.Ui.Components;
+using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.Components;
@@ -129,6 +130,90 @@ public sealed partial class LogoShould : UiTest
     rivets.Should().HaveCount(4);
     rivets.Where(r => !Inside(frame, r)).Should().BeEmpty("every rivet is set inside the frame");
   }
+
+  /// <summary>
+  /// In season on wood, snow lies along the keystone's upper edge: across the flat top and on both notches' ledges, never
+  /// floating where the old arch was; the holly sits in the left notch.
+  /// </summary>
+  [Fact]
+  public void LaySnowAlongTheKeystonesTopAndNotchesInSeason()
+  {
+    var cut = Render<Logo>(p => p.AddCascadingValue(new SeasonLook(Season.Christmas, SeasonStyle.Folk)));
+    var edge = UpperEdge(Outline(cut.Find("path.rim")));
+
+    var snow = cut.FindAll("[data-testid=logo-season] path.snow").SelectMany(Points).ToList();
+    snow.Should().NotBeEmpty();
+    snow.Where(p => Distance(edge, p) > 12).Should().BeEmpty("the snow rests on the top and the notches' ledges");
+    snow.Min(p => p.X).Should().BeLessThanOrEqualTo(edge[0].X + 2, "it reaches the left ledge");
+    snow.Max(p => p.X).Should().BeGreaterThanOrEqualTo(edge[^1].X - 2, "and the right one");
+
+    var holly = cut.Find("[data-testid=logo-season] .holly");
+    var notch = edge[1];
+    var berries = cut.FindAll(".holly .berry").Select(b => Placed(holly, (Number(b, "cx"), Number(b, "cy")))).ToList();
+    berries.Should().HaveCount(3);
+    berries.Where(b => Distance([notch], b) > 14).Should().BeEmpty("the holly sits in the left notch");
+  }
+
+  [Fact]
+  public void StringTheLightsAlongTheKeystonesTopAndNotchesInSeason()
+  {
+    var cut = Render<Logo>(p => p.AddCascadingValue(new SeasonLook(Season.Christmas, SeasonStyle.Arcade)));
+    var edge = UpperEdge(Outline(cut.Find("path.rim")));
+
+    var wire = Points(cut.Find("[data-testid=logo-season] path.wire")).ToList();
+    wire.Where(p => Distance(edge, p) > 12).Should().BeEmpty("the wire follows the top and the notches");
+    wire.Min(p => p.X).Should().BeLessThanOrEqualTo(edge[0].X + 2, "it starts on the left shoulder");
+    wire.Max(p => p.X).Should().BeGreaterThanOrEqualTo(edge[^1].X - 2, "and ends on the right one");
+
+    var bulbs = cut.FindAll("ellipse.bulb").Select(b => (Number(b, "cx"), Number(b, "cy"))).ToList();
+    bulbs.Should().HaveCount(10);
+    bulbs.Where(b => Distance(edge, b) > 12).Should().BeEmpty("each bulb hangs from the wire");
+    bulbs.Count(b => b.Item1 < 200).Should().Be(bulbs.Count(b => b.Item1 > 200), "the string is symmetric");
+  }
+
+  /// <summary>The keystone's upper edge, left shoulder to right: the ledge, the notch, the top, the notch, the ledge.</summary>
+  private static List<(double X, double Y)> UpperEdge(List<(double X, double Y)> rim)
+  {
+    var shoulder = rim.Max(p => p.X);
+    var shoulderY = rim.Single(p => p.X == shoulder).Y;
+    var upper = rim.Where(p => p.Y <= shoulderY).ToList();
+    var left = upper.Single(p => p.X == upper.Min(q => q.X));
+    var start = upper.IndexOf(left);
+    return Enumerable.Range(0, upper.Count).Select(i => upper[(start + i) % upper.Count]).ToList();
+  }
+
+  private static double Distance(IReadOnlyList<(double X, double Y)> polyline, (double X, double Y) p)
+  {
+    if (polyline.Count == 1)
+      return Math.Sqrt(Math.Pow(p.X - polyline[0].X, 2) + Math.Pow(p.Y - polyline[0].Y, 2));
+    var best = double.MaxValue;
+    for (var i = 1; i < polyline.Count; i++)
+    {
+      var (a, b) = (polyline[i - 1], polyline[i]);
+      var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+      var t = Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (dx * dx + dy * dy), 0, 1);
+      best = Math.Min(best, Math.Sqrt(Math.Pow(p.X - (a.X + t * dx), 2) + Math.Pow(p.Y - (a.Y + t * dy), 2)));
+    }
+    return best;
+  }
+
+  /// <summary>Every coordinate pair a path names, its curves' control points included.</summary>
+  private static IEnumerable<(double X, double Y)> Points(AngleSharp.Dom.IElement path) =>
+    Point().Matches(path.GetAttribute("d") ?? "").Select(m =>
+      (double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture),
+       double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
+
+  /// <summary>A point of a group's child, placed by the group's translate(x y) scale(s).</summary>
+  private static (double X, double Y) Placed(AngleSharp.Dom.IElement group, (double X, double Y) p)
+  {
+    var m = Placement().Match(group.GetAttribute("transform") ?? "");
+    m.Success.Should().BeTrue("the sprig is placed with translate(x y) scale(s)");
+    var n = (int i) => double.Parse(m.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+    return (n(1) + n(3) * p.X, n(2) + n(3) * p.Y);
+  }
+
+  [GeneratedRegex(@"^translate\((-?[\d.]+)[ ,](-?[\d.]+)\) scale\(([\d.]+)\)$")]
+  private static partial Regex Placement();
 
   private static void ShouldBeAKeystone(IReadOnlyList<(double X, double Y)> outline)
   {
