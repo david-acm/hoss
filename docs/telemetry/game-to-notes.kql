@@ -1,0 +1,6 @@
+let gameCode = toint("$gameCode");
+customEvents
+| where timestamp > ago(30d)
+| where name == "Hoss.FeedbackSubmitted" and toint(customDimensions.GameId) == gameCode
+| project timestamp, Category = tostring(customDimensions.Category), Stage = tostring(customDimensions.Stage),
+          FeedbackId = tostring(customDimensions.FeedbackId), VisitId = tostring(customDimensions.VisitId)

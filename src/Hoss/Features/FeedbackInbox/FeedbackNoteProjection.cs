@@ -16,4 +16,8 @@ public sealed class FeedbackNoteProjection : SingleStreamProjection<FeedbackNote
   public static FeedbackNote Create(IEvent<V1.FeedbackSubmitted> e) =>
     new(e.StreamKey!, e.Timestamp, e.Data.Message, e.Data.Category.ToString(), e.Data.Page, e.Data.GameId, e.Data.Stage, e.Data.Theme,
       e.Data.Viewport, e.Data.UserAgent);
+
+  public static FeedbackNote Create(IEvent<V2.FeedbackSubmittedV2> e) =>
+    new(e.StreamKey!, e.Timestamp, e.Data.Message, e.Data.Category.ToString(), e.Data.Page, e.Data.GameId, e.Data.Stage, e.Data.Theme,
+      e.Data.Viewport, e.Data.UserAgent, e.Data.VisitId);
 }

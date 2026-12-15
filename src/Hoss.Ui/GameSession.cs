@@ -17,6 +17,7 @@ using Hoss.Features.Rematch;
 using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
 using Hoss.Features.SubmitFeedback;
+using Hoss.Features.Usage;
 
 namespace Hoss.Ui;
 
@@ -33,6 +34,58 @@ namespace Hoss.Ui;
 public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 {
   private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
+  /// <summary>
+  /// This visit's random id (<see cref="Visit"/>): made with the session, so new for each page load (a circuit) or app
+  /// launch, never derived from anything about the player and never stored. Every call sends it in <see cref="Visit.Header"/>.
+  /// </summary>
+  public Guid VisitId { get; } = Stamp(http);
+
+  private static Guid Stamp(HttpClient http)
+  {
+    var visit = Guid.NewGuid();
+    http.DefaultRequestHeaders.Remove(Visit.Header);
+    http.DefaultRequestHeaders.Add(Visit.Header, visit.ToString());
+    return visit;
+  }
+
+  /// <summary>
+  /// Reports a usage event of this visit (<c>POST api/usage</c>, docs/telemetry.md): one name from the fixed list, the flag
+  /// for a flag seen. Returns whether the server took it; a failure never reaches the page (nothing depends on it).
+  /// </summary>
+  public async Task<bool> SendUsageAsync(UsageEvent usage, string? flag = null, CancellationToken ct = default)
+  {
+    try
+    {
+      using var response = await http.PostAsJsonAsync(SendUsage.Route.TrimStart('/'), new SendUsage(VisitId, usage, flag), ct);
+      return response.IsSuccessStatusCode;
+    }
+    catch (HttpRequestException)
+    {
+      return false;
+    }
+  }
+
+  private readonly Dictionary<string, bool> _flagsSeen = [];
+
+  /// <summary>
+  /// Reports which feature flags this visit sees (<see cref="UsageEvent.FlagOn"/> / <see cref="UsageEvent.FlagOff"/>), each
+  /// once a visit, and again only if it is switched while the visit lasts.
+  /// </summary>
+  public async Task SeeFlagsAsync(IReadOnlyDictionary<string, bool> flags, CancellationToken ct = default)
+  {
+    foreach (var (name, on) in flags)
+    {
+      lock (_flagsSeen)
+      {
+        if (_flagsSeen.TryGetValue(name, out var seen) && seen == on)
+          continue;
+        _flagsSeen[name] = on;
+      }
+
+      await SendUsageAsync(on ? UsageEvent.FlagOn : UsageEvent.FlagOff, name, ct);
+    }
+  }
 
   /// <summary>The name typed on the landing page, carried to the lobby.</summary>
   public string Name { get; set; } = "";
@@ -384,7 +437,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   {
     try
     {
-      using var response = await http.PostAsJsonAsync("api/feedback", feedback, ct);
+      using var response = await http.PostAsJsonAsync("api/feedback", feedback with { VisitId = VisitId }, ct);
       return response.IsSuccessStatusCode;
     }
     catch (HttpRequestException)

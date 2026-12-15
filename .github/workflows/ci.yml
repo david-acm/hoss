@@ -136,6 +136,13 @@ jobs:
           shellcheck infra/scripts/leave-free-tier.sh tests/scripts/leave-free-tier.test.sh
           bash tests/scripts/leave-free-tier.test.sh
 
+      # The saved telemetry queries (docs/telemetry/*.kql) are what both docs/telemetry.md and the Grafana dashboard
+      # (infra/modules/telemetry-dashboard.bicep) show; this fails when they drift. Builds the module with bicep if present.
+      - name: Script tests (telemetry queries)
+        run: |
+          shellcheck tests/scripts/telemetry-queries.test.sh
+          bash tests/scripts/telemetry-queries.test.sh
+
       - name: Script tests (coverage gate)
         run: |
           shellcheck tests/scripts/coverage.sh tests/scripts/coverage-gate.sh tests/scripts/coverage-gate.test.sh

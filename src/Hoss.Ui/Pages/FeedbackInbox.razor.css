@@ -136,6 +136,13 @@ h1 {
   color: var(--hoss-text-muted);
 }
 
+.note-id {
+  font-size: 12px;
+  color: var(--hoss-text-muted);
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
 .note-message {
   margin: 0;
   font-size: 16px;

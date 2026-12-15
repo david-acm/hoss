@@ -34,6 +34,7 @@ public static class BotTurnHandler
     Shuffler shuffler,
     ILogger<BotTurn> logger)
   {
+    System.Diagnostics.Activity.Current?.SetTag(Telemetry.Tags.GameId, turn.GameId);   // find a game's bot turns in its traces
     if (game.Version != turn.Version || BotTurn.Due(game) is not { } due || due.Seat != turn.Seat)
       return (new Events(), null);
 

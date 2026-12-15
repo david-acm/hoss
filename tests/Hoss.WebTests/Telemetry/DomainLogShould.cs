@@ -57,6 +57,76 @@ public class DomainLogShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Log_a_feedback_submission_with_the_id_the_inbox_keeps()
+  {
+    var (result, _) = await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new SubmitFeedback("Secret words", FeedbackCategory.Bug)).ToUrl("/api/feedback");
+      s.StatusCodeShouldBeOk();
+    });
+    var feedbackId = (await result.ReadAsJsonAsync<SubmitFeedbackResponse>())!.FeedbackId;
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Properties.Should()
+      .Contain("Milestone", "FeedbackSubmitted").And.Contain("FeedbackId", feedbackId);
+  }
+
+  [Fact]
+  public async Task Log_a_person_joining_by_seat_and_team_without_their_name()
+  {
+    var gameId = await Host.CreateGameAsync();
+    Logs.Clear();
+
+    await Host.JoinAsync(gameId, "Ann Example", Team.EastWest);
+
+    var properties = Logs.For<GameMilestones>().Should().ContainSingle().Subject.Properties;
+    properties.Should().Contain("Milestone", "PlayerJoined").And.Contain("GameId", gameId).And.Contain("Team", Team.EastWest)
+      .And.ContainKey("Seat");
+    properties.Values.Should().NotContain("Ann Example");
+  }
+
+  [Fact]
+  public async Task Write_a_milestone_in_the_visit_whose_request_caused_it()
+  {
+    var visit = Guid.NewGuid();
+
+    await TrackScenarioAsync(s =>
+    {
+      s.WithRequestHeader(Hoss.Features.Usage.Visit.Header, visit.ToString());
+      s.Post.Url("/api/games");
+      s.StatusCodeShouldBeOk();
+    });
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Visit.Should().Be(visit);
+  }
+
+  [Fact]
+  public async Task Write_a_milestone_in_no_visit_when_the_request_names_none_or_a_bad_one()
+  {
+    await TrackScenarioAsync(s =>
+    {
+      s.WithRequestHeader(Hoss.Features.Usage.Visit.Header, "Ann Example");
+      s.Post.Url("/api/games");
+      s.StatusCodeShouldBeOk();
+    });
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Visit.Should().BeNull();
+  }
+
+  [Fact]
+  public async Task Log_feedback_with_the_visit_it_names()
+  {
+    var visit = Guid.NewGuid();
+
+    await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new SubmitFeedback("Secret words", VisitId: visit)).ToUrl("/api/feedback");
+      s.StatusCodeShouldBeOk();
+    });
+
+    Logs.For<GameMilestones>().Should().ContainSingle().Which.Properties.Should().Contain("VisitId", visit);
+  }
+
+  [Fact]
   public void Export_nothing_without_an_application_insights_connection_string() =>
     Host.Services.GetService<TracerProvider>().Should().BeNull();
 }

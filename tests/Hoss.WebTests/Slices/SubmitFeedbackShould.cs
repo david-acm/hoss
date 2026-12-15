@@ -12,6 +12,8 @@ namespace Hoss.WebTests.Slices;
 
 public class SubmitFeedbackShould(AppFixture fixture) : IntegrationTest(fixture)
 {
+  private static readonly Guid Visit = new("0b7e5c1d-0000-4000-8000-0000000000aa");
+
   [Fact]
   public async Task Start_a_feedback_stream_of_its_own_and_return_its_id()
   {
@@ -20,13 +22,13 @@ public class SubmitFeedbackShould(AppFixture fixture) : IntegrationTest(fixture)
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
       s.Post.Json(new SubmitFeedback(" Cards are tiny ", FeedbackCategory.Bug, "/games/1/play", gameId, GameStage.Lobby,
-        "wood", "390x844", "Mozilla/5.0")).ToUrl("/api/feedback");
+        "wood", "390x844", "Mozilla/5.0", Visit)).ToUrl("/api/feedback");
       s.StatusCodeShouldBeOk();
     });
 
     var feedbackId = (await result.ReadAsJsonAsync<SubmitFeedbackResponse>())!.FeedbackId;
-    (await FeedbackEventsOf(feedbackId)).Should().Equal(new V1.FeedbackSubmitted(feedbackId, "Cards are tiny",
-      FeedbackCategory.Bug, "/games/1/play", gameId, GameStage.Lobby, "wood", "390x844", "Mozilla/5.0"));
+    (await FeedbackEventsOf(feedbackId)).Should().Equal(new V2.FeedbackSubmittedV2(feedbackId, "Cards are tiny",
+      FeedbackCategory.Bug, "/games/1/play", gameId, GameStage.Lobby, "wood", "390x844", "Mozilla/5.0", Visit));
     (await EventsOf(gameId)).Should().HaveCount(1, "feedback never touches the game's stream");
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
@@ -43,7 +45,7 @@ public class SubmitFeedbackShould(AppFixture fixture) : IntegrationTest(fixture)
 
     var feedbackId = (await result.ReadAsJsonAsync<SubmitFeedbackResponse>())!.FeedbackId;
     (await FeedbackEventsOf(feedbackId)).Should().Equal(
-      new V1.FeedbackSubmitted(feedbackId, "Hello", FeedbackCategory.Other, null, null, null, null, null, null));
+      new V2.FeedbackSubmittedV2(feedbackId, "Hello", FeedbackCategory.Other, null, null, null, null, null, null, null));
   }
 
   [Fact]

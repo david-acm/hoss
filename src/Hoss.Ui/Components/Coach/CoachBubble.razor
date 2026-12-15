@@ -1,13 +1,15 @@
 @namespace Hoss.Ui.Components
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject GameSession Session
 @* The LEARN TO PLAY coach (owner decision 1): only on a lesson table, never on a normal game. One short bubble at a
    time near the top of the table, saying the idea that fits the moment (Table/Coach); GOT IT dismisses it and the next
    one comes when its moment does. SKIP is always on screen and ends the lesson; the last bubble (scoring) ends it with
    PLAY ON. Either way the game goes on as a normal game. The bubble sits on the felt over its middle-top, under the
    partner's badge and bid (hoss-coach.js measures where); while it is up the table moves the side seats' cards down
    beside yours (Game.razor.css), so the trick stays in view. With no bubble, a small LESSON · SKIP pill sits in the
-   felt's top-left corner. *@
+   felt's top-left corner. Each idea shown, SKIP and PLAY ON are reported as usage events (docs/telemetry.md): the lesson's
+   funnel. *@
 
 @if (!Hidden)
 {
@@ -17,7 +19,7 @@
     <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" role="status" aria-live="polite" @key="line.Tip">
       <span class="head">
         <span class="title" data-testid="coach-title">@line.Title</span>
-        <button type="button" class="skip" data-testid="coach-skip" @onclick="EndAsync">SKIP</button>
+        <button type="button" class="skip" data-testid="coach-skip" @onclick="SkipAsync">SKIP</button>
         <button type="button" class="ok" data-testid="coach-ok" @onclick="() => DismissAsync(line)">@(line.Last ? "PLAY ON" : "GOT IT")</button>
       </span>
       <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
@@ -27,7 +29,7 @@
   {
     <div class="lesson" data-testid="coach-lesson">
       <span class="lesson-label">LESSON</span>
-      <button type="button" class="skip" data-testid="coach-skip" @onclick="EndAsync">SKIP</button>
+      <button type="button" class="skip" data-testid="coach-skip" @onclick="SkipAsync">SKIP</button>
     </div>
   }
 </div>
@@ -53,20 +55,48 @@
   protected override void OnParametersSet()
   {
     if (!Hidden)
-      _line ??= Coach.Next(View, _seen);
+      Show(_line ?? Coach.Next(View, _seen));
   }
+
+  private readonly HashSet<CoachTip> _reported = [];
+
+  /// <summary>Puts <paramref name="line"/> up, reporting each idea the first time it shows.</summary>
+  private void Show(CoachLine? line)
+  {
+    _line = line;
+    if (line is not null && _reported.Add(line.Tip))
+      _ = Session.SendUsageAsync(UsageOf(line.Tip));
+  }
+
+  /// <summary>The usage event reported when <paramref name="tip"/> is first shown (docs/telemetry.md#usage-events).</summary>
+  public static UsageEvent UsageOf(CoachTip tip) => tip switch
+  {
+    CoachTip.Bidding => UsageEvent.CoachBidding,
+    CoachTip.Hoss => UsageEvent.CoachHoss,
+    CoachTip.Trump => UsageEvent.CoachTrump,
+    CoachTip.Bars => UsageEvent.CoachBars,
+    CoachTip.Follow => UsageEvent.CoachFollow,
+    _ => UsageEvent.CoachScoring,
+  };
 
   private async Task DismissAsync(CoachLine line)
   {
     _seen.Add(line.Tip);
     _line = null;
     if (line.Last)
-      await EndAsync();
+    {
+      _ = Session.SendUsageAsync(UsageEvent.LearnFinished);
+      await OnEnd.InvokeAsync();
+    }
     else
-      _line = Coach.Next(View, _seen);
+      Show(Coach.Next(View, _seen));
   }
 
-  private Task EndAsync() => OnEnd.InvokeAsync();
+  private Task SkipAsync()
+  {
+    _ = Session.SendUsageAsync(UsageEvent.LearnSkipped);
+    return OnEnd.InvokeAsync();
+  }
 
   private ElementReference _root;
   private IJSObjectReference? _module;

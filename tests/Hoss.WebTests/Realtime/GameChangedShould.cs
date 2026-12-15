@@ -31,6 +31,21 @@ public class GameChangedShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Carry_the_moves_traceparent_so_each_screens_re_read_joins_its_trace()
+  {
+    var gameId = await Host.CreateGameAsync();
+    Hub.Clear();
+    using var spans = new Telemetry.TracingShould.Spans("Microsoft.AspNetCore", "Wolverine");
+
+    await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+
+    var pushed = (GameResponse)Hub.Pushes.Should().ContainSingle().Subject.Args.Single()!;
+    System.Diagnostics.ActivityContext.TryParse(pushed.TraceParent, null, out var move).Should().BeTrue(pushed.TraceParent);
+    spans.Stopped.Should().Contain(a => a.Source.Name == "Microsoft.AspNetCore" && a.TraceId == move.TraceId,
+      "the push belongs to the trace of the join that caused it");
+  }
+
+  [Fact]
   public async Task Push_nothing_for_a_game_that_does_not_exist()
   {
     await Host.InvokeMessageAndWaitAsync(new GameChanged(1));

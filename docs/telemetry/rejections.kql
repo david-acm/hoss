@@ -1,0 +1,5 @@
+traces
+| where timestamp > ago(7d)
+| where customDimensions.CategoryName == "Hoss.Features.Rejection"
+| summarize Rejections = count() by RuleBroken = tostring(customDimensions.RuleBroken)
+| order by Rejections desc

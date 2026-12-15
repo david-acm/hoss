@@ -136,6 +136,31 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void SayFeedbackCarriesTheVisitButNeverTheNameOrSeat()
+  {
+    var feedback = TextOf(Render<Privacy>().Find("[data-testid=privacy-feedback]"));
+
+    feedback.Should().Contain("Your name and seat are not sent with it").And.Contain("random visit id");
+  }
+
+  [Fact]
+  public void SayDiagnosticsUseARandomVisitIdKeptThirtyDays()
+  {
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+
+    telemetry.Should().Contain("random visit id").And.Contain("new each time").And.Contain("30 days");
+  }
+
+  [Fact]
+  public void SayWhichScreensAndButtonsAndLessonStepsAreRecorded()
+  {
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+
+    telemetry.Should().Contain("which screens you opened and which buttons you pressed")
+      .And.Contain("LEARN TO PLAY").And.Contain("features were switched on");
+  }
+
+  [Fact]
   public void SayTheFontsComeFromHossItself()
   {
     TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("fonts are served by Hoss itself");

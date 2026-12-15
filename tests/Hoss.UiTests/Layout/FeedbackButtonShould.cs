@@ -62,7 +62,7 @@ public class FeedbackButtonShould : UiTest
 
     cut.WaitForAssertion(() => Api.BodyOf<SubmitFeedback>(HttpMethod.Post, Feedback).Should().Be(new SubmitFeedback(
       "The bid pad is hard to reach", FeedbackCategory.Bug, "/games/123456/play", 123456, GameStage.Bidding, "wood",
-      "390x844", "Mozilla/5.0 (Test)")));
+      "390x844", "Mozilla/5.0 (Test)", Session.VisitId)));
   }
 
   [Fact]
@@ -77,7 +77,7 @@ public class FeedbackButtonShould : UiTest
     cut.Find("[data-testid=feedback-send]").Click();
 
     cut.WaitForAssertion(() => Api.BodyOf<SubmitFeedback>(HttpMethod.Post, Feedback).Should().Be(new SubmitFeedback(
-      "Nice", null, "/", null, null, "wood", "390x844", "Mozilla/5.0 (Test)")));
+      "Nice", null, "/", null, null, "wood", "390x844", "Mozilla/5.0 (Test)", Session.VisitId)));
   }
 
   [Fact]
@@ -137,7 +137,7 @@ public class FeedbackButtonShould : UiTest
     cut.Find("[data-testid=feedback-send]").Click();
 
     cut.WaitForAssertion(() => Api.BodyOf<SubmitFeedback>(HttpMethod.Post, Feedback).Should().Be(
-      new SubmitFeedback("Hi", null, "/", null, null, "wood", null, null)));
+      new SubmitFeedback("Hi", null, "/", null, null, "wood", null, null, Session.VisitId)));
   }
 
   [Fact]

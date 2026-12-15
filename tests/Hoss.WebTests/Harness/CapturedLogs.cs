@@ -63,8 +63,12 @@ public sealed class CapturedLogs : ILoggerProvider
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
       logs.Add(new LogEntry(category, logLevel, state is IEnumerable<KeyValuePair<string, object?>> pairs
         ? pairs.ToDictionary(p => p.Key, p => p.Value)
-        : new Dictionary<string, object?>()));
+        : new Dictionary<string, object?>(), Hoss.Telemetry.VisitScope.Current));
   }
 }
 
-public sealed record LogEntry(string Category, LogLevel Level, IReadOnlyDictionary<string, object?> Properties);
+/// <summary>
+/// One written line. <see cref="Visit"/> is the visit the line was written in (<c>VisitScope.Current</c>, from the
+/// request's <c>X-Hoss-Visit</c> header): what the telemetry's log processor stamps on it as <c>VisitId</c>.
+/// </summary>
+public sealed record LogEntry(string Category, LogLevel Level, IReadOnlyDictionary<string, object?> Properties, Guid? Visit = null);

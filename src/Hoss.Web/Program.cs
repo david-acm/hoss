@@ -39,6 +39,8 @@ builder.Services.AddHossUi();
 var app = builder.Build();
 
 app.MapHossHealth();
+// Each request runs in the visit its X-Hoss-Visit header names; its span gets the visit and the game (docs/telemetry.md).
+app.UseHossVisits();
 // A database fault on an API call is a 503 the page can explain, not a 500 (#96).
 DatabaseUnavailable.Guard(app);
 // Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).
