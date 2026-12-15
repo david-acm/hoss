@@ -12,5 +12,11 @@ public static class ThemeMusic
   /// <summary>Every tune shipped in wwwroot/music.</summary>
   public static IReadOnlyList<string> Tunes { get; } = [BrassRailWaltz, NightShift];
 
-  public static string For(string theme) => theme == HossThemes.Neon.Name ? NightShift : BrassRailWaltz;
+  /// <summary>The theme tunes, which loop.</summary>
+  public static IReadOnlyList<string> Loops => throw new NotImplementedException();
+
+  /// <summary>The carols arranged in a season style.</summary>
+  public static IReadOnlyList<string> Carols(SeasonStyle style) => throw new NotImplementedException();
+
+  public static string For(string theme, SeasonLook? season = null) => theme == HossThemes.Neon.Name ? NightShift : BrassRailWaltz;
 }

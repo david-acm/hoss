@@ -1,3 +1,4 @@
+using Hoss.Features.GetFeatures;
 using Hoss.Ui.Layout;
 using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
@@ -7,7 +8,7 @@ namespace Hoss.UiTests.Layout;
 
 /// <summary>
 /// The background music: one tune per theme, asked of hoss-music.js only while the Music switch is on (off by default),
-/// swapped when the theme changes, stopped when Music is turned off. The module does the fetching, looping, fading and
+/// swapped when the theme changes, stopped when Music is turned off; in the Christmas season the theme's carols instead. The module does the fetching, looping, fading and
 /// ducking; here only what the page asks of it.
 /// </summary>
 public sealed class MusicPlayerShould : UiTest
@@ -116,6 +117,46 @@ public sealed class MusicPlayerShould : UiTest
   public void GiveEveryThemeATune()
   {
     HossThemes.All.Select(t => ThemeMusic.For(t.Name)).Should().OnlyHaveUniqueItems().And.OnlyContain(t => ThemeMusic.Tunes.Contains(t));
+  }
+
+  [Theory]
+  [InlineData("wood", "christmas-folk")]
+  [InlineData("neon", "christmas-arcade")]
+  public void PlayTheThemesCarolsInSeason(string theme, string carols)
+  {
+    var module = Music();
+    Themes.Select(theme);
+    var cut = Render<MusicPlayer>(p => p.AddCascadingValue(Themes.Current.LookFor(Season.Christmas)!));
+
+    cut.InvokeAsync(() => Settings.SetMusic(true));
+
+    cut.WaitForAssertion(() => Asked(module).Should().Equal(carols));
+  }
+
+  [Fact]
+  public void TurnToTheCarolsWhenTheSeasonIsSwitchedOnAndBackWhenItIsOff()
+  {
+    var module = Music();
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.Christmas] = false });
+    var cut = Render<HossThemeProvider>(p => p.AddChildContent<MusicPlayer>());
+    cut.InvokeAsync(() => Settings.SetMusic(true));
+    cut.WaitForAssertion(() => Asked(module).Should().Equal("brass-rail-waltz"));
+
+    cut.InvokeAsync(() => Flags.Set(new Dictionary<string, bool> { [HossFeatures.Christmas] = true }));
+    cut.WaitForAssertion(() => Asked(module).Should().Equal("brass-rail-waltz", "christmas-folk"));
+
+    cut.InvokeAsync(() => Flags.Set(new Dictionary<string, bool> { [HossFeatures.Christmas] = false }));
+    cut.WaitForAssertion(() => Asked(module).Should().Equal("brass-rail-waltz", "christmas-folk", "brass-rail-waltz"));
+  }
+
+  [Theory]
+  [InlineData(SeasonStyle.Folk, "christmas-folk", new[] { "silent-night-folk", "deck-the-halls-folk", "jingle-bells-folk" })]
+  [InlineData(SeasonStyle.Arcade, "christmas-arcade", new[] { "silent-night-arcade", "deck-the-halls-arcade", "jingle-bells-arcade" })]
+  public void ArrangeTheThreeCarolsInEachStyle(SeasonStyle style, string playlist, string[] carols)
+  {
+    ThemeMusic.For(style == SeasonStyle.Folk ? "wood" : "neon", new SeasonLook(Season.Christmas, style)).Should().Be(playlist);
+    ThemeMusic.Carols(style).Should().Equal(carols);
+    ThemeMusic.Tunes.Should().Contain(carols);
   }
 
   [Fact]
