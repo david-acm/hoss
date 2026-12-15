@@ -46,7 +46,8 @@ public sealed class SummaryShould(HossAppFixture app)
     {
       await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=summary-line]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 1 \u2660\uFE0E · took"));   // with the hand's trump, spades
-      await Assertions.Expect(page.Locator("[data-testid=next-hand]")).ToBeFocusedAsync();
+      // A dealer's NEXT HAND takes the focus once the 5 s cool-down has run (HandSummaryModal.CoolDown).
+      await Assertions.Expect(page.Locator("[data-testid=next-hand]")).ToBeFocusedAsync(new() { Timeout = 15_000 });
     });
 
     // A player who doesn't deal still has the summary up, on a phone.

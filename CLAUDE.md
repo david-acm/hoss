@@ -176,7 +176,7 @@ other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/dec
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
 `BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
 `Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
-`Bots:DealDelay`, default 4 s, before dealing after a scored hand) on its own `bots` queue, and sends `BotTurn`. Wolverine's
+`Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
@@ -327,7 +327,7 @@ two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
 paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
 trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
-summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1) and `SeasonCross` (small, still: under the wise
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
 men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
 `Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
 without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
@@ -342,7 +342,8 @@ keeps a small "bid 4" on its badge, `TableView.BidSlots`/`BidsGatherTo`/`Winning
 (`Components/TrumpChoice`: the bid winner picks a suit on the felt and confirms with the main button; others
 see who is naming trump), the Hoss swap (Exchanging: `SwapPanel` on the felt, the ask is the best trump unless
 "Ask for something else" picks another (rule 8), the hand picks the card to give up or to give, one main button sends it), trick play, the hand summary (a modal over the table after each
-scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others, or until the next hand is
+scored hand, open until NEXT HAND, which deals for the dealer and reads CONTINUE for the others; for its first 5 s a bar runs down
+under the button and the dealer's NEXT HAND waits for it (`HandSummaryModal.CoolDown`), or until the next hand is
 dealt: then it fades out on every screen, so the deal plays in the clear, and one the deal overtakes never opens) and the game-won screen (in place of the table at
 `Finished`, with the hand-by-hand table from `HossGame.History`: the six most recent hands after one row for
 the earlier ones; PLAY AGAIN starts the rematch, JOIN REMATCH once someone has, both go to the new lobby; HOME
