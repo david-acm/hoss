@@ -52,6 +52,19 @@ public sealed partial class PrivacyManifestShould
     interaction.Purposes.Should().Equal("NSPrivacyCollectedDataTypePurposeAnalytics");
   }
 
+  [Theory]
+  [InlineData("NSPrivacyCollectedDataTypeOtherDiagnosticData")]
+  [InlineData("NSPrivacyCollectedDataTypePerformanceData")]
+  public void DeclareTheDiagnosticsForAppFunctionalityAndAnalytics(string type)
+  {
+    // The owner's decision: the server's request telemetry (errors, durations) keeps the game running and is also read
+    // on the telemetry dashboard for usage.
+    var diagnostics = Collected().Should().ContainSingle(c => c.Type == type).Subject;
+
+    diagnostics.Purposes.Should().BeEquivalentTo(
+      ["NSPrivacyCollectedDataTypePurposeAppFunctionality", "NSPrivacyCollectedDataTypePurposeAnalytics"]);
+  }
+
   [Fact]
   public void LinkNothingToTheUserAndTrackNothing()
   {
