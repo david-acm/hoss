@@ -310,7 +310,7 @@ each theme's `ChristmasPalette` (`--hoss-xmas-*`, laid over the theme by `HossTh
 snowy card back). The provider cascades a `SeasonLook` (null out of season, `Folk` on wood, `Arcade` on neon) to the
 few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall` (landing and lobby, behind the page
 at z-index -1, none at the table: it shows through dimmed cards), `SeasonSprig` (the felt's top-left corner, the hand
-summary) and the snowflakes by the game-won crown. A decoration draws nothing without the cascade. The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
+summary) and the snowflakes by the game-won crown. A decoration draws nothing without the cascade. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
 
 **Game screens:** `Pages/Game.razor` composes the table from `TableView.For(game, playerId)` and switches on
 `GameStage`. Every stage has its screen: bidding (bids are played like cards: `BidCards` lays each seat's latest bid

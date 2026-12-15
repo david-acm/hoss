@@ -1,6 +1,14 @@
 @namespace Hoss.Ui.Layout
 @inject Hoss.Ui.Theme.SeasonIcons Icons
+@* The page's icons (App.razor's head, rendered statically on each page load, on the server's clock): an SVG favicon, a
+   PNG for browsers without SVG icons, and Apple's. In season with the Christmas flag on, the Christmas set (snow and
+   holly on the Iron Marker); the standard set otherwise (SeasonIcons). Masters in assets/logo. *@
+<link rel="icon" href="@_icons.Favicon" type="image/svg+xml" />
+<link rel="icon" href="@_icons.Png32" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="@_icons.AppleTouch" sizes="180x180" />
 
 @code {
-  protected override void OnInitialized() => throw new NotImplementedException();
+  private Hoss.Ui.Theme.IconSet _icons = Hoss.Ui.Theme.IconSet.Standard;
+
+  protected override void OnInitialized() => _icons = Icons.Now;
 }
