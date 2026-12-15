@@ -143,7 +143,7 @@ def harp(f, seed, vel):
     return vel * ks_string(f, 1.2, 0.85, 0.8, 0.09, seed)
 
 
-# The carols' wood sound (and the waltz only on request, render_waltz(warm=True), an A/B for the owner), measured
+# The wood sound of the carols and the waltz (render_waltz(warm=False) keeps the waltz's earlier voices), measured
 # against real recordings (docs/sound-and-haptics.md#how-the-wood-voices-were-checked): the same instruments, built
 # closer to the real ones. The autoharp's strings are plucked dark (a low-passed pick, away from the bridge), the bass
 # strings strummed too and weighted like a real strum, ringing for seconds through a body with strong low modes until
@@ -350,13 +350,13 @@ def add_reverb(buf, irs, wet):
 
 
 # --------------------------------------------------------------------------------------------------------- waltz
-def render_waltz(score, passes=3, warm=False):
+def render_waltz(score, passes=3, warm=True):
     loop = score["loop_seconds"]
     bar_s = loop / score["bars"]
     beat = bar_s / score["beats_per_bar"]
     total = loop * passes
     melody, strings, bassline, fid = Track(total), Track(total), Track(total), Track(total)
-    if warm:  # the carols' wood voices (an A/B only; the shipped waltz never takes this path)
+    if warm:  # the carols' wood voices (the shipped waltz, the owner's pick; warm=False renders the earlier voices)
         bar_down = [((p * score["bars"] + bar) * bar_s, {m % 12 for m in score["chord_tones"][ch]["harp"]})
                     for p in range(passes) for bar, ch in enumerate(score["chords"])]
         harp_strings, dulcimer_strings = Ringing(autoharp, bar_down, AUTOHARP_PICK), Ringing(mountain_dulcimer, pick=DULCIMER_PICK)

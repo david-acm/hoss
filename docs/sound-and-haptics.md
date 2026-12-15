@@ -199,8 +199,8 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
     - The pulses are wider (lead 38%, arpeggio 30%, instead of 25% and 12.5%) with their sharp edges filtered off.
     - The lead is doubled 7 cents sharp, and the triangle bass is filtered and heavier.
     - The noise drums and bells are softer, and the room is larger (`round_off`).
-  - **Theme tunes:** unchanged. `render_waltz(warm=True)` renders the waltz with the carols' wood voices, for
-    comparison only.
+  - **Theme tunes:** the Brass Rail Waltz plays with the carols' wood voices too (the owner's pick after hearing
+    both; `render_waltz(warm=False)` still renders its earlier voices). Night Shift is unchanged.
 - **How the wood voices were checked:** each instrument was measured the same way as real CC0 recordings from
   Freesound. The recordings were used only for comparison and are not in the repository:
   - an autoharp chord strike, sound 254348 by cmorris035;

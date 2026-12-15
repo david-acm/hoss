@@ -38,7 +38,7 @@ export const playlists = {
 // Where each file's loop starts (seconds into the file; it ends one loop later): inside the half second of the loop
 // that each file holds before it, at the spot both decoded formats repeat most exactly. Written by tools/music/render.py.
 const seams = {
-  'brass-rail-waltz': 0.435, // seam
+  'brass-rail-waltz': 0.41, // seam
   'night-shift': 0.495, // seam
 };
 const LEVEL = 0.045; // the files are at -16 LUFS: about -43 LUFS playing, 8 to 10 dB under the cues
