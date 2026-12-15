@@ -10,7 +10,6 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Memory;
 using Hoss.Ui.Theme;
 using Polecat;
