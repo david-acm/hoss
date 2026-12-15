@@ -14,13 +14,9 @@ namespace Hoss.UiTests.Legal;
 public sealed class PrivacyShould : UiTest
 {
   [Fact]
-  public void SayItIsADraftAndNameEveryMissingOwnerFact()
+  public void NoLongerSayItIsADraftOnceEveryOwnerFactIsGiven()
   {
-    var notice = TextOf(Render<Privacy>().Find("[data-testid=privacy-draft]"));
-
-    notice.Should().Contain("Draft");
-    foreach (var label in OwnerDetails.Missing)
-      notice.Should().Contain(label);
+    Render<Privacy>().FindAll("[data-testid=privacy-draft]").Should().BeEmpty();
   }
 
   [Fact]
@@ -32,14 +28,9 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
-  public void StartWithEveryOwnerFactMissing()
+  public void HaveEveryOwnerFactGiven()
   {
-    OwnerDetails.Missing.Should().BeEquivalentTo(
-    [
-      OwnerDetails.OperatorNameLabel, OwnerDetails.ContactEmailLabel, OwnerDetails.JurisdictionLabel,
-      OwnerDetails.HostingRegionLabel, OwnerDetails.GameDataRetentionLabel, OwnerDetails.TelemetryRetentionLabel,
-      OwnerDetails.AudienceLabel, OwnerDetails.EffectiveDateLabel,
-    ]);
+    OwnerDetails.Missing.Should().BeEmpty();
   }
 
   [Fact]

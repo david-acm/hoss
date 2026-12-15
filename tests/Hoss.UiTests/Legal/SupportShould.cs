@@ -34,9 +34,9 @@ public sealed class SupportShould : UiTest
   }
 
   [Fact]
-  public void ShowTheContactAddressOrItsPlaceholder()
+  public void ShowTheOwnersContactAddress()
   {
-    TextOf(Render<Support>().Find("[data-testid=support-contact]")).Should().Contain(OwnerDetails.ContactEmailLabel);
+    TextOf(Render<Support>().Find("[data-testid=support-contact]")).Should().Contain(OwnerDetails.ContactEmail);
   }
 
   [Fact]

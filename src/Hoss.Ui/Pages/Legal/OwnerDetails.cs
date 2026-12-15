@@ -9,28 +9,28 @@ namespace Hoss.Ui.Pages.Legal;
 public static class OwnerDetails
 {
   /// <summary>The person or legal entity that runs Hoss and is responsible for the data.</summary>
-  public static readonly string? OperatorName = null;
+  public static readonly string? OperatorName = "David Chaparro";
 
   /// <summary>The address players write to for support and privacy requests.</summary>
-  public static readonly string? ContactEmail = null;
+  public static readonly string? ContactEmail = "thehossgame@gmail.com";
 
   /// <summary>The country (and state, where it matters) whose law governs the policy.</summary>
-  public static readonly string? Jurisdiction = null;
+  public static readonly string? Jurisdiction = "United States, Pennsylvania";
 
-  /// <summary>The Azure region the app, its database and its telemetry run in (the infra default is East US 2).</summary>
-  public static readonly string? HostingRegion = null;
+  /// <summary>The Azure region the app, its database and its telemetry run in (production runs in Central US).</summary>
+  public static readonly string? HostingRegion = "United States (Microsoft Azure, Central US)";
 
   /// <summary>How long games, player names and feedback are kept (today: until deleted by hand).</summary>
-  public static readonly string? GameDataRetention = null;
+  public static readonly string? GameDataRetention = "Until deleted on request";
 
   /// <summary>How long diagnostics and server logs are kept (the Log Analytics workspace is set to 30 days).</summary>
-  public static readonly string? TelemetryRetention = null;
+  public static readonly string? TelemetryRetention = "30 days";
 
   /// <summary>Who Hoss is for, in particular whether children are an intended audience.</summary>
-  public static readonly string? Audience = null;
+  public static readonly string? Audience = "Adults and teenagers 13 and over; Hoss is not directed at children under 13";
 
   /// <summary>The date this version of the policy takes effect.</summary>
-  public static readonly string? EffectiveDate = null;
+  public static readonly string? EffectiveDate = "December 15, 2026";
 
   public const string OperatorNameLabel = "operator or legal entity name";
   public const string ContactEmailLabel = "contact email address";
