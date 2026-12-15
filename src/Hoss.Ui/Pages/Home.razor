@@ -8,7 +8,6 @@
 @inject FeatureFlags Flags
 @inject GameSettings Settings
 @inject RecordMemory Records
-@implements IDisposable
 
 <PageTitle>Hoss</PageTitle>
 
@@ -397,10 +396,6 @@
       _busy = false;
     }
   }
-
-  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
-
-  public void Dispose() => Flags.Changed -= OnFlagsChanged;
 
   private async Task JoinAsync()
   {
