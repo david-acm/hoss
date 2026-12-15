@@ -223,6 +223,12 @@
   }
   }
 
+  @* LEARN TO PLAY: the coach, only on a lesson table (?learn=true) and only with the LearnMode flag on. *@
+  @if (Learn && Flags.IsOn(HossFeatures.LearnMode) && View is { Stage: not (GameStage.Finished or GameStage.Lobby) } lesson)
+  {
+    <CoachBubble View="lesson" OnEnd="EndLesson" />
+  }
+
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
   <TableReactions View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
@@ -256,6 +262,10 @@
 
   [SupplyParameterFromQuery]
   public int? PlayerId { get; set; }
+
+  /// <summary>A LEARN TO PLAY lesson (the landing page's link): the coach's bubbles, while the LearnMode flag is on.</summary>
+  [SupplyParameterFromQuery]
+  public bool Learn { get; set; }
 
   private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId) : null;
 
@@ -868,6 +878,10 @@
     CatchSummary();
     StateHasChanged();
   });
+
+  /// <summary>The lesson is over (SKIP, or PLAY ON): the same table, as a normal game, without the coach.</summary>
+  private void EndLesson() =>
+    Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play", replace: true);
 
   /// <summary>A flag switched while the page is open (docs/feature-flags.md): what it shows follows at once.</summary>
   private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);

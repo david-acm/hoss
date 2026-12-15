@@ -749,3 +749,9 @@
     margin: 0;
   }
 }
+
+/* LEARN TO PLAY (LearnMode flag): the join link's quiet look, a touch tighter so the landing still fits a short phone. */
+.learn-link {
+  min-height: 36px;
+  margin-top: -6px;
+}

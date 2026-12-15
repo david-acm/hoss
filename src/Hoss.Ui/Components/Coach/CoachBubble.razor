@@ -1,0 +1,54 @@
+@namespace Hoss.Ui.Components
+@* The LEARN TO PLAY coach (owner decision 1): only on a lesson table, never on a normal game. One short bubble at a
+   time near the top of the table, saying the idea that fits the moment (Table/Coach); GOT IT dismisses it and the next
+   one comes when its moment does. SKIP is always on screen and ends the lesson; the last bubble (scoring) ends it with
+   PLAY ON. Either way the game goes on as a normal game. *@
+
+<div class="coach" data-testid="coach" role="region" aria-label="Lesson">
+  @if (_line is { } line)
+  {
+    <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" role="status" aria-live="polite" @key="line.Tip">
+      <span class="title" data-testid="coach-title">@line.Title</span>
+      <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
+      <span class="buttons">
+        <button type="button" class="skip" data-testid="coach-skip" @onclick="EndAsync">SKIP</button>
+        <button type="button" class="ok" data-testid="coach-ok" @onclick="() => DismissAsync(line)">@(line.Last ? "PLAY ON" : "GOT IT")</button>
+      </span>
+    </div>
+  }
+  else
+  {
+    <div class="lesson" data-testid="coach-lesson">
+      <span class="lesson-label">LESSON</span>
+      <button type="button" class="skip" data-testid="coach-skip" @onclick="EndAsync">SKIP</button>
+    </div>
+  }
+</div>
+
+@code {
+  private readonly HashSet<CoachTip> _seen = [];
+  private CoachLine? _line;
+
+  /// <summary>The table as the learner sees it.</summary>
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  /// <summary>The lesson is over (SKIP, or PLAY ON after the hand is scored): the page drops the coach.</summary>
+  [Parameter]
+  public EventCallback OnEnd { get; set; }
+
+  // A bubble on screen stays, as worded when it came, until it is dismissed: one idea at a time, never swapped mid-read.
+  protected override void OnParametersSet() => _line ??= Coach.Next(View, _seen);
+
+  private async Task DismissAsync(CoachLine line)
+  {
+    _seen.Add(line.Tip);
+    _line = null;
+    if (line.Last)
+      await EndAsync();
+    else
+      _line = Coach.Next(View, _seen);
+  }
+
+  private Task EndAsync() => OnEnd.InvokeAsync();
+}
