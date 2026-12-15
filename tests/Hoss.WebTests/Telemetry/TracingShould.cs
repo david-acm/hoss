@@ -5,6 +5,11 @@ using Hoss.Features.Usage;
 using Hoss.Web;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 
 namespace Hoss.WebTests.Telemetry;
 
@@ -41,6 +46,21 @@ public class TracingShould(AppFixture fixture) : IntegrationTest(fixture)
   [InlineData("/hubs/game/negotiate", false)]
   public void Record_every_request_but_the_probes_and_the_game_hub(string path, bool recorded) =>
     Hoss.Web.Telemetry.Records(new PathString(path)).Should().Be(recorded);
+
+  [Fact]
+  public void Start_tracing_logs_and_metrics_when_a_connection_string_is_set()
+  {
+    var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+      [Hoss.Web.Telemetry.ConnectionStringKey] = "InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://127.0.0.1:9/",
+    }).Build();
+
+    using var provider = new ServiceCollection().AddLogging().AddHossTelemetry(configuration).BuildServiceProvider();
+
+    provider.GetService<TracerProvider>().Should().NotBeNull();
+    provider.GetService<LoggerProvider>().Should().NotBeNull();
+    provider.GetService<MeterProvider>().Should().NotBeNull();
+  }
 
   /// <summary>Every span of one source started while it is open (a process-wide listener: filter on what the test sent).</summary>
   internal sealed class Spans : IDisposable
