@@ -118,33 +118,33 @@ def wood(seed=11):
         # The arch is a sum of whole periods over the tile width, so it wraps; each plank gets its own.
         k = rng.integers(1, 3)
         phase = rng.uniform(0, 2 * np.pi)
-        arch = (np.cos(2 * np.pi * k * xx / w + phase) * rng.uniform(0.12, 0.28) * ph
+        arch = (np.cos(2 * np.pi * k * xx / w + phase) * rng.uniform(0.05, 0.14) * ph
                 + np.cos(2 * np.pi * (k + 2) * xx / w + rng.uniform(0, 2 * np.pi)) * 0.05 * ph)
         centre = rng.uniform(-0.3, 1.3) * ph
-        dist = np.abs(y - centre - arch) + bend * 7 * WOOD_SCALE + wobble * 0.8 * WOOD_SCALE
+        dist = np.abs(y - centre - arch) + bend * 4 * WOOD_SCALE + wobble * 0.7 * WOOD_SCALE
         density = rng.uniform(0.045, 0.07) / WOOD_SCALE * (1 + 0.2 * mottle)
         rings = dist * density * 2 * np.pi + rng.uniform(0, 2 * np.pi)
         f = (rings / (2 * np.pi)) % 1.0
         # Earlywood light and wide, latewood a narrower darker band with a soft edge on one side and a sharper one on the other.
         late = smoothstep(0.40, 0.80, f) * (1 - smoothstep(0.84, 1.0, f))
-        grain = 0.60 - 0.24 * late + 0.13 * streak + 0.05 * mottle
+        grain = 0.58 - 0.18 * late + 0.16 * streak + 0.05 * mottle
         # Pores: short dark dashes along the grain, more of them in the latewood.
         pore = smoothstep(2.1, 3.1, pores) * (0.4 + 0.6 * late)
         grain -= 0.20 * pore
         v[band] = grain[band]
-        tone[band] = rng.uniform(-0.07, 0.07)
+        tone[band] = rng.uniform(-0.10, 0.10)
 
         # The seam at the plank's foot (wraps to the top of the tile): a dark gap, the board's rounded edge in shade
         # above it and the next board's edge catching the light below it.
         g = ph - y                      # distance up from the foot
-        shade[band] += (-0.55 * smoothstep(1.6 * WOOD_SCALE, 0, g)          # the gap
-                        - 0.12 * smoothstep(5 * WOOD_SCALE, 0, g))[band]   # the rounded edge
-        shade[band] += (0.10 * smoothstep(2.2 * WOOD_SCALE, 0, y) * (y >= 1))[band]   # the arris catching the light
+        shade[band] += (-0.70 * smoothstep(2.0 * WOOD_SCALE, 0, g)          # the gap
+                        - 0.16 * smoothstep(6 * WOOD_SCALE, 0, g))[band]   # the rounded edge
+        shade[band] += (0.16 * smoothstep(2.6 * WOOD_SCALE, 0, y) * (y >= 1))[band]   # the arris catching the light
 
         # One butt joint per board, staggered: where two lengths meet, a hairline and a faint step in tone.
         jx = rng.uniform(0.1, 0.9) * w
         d = np.abs(((xx - jx + w / 2) % w) - w / 2)
-        shade[band] += (-0.40 * smoothstep(1.3 * WOOD_SCALE, 0, d) - 0.06 * smoothstep(4 * WOOD_SCALE, 0, d))[band]
+        shade[band] += (-0.30 * smoothstep(1.3 * WOOD_SCALE, 0, d) - 0.05 * smoothstep(4 * WOOD_SCALE, 0, d))[band]
         top += ph
 
     v = (v - np.median(v)) * 1.25 + 0.5 + tone
