@@ -18,7 +18,7 @@ public class QuickReactionsShould(AppFixture fixture) : IntegrationTest(fixture)
   [Fact]
   public async Task Send_a_seated_persons_reaction_to_everyone_at_the_table()
   {
-    var (gameId, ann, bob) = await TwoPeopleAsync();
+    var (gameId, ann, _) = await TwoPeopleAsync();
     await using var annScreen = await ListenAsync(gameId);
     await using var bobScreen = await ListenAsync(gameId);
 
