@@ -169,8 +169,8 @@ public sealed class DevicesShould(HossAppFixture app)
       fit.GetProperty("trickCard").GetDouble().Should().BeGreaterThanOrEqualTo(80);
       fit.GetProperty("feltRatio").GetDouble().Should().BeInRange(0.7, 1.5, "the felt is a table, not a tall slot");
       fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
-      fit.GetProperty("cornerGap").GetDouble().Should().BeInRange(0, 16, "the ⓘ button sits next to the feedback button");
-      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(4, "the ⓘ and feedback buttons are on one line");
+      fit.GetProperty("cornerGap").GetDouble().Should().BeInRange(0, 16, "the ⓘ button sits next to the corner bar (sound, settings, feedback)");
+      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(4, "the ⓘ and the corner bar are on one line");
       await Screens.AssertTrumpMarkClearAsync(page, $"a trick on a {device}");
     }, [(device, width, height)], theme);
   }
@@ -238,7 +238,7 @@ public sealed class DevicesShould(HossAppFixture app)
         seat: '[data-testid^=seat-badge-]',
         tricks: '[data-testid=tricks-line]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
         hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', score: '[data-testid=game-score]',
-        info: '[data-testid=game-info]', feedback: '[data-testid=feedback-button]',
+        info: '[data-testid=game-info]', corner: '[data-testid=corner-bar]',
         trick: '[data-testid=trick-area] [data-testid^=trick-]:not([data-testid=trick-area]):not([data-testid=trick-caption])',
       };
       const items = Object.entries(groups).flatMap(([g, s]) => [...document.querySelectorAll(s)]
@@ -251,14 +251,14 @@ public sealed class DevicesShould(HossAppFixture app)
         if (Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) > 2 && Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) > 2)
           overlaps.push(`${ga} ${a.dataset.testid ?? a.textContent.trim()} over ${gb} ${b.dataset.testid ?? b.textContent.trim()}`);
       }
-      const felt = box('[data-testid=table]'), info = box('[data-testid=game-info]'), feedback = box('[data-testid=feedback-button]');
+      const felt = box('[data-testid=table]'), info = box('[data-testid=game-info]'), corner = box('[data-testid=corner-bar]');
       return {
         handCard: box('[data-testid=hand] button[data-testid^=card-]').width,
         trickCard: box('[data-testid=trick-area] .playing-card').width,
         feltRatio: felt.width / felt.height,
         overlaps,
-        cornerGap: feedback.left - info.right,
-        cornerRise: Math.abs(feedback.top - info.top),
+        cornerGap: corner.left - info.right,
+        cornerRise: Math.abs(corner.top - info.top),
       };
     }
     """;

@@ -151,7 +151,7 @@ public sealed class ReactionsShould : UiTest
   [Fact]
   public void HaveReactionsOnUntilSwitchedOffInTheSheet()
   {
-    var sheet = Render<GameInfoSheet>(p => p.Add(s => s.Open, true).Add(s => s.View, TableView.For(AnasTurnToFollowSpades(), Ana)));
+    var sheet = Render<SettingsSheet>(p => p.Add(s => s.Open, true));
     var toggle = sheet.Find("[data-testid=switch-reactions]");
     toggle.GetAttribute("role").Should().Be("switch");
     toggle.GetAttribute("aria-checked").Should().Be("true");
