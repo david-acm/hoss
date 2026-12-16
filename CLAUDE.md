@@ -129,7 +129,10 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
-`BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+`BotsNeedAHuman`), `PlayWithBots` (`POST /api/games/with-bots` `{name, level, team, learn?}`: a new game with the
+person seated, a partner bot and two opponents, everyone ready, in one stream append, all or nothing; answers what
+`JoinGame` does, seat token included; `learn: true` is LEARN TO PLAY's table: Easy bots, the learner on East-West, seat 1,
+the first dealer), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner, who then leads the first trick),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
@@ -180,7 +183,9 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 
 A slice may use `Domain/`, `Features/Rejection.cs` and `Features/GameChanged.cs`, never another slice.
 Cross-slice needs go in `Domain/`. **The one exception is `Features/Bots`**, which plays bot moves through the
-other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/decisions/0003-bots.md)).
+other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/decisions/0003-bots.md)), and
+`Features/PlayWithBots`, which builds its table through CreateGame's, JoinGame's, AddBot's and ReadyUp's deciders for
+the same reason ([ADR 0010](docs/decisions/0010-server-sends-results.md)).
 
 ### Bots ([ADR 0003](docs/decisions/0003-bots.md))
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
@@ -201,9 +206,9 @@ the table set from the `HardBot` feature flag (off by default). Because Wolverin
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
 level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; the last level highlighted and tagged LAST TIME through
-`BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
-existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
-the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
+`BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: one call,
+`POST /api/games/with-bots` (the server creates the game, seats the person on North-South, adds a partner bot and two
+East-West bots and readies up, all or nothing), and opens the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
 then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
 `/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet). The E2E host runs bots
 with short delays (`HossAppFixture`).
@@ -413,7 +418,7 @@ Guided mode tags the legal cards that would beat your partner's winning card PAR
 `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
 `HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
-(`PlayWithBotsAsync(level, team)`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
+(`GameSession.LearnToPlayAsync`: `POST /api/games/with-bots` with `learn: true`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
 step by step, each step tied to a moment of the hand (`Table/Coach`, pure, from `TableView`): the seating intro (YOUR
 PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, naming trump, the trump ladder (`Components/
 Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your

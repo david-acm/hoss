@@ -20,5 +20,35 @@ public static class PlayWithBotsDecider
   public const Team LessonTeam = Team.EastWest;
 
   public static IReadOnlyList<object> Decide(PlayWithBots command, GameId gameId, string seatTokenHash)
-    => throw new NotImplementedException();
+  {
+    var (level, team) = command.Learn ? (LessonLevel, LessonTeam) : (command.Level, command.Team);
+    var them = team == Team.NorthSouth ? Team.EastWest : Team.NorthSouth;
+    var events = new List<object>();
+    HossGame? game = null;
+
+    bool Apply(IReadOnlyList<object> decided)
+    {
+      if (decided.OfType<IHossError>().FirstOrDefault() is { } error)
+      {
+        events = [error];
+        return false;
+      }
+
+      events.AddRange(decided);
+      game = HossGame.Fold(game, decided);
+      return true;
+    }
+
+    if (!Apply(CreateGameDecider.Decide(new CreateGame.CreateGame(gameId)))
+        || !Apply(JoinGameDecider.Decide(new JoinGame.JoinGame(command.Name, team), seatTokenHash, game!)))
+      return events;
+
+    var person = game!.Players.Single().Id;
+    foreach (var bot in (Team[])[team, them, them])
+      if (!Apply(AddBotDecider.Decide(new AddBot.AddBot(person, bot, level), game!)))
+        return events;
+
+    Apply(ReadyUpDecider.Decide(new ReadyUp.ReadyUp(person), game!));
+    return events;
+  }
 }

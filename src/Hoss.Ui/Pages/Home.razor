@@ -378,7 +378,7 @@
   }
 
   /// <summary>
-  /// LEARN TO PLAY: an Easy bot table (the same calls as PLAY WITH BOTS) opened as a one-hand lesson, the coach's bubbles
+  /// LEARN TO PLAY: an Easy bot table (one call, the server seats the lesson) opened as a one-hand lesson, the coach's bubbles
   /// on (<c>learn=true</c>) and Guided on, so the cards you can't play are faded. It is a real game: after the lesson it
   /// plays on as one.
   /// </summary>
@@ -390,7 +390,7 @@
     try
     {
       _ = Session.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
-      if (await Session.PlayWithBotsAsync(BotLevel.Easy, Team.EastWest) is { } gameId)
+      if (await Session.LearnToPlayAsync() is { } gameId)
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         Settings.SetGuided(true);
