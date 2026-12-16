@@ -11,12 +11,14 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class BotDriverHandlerHandler592487283 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Hoss.Features.Bots.BotPace _botPace;
+        private readonly Hoss.Features.Bots.LessonHolds _lessonHolds;
         private readonly Microsoft.Extensions.Options.IOptions<Hoss.Features.Bots.BotSettings> _optionsOfBotSettings;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
 
-        public BotDriverHandlerHandler592487283(Hoss.Features.Bots.BotPace botPace, Microsoft.Extensions.Options.IOptions<Hoss.Features.Bots.BotSettings> optionsOfBotSettings, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
+        public BotDriverHandlerHandler592487283(Hoss.Features.Bots.BotPace botPace, Hoss.Features.Bots.LessonHolds lessonHolds, Microsoft.Extensions.Options.IOptions<Hoss.Features.Bots.BotSettings> optionsOfBotSettings, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
         {
             _botPace = botPace;
+            _lessonHolds = lessonHolds;
             _optionsOfBotSettings = optionsOfBotSettings;
             _outboxedSessionFactory = outboxedSessionFactory;
         }
@@ -32,7 +34,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Hoss.Features.Bots.BotDriverHandler");
             
             // The actual message execution
-            var outgoing1 = await Hoss.Features.Bots.BotDriverHandler.Handle(gameChanged, ((Polecat.IQuerySession)documentSession), _optionsOfBotSettings, _botPace, cancellation).ConfigureAwait(false);
+            var outgoing1 = await Hoss.Features.Bots.BotDriverHandler.Handle(gameChanged, ((Polecat.IQuerySession)documentSession), _optionsOfBotSettings, _botPace, _lessonHolds, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

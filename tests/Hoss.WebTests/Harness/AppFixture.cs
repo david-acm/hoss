@@ -39,6 +39,9 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>Every log entry the host writes (alongside its normal providers).</summary>
   public CapturedLogs Logs { get; } = new();
 
+  /// <summary>The lesson hold's clock (<see cref="LessonHolds"/>): it moves only when a test advances it.</summary>
+  public FakeClock LessonClock { get; } = new();
+
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
@@ -59,6 +62,7 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton(Seats);                                            // so the Api helpers can reach it
       services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
       services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
+      services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;
