@@ -66,8 +66,9 @@ run() {
   CASE="$WORK/$name"
   mkdir -p "$CASE"
   : > "$CASE/summary"
-  # -u FLAKY_RECORDS: CI sets it for the whole job, and a fake retry must never become a real issue.
-  OUT=$(env -u FLAKY_RECORDS PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
+  # -u FLAKY_RECORDS: CI sets it for the whole job, and a fake retry must never become a real issue. -u QUARANTINE: CI
+  # sets that for the job too; the cases below that need it pass their own.
+  OUT=$(env -u FLAKY_RECORDS -u QUARANTINE PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
     GITHUB_STEP_SUMMARY="$CASE/summary" "${env[@]}" bash "$SCRIPT" "$@" 2>&1)
   CODE=$?
   CALLS=$(cat "$CASE/count" 2>/dev/null || echo 0)
@@ -124,6 +125,26 @@ run mixed "fail:Ns.A.First,Ns.B.Second;fail:Ns.B.Second" -- e2e dotnet test test
 check "one flaky, one broken: the step fails" test "$CODE" -ne 0
 check "the flaky one is listed as passed" has '| `Ns.A.First` | failed | passed |' "$CASE/summary"
 check "the broken one is listed as failed" has '| `Ns.B.Second` | failed | failed |' "$CASE/summary"
+
+# Quarantined tests (.github/scripts/quarantine.sh): the step leaves out those of its own project and says so.
+Q=$'239\tHoss.E2eTests.MusicShould.Wait\n243\tHoss.WebTests.Chaos.DatabaseFaultsShould.Stall'
+run quarantine "pass" "QUARANTINE=$Q" -- e2e dotnet test tests/Hoss.E2eTests --no-build --filter "Category=E2E"
+check "a quarantined test is left out of its project's step" \
+  has '--filter (Category=E2E)&FullyQualifiedName!~Hoss.E2eTests.MusicShould.Wait' "$CASE/log"
+check "another project's quarantined test is not named" bash -c "! grep -qF 'DatabaseFaultsShould' '$CASE/log'"
+check "the summary says which test is quarantined, and its issue" has '`Hoss.E2eTests.MusicShould.Wait`' "$CASE/summary"
+check "the step says it too" says '::notice title=Quarantined tests::e2e leaves out Hoss.E2eTests.MusicShould.Wait (#239)'
+
+run quarantine-nofilter "pass" "QUARANTINE=$Q" -- web dotnet test tests/Hoss.WebTests --no-build
+check "without a filter the step filters out the quarantined tests alone" \
+  has '--filter FullyQualifiedName!~Hoss.WebTests.Chaos.DatabaseFaultsShould.Stall' "$CASE/log"
+
+run quarantine-retry "fail:Ns.A.First;pass" "QUARANTINE=$Q" -- e2e dotnet test tests/Hoss.E2eTests --filter=Category=E2E
+check "the rerun keeps the quarantine out too" \
+  has '--filter ((Category=E2E)&FullyQualifiedName!~Hoss.E2eTests.MusicShould.Wait)&(FullyQualifiedName~Ns.A.First)' "$CASE/log"
+
+run quarantine-none "pass" "QUARANTINE=$Q" -- unit dotnet test tests/Hoss.Tests --no-build
+check "a step with no quarantined test of its own is unchanged" bash -c "! grep -qF -- '--filter' '$CASE/log' && [ ! -s '$CASE/summary' ]"
 
 run crash "crash" -- web dotnet test tests/Hoss.WebTests
 check "a run that names no failed test (build error, crash) is not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
