@@ -152,6 +152,28 @@ public sealed class FeedbackShould(HossAppFixture app)
   }
 
   /// <summary>
+  /// Once sent, the text field is gone (it held the focus): the thanks keeps it, so Escape still closes the dialog, and
+  /// the focus is back on the feedback button.
+  /// </summary>
+  [Fact]
+  public async Task CloseTheThanksWithEscapeAndGiveTheFocusBackToTheButton()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await page.Locator("[data-testid=play-friends]").WaitForAsync();
+    await page.ClickAsync("[data-testid=feedback-button]");
+    await page.Locator("#feedback-message").FillAsync("e2e: Escape closes the thanks");
+    await page.ClickAsync("[data-testid=feedback-send]");
+    await Assertions.Expect(page.Locator("[data-testid=feedback-thanks]")).ToBeVisibleAsync();
+
+    await page.Keyboard.PressAsync("Escape");
+
+    await Assertions.Expect(page.Locator("[data-testid=feedback-dialog]")).ToBeHiddenAsync();
+    await Assertions.Expect(page.Locator("[data-testid=feedback-button]")).ToBeFocusedAsync();
+  }
+
+  /// <summary>
   /// Opens <paramref name="path"/> in each theme at each viewport and checks the button covers nothing; on a table in play
   /// (<paramref name="leave"/>) the Leave game button beside the ⓘ is checked the same way.
   /// </summary>
