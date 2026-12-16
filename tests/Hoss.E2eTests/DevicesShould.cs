@@ -263,8 +263,28 @@ public sealed class DevicesShould(HossAppFixture app)
       if (!resume)
         await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Screens.AssertClearOfSafeAreaAsync(page, Screens.SafeArea.DynamicIsland, "the landing page on a short phone");
+      var fit = await page.EvaluateAsync<JsonElement>(ShortLandingFit);
+      fit.GetProperty("logo").GetDouble().Should().BeGreaterThanOrEqualTo(62, "the sign keeps the short phone's size (62px), insets or not");
+      fit.GetProperty("capToTitle").EnumerateArray().Select(c => c.GetDouble()).Should().OnlyContain(c => c >= 0,
+        "each tile's snow cap stays clear of its title");
+      if (resume)
+        fit.GetProperty("stripToName").GetDouble().Should().BeGreaterThanOrEqualTo(8, "clear air between the way back and the name field");
     }, [("se-island", 375, 553)], theme, seatOf: seatOf, safeArea: Screens.SafeArea.DynamicIsland);
   }
+
+  /// <summary>The landing page's sign height, each tile's snow cap to its title, and the way back's strip to the name field.</summary>
+  private const string ShortLandingFit = """
+    () => {
+      const box = s => document.querySelector(s)?.getBoundingClientRect();
+      const capToTitle = [...document.querySelectorAll('.tile')].map(tile => {
+        const cap = tile.querySelector('[data-testid=snow-cap]').getBoundingClientRect(), range = document.createRange();
+        range.selectNodeContents(tile.querySelector('.tile-title'));
+        return range.getBoundingClientRect().top - cap.bottom;
+      });
+      const strip = box('[data-testid=resume-strip]');
+      return { logo: box('h1').height, capToTitle, stripToName: strip ? box('.name-field').top - strip.bottom : 0 };
+    }
+    """;
 
   /// <summary>Card sizes, the felt's width/height, overlapping controls and the ⓘ/feedback corner, measured in the page.</summary>
   private const string Measure = """
