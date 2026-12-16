@@ -74,12 +74,13 @@ public static class BotVoices
 
   /// <summary>
   /// The reaction as the bot in its seat says it: about every other time its own line for the mood (the same on every
-  /// screen), else unchanged. A person's reaction, or the centre's, is unchanged.
+  /// screen), else unchanged. A person's reaction, the centre's, or a void ("I don't have a ♠!") is unchanged.
   /// </summary>
   public static Reaction Speak(Reaction reaction, TableView view, int moment = 0)
   {
-    if (reaction.Seat is not { } seat || Of(view.At(seat)) is not { } voice || !voice.Lines.TryGetValue(reaction.Mood, out var lines))
-      return reaction;
+    if (reaction.Kind == ReactionKind.Void || reaction.Seat is not { } seat || Of(view.At(seat)) is not { } voice
+        || !voice.Lines.TryGetValue(reaction.Mood, out var lines))
+      return reaction;   // a void is a fact about the cards: a bot says it in the table's words
 
     var seed = Reactions.Seed(view.Game.GameId, view.Game.HandNumber, VoiceMoment + moment, seat, reaction.Kind);
     return seed % 2 == 0 ? reaction : reaction with { Shout = Reactions.Pick(lines, seed / 2) };

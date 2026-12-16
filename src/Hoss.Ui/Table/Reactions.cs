@@ -39,7 +39,10 @@ public static class Reactions
     Hand(before, after, say);
     GameOver(before, after, say);
     if (said.Count == 0 || !Scored(before, after))
+    {
       Trick(before.Game, after.Game, say);   // a scored hand outshouts its last trick
+      Voids(before.Game, after.Game, say);
+    }
 
     // A centre burst hushes the seats; otherwise each seat keeps its biggest moment.
     var centre = said.Where(r => r.Centre).MaxBy(r => r.Priority);
@@ -75,6 +78,7 @@ public static class Reactions
   private const int BidMoment = 100;
   private const int HandMoment = 200;
   private const int GameMoment = 300;
+  private const int VoidMoment = 500;   // + the card (BotVoices takes 400)
 
   /// <summary>New bids: an opponent answers a Hoss, the table bursts at a Double Hoss, a stuck dealer grumbles.</summary>
   private static void Bids(GameResponse before, GameResponse after, Action<ReactionKind, int?, WordList, int> say)
@@ -129,6 +133,33 @@ public static class Reactions
       say(ReactionKind.TrickWon, winner, TrickWords.Winner, number);
     else
       say(ReactionKind.TrickLost, closest.Seat, TrickWords.Loser, number);
+  }
+
+  /// <summary>
+  /// Each card new on the table since <paramref name="before"/> that is a trump on a suit led that isn't: its seat has
+  /// none of that suit (rule: follow the led card's effective suit if you can), and says so. A card is played once a
+  /// hand, so a play already on the table before (in the trick or the last one taken) is never said again.
+  /// </summary>
+  private static void Voids(GameResponse before, GameResponse after, Action<ReactionKind, int?, WordList, int> say)
+  {
+    if ((after.Trump ?? after.LastHand?.Trump) is not { } trump)
+      return;
+
+    var seen = before.HandNumber == after.HandNumber
+      ? new HashSet<PlayView>([.. before.LastTrick?.Plays ?? [], .. before.CurrentTrick?.Plays ?? []])
+      : [];
+    foreach (var trick in new[] { after.LastTrick, after.CurrentTrick })
+    {
+      if (trick is not { Plays: [var lead, ..] })
+        continue;
+
+      var led = Trumps.EffectiveSuit(lead.Card, trump);
+      if (led == trump)
+        continue;
+
+      foreach (var play in trick.Plays.Skip(1).Where(p => !seen.Contains(p) && Trumps.IsTrump(p.Card, trump)))
+        say(ReactionKind.Void, play.Seat, VoidWords.For(led), VoidMoment + 10 * (int)play.Card.Suit + (int)play.Card.Rank);
+    }
   }
 
   private static bool SameTrick(GameResponse before, GameResponse after) =>

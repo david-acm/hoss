@@ -58,6 +58,7 @@ Shout → sound, from the viewer's side (`TableCues.OutcomeOf`, pinned by `Table
 | `Set`, `CleanSweep`, `BigSwing` (centre) | success when said as a cheer for your side, fail otherwise |
 | `GameWon` / `GameLost` | success / fail |
 | `HossCalled`, `DoubleHoss`, `StuckDealer` | none |
+| `Void` ("I don't have a ♠!") | none: the card landing already taps, and the trick's outcome has its own sound |
 
 The sound goes by the shout's moment and mood, never its words: an emoji shout sounds like any other.
 The outcome sound follows the Sound switch, not the Reactions switch: it marks what happened, the shout is its

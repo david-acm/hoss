@@ -21,7 +21,8 @@
   }
   else
   {
-    <span class="words">@Shout.Words</span>
+    @* A suit glyph in the words ("I don't have a ♠!") is drawn in the body face: the display faces have none. *@
+    <span class="words"><SuitText Text="@Shout.Words" /></span>
   }
 </div>
 

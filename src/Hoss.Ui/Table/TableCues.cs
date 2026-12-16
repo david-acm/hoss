@@ -260,6 +260,7 @@ public static class TableCues
       ReactionKind.GameLost => Table.Outcome.Fail,
       ReactionKind.HossCalled or ReactionKind.DoubleHoss or ReactionKind.StuckDealer => Table.Outcome.None,
       ReactionKind.Quick => Table.Outcome.None,   // what a person chose to say: a bubble, never a sound
+      ReactionKind.Void => Table.Outcome.None,    // the card landing already taps; the trick's outcome has its own sound
       _ => throw new ArgumentOutOfRangeException(nameof(reaction), reaction.Kind, "Every shout needs a sound (or none)."),
     };
   }
