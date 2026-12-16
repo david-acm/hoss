@@ -381,8 +381,9 @@ public sealed class ChristmasShould(HossAppFixture app)
     return (context, page);
   }
 
-  // Calmer since TestFlight build 64 (owner: "too sensitive"): the near snow moves about half a pixel a degree of tilt
-  // (it was one), and no further than 21 px however far the phone tilts (it was 32).
+  // Calmer since TestFlight build 64 (owner: "too sensitive"): the near snow moves about half a pixel a degree for a small
+  // tilt (it was one). Then (owner: "increase the parallax a bit, not the sensitivity") a real tilt carries it
+  // further, up to about 30 px (it was 21; 32 before build 64), while a small tilt moves it about as little as before.
   [Fact]
   public async Task LeanTheSnowGentlyForASmallTilt()
   {
@@ -393,7 +394,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     await TiltAsync(page, 10);
     var range = await NearRangeAsync(page, 0, 2000);
 
-    (-range[0]).Should().BeInRange(2.5, 7, "a 10° tilt moves the near snow a few pixels");
+    (-range[0]).Should().BeInRange(4, 7, "a 10° tilt still moves the near snow only a few pixels");
   }
 
   [Fact]
@@ -406,7 +407,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     await TiltAsync(page, 60);
     var range = await NearRangeAsync(page, 0, 2500);
 
-    (-range[0]).Should().BeInRange(15, 21, "a phone tipped right over leans the near snow at most 21 px");
+    (-range[0]).Should().BeInRange(26, 31, "a phone tipped right over leans the near snow about 30 px, no further");
   }
 
   [Fact]
@@ -427,7 +428,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       """);
     var range = await NearRangeAsync(page, 1000, 2000);
 
-    (range[1] - range[0]).Should().BeLessThan(0.5, "the flakes glide, they do not tremble with the hand");
+    (range[1] - range[0]).Should().BeLessThan(0.5, "the flakes glide, they do not tremble with the hand, even with the longer lean");
   }
 
   /// <summary>
@@ -473,7 +474,7 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     await page.Mouse.MoveAsync(1270, 400, new() { Steps = 4 });
     await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
-    (-(await NearRangeAsync(page, 0, 1500))[0]).Should().BeLessThanOrEqualTo(21, "the pointer leans the snow as far as the tilt, no further");
+    (-(await NearRangeAsync(page, 0, 1500))[0]).Should().BeInRange(26, 31, "the pointer leans the snow as far as the tilt, no further");
     await page.Mouse.MoveAsync(10, 400, new() { Steps = 4 });
     await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
   }

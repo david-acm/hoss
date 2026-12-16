@@ -26,9 +26,12 @@
 import * as blizzard from './hoss-blizzard.js';
 
 // Calmer since TestFlight build 64 (owner: "too sensitive, mild it down"). It was: a frame covered 0.08 of the way (about
-// 0.2 s to settle), 30° for the full shift and the full data-shift (near snow 1.07 px a degree, at most 32 px).
-const reach = 0.65;           // how much of a layer's data-shift it moves at full tilt (near snow: at most 21 px)
-const range = 40;             // degrees of tilt for the full shift (near snow: 0.52 px a degree, half what it was)
+// 0.2 s to settle), 30° for the full shift and the full data-shift (near snow 1.07 px a degree, at most 32 px). Then
+// (owner: "increase the parallax a bit, not the sensitivity") a real tilt leans further, at most 30 px, not 21, while a
+// small tilt moves about as little as before: the lean grows faster than the tilt (`gentle`, see lean()).
+const reach = 0.95;           // how much of a layer's data-shift it moves at full tilt (near snow: at most 30 px)
+const range = 40;             // degrees of tilt for the full shift
+const gentle = 0.68;          // the lean's slope in the middle, against a straight line (near snow: 0.52 px a degree)
 const glide = 400;            // ms: how slowly the layers follow (the time to cover about two thirds of the way)
 const steady = 0.2;           // how much of each new tilt reading counts against the ones before (a hand's tremor)
 const recentre = 0.004;       // how fast the middle follows the way the phone is held
@@ -40,6 +43,9 @@ const runs = new Map();       // root element -> its run
 let asked = false;            // iOS: the question was asked (once while the page is open)
 
 const clamp = v => Math.max(-1, Math.min(1, v));
+// How far a layer leans (of its full shift) for a tilt v (-1..1): as gently as before near the middle, so a few degrees
+// and a hand's sway move the flakes only a little, and further than before towards a full tilt (1 at 1).
+const lean = v => v * (gentle + (1 - gentle) * Math.abs(v));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function onOrientation(run, e) {
@@ -86,10 +92,11 @@ function frame(run, now) {
   run.at.x += (goal.x - run.at.x) * step;
   run.at.y += (goal.y - run.at.y) * step;
   const storm = blow(run, now);
+  const x = lean(run.at.x), y = lean(run.at.y);
   for (const layer of run.layers) {
     const shift = layer.shift * reach;
     const skew = storm ? ` skewX(${(run.at.x * slant * storm * layer.slant).toFixed(2)}deg)` : '';
-    layer.el.style.transform = `translate3d(${(-run.at.x * shift).toFixed(2)}px, ${(-run.at.y * shift * 0.5).toFixed(2)}px, 0)${skew}`;
+    layer.el.style.transform = `translate3d(${(-x * shift).toFixed(2)}px, ${(-y * shift * 0.5).toFixed(2)}px, 0)${skew}`;
   }
   run.raf = requestAnimationFrame(t => frame(run, t));
 }
