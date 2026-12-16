@@ -1,7 +1,8 @@
-/* A band low on the page, behind everything (like the Snowfall), on ground nothing else uses (the owner: walking
-   behind the foot's links they caught the eye). On a desktop or tablet the column ends well above the foot, which sits
-   fixed in the bottom-left corner: the riders cross just above it (--above-foot: its 44px row, 4px off the bottom, and
-   a little air), the star high on the right, where nothing is. */
+/* The low band, behind everything (like the Snowfall), on ground nothing else uses (the owner: walking behind the
+   foot's links they caught the eye). On a desktop or tablet the column ends well above the foot, which sits fixed in
+   the bottom-left corner: the riders cross just above it (--above-foot: its 44px row, 4px off the bottom, and a little
+   air), the star high on the right, where nothing is. The high pass rides --lift above it (hoss-wise-men.js), so the
+   band clips only at the sides, never above. */
 .wise-men {
   --size: 76px;
   --above-foot: 52px;
@@ -11,7 +12,7 @@
   bottom: calc(var(--hoss-safe-bottom, 0px) + var(--above-foot));
   height: 150px;
   z-index: -1;
-  overflow: hidden;
+  clip-path: inset(-200vh 0 0 0);
   opacity: var(--hoss-xmas-faded-opacity);
   color: var(--hoss-xmas-faded);
   pointer-events: none;
@@ -29,17 +30,30 @@
   fill: currentColor;
 }
 
-/* The three, walking left to right towards the star: in from the left, across, and gently out, then round again. The
-   crossing's length is set per screen width so the camels cover about one stride of ground per stride. */
-.procession {
+/* The three, walking left to right: across the high pass and out, then in again on the low pass towards the star, and
+   round again. A pass's length is set per screen width so the camels cover about one stride of ground per stride.
+   The lane carries them between the passes: as tall as the climb (--lift, measured by hoss-wise-men.js), lifted its
+   own height for the high pass (a percentage, which follows --lift as it changes; a var() inside keyframes may not),
+   on the same clock as the ride. */
+.lane {
   --ride-now: var(--ride);
+  --walk: calc(var(--ride-now) * 2);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--lift, 0px);
+  animation: wise-men-lane var(--walk) linear calc(var(--ride-now) * -.4) infinite;
+}
+
+.procession {
   position: absolute;
   left: 50%;
   bottom: 0;
   width: calc(var(--size) * 2.66);
   height: var(--size);
   margin-left: calc(var(--size) * -1.33);
-  animation: wise-men-ride var(--ride-now) linear calc(var(--ride-now) * -.4) infinite;
+  animation: wise-men-ride var(--walk) linear calc(var(--ride-now) * -.4) infinite;
 }
 
 .king {
@@ -138,6 +152,7 @@
 }
 
 /* While the page is hidden (hoss-card-motion.js marks it) nothing walks. */
+:root[data-page-hidden] .lane,
 :root[data-page-hidden] .procession,
 :root[data-page-hidden] .king * {
   animation-play-state: paused;
@@ -158,9 +173,15 @@
     right: 6%;
   }
 
-  .procession {
+  .lane {
     --ride-now: var(--ride-phone);
+    --walk: calc(var(--ride-now) * 1.75);
+    animation-name: wise-men-lane-phone;
+  }
+
+  .procession {
     --ride-end: calc(44vw - var(--size) * 1.33 - 30px);
+    animation-name: wise-men-ride-phone;
   }
 }
 
@@ -173,16 +194,45 @@
 }
 
 @media (min-width: 1600px) {
-  .procession {
+  .lane {
     --ride-now: var(--ride-wide);
   }
 }
 
+/* Two passes, half the walk each: the high one (the lane lifted, just below the logo) across and out on the right,
+   then, unseen, down to the low band and in again from the left. */
 @keyframes wise-men-ride {
   0% { transform: translateX(-60vw); opacity: 0; }
-  8% { opacity: 1; }
-  92% { opacity: 1; }
+  4% { opacity: 1; }
+  46% { opacity: 1; }
+  50% { transform: translateX(40vw); opacity: 0; }
+  50.01% { transform: translateX(-60vw); opacity: 0; }
+  54% { opacity: 1; }
+  96% { opacity: 1; }
   100% { transform: translateX(var(--ride-end, 40vw)); opacity: 0; }
+}
+
+@keyframes wise-men-lane {
+  0%, 50% { transform: translateY(-100%); }
+  50.01%, 100% { transform: translateY(0); }
+}
+
+/* A phone: the low pass ends short of the star (--ride-end, about three quarters of the way), so the walk is split
+   by distance, 4 to 3, and the feet keep their pace on both. */
+@keyframes wise-men-ride-phone {
+  0% { transform: translateX(-60vw); opacity: 0; }
+  4.5% { opacity: 1; }
+  52.5% { opacity: 1; }
+  57% { transform: translateX(40vw); opacity: 0; }
+  57.01% { transform: translateX(-60vw); opacity: 0; }
+  61% { opacity: 1; }
+  96% { opacity: 1; }
+  100% { transform: translateX(var(--ride-end, 40vw)); opacity: 0; }
+}
+
+@keyframes wise-men-lane-phone {
+  0%, 57% { transform: translateY(-100%); }
+  57.01%, 100% { transform: translateY(0); }
 }
 
 /* A leg: planted forward, pushed back under the body (the stance), then lifted and swung forward. */
@@ -231,11 +281,22 @@
   50% { transform: rotate(-4deg); }
 }
 
-/* Reduced motion: a still procession, caught in mid-stride. */
+/* Reduced motion: a still procession, caught in mid-stride, standing on the high pass beside the logo where the three
+   fit to its left (--still-x, --still-lift: hoss-wise-men.js), else on the low band. */
 @media (prefers-reduced-motion: reduce) {
+  .lane,
   .procession,
   .king * {
     animation: none;
+  }
+
+  .lane {
+    height: var(--still-lift, 0px);
+    transform: translateY(-100%);
+  }
+
+  .procession {
+    transform: translateX(var(--still-x, 0px));
   }
 
   .near .leg {

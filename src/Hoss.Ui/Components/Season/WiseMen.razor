@@ -1,18 +1,24 @@
 @namespace Hoss.Ui.Components
-@* The three wise men, in season: a faded procession on camels crossing the landing page's empty ground (above the foot on a desktop, under it on a
-   phone), the
-   star they follow ahead of them. Very low contrast (--hoss-xmas-faded at --hoss-xmas-faded-opacity), behind the page
-   like the Snowfall (z-index -1: everything paints over it) and never taking a tap. They walk (the owner's request): each
-   camel paces on four legs bending at the knee, its body bobbing, neck nodding and tail swishing, the rider swaying with
-   his robe swinging and his gift (or staff) carried along; each king a little out of step with the others. Only
-   transforms and opacity move; the walk pauses while the page is hidden; with reduced motion they stand still in
-   mid-stride. A silhouette on wood, a thin glowing outline on neon. Nothing at all out of season. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* The three wise men, in season: a faded procession on camels crossing the landing page, the star they follow ahead of
+   them. The walk alternates two passes (the owner): a high one just below the logo (beside the plaque and behind it),
+   then a low one on the empty ground by the star (above the foot on a desktop, under it on a phone), and round again;
+   wwwroot/hoss-wise-men.js measures where "just below the logo" is on this screen (--lift), and where there is no
+   ground up there (a short phone) both passes keep to the low band. Very low contrast (--hoss-xmas-faded at
+   --hoss-xmas-faded-opacity), behind the page like the Snowfall (z-index -1: everything paints over it) and never
+   taking a tap. They walk (the owner's request): each camel paces on four legs bending at the knee, its body bobbing,
+   neck nodding and tail swishing, the rider swaying with his robe swinging and his gift (or staff) carried along; each
+   king a little out of step with the others. Only transforms and opacity move; the walk pauses while the page is
+   hidden; with reduced motion they stand still in mid-stride, on the high pass beside the logo where they fit. A
+   silhouette on wood, a thin glowing outline on neon. Nothing at all out of season. *@
 
 @if (Season is { } look)
 {
-  <div class="wise-men @look.StyleName" aria-hidden="true" data-testid="wise-men" data-season="@look.Name" data-style="@look.StyleName">
+  <div class="wise-men @look.StyleName" @ref="_root" aria-hidden="true" data-testid="wise-men" data-season="@look.Name" data-style="@look.StyleName">
     <svg class="guiding-star" viewBox="0 0 24 32"><path d="@SeasonArt.GuidingStar" /></svg>
-    <div class="procession" style="--ride: @(RideSeconds)s; --ride-phone: @(PhoneRideSeconds)s; --ride-wide: @(WideRideSeconds)s; --stride: @(StrideSeconds)s">
+    <div class="lane" style="--ride: @(RideSeconds)s; --ride-phone: @(PhoneRideSeconds)s; --ride-wide: @(WideRideSeconds)s; --stride: @(StrideSeconds)s">
+    <div class="procession">
       @for (var i = 0; i < Kings.Length; i++)
       {
         var (x, scale, phase) = Kings[i];
@@ -47,6 +53,7 @@
         </svg>
       }
     </div>
+    </div>
   </div>
 }
 
@@ -57,14 +64,17 @@
   /// </summary>
   internal static readonly (string X, string Scale, string Phase)[] Kings = [("0", ".86", "0"), (".8", ".93", ".37"), ("1.66", "1", ".71")];
 
-  /// <summary>How long the procession takes to cross a desktop page: slow, at about the pace the camels step.</summary>
+  /// <summary>
+  /// How long one pass takes to cross a desktop page: slow, at about the pace the camels step (the walk's two passes:
+  /// twice this).
+  /// </summary>
   public const int RideSeconds = 140;
 
   /// <summary>
-  /// The same crossing on a phone (narrower, smaller riders, ending under the star at about 15vw instead of 40vw):
-  /// shorter, so the feet don't slide.
+  /// One full-width crossing on a phone (narrower, smaller riders), so the feet don't slide. The low pass, which ends
+  /// short of the star, takes three quarters of it (the walk's two passes: 1.75 of this).
   /// </summary>
-  public const int PhoneRideSeconds = 42;
+  public const int PhoneRideSeconds = 56;
 
   /// <summary>The same crossing on a large desktop (1600px wide or more).</summary>
   public const int WideRideSeconds = 210;
@@ -84,4 +94,40 @@
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]
   public SeasonLook? Season { get; set; }
+
+  private const string Module = "./_content/Hoss.Ui/hoss-wise-men.js";
+  private ElementReference _root;
+  private IJSObjectReference? _module;
+  private bool _started;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_started || Season is null)
+      return;
+    _started = true;
+    try
+    {
+      _module = await JS.InvokeAsync<IJSObjectReference>("import", Module);
+      await _module.InvokeVoidAsync("start", _root);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser (prerendering, a lost circuit): both passes keep to the low band.
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (_module is null)
+      return;
+    try
+    {
+      await _module.InvokeVoidAsync("stop", _root);
+      await _module.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is already gone.
+    }
+  }
 }
