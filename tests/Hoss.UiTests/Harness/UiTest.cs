@@ -29,6 +29,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddSingleton(new Haptics());   // the web: the browser vibrates
     Services.AddSingleton(new MotionAccess());   // the web: the browser asks for the tilt itself
     Services.AddScoped(_ => new ThemeService(HossThemes.All));
+    Services.AddScoped<Hoss.Ui.Text.UiLanguage>();
     Services.AddScoped<GameSettings>();
     Services.AddScoped<SeatMemory>();
     Services.AddScoped<BotLevelMemory>();

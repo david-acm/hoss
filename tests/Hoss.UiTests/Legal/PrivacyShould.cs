@@ -107,6 +107,14 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void SayTheSettingsKeyRemembersALanguageOnlyOncePicked()
+  {
+    var item = Render<Privacy>().Find($"[data-key={SettingsMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("language you picked").And.Contain("never sent");
+  }
+
+  [Fact]
   public void SayTheMusicComesFromHossItself()
   {
     TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("music is served by Hoss itself");

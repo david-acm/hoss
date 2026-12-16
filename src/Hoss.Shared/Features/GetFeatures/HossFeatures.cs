@@ -33,6 +33,7 @@ public static class HossFeatures
   public const string BotVoices = nameof(BotVoices);
   public const string SeeTheHands = nameof(SeeTheHands);
   public const string HardBot = nameof(HardBot);
+  public const string Spanish = nameof(Spanish);
 
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
