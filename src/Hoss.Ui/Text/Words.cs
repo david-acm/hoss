@@ -55,6 +55,18 @@ public sealed record SettingsWords
   public required string SoundLine { get; init; }
   public required string Vibration { get; init; }
   public required string VibrationLine { get; init; }
+
+  /// <summary>The iOS app's haptics check under the Vibration switch (Haptics.Check): its test button.</summary>
+  public required string HapticsTest { get; init; }
+
+  /// <summary>How many vibrations the app has handed the phone's haptics this visit.</summary>
+  public required Func<int, string> HapticsSent { get; init; }
+
+  /// <summary>Where to look when they were sent and none was felt.</summary>
+  public required string HapticsNotFelt { get; init; }
+
+  public required string HapticsLowPower { get; init; }
+  public required string HapticsNoMotor { get; init; }
   public required string Music { get; init; }
   public required string MusicLine { get; init; }
   public required string Guided { get; init; }
