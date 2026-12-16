@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Hoss.Domain;
+using Hoss.Features.GetFeatures;
 using Hoss.Features.JoinGame;
 using Hoss.Ui.Theme;
 using static Hoss.E2eTests.SummaryShould;
@@ -85,6 +86,96 @@ public sealed class ChristmasShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-testid=landing-cross]")).ToHaveCountAsync(0);
+  }
+
+  /// <summary>
+  /// The owner: the wise men were too visible walking behind the text at the page's foot. They ride on empty ground
+  /// instead: the band they cross (the full width, as they walk the whole page) meets no text, link, tile, button or
+  /// field, and their star meets none either, at every landing size (the iPhone app's edge-to-edge screen too), in both
+  /// themes, with the page's longest column (LEARN TO PLAY and Records on) as well as the default one.
+  /// </summary>
+  [Theory]
+  [InlineData("wood", false)]
+  [InlineData("neon", false)]
+  [InlineData("wood", true)]
+  [InlineData("neon", true)]
+  public async Task WalkTheWiseMenOverEmptyGround(string theme, bool everyLink)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    using var flags = everyLink ? app.WithFlags(HossFeatures.LearnMode, HossFeatures.Records) : null;
+    var step = $"41-christmas-wise-men-{theme}{(everyLink ? "-links" : "")}";
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", AssertTheWiseMenCrossEmptyGroundAsync,
+      [.. Screens.Viewports, .. Screens.Phones], theme, touch: false);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", AssertTheWiseMenCrossEmptyGroundAsync,
+      Island, theme, touch: false, safeArea: Screens.SafeArea.DynamicIsland);
+  }
+
+  /// <summary>
+  /// With BACK TO YOUR GAME on top the column is longer: the wise men still cross only empty ground, and on a short phone
+  /// (650px tall or less), where the column fills the screen down to its foot, they stay out rather than walk behind it.
+  /// </summary>
+  [Theory]
+  [InlineData("wood", false)]
+  [InlineData("neon", false)]
+  [InlineData("wood", true)]
+  [InlineData("neon", true)]
+  public async Task KeepTheWiseMenOffTheWayBackToAGame(string theme, bool everyLink)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    using var flags = everyLink ? app.WithFlags(HossFeatures.LearnMode, HossFeatures.Records) : null;
+    using var api = app.Api();
+    var code = await CreateGameAsync(api);
+    var alice = (await ReadAsync<JoinGameResponse>(await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = "Alice", team = "NorthSouth" }))).PlayerId;
+
+    async Task Resuming(IPage page)
+    {
+      await Assertions.Expect(page.Locator("[data-testid=resume-card]")).ToBeVisibleAsync();
+      if (page.ViewportSize!.Width < 720 && page.ViewportSize.Height <= 650)
+        await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToBeHiddenAsync();
+      else
+        await AssertTheWiseMenCrossEmptyGroundAsync(page);
+    }
+
+    var step = $"41-christmas-wise-men-resume-{theme}{(everyLink ? "-links" : "")}";
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, [.. Screens.Viewports, .. Screens.Phones], theme,
+      seatOf: $"/games/{code}/play?playerId={alice}", touch: false);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, Island, theme,
+      seatOf: $"/games/{code}/play?playerId={alice}", touch: false, safeArea: Screens.SafeArea.DynamicIsland);
+  }
+
+  /// <summary>The things on the landing page a player reads or taps, which the wise men's band keeps clear of.</summary>
+  private const string LandingContent =
+    "h1, h2, p, a, button, input, label, section, .tile, .tagline, .fan, .foot, .mud-input-control, [data-testid=corner-bar]";
+
+  /// <summary>
+  /// The riders' band (from the top of the highest king to the bottom of the lowest, across the whole width) and the
+  /// star's own box meet nothing of <see cref="LandingContent"/>. The hits name each element with its box and the band.
+  /// </summary>
+  private static async Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page)
+  {
+    await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
+    await page.EvaluateAsync("document.fonts.ready");
+    var hits = await page.EvaluateAsync<string[]>("""
+      content => {
+        const kings = [...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect());
+        const top = Math.min(...kings.map(k => k.top)), bottom = Math.max(...kings.map(k => k.bottom));
+        const star = document.querySelector('[data-testid=wise-men] svg.guiding-star').getBoundingClientRect();
+        const box = r => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+        const out = [];
+        for (const e of document.querySelectorAll(content)) {
+          if (e.closest('[data-season]')) continue;   // a decoration's own parts
+          const r = e.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
+          const name = e.dataset.testid ?? (e.tagName.toLowerCase() + '.' + e.className);
+          if (r.top < bottom && top < r.bottom)
+            out.push(`riders (y ${Math.round(top)}-${Math.round(bottom)}) behind ${name} at ${box(r)}`);
+          if (r.left < star.right && star.left < r.right && r.top < star.bottom && star.top < r.bottom)
+            out.push(`star (${box(star)}) behind ${name} at ${box(r)}`);
+        }
+        return out;
+      }
+      """, LandingContent);
+    hits.Should().BeEmpty($"the wise men cross empty ground at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
   }
 
   /// <summary>Under reduced motion the procession stands still; while the page is hidden the walk pauses.</summary>
