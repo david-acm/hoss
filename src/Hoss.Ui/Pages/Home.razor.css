@@ -582,10 +582,14 @@
 
 /* New since you last played (What's new): in the fan's place, once, while this device has not seen the newest notes.
    A quiet card like BACK TO YOUR GAME's, with a brass edge on wood; the whole line under the title opens the notes. */
+/* A grid: the dismiss button has the top-right cell to itself, and the title and the headline share the column left of
+   it, so a headline of any length wraps clear of the button (and never takes the bottom of its tap target). */
 .news {
   width: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 4px;
+  align-items: center;
   margin: clamp(14px, 3dvh, 30px) 0 clamp(14px, 3dvh, 26px);
   padding: 2px 4px 2px 14px;
   box-sizing: border-box;
@@ -596,13 +600,12 @@
 }
 
 .news-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  display: contents;
 }
 
 .news-title {
+  grid-column: 1;
+  grid-row: 1;
   margin: 0;
   font-family: var(--hoss-font-display);
   font-weight: 400;
@@ -612,6 +615,9 @@
 }
 
 .news-dismiss {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
   display: flex;
   flex: none;
   align-items: center;
@@ -632,13 +638,15 @@
 }
 
 .news-open {
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-height: 44px;
   margin-top: -6px;
-  padding: 0 10px 4px 0;
+  padding: 0 0 4px 0;
   border: 0;
   background: var(--hoss-clear);
   font: inherit;
