@@ -16,7 +16,8 @@ namespace Hoss.Shell;
 /// then rigid 70 ms later; <c>tricklost</c>: one soft impact; <c>hoss</c>: medium impacts quickening, then a heavy one
 /// (<c>doublehoss</c>: two more, ending harder); <c>handwon</c> / <c>handlost</c>: the success / warning notification;
 /// <c>bigwon</c>: success, then a heavy impact; <c>biglost</c>: the error notification; <c>win</c>: success, three heavy
-/// impacts rising, success again; <c>loss</c>: error, then one soft heavy impact. iOS plays nothing when the phone's
+/// impacts rising, success again; <c>loss</c>: error, then one soft heavy impact; <c>slam</c> (the right bar hitting
+/// the felt): a full heavy impact, then a rigid one 65 ms later. iOS plays nothing when the phone's
 /// system haptics are off, in Low Power Mode, or on a device without a Taptic Engine.
 /// </summary>
 internal static class NativeHaptics
@@ -68,6 +69,7 @@ internal static class NativeHaptics
     }),
     ["loss"] = ("the error notification, then a soft heavy impact",
       new[] { Notify(0, UINotificationFeedbackType.Error), Impact(300, UIImpactFeedbackStyle.Heavy, 0.5) }),
+    ["slam"] = ("a heavy impact, then a rigid one", new[] { Impact(0, UIImpactFeedbackStyle.Heavy, 1.0), Impact(65, UIImpactFeedbackStyle.Rigid, 0.6) }),
   };
 
   private static void Play(string pattern)

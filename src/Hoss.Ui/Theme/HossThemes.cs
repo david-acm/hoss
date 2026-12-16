@@ -219,6 +219,18 @@ public static class HossThemes
     MotionTrickCollect = "440ms",
     MotionTrickTick = "360ms",
     MotionHandClose = "280ms",
+    MotionSlamImpact = "380ms",
+    MotionSlamLift = "1.42",
+    MotionSlamDrop = "cubic-bezier(.6, 0, .95, .45)",
+    SlamShake = "5px",
+    SlamDust = "#F3E2BC",
+    SlamGlow = "0 0 5px #F3E2BC",
+    SlamFlash = "brightness(1.08) contrast(1.05)",
+    SlamBlur = "blur(1px)",
+    SlamRing = "9px",
+    SlamBitWidth = "4px",
+    SlamBitHeight = "13px",
+    SlamBitRadius = "1px",
   })
   { Title = "Wooden table", Motion = HossMotion.Calm, Christmas = WoodChristmas }.Paced(MotionPace.Table);
 
@@ -340,6 +352,18 @@ public static class HossThemes
     MotionTrickCollect = "340ms",
     MotionTrickTick = "240ms",
     MotionHandClose = "200ms",
+    MotionSlamImpact = "300ms",
+    MotionSlamLift = "1.34",
+    MotionSlamDrop = "cubic-bezier(.7, 0, 1, .35)",
+    SlamShake = "4px",
+    SlamDust = "#00E5FF",
+    SlamGlow = "0 0 8px #00E5FF, 0 0 20px #FF2D6B",
+    SlamFlash = "brightness(1.5) drop-shadow(0 0 10px #00E5FF)",
+    SlamBlur = "none",
+    SlamRing = "4px",
+    SlamBitWidth = "6px",
+    SlamBitHeight = "6px",
+    SlamBitRadius = "0px",
   })
   { Title = "Neon", Motion = HossMotion.Snappy, Christmas = NeonChristmas }.Paced(MotionPace.Table);
 
