@@ -207,10 +207,9 @@ jobs:
 
       - name: Script tests (iOS release)
         run: |
-          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh tests/scripts/ios-screen-check.test.sh
+          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh
           bash tests/scripts/ios-release.test.sh
           bash tests/scripts/select-xcode.test.sh
-          bash tests/scripts/ios-screen-check.test.sh
 
       # The PR iOS compile on GitHub's scarce xcode-27 runners (docs/ios-release.md#when-no-mac-runner-comes): the wait for
       # this Linux build, the explanation in "iOS shell result" and the one re-run of a compile dropped for want of a runner.

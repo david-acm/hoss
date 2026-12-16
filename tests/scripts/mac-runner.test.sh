@@ -12,7 +12,7 @@ PASS=0; FAILED=0
 REPO=david-acm/hoss
 SHA=0123456789abcdef0123456789abcdef01234567
 COMPILE='iOS shell / Compile (simulator, unsigned)'
-RELEASE='Render, build and upload to TestFlight'
+RELEASE='Build and upload to TestFlight'
 DROP_NOTE='The job was not acquired by Runner of type hosted even after multiple attempts'
 
 setup() {
@@ -179,7 +179,7 @@ t_release_retry_reruns_a_dispatched_release_on_main() {
   [ "$(exit_code)" = 0 ] && [ "$(posted)" = "POST repos/$REPO/actions/runs/77/rerun-failed-jobs" ]
 }
 t_release_retry_never_reruns_a_real_failure() {
-  # A failed build, render check, signing or upload: its log says why, a re-run would not help.
+  # A failed build, signing or upload: its log says why, a re-run would not help.
   setup; release_job 1 completed failure "Process completed with exit code 1."; release_run completed 1
   run retry TARGET=release RUN_ID=77 ATTEMPT=1
   [ "$(exit_code)" = 0 ] && [ -z "$(posted)" ] && [ "$(output retried)" = false ]
@@ -297,8 +297,7 @@ t_shell_compile_waits_for_the_linux_build() {
   setup; wf job "$SHELL_WF" linux-build | grep -q 'mac-runner.sh wait-linux-build' &&
     job "$SHELL_WF" linux-build | grep -q 'runs-on: ubuntu-latest' &&
     job "$SHELL_WF" linux-build | grep -qF 'SHA: ${{ github.event.pull_request.head.sha }}' &&
-    job "$SHELL_WF" compile | grep -q 'needs: \[changes, linux-build\]' &&
-    job "$SHELL_WF" render | grep -q 'needs: \[changes, linux-build\]'
+    job "$SHELL_WF" compile | grep -q 'needs: \[changes, linux-build\]'
 }
 t_shell_result_explains_a_compile_that_did_not_pass() {
   setup; local r; r="$(job "$SHELL_WF" result)"

@@ -133,15 +133,15 @@ YML
 # ios-shell.yml's "iOS shell result" (the iOS check main's ruleset can require, docs/ci-merge-gate.md): the same script,
 # its `changes` job saying whether the compile is needed.
 t_ios_shell_result_passes_when_the_compile_was_not_needed() {
-  run "$(scoped 'compile=false,render=false' compile=skipped)"
+  run "$(scoped 'compile=false' compile=skipped)"
   exit_is 0 && says 'compile: skipped (not needed for this change)'
 }
 t_ios_shell_result_fails_when_a_needed_compile_failed_or_was_skipped() {
-  run "$(scoped 'compile=true,render=false' compile=failure)"; exit_is 1 || return 1
-  run "$(scoped 'compile=true,render=true' compile=skipped)"; exit_is 1 && says 'compile: skipped although this change needs it'
+  run "$(scoped 'compile=true' compile=failure)"; exit_is 1 || return 1
+  run "$(scoped 'compile=true' compile=skipped)"; exit_is 1 && says 'compile: skipped although this change needs it'
 }
 t_ios_shell_result_passes_when_the_needed_compile_passed() {
-  run "$(scoped 'compile=true,render=true' compile=success)"
+  run "$(scoped 'compile=true' compile=success)"
   exit_is 0
 }
 t_summary_takes_the_result_title() {

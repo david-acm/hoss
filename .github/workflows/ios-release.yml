@@ -3,14 +3,11 @@ name: iOS release (TestFlight)
 # Builds the signed iOS app and uploads it to TestFlight (docs/ios-release.md). No approval step: TestFlight builds reach
 # only the owner's internal testers.
 #
-#   plan     (Linux, no secrets)              refuse unless the variables are set and ios-signing deploys from main only;
-#                                             decide whether this release needs the render check (ios-release-render.sh)
+#   plan     (Linux, no secrets)              refuse unless the variables are set and ios-signing deploys from main only
 #   release  (macOS, env ios-signing)         ONE job, its steps in order, each only if every step before it passed:
 #              1. the secrets are set         (ios-release-secrets.sh: fails in seconds, not after the builds)
-#              2. iOS app renders             the app built Release shows the landing page (.github/actions/ios-render),
-#                                             only when the commits since the last successful release can break startup
-#              3. the signed .ipa             CFBundleVersion = this workflow's run number (.github/actions/ios-signed-ipa)
-#              4. the TestFlight upload       altool with the App Store Connect key (testflight-upload.sh)
+#              2. the signed .ipa             CFBundleVersion = this workflow's run number (.github/actions/ios-signed-ipa)
+#              3. the TestFlight upload       altool with the App Store Connect key (testflight-upload.sh)
 #
 # One job, so one wait for a macOS runner: a separate upload job on macos-latest, after an approval, once waited 10.6
 # minutes for a machine and twice never got one. Apple's processing is checked afterwards by testflight-status.yml (Linux,
@@ -27,22 +24,14 @@ on:
       - src/Hoss.Web/wwwroot/icons/**
       - .github/workflows/ios-release.yml
       - .github/workflows/ios-build.yml
-      - .github/workflows/ios-render.yml
       - .github/actions/setup-maui/**
       - .github/actions/ios-*/**
       - .github/scripts/ios-*.sh
-      - '!.github/scripts/ios-render-needed.sh'
-      - .github/scripts/ios-screen-check.py
+      - '!.github/scripts/ios-compile-needed.sh'
       - .github/scripts/select-xcode.sh
       - .github/scripts/testflight-upload.sh
       - .github/scripts/asc-build-check.sh
   workflow_dispatch:
-    inputs:
-      render:
-        description: 'iOS app renders check: auto (only when the commits since the last release can break startup), always or skip'
-        type: choice
-        options: [auto, always, skip]
-        default: auto
 
 # One release at a time. A newer release replaces one still waiting to start (GitHub keeps one pending run per group
 # and cancels the older pending one); a release that has started is never cancelled, so an upload is never cut off.
@@ -67,12 +56,10 @@ jobs:
       bundle_id: ${{ steps.plan.outputs.bundle_id }}
       build_number: ${{ steps.version.outputs.build_number }}
       display_version: ${{ steps.version.outputs.display_version }}
-      render: ${{ steps.render.outputs.render }}
     steps:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
-          fetch-depth: 0   # the commits since the previous release, for the render decision
 
       - name: Check the release gate
         id: plan
@@ -91,24 +78,14 @@ jobs:
           MARKETING_VERSION: ${{ vars.IOS_MARKETING_VERSION || '1.0' }}
         run: bash .github/scripts/ios-version.sh
 
-      # Decided here, on Linux, so no macOS minute is spent on it. Fails safe: no previous release or an API error = render.
-      - name: Does this release need the render check?
-        id: render
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          BUILD_NUMBER: ${{ github.run_number }}
-          REQUESTED: ${{ inputs.render || 'auto' }}
-        run: bash .github/scripts/ios-release-render.sh
-
   release:
-    name: Render, build and upload to TestFlight
+    name: Build and upload to TestFlight
     needs: plan
     # The current .NET iOS workload builds against the iOS 27 SDK and needs Xcode 27.x; this image ships it, and altool
     # ships with Xcode.
     runs-on: xcode-27
-    # Render check when needed (about 20 minutes, step cap 60) + signed build (step cap 60) + upload (step cap 20), plus setup.
-    timeout-minutes: 150
+    # Signed build (step cap 60) + upload (step cap 20), plus setup.
+    timeout-minutes: 100
     # main only, no reviewer; holds the certificate, the profile and the App Store Connect key (ASC_API_KEY_P8). If the
     # owner leaves a required reviewer on it, this job waits for that approval before it gets a runner (plan warns).
     environment: ios-signing
@@ -129,15 +106,7 @@ jobs:
       - name: Set up .NET, the iOS workload and Xcode
         uses: ./.github/actions/setup-maui
 
-      # The same check PRs to the shell and the nightly run get (ios-render.yml), here only when the commits since the
-      # last successful release can break the app's startup (plan decides; the nightly run renders main every day). It
-      # gets no secret.
-      - name: 1. iOS app renders (Release build on a simulator)
-        if: needs.plan.outputs.render == 'true'
-        timeout-minutes: 60
-        uses: ./.github/actions/ios-render
-
-      - name: 2. Build the signed .ipa
+      - name: 1. Build the signed .ipa
         id: ipa
         timeout-minutes: 60
         uses: ./.github/actions/ios-signed-ipa
@@ -149,8 +118,8 @@ jobs:
           cert-password: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           profile-base64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
 
-      # Runs only when the render check and the signed build both passed: a failed step stops the job here.
-      - name: 3. Upload to TestFlight
+      # Runs only when the signed build passed: a failed step stops the job here.
+      - name: 2. Upload to TestFlight
         timeout-minutes: 20   # the upload only; Apple's processing is testflight-status.yml's
         env:
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}

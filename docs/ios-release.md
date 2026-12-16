@@ -11,15 +11,9 @@ push to main touching src/Hoss.Shell/**, src/Hoss.Ui/**, src/Hoss.Shared/** or t
                                        `ios-signing` is a warning: the release then waits for that approval.)
   release     xcode-27, env ios-signing   ONE job; each step runs only if every step before it passed:
                 1. the four secrets are set (ios-release-secrets.sh; seconds, not after the builds)
-                2. iOS app renders: the app built Release launches on a simulator and shows the landing page
-                   (.github/actions/ios-render, about 20 minutes; the same check as ios-render.yml), only when
-                   plan says the release needs it (see "When a release renders" below). The
-                   simulator is shut down when the check ends, pass or fail (.github/scripts/ios-simulator.sh), so
-                   step 3 has the runner to itself. Booting it during the build is an opt-in input
-                   (boot-during-build), off: the build beside a booting simulator took twice as long (PR #179)
-                3. signed .ipa (CFBundleVersion = run number) → artifact hoss-ios-<build> (14 days)
+                2. signed .ipa (CFBundleVersion = run number) → artifact hoss-ios-<build> (14 days)
                    (.github/actions/ios-signed-ipa)
-                4. altool upload to App Store Connect (testflight-upload.sh, about 2 minutes)
+                3. altool upload to App Store Connect (testflight-upload.sh, about 2 minutes)
               — the release run (and its `ios-release` lock) ends here —
 TestFlight processing (testflight-status.yml), started by the release run's success:
   gate        ubuntu, no secrets       `testflight-status` exists and deploys from main only; otherwise it FAILS and says so
@@ -32,33 +26,24 @@ TestFlight processing (testflight-status.yml), started by the release run's succ
 
 Every PR runs **iOS shell** (`ios-shell.yml`, no path filter), so its last job, **`iOS shell result`**, always reports
 and main's ruleset can require it ([ci-merge-gate.md](ci-merge-gate.md#the-ios-check)). Its first job (Linux, seconds,
-`.github/scripts/ios-render-needed.sh`) reads the PR's files and decides what needs macOS:
-- the **compile** (`iOS shell / Compile (simulator, unsigned)`: an unsigned simulator build, about 2 minutes, no
-  secrets) for a PR that can break the iOS build: `src/Hoss.Shell/**`, a `*.csproj`, `Directory.Build.*`,
-  `Directory.Packages.props`, `global.json`, the NuGet config, or the iOS pipeline (`.github/workflows/ios-*.yml`,
-  `setup-maui`, `.github/actions/ios-*`, the iOS scripts and `select-xcode.sh`). A Razor, CSS or C# change in `Hoss.Ui`
-  or `Hoss.Shared`, or an icon change, is not compiled for iOS on its PR ([below](#when-no-mac-runner-comes));
-- the slow **iOS app renders** check (`ios-render.yml`) only when it changes `src/Hoss.Shell/**`, the iOS workflows,
-  `setup-maui`, the iOS composite actions or the iOS scripts; a change to `Hoss.Ui`, `Hoss.Shared` or the icons is
-  render-checked on `main` before its TestFlight build (above), and every night (06:43 UTC; or Actions → iOS app
-  renders → Run workflow).
+`.github/scripts/ios-compile-needed.sh`) reads the PR's files and decides whether it needs the macOS **compile**
+(`iOS shell / Compile (simulator, unsigned)`: an unsigned simulator build, about 2 minutes, no
+secrets) for a PR that can break the iOS build: `src/Hoss.Shell/**`, a `*.csproj`, `Directory.Build.*`,
+`Directory.Packages.props`, `global.json`, the NuGet config, or the iOS pipeline (`.github/workflows/ios-*.yml`,
+`setup-maui`, `.github/actions/ios-*`, the iOS scripts and `select-xcode.sh`). A Razor, CSS or C# change in `Hoss.Ui`
+or `Hoss.Shared`, or an icon change, is not compiled for iOS on its PR ([below](#when-no-mac-runner-comes)).
 
-**When a release renders.** `plan` (Linux) runs `.github/scripts/ios-release-render.sh`: it takes the commits since the
-previous **successful** release run (`release-base.sh`) and asks `MODE=release ios-render-needed.sh` whether any file can
-break the app's startup: `src/Hoss.Shell/**`, the iOS workflows, `setup-maui` and `.github/actions/ios-*`, the iOS
-scripts (`ios-*`, `select-xcode*`, `testflight-*`), `src/Hoss.Ui/wwwroot/**/*.js`, `index.html`, `App.razor`,
-`Routes.razor`, `_Imports.razor`, `HossUi.cs`, `src/Hoss.Ui/Layout/**`, the Ui and Shared `.csproj`,
-`Directory.Packages.props`, `Directory.Build.*`, `global.json` and the site icons. If none did (pages, components, C# in
-`Hoss.Ui` or `Hoss.Shared`), the release goes straight to the signed `.ipa`; the nightly run still renders `main`. No
-earlier successful release, or an API error, means render. Actions → "iOS release (TestFlight)" → Run workflow takes
-`render: auto | always | skip` (default `auto`). The decision and the files behind it are in `plan`'s job summary.
+**No render check.** An "iOS app renders" check (a Release simulator build launched to its landing page) used to run
+on shell PRs, nightly and before most TestFlight builds. It was removed (2026-12-16, owner's decision): over the last 20
+releases it ran 16 times at a median of 22 minutes, about 60% of each release; its only two failures were compile errors
+the signed build catches too, and it never caught a startup-only bug (#203, #211, #213, #214 all got past it).
+Startup problems are found on the TestFlight build itself.
 
-Both wait on Linux first: **Linux build passed?** (`linux-build`) waits for CI's **Build & test** on the PR's head
+The compile waits on Linux first: **Linux build passed?** (`linux-build`) waits for CI's **Build & test** on the PR's head
 commit and passes when it passed or CI did not need it, so a push that fails to build on Linux takes no Mac.
 
 `iOS shell result` is green when the compile passed or was not needed, red when it failed, was dropped, was cancelled or
-was skipped although needed (`.github/scripts/ci-result.sh`, as CI's `CI result`), and names the reason (below). It does not wait for the render check, which
-stays advisory on a PR. Web-only PRs run no macOS job. The scripts' logic is
+was skipped although needed (`.github/scripts/ci-result.sh`, as CI's `CI result`), and names the reason (below). Web-only PRs run no macOS job. The scripts' logic is
 tested on Linux in CI's **Build & test** job (`tests/scripts/ios-release.test.sh`, `tests/scripts/select-xcode.test.sh`,
 with fake `gh`/`xcrun`/`curl`).
 
@@ -72,19 +57,18 @@ attempts` (0 steps, no runner; 14 PR compiles on 2026-12-14, 7 on 12-15). Nothin
 - **Fewer Mac jobs.** The PR compile runs only for the changes above, and only after Linux **Build & test** passed.
   The trade-off: a Razor construct in `Hoss.Ui`/`Hoss.Shared` that breaks only the iOS compile is no longer caught on
   its PR. It shows on `main`, where every such change starts a TestFlight release whose signed build fails before any
-  upload (and in the nightly `iOS app renders`); fix it with a follow-up PR. To check a UI PR on iOS anyway, run
-  Actions → iOS app renders → Run workflow on its branch.
+  upload; fix it with a follow-up PR.
 - **One retry of a drop.** When an `iOS shell` run of a PR ends, **iOS runner retry** (`mac-runner-retry.yml`,
   `workflow_run`, Linux, `actions: write` + `checks: read` on its one job, no secrets, main's copy of the scripts) runs
   `.github/scripts/mac-runner.sh retry`: it re-runs the compile job (and `iOS shell result` after it) once, only when
   the compile's annotations say it was dropped for want of a runner, the run is on its first attempt, nobody re-ran it
   already and no newer push replaced it (re-running an older run would cancel the newer one through the concurrency
   group). A real build failure, a cancel by a newer push, a second drop or annotations it cannot read are never re-run.
-  A re-run happens after the whole run ends, so it can wait for the render check.
+  A re-run happens after the whole run ends.
 - **Releases are retried once too.** When an `iOS release (TestFlight)` run of `main` (a push or a dispatch) ends with
-  its one macOS job, `Render, build and upload to TestFlight`, dropped the same way, the same workflow re-runs the run's
+  its one macOS job, `Build and upload to TestFlight`, dropped the same way, the same workflow re-runs the run's
   failed jobs once (`TARGET=release`). The re-run job uses its own `ios-signing` environment, so the retry needs no
-  secret. Never re-run: a real failure (render check, build, signing, upload), a cancel by a newer release (the
+  secret. Never re-run: a real failure (build, signing, upload), a cancel by a newer release (the
   `ios-release` concurrency group), a run a newer release of `main` has replaced (it ships the same commits and more),
   a run off `main`, or a second drop.
 - **A second drop** (attempt 2 dropped again, compile or release) is not re-run automatically: the retry job warns
@@ -119,7 +103,7 @@ Why this split:
 - The **signing material and the upload key** are both in `ios-signing`, because one job builds and uploads and a job
   has one environment. It deploys from `main` only (no other branch's workflow can read it) and has **no reviewer**:
   TestFlight builds reach only the owner's internal testers, so there is no approval step. Each secret is handed only
-  to the step that uses it (the render check gets none; the signed build gets the certificate and profile, never the
+  to the step that uses it (the signed build gets the certificate and profile, never the
   key; the upload gets the key). Farkle keeps the signing material in repository secrets; an environment limited to
   `main` is tighter.
 - A **copy** of the key is in `testflight-status` (main only, no reviewer), for the processing check that runs after
@@ -239,9 +223,8 @@ Developer. Those writes only warn: they never fail the check.
 
 1. Merge a change under `src/Hoss.Shell/**` (or the pipeline) to `main`, or run **iOS release (TestFlight)** from the
    Actions tab on `main`.
-2. `plan` runs, then the one macOS job: the render check (about 25 minutes), the signed build, then the upload (about
-   2 minutes). Nothing to approve. A red render check means this build would open on a blank screen: the job stops
-   there, nothing is signed or uploaded. A red signed build stops it before the upload.
+2. `plan` runs, then the one macOS job: the signed build, then the upload (about 2 minutes). Nothing to approve. A red
+   signed build stops it before the upload.
 3. The run ends once the build is uploaded. **TestFlight processing** then starts on its own and waits for Apple; green
    means the build is **Ready to Test**, and with automatic distribution the internal group gets it in the TestFlight
    app.
@@ -315,7 +298,7 @@ gh secret set ASC_API_KEY_P8 --env testflight-status -R david-acm/hoss < AuthKey
 | `plan`: "Environment … does not exist / must allow deployments from main only" | Fix the environment in Settings → Environments, then run again. |
 | `plan` warning: "Environment 'ios-signing' still has a required reviewer" | The release waits for that approval before it gets a runner. Remove the reviewer (Settings → Environments → `ios-signing`). |
 | "Check the release secrets are set": "… is not set: it is a secret of the 'ios-signing' environment" | Set it ([Secrets and variables](#secrets-and-variables)); nothing was built. |
-| setup-maui: "Required Xcode not installed" | The newest iOS workload wants an Xcode the `xcode-27` image lacks. Use the runner image that ships it (change `runs-on` in `ios-build.yml`, `ios-render.yml` and `ios-release.yml`). |
+| setup-maui: "Required Xcode not installed" | The newest iOS workload wants an Xcode the `xcode-27` image lacks. Use the runner image that ships it (change `runs-on` in `ios-build.yml` and `ios-release.yml`). |
 | Build: "The profile … is for X, not Y" | The provisioning profile is for another App ID: regenerate it for `IOS_BUNDLE_ID`. |
 | Build: "No 'Apple Distribution' identity" | The `.p12` is wrong, expired or revoked: rotate the certificate. |
 | altool: "bundle version already used" | A re-run of an uploaded run: start a new run. |
@@ -323,7 +306,6 @@ gh secret set ASC_API_KEY_P8 --env testflight-status -R david-acm/hoss < AuthKey
 | Check: "was uploaded and is still PROCESSING at Apple after 1800s" | The upload worked; Apple is slow. The build usually arrives in TestFlight on its own: look there. Don't re-run the release for it (the build number is taken). To check again: Actions → TestFlight processing → Run workflow with the build number. |
 | TestFlight processing, `gate`: "Environment 'testflight-status' does not exist" | The one-time step in [The processing check](#the-processing-check) is not done yet. The build was uploaded all the same. |
 | TestFlight processing: "ASC_API_KEY_P8 is empty: set it as a secret of the 'testflight-status' environment" | The environment exists without its copy of the key: set it ([The processing check](#the-processing-check)). |
-| Release job stopped at "iOS app renders" | The app built Release did not show its landing page on the simulator: see the `ios-render-*` artifact (screenshots, console, os_log). Nothing was signed or uploaded. |
 | Check: `MISSING_EXPORT_COMPLIANCE` | `ITSAppUsesNonExemptEncryption` is missing from `Info.plist`. |
 | Apple email "ITMS-91053: Missing API declaration" | Add the reason to `Platforms/iOS/Resources/PrivacyInfo.xcprivacy`. |
 | MT7199 / launch crash on iOS 27 | The scene manifest or `SceneDelegate` is missing (`Info.plist`, `Platforms/iOS/SceneDelegate.cs`). |
@@ -388,7 +370,7 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
 - **Vibration:** WKWebView has no `navigator.vibrate`, so the table's vibration cues are UIKit haptics:
   `AddHossUi(..., haptic: NativeHaptics.PlayAsync)`; `hoss-feedback.js` keeps the web's timing and hands each due
   pattern to the app ([sound-and-haptics.md](sound-and-haptics.md#the-ios-app) has the mapping). Haptics need no
-  permission and send nothing off the device. "iOS app renders" checks the relay on the simulator (`haptic: turn`).
+  permission and send nothing off the device.
 - **Safe area (edge to edge):** `MainPage` has `SafeAreaEdges="None"` and the web view's scroll view
   `ContentInsetAdjustmentBehavior.Never`, so the web view fills the screen; `index.html` (like the site's `App.razor`)
   uses `viewport-fit=cover`. The theme's own ground (wood or neon) fills the status bar / Dynamic Island band and the
@@ -409,7 +391,7 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
 - **Pipeline:** `ios-release.yml` also runs for `src/Hoss.Ui/**`, `src/Hoss.Shared/**` and the icons (their PRs no
   longer compile for iOS: [When no Mac runner comes](#when-no-mac-runner-comes)), so **every
   merged change to the game's screens starts a TestFlight release run, which uploads without an approval** once the
-  render check and the signed build pass. Cancel the run before its upload step when you don't want that build.
+  signed build passes. Cancel the run before its upload step when you don't want that build.
 - **Still to check on a device:** the hub's WebSocket from a phone network; the package scan doesn't see the shell
   (outside `Hoss.sln`): `Hoss.Ui` now brings `Microsoft.Extensions.Validation` 10.0.16 directly, which should lift the
   NU1903 on 10.0.0 seen with the maui-ios 10.0.20 workload.

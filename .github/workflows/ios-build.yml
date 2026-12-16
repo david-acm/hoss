@@ -2,7 +2,7 @@ name: iOS build
 
 # Reusable compile check of src/Hoss.Shell for PRs (ios-shell.yml): a simulator build, no secrets, no artifact.
 # The signed store build is the composite action .github/actions/ios-signed-ipa, run by ios-release.yml's one macOS
-# job after the render check (docs/ios-release.md).
+# job (docs/ios-release.md).
 
 on:
   workflow_call:
