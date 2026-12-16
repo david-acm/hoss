@@ -33,7 +33,7 @@ public sealed class ResumeGameShould(HossAppFixture app)
 
     await page.GotoAsync("/");
 
-    var card = page.Locator("[data-testid=resume-card]");
+    var card = page.Locator("[data-testid=resume-strip]");
     await Assertions.Expect(card).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-testid=resume-code]")).ToContainTextAsync(code);
     await page.ClickAsync("[data-testid=resume-game]");
@@ -44,7 +44,7 @@ public sealed class ResumeGameShould(HossAppFixture app)
     var seat = new Dictionary<string, string> { ["hoss-seat"] = await page.EvaluateAsync<string>("localStorage.getItem('hoss-seat')") };
     foreach (var theme in new[] { "wood", "neon" })
       await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"01d-landing-resume-{theme}", "/", p =>
-        Assertions.Expect(p.Locator("[data-testid=resume-card]")).ToBeVisibleAsync(), theme, seat);
+        Assertions.Expect(p.Locator("[data-testid=resume-strip]")).ToBeVisibleAsync(), theme, seat);
     await context.DisposeAsync();
   }
 
@@ -79,6 +79,90 @@ public sealed class ResumeGameShould(HossAppFixture app)
       await Assertions.Expect(ready).ToBeEnabledAsync();
       (await FaceOf(ready)).Should().Be(brass ? "brass" : "flat", $"I'M READY on {theme}");
     }
+  }
+
+  /// <summary>
+  /// The owner's slim strip: with a game going the landing page keeps its full-size logo at the top, the way back is a
+  /// band about 70px tall right under the sign's tagline, and the fan and the tiles keep their places below it, at
+  /// every supported size and with nothing scrolling.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepTheLogoFullSizeAndTheWayBackSlimUnderIt(string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+
+    foreach (var (name, width, height) in Screens.Viewports)
+    {
+      var plain = await LogoHeightAsync(width, height, theme, seatOf: null);
+
+      await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"01e-landing-strip-{theme}", "/", async page =>
+      {
+        var strip = page.Locator("[data-testid=resume-strip]");
+        await Assertions.Expect(strip).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-testid=resume-code]")).ToContainTextAsync(code.ToString());
+        var logo = (await page.Locator("h1.logo").BoundingBoxAsync())!;
+        var tagline = (await page.Locator(".tagline").BoundingBoxAsync())!;
+        var box = (await strip.BoundingBoxAsync())!;
+        logo.Height.Should().BeApproximately(plain, 1, $"the logo keeps its full size with a game going at {name}");
+        box.Y.Should().BeGreaterThanOrEqualTo(tagline.Y + tagline.Height, $"the strip sits under the logo and its tagline at {name}");
+        box.Height.Should().BeLessThanOrEqualTo(80, $"the way back is a slim strip at {name}");
+        await Assertions.Expect(page.Locator(".fan")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-testid=resume-game]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.Locator("[data-testid=forget-game]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      }, [(name, width, height)], theme, seatOf: $"/games/{code}/play?playerId={viewer}", touch: false);
+    }
+  }
+
+  /// <summary>
+  /// A new game while one is going asks first (owner): "You're still in game N", RESUME back to the table or START NEW
+  /// to carry on with what was tapped, in the Leave game question's look, fully in view on a phone and a desktop.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task AskBeforeStartingANewGameWhileOneIsGoing(string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var table = $"/games/{code}/play?playerId={viewer}";
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"01f-landing-resume-ask-{theme}", "/", async page =>
+    {
+      await page.ClickAsync("[data-testid=play-bots]");
+      await Assertions.Expect(page.Locator("[data-testid=resume-ask-title]")).ToHaveTextAsync($"You're still in game {code}");
+      await Assertions.Expect(page.Locator("[data-testid=resume-ask-resume]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=resume-ask-new]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-sheet]")).ToHaveCountAsync(0);
+    }, [Screens.Viewports[0], Screens.Viewports[1]], theme, seatOf: table, touch: false);
+
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await SeatBook.RememberIn(context, table);
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=resume-ask-new]");
+    await Assertions.Expect(page.Locator("[data-testid=bot-level-Easy]")).ToBeVisibleAsync();
+    await page.ClickAsync("[data-testid=bot-level-close]");
+    await page.ClickAsync("[data-testid=play-friends]");
+    await page.ClickAsync("[data-testid=resume-ask-resume]");
+    await Assertions.Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(table) + "$"));
+  }
+
+  private async Task<float> LogoHeightAsync(int width, int height, string theme, string? seatOf)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height } });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    if (seatOf is not null)
+      await SeatBook.RememberIn(context, seatOf);
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await page.Locator("[data-testid=play-bots]").WaitForAsync();
+    return (await page.Locator("h1.logo").BoundingBoxAsync())!.Height;
   }
 
   /// <summary>"brass" for a gradient face, "flat" for a plain colour.</summary>

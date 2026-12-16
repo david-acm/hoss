@@ -1,27 +1,15 @@
 @namespace Hoss.Ui.Components
-@* The question the table's Leave game button (ScoreBar) asks: what happens to the seat, then STAY / LEAVE. A centred
-   dialog over the whole page, so it is fully in view on the shortest phone; STAY (the safe answer) has the focus, and
-   Escape or the scrim keeps the player at the table. Leaving is never one tap. *@
+@* The question the table's Leave game button (ScoreBar) asks: what happens to the seat, then STAY / LEAVE (Ask: STAY,
+   the safe answer, has the focus, and Escape or the scrim keeps the player at the table). Leaving is never one tap. *@
 
-@if (Open)
-{
-  <div class="leave-scrim" @onclick="OnStay"></div>
-  <div class="leave-place">
-    <div class="leave" role="alertdialog" aria-modal="true" aria-label="Leave the game?" aria-describedby="leave-confirm-text"
-         data-testid="leave-confirm-box" @onkeydown="OnKeyDown">
-      <p class="leave-text" id="leave-confirm-text" data-testid="leave-confirm-text">Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.</p>
-      <div class="leave-buttons">
-        <button type="button" class="stay" data-testid="leave-cancel" @ref="_stay" @onclick="OnStay">STAY</button>
-        <button type="button" class="go" data-testid="leave-confirm" disabled="@Busy" @onclick="OnLeave">LEAVE</button>
-      </div>
-    </div>
-  </div>
-}
+<Ask Open="Open" Busy="Busy"
+     Label="Leave the game?"
+     Line="Leave the game? A player at the table can give your seat to a bot; you can come back from the home page."
+     StayLabel="STAY" GoLabel="LEAVE"
+     TestId="leave-confirm-box" LineTestId="leave-confirm-text" StayTestId="leave-cancel" GoTestId="leave-confirm"
+     OnStay="OnStay" OnGo="OnLeave" />
 
 @code {
-  private ElementReference _stay;
-  private bool _focus;
-
   [Parameter]
   public bool Open { get; set; }
 
@@ -36,22 +24,4 @@
   /// <summary>The player confirmed leaving the game.</summary>
   [Parameter]
   public EventCallback OnLeave { get; set; }
-
-  private bool _wasOpen;
-
-  protected override void OnParametersSet()
-  {
-    _focus |= Open && !_wasOpen;
-    _wasOpen = Open;
-  }
-
-  protected override async Task OnAfterRenderAsync(bool firstRender)
-  {
-    if (!_focus || !Open)
-      return;
-    _focus = false;
-    await _stay.FocusAsync();
-  }
-
-  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? OnStay.InvokeAsync() : Task.CompletedTask;
 }

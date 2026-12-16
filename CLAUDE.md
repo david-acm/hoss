@@ -58,7 +58,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
                               app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
-                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks), Layout/CornerBar (every
+                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks, Ask: its look, shared by the
+                              landing page's question before a new game), Layout/CornerBar (every
                               screen, fixed top-right, in the same place on landing, lobby and table: one pill of Sound (one
                               tap mutes the sounds and the music, the next brings back what was on: GameSettings.Mute/Unmute), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
                               game + ⓘ pill sits left of it, the info sheet, the lobby header and the landing sign keep clear of it;
@@ -78,7 +79,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
-                              BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
+                              way back, a slim strip under the logo, and its question before a new game, "You're still
+                              in game N" RESUME / START NEW; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
                               WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
@@ -359,7 +361,7 @@ two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
 paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
 trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
-summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1, only over empty ground, in two passes taken in turn: just below the logo (`wwwroot/hoss-wise-men.js` measures the logo element and sets the upper lane, `data-passes`, 1 where there is no gap under it), then lower down: above the fixed foot on a desktop, the strip under the foot on a phone, ending under its star; out of sight on a short phone with BACK TO YOUR GAME; `ChristmasShould` checks its band meets no text, link, tile or field: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1, only over empty ground, in two passes taken in turn: just below the logo (`wwwroot/hoss-wise-men.js` measures the logo element and sets the upper lane, `data-passes`, 1 where there is no gap under it), then lower down: above the fixed foot on a desktop, the strip under the foot on a phone, ending under its star, smaller where the column comes close; where it leaves no ground down there (the way back's strip at 1280×800, a phone with Records on) both passes walk high (`data-passes=high`; a phone's star and cross rise with them, `--wise-men-star-lift`, owner's choice), and with no ground anywhere (a short phone with a game to go back to) they stay out (`none`); `ChristmasShould` checks its band meets no text, link, tile or field: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
 men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
 `Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
 without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
@@ -591,7 +593,7 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 `Hoss.Ui` at build time (an `EmbeddedResource` in `Hoss.Ui.csproj`; the Dockerfile copies the folder), parsed by the pure
 `WhatsNew/ReleaseNoteParser`: no endpoint, no server call, so the iOS app has them offline. Only `audience: players`
 notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
-sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
+sheet, and once a "New since you last played" card in the landing page's fan slot (never beside the way back to a game,
 never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
 dismissing the card writes it). A note with `flag: <HossFeatures name>` is shown only while that flag is on
 (`ReleaseNotes.Shown`, re-rendered on `FeatureFlags.Changed`), and its id stays in the seen mark so it counts as new
