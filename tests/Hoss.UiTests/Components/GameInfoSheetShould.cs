@@ -130,4 +130,17 @@ public sealed class GameInfoSheetShould : UiTest
       link.GetAttribute("rel").Should().Contain("noopener");
     }
   }
+
+  /// <summary>The ⓘ keeps the focus when clicked: the sheet takes it once open (so Escape reaches it), once only.</summary>
+  [Fact]
+  public void TakeTheFocusOnceWhenItOpens()
+  {
+    var cut = Sheet();
+    cut.Render();
+
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 1);
+    cut.Render(p => p.Add(s => s.Open, false));
+    cut.Render(p => p.Add(s => s.Open, true));
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2);
+  }
 }

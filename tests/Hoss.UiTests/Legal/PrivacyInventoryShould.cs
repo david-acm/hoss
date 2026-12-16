@@ -69,8 +69,9 @@ public sealed class PrivacyInventoryShould
     var fields = typeof(Hoss.Ui.SettingsMemory.Stored).GetProperties().Select(p => char.ToLowerInvariant(p.Name[0]) + p.Name[1..]);
 
     foreach (var field in fields)
-      row.Should().Contain($"\"{field}\":bool", "every field hoss-settings holds is listed in docs/privacy-inventory.md");
+      row.Should().Contain($"\"{field}\":", "every field hoss-settings holds is listed in docs/privacy-inventory.md");
     row.Should().Contain("\"music\":bool");
+    row.Should().Contain("\"language\":\"en\"/\"es\"", "the language a player picked (the Spanish flag)");
   }
 
   [Fact]

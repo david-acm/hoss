@@ -13,17 +13,20 @@
 {
   <div class="leave-scrim">
     <div class="leave" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-line" data-testid="leave-guard">
-      <h2 class="leave-title" id="leave-title">Leave the game?</h2>
-      <p class="leave-line" id="leave-line">You can come back from the home page.</p>
+      <h2 class="leave-title" id="leave-title">@W.Leave.Question</h2>
+      <p class="leave-line" id="leave-line">@W.Leave.ComeBack</p>
       <div class="leave-actions">
-        <button type="button" class="stay" data-testid="leave-guard-stay" @onclick="Stay">STAY</button>
-        <button type="button" class="go" data-testid="leave-guard-confirm" @onclick="Leave">LEAVE</button>
+        <button type="button" class="stay" data-testid="leave-guard-stay" @onclick="Stay">@W.Leave.Stay</button>
+        <button type="button" class="go" data-testid="leave-guard-confirm" @onclick="Leave">@W.Leave.Leave</button>
       </div>
     </div>
   </div>
 }
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private string? _pending;
   private bool _leaving;
 

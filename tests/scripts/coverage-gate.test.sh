@@ -20,10 +20,18 @@ setup() {
   git -C "$REPO" -c user.name=t -c user.email=t@t commit -qam change
 }
 
-# report <dir> <package> <filename> <line:hits>... : a minimal Coverlet-shaped Cobertura file.
+# report <dir> <package> <filename> <line:hits[:covered/branches]>... : a minimal Coverlet-shaped Cobertura file; a
+# third field makes the line a branch point, as Coverlet writes it (condition-coverage="50% (1/2)").
 report() {
-  local dir="$COV/$1" package="$2" file="$3" lines="" pair; shift 3
-  for pair in "$@"; do lines+="<line number=\"${pair%%:*}\" hits=\"${pair##*:}\" branch=\"False\" />"; done
+  local dir="$COV/$1" package="$2" file="$3" lines="" pair number hits branches; shift 3
+  for pair in "$@"; do
+    IFS=: read -r number hits branches <<< "$pair"
+    if [ -n "$branches" ]; then
+      lines+="<line number=\"$number\" hits=\"$hits\" branch=\"True\" condition-coverage=\"$(( 100 * ${branches%/*} / ${branches#*/} ))% ($branches)\"><conditions><condition number=\"0\" type=\"jump\" coverage=\"0%\" /></conditions></line>"
+    else
+      lines+="<line number=\"$number\" hits=\"$hits\" branch=\"False\" />"
+    fi
+  done
   mkdir -p "$dir"
   cat > "$dir/coverage.cobertura.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -84,6 +92,29 @@ t_summary_merges_reports_per_assembly() {
   exit_is 0 && says '| Hoss | 4 | 3 | 75.0% |' && grep -q '| Hoss | 4 | 3 | 75.0% |' "$WORK/out/summary.md"
 }
 
+t_summary_shows_branch_coverage_beside_line_coverage() {
+  # Line 2 has two branches, line 4 four; the first report covers 1 of line 2's, the second 2 of line 2's and 1 of
+  # line 4's. Merged, each line counts the report that covers most of its branches: 2 + 1 of 6.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1:1/2 3:1 4:0:0/4; report b Hoss Hoss/Thing.cs 1:0 2:2:2/2 3:0 4:1:1/4
+  BASE='' gate MIN_LINES=4
+  exit_is 0 && says '| Assembly | Lines | Covered | Line coverage | Branches | Covered | Branch coverage |' &&
+    grep -q '| Hoss | 4 | 4 | 100.0% | 6 | 3 | 50.0% |' "$WORK/out/summary.md"
+}
+
+t_an_assembly_without_branches_shows_a_dash() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:0; BASE='' gate MIN_LINES=4
+  exit_is 0 && says '| Hoss | 4 | 3 | 75.0% | 0 | 0 | – |'
+}
+
+t_summary_shows_each_changed_file() {
+  # The branch changes src/Hoss/Thing.cs, not src/Hoss/Other.cs: one row, the whole file's lines and branches.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1:1/2 3:1 4:0; report b Hoss Hoss/Other.cs 1:1
+  BASE=main gate MIN_LINES=5 FAIL_UNDER=0
+  exit_is 0 && grep -q '### Coverage of the changed files' "$WORK/out/summary.md" &&
+    grep -q '| src/Hoss/Thing.cs | 4 | 3 | 75.0% | 2 | 1 | 50.0% |' "$WORK/out/summary.md" &&
+    ! grep -q 'Other.cs' "$WORK/out/summary.md"
+}
+
 t_changed_lines_below_threshold_fail() {
   # The branch adds lines 3 and 4; only line 3 is covered: 50% of the changed lines.
   setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:0; BASE=main gate MIN_LINES=4
@@ -133,6 +164,36 @@ t_without_a_count_a_report_that_covers_nothing_is_merged() {
   exit_is 0
 }
 
+# JS (JS_COVERAGE): the branch adds src/Hoss.Ui/wwwroot/hoss-one.js (two code lines); a V8 coverage file ran line 1 only.
+js_setup() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:1
+  mkdir -p "$REPO/src/Hoss.Ui/wwwroot" "$WORK/js"
+  printf 'let a = 1;\nfunction f() { return 2; }\n' > "$REPO/src/Hoss.Ui/wwwroot/hoss-one.js"
+  git -C "$REPO" add . && git -C "$REPO" -c user.name=t -c user.email=t@t commit -qm js
+  printf '{"result":[{"url":"http://localhost/_content/Hoss.Ui/hoss-one.js","functions":[{"ranges":[{"startOffset":0,"endOffset":38,"count":1}]},{"ranges":[{"startOffset":11,"endOffset":37,"count":0}]}]}]}' \
+    > "$WORK/js/page-1.json"
+}
+
+t_js_summary_lists_each_script() {
+  js_setup; BASE='' gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
+  exit_is 0 && grep -q 'JS coverage by script' "$WORK/out/summary.md" && grep -q '| hoss-one.js | 2 | 1 | 50.0% |' "$WORK/out/summary.md"
+}
+
+t_js_changed_lines_are_reported_not_gated() {
+  js_setup; BASE=main gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
+  exit_is 0 && grep -q "hoss-one" "$WORK/out/js-diff.md" && grep -q "Coverage\*\*: 50%" "$WORK/out/js-diff.md"
+}
+
+t_js_fail_under_gates_the_js() {
+  js_setup; BASE=main gate MIN_LINES=1 JS_COVERAGE="$WORK/js" JS_FAIL_UNDER=90
+  exit_is 1
+}
+
+t_js_coverage_with_nothing_measured_warns() {
+  js_setup; rm "$WORK/js/page-1.json"; BASE='' gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
+  exit_is 0 && says '::warning title=JS coverage::'
+}
+
 t_runsettings_keeps_one_list_per_element() {
   # The gotcha itself: a second <Include>/<Exclude> silently empties the report.
   WORK="$(mktemp -d)"; : > "$WORK/log"
@@ -147,6 +208,9 @@ check "a report below MIN_LINES fails" t_too_few_lines_fails
 check "an expected assembly missing from every report fails" t_missing_assembly_fails
 check "the expected assemblies default to the coverage.runsettings Include" t_expected_assemblies_default_to_the_runsettings_include
 check "the summary merges reports per assembly" t_summary_merges_reports_per_assembly
+check "the summary shows branch coverage beside line coverage" t_summary_shows_branch_coverage_beside_line_coverage
+check "an assembly without branches shows a dash" t_an_assembly_without_branches_shows_a_dash
+check "with a base, the summary shows each changed file's lines and branches" t_summary_shows_each_changed_file
 check "changed lines below the threshold fail, with HTML and markdown reports" t_changed_lines_below_threshold_fail
 check "FAIL_UNDER overrides the threshold" t_fail_under_overrides_threshold
 check "fully covered changed lines pass" t_changed_lines_covered_pass
@@ -157,6 +221,10 @@ check "with EXPECT_REPORTS, a report that covers nothing fails and is named" t_a
 check "with EXPECT_REPORTS, an empty report fails and is named" t_an_empty_shard_report_fails_with_a_count
 check "without EXPECT_REPORTS, a report that covers nothing is merged as before" t_without_a_count_a_report_that_covers_nothing_is_merged
 check "coverage.runsettings keeps one list per element" t_runsettings_keeps_one_list_per_element
+check "JS_COVERAGE adds line coverage per script to the summary" t_js_summary_lists_each_script
+check "JS changed lines are reported, not gated" t_js_changed_lines_are_reported_not_gated
+check "JS_FAIL_UNDER makes the JS a gate" t_js_fail_under_gates_the_js
+check "JS_COVERAGE with nothing measured warns and passes" t_js_coverage_with_nothing_measured_warns
 
 echo "coverage-gate.test.sh: $PASS passed, $FAILED failed"
 [ "$FAILED" = 0 ]

@@ -105,10 +105,10 @@ t_docs_plus_code_runs_everything() { [ "$(printf 'docs/deploy.md\nsrc/Hoss/Critt
 check "docs plus code runs every job" t_docs_plus_code_runs_everything
 
 t_coverage_needs_both_reports() {
-  # coverage merges Build & test's and the chaos shards' reports: never on with only one of them.
+  # coverage merges Build & test's, the chaos shards' and the E2E shards' (JS) reports: never on without all three.
   [ "$(printf 'contracts/app-live\n' | bash "$SCRIPT" | grep '^coverage=')" = coverage=false ]
 }
-check "coverage runs only with build-test and chaos" t_coverage_needs_both_reports
+check "coverage runs only with build-test, chaos and e2e" t_coverage_needs_both_reports
 
 t_sql_image_runs_with_any_sql_job() {
   # The cached SQL Server image: on whenever a job that starts SQL Server is, off when none is (a Dockerfile change

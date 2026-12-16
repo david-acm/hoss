@@ -212,3 +212,8 @@ h2 {
   outline-color: var(--hoss-text);
   outline-offset: 2px;
 }
+
+/* The sheet takes the focus when it opens, so Escape reaches it; it is no control, so no focus ring. */
+.settings:focus {
+  outline-style: none;
+}
