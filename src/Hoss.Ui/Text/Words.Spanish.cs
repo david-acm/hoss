@@ -121,12 +121,12 @@ public sealed partial record Words
       },
       Us = "NOSOTROS",
       Them = "ELLOS",
-      Resume = "Seguir",
+      Resume = "Continuar",
       Forget = code => $"Olvidar la partida {code}",
       StillIn = code => $"Sigues en la partida {code}",
       StillInLine = "Tu asiento allá te espera; la nueva partida toma su lugar aquí.",
-      // SEGUIR / NUEVA (owner's review): CONTINUAR / EMPEZAR OTRA touched the buttons' edges on a phone.
-      ResumeAnswer = "SEGUIR",
+      // CONTINUAR (the owner's pick) / NUEVA (owner's review: EMPEZAR OTRA touched its button's edges on a phone).
+      ResumeAnswer = "CONTINUAR",
       StartNew = "NUEVA",
     },
     Lobby = new()
