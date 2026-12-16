@@ -124,6 +124,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # issues: write for the last step alone: it files every failing seed as an issue (#222).
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -137,3 +141,14 @@ jobs:
       # Fails the run when any seed failed or a planned seed left no outcome (tests/scripts/chaos-summary.test.sh).
       - name: Seeds run, passed and failed
         run: bash .github/scripts/chaos-summary.sh shards "${{ needs.plan.outputs.seeds }}"
+
+      # One open issue per failing seed (label `chaos`: its invariant and repro, a comment per run it failed in), from
+      # the nightly and runs dispatched on main only (.github/scripts/ci-issues.sh, tested by tests/scripts/ci-issues.test.sh).
+      # Never changes the run's result: a refused call is a warning.
+      - name: File the failing seeds as issues
+        if: ${{ always() && (github.event_name == 'schedule' || github.ref == 'refs/heads/main') }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: bash .github/scripts/ci-issues.sh chaos shards

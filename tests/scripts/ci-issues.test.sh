@@ -308,7 +308,7 @@ t_ci_files_flaky_issues_from_a_job_of_its_own() {
 
 t_only_the_filing_job_may_write_issues() {
   # The workflow's default stays read-only; the test jobs run the PR's code and get no issues: write.
-  [ "$(grep -c 'issues: write' "$WORKFLOWS/ci.yml")" = 1 ] \
+  [ "$(grep -cE '^[[:space:]]+issues: write' "$WORKFLOWS/ci.yml")" = 1 ] \
     && ! awk '/^jobs:/{exit} {print}' "$WORKFLOWS/ci.yml" | grep -q 'issues:'
 }
 
@@ -329,7 +329,7 @@ t_the_chaos_nightly_files_its_failing_seeds() {
   local j; j="$(job chaos-nightly.yml summary)"
   has 'issues: write' "$j" && has 'bash .github/scripts/ci-issues.sh chaos shards' "$j" \
     && has "github.event_name == 'schedule' || github.ref == 'refs/heads/main'" "$j" && has 'continue-on-error: true' "$j" \
-    && [ "$(grep -c 'issues: write' "$WORKFLOWS/chaos-nightly.yml")" = 1 ]
+    && [ "$(grep -cE '^[[:space:]]+issues: write' "$WORKFLOWS/chaos-nightly.yml")" = 1 ]
 }
 
 check "a new flaky test opens one issue labelled flaky" t_a_new_flaky_test_opens_one_issue

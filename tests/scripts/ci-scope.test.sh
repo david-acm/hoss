@@ -167,7 +167,7 @@ t_git_push_with_unknown_before_runs_everything() {
 check "--git with a BEFORE it cannot fetch runs every job" t_git_push_with_unknown_before_runs_everything
 
 # ── ci.yml's wiring ─────────────────────────────────────────────────────────────────────────────────────────────────
-# Every job but `changes` and "CI result" needs `changes` and runs only when its own output says so; the outputs are
+# Every job but `changes`, "CI result" and "Flaky test issues" needs `changes` and runs only when its own output says so; the outputs are
 # exactly ci-scope.sh's jobs. The jobs that start SQL Server also need `sql-image`.
 t_ci_jobs_are_gated_by_changes() {
   WORK="$(mktemp -d)"
@@ -196,7 +196,8 @@ if names != want: fail(f'changes outputs {names}, want {want}')
 if 'ci-scope.sh --git' not in body: fail('changes does not run ci-scope.sh --git')
 for job, lines in jobs.items():
     b = '\n'.join(lines)
-    if job == 'changes' or 'name: CI result' in b: continue
+    # The flaky-test issues job files what the test jobs left (#222): it runs after them, whenever one of them ran.
+    if job == 'changes' or 'name: CI result' in b or 'name: Flaky test issues' in b: continue
     needs = re.search(r'^    needs: \[([^\]]*)\]', b, re.M)
     needed = [n.strip() for n in needs.group(1).split(',')] if needs else []
     if 'changes' not in needed: fail(f'{job} does not need changes')

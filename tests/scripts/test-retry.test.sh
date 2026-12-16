@@ -66,7 +66,8 @@ run() {
   CASE="$WORK/$name"
   mkdir -p "$CASE"
   : > "$CASE/summary"
-  OUT=$(env PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
+  # -u FLAKY_RECORDS: CI sets it for the whole job, and a fake retry must never become a real issue.
+  OUT=$(env -u FLAKY_RECORDS PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
     GITHUB_STEP_SUMMARY="$CASE/summary" "${env[@]}" bash "$SCRIPT" "$@" 2>&1)
   CODE=$?
   CALLS=$(cat "$CASE/count" 2>/dev/null || echo 0)
