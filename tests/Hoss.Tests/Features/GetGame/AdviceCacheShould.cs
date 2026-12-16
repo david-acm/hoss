@@ -62,7 +62,7 @@ public class AdviceCacheShould
   [Fact]
   public async Task Take_mediums_advice_when_hard_runs_past_the_budget_and_keep_hards_for_the_next_read()
   {
-    var thinking = new ManualResetEventSlim();
+    using var thinking = new ManualResetEventSlim();
     var hards = new Advice(AdviceReason.GoHoss) { Bid = Bid.Hoss };
     var cache = new AdviceCache(TimeProvider.System)
     {
