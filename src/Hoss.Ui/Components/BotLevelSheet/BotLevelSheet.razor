@@ -14,7 +14,7 @@
   <span class="grabber" aria-hidden="true"></span>
   <div class="sheet-head">
     <h2 class="sheet-title" id="bot-level-title">@Title</h2>
-    <button type="button" class="close" aria-label="Close" data-testid="bot-level-close" @onclick="CloseAsync">
+    <button type="button" class="close" aria-label="@W.Bots.Close" data-testid="bot-level-close" @onclick="CloseAsync">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
   </div>
@@ -22,7 +22,7 @@
   @if (_recalled)
   {
     <div class="levels">
-      @foreach (var (level, words) in Offered)
+      @foreach (var level in Offered)
       {
         var highlighted = level == Highlighted;
         <button type="button"
@@ -33,12 +33,12 @@
                 @onclick="() => PickAsync(level)">
           <span class="level-icon"><BotMarker Level="level" /></span>
           <span class="level-text">
-            <span class="level-name">@level.ToString().ToUpperInvariant()</span>
-            <span class="level-words">@words</span>
+            <span class="level-name">@W.Bots.Level(level)</span>
+            <span class="level-words">@W.Bots.LevelLine(level)</span>
           </span>
           @if (level == _remembered)
           {
-            <span class="last-time" data-testid="last-time">LAST TIME</span>
+            <span class="last-time" data-testid="last-time">@W.Bots.LastTime</span>
           }
         </button>
       }
@@ -47,12 +47,10 @@
 </section>
 
 @code {
-  private static readonly (BotLevel Level, string Words)[] Levels =
-  [
-    (BotLevel.Easy, "Relaxed bots · good for learning"),
-    (BotLevel.Medium, "Bid and play like a steady player"),
-    (BotLevel.Hard, "Counts every card · plays to win"),
-  ];
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private static readonly BotLevel[] Levels = [BotLevel.Easy, BotLevel.Medium, BotLevel.Hard];
 
   private ElementReference _sheet;
   private BotLevel? _remembered;
@@ -81,10 +79,10 @@
   [Parameter]
   public EventCallback OnClose { get; set; }
 
-  private IEnumerable<(BotLevel Level, string Words)> Offered => Levels.Where(l => ShowHard || l.Level != BotLevel.Hard);
+  private IEnumerable<BotLevel> Offered => Levels.Where(l => ShowHard || l != BotLevel.Hard);
 
   /// <summary>The level picked last when it is still offered (a HARD pick while the flag is off is not), else MEDIUM.</summary>
-  private BotLevel Highlighted => _remembered is { } level && Offered.Any(l => l.Level == level) ? level : BotLevel.Medium;
+  private BotLevel Highlighted => _remembered is { } level && Offered.Contains(level) ? level : BotLevel.Medium;
 
   protected override async Task OnInitializedAsync()
   {
