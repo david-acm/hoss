@@ -8,23 +8,34 @@
 // - a phone's motion (acceleration without gravity, m/s², and rotation rate, degrees a second): a gust is a jolt of
 //   `jolt` or more, or a twist of `twist` or more, in any direction, that goes the other way from the last one counted
 //   (a shake goes back and forth; a single turn, a step or a knock goes one way), at least `beat` ms after the last
-//   gust. The phone's tilt only leans the snow (owner's decision): it counts no gusts.
-// - the pointer on a desktop (-1..1 across the screen): a quick sweep travels `brisk` at `speed` or faster.
-// `gusts` gusts within `window` ms start a blizzard. It builds in over `build` ms, holds `hold` ms after the last gust,
-// then calms over `calm` ms. More gusts while it blows keep it going and thicken it, `step` each, up to `peak`.
+//   gust. `shakes` of them within `shakeWindow` ms start a blizzard. The phone's tilt only leans the snow (owner's
+//   decision): it counts no gusts.
+// - the pointer on a desktop (-1..1 across the screen): a quick sweep travels `brisk` at `speed` or faster. `sweeps`
+//   of them within `sweepWindow` ms start a blizzard.
+// It builds in over `build` ms, holds `hold` ms after the last gust, then calms over `calm` ms. More gusts while it
+// blows keep it going and thicken it, `step` each, up to `peak`.
 //
 // Why motion: an iPhone's shake is mostly the hand moving, and a wrist's twist is often under 15°, so the tilt (once the
 // only reading, across only, clamped at ±30° from the middle) missed most shakes.
-
+//
+// How firm a shake (owner, on TestFlight build 64: "too sensitive, mild it down"; it was 8 m/s², 100°/s, three within
+// 4 s). What a phone in the hand reports, gravity left out: reading it, under 1 m/s² and 10°/s; walking, 2-5 m/s² and
+// up to 60°/s; walking briskly or on stairs, up to about 10 m/s² and 100°/s; a brisk tilt of 20° in a quarter second,
+// about 130°/s; turning round, a single sweep of up to about 240°/s (one way, so one gust at most). A shake asked for on
+// purpose moves the phone ±4 cm or more three or four times a second (about 19-25 m/s² at each end) or turns the wrist
+// ±12° or more (about 225°/s and up). So: 13 m/s² (about 1.3 g) and 180°/s, between the two, and four reversals within
+// 3 s (a second or so of real shaking; a knock, a step or a turn makes one or two).
 export const settings = Object.freeze({
   brisk: 0.5,        // pointer: travel of one quick sweep (a quarter of the full swing)
   speed: 0.002,      // pointer, per ms: the full swing (-1 to 1) in a second
   gap: 250,          // ms between readings beyond which a swing starts over
-  jolt: 8,           // m/s² (about 0.8 g beyond gravity): a hand's shake; a step or lifting the phone stays under 5
-  twist: 100,        // degrees a second: a wrist's flick; reading, walking or putting it down stays under it
-  beat: 150,         // ms at least between two gusts (a knock rings for less)
-  gusts: 3,          // gusts to start a blizzard
-  window: 4000,      // ms they must fall within
+  sweeps: 3,         // pointer: quick sweeps to start a blizzard
+  sweepWindow: 4000, // pointer: ms they must fall within
+  jolt: 13,          // phone: m/s² (about 1.3 g beyond gravity): a firm shake; walking briskly stays under 11
+  twist: 180,        // phone: degrees a second: a firm flick of the wrist; a brisk tilt or a step stays under 140
+  beat: 150,         // phone: ms at least between two gusts (a knock rings for less)
+  shakes: 4,         // phone: gusts (each the other way from the last) to start a blizzard
+  shakeWindow: 3000, // phone: ms they must fall within
   build: 1000,       // ms to build in
   hold: 5000,        // ms it holds after the last gust
   calm: 3000,        // ms to calm back
@@ -65,7 +76,7 @@ export function read(sky, x, now, s = settings) {
   sky.swing += Math.abs(dx);
   if (sky.counted || sky.swing < s.brisk) return false;
   sky.counted = true;
-  gust(sky, now, s);
+  gust(sky, now, s, s.sweeps, s.sweepWindow);
   return true;
 }
 
@@ -81,7 +92,7 @@ export function motion(sky, e, now, s = settings) {
   if (jolted) sky.jolt = a;
   if (twisted) sky.twist = r;
   sky.beatAt = now;
-  gust(sky, now, s);
+  gust(sky, now, s, s.shakes, s.shakeWindow);
   return true;
 }
 
@@ -102,11 +113,13 @@ export function intensity(sky, now, s = settings) {
   return sky.level * Math.min(rise, fall);
 }
 
-function gust(sky, now, s) {
-  sky.gusts = sky.gusts.filter(t => now - t < s.window);
+// One gust at `now`: `need` of them within `within` ms start a blizzard (the pointer's sweeps and the phone's shakes
+// each have their own); once it blows, every gust keeps it going.
+function gust(sky, now, s, need, within) {
+  sky.gusts = sky.gusts.filter(t => now - t < within);
   sky.gusts.push(now);
   const blowing = intensity(sky, now, s);
-  if (blowing === 0 && sky.gusts.length < s.gusts) return;
+  if (blowing === 0 && sky.gusts.length < need) return;
   const level = blowing === 0
     ? s.start
     : Math.min(s.peak, sky.level + s.step);

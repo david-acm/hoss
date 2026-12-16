@@ -58,18 +58,20 @@
   // A wrist's twist swings the phone through an arc about 8 cm from the wrist.
   const arm = 0.08;
 
+  // A brisk tilt over and back, `deg` degrees each way in `ms`, `count` times, from `from` (u: the moves made so far).
+  const tilts = (t, from, deg, ms, count) => {
+    const u = (t - from) / ms;
+    if (t < from) return 0;
+    if (u >= count) return count % 2 ? deg : 0;
+    return deg * (Math.floor(u) % 2 === 0 ? ease(u % 1) : 1 - ease(u % 1));
+  };
+
   const traces = [
-    // Asking for the blizzard.
+    // Asking for the blizzard: a firm shake, back and forth, for a second and a half. Calmer since build 64 (the owner:
+    // "too sensitive"): the wrist turns ±12° or more at 3 a second (about 225°/s at the turn's middle), or the hand moves
+    // the phone ±4 cm at 3.5 a second (about 19 m/s² at each end).
     {
-      name: 'a quick shake of the wrist, ±7° across, 3 a second',
-      shake: true, from: 500,
-      samples: sample(1, 3000, t => {
-        const g = wave(t - 500, 3, 7) * fade(t, 500, 2000);
-        return at({ gamma: g, x: arm * g * rad });
-      }),
-    },
-    {
-      name: 'a big shake of the wrist, ±12° across, 3 a second',
+      name: 'a firm shake of the wrist, ±12° across, 3 a second',
       shake: true, from: 500,
       samples: sample(2, 3000, t => {
         const g = wave(t - 500, 3, 12) * fade(t, 500, 2000);
@@ -77,43 +79,63 @@
       }),
     },
     {
-      name: 'a shake forward and back, ±10°, 3 a second',
+      name: 'a big shake of the wrist, ±20° across, 4 a second',
+      shake: true, from: 500,
+      samples: sample(1, 3000, t => {
+        const g = wave(t - 500, 4, 20) * fade(t, 500, 2000);
+        return at({ gamma: g, x: arm * g * rad });
+      }),
+    },
+    {
+      name: 'a firm shake forward and back, ±12°, 3 a second',
       shake: true, from: 500,
       samples: sample(3, 3000, t => {
-        const b = wave(t - 500, 3, 10) * fade(t, 500, 2000);
+        const b = wave(t - 500, 3, 12) * fade(t, 500, 2000);
         return at({ beta: 40 + b, z: arm * b * rad });
       }),
     },
     {
-      name: 'a jiggle side to side, ±3 cm, 3 a second (the hand moves, the phone hardly turns)',
+      name: 'a firm jiggle side to side, ±4 cm, 3.5 a second (the hand moves, the phone hardly turns)',
       shake: true, from: 500,
       samples: sample(4, 3000, t => {
+        const s = Math.sin(2 * Math.PI * 3.5 * (t - 500) / 1000) * fade(t, 500, 2000);
+        return at({ x: 0.04 * s, gamma: 2 * s });
+      }),
+    },
+
+    // Everyday handling, and gentle moves that only lean the snow: never a blizzard.
+    {
+      name: 'a gentle wiggle of the wrist, ±7° across, 3 a second',
+      shake: false,
+      samples: sample(21, 3000, t => {
+        const g = wave(t - 500, 3, 7) * fade(t, 500, 2000);
+        return at({ gamma: g, x: arm * g * rad });
+      }),
+    },
+    {
+      name: 'a gentle jiggle side to side, ±3 cm, 3 a second',
+      shake: false,
+      samples: sample(22, 3000, t => {
         const s = Math.sin(2 * Math.PI * 3 * (t - 500) / 1000) * fade(t, 500, 2000);
         return at({ x: 0.03 * s, gamma: 2 * s });
       }),
     },
     {
-      name: 'three brisk tilts to the right and back, 20° in a quarter second, from a phone already leaning 20°',
-      shake: true, from: 1300,
+      name: 'brisk tilts left and right, 20° in a quarter second, six times',
+      shake: false,
       samples: sample(5, 3500, t => {
-        // Level, then leaning slowly 20° to the right over a second (the page's middle is still nearly level), then
-        // 20 → 40 → 20 → 40.
-        const u = (t - 1300) / 250;
-        const g = t < 1300 ? 20 * ease((t - 100) / 1000) : u >= 3 ? 40 : 20 + 20 * (Math.floor(u) % 2 === 0 ? ease(u % 1) : 1 - ease(u % 1));
+        const g = tilts(t, 500, 20, 250, 6);
         return at({ gamma: g, x: arm * g * rad });
       }),
     },
     {
-      name: 'three brisk tilts forward and back, 20° in a quarter second',
-      shake: true, from: 500,
-      samples: sample(6, 3000, t => {
-        const u = (t - 500) / 250;
-        const b = t < 500 ? 0 : u >= 3 ? 20 : 20 * (Math.floor(u) % 2 === 0 ? ease(u % 1) : 1 - ease(u % 1));
+      name: 'brisk tilts forward and back, 20° in a quarter second, six times',
+      shake: false,
+      samples: sample(6, 3500, t => {
+        const b = tilts(t, 500, 20, 250, 6);
         return at({ beta: 40 + b, z: arm * b * rad });
       }),
     },
-
-    // Everyday handling: never a blizzard.
     {
       name: 'reading the screen for ten seconds',
       shake: false,
@@ -128,6 +150,14 @@
       samples: sample(12, 10000, t => at({
         beta: 40 + wave(t, 2, 4), gamma: wave(t, 1, 3),
         y: wave(t, 2, 0.02) + wave(t, 4, 0.0025), x: wave(t, 1, 0.012),   // a step's bounce (±3.2 m/s²), the sway
+      })),
+    },
+    {
+      name: 'walking briskly while reading, three steps a second',
+      shake: false,
+      samples: sample(17, 10000, t => at({
+        beta: 40 + wave(t, 3, 5), gamma: wave(t, 1.5, 4),
+        y: wave(t, 3, 0.022) + wave(t, 6, 0.003), x: wave(t, 1.5, 0.02),   // a firmer bounce (about ±8 m/s² at most), the sway
       })),
     },
     {
