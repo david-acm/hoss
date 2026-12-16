@@ -271,3 +271,8 @@ h2 {
 .news {
   padding: 10px 4px 4px;
 }
+
+/* The sheet takes the focus when it opens, so Escape reaches it; it is no control, so no focus ring. */
+.sheet:focus {
+  outline-style: none;
+}
