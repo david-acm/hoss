@@ -54,6 +54,16 @@ public class ReplaceWithBotDeciderShould
     Replace(Given([.. Bidding, Left(Dee, 3)]), Ann, 7).Should().Equal(new SeatNotLeft(7));
 
   [Fact]
+  public void Give_the_first_seat_to_a_bot_too() =>
+    Replace(Given([.. Bidding, Left(Ann, 0)]), Bob, 0).Should().Equal(new V1.BotTookSeat(new Seat(0), "Ada", BotLevel.Easy, Bob));
+
+  [Theory]
+  [InlineData(4)]
+  [InlineData(-1)]
+  public void Reject_a_seat_just_past_either_end_of_the_table(int seat) =>
+    Replace(Given([.. Bidding, Left(Dee, 3)]), Ann, seat).Should().Equal(new SeatNotLeft(seat));
+
+  [Fact]
   public void Reject_a_player_who_left_themselves() =>
     Replace(Given([.. Bidding, Left(Dee, 3), Left(Bob, 1)]), Bob, 3).Should().Equal(new PlayerLeftTheGame(Bob));
 
