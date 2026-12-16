@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for .github/scripts/ci-issues.sh (#222): CI files what it finds as GitHub issues. `flaky` turns the records
 # test-retry.sh leaves for each retried test into ONE open issue per test (label `flaky`) with a comment per retry, and
-# a line saying the test moves to the nightly run once it needed a retry twice in 7 days (CLAUDE.md, flaky tests).
+# a line, and the label `quarantined`, once it needed a retry twice in 7 days (CLAUDE.md, flaky tests; quarantine.sh).
 # `chaos` does the same for every failing seed of the Chaos nightly (label `chaos`). A refused GitHub call is a warning:
 # the script never fails the job. Also the wiring in ci.yml and chaos-nightly.yml. A fake gh (python3) keeps issues,
 # comments and labels in a temp dir; no GitHub.

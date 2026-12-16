@@ -97,10 +97,11 @@ t_list_reads_every_closing_keyword_but_not_a_mention() {
     && { : > "$WORK/list"; list PR_BODY='Resolved #2390'; listed '239\tHoss.E2eTests.MusicShould.WaitForTheFirstTapBeforeFetchingOrPlaying\n243\tHoss.WebTests.Chaos.DatabaseFaultsShould.Stall_once'; }
 }
 
-t_list_falls_back_to_the_title_without_a_full_name_in_the_body() {
+t_list_warns_about_an_issue_without_the_full_name() {
+  # ci-issues.sh opens every flaky issue with the test's full name; without it the project to run it in is unknown.
   issue 260 "Flaky: OrderingShould.Push_in_order" "(body edited by hand)"
   list
-  listed '260\tOrderingShould.Push_in_order'
+  exit_is 0 && [ ! -s "$WORK/list" ] && says '::warning title=Quarantine::#260'
 }
 
 t_list_ignores_a_name_that_is_not_a_test_name() {
@@ -132,20 +133,15 @@ t_exclude_leaves_out_every_test_of_the_project() {
     && [ "$(q exclude "$WORK/list")" = 'FullyQualifiedName!~Hoss.E2eTests.MusicShould.Wait&FullyQualifiedName!~Hoss.WebTests.Chaos.DatabaseFaultsShould.Stall&FullyQualifiedName!~Hoss.E2eTests.ChristmasShould.Walk' ]
 }
 
-t_a_short_name_is_left_out_of_every_project() {
-  printf '260\tOrderingShould.Push\n' > "$WORK/list"
-  [ "$(q exclude "$WORK/list" Hoss.WebTests)" = 'FullyQualifiedName!~OrderingShould.Push' ]
-}
-
 t_an_empty_list_excludes_nothing() {
   : > "$WORK/list"
   [ "$(q exclude "$WORK/list" Hoss.Tests)" = '' ]
 }
 
 t_projects_is_the_nightly_matrix() {
-  quarantined; printf '260\tOrderingShould.Push\n' >> "$WORK/list"
+  quarantined
   local m; m="$(q projects "$WORK/list")"
-  [ "$(jq -c . <<<"$m")" = '[{"project":"Hoss.E2eTests","filter":"FullyQualifiedName~Hoss.E2eTests.MusicShould.Wait|FullyQualifiedName~Hoss.E2eTests.ChristmasShould.Walk","issues":"#239 #244"},{"project":"Hoss.WebTests","filter":"FullyQualifiedName~Hoss.WebTests.Chaos.DatabaseFaultsShould.Stall|FullyQualifiedName~OrderingShould.Push","issues":"#243 #260"}]' ]
+  [ "$(jq -c . <<<"$m")" = '[{"project":"Hoss.E2eTests","filter":"FullyQualifiedName~Hoss.E2eTests.MusicShould.Wait|FullyQualifiedName~Hoss.E2eTests.ChristmasShould.Walk","issues":"#239 #244"},{"project":"Hoss.WebTests","filter":"FullyQualifiedName~Hoss.WebTests.Chaos.DatabaseFaultsShould.Stall","issues":"#243"}]' ]
 }
 
 t_projects_of_an_empty_list_is_an_empty_matrix() {
@@ -191,12 +187,11 @@ check "list names each quarantined test with its issue" t_list_names_each_quaran
 check "list skips flaky issues not quarantined, and closed ones" t_list_skips_flaky_issues_not_quarantined_and_closed_ones
 check "list brings back the tests the PR closes" t_list_brings_back_the_tests_the_pr_closes
 check "list reads every closing keyword, not a mention or another number" t_list_reads_every_closing_keyword_but_not_a_mention
-check "list falls back to the title without a full name in the body" t_list_falls_back_to_the_title_without_a_full_name_in_the_body
+check "list warns about an issue without the test's full name" t_list_warns_about_an_issue_without_the_full_name
 check "list refuses a name that is not a test name" t_list_ignores_a_name_that_is_not_a_test_name
 check "GitHub refusing warns and quarantines nothing" t_github_refusing_warns_and_quarantines_nothing
 check "no token warns and quarantines nothing" t_no_token_warns_and_quarantines_nothing
 check "exclude leaves out every quarantined test of the project" t_exclude_leaves_out_every_test_of_the_project
-check "a short name is left out of every project" t_a_short_name_is_left_out_of_every_project
 check "an empty list excludes nothing" t_an_empty_list_excludes_nothing
 check "projects is the nightly matrix" t_projects_is_the_nightly_matrix
 check "projects of an empty list is an empty matrix" t_projects_of_an_empty_list_is_an_empty_matrix
