@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Hoss.WebTests.AppApi;
 
 /// <summary>
@@ -44,6 +46,37 @@ public class AppApiContractShould
     recorded.Requests.Where(r => r.Route.Contains("{playerId}")).Should().NotBeEmpty()
       .And.OnlyContain(r => r.Headers.Contains("X-Hoss-Seat"));
   }
+
+  [Fact]
+  public void Record_every_type_the_app_reads_a_reply_or_push_into()
+  {
+    // ReadFromJsonAsync<T> (a reply), On<T> (a push), InvokeAsync<T> (a hub method's answer), anywhere in Hoss.Ui.
+    var deserialized = Directory.EnumerateFiles(Contracts.Source("src/Hoss.Ui"), "*.cs", SearchOption.AllDirectories)
+      .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+      .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\b(?:ReadFromJsonAsync|On|InvokeAsync)<(?<type>[\w.]+(?:<[\w., ]+>)?)>\s*\(").Select(m => m.Groups["type"].Value))
+      .Distinct()
+      .ToList();
+
+    deserialized.Should().NotBeEmpty();
+    AppApiRecorder.ReadTypes.Select(r => CSharpName(r.Type)).Should().Contain(deserialized,
+      "every reply and push the app reads is listed in AppApiRecorder.ReadTypes, so the read check guards its fields");
+  }
+
+  [Fact]
+  public async Task Record_the_fields_the_app_reads_from_the_game()
+  {
+    var recorded = await AppApiRecorder.RecordAsync();
+
+    var game = recorded.Reads!.Single(r => r.From == "GET /api/games/{gameId}").Fields;
+    game.Should().Contain("players", "array(object)").And.Contain("players[].name", "string")
+      .And.Contain("lastHand", "object?").And.Contain("lastHand.points", "integer").And.Contain("hand", "array(card)");
+    recorded.Reads!.Single(r => r.From == "problem").Fields.Should().ContainKey("title");
+  }
+
+  private static string CSharpName(Type type) =>
+    type == typeof(string) ? "string" : type == typeof(bool) ? "bool" : type == typeof(int) ? "int"
+    : type.IsGenericType ? $"{type.Name[..type.Name.IndexOf('`')]}<{string.Join(", ", type.GetGenericArguments().Select(CSharpName))}>"
+    : type.Name;
 
   [Fact]
   public void Name_the_released_build_in_the_baseline()

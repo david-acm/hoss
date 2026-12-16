@@ -169,7 +169,7 @@ public class AppApiCompatibilityShould
     var verdict = AppApiCompatibility.Judge(AppApiCompatibility.Check(App, Server(GetGameRoute)), AppApiSwitch.Off, "TestFlight build 6");
 
     verdict.Fails.Should().BeFalse();
-    verdict.Report.Should().Contain("**off**").And.Contain("1 request(s) of the released app would break").And.Contain($"| `{AddBot}` |");
+    verdict.Report.Should().Contain("**off**").And.Contain("1 request(s) or read(s) of the released app would break").And.Contain($"| `{AddBot}` |");
   }
 
   [Fact]
@@ -178,7 +178,106 @@ public class AppApiCompatibilityShould
     var verdict = AppApiCompatibility.Judge(AppApiCompatibility.Check(App, Server(AddBotRoute(), GetGameRoute)), AppApiSwitch.On, "TestFlight build 6");
 
     verdict.Fails.Should().BeFalse();
-    verdict.Report.Should().Contain("Every request of the released app still works on this server.");
+    verdict.Report.Should().Contain("Every request of the released app still works on this server, and every field it reads is still sent.");
+  }
+
+  private static readonly AppRead ReadsTheGame = new("GET /api/games/{gameId}", new Dictionary<string, string>
+  {
+    ["gameId"] = "integer", ["stage"] = "enum(Lobby|Bidding)", ["trump"] = "enum(Clubs|Spades)?", ["lastHand"] = "object?",
+    ["lastHand.points"] = "integer", ["players"] = "array(object)", ["players[].name"] = "string",
+  });
+
+  private static readonly AppRead ReadsTheProblem = new("problem", new Dictionary<string, string> { ["title"] = "string?" });
+
+  private static readonly AppApiContract Reader = App with { Reads = [ReadsTheGame, ReadsTheProblem] };
+
+  private static ServerApi Sending(IReadOnlyDictionary<string, string>? game = null, IReadOnlyDictionary<string, string>? problem = null) =>
+    Server(AddBotRoute(), GetGameRoute with { Reply = game ?? new Dictionary<string, string>(ReadsTheGame.Fields) })
+      with
+      {
+        Sends = new Dictionary<string, IReadOnlyDictionary<string, string>>
+        {
+          ["problem"] = problem ?? new Dictionary<string, string> { ["title"] = "string?", ["detail"] = "string?" },
+        },
+      };
+
+  private static Dictionary<string, string> GameSent(Action<Dictionary<string, string>> change)
+  {
+    var sent = new Dictionary<string, string>(ReadsTheGame.Fields);
+    change(sent);
+    return sent;
+  }
+
+  [Fact]
+  public void Find_nothing_broken_when_the_server_sends_every_field_the_app_reads()
+  {
+    AppApiCompatibility.Check(Reader, Sending()).Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Let_the_server_send_a_new_field_the_app_does_not_read()
+  {
+    AppApiCompatibility.Check(Reader, Sending(GameSent(g => g["legalPlays"] = "array(card)?"))).Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Report_a_field_the_server_no_longer_sends()
+  {
+    AppApiCompatibility.Check(Reader, Sending(GameSent(g => g.Remove("players[].name")))).Should().ContainSingle()
+      .Which.Should().Be(new AppApiBreak("reads GET /api/games/{gameId}", "the server no longer sends the field players[].name"));
+  }
+
+  [Fact]
+  public void Report_a_renamed_field_as_one_the_server_no_longer_sends()
+  {
+    var renamed = GameSent(g =>
+    {
+      g.Remove("lastHand.points");
+      g["lastHand.score"] = "integer";
+    });
+
+    AppApiCompatibility.Check(Reader, Sending(renamed)).Should().ContainSingle()
+      .Which.Problem.Should().Be("the server no longer sends the field lastHand.points");
+  }
+
+  [Fact]
+  public void Report_a_field_the_server_now_may_send_as_null()
+  {
+    AppApiCompatibility.Check(Reader, Sending(GameSent(g => g["gameId"] = "integer?"))).Should().ContainSingle()
+      .Which.Problem.Should().Be("the field gameId is integer? on the server, the app reads integer");
+  }
+
+  [Fact]
+  public void Report_an_enum_name_the_server_sends_and_the_app_does_not_know()
+  {
+    AppApiCompatibility.Check(Reader, Sending(GameSent(g => g["stage"] = "enum(Lobby|Bidding|Exchanging)"))).Should().ContainSingle()
+      .Which.Problem.Should().Be("the field stage is enum(Lobby|Bidding|Exchanging) on the server, the app reads enum(Lobby|Bidding)");
+  }
+
+  [Fact]
+  public void Report_a_reply_the_server_no_longer_sends()
+  {
+    var server = Sending() with { Sends = new Dictionary<string, IReadOnlyDictionary<string, string>>() };
+
+    AppApiCompatibility.Check(Reader, server).Should().ContainSingle()
+      .Which.Should().Be(new AppApiBreak("reads problem", "the server no longer sends problem"));
+  }
+
+  [Fact]
+  public void Judge_a_missing_field_by_the_switch_like_a_request()
+  {
+    var breaks = AppApiCompatibility.Check(Reader, Sending(GameSent(g => g.Remove("gameId"))));
+
+    AppApiCompatibility.Judge(breaks, AppApiSwitch.On, "TestFlight build 6").Fails.Should().BeTrue();
+    var off = AppApiCompatibility.Judge(breaks, AppApiSwitch.Off, "TestFlight build 6");
+    off.Fails.Should().BeFalse();
+    off.Report.Should().Contain("| `reads GET /api/games/{gameId}` | the server no longer sends the field gameId |");
+  }
+
+  [Fact]
+  public void Check_no_reads_for_a_baseline_recorded_before_reads_were()
+  {
+    AppApiCompatibility.Check(App with { Reads = null }, Server(AddBotRoute(), GetGameRoute)).Should().BeEmpty();
   }
 
   [Theory]
