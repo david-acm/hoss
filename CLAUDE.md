@@ -230,7 +230,11 @@ dropped). `GameChangedDeliveryShould` holds the experiments.
 seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
 3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
 answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
-`IdleReminder` once per move. Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
+`IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
+44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
+(`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
+or open sheet), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
+Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
 `GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
