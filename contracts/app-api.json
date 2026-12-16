@@ -75,6 +75,25 @@
     },
     {
       "calls": [
+        "LearnToPlayAsync",
+        "PlayWithBotsAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/with-bots",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ],
+      "body": {
+        "name": "string",
+        "level": "enum(Easy|Medium|Hard)",
+        "team": "enum(NorthSouth|EastWest)",
+        "learn": "boolean"
+      }
+    },
+    {
+      "calls": [
         "LoadAsync"
       ],
       "method": "GET",
@@ -91,11 +110,13 @@
         "DealAsync",
         "GivePartnerCardAsync",
         "JoinAsync",
+        "LearnToPlayAsync",
         "LeaveAsync",
         "LoadAsync",
         "PeekAsync",
         "PlaceBidAsync",
         "PlayCardAsync",
+        "PlayWithBotsAsync",
         "ReadyAsync",
         "RefreshAsync",
         "ReplaceWithBotAsync",
@@ -355,6 +376,16 @@
     },
     {
       "from": "POST /api/games/{gameId}/players",
+      "fields": {
+        "gameId": "integer",
+        "playerId": "integer",
+        "team": "enum(NorthSouth|EastWest)",
+        "seat": "integer",
+        "seatToken": "string"
+      }
+    },
+    {
+      "from": "POST /api/games/with-bots",
       "fields": {
         "gameId": "integer",
         "playerId": "integer",

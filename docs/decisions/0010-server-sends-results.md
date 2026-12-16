@@ -28,7 +28,8 @@ computation in their binary):
   arrives with the view the player is looking at, so taps stay instant.
 - **Phase 2:** one call for a bot table, `POST /api/games/with-bots {name, level, team, learn?}`: create, seat, bots,
   ready, all or nothing, answered like `JoinGame` (with the seat token). PLAY WITH BOTS and LEARN TO PLAY use it; the
-  old calls keep working for old builds.
+  old calls keep working for old builds. Its decider runs CreateGame's, JoinGame's, AddBot's and ReadyUp's deciders in
+  turn, so the table obeys exactly the rules of the separate calls (the second place, after `Features/Bots`, that may).
 - **Phase 3:** advice on request (`advice=true`, sent only in Guided mode or LEARN TO PLAY), for the viewer's own move,
   from the Hard bot's judgment over `BotView` (the viewer's cards and public play only), on a fixed time budget and cached
   per game, version and seat. It carries a **reason code**, never a sentence.
