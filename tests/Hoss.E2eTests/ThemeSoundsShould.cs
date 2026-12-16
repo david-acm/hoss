@@ -220,6 +220,27 @@ public sealed class ThemeSoundsShould(HossAppFixture app)
       (await MeasureAsync(page, theme, cue)).LoudDb.Should().BeApproximately(Before[theme][cue], 2.0, $"{theme} {cue} keeps its loudness");
   }
 
+  /// <summary>The right bar's slam: a stronger card landing, its own instrument per theme, still soft and short.</summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task SlamTheRightBarDownLouderThanACardLands(string theme)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await OpenAsync(context);
+    await page.EvaluateAsync(Measure);
+
+    var slam = await MeasureAsync(page, theme, "slam");
+    var card = await MeasureAsync(page, theme, "card");
+
+    slam.Nan.Should().BeFalse();
+    slam.Peak.Should().BeInRange(0.005, 0.3, "it sounds, softly");
+    slam.Before.Should().BeLessThan(0.0005, "it starts at its time");
+    slam.After.Should().BeLessThan(slam.Peak * 0.02, "it has died away by the end onCue reports");
+    slam.LoudDb.Should().BeInRange(card.LoudDb + 3, Before[theme]["success"] + 2, "a thump above a card, never above the outcome sounds");
+    (await page.EvaluateAsync<double>("n => __differ(n)", "slam")).Should().BeGreaterThan(0.5, "each theme slams in its own style");
+  }
+
   [Fact]
   public async Task SoundDifferentOnTheWoodenTableAndOnNeon()
   {

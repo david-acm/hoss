@@ -48,6 +48,9 @@ public enum Sound
 
   /// <summary>The game lost: a slow fall (G4 E♭4 C4).</summary>
   Fall,
+
+  /// <summary>The right bar slammed on the felt: a card landing, much heavier.</summary>
+  Slam,
 }
 
 /// <summary>The vibration patterns (navigator.vibrate), defined in hoss-feedback.js.</summary>
@@ -94,6 +97,9 @@ public enum Pattern
 
   /// <summary>A big loss: long, then shorter.</summary>
   BigLost,
+
+  /// <summary>The right bar slammed on the felt: a heavy thud and its echo.</summary>
+  Slam,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>

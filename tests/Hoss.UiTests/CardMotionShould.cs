@@ -199,6 +199,108 @@ public sealed partial class CardMotionShould : UiTest
     cut.WaitForElement("[data-testid=hand-summary]");
   }
 
+  /// <summary>Ben led Q♠ (hearts trump); Ana holds no J♥, so the right bar is someone else's.</summary>
+  private static GameResponse BenLedWithoutTheRightBar(params (int Seat, string Card)[] more) =>
+    Playing(hand: ["JD", "AH", "KS", "10S"], current: 2 + more.Length, leader: 1, plays: [(1, "QS"), .. more]);
+
+  [Fact]
+  public async Task SlamTheRightBarDownAsItLands()
+  {
+    var cut = Open(BenLedWithoutTheRightBar());
+
+    await PushAsync(cut, BenLedWithoutTheRightBar((2, "JH")));
+
+    var slam = cut.WaitForElement("[data-testid=trick-top] [data-slam]");
+    slam.GetAttribute("data-arrive-from").Should().Be("top", "it still flies in from Cy's side");
+    slam.QuerySelector(".slam [data-testid=card-JH]").Should().NotBeNull("the card itself squashes on impact");
+    slam.QuerySelector(".slam-impact")!.GetAttribute("aria-hidden").Should().Be("true", "the impact is decoration only");
+    cut.Find("[data-testid=trick-top]").ClassList.Should().Contain("slamming", "the slamming card rides above the others");
+    cut.FindAll("[data-testid=trick-left] [data-slam]").Should().BeEmpty("Ben's Q♠ is an ordinary card");
+  }
+
+  [Fact]
+  public async Task LandTheLeftBarWithoutASlam()
+  {
+    var cut = Open(Playing(hand: ["JH", "AH", "KS", "10S"], current: 2, leader: 1, plays: [(1, "QS")]));
+
+    await PushAsync(cut, Playing(hand: ["JH", "AH", "KS", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "JD")]));
+
+    cut.WaitForElement("[data-testid=trick-top] [data-arrive-from=top] [data-testid=card-JD]");
+    cut.FindAll("[data-slam]").Should().BeEmpty("J♦ is the left bar under hearts, not the highest card");
+    cut.FindAll(".slam-impact").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void PlaceARightBarFoundOnOpeningWithoutASlam()
+  {
+    var cut = Open(BenLedWithoutTheRightBar((2, "JH")));
+
+    cut.Find("[data-testid=trick-top] [data-testid=card-JH]").Should().NotBeNull();
+    cut.FindAll("[data-slam]").Should().BeEmpty("nothing moves on first load");
+  }
+
+  [Fact]
+  public async Task SlamYourOwnRightBarFromYourHand()
+  {
+    var cut = Open(Playing(hand: ["JH", "JD", "AH", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "8S")]));
+    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Ana}/cards", new { });
+    Api.Game = Playing(hand: ["JD", "AH", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "8S"), (0, "JH")]);
+
+    cut.Find("[data-testid=hand] [data-testid=card-JH]").Click();
+    await cut.InvokeAsync(() => cut.Find("[data-testid=play]").Click());
+
+    cut.WaitForElement("[data-testid=trick-bottom] [data-arrive-from=bottom][data-slam] [data-testid=card-JH]");
+  }
+
+  [Fact]
+  public async Task SlamTheRightBarThatTakesTheTrickBeforeItIsCollected()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, Playing(hand: ["JD", "AH", "KS", "10S"], current: 0, leader: 0, plays: [],
+      last: new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("JH"))], WonBy: 0)));
+
+    var collect = cut.WaitForElement("[data-testid=trick-collect]");
+    collect.QuerySelector("[data-slam][data-arrive-from=bottom] [data-testid=card-JH]").Should().NotBeNull();
+    collect.QuerySelectorAll("[data-slam]").Should().ContainSingle();
+  }
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public void KeepTheSlamShortAndInsideTheTricksHold(string name)
+  {
+    var motion = CardMotion.For(HossThemes.All.Single(t => t.Name == name).Palette);
+
+    motion.Slam.Should().BePositive();
+    (motion.Play + motion.Slam).Should().BeLessThan(TimeSpan.FromSeconds(1), "the whole slam, flight and impact, well under a second");
+    motion.Slam.Should().BeLessThan(motion.Hold, "the impact is over before a taken trick is gathered: it never delays the trick");
+  }
+
+  [Fact]
+  public void SlamOnlyTheRightBar()
+  {
+    CardMotion.Slams(Card.Parse("JH"), Suit.Hearts).Should().BeTrue();
+    CardMotion.Slams(Card.Parse("JD"), Suit.Hearts).Should().BeFalse("the left bar");
+    CardMotion.Slams(Card.Parse("AH"), Suit.Hearts).Should().BeFalse();
+    CardMotion.Slams(Card.Parse("JS"), Suit.Spades).Should().BeTrue();
+    CardMotion.Slams(Card.Parse("JH"), null).Should().BeFalse("no trump named, no bars");
+  }
+
+  [Fact]
+  public void SlamWithoutShakeOrScaleUnderReducedMotion()
+  {
+    var css = File.ReadAllText(Path.Combine(UiSource(), "Components/TrickArea/TrickArea.razor.css"));
+    var reduced = css[css.IndexOf("@media (prefers-reduced-motion: reduce)", StringComparison.Ordinal)..];
+
+    css.Should().Contain("hoss-card-slam").And.Contain("hoss-slam-squash");
+    reduced.Should().Contain("[data-slam]");
+    reduced.Should().Contain(".slam {").And.Contain("hoss-slam-glow", "a plain emphasis: the impact glows and fades where the card lies");
+    var glow = css[css.IndexOf("@keyframes hoss-slam-glow", StringComparison.Ordinal)..];
+    glow[..glow.IndexOf("}\n}", StringComparison.Ordinal)].Should().NotContain("scale").And.NotContain("translate");
+    File.ReadAllText(Path.Combine(UiSource(), "wwwroot/hoss-card-motion.js")).Should().Contain("reduced.matches", "the felt never shakes with reduced motion");
+  }
+
   [Fact]
   public async Task TickTheTeamsTrickCountWhenTheTrickLands()
   {
