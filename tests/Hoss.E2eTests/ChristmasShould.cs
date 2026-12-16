@@ -753,8 +753,9 @@ public sealed class ChristmasShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// The star the kings follow and the small cross under it stay in one column; where the cross shows above the
-  /// procession (a screen 720px wide and tall or more) it stands between the star and the tallest rider.
+  /// The star the kings follow and the small cross under it stay in one column, the cross under the star; where the
+  /// procession runs under the column (a screen 720px wide and tall or more) it stands between the star and the
+  /// tallest rider.
   /// </summary>
   private static async Task AssertTheCrossStandsUnderTheStarAsync(IPage page)
   {
@@ -764,12 +765,12 @@ public sealed class ChristmasShould(HossAppFixture app)
     var star = (await page.Locator("[data-testid=wise-men] svg.guiding-star").BoundingBoxAsync())!;
     var mark = (await cross.BoundingBoxAsync())!;
     ((double)mark.X + mark.Width / 2).Should().BeApproximately((double)star.X + star.Width / 2, 4, "the cross stands in the star's column");
-    // A phone's column runs down to the riders (the cross stands below its foot there, SeasonCross): column only.
+    ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
+    // A phone's riders cross the strip under its foot with the star on their line, and stop short of its column.
     if (page.ViewportSize!.Width < 720)
       return;
     var riders = await page.EvaluateAsync<double>(
       "Math.min(...[...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect().top))");
-    ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
     ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders");
   }
 
