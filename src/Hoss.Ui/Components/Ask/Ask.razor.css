@@ -1,14 +1,14 @@
 /* Like LeaveGuard's question: a centred card over a scrim, above the feedback button (40) and below the reconnect
    modal. The card zooms with the chrome on a large desktop. */
-.leave-scrim {
+.ask-scrim {
   position: fixed;
   inset: 0;
   z-index: 60;
   background: var(--hoss-scrim);
-  animation: leave-fade var(--hoss-motion-quick) linear;
+  animation: ask-fade var(--hoss-motion-quick) linear;
 }
 
-.leave-place {
+.ask-place {
   position: fixed;
   inset: 0;
   z-index: 61;
@@ -21,7 +21,7 @@
   pointer-events: none;
 }
 
-.leave {
+.ask {
   width: min(360px, 100%);
   max-height: 100%;
   overflow-y: auto;
@@ -38,10 +38,18 @@
   text-align: center;
   pointer-events: auto;
   zoom: var(--hoss-zoom);
-  animation: leave-fade var(--hoss-motion-quick) linear;
+  animation: ask-fade var(--hoss-motion-quick) linear;
 }
 
-.leave-text {
+.ask-title {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+}
+
+.ask-line {
   margin: 0;
   font-family: var(--hoss-font);
   font-weight: 600;
@@ -49,7 +57,7 @@
   line-height: 1.35;
 }
 
-.leave-buttons {
+.ask-buttons {
   display: flex;
   gap: 10px;
 }
@@ -93,11 +101,11 @@
   outline-offset: 2px;
 }
 
-@keyframes leave-fade {
+@keyframes ask-fade {
   from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leave-scrim,
-  .leave { animation: none; }
+  .ask-scrim,
+  .ask { animation: none; }
 }

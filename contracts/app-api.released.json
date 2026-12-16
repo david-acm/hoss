@@ -1,6 +1,17 @@
 {
-  "release": "TestFlight build 6 (d2de94d)",
+  "release": "TestFlight build 76 (61eff67)",
   "requests": [
+    {
+      "calls": [
+        "ReadFeaturesAsync"
+      ],
+      "method": "GET",
+      "route": "/api/features",
+      "query": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ]
+    },
     {
       "calls": [
         "ReadFeedbackInboxAsync"
@@ -12,7 +23,8 @@
         "page"
       ],
       "headers": [
-        "X-Hoss-Inbox-Key"
+        "X-Hoss-Inbox-Key",
+        "X-Hoss-Visit"
       ]
     },
     {
@@ -25,7 +37,8 @@
         "page"
       ],
       "headers": [
-        "X-Hoss-Inbox-Key"
+        "X-Hoss-Inbox-Key",
+        "X-Hoss-Visit"
       ]
     },
     {
@@ -35,7 +48,9 @@
       "method": "POST",
       "route": "/api/feedback",
       "query": [],
-      "headers": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ],
       "body": {
         "message": "string?",
         "category": "enum(Bug|Idea|Other)?",
@@ -44,7 +59,8 @@
         "stage": "enum(Lobby|ReadyToDeal|Bidding|SelectingTrump|Playing|Finished|Exchanging)?",
         "theme": "string?",
         "viewport": "string?",
-        "userAgent": "string?"
+        "userAgent": "string?",
+        "visitId": "uuid?"
       }
     },
     {
@@ -54,7 +70,9 @@
       "method": "POST",
       "route": "/api/games",
       "query": [],
-      "headers": []
+      "headers": [
+        "X-Hoss-Visit"
+      ]
     },
     {
       "calls": [
@@ -63,7 +81,9 @@
       "method": "GET",
       "route": "/api/games/{gameId}",
       "query": [],
-      "headers": []
+      "headers": [
+        "X-Hoss-Visit"
+      ]
     },
     {
       "calls": [
@@ -89,23 +109,9 @@
         "playerId"
       ],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ]
-    },
-    {
-      "calls": [
-        "AddBotAsync"
-      ],
-      "method": "POST",
-      "route": "/api/games/{gameId}/bots",
-      "query": [],
-      "headers": [
-        "X-Hoss-Seat"
-      ],
-      "body": {
-        "team": "enum(NorthSouth|EastWest)",
-        "level": "enum(Easy|Medium)"
-      }
     },
     {
       "calls": [
@@ -115,7 +121,8 @@
       "route": "/api/games/{gameId}/hands",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "playerId": "integer"
@@ -128,7 +135,9 @@
       "method": "POST",
       "route": "/api/games/{gameId}/players",
       "query": [],
-      "headers": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ],
       "body": {
         "name": "string",
         "team": "enum(NorthSouth|EastWest)"
@@ -142,10 +151,27 @@
       "route": "/api/games/{gameId}/players/{playerId}/bids",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)"
+      }
+    },
+    {
+      "calls": [
+        "AddBotAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/bots",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ],
+      "body": {
+        "team": "enum(NorthSouth|EastWest)",
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
@@ -156,7 +182,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/cards",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "card": "card"
@@ -170,7 +197,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/given-card",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "card": "card"
@@ -184,7 +212,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/leave",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ]
     },
     {
@@ -195,7 +224,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/partner-card",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "request": "enum(Skip|BestCard|BestOf)",
@@ -211,7 +241,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/ready",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ]
     },
     {
@@ -222,7 +253,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/rematch",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ]
     },
     {
@@ -233,11 +265,12 @@
       "route": "/api/games/{gameId}/players/{playerId}/replace-with-bot",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "seat": "integer",
-        "level": "enum(Easy|Medium)"
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {
@@ -248,7 +281,8 @@
       "route": "/api/games/{gameId}/players/{playerId}/return",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ]
     },
     {
@@ -259,10 +293,28 @@
       "route": "/api/games/{gameId}/players/{playerId}/trump",
       "query": [],
       "headers": [
-        "X-Hoss-Seat"
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
       ],
       "body": {
         "suit": "enum(Clubs|Diamonds|Hearts|Spades)"
+      }
+    },
+    {
+      "calls": [
+        "SeeFlagsAsync",
+        "SendUsageAsync"
+      ],
+      "method": "POST",
+      "route": "/api/usage",
+      "query": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ],
+      "body": {
+        "visitId": "uuid",
+        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead)",
+        "flag": "string?"
       }
     }
   ],
@@ -273,6 +325,24 @@
         "method": "JoinGame",
         "args": [
           "integer"
+        ]
+      },
+      {
+        "method": "React",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "string"
+        ]
+      },
+      {
+        "method": "HoldForLesson",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "boolean"
         ]
       }
     ]

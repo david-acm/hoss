@@ -54,7 +54,7 @@ public sealed partial class BrassShould
   /// banner's TRY NOW / RESUME): the brass face and bevel, and the brass edge where they have a border.
   /// </summary>
   [Theory]
-  [InlineData("src/Hoss.Ui/Components/LeaveConfirm/LeaveConfirm.razor.css", ".stay")]
+  [InlineData("src/Hoss.Ui/Components/Ask/Ask.razor.css", ".stay")]
   [InlineData("src/Hoss.Ui/Components/LeaveGuard/LeaveGuard.razor.css", ".stay")]
   [InlineData("src/Hoss.Ui/Layout/FeedbackButton.razor.css", ".send:not(:disabled)")]
   [InlineData("src/Hoss.Ui/Components/InviteLinks/InviteLinks.razor.css", ".invite")]

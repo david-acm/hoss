@@ -36,7 +36,9 @@ HOSS_APP_API_RELEASE="App Store 1.0 (build 9, abc1234)" HOSS_APP_API=write \
 # then copy contracts/app-api.released.json to main in a PR
 ```
 
-It was seeded from TestFlight build 6 (d2de94d), so today it reports exactly one break: the old AddBot route.
+It was seeded from TestFlight build 6 (d2de94d), which reported one break, the old AddBot route; it was re-recorded from
+TestFlight build 76 (61eff67), the build the internal testers keep installed, so the report is clean and a new break
+stands out.
 
 **The check ("App API compatibility").** `AppApiCheckShould` (in `Hoss.WebTests`, on the integration host) reads the
 server's route table from ASP.NET's `EndpointDataSource`, where every Wolverine endpoint carries its `HttpChain`
