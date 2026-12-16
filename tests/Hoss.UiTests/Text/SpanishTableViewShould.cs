@@ -106,8 +106,7 @@ public sealed class SpanishTableViewShould
 
     table.Earlier!.Label.Should().Be("4 rondas anteriores");
     table.Rows.Select(r => r.Contract).Should().Equal(
-      "Nuestro Hoss, 6 de 6", "Su Hoss, 6 de 6", "Apostamos 5, ganamos 5", "Apostaron 4, ganaron 4", "Apostamos 4, ganamos 5",
-      "Nuestro Hoss, 6 de 6");
+      "Hoss, 6 de 6", "Hoss, 6 de 6", "Apuesta 5, 5 manos", "Apuesta 4, 4 manos", "Apuesta 4, 5 manos", "Hoss, 6 de 6");
   }
 
   [Fact]
