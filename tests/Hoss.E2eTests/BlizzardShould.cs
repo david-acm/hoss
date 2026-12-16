@@ -149,6 +149,31 @@ public sealed class BlizzardShould(HossAppFixture app)
     after.Should().Be(-1, "holding, carrying and putting the phone down never blows up a blizzard");
   }
 
+  // A phone that reports no motion (or a browser that does not pass it on): the tilt alone, either axis.
+  [Theory]
+  [InlineData("a quick shake of the wrist, ±7° across, 3 a second")]
+  [InlineData("a shake forward and back, ±10°, 3 a second")]
+  [InlineData("three brisk tilts to the right and back, 20° in a quarter second, from a phone already leaning 20°")]
+  [InlineData("three brisk tilts forward and back, 20° in a quarter second")]
+  public async Task StartFromTheTiltAloneWhenThePhoneReportsNoMotion(string trace)
+  {
+    var after = await PlayTraceAsync(trace, motion: false);
+
+    after.Should().BeInRange(0, 2000, "brisk tilts either way start it from the tilt alone");
+  }
+
+  [Theory]
+  [InlineData("walking while reading, two steps a second")]
+  [InlineData("picking the phone up from the table to read it")]
+  [InlineData("putting the phone down on the table (a knock as it lands)")]
+  [InlineData("tilting slowly all the way over and back, again and again")]
+  public async Task StayCalmFromTheTiltAloneThroughEverydayHandling(string trace)
+  {
+    var after = await PlayTraceAsync(trace, motion: false);
+
+    after.Should().Be(-1, "everyday handling never blows up a blizzard from the tilt alone");
+  }
+
   /// <summary>
   /// Plays a trace into the module as the page does (each sample's motion, then its tilt; or the tilt alone, as on a
   /// device that reports no motion) and returns how long after the trace's <c>from</c> the blizzard started, or -1.

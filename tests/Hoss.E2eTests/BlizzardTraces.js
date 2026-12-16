@@ -52,6 +52,8 @@
   const held = { beta: 40, gamma: 0, alpha: 0, x: 0, y: 0, z: 0 };
   const at = (extra) => ({ ...held, ...extra });
   const wave = (t, hzOf, amp, phase = 0) => amp * Math.sin(2 * Math.PI * hzOf * t / 1000 + phase);
+  // A hand starts and stops a shake over a few tenths of a second (no sudden jerk): 0 before `from`, 1 between, 0 after `to`.
+  const fade = (t, from, to) => ease((t - from) / 150) * (1 - ease((t - to + 150) / 150));
 
   // A wrist's twist swings the phone through an arc about 8 cm from the wrist.
   const arm = 0.08;
@@ -62,7 +64,7 @@
       name: 'a quick shake of the wrist, ±7° across, 3 a second',
       shake: true, from: 500,
       samples: sample(1, 3000, t => {
-        const g = t < 500 ? 0 : wave(t - 500, 3, 7) * (t < 2000 ? 1 : 0);
+        const g = wave(t - 500, 3, 7) * fade(t, 500, 2000);
         return at({ gamma: g, x: arm * g * rad });
       }),
     },
@@ -70,7 +72,7 @@
       name: 'a big shake of the wrist, ±12° across, 3 a second',
       shake: true, from: 500,
       samples: sample(2, 3000, t => {
-        const g = t < 500 ? 0 : wave(t - 500, 3, 12) * (t < 2000 ? 1 : 0);
+        const g = wave(t - 500, 3, 12) * fade(t, 500, 2000);
         return at({ gamma: g, x: arm * g * rad });
       }),
     },
@@ -78,7 +80,7 @@
       name: 'a shake forward and back, ±10°, 3 a second',
       shake: true, from: 500,
       samples: sample(3, 3000, t => {
-        const b = t < 500 ? 0 : wave(t - 500, 3, 10) * (t < 2000 ? 1 : 0);
+        const b = wave(t - 500, 3, 10) * fade(t, 500, 2000);
         return at({ beta: 40 + b, z: arm * b * rad });
       }),
     },
@@ -86,7 +88,7 @@
       name: 'a jiggle side to side, ±3 cm, 3 a second (the hand moves, the phone hardly turns)',
       shake: true, from: 500,
       samples: sample(4, 3000, t => {
-        const s = t < 500 || t >= 2000 ? 0 : Math.sin(2 * Math.PI * 3 * (t - 500) / 1000);
+        const s = Math.sin(2 * Math.PI * 3 * (t - 500) / 1000) * fade(t, 500, 2000);
         return at({ x: 0.03 * s, gamma: 2 * s });
       }),
     },
@@ -143,7 +145,7 @@
         const u = ease((t - 500) / 600);
         // Lowered 25 cm, then the table stops it: a sharp knock and a short ring, all within a twentieth of a second.
         const land = 1100;
-        const knock = t >= land && t < land + 50 ? 0.0004 * Math.exp(-(t - land) / 12) * Math.cos((t - land) / 4) : 0;
+        const knock = t >= land && t < land + 50 ? 0.0004 * Math.exp(-(t - land) / 12) * Math.sin((t - land) / 4) : 0;
         return at({ beta: 40 * (1 - u), z: -0.25 * u + knock });
       }),
     },
@@ -161,7 +163,7 @@
       name: 'tilting slowly all the way over and back, again and again',
       shake: false,
       samples: sample(16, 12500, t => {
-        const g = t < 500 ? 0 : wave(t - 500, 0.25, 25);
+        const g = wave(t - 500, 0.25, 25) * fade(t, 500, 1e9);
         return at({ gamma: g, x: arm * g * rad });
       }),
     },
