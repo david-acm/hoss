@@ -7,18 +7,19 @@
 // towards the target), cheap (a transform on three layers, nothing that lays the page out) and stopped while the page
 // is hidden. With prefers-reduced-motion nothing follows the tilt (the CSS also holds the flakes still).
 //
-// iOS asks before a page may read the orientation (DeviceOrientationEvent.requestPermission). That is asked only from a
+// iOS asks before a page may read the orientation and the motion (one question for both: WebKit's
+// DeviceOrientationAndMotionAccessController, asked by DeviceOrientationEvent.requestPermission). That is asked only from a
 // tap on the page's own ground (never a button, a link or a field, so it never interrupts a move), never on load, and
 // only once while the page is open: a refusal is final. In the iOS app the shell answers for the web view and asks for
 // the page as the snow starts (Snowfall: MotionAccess; Platforms/iOS/MotionPermission), so no tap is needed and no
 // question shows there.
 //
-// A few brisk tilts in a row (on a desktop, quick sweeps of the mouse) blow up a blizzard (hoss-blizzard.js decides
-// when and how strong): the storm layer's extra flakes show (--storm), every flake falls faster (the animations'
-// playbackRate) and the layers slant with the tilt (a skew), then it calms. Nothing new is drawn: the storm flakes are
+// A shake of the phone (devicemotion; the tilt only leans the snow) or, on a desktop, a few quick sweeps of the mouse
+// blow up a blizzard (hoss-blizzard.js decides when and how strong): the storm layer's extra flakes show (--storm),
+// every flake falls faster (the animations' playbackRate) and the layers slant with the tilt (a skew), then it calms. Nothing new is drawn: the storm flakes are
 // part of the page from the start, still and unseen while it is calm.
 //
-// The tilt is read on the device only: never kept, never sent anywhere.
+// The tilt and the motion are read on the device only: never kept, never sent anywhere.
 
 import * as blizzard from './hoss-blizzard.js';
 
@@ -42,7 +43,10 @@ function onOrientation(run, e) {
   run.centre.y += (e.beta - run.centre.y) * recentre;
   run.target = { x: clamp((e.gamma - run.centre.x) / range), y: clamp((e.beta - run.centre.y) / range) };
   run.sensor = performance.now();
-  blizzard.read(run.sky, run.target.x, run.sensor);
+}
+
+function onMotion(run, e) {
+  blizzard.motion(run.sky, e, performance.now());
 }
 
 function onPointer(run, e) {
@@ -109,6 +113,7 @@ export function start(root) {
   };
   run.handlers = {
     deviceorientation: e => onOrientation(run, e),
+    devicemotion: e => onMotion(run, e),
     pointermove: e => onPointer(run, e),
     pointerup: onTap,
   };

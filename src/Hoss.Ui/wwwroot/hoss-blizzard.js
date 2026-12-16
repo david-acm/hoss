@@ -1,32 +1,48 @@
-// The blizzard (owner's request): tilt the phone briskly a few times and the season's snow thickens into a blizzard,
-// slanted with the tilt, then calms. Pure: no page, no clock. The caller (hoss-snow.js) passes each reading and the time
-// (ms), and reads how strong the blizzard is (0..1) at any time, so BlizzardShould can drive it with made-up times.
+// The blizzard (owner's request): shake the phone (on a desktop, sweep the mouse quickly a few times) and the season's
+// snow thickens into a blizzard, slanted with the tilt, then calms. Pure: no page, no clock. The caller (hoss-snow.js)
+// passes each reading and the time (ms), and reads how strong the blizzard is (0..1) at any time, so BlizzardShould can
+// drive it with made-up readings (BlizzardTraces.js: what an iPhone reports while it is shaken, or only held, carried
+// and put down).
 //
-// A brisk tilt: the reading (the tilt across, or the pointer across the screen on a desktop, both -1..1) travels at least
-// `brisk` in one direction, at `speed` or faster. `gusts` brisk tilts within `window` ms start a blizzard. It builds in
-// over `build` ms, holds `hold` ms after the last brisk tilt, then calms over `calm` ms. More brisk tilts while it
-// blows keep it going and thicken it, `step` each, up to `peak`.
+// Two kinds of reading count gusts:
+// - a phone's motion (acceleration without gravity, m/s², and rotation rate, degrees a second): a gust is a jolt of
+//   `jolt` or more, or a twist of `twist` or more, in any direction, that goes the other way from the last one counted
+//   (a shake goes back and forth; a single turn, a step or a knock goes one way), at least `beat` ms after the last
+//   gust. The phone's tilt only leans the snow (owner's decision): it counts no gusts.
+// - the pointer on a desktop (-1..1 across the screen): a quick sweep travels `brisk` at `speed` or faster.
+// `gusts` gusts within `window` ms start a blizzard. It builds in over `build` ms, holds `hold` ms after the last gust,
+// then calms over `calm` ms. More gusts while it blows keep it going and thicken it, `step` each, up to `peak`.
+//
+// Why motion: an iPhone's shake is mostly the hand moving, and a wrist's twist is often under 15°, so the tilt (once the
+// only reading, across only, clamped at ±30° from the middle) missed most shakes.
 
 export const settings = Object.freeze({
-  brisk: 0.5,        // travel of one brisk tilt (a quarter of the full swing)
-  speed: 0.002,      // per ms: the full swing (-1 to 1) in a second
+  brisk: 0.5,        // pointer: travel of one quick sweep (a quarter of the full swing)
+  speed: 0.002,      // pointer, per ms: the full swing (-1 to 1) in a second
   gap: 250,          // ms between readings beyond which a swing starts over
-  gusts: 3,          // brisk tilts to start a blizzard
+  jolt: 8,           // m/s² (about 0.8 g beyond gravity): a hand's shake; a step or lifting the phone stays under 5
+  twist: 100,        // degrees a second: a wrist's flick; reading, walking or putting it down stays under it
+  beat: 150,         // ms at least between two gusts (a knock rings for less)
+  gusts: 3,          // gusts to start a blizzard
   window: 4000,      // ms they must fall within
   build: 1000,       // ms to build in
-  hold: 5000,        // ms it holds after the last brisk tilt
+  hold: 5000,        // ms it holds after the last gust
   calm: 3000,        // ms to calm back
   start: 0.8,        // how strong a blizzard starts: thick from the first moment
-  step: 0.1,         // and how much stronger each further brisk tilt makes it
+  step: 0.1,         // and how much stronger each further gust makes it
   peak: 1,           // the cap: still behind the page, never hiding a word or a button
 });
 
 /** A calm sky: no readings yet, no blizzard. */
 export function create() {
-  return { x: null, t: 0, dir: 0, swing: 0, counted: false, gusts: [], start: -Infinity, until: -Infinity, level: 0 };
+  return {
+    x: null, t: 0, dir: 0, swing: 0, counted: false,
+    beatAt: -Infinity, jolt: null, twist: null,
+    gusts: [], start: -Infinity, until: -Infinity, level: 0,
+  };
 }
 
-/** One reading `x` (-1..1) at `now` (ms). True when it completed a brisk tilt. */
+/** One pointer reading `x` (-1..1) at `now` (ms). True when it completed a quick sweep. */
 export function read(sky, x, now, s = settings) {
   if (sky.x === null) {
     sky.x = x;
@@ -52,6 +68,31 @@ export function read(sky, x, now, s = settings) {
   gust(sky, now, s);
   return true;
 }
+
+/** The phone's motion { acceleration, rotationRate } at `now` (ms). True when it counted a gust. */
+export function motion(sky, e, now, s = settings) {
+  const a = vector(e.acceleration, 'x', 'y', 'z');
+  const r = vector(e.rotationRate, 'alpha', 'beta', 'gamma');
+  if (!a && !r) return false;   // a device with no such sensor reports nothing
+  if (now - sky.beatAt < s.beat) return false;
+  const jolted = a && length(a) >= s.jolt && (!sky.jolt || dot(a, sky.jolt) < 0);
+  const twisted = r && length(r) >= s.twist && (!sky.twist || dot(r, sky.twist) < 0);
+  if (!jolted && !twisted) return false;
+  if (jolted) sky.jolt = a;
+  if (twisted) sky.twist = r;
+  sky.beatAt = now;
+  gust(sky, now, s);
+  return true;
+}
+
+function vector(v, ...keys) {
+  if (!v) return null;
+  const out = keys.map(k => v[k]);
+  return out.every(n => typeof n === 'number' && Number.isFinite(n)) ? out : null;
+}
+
+const dot = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
+const length = a => Math.sqrt(dot(a, a));
 
 /** How strong the blizzard is at `now`: 0 (calm) to `peak`. */
 export function intensity(sky, now, s = settings) {
