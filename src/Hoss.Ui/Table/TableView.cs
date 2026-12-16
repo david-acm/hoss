@@ -203,7 +203,7 @@ public sealed class TableView
       foreach (var seat in Enumerable.Range(1, Seat.Count).Select(i => (dealer + i) % Seat.Count))
       {
         if (seat == next)
-          slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), null, Next: IsMe(seat) ? W.YourBid : Upper(seat) + W.BidsNext));
+          slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), null, Next: IsMe(seat) ? W.YourBidSpot : Upper(seat) + W.BidsNext));
         else if (Game.Bids.LastOrDefault(b => b.Seat == seat) is { } bid)
         {
           var crowned = high is { } h && h.Seat == seat && h.Bid == bid.Bid;

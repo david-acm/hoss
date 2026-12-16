@@ -42,10 +42,13 @@ public sealed partial record Words
     YouLeft = "SALISTE DE LA PARTIDA",
     SeatLeft = name => $"{name} SALIÓ · ESPERANDO UN BOT",
     YourBid = "TU APUESTA",
+    YourBidSpot = "TE TOCA",   // the dashed spot is narrow: TU APUESTA wrapped and was cut
+    TricksUs = "NOS",   // the felt's trick line: NOSOTROS wrapped it onto a second line at 375 wide
+    TricksThem = "ELLOS",
     NameTrump = "ELIGE EL TRUMP",
-    PickToGiveUp = "ELIGE UNA CARTA PARA DEJAR",
+    PickToGiveUp = "DEJA UNA CARTA",   // shortened: ELIGE UNA CARTA PARA DEJAR squeezed the name at 375 wide
     GiveACardTo = name => $"DALE UNA CARTA A {name}",
-    PickToPlay = "ELIGE UNA CARTA PARA JUGAR",
+    PickToPlay = "JUEGA UNA CARTA",   // shortened: ELIGE UNA CARTA PARA JUGAR squeezed the name at 375 wide
     Deal = "REPARTE",
     NextHand = "SIGUIENTE RONDA",
     YouSitOut = "NO JUEGAS ESTA RONDA",
@@ -67,8 +70,8 @@ public sealed partial record Words
     Need = (us, tricks, all) => $"{(us ? "META" : "SU META")} {(all ? $"LAS {tricks}" : tricks.ToString())}",
     AloneNeeds = (name, you) => you ? "Juegas sin pareja y necesitas las 6." : $"{name} juega sin pareja y necesita las 6.",
     PairNeeds = (first, second, tricks) => $"{first} y {second} necesitan {tricks} {Plural(tricks, "mano", "manos")}.",
-    BidsNext = " APUESTA",
-    HighBid = "MÁS ALTA",
+    BidsNext = " SIGUE",   // shortened: APUESTA ran out of the narrow dashed spot at 375 wide
+    HighBid = "MAYOR",   // shortened: MÁS ALTA touched the next bid card at 375 wide
     BidCaption = "APUESTA",
     BidCardLabel = (name, bid, high) => $"{name} apostó {bid}{(high ? ", la más alta" : "")}",
     PassedLabel = name => $"{name} pasó",
