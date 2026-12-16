@@ -14,9 +14,9 @@
 // the page as the snow starts (Snowfall: MotionAccess; Platforms/iOS/MotionPermission), so no tap is needed and no
 // question shows there.
 //
-// A shake, or a few brisk tilts in a row (on a desktop, quick sweeps of the mouse), blows up a blizzard (hoss-blizzard.js
-// decides when and how strong, from the phone's motion, devicemotion, where it reports it, else from the tilt): the storm layer's extra flakes show (--storm), every flake falls faster (the animations'
-// playbackRate) and the layers slant with the tilt (a skew), then it calms. Nothing new is drawn: the storm flakes are
+// A shake of the phone (devicemotion; the tilt only leans the snow) or, on a desktop, a few quick sweeps of the mouse
+// blow up a blizzard (hoss-blizzard.js decides when and how strong): the storm layer's extra flakes show (--storm),
+// every flake falls faster (the animations' playbackRate) and the layers slant with the tilt (a skew), then it calms. Nothing new is drawn: the storm flakes are
 // part of the page from the start, still and unseen while it is calm.
 //
 // The tilt and the motion are read on the device only: never kept, never sent anywhere.
@@ -43,7 +43,6 @@ function onOrientation(run, e) {
   run.centre.y += (e.beta - run.centre.y) * recentre;
   run.target = { x: clamp((e.gamma - run.centre.x) / range), y: clamp((e.beta - run.centre.y) / range) };
   run.sensor = performance.now();
-  blizzard.tilt(run.sky, e, run.sensor);
 }
 
 function onMotion(run, e) {
