@@ -335,6 +335,32 @@ public class CoachShould
       .Should().Be("Their team bid 3 and took 1: −3. Only the bidders score.");
   }
 
+  [Fact]
+  public void Explain_the_first_hands_score_once_the_next_hand_is_dealt()
+  {
+    // The next deal clears LastHand before the learner closes the summary: the score comes from the hand's history.
+    var dealt = AnasBidToBeatThree() with
+    {
+      HandNumber = 2,
+      LastHand = null,
+      History = [new HandHistoryView(1, Dealer: 1, Bidder: 0, Team.NorthSouth, Bid.Four, BidderTricks: 5, NorthSouthPoints: 5, EastWestPoints: 0, new ScoresView(5, 0))],
+    };
+
+    var line = Next(dealt, Seen(CoachTip.Seats, CoachTip.Deal, CoachTip.Bidding))!;
+
+    line.Tip.Should().Be(CoachTip.Scoring, "the lesson is one hand: nothing of the next hand comes first");
+    line.Text.Should().Be("Your team bid 4 and took 5: +5. Only the bidders score.");
+  }
+
+  [Fact]
+  public void Explain_the_score_before_anything_of_the_next_hand()
+  {
+    // A lesson is one hand: in the next hand's bidding (a bot went Hoss, say) the score is still the step left.
+    var nextHand = AnasBidToBeatThree() with { LastHand = Scored(bidder: 0, bid: Bid.Four, taken: 5, points: 5).LastHand };
+
+    Next(nextHand, Seen(CoachTip.Seats, CoachTip.Deal)).Should().Match<CoachLine>(l => l.Tip == CoachTip.Scoring);
+  }
+
   // ---- One step at a time ----
 
   [Fact]

@@ -263,6 +263,19 @@ public sealed class LearnModeShould : UiTest
   }
 
   [Fact]
+  public void ShowTheTrumpLadderOnceTheLearnerHasNamedTrump()
+  {
+    FlagOn();
+    var cut = Table(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Three) });
+    cut.WaitForAssertion(() => Title(cut).Should().Be("NAME TRUMP"));
+
+    cut.InvokeAsync(() => MoveOnAsync(cut, FirstTrick("AH", "JH", "9C")));
+
+    cut.WaitForAssertion(() => Title(cut).Should().StartWith("TRUMP IS "));
+    cut.Find("[data-testid=coach-ladder]").GetAttribute("data-part").Should().Be("Trump");
+  }
+
+  [Fact]
   public void HoldTheBotsWhileTheLadderIsUpAndLetThemGoAfter()
   {
     FlagOn();

@@ -59,6 +59,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     });
     var page = await context.NewPageAsync();
     page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+    await page.AddInitScriptAsync(TitleLog);
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
 
@@ -66,29 +67,25 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await Assertions.Expect(page).ToHaveURLAsync(Lesson, new() { Timeout = 15_000 });
 
     var taught = new List<string>();
+    var trace = new List<string>();
     for (var look = 0; !taught.Contains("SCORING"); look++)
     {
-      look.Should().BeLessThan(300, $"the lesson reaches the score (taught so far: {string.Join(", ", taught)})");
+      trace.Add(await page.EvaluateAsync<string>(Moment));
+      Directory.CreateDirectory(Screens.Directory);
+      await File.WriteAllLinesAsync(Path.Combine(Screens.Directory, $"61-learn-trace-{viewport}.txt"), trace);
+      look.Should().BeLessThan(80, $"the lesson reaches the score (taught so far: {string.Join(", ", taught)})");
       await Assertions.Expect(page.Locator("[data-testid=coach-skip]")).ToBeVisibleAsync();   // SKIP is always there
 
-      var tip = page.Locator("[data-testid=coach-tip]");
-      if (await tip.IsVisibleAsync())
+      if (await StepAsync(page) is { } step)
       {
-        var title = (await page.Locator("[data-testid=coach-title]").TextContentAsync())!.Trim();
-        if (!taught.Contains(title))
+        if (!taught.Contains(step.Title))
         {
-          taught.Add(title);
-          await SaveAsync(page, $"61-learn-{taught.Count:00}-{Slug(title)}", viewport, width, height);
-          await AssertClearOfThePlayAsync(page, title, viewport);
+          taught.Add(step.Title);
+          await SaveAsync(page, $"61-learn-{taught.Count:00}-{Slug(step.Title)}", viewport, width, height);
+          await AssertClearOfThePlayAsync(page, step.Title, viewport);
         }
-        if (title == "SCORING")
-          continue;
-        if (await page.Locator("[data-testid=coach-ok]").IsVisibleAsync())
-          await page.ClickAsync("[data-testid=coach-ok]");   // an info step: GOT IT or NEXT
-        else
-          await FollowTheSuggestionAsync(page);              // an action step: the move it lights up
-        // Gone (or the next step) before looking again, so a step on its way out is never read twice.
-        await WaitForAsync(page, $"() => !document.querySelector('[data-testid=coach-tip]') || document.querySelector('[data-testid=coach-title]').textContent.trim() !== {System.Text.Json.JsonSerializer.Serialize(title)}");
+        if (step.Title != "SCORING")
+          await AnswerAsync(page, step.Tip);
         continue;
       }
 
@@ -120,22 +117,49 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
     for (var look = 0; !await page.Locator("[data-testid=coach-ladder]").IsVisibleAsync(); look++)
     {
-      look.Should().BeLessThan(300, "the lesson reaches the trump ladder");
-      if (await page.Locator("[data-testid=coach-tip] [data-testid=coach-ok]").IsVisibleAsync())
-        await page.ClickAsync("[data-testid=coach-ok]");
-      else if (await page.Locator("[data-testid=coach-tip]").IsVisibleAsync())
-        await FollowTheSuggestionAsync(page);
+      look.Should().BeLessThan(80, "the lesson reaches the trump ladder");
+      if (await StepAsync(page) is { } step)
+        await AnswerAsync(page, step.Tip);
       else
         await MakeMyMoveAsync(page);
     }
 
     // The ladder's two parts (the WebTests prove the bots wait meanwhile: LessonHoldShould).
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder][data-part=Trump]")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-testid=ladder-bar]")).ToHaveTextAsync(["RIGHT BAR", "LEFT BAR"]);
     await SaveAsync(page, "62-learn-ladder-trump", "mobile", 390, 844);
-    await page.ClickAsync("[data-testid=coach-ok]");   // NEXT
+
+    await page.Locator("[data-testid=coach-tip][data-tip=Ladder] [data-testid=coach-ok]").ClickAsync();   // NEXT
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder][data-part=OtherSuits]")).ToBeVisibleAsync();
-    await page.ClickAsync("[data-testid=coach-ok]");   // GOT IT
+    await Assertions.Expect(page.Locator("[data-testid=ladder-missing]")).ToHaveCountAsync(1);
+    await SaveAsync(page, "62-learn-ladder-other-suits", "mobile", 390, 844);
+    await page.Locator("[data-testid=coach-tip][data-tip=OtherSuits] [data-testid=coach-ok]").ClickAsync();   // GOT IT
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder]")).ToHaveCountAsync(0);
+  }
+
+  /// <summary>The coach's step on screen, its id and title read together (a step can change between two reads).</summary>
+  private static async Task<(string Tip, string Title)?> StepAsync(IPage page)
+  {
+    var step = await page.EvaluateAsync<string?>("() => { const t = document.querySelector('[data-testid=coach-tip]'); return t ? t.dataset.tip + '|' + t.querySelector('[data-testid=coach-title]').textContent.trim() : null; }");
+    return step is null ? null : (step[..step.IndexOf('|')], step[(step.IndexOf('|') + 1)..]);
+  }
+
+  /// <summary>Answers step <paramref name="tip"/> only (GOT IT / NEXT, or the move it lights up), then waits for it to go.</summary>
+  private static async Task AnswerAsync(IPage page, string tip)
+  {
+    var here = $"[data-testid=coach-tip][data-tip={tip}]";
+    try
+    {
+      if (await page.Locator($"{here} [data-testid=coach-ok]").IsVisibleAsync())
+        await page.Locator($"{here} [data-testid=coach-ok]").ClickAsync(new() { Timeout = 2_000 });
+      else if (await page.Locator(here).IsVisibleAsync())
+        await FollowTheSuggestionAsync(page);
+    }
+    catch (TimeoutException)
+    {
+      // The step went by meanwhile: look again.
+    }
+    await WaitForAsync(page, $"() => !document.querySelector('{here}')");
   }
 
   /// <summary>An action step lights up one move: make it (a suit is then confirmed, a card then played).</summary>
@@ -221,7 +245,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   /// </summary>
   private const string BubbleOverlaps = """
     () => {
-      const bubble = document.querySelector('[data-testid=coach-tip]').getBoundingClientRect();
+      const tip = document.querySelector('[data-testid=coach-tip]');
+      if (!tip) return null;   // the step went by meanwhile (an action step answered by the table)
+      const bubble = tip.getBoundingClientRect();
       const hits = r => r.width > 1 && r.height > 1 && r.left < bubble.right - .5 && r.right > bubble.left + .5
         && r.top < bubble.bottom - .5 && r.bottom > bubble.top + .5;
       const covered = [];
@@ -244,14 +270,37 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   {
     // Where things come to rest: the bubble and the cards slide in.
     await page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
-    var found = await page.EvaluateAsync<System.Text.Json.JsonElement>(BubbleOverlaps);
-    var where = found.GetProperty("where").GetString();
-    found.GetProperty("inView").GetBoolean().Should().BeTrue($"the {title} step is on screen at {viewport} ({where})");
-    found.GetProperty("covered").EnumerateArray().Select(e => e.GetString()).Should()
+    var found = await page.EvaluateAsync<System.Text.Json.JsonElement?>(BubbleOverlaps);
+    if (found is not { ValueKind: System.Text.Json.JsonValueKind.Object } at)
+      return;
+    found = at;
+    var where = found.Value.GetProperty("where").GetString();
+    found.Value.GetProperty("inView").GetBoolean().Should().BeTrue($"the {title} step is on screen at {viewport} ({where})");
+    found.Value.GetProperty("covered").EnumerateArray().Select(e => e.GetString()).Should()
       .BeEmpty($"the {title} step covers nothing of the felt, the status line, the hand or the buttons at {viewport} ({where})");
-    found.GetProperty("tappable").EnumerateArray().Select(e => e.GetString()).Should()
-      .BeEquivalentTo(found.GetProperty("buttons").EnumerateArray().Select(e => e.GetString()), $"the step's buttons can be tapped at {viewport}");
+    found.Value.GetProperty("tappable").EnumerateArray().Select(e => e.GetString()).Should()
+      .BeEquivalentTo(found.Value.GetProperty("buttons").EnumerateArray().Select(e => e.GetString()), $"the step's buttons can be tapped at {viewport}");
   }
+
+  /// <summary>Every coach title the page shows, in order, with the time (for the trace).</summary>
+  private const string TitleLog = """
+    window.__coach = [];
+    new MutationObserver(() => {
+      const t = document.querySelector('[data-testid=coach-title]')?.textContent.trim() ?? '-';
+      if (window.__coach[window.__coach.length - 1]?.t !== t)
+        window.__coach.push({ t, at: new Date().toISOString().slice(11, 23) });
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+    document.addEventListener('click', e => window.__coach.push({ t: 'click ' + (e.target.closest('[data-testid]')?.dataset.testid ?? e.target.tagName), at: new Date().toISOString().slice(11, 23) }), true);
+    """;
+
+  /// <summary>What the page shows now, one line: the coach's step, the status, the stage and the summary.</summary>
+  private const string Moment = """
+    () => [new Date().toISOString().slice(11, 19), document.querySelector('[data-testid=game]')?.dataset.stage,
+      'summary=' + (document.querySelector('[data-testid=game]')?.dataset.summary ?? '-'),
+      'coach=' + (document.querySelector('[data-testid=coach-title]')?.textContent.trim() ?? (document.querySelector('[data-testid=coach-lesson]') ? 'LESSON' : '-')),
+      'status=' + (document.querySelector('[data-testid=status]')?.textContent.trim() ?? ''),
+      'titles=' + (window.__coach ?? []).map(c => c.at + ' ' + c.t).join(', ')].join(' | ')
+    """;
 
   /// <summary>A coach step is up, or it is the learner's move.</summary>
   private const string NextMoment = """
