@@ -413,8 +413,8 @@ public sealed class ReactionsShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// Plays the hand, each seat keeping its trumps while it can, until a seat with none of a suit led holds a trump: it
-  /// plays that trump, and this returns.
+  /// Plays the hand, each seat keeping its trumps while it can, until a seat with none of a suit led holds a trump before
+  /// the trick's last card: it plays that trump, and this returns.
   /// </summary>
   private static async Task PlayUntilATrumpOnASuitLedAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
   {
@@ -428,7 +428,9 @@ public sealed class ReactionsShould(HossAppFixture app)
       var hand = (await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={id}"))).Hand;
       var led = game.CurrentTrick is { Plays: [var first, ..] } ? Trumps.EffectiveSuit(first.Card, trump) : (Suit?)null;
       var trumps = hand.Where(c => Trumps.IsTrump(c, trump)).ToList();
-      if (led is { } suit && suit != trump && hand.All(c => Trumps.EffectiveSuit(c, trump) != suit) && trumps.Count > 0)
+      // Not with the trick's last card: one that takes an ace or king that way says either this or the trumped cheer.
+      var notLast = game.CurrentTrick!.Plays.Count < Seat.Count - 1;
+      if (led is { } suit && suit != trump && notLast && hand.All(c => Trumps.EffectiveSuit(c, trump) != suit) && trumps.Count > 0)
       {
         await PostAsync(api, $"/api/games/{code}/players/{id}/cards", new { card = trumps[0] });
         return;
