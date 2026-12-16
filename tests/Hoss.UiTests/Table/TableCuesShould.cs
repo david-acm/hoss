@@ -201,6 +201,8 @@ public sealed class TableCuesShould
   [InlineData(ReactionKind.BigSwing, null, ReactionMood.Wow, Outcome.Fail)]
   [InlineData(ReactionKind.GameWon, null, ReactionMood.Cheer, Outcome.Success)]
   [InlineData(ReactionKind.GameLost, null, ReactionMood.Groan, Outcome.Fail)]
+  [InlineData(ReactionKind.Void, 0, ReactionMood.Tease, Outcome.None)]
+  [InlineData(ReactionKind.Void, 1, ReactionMood.Tease, Outcome.None)]
   public void MapEachShoutToSuccessFailOrNothing(ReactionKind kind, int? seat, ReactionMood mood, Outcome outcome)
   {
     TableCues.OutcomeOf(new Reaction(kind, seat, mood, "!"), Team.NorthSouth).Should().Be(outcome);

@@ -44,6 +44,9 @@ public enum ReactionKind
 
   /// <summary>A quick reaction a seat chose to say (or a bot's answer to one): the QuickReactions feature.</summary>
   Quick,
+
+  /// <summary>A seat trumped a suit led that it has none of: "I don't have a ♠!".</summary>
+  Void,
 }
 
 /// <summary>How it is said: drives the bubble's colour.</summary>

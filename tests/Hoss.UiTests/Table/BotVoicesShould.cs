@@ -86,6 +86,17 @@ public sealed class BotVoicesShould : UiTest
   }
 
   [Fact]
+  public void LetABotSayWhichSuitItHasNoneOfInTheTablesWords()
+  {
+    var said = new Reaction(ReactionKind.Void, 1, ReactionMood.Tease, VoidWords.For(Suit.Spades).Shouts[0]);   // Bix
+
+    var spoken = Enumerable.Range(1, 20)
+      .Select(hand => BotVoices.Speak(said, TableView.For(WithBots(AnasTurnToFollowSpades()) with { HandNumber = hand }, 1)));
+
+    spoken.Should().OnlyContain(r => r == said, "a void is a fact about the cards, said the same by people and bots");
+  }
+
+  [Fact]
   public void DrawThePlainBotMarkWithTheFlagOff()
   {
     var cut = OpenTable();

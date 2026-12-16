@@ -103,3 +103,10 @@ public static class GameOverWords
   public static WordList Lost { get; } = new(ReactionMood.Groan,
     ["Next time…", "Rematch!", "So close!", "No way!", "Doggone it!", "Dang it!", Shout.Only("😩", "Oh no!")]);
 }
+
+/// <summary>A seat with none of the suit led says so as it trumps it: "I don't have a ♠!".</summary>
+public static class VoidWords
+{
+  /// <summary>The words for having none of <paramref name="led"/>, its glyph drawn in the body face by the bubble.</summary>
+  public static WordList For(Hoss.Domain.Suit led) => throw new NotImplementedException();
+}
