@@ -187,7 +187,13 @@
   }
 }
 
-/* A short phone with BACK TO YOUR GAME on top: its column fills the screen down to the foot, so there is no ground
+/* No ground anywhere (hoss-wise-men.js, data-passes="none"): they stay out rather than walk behind the links, still
+   laid out so the page is measured again as it changes. */
+.wise-men[data-passes="none"] {
+  visibility: hidden;
+}
+
+/* A short phone with a game to go back to: its column fills the screen down to the foot, so there is no ground
    left to cross. They stay out rather than walk behind the links. */
 @media (max-width: 719px) and (max-height: 650px) {
   :root:has(.landing.resuming) .wise-men {
@@ -212,6 +218,21 @@
   54% { opacity: 1; }
   96% { opacity: 1; }
   100% { transform: translateX(var(--ride-end, 40vw)); opacity: 0; }
+}
+
+/* No ground for the low band (hoss-wise-men.js, data-passes="high"): both passes walk high, the lane lifted throughout.
+   A phone's star stands on the riders' own line: it rises with them (and the cross under it, SeasonCross). */
+.wise-men[data-passes="high"] .lane {
+  transform: translateY(-100%);   /* where nothing animates, too */
+  animation-name: wise-men-lane-high;
+}
+
+.wise-men[data-passes="high"] .guiding-star {
+  transform: translateY(calc(var(--wise-men-star-lift, 0px) * -1));
+}
+
+@keyframes wise-men-lane-high {
+  0%, 100% { transform: translateY(-100%); }
 }
 
 @keyframes wise-men-lane {

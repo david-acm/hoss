@@ -48,7 +48,7 @@
 @media (max-width: 719px) {
   .landing-cross {
     right: calc(6% + 3px);
-    bottom: 8px;
+    bottom: calc(8px + var(--wise-men-star-lift, 0px));
   }
 }
 
