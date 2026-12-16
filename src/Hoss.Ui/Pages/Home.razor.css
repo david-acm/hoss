@@ -343,7 +343,7 @@
   align-items: center;
   gap: 6px;
   min-height: 64px;
-  margin-top: clamp(10px, 2dvh, 20px);
+  margin-top: clamp(6px, calc(2dvh - .12 * var(--inset, 0px)), 20px);
   padding: 6px 0 6px 12px;
   box-sizing: border-box;
   border: 2px solid var(--hoss-primary);
@@ -353,9 +353,10 @@
 }
 
 /* The strip's height comes out of the air round the fan, so the name, the tiles and the foot still fit without
-   scrolling. */
+   scrolling. Drawn edge to edge (the iOS app: --inset on a tall phone, at the end of this file) the air above the strip
+   and round the fan gives back the insets too, and the fan's cards come a little smaller. */
 .landing.full-sign.resuming .fan {
-  margin: clamp(8px, 2.2dvh, 24px) 0 clamp(8px, 2.2dvh, 22px);
+  margin: clamp(4px, calc(2.2dvh - .2 * var(--inset, 0px)), 24px) 0 clamp(4px, calc(2.2dvh - .2 * var(--inset, 0px)), 22px);
 }
 
 .resume-facts {
@@ -794,6 +795,10 @@
 
   .landing.full-sign .fan {
     margin: clamp(8px, calc(4dvh - .3 * var(--inset)), 34px) 0 clamp(8px, calc(4dvh - .3 * var(--inset)), 30px);
+  }
+
+  .landing.full-sign.resuming .fan {
+    --card-w: calc(60px - .1 * var(--inset));
   }
 
   .landing.full-sign .news {

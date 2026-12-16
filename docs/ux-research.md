@@ -47,9 +47,10 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   Dec 16): one just below the logo (their feet in the gap between the sign and the line under it, the bodies behind
   the sign's lower edge; measured from the logo element by `hoss-wise-men.js`), then, once they leave on the right,
   one lower down: above the foot's links on a desktop, under them at the screen's edge on a phone, ending under the
-  star and cross. Where there is no gap under the logo (a short phone, whose small sign sits beside the corner bar, or
-  BACK TO YOUR GAME above the sign) both passes keep to the lower one; on a short phone showing BACK TO YOUR GAME they
-  are not shown at all. Still with reduced motion: standing on the upper pass's ground, left of the sign where they
+  star and cross. Where there is no gap under the logo (a short phone, whose small sign sits beside the corner bar)
+  both passes keep to the lower one; where the page's column leaves no ground down there (the way back's strip at
+  1280×800, a phone with Records on) both walk the upper one, a phone's star and cross rising with them (owner, Dec
+  16); with no ground anywhere (a short phone with a game to go back to) they are not shown at all. Still with reduced motion: standing on the upper pass's ground, left of the sign where they
   fit, else on the lower one. Carved line on wood, a thin glowing outline on neon.
 - **Seats.**
   - Three minimal badges, each a team marker plus a name.
