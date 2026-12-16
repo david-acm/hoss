@@ -1,3 +1,5 @@
+using Hoss.Ui.Theme;
+
 namespace Hoss.E2eTests;
 
 /// <summary>
@@ -70,6 +72,74 @@ public sealed class WhatsNewShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=whats-new-link]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, Screens_, theme, touch: false);
+
+  public static TheoryData<string, Season> ThemesAndSeasons() =>
+    new() { { "wood", Season.None }, { "neon", Season.None }, { "wood", Season.Christmas }, { "neon", Season.Christmas } };
+
+  /// <summary>
+  /// Headlines of every length up to a note title's 60 characters, a word at a time, so one of them wraps right where the
+  /// dismiss button sits ("Shake your phone for a blizzard" once ran under it on neon at 1920x1080).
+  /// </summary>
+  private static readonly string[] Headlines =
+  [
+    "Shake your phone for a blizzard",
+    .. Enumerable.Range(1, 12).Select(n => string.Join(' ', "Snow falls harder when you shake the phone a few more times here today".Split(' ').Take(n))),
+  ];
+
+  /// <summary>
+  /// The card's headline, written as each of <see cref="Headlines"/>: every line of it, and the button it is on, stays
+  /// clear of the dismiss button. Answers what overlaps, if anything.
+  /// </summary>
+  private const string HeadlineOverlaps = """
+    titles => {
+      const head = document.querySelector('[data-testid=whats-new-headline]');
+      const open = document.querySelector('[data-testid=whats-new-open]');
+      const x = document.querySelector('[data-testid=whats-new-dismiss]').getBoundingClientRect();
+      const meets = r => r.width > 0 && r.left < x.right && r.right > x.left && r.top < x.bottom && r.bottom > x.top;
+      const out = [];
+      for (const title of titles) {
+        head.firstChild.nodeValue = title;
+        const range = document.createRange();
+        range.selectNodeContents(head);
+        if ([...range.getClientRects()].some(meets)) out.push(`"${title}": its text runs under the dismiss button`);
+        else if (meets(open.getBoundingClientRect())) out.push(`"${title}": its button reaches into the dismiss button`);
+      }
+      return out;
+    }
+    """;
+
+  [Theory]
+  [MemberData(nameof(ThemesAndSeasons))]
+  public async Task WrapAnyHeadlineClearOfTheDismissButton(string theme, Season season)
+  {
+    using var _ = app.InSeason(season);
+    var found = new List<string>();
+    foreach (var (name, width, height) in new[] { Screens.Viewports[0], Screens.Phones[0], Screens.Viewports[1], Screens.Viewports[2] })
+    {
+      await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height } });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+      var page = await FreshLandingAsync(context);
+      await page.Locator(Card).WaitForAsync();
+      await page.EvaluateAsync("document.fonts.ready");
+
+      foreach (var overlap in await page.EvaluateAsync<string[]>(HeadlineOverlaps, Headlines))
+        found.Add($"{name} {width}x{height}: {overlap}");
+
+      // Close-ups of the card with the longest headline and with the one that bit (test-results/screenshots).
+      System.IO.Directory.CreateDirectory(Screens.Directory);
+      foreach (var (slug, title) in new[] { ("longest", Headlines[^1]), ("blizzard", Headlines[0]) })
+      {
+        await page.EvaluateAsync("t => document.querySelector('[data-testid=whats-new-headline]').firstChild.nodeValue = t", title);
+        await page.Locator(Card).ScreenshotAsync(new()
+        {
+          Path = Path.Combine(Screens.Directory, $"14-whats-new-headline-{slug}-{theme}-{season.ToString().ToLowerInvariant()}-{name}.png"),
+          Animations = ScreenshotAnimations.Disabled,
+        });
+      }
+    }
+
+    found.Should().BeEmpty($"every headline wraps clear of the dismiss button ({theme}, {season}), yet:\n{string.Join("\n", found)}\n");
+  }
 
   [Theory]
   [MemberData(nameof(Themes))]
