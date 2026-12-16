@@ -4,6 +4,7 @@ using Hoss.Features.CreateGame;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
+using Hoss.Features.PlayWithBots;
 using Hoss.Features.Rematch;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
@@ -362,7 +363,7 @@ public sealed class ResumeGameShould : UiTest
 
     cut.WaitForElement("[data-testid=resume-ask-new]").Click();
 
-    cut.WaitForAssertion(() => Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/games"));
+    cut.WaitForAssertion(() => Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == PlayWithBots.Route, "the lesson is one call to a table of bots"));
   }
 
   [Fact]
@@ -398,10 +399,7 @@ public sealed class ResumeGameShould : UiTest
   public void RememberTheSeatAtATableOfBots()
   {
     const int bots = 777001;
-    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(bots));
-    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players", new JoinGameResponse(bots, Ana, Team.NorthSouth, 0, AnasToken));
-    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players/{Ana}/bots", new { gameId = bots, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
-    Api.Reply(HttpMethod.Post, $"/api/games/{bots}/players/{Ana}/ready", new { gameId = bots, playerId = Ana });
+    Api.Reply(HttpMethod.Post, Hoss.Features.PlayWithBots.PlayWithBots.Route, new JoinGameResponse(bots, Ana, Team.NorthSouth, 0, AnasToken));
     Api.Game = Game(bots, Player(Ana, "Ana", 0));
     var cut = Render<Home>();
     cut.Find("input[placeholder='Your name']").Input("Ana");
@@ -411,7 +409,7 @@ public sealed class ResumeGameShould : UiTest
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{bots}/play?playerId={Ana}"));
     Written().Should().Contain(new RememberedSeat(bots, Ana, "Ana", AnasToken));
-    TokensSentTo($"/api/games/{bots}/players/{Ana}/ready").Should().Equal(AnasToken);
+    TokensSentTo($"/api/games/{bots}?playerId={Ana}").Should().Contain(AnasToken);
   }
 
   [Fact]

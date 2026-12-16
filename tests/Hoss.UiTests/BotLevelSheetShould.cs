@@ -1,5 +1,5 @@
 using Hoss.Domain;
-using Hoss.Features.CreateGame;
+using Hoss.Features.PlayWithBots;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
@@ -28,12 +28,7 @@ public sealed class BotLevelSheetShould : UiTest
 
   private void ScriptATableOfBots()
   {
-    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(Code));
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players",
-      new { gameId = Code, playerId = 1, name = "Alice", team = "NorthSouth", seat = 0 });
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/1/bots",
-      new { gameId = Code, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/1/ready", new { gameId = Code, playerId = 1 });
+    Api.Reply(HttpMethod.Post, PlayWithBots.Route, new { gameId = Code, playerId = 1, team = "NorthSouth", seat = 0, seatToken = "token" });
     Api.Game = Game(Code, Player(1, "Alice", 0));
   }
 
@@ -141,7 +136,7 @@ public sealed class BotLevelSheetShould : UiTest
     cut.Find("[data-testid=bot-level-Medium]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId=1"));
-    Api.BodyOf<System.Text.Json.JsonElement>(HttpMethod.Post, $"/api/games/{Code}/players/1/bots").GetProperty("level").GetString().Should().Be("Medium");
+    Api.BodyOf<System.Text.Json.JsonElement>(HttpMethod.Post, PlayWithBots.Route).GetProperty("level").GetString().Should().Be("Medium");
   }
 
   [Fact]

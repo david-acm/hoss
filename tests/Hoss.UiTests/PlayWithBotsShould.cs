@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Hoss.Domain;
-using Hoss.Features.CreateGame;
+using Hoss.Features.PlayWithBots;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
 
@@ -8,7 +8,8 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// The landing page's one-tap game against bots: the person, a bot partner and two bot opponents of one level,
-/// everyone ready, straight to the table, once a level is picked in the sheet. It only composes existing calls.
+/// everyone ready, straight to the table, once a level is picked in the sheet. One call: the server sets the table up
+/// (docs/decisions/0010-server-sends-results.md).
 /// </summary>
 public sealed class PlayWithBotsShould : UiTest
 {
@@ -18,12 +19,8 @@ public sealed class PlayWithBotsShould : UiTest
 
   private void ScriptATableOfBots()
   {
-    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(Code));
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players",
-      new { gameId = Code, playerId = Me, name = "Alice", team = "NorthSouth", seat = 0, seatToken = Token });
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Me}/bots",
-      new { gameId = Code, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
-    Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Me}/ready", new { gameId = Code, playerId = Me });
+    Api.Reply(HttpMethod.Post, PlayWithBots.Route,
+      new { gameId = Code, playerId = Me, team = "NorthSouth", seat = 0, seatToken = Token });
     Api.Game = Game(Code, Player(Me, "Alice", 0));
   }
 
@@ -44,54 +41,36 @@ public sealed class PlayWithBotsShould : UiTest
   private List<(string Path, string? Body)> Posts() =>
     Api.Requests.Where(r => r.Method == HttpMethod.Post).Select(r => (r.PathAndQuery, r.Body)).ToList();
 
-  private static (string Team, string Level) BotBody(string? body)
-  {
-    using var json = JsonDocument.Parse(body!);
-    return (json.RootElement.GetProperty("team").GetString()!, json.RootElement.GetProperty("level").GetString()!);
-  }
-
   [Theory]
   [InlineData("Easy")]
   [InlineData("Medium")]
-  public void CreateJoinAddAPartnerAndTwoOpponentsOfTheLevelThenReadyUpInThatOrder(string level)
+  public void AskTheServerForTheWholeTableInOneCall(string level)
   {
     ScriptATableOfBots();
     var cut = NamedLanding();
 
     Deal(cut, level);
 
-    cut.WaitForAssertion(() => Posts().Should().HaveCount(6));
-    var posts = Posts();
-    posts.Select(p => p.Path).Should().Equal(
-      "/api/games",
-      $"/api/games/{Code}/players",
-      $"/api/games/{Code}/players/{Me}/bots",
-      $"/api/games/{Code}/players/{Me}/bots",
-      $"/api/games/{Code}/players/{Me}/bots",
-      $"/api/games/{Code}/players/{Me}/ready");
-
-    using (var join = JsonDocument.Parse(posts[1].Body!))
-    {
-      join.RootElement.GetProperty("name").GetString().Should().Be("Alice");
-      join.RootElement.GetProperty("team").GetString().Should().Be("NorthSouth");
-    }
-
-    BotBody(posts[2].Body).Should().Be(("NorthSouth", level), "the first bot is the person's partner");
-    BotBody(posts[3].Body).Should().Be(("EastWest", level));
-    BotBody(posts[4].Body).Should().Be(("EastWest", level));
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("/play"));
+    var post = Posts().Should().ContainSingle().Subject;
+    post.Path.Should().Be(PlayWithBots.Route);
+    using var body = JsonDocument.Parse(post.Body!);
+    body.RootElement.GetProperty("name").GetString().Should().Be("Alice");
+    body.RootElement.GetProperty("level").GetString().Should().Be(level);
+    body.RootElement.GetProperty("team").GetString().Should().Be("NorthSouth");
+    body.RootElement.GetProperty("learn").GetBoolean().Should().BeFalse();
   }
 
   [Fact]
-  public void AddEachBotFromThePersonsSeatWithItsToken()
+  public void ReadTheTableWithTheSeatsToken()
   {
     ScriptATableOfBots();
     var cut = NamedLanding();
 
     Deal(cut, "Easy");
 
-    cut.WaitForAssertion(() => Posts().Should().HaveCount(6));
-    Api.SeatTokens.Where(r => r.PathAndQuery == $"/api/games/{Code}/players/{Me}/bots").Select(r => r.Token)
-      .Should().Equal(Token, Token, Token);
+    cut.WaitForAssertion(() => Api.SeatTokens.Should().Contain(r => r.PathAndQuery == $"/api/games/{Code}?playerId={Me}" && r.Token == Token));
+    Session.Token.Should().Be(Token);
   }
 
   [Fact]
@@ -107,29 +86,66 @@ public sealed class PlayWithBotsShould : UiTest
   }
 
   [Fact]
-  public void ShowWhyABotCouldNotSitAndStayOnTheLandingPage()
+  public void ShowWhyTheTableCouldNotBeSetUpAndStayOnTheLandingPage()
   {
-    ScriptATableOfBots();
-    Api.Reject(HttpMethod.Post, $"/api/games/{Code}/players/{Me}/bots", "TeamFull");
+    Api.Reject(HttpMethod.Post, PlayWithBots.Route, "TeamFull");
     var cut = NamedLanding();
 
     Deal(cut, "Easy");
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("That team is full."));
     Navigation.Uri.Should().Be("http://localhost/");
-    Posts().Select(p => p.Path).Should().NotContain($"/api/games/{Code}/players/{Me}/ready", "nothing after the failed call");
   }
 
   [Fact]
   public void SayWhenTheGameCouldNotBeCreated()
   {
-    Api.Reply(HttpMethod.Post, "/api/games", System.Net.HttpStatusCode.InternalServerError);
+    Api.Reply(HttpMethod.Post, PlayWithBots.Route, System.Net.HttpStatusCode.InternalServerError);
     var cut = NamedLanding();
 
     Deal(cut, "Medium");
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("went wrong"));
     Navigation.Uri.Should().Be("http://localhost/");
-    Posts().Should().ContainSingle("nobody is seated in a game that wasn't created");
+    Posts().Should().ContainSingle();
+  }
+
+  [Fact]
+  public void TryAFreshCodeWhenTheServersDrawCollided()
+  {
+    Api.Conflict(HttpMethod.Post, PlayWithBots.Route);
+    ScriptATableOfBots();
+    var cut = NamedLanding();
+
+    Deal(cut, "Easy");
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId={Me}"));
+    Posts().Should().HaveCount(2, "a 409 means the random code was taken: nothing was written");
+  }
+
+  [Fact]
+  public void StopAfterThreeCollidedDraws()
+  {
+    Api.Conflict(HttpMethod.Post, PlayWithBots.Route, times: 3);
+    ScriptATableOfBots();
+    var cut = NamedLanding();
+
+    Deal(cut, "Easy");
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("Couldn't create a game"));
+    Navigation.Uri.Should().Be("http://localhost/");
+    Posts().Should().HaveCount(3);
+  }
+
+  [Fact]
+  public void SayTheTableCannotBeReachedWhenTheCallGetsNoAnswer()
+  {
+    Api.Unreachable(HttpMethod.Post, PlayWithBots.Route);
+    var cut = NamedLanding();
+
+    Deal(cut, "Easy");
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain(Hoss.Ui.GameSession.Unreachable));
+    Navigation.Uri.Should().Be("http://localhost/");
   }
 }
