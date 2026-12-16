@@ -175,13 +175,16 @@ public sealed class ReactionsShould(HossAppFixture app)
     }
     """;
 
-  /// <summary>Whether a bubble's words stay inside it and the bubble (unrotated) on the shouts' layer.</summary>
+  /// <summary>Whether a bubble's words stay inside it and the bubble (unrotated, once it has popped in) on the shouts' layer.</summary>
   private const string FitsTheTable = """
-    bubble => {
+    async bubble => {
+      await Promise.all(bubble.getAnimations().map(a => a.finished));
       const table = document.querySelector('[data-testid=reactions]').getBoundingClientRect();
       bubble.style.transform = 'var(--shift)';
       const box = bubble.getBoundingClientRect();
-      const fits = bubble.scrollWidth <= bubble.clientWidth && box.left >= table.left - 0.5 && box.right <= table.right + 0.5;
+      const style = getComputedStyle(bubble);
+      const past = parseFloat(style.paddingLeft) + bubble.querySelector('.words').offsetWidth - bubble.clientWidth;
+      const fits = past <= 0.5 && box.left >= table.left - 0.5 && box.right <= table.right + 0.5;
       bubble.style.transform = '';
       return fits;
     }
@@ -319,14 +322,17 @@ public sealed class ReactionsShould(HossAppFixture app)
         layer.appendChild(bubble);
         return bubble;
       };
-      window.__fits = (spots, shouts) => {
+      window.__fits = async (spots, shouts) => {
         const misses = [];
         const table = layer.getBoundingClientRect();
         for (const spot of spots)
           for (const shout of shouts) {
             const bubble = window.__shout(spot, 'cheer', shout);
+            await null;   // hoss-card-motion.js places it by its seat's badge as it comes in
             bubble.style.transform = 'var(--shift)';
-            const past = bubble.scrollWidth - bubble.clientWidth;
+            // The words past the bubble's edge, as scrollWidth would say, but not counting its tail, drawn outside it.
+            const style = getComputedStyle(bubble);
+            const past = Math.round(parseFloat(style.paddingLeft) + bubble.querySelector('.words').offsetWidth - bubble.clientWidth);
             const box = bubble.getBoundingClientRect();
             const out = Math.max(table.left - box.left, box.right - table.right, 0);
             if (past > 0 || out > 0.5)
