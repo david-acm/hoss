@@ -63,10 +63,14 @@ public sealed partial class JsCoverage
 
   internal async Task TakeAsync(IEnumerable<IPage> pages)
   {
-    foreach (var page in pages)
+    // Claim each page once (a page closed already has nothing left to take).
+    var claimed = pages
+      .Select(page => (page, started: _pages.TryRemove(page, out var started) ? started : null))
+      .Where(claim => claim.started is not null && !claim.page.IsClosed)
+      .Select(claim => claim.started!)
+      .ToList();
+    foreach (var started in claimed)
     {
-      if (!_pages.TryRemove(page, out var started) || page.IsClosed)
-        continue;
       var cdp = await started.Value;
       if (cdp is null)
         continue;
