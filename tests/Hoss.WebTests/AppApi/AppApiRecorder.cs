@@ -2,6 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
 using Hoss.Features.CreateGame;
+using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetGame;
+using Hoss.Features.Lessons;
+using Hoss.Features.QuickReactions;
+using Hoss.Features.Rematch;
 using Hoss.Features.JoinGame;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.SubmitFeedback;
@@ -64,8 +69,34 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.ReturnToSeatAsync), () => session.ReturnToSeatAsync());
     await handler.As(nameof(GameSession.RematchAsync), () => session.RematchAsync());
 
-    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"]), new HubCall(GameHubClient.HoldForLessonMethod, ["integer", "integer", "string?", "boolean"])]));
+    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"]), new HubCall(GameHubClient.HoldForLessonMethod, ["integer", "integer", "string?", "boolean"])]),
+      [.. ReadTypes.Select(r => new AppRead(r.From, JsonShape.TreeOf(r.Type)))]);
   }
+
+  /// <summary>
+  /// Every reply and push the app deserializes, and the type it reads it into: the <c>ReadFromJsonAsync&lt;T&gt;</c> of
+  /// <see cref="GameSession"/>, the <c>On&lt;T&gt;</c> and <c>InvokeAsync&lt;T&gt;</c> of <see cref="GameHubClient"/>.
+  /// <c>AppApiContractShould</c> scans <c>src/Hoss.Ui</c> so a new one is not missed.
+  /// </summary>
+  public static readonly IReadOnlyList<(string From, Type Type)> ReadTypes =
+  [
+    ("POST /api/games", typeof(CreateGameResponse)),
+    ("POST /api/games/{gameId}/players", typeof(JoinGameResponse)),
+    ("GET /api/games/{gameId}", typeof(GameResponse)),
+    ("POST /api/games/{gameId}/players/{playerId}/rematch", typeof(RematchResponse)),
+    ("GET /api/feedback", typeof(FeedbackInboxResponse)),
+    ("GET " + HossFeatures.Route, typeof(Dictionary<string, bool>)),
+    ("problem", ProblemType),
+    ("push GameChanged", typeof(GameResponse)),
+    ("push " + QuickReactions.ReactedMethod, typeof(ReactionSent)),
+    ("hub " + GameHubClient.ReactMethod, typeof(ReactOutcome)),
+    ("hub " + GameHubClient.HoldForLessonMethod, typeof(LessonHoldOutcome)),
+  ];
+
+  /// <summary>The record <see cref="GameSession"/> reads an error's ProblemDetails into (private to it).</summary>
+  public static Type ProblemType =>
+    typeof(GameSession).GetNestedType("Problem", System.Reflection.BindingFlags.NonPublic)
+    ?? throw new InvalidOperationException("GameSession reads an error into its nested Problem record.");
 
   /// <summary>The <see cref="GameSession"/> calls <see cref="RecordAsync"/> must drive: every public method returning a task.</summary>
   public static IEnumerable<string> ApiCalls() =>
