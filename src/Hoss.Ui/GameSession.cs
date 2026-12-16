@@ -164,6 +164,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// The same table with you on <paramref name="team"/>: LEARN TO PLAY seats the learner on East-West, so they sit on
   /// seat 1, which deals the first hand (rules section 4), and the lesson's first move is theirs.
   /// </summary>
+  /// <summary>LEARN TO PLAY's table, set up by the server in one call.</summary>
+  public Task<int?> LearnToPlayAsync(CancellationToken ct = default) => throw new NotImplementedException();
+
   public async Task<int?> PlayWithBotsAsync(BotLevel level, Team team, CancellationToken ct = default)
   {
     if (await CreateGameAsync(ct) is not { } gameId)
