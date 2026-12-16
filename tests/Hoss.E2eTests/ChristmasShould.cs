@@ -247,15 +247,96 @@ public sealed class ChristmasShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
 
     await TiltAsync(page, 25);
-    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -6");
     var right = await page.EvaluateAsync<double[]>(LayerShift);
     right[1].Should().BeNegative("the far snow moves the same way").And.BeGreaterThan(right[0] / 2, "but much less than the near snow");
 
     await TiltAsync(page, -25);
-    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
+    await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 6");
     var left = await page.EvaluateAsync<double[]>(LayerShift);
     left[1].Should().BePositive().And.BeLessThan(left[0] / 2);
     await AssertDecorationsCoverNothingAsync(page, "the tilted landing page");
+  }
+
+  /// <summary>
+  /// The near layer's horizontal offset (px) at every frame for <c>ms</c>, after <c>skip</c> ms: its least and its most.
+  /// </summary>
+  private static Task<double[]> NearRangeAsync(IPage page, int skip, int ms) => page.EvaluateAsync<double[]>("""
+    ([skip, ms]) => new Promise(done => {
+      const near = () => {
+        const t = getComputedStyle(document.querySelector('[data-testid=snowfall] > [data-depth=near]')).transform;
+        return t === 'none' ? 0 : new DOMMatrix(t).m41;
+      };
+      let low = Infinity, high = -Infinity;
+      const begin = performance.now();
+      const look = now => {
+        if (now - begin >= skip) { const x = near(); low = Math.min(low, x); high = Math.max(high, x); }
+        if (now - begin < skip + ms) requestAnimationFrame(look); else done([low, high]);
+      };
+      requestAnimationFrame(look);
+    })
+    """, new[] { skip, ms });
+
+  /// <summary>Opens the landing page in season on a phone, the snow following the tilt.</summary>
+  private async Task<(IBrowserContext Context, IPage Page)> PhoneAsync()
+  {
+    var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
+    return (context, page);
+  }
+
+  // Calmer since TestFlight build 64 (owner: "too sensitive"): the near snow moves about half a pixel a degree of tilt
+  // (it was one), and no further than 21 px however far the phone tilts (it was 32).
+  [Fact]
+  public async Task LeanTheSnowGentlyForASmallTilt()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    var (context, page) = await PhoneAsync();
+    await using var _ = context;
+
+    await TiltAsync(page, 10);
+    var range = await NearRangeAsync(page, 0, 2000);
+
+    (-range[0]).Should().BeInRange(2.5, 7, "a 10° tilt moves the near snow a few pixels");
+  }
+
+  [Fact]
+  public async Task LeanTheSnowNoFurtherThanTheCap()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    var (context, page) = await PhoneAsync();
+    await using var _ = context;
+
+    await TiltAsync(page, 60);
+    var range = await NearRangeAsync(page, 0, 2500);
+
+    (-range[0]).Should().BeInRange(15, 21, "a phone tipped right over leans the near snow at most 21 px");
+  }
+
+  [Fact]
+  public async Task HoldTheSnowSteadyInAHandThatSways()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    var (context, page) = await PhoneAsync();
+    await using var _ = context;
+
+    // Held to read: the hand sways ±1.5° twice a second.
+    await page.EvaluateAsync("""
+      () => {
+        const begin = performance.now();
+        const send = gamma => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
+        send(0);
+        window.__tilt = setInterval(() => send(1.5 * Math.sin(2 * Math.PI * 2 * (performance.now() - begin) / 1000)), 16);
+      }
+      """);
+    var range = await NearRangeAsync(page, 1000, 2000);
+
+    (range[1] - range[0]).Should().BeLessThan(0.5, "the flakes glide, they do not tremble with the hand");
   }
 
   /// <summary>
@@ -301,6 +382,7 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     await page.Mouse.MoveAsync(1270, 400, new() { Steps = 4 });
     await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
+    (-(await NearRangeAsync(page, 0, 1500))[0]).Should().BeLessThanOrEqualTo(21, "the pointer leans the snow as far as the tilt, no further");
     await page.Mouse.MoveAsync(10, 400, new() { Steps = 4 });
     await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
   }
