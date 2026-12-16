@@ -36,6 +36,20 @@ public class AppApiCheckShould(AppFixture fixture, ITestOutputHelper output)
   }
 
   [Fact]
+  public void Read_what_the_server_sends_from_its_routes_its_hub_and_its_errors()
+  {
+    // So the read check is never vacuous: the game's reply, a push, a hub method's answer and an error's ProblemDetails.
+    var server = Server;
+
+    server.Routes.Single(r => r.Method == "GET" && r.Route == "/api/games/{gameId:int}").Reply
+      .Should().Contain("players[].name", "string").And.Contain("lastHand.points", "integer");
+    server.Routes.Single(r => r.Method == "POST" && r.Route == "/api/games/{gameId:int}/players").Reply.Should().Contain("seatToken", "string");
+    server.Sends["push GameChanged"].Should().ContainKey("players[].seat");
+    server.Sends["problem"].Should().Contain("title", "string?").And.Contain("detail", "string?");
+    server.Sends.Should().ContainKey("hub React");
+  }
+
+  [Fact]
   public void Read_the_seat_guards_header_as_required_on_seat_moves()
   {
     // So a header check is never vacuous: SeatGuard's and DealHand's own Before turn a request away without the token.

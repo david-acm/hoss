@@ -7,7 +7,8 @@ public sealed record AppApiBreak(string Request, string Problem);
 
 /// <summary>
 /// The App API compatibility check (docs/decisions/0009-app-api-compatibility.md): every request a released app build
-/// sends must still find a route on the server that reads it the same way. Pure: the app side is an
+/// sends must still find a route on the server that reads it the same way, and every field it reads from a reply or a
+/// push must still be sent in a shape it reads. Pure: the app side is an
 /// <see cref="AppApiContract"/>, the server side a <see cref="ServerApi"/>.
 /// </summary>
 public static class AppApiCompatibility
@@ -29,7 +30,41 @@ public static class AppApiCompatibility
           breaks.Add(new AppApiBreak($"hub {app.Hub.Route} {call.Method}",
             $"the hub's {call.Method} takes ({string.Join(", ", method.Args)}), the app sends ({string.Join(", ", call.Args)})"));
 
+    foreach (var read in app.Reads ?? [])
+      breaks.AddRange(Check(read, server).Select(problem => new AppApiBreak(read.ToString(), problem)));
+
     return breaks;
+  }
+
+  /// <summary>
+  /// The read check (ADR 0009, amended by ADR 0010): every field an app build reads from a reply or a push must still be
+  /// sent, in a shape that build can read: not renamed or removed, not made nullable where it read a value, no enum name it
+  /// does not know. A new field never breaks (the app ignores it).
+  /// </summary>
+  private static IEnumerable<string> Check(AppRead read, ServerApi server)
+  {
+    if (Sent(read.From, server) is not { } sent)
+    {
+      yield return $"the server no longer sends {read.From}";
+      yield break;
+    }
+
+    foreach (var (field, shape) in read.Fields)
+      if (!sent.TryGetValue(field, out var sends))
+        yield return $"the server no longer sends the field {field}";
+      else if (!JsonShape.Accepts(shape, sends))
+        yield return $"the field {field} is {sends} on the server, the app reads {shape}";
+  }
+
+  /// <summary>What the server sends for <paramref name="from"/>: a route's reply (<c>GET /api/games/{gameId}</c>) or one of <see cref="ServerApi.Sends"/>.</summary>
+  private static IReadOnlyDictionary<string, string>? Sent(string from, ServerApi server)
+  {
+    if (server.Sends.TryGetValue(from, out var sent))
+      return sent;
+    if (from.Split(' ', 2) is not [var method, var route] || !route.StartsWith('/'))
+      return null;
+    var path = ServerApi.PathShape(route);
+    return server.Routes.FirstOrDefault(r => ServerApi.PathShape(r.Route) == path && Same(r.Method, method))?.Reply;
   }
 
   private static IEnumerable<string> Check(AppRequest request, ServerApi server)
@@ -89,19 +124,19 @@ public static class AppApiCompatibility
         + (enforcement == AppApiSwitch.On ? "**on**, a break fails the build." : "**off**, breaks are reported and never fail the build."))
       .AppendLine();
     if (breaks.Count == 0)
-      report.AppendLine("Every request of the released app still works on this server.");
+      report.AppendLine("Every request of the released app still works on this server, and every field it reads is still sent.");
     else
     {
-      report.AppendLine($"**{breaks.Count} request(s) of the released app would break on this server:**")
+      report.AppendLine($"**{breaks.Count} request(s) or read(s) of the released app would break on this server:**")
         .AppendLine()
-        .AppendLine("| Request | What breaks |")
+        .AppendLine("| Request or read | What breaks |")
         .AppendLine("|---|---|");
       foreach (var b in breaks)
         report.AppendLine($"| `{b.Request}` | {b.Problem} |");
       report.AppendLine()
         .AppendLine(enforcement == AppApiSwitch.On
-          ? "Keep the old shape working (a compatibility route that forwards to the slice) until no supported app build sends it."
-          : "Once the app is live (`contracts/app-live` on) each of these fails the PR: keep the old shape working until no supported app build sends it.");
+          ? "Keep the old shape working (a compatibility route that forwards to the slice; a field kept beside its new name) until no supported app build sends or reads it."
+          : "Once the app is live (`contracts/app-live` on) each of these fails the PR: keep the old shape working until no supported app build sends or reads it.");
     }
 
     return new AppApiVerdict(enforcement == AppApiSwitch.On && breaks.Count > 0, report.ToString());

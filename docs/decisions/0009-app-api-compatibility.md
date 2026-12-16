@@ -1,6 +1,6 @@
 # ADR 0009: The server keeps the released app's requests working
 
-**Status:** accepted · 2026-12-14 · built now, **enforced once the app is live** (`contracts/app-live`)
+**Status:** accepted · 2026-12-14 · built now, **enforced once the app is live** (`contracts/app-live`) · amended 2026-12-16 for what the app reads ([ADR 0010](0010-server-sends-results.md))
 
 ## Context
 #137 moved AddBot from `POST /api/games/{id}/bots` to `POST /api/games/{id}/players/{playerId}/bots`. Production
@@ -36,7 +36,9 @@ HOSS_APP_API_RELEASE="App Store 1.0 (build 9, abc1234)" HOSS_APP_API=write \
 # then copy contracts/app-api.released.json to main in a PR
 ```
 
-It was seeded from TestFlight build 6 (d2de94d), so today it reports exactly one break: the old AddBot route.
+It was seeded from TestFlight build 6 (d2de94d), which reported one break, the old AddBot route; it was re-recorded from
+TestFlight build 76 (61eff67), the build the internal testers keep installed, so the report is clean and a new break
+stands out.
 
 **The check ("App API compatibility").** `AppApiCheckShould` (in `Hoss.WebTests`, on the integration host) reads the
 server's route table from ASP.NET's `EndpointDataSource`, where every Wolverine endpoint carries its `HttpChain`
@@ -70,9 +72,27 @@ the rule and the check.
 - **A compatibility route for AddBot now**: the owner chose to keep the app pre-release; build 8 already has the new
   route. Once live, such a route is the way.
 
+## Amendment: what the app reads (2026-12-16, [ADR 0010](0010-server-sends-results.md))
+The rule covers both directions: the server also keeps sending every field the latest released build reads.
+- **The reads.** `contracts/app-api.json` gains `reads`: every reply and push the app deserializes, field by field
+  (`JsonShape.TreeOf`: a flat map of paths such as `players[].name`, `lastHand.points`, with the same shape words; an
+  object reads `object`, a list of objects `array(object)`, a map `map(T)`, a reply that is no object the one entry `$`).
+  Each is named by where it comes from: a route (`GET /api/games/{gameId}`), `problem` (any error's ProblemDetails),
+  `push GameChanged` (a hub message) or `hub React` (what a hub method returns). `AppApiRecorder.ReadTypes` lists the
+  type each is read into, and `AppApiContractShould` scans `src/Hoss.Ui` for every `ReadFromJsonAsync<T>`, `On<T>` and
+  `InvokeAsync<T>` so a new one is not missed. The same `HOSS_APP_API=write` (and `HOSS_APP_API_RELEASE`) commands write it.
+- **The server's side.** `ServerApi` reads each route's reply type from its endpoint (`Task`, the cascading tuple,
+  `Results<Ok<T>, ...>` and `Ok<T>` unwrapped), each hub method's return type, ASP.NET's `ProblemDetails`, and the pushes,
+  which SignalR sends untyped and so are named in `ServerApi.Pushes` beside the code that sends them.
+- **A read breaks** when the server no longer sends it or one of its fields (removed or renamed), sends a field as
+  another shape, may now send null where the app read a value, or may send an enum name the app does not know (System.Text.Json
+  fails on it: a new `GameStage` or `BotLevel` breaks an old build that reads it). Adding a field never breaks.
+- **The baseline.** `contracts/app-api.released.json` gained the reads of TestFlight build 6, recorded from d2de94d (a
+  baseline without `reads` checks none). It reports one read break today: build 6 knows no `Hard` bot level.
+- Same switch, same report and job-summary step: off reports, on fails.
+
 ## Consequences
-- A PR that changes what `GameSession` sends also changes `contracts/app-api.json` in the same PR, visible in review.
-- Not checked: what the app reads from responses (fields renamed or removed in `GameResponse` and friends) and
-  headers a handler reads from `HttpContext` by hand. The rule still covers them; review does the checking.
+- A PR that changes what `GameSession` sends or reads also changes `contracts/app-api.json` in the same PR, visible in review.
+- Not checked: headers a handler reads from `HttpContext` by hand. The rule still covers them; review does the checking.
 - A compatibility route stays until the released baseline (and every build still supported) no longer sends the old
   shape; then it is removed, and the check says nothing.
