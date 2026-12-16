@@ -464,9 +464,17 @@
   flex-wrap: nowrap;
 }
 
+/* CONTINUAR (the owner's pick) is wider than RESUME: in Spanish the code's letters and the button's sit a little closer,
+   so PARTIDA 953759 still ends before the button on a 375px phone in neon's pixel face. */
+.resume-code:lang(es) {
+  letter-spacing: .05em;
+}
+
 .resume:lang(es) ::deep .main {
   grid-area: main;
   align-self: center;
+  padding: 0 6px;
+  letter-spacing: .02em;
 }
 
 .forget:lang(es) {
