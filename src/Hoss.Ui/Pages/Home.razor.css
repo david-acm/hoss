@@ -437,6 +437,43 @@
   }
 }
 
+/* Spanish runs longer (NOSOTROS 0 · ELLOS 0, docs/spanish-glossary.md): beside the button the score would wrap ELLOS onto a
+   second line, so in Spanish it takes a row of its own under the code and the button, the ✕ beside both. English keeps
+   the column above. */
+.resume:lang(es) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "line main forget"
+    "score score forget";
+  column-gap: 6px;
+  row-gap: 2px;
+}
+
+.resume-facts:lang(es) {
+  display: contents;
+}
+
+.resume-line:lang(es) {
+  grid-area: line;
+  align-self: center;
+}
+
+.resume-score:lang(es) {
+  grid-area: score;
+  flex-wrap: nowrap;
+}
+
+.resume:lang(es) ::deep .main {
+  grid-area: main;
+  align-self: center;
+}
+
+.forget:lang(es) {
+  grid-area: forget;
+  align-self: center;
+}
+
 /* RESUME is a filled MudButton, flat Primary by MudBlazor: polished brass like the other main buttons, with
    MudBlazor's own elevation, so neon (flat brass, an empty bevel) is unchanged. */
 .resume ::deep .main:not(:disabled) {

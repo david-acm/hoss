@@ -494,8 +494,8 @@ jobs:
             e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould SettingsCornerShould ButtonCornersShould RecoverShould BubbleSeatsShould
           - shard: 2   # ~87 s, plus SeriesAndHandsShould (~108 s locally), QuickReactionsShould (~30 s locally) and RecordCardShould (~43 s locally)
             e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
-          - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally) and LearnToPlayShould (~65 s locally)
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould
+          - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally), LearnToPlayShould (~65 s locally) and SpanishShould
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould SpanishShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true

@@ -6,7 +6,7 @@
 @inject SeatMemory Memory
 @inject FeatureFlags Flags
 
-<PageTitle>Hoss · Game @GameId</PageTitle>
+<PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
 <LeaveGuard Active="@(Seated && _botTeam is null)" GameId="GameId" />
 
@@ -14,10 +14,10 @@
 
 <div class="lobby" data-testid="lobby">
   <div class="lobby-header">
-    <a href="/" class="back" aria-label="Leave lobby">
+    <a href="/" class="back" aria-label="@W.Lobby.Back">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </a>
-    <h1>LOBBY</h1>
+    <h1>@W.Lobby.Title</h1>
     <span class="spacer"></span>
   </div>
 
@@ -27,7 +27,7 @@
     {
       <span class="series" data-testid="lobby-series">@SeriesLine.For(series, Session.Me?.Team ?? Team.NorthSouth)</span>
     }
-    <span class="caption">GAME CODE · SHARE WITH 3 FRIENDS</span>
+    <span class="caption">@W.Lobby.CodeCaption</span>
     <span class="code" data-testid="game-code">@GameId</span>
     <InviteLinks GameId="GameId" />
   </div>
@@ -37,16 +37,16 @@
     @if (Session.Me is null && !Full)
     {
       <div class="name">
-      <label class="field-label" for="lobby-name">YOUR NAME</label>
+      <label class="field-label" for="lobby-name">@W.Lobby.YourName</label>
       <MudTextField @bind-Value="Session.Name"
                     InputId="lobby-name"
-                    Placeholder="Your name"
+                    Placeholder="@W.Lobby.NamePlaceholder"
                     Variant="Variant.Outlined"
                     Immediate="true"
                     MaxLength="30"
                     Margin="Margin.Dense"
                     Class="name-field"
-                    HelperText="Pick a team to sit down." />
+                    HelperText="@W.Lobby.NameHelp" />
       </div>
     }
 
@@ -79,7 +79,7 @@
                Class="ready"
                data-testid="ready"
                Disabled="@(me.Ready || _busy)"
-               OnClick="ReadyAsync"><SnowCap />@(me.Ready ? "You're ready" : "I'm ready")</MudButton>
+               OnClick="ReadyAsync"><SnowCap />@(me.Ready ? W.Lobby.ReadyDone : W.Lobby.ReadyButton)</MudButton>
   }
 
   @if (Session.Error is { } error)
@@ -90,14 +90,17 @@
 
 @if (_botTeam is { } botTeam)
 {
-  <BotLevelSheet Title="ADD A BOT" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
-                 Line="@($"Sits with {(botTeam == Session.Me?.Team ? "US" : "THEM")} · ready at once.")"
+  <BotLevelSheet Title="@W.Bots.AddTitle" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
+                 Line="@W.Bots.AddLine(botTeam == Session.Me?.Team)"
                  Busy="_busy"
                  OnPick="level => AddBotAsync(botTeam, level)"
                  OnClose="() => _botTeam = null" />
 }
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   /// <summary>Your team first once you sit; before that the seating order.</summary>
   private Team[] Teams => Session.Me?.Team == Team.EastWest ? [Team.EastWest, Team.NorthSouth] : [Team.NorthSouth, Team.EastWest];
 
@@ -124,9 +127,9 @@
   private string Status => Session.Game switch
   {
     null => "",
-    { EveryoneReady: true } => "Everyone's ready!",
-    { Players.Count: < 4 } g => $"Waiting for players · {g.Players.Count}/4",
-    var g => $"Waiting for everyone to ready up · {g.Players.Count(p => p.Ready)}/4",
+    { EveryoneReady: true } => W.Lobby.EveryoneReady,
+    { Players.Count: < 4 } g => W.Lobby.WaitingForPlayers(g.Players.Count),
+    var g => W.Lobby.WaitingForReady(g.Players.Count(p => p.Ready)),
   };
 
   protected override void OnInitialized()

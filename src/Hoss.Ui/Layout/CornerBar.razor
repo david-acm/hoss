@@ -11,8 +11,8 @@
    it (FeedbackShould and SettingsCornerShould check it covers nothing, at every size, in both themes). *@
 
 <div class="corner-bar" data-testid="corner-bar">
-  <button type="button" class="corner-button sound @(Audible ? "" : "off")" data-testid="sound-button" aria-label="Sound"
-          aria-pressed="@(Audible ? "true" : "false")" title="@(Audible ? "Sound on: tap to mute everything" : "Muted: tap to turn the sound on")"
+  <button type="button" class="corner-button sound @(Audible ? "" : "off")" data-testid="sound-button" aria-label="@W.Corner.Sound"
+          aria-pressed="@(Audible ? "true" : "false")" title="@(Audible ? W.Corner.SoundOnHint : W.Corner.MutedHint)"
           @onclick="Toggle">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -27,7 +27,7 @@
       }
     </svg>
   </button>
-  <button type="button" class="corner-button settings @(_settings ? "open" : "")" data-testid="settings-button" aria-label="Settings"
+  <button type="button" class="corner-button settings @(_settings ? "open" : "")" data-testid="settings-button" aria-label="@W.Corner.Settings"
           aria-haspopup="dialog" aria-expanded="@(_settings ? "true" : "false")" @onclick="() => _settings = true" @ref="_gear">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -41,6 +41,9 @@
 <SettingsSheet Open="_settings" OnClose="CloseSettingsAsync" />
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private bool _settings;
   private ElementReference _gear;
 

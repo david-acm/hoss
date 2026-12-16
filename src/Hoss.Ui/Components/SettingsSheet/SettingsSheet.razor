@@ -1,11 +1,14 @@
 @namespace Hoss.Ui.Components
 @* The settings sheet (opened by the gear in the top-right corner, Layout/CornerBar, on every screen): the Sound /
    Vibration / Music / Guided / Reactions switches and the theme. The one place they are switched; the game info sheet
-   keeps only the game. It drops from the top like the info sheet, over the whole page (the corner too). *@
+   keeps only the game. It drops from the top like the info sheet, over the whole page (the corner too). With the Spanish
+   flag on, a last row picks the language (UiLanguage.Pick, remembered by LanguageProvider): English and Español, each
+   written in its own language. *@
 @implements IDisposable
 @inject GameSettings Settings
 @inject ThemeService Themes
 @inject FeatureFlags Flags
+@inject UiLanguage Language
 
 @if (Open)
 {
@@ -13,8 +16,8 @@
   <section class="settings" data-enter="pull-down" role="dialog" aria-modal="true" aria-labelledby="settings-title" data-testid="settings-sheet"
            @onkeydown="OnKeyDown" tabindex="-1" @ref="_sheet">
     <div class="head">
-      <h2 id="settings-title">SETTINGS</h2>
-      <button type="button" class="close" aria-label="Close settings" data-testid="close-settings" @onclick="Close">
+      <h2 id="settings-title">@W.Settings.Title</h2>
+      <button type="button" class="close" aria-label="@W.Settings.Close" data-testid="close-settings" @onclick="Close">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -24,12 +27,12 @@
     <div class="rows">
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Sound ? "true" : "false")" data-testid="switch-sound"
               @onclick="() => Settings.SetSound(!Settings.Sound)">
-        <span class="row-text"><span class="row-title">Sound</span><span class="muted">Soft sounds for cards, tricks and your turn</span></span>
+        <span class="row-text"><span class="row-title">@W.Settings.Sound</span><span class="muted">@W.Settings.SoundLine</span></span>
         <span class="toggle @(Settings.Sound ? "on" : "")"><span class="knob"></span></span>
       </button>
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Vibration ? "true" : "false")" data-testid="switch-vibration"
               @onclick="() => Settings.SetVibration(!Settings.Vibration)">
-        <span class="row-text"><span class="row-title">Vibration</span><span class="muted">Light taps on a phone as cards land, on your turn and at the end</span></span>
+        <span class="row-text"><span class="row-title">@W.Settings.Vibration</span><span class="muted">@W.Settings.VibrationLine</span></span>
         <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
       </button>
       @if (Flags.IsOn(HossFeatures.Music))
@@ -37,36 +40,61 @@
         @* The Music feature flag (docs/feature-flags.md) switched off: no switch, no music. *@
         <button type="button" role="switch" class="row" aria-checked="@(Settings.Music ? "true" : "false")" data-testid="switch-music"
                 @onclick="() => Settings.SetMusic(!Settings.Music)">
-          <span class="row-text"><span class="row-title">Music</span><span class="muted">A quiet tune, one for each theme</span></span>
+          <span class="row-text"><span class="row-title">@W.Settings.Music</span><span class="muted">@W.Settings.MusicLine</span></span>
           <span class="toggle @(Settings.Music ? "on" : "")"><span class="knob"></span></span>
         </button>
       }
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Guided ? "true" : "false")" data-testid="switch-guided"
               @onclick="() => Settings.SetGuided(!Settings.Guided)">
-        <span class="row-text"><span class="row-title">Guided</span><span class="muted">Fade and lock cards you can't play (for new players)</span></span>
+        <span class="row-text"><span class="row-title">@W.Settings.Guided</span><span class="muted">@W.Settings.GuidedLine</span></span>
         <span class="toggle @(Settings.Guided ? "on" : "")"><span class="knob"></span></span>
       </button>
       <button type="button" role="switch" class="row" aria-checked="@(Settings.Reactions ? "true" : "false")" data-testid="switch-reactions"
               @onclick="() => Settings.SetReactions(!Settings.Reactions)">
-        <span class="row-text"><span class="row-title">Reactions</span><span class="muted">Short shouts from the table when something happens</span></span>
+        <span class="row-text"><span class="row-title">@W.Settings.Reactions</span><span class="muted">@W.Settings.ReactionsLine</span></span>
         <span class="toggle @(Settings.Reactions ? "on" : "")"><span class="knob"></span></span>
       </button>
-      <div class="row theme-row" role="radiogroup" aria-label="Theme" data-testid="switch-theme">
-        <span class="row-title">Theme</span>
+      <div class="row theme-row" role="radiogroup" aria-label="@W.Settings.Theme" data-testid="switch-theme">
+        <span class="row-title">@W.Settings.Theme</span>
         <span class="themes">
           @foreach (var theme in Themes.Themes)
           {
             <button type="button" role="radio" class="theme @(theme == Themes.Current ? "on" : "")" data-testid="theme-@theme.Name"
-                    aria-checked="@(theme == Themes.Current ? "true" : "false")" @onclick="() => Themes.Select(theme.Name)">@theme.Title</button>
+                    aria-checked="@(theme == Themes.Current ? "true" : "false")" @onclick="() => Themes.Select(theme.Name)">@ThemeName(theme)</button>
           }
         </span>
       </div>
+      @if (Flags.IsOn(HossFeatures.Spanish))
+      {
+        @* The Spanish flag (docs/feature-flags.md) off: no row, and every page is English. *@
+        <div class="row theme-row" role="radiogroup" aria-label="@W.Settings.Language" data-testid="switch-language">
+          <span class="row-title">@W.Settings.Language</span>
+          <span class="themes">
+            @foreach (var (language, tag, name) in Languages)
+            {
+              var on = language == Language.Current;
+              <button type="button" role="radio" class="theme @(on ? "on" : "")" data-testid="language-@tag" lang="@tag"
+                      aria-checked="@(on ? "true" : "false")" @onclick="() => Language.Pick(language)">@name</button>
+            }
+          </span>
+        </div>
+      }
     </div>
     <div class="handle" aria-hidden="true"></div>
   </section>
 }
 
 @code {
+  /// <summary>Each language named in itself, so a player who can't read the page's language still finds their own.</summary>
+  private static readonly (Hoss.Ui.Text.Language Language, string Tag, string Name)[] Languages =
+  [
+    (Hoss.Ui.Text.Language.English, "en", "English"),
+    (Hoss.Ui.Text.Language.Spanish, "es", "Español"),
+  ];
+
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter]
   public bool Open { get; set; }
 
@@ -78,6 +106,7 @@
     Settings.Changed += OnChanged;
     Themes.Changed += OnChanged;
     Flags.Changed += OnChanged;
+    Language.Changed += OnChanged;
   }
 
   private ElementReference _sheet;
@@ -101,6 +130,13 @@
     await Focusing.TryAsync(_sheet);
   }
 
+  private string ThemeName(HossTheme theme) => theme.Name switch
+  {
+    "wood" => W.Settings.Wood,
+    "neon" => W.Settings.Neon,
+    _ => theme.Title,
+  };
+
   private Task Close() => OnClose.InvokeAsync();
 
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
@@ -112,5 +148,6 @@
     Settings.Changed -= OnChanged;
     Themes.Changed -= OnChanged;
     Flags.Changed -= OnChanged;
+    Language.Changed -= OnChanged;
   }
 }
