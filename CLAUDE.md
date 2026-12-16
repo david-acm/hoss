@@ -680,7 +680,8 @@ components against the new page, so a component's JS call in `DisposeAsync` must
 wooden table's token values as `:where(:root)` defaults for a page the theme never painted (`RecoverShould`, E2E). On
 `Window.Resumed` the app also asks its web view for `document.readyState` and reloads it when there is no answer
 (`MainPage.CheckAfterPauseAsync`).
-The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
+The build runs on the `xcode-27` image; `.github/scripts/ios-workload-set.sh` pins the newest workload set whose iOS SDK
+has its Xcode on the runner (a new iOS SDK can ship before the image's Xcode), and `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
 asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
 (`tests/scripts/ios-release.test.sh`, `select-xcode.test.sh`; fake `gh`/`xcrun`/`curl`). Build locally:
