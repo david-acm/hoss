@@ -131,7 +131,7 @@ public sealed class QuickReactionsShould(HossAppFixture app)
         const x = b.left + b.width / 2;
         const top = b.top + b.height / 2 - 21, bottom = b.top + b.height / 2 + 21;
         for (const y of [top, bottom])
-          if (!document.elementFromPoint(x, y)?.closest('[data-testid=my-badge]')) out.push(`no badge under (${Math.round(x)},${Math.round(y)})`);
+          { const e = document.elementFromPoint(x, y); if (!e?.closest("[data-testid=my-badge]")) out.push(`no badge under (${Math.round(x)},${Math.round(y)}): ${e?.tagName}.${e?.className} badge ${Math.round(b.top)}-${Math.round(b.bottom)}`); }
         if (b.width < 44) out.push(`badge only ${Math.round(b.width)}px wide`);
         const reach = { left: b.left, right: b.right, top: Math.min(b.top, top), bottom: Math.max(b.bottom, bottom) };
         const controls = document.querySelectorAll('[data-testid=corner-bar], [data-testid=status], [data-testid=hand] .playing-card, .actions button');

@@ -1,5 +1,7 @@
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
+using Hoss.Features.QuickReactions;
+using Microsoft.JSInterop;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Table;
@@ -154,8 +156,9 @@ public sealed class ReactionPeekShould : UiTest
 
     cut.Find("[data-testid=reaction-peek]").Click();
 
+    // The tap's render may land after the one the page was drawing (its after-render work talks to the browser).
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(8));
     cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty();
-    cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(8);
     Hub.Reactions.Should().BeEmpty("a tap on the peek says nothing");
   }
 
@@ -169,7 +172,63 @@ public sealed class ReactionPeekShould : UiTest
 
     cut.Find("[data-testid=my-badge]").Click();
 
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(8));
     cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty();
-    cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(8);
+  }
+
+  [Fact]
+  public async Task TuckBackAtOnceWhenYourMoveComesDuringThePeek()
+  {
+    var cut = Open(WaitingOnBen());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("due"));
+    Clock.Advance(ReactionHint.Wait);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction-peek]"));
+
+    Api.Game = AnasTurnToFollowSpades();
+    await cut.InvokeAsync(() => Session.RefreshAsync());
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty());
+    cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("seen");
+  }
+
+  [Fact]
+  public async Task WaitOnceMoreWhileAShoutIsUp()
+  {
+    var cut = Open(WaitingOnBen());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("due"));
+    var almost = ReactionHint.Wait - TimeSpan.FromMilliseconds(100);
+    Clock.Advance(almost);
+    await cut.InvokeAsync(() => Hub.PushReactedAsync(new ReactionSent(Code, 1, QuickReactions.Nice, null)));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction]"));
+
+    Clock.Advance(ReactionHint.Wait - almost);
+    cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty("Ben's shout is up");
+
+    Clock.Advance(ReactionStage.Hold + ReactionStage.Fade);
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction]").Should().BeEmpty());
+    Clock.Advance(ReactionHint.Wait);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction-peek]"));
+  }
+
+  [Fact]
+  public void NeverPeekWhenThisDeviceCannotRemember()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", ReactionHintMemory.StorageKey).SetException(new JSException("no storage"));
+    var cut = Open(WaitingOnBen());
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("seen"));
+  }
+
+  [Fact]
+  public void StillPeekWhenTheDeviceCannotWriteItDown()
+  {
+    JSInterop.SetupVoid("localStorage.setItem", i => Equals(i.Arguments[0], ReactionHintMemory.StorageKey)).SetException(new JSException("full"));
+    var cut = Open(WaitingOnBen());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("due"));
+
+    Clock.Advance(ReactionHint.Wait);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction-peek]"));
   }
 }
