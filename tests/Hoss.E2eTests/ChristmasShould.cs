@@ -90,8 +90,9 @@ public sealed class ChristmasShould(HossAppFixture app)
 
   /// <summary>
   /// The owner: the wise men were too visible walking behind the text at the page's foot. They ride on empty ground
-  /// instead: the band they cross (the full width, as they walk the whole page) meets no text, link, tile, button or
-  /// field, and their star meets none either, at every landing size (the iPhone app's edge-to-edge screen too), in both
+  /// instead, in two alternating passes, high just below the logo and low by their star (the owner's second ask): the
+  /// bands they cross (the full width, as they walk the whole page) meet no text, link, tile, button or field (the high
+  /// one only the plaque it passes behind), and their star meets none either, at every landing size (the iPhone app's edge-to-edge screen too), in both
   /// themes, with the page's longest column (LEARN TO PLAY and Records on) as well as the default one.
   /// </summary>
   [Theory]
@@ -143,40 +144,82 @@ public sealed class ChristmasShould(HossAppFixture app)
       seatOf: $"/games/{code}/play?playerId={alice}", touch: false, safeArea: Screens.SafeArea.DynamicIsland);
   }
 
-  /// <summary>The things on the landing page a player reads or taps, which the wise men's band keeps clear of.</summary>
+  /// <summary>The things on the landing page a player reads or taps, which the wise men's bands keep clear of.</summary>
   private const string LandingContent =
     "h1, h2, p, a, button, input, label, section, .tile, .tagline, .fan, .foot, .mud-input-control, [data-testid=corner-bar]";
 
   /// <summary>
-  /// The riders' band (from the top of the highest king to the bottom of the lowest, across the whole width) and the
-  /// star's own box meet nothing of <see cref="LandingContent"/>. The hits name each element with its box and the band.
+  /// Where the procession is at a share of its walk (the ride paused there): the riders' band, top of the highest king
+  /// to the bottom of the lowest. The walk alternates two passes (the owner): a high one just below the logo, then a
+  /// low one by the star, so <c>.27</c> is the middle of the high pass and <c>.8</c> of the low one.
+  /// </summary>
+  private const string RidersAt = """
+    f => {
+      const root = document.querySelector('[data-testid=wise-men]');
+      const ride = root.querySelector('.procession').getAnimations().find(a => a.animationName.startsWith('wise-men-ride'));
+      const d = ride.effect.getComputedTiming().duration;
+      ride.pause();
+      ride.currentTime = d * (f + 1) + ride.effect.getTiming().delay;
+      const kings = [...root.querySelectorAll('svg.king')].map(k => k.getBoundingClientRect());
+      return [Math.min(...kings.map(k => k.top)), Math.max(...kings.map(k => k.bottom))];
+    }
+    """;
+
+  /// <summary>
+  /// Both passes cross empty ground. The low pass (its riders' full-width band) and the star's own box meet nothing of
+  /// <see cref="LandingContent"/>. The high pass rides with its feet just below the logo (between the plaque's foot and
+  /// whatever follows it), above the low one, and meets nothing either but the plaque itself, which it walks behind;
+  /// where that would put the riders behind the corner bar (a short phone, its small sign beside the bar) there is no
+  /// ground up there and both passes keep to the low band. A screen 700px tall or more always has the high pass.
   /// </summary>
   private static async Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page)
   {
     await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
     await page.EvaluateAsync("document.fonts.ready");
-    var hits = await page.EvaluateAsync<string[]>("""
-      content => {
-        const kings = [...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect());
-        const top = Math.min(...kings.map(k => k.top)), bottom = Math.max(...kings.map(k => k.bottom));
+    var size = $"{page.ViewportSize!.Width}x{page.ViewportSize.Height}";
+    var high = await page.EvaluateAsync<double[]>(RidersAt, .27);
+    var low = await page.EvaluateAsync<double[]>(RidersAt, .8);
+
+    var logo = (await page.Locator("h1:has([data-testid=logo])").BoundingBoxAsync())!;
+    var twoPasses = high[1] < low[0];
+    if (page.ViewportSize.Height >= 700)
+      twoPasses.Should().BeTrue($"the kings take a high pass below the logo and a low one by the star at {size} (high {high[0]:0}-{high[1]:0}, low {low[0]:0}-{low[1]:0})");
+    if (twoPasses)
+    {
+      high[1].Should().BeInRange(logo.Y + logo.Height, logo.Y + logo.Height + 24, $"the high pass rides just below the logo at {size}");
+      (await HitsAsync(page, high, star: false, except: "h1")).Should().BeEmpty($"the high pass crosses empty ground at {size}");
+    }
+    else
+      high.Should().Equal(low, $"without ground up there both passes keep to the low band at {size}");
+
+    (await HitsAsync(page, low, star: true)).Should().BeEmpty($"the low pass and the star cross empty ground at {size}");
+  }
+
+  /// <summary>
+  /// What of <see cref="LandingContent"/> (less <paramref name="except"/>, which the riders may pass behind) meets the
+  /// riders' band <paramref name="band"/> across the whole width, and with <paramref name="star"/> the star's box too.
+  /// </summary>
+  private static Task<string[]> HitsAsync(IPage page, double[] band, bool star, string? except = null) =>
+    page.EvaluateAsync<string[]>("""
+      ([content, band, withStar, except]) => {
+        const [top, bottom] = band;
         const star = document.querySelector('[data-testid=wise-men] svg.guiding-star').getBoundingClientRect();
         const box = r => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
         const out = [];
         for (const e of document.querySelectorAll(content)) {
           if (e.closest('[data-season]')) continue;   // a decoration's own parts
+          if (except && e.matches(except)) continue;
           const r = e.getBoundingClientRect();
           if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
           const name = e.dataset.testid ?? (e.tagName.toLowerCase() + '.' + e.className);
           if (r.top < bottom && top < r.bottom)
             out.push(`riders (y ${Math.round(top)}-${Math.round(bottom)}) behind ${name} at ${box(r)}`);
-          if (r.left < star.right && star.left < r.right && r.top < star.bottom && star.top < r.bottom)
+          if (withStar && r.left < star.right && star.left < r.right && r.top < star.bottom && star.top < r.bottom)
             out.push(`star (${box(star)}) behind ${name} at ${box(r)}`);
         }
         return out;
       }
-      """, LandingContent);
-    hits.Should().BeEmpty($"the wise men cross empty ground at {page.ViewportSize!.Width}x{page.ViewportSize.Height}");
-  }
+      """, new object?[] { LandingContent, band, star, except });
 
   /// <summary>Under reduced motion the procession stands still; while the page is hidden the walk pauses.</summary>
   [Fact]
@@ -185,12 +228,26 @@ public sealed class ChristmasShould(HossAppFixture app)
     using var season = app.InSeason(Season.Christmas);
     const string Running = "[...document.querySelectorAll('[data-testid=wise-men] *')].flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length";
 
-    await using (var still = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce }))
+    await using (var still = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce, ViewportSize = new() { Width = 1280, Height = 800 },
+    }))
     {
       var page = await still.NewPageAsync();
       await page.GotoAsync("/");
       await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
       (await page.EvaluateAsync<int>(Running)).Should().Be(0, "a still procession under reduced motion");
+
+      // Standing on the high pass's ground: feet just below the logo, beside it (left of the plaque), not behind it.
+      var logo = (await page.Locator("h1:has([data-testid=logo])").BoundingBoxAsync())!;
+      var riders = await page.EvaluateAsync<double[]>("""
+        () => {
+          const kings = [...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect());
+          return [Math.max(...kings.map(k => k.right)), Math.max(...kings.map(k => k.bottom))];
+        }
+        """);
+      riders[1].Should().BeInRange(logo.Y + logo.Height, logo.Y + logo.Height + 24, "they stand on the high pass, just below the logo");
+      riders[0].Should().BeLessThanOrEqualTo(logo.X, "beside the plaque, not behind it");
     }
 
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
