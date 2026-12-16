@@ -144,7 +144,7 @@ public sealed class ChristmasShould(HossAppFixture app)
           { Width: 390, Height: 844 } when everyLink => Passes.HighOnly,
           { Width: 1920 } => Passes.Both,
           { Height: >= 700 } => Passes.WithHigh,
-          _ => Passes.Any,
+          _ => Passes.MayStayOut,
         });
     }
 
@@ -177,8 +177,11 @@ public sealed class ChristmasShould(HossAppFixture app)
     }
     """;
 
-  /// <summary>Which passes a screen must have: both, both high (no ground for the low band), at least the high one, or any.</summary>
-  private enum Passes { Both, HighOnly, WithHigh, Any }
+  /// <summary>
+  /// Which passes a screen must have: both, both high (no ground for the low band), at least the high one, any, or
+  /// any or none at all (no ground anywhere: they stay out).
+  /// </summary>
+  private enum Passes { Both, HighOnly, WithHigh, Any, MayStayOut }
 
   /// <summary>
   /// Both passes cross empty ground. The low pass (its riders' full-width band) and the star's own box meet nothing of
@@ -204,12 +207,20 @@ public sealed class ChristmasShould(HossAppFixture app)
       Passes.Both => "[data-passes='2']",
       Passes.HighOnly => "[data-passes='high']",
       Passes.WithHigh => ":is([data-passes='2'], [data-passes='high'])",
+      Passes.Any => "[data-passes]:not([data-passes='none'])",
       _ => "[data-passes]",
     };
     await Assertions.Expect(page.Locator($"[data-testid=wise-men]{placed}")).ToHaveCountAsync(1);
     await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
     var size = $"{page.ViewportSize!.Width}x{page.ViewportSize.Height}";
     var mode = await page.Locator("[data-testid=wise-men]").GetAttributeAsync("data-passes");
+    if (mode == "none")
+    {
+      // No ground anywhere: out of sight, the star and the riders.
+      await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToBeHiddenAsync();
+      return;
+    }
+
     var high = await page.EvaluateAsync<double[]>(RidersAt, .27);
     var low = await page.EvaluateAsync<double[]>(RidersAt, .8);
 
