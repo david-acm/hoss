@@ -2,7 +2,7 @@
 @* A seat's hand face down: one overlapping face-down PlayingCard per card it holds, so the table shows who
    has how many. Sitting out (the lone player's partner) dims them like the seat's badge. *@
 
-<div class="card-backs @(Out ? "out" : "")" data-testid="card-backs-@Seat" role="img" aria-label="@Name holds @Count card@(Count == 1 ? "" : "s")">
+<div class="card-backs @(Out ? "out" : "")" data-testid="card-backs-@Seat" role="img" aria-label="@W.Table.Holds(Name, Count)">
   @for (var i = 0; i < Count; i++)
   {
     <PlayingCard Motion="@(Dealt ? "dealt" : null)" MotionIndex="@(Dealt ? i * Hoss.Domain.Seat.Count + DealOrder : null)" />
@@ -10,6 +10,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter, EditorRequired]
   public int Seat { get; set; }
 

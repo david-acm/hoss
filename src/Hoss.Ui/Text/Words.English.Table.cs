@@ -152,13 +152,17 @@ public sealed partial record Words
     OutTag = "OUT",
     SitsOut = "SITS OUT",
     SeatLabel = (name, us, bot, turn, @out, left) =>
-      $"{name}, {(us ? "your team" : "other team")}{(bot.Length > 0 ? $", {bot} bot" : "")}{(turn ? ", their turn" : "")}{(@out ? ", sitting out" : "")}{(left ? ", left the game" : "")}",
+      $"{name}, {(us ? "your team" : "other team")}{(bot.Length > 0 ? $", {bot}" : "")}{(turn ? ", their turn" : "")}{(@out ? ", sitting out" : "")}{(left ? ", left the game" : "")}",
     SaySomething = name => $"{name}: say something to the table",
     Holds = (name, count) => $"{name} holds {count} {Plural(count, "card", "cards")}",
     YourPartner = "YOUR PARTNER",
     ReplaceWithABot = "Replace with a bot",
     ReplaceLabel = name => $"Replace {name} with a bot",
     BotForSeat = name => $"Bot for {name}'s seat",
+    SuitIsTrump = suit => $"{suit} is trump",
+    YourHand = "Your hand",
+    SayToTable = "Say something to the table",
+    LevelForSeat = (bot, name) => $"{bot} for {name}'s seat",
     Rank = rank => rank switch
     {
       Domain.Rank.Nine => "Nine",

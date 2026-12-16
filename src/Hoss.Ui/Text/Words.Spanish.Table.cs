@@ -168,6 +168,10 @@ public sealed partial record Words
     ReplaceWithABot = "Poner un bot",
     ReplaceLabel = name => $"Poner un bot en el lugar de {name}",
     BotForSeat = name => $"Bot para el asiento de {name}",
+    SuitIsTrump = suit => $"El trump es {SpanishSuit(suit)}",
+    YourHand = "Tus cartas",
+    SayToTable = "Dile algo a la mesa",
+    LevelForSeat = (bot, name) => $"{bot} para el asiento de {name}",
     Rank = rank => rank switch
     {
       Domain.Rank.Nine => "Nueve",

@@ -19,9 +19,9 @@
       <div class="slot @place" @key="@($"{place}:{slot.Bid ?? slot.Next}")" data-place="@place" data-testid="bid-@place">
         @if (slot.Next is { } next)
         {
-          <span class="next" data-testid="bid-next">@if (next.EndsWith(NextSuffix, StringComparison.Ordinal))
+          <span class="next" data-testid="bid-next">@if (next.EndsWith(W.Table.BidsNext, StringComparison.Ordinal))
             {
-              <span class="who">@next[..^NextSuffix.Length]</span>@NextSuffix
+              <span class="who">@next[..^W.Table.BidsNext.Length]</span>@W.Table.BidsNext
             }
             else
             {
@@ -55,8 +55,11 @@ else if (_collecting.Count > 0)
 }
 
 @code {
-  // "BOB BIDS NEXT": the name gets its own line (TableView.BidSlots).
-  private const string NextSuffix = " BIDS NEXT";
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  // "BOB BIDS NEXT": the name gets its own line (TableView.BidSlots, TableWords.BidsNext).
 
   private bool _mounted;
   private bool _sawBidding;
@@ -122,7 +125,7 @@ else if (_collecting.Count > 0)
       <div class="@classes" role="img" aria-label="@Label(slot)">
         @if (slot.High)
         {
-          <span class="tag" data-testid="high-bid-tag" data-emphasis="@(Raised && GatherTo is null ? "true" : null)"><Crown />HIGH BID</span>
+          <span class="tag" data-testid="high-bid-tag" data-emphasis="@(Raised && GatherTo is null ? "true" : null)"><Crown />@W.Table.HighBid</span>
         }
         <span class="value">@if (words)
           {
@@ -137,17 +140,17 @@ else if (_collecting.Count > 0)
           }</span>
         @if (!slot.Passed)
         {
-          <span class="caption">BID</span>
+          <span class="caption">@W.Table.BidCaption</span>
         }
       </div>
     </div>
   };
 
   /// <summary>"Ben bid 3, the high bid", "Cy passed": a name and bid read in sentence case.</summary>
-  private static string Label(BidSlot slot)
+  private string Label(BidSlot slot)
   {
     var name = Sentence(slot.Name);
-    return slot.Passed ? $"{name} passed" : $"{name} bid {Sentence(slot.Bid!)}{(slot.High ? ", the high bid" : "")}";
+    return slot.Passed ? W.Table.PassedLabel(name) : W.Table.BidCardLabel(name, Sentence(slot.Bid!), slot.High);
   }
 
   private static string Sentence(string upper) =>

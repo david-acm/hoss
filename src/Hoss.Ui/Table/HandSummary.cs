@@ -27,13 +27,7 @@ public sealed record HandSummary(
 
     var ours = hand.BiddingTeam == view.Us;
     var made = hand.Points > 0;
-    var headline = (ours, made) switch
-    {
-      (true, true) => "WE MADE IT!",
-      (true, false) => "SET!",
-      (false, true) => "THEY MADE IT",
-      (false, false) => "THEY'RE SET!",
-    };
+    var headline = view.W.Headline(ours, made);
     var change = (Us: ours ? hand.Points : 0, Them: ours ? 0 : hand.Points);
     return new(hand.HandNumber, ours, made, headline, Signed(hand.Points), LineFor(view, hand, withTrump: false),
       view.ScoreUs, view.ScoreThem, change.Us, change.Them)
@@ -54,15 +48,11 @@ public sealed record HandSummary(
   /// </summary>
   private static string LineFor(TableView view, HandResultView hand, bool withTrump)
   {
-    var trump = withTrump ? $" {CardText.Symbol(hand.Trump)}" : "";
+    var trump = withTrump ? CardText.Symbol(hand.Trump) : "";
     var bidder = hand.WinningBid.Seat;
     var taken = hand.BiddingTeam == Team.NorthSouth ? hand.Tricks.NorthSouth : hand.Tricks.EastWest;
     var played = hand.Tricks.NorthSouth + hand.Tricks.EastWest;
-    if (hand.WinningBid.Bid is not (Bid.Hoss or Bid.DoubleHoss))
-      return $"{view.NameOf(bidder)} bid {(int)hand.WinningBid.Bid}{trump} · took {taken}" + (played < TableView.TricksPerHand ? $" of {played}" : "");
-
-    var whose = view.Seated && bidder == view.MySeat ? "Your" : $"{view.NameOf(bidder)}'s";
-    var took = taken == TableView.TricksPerHand ? $"all {TableView.TricksPerHand}" : $"{taken} of {played}";
-    return $"{whose} {TableView.BidText(hand.WinningBid.Bid)}{trump} · took {took}";
+    return view.W.HandLine(view.NameOf(bidder), view.IsMe(bidder), view.W.Bid(hand.WinningBid.Bid),
+      hand.WinningBid.Bid is Bid.Hoss or Bid.DoubleHoss, trump, taken, played);
   }
 }

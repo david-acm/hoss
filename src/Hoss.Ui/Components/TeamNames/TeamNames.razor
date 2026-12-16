@@ -6,7 +6,7 @@
   var player = Players[i];
   @if (i > 0)
   {
-    <text> &amp; </text>
+    @W.Table.And
   }
   @player.Name
   @if (player.Bot is { } level)
@@ -16,6 +16,10 @@
 }
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;
 

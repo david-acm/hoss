@@ -6,8 +6,8 @@
 
 @if (View.IsAskingPartner)
 {
-  <div class="swap @(_other ? "" : "simple")" data-testid="exchange-ask" role="group" aria-label="Swap with your partner">
-    <div class="exchange-title">SWAP WITH @View.SittingOutName.ToUpperInvariant()?</div>
+  <div class="swap @(_other ? "" : "simple")" data-testid="exchange-ask" role="group" aria-label="@View.W.SwapGroup">
+    <div class="exchange-title">@View.W.SwapWith(View.SittingOutName.ToUpperInvariant())</div>
     @if (_other)
     {
       <div class="suits">
@@ -15,15 +15,15 @@
         {
           var ask = new PartnerAsk(PartnerCardRequest.BestOf, suit);
           <button type="button" class="choice @(Chosen == ask ? "chosen" : "")" data-testid="ask-@suit"
-                  aria-pressed="@(Chosen == ask ? "true" : "false")" aria-label="Ask for best @suit.ToString().ToLowerInvariant()"
+                  aria-pressed="@(Chosen == ask ? "true" : "false")" aria-label="@View.W.AskBestLabel(suit)"
                   @onclick="() => ChooseAsync(ask)">
-            <span>BEST</span><span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="22" /></span>
+            <span>@View.W.AskBest</span><span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="22" /></span>
           </button>
         }
       </div>
       <button type="button" class="choice wide @(Chosen == BestCard ? "chosen" : "")" data-testid="ask-best-card"
               aria-pressed="@(Chosen == BestCard ? "true" : "false")" @onclick="() => ChooseAsync(BestCard)">
-        BEST CARD · @View.SittingOutName.ToUpperInvariant() CHOOSES
+        @View.W.BestCardChooses(View.SittingOutName.ToUpperInvariant())
       </button>
     }
     else if (Chosen is { Request: not PartnerCardRequest.Skip } chosen)
@@ -31,37 +31,37 @@
       <div class="ask-line" data-testid="swap-ask">
         @if (chosen is { Request: PartnerCardRequest.BestOf, Suit: { } suit })
         {
-          <span>ASK @View.SittingOutName.ToUpperInvariant() FOR THE BEST</span>
+          <span>@View.W.AskForTheBest(View.SittingOutName.ToUpperInvariant())</span>
           <span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")" role="img"
-                aria-label="@suit.ToString().ToLowerInvariant()"><SuitIcon Suit="suit" Size="22" /></span>
+                aria-label="@View.W.SuitName(suit).ToLowerInvariant()"><SuitIcon Suit="suit" Size="22" /></span>
         }
         else
         {
-          <span>ASK @View.SittingOutName.ToUpperInvariant() FOR THE BEST CARD</span>
+          <span>@View.W.AskForTheBestCard(View.SittingOutName.ToUpperInvariant())</span>
         }
       </div>
-      <button type="button" class="other" data-testid="ask-other" @onclick="OpenOther">Ask for something else</button>
+      <button type="button" class="other" data-testid="ask-other" @onclick="OpenOther">@View.W.AskOther</button>
     }
     <button type="button" class="choice wide skip @(Ask == Skip ? "chosen" : "")" data-testid="ask-skip"
             aria-pressed="@(Ask == Skip ? "true" : "false")" @onclick="SkipAsync">
-      NO THANKS · PLAY MY 6
+      @View.W.NoThanks
     </button>
   </div>
 }
 else if (View.IsGivingCard)
 {
   <div class="swap" data-testid="exchange-give">
-    <div class="asks-for">@View.LoneName ASKS FOR</div>
+    <div class="asks-for">@View.W.AsksFor(View.LoneName)</div>
     <div class="exchange-title big">
       @if (View.Game.PartnerAsk is { Request: PartnerCardRequest.BestOf, Suit: { } suit })
       {
-        <span>YOUR BEST</span>
+        <span>@View.W.YourBest</span>
         <span class="suit-chip big @(CardText.IsRed(suit) ? "suit-red" : "suit-black")" role="img"
-              aria-label="@suit.ToString().ToLowerInvariant()"><SuitIcon Suit="suit" Size="34" /></span>
+              aria-label="@View.W.SuitName(suit).ToLowerInvariant()"><SuitIcon Suit="suit" Size="34" /></span>
       }
       else
       {
-        <span>YOUR BEST CARD</span>
+        <span>@View.W.YourBestCard</span>
       }
     </div>
   </div>

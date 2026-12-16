@@ -6,7 +6,7 @@
 <div class="trump-choice" data-testid="trump-choice" data-stage="@View.Stage">
   @if (View.NamesTrump)
   {
-    <span class="title" data-testid="trump-title">NAME TRUMP</span>
+    <span class="title" data-testid="trump-title">@View.W.NameTrump</span>
   }
   @if (View.Game.WinningBid is { } won)
   {
@@ -14,16 +14,16 @@
   }
   @if (View.NamesTrump)
   {
-    <div class="suits" role="group" aria-label="Trump suit">
+    <div class="suits" role="group" aria-label="@View.W.TrumpSuitGroup">
       @foreach (var suit in Suits)
       {
         var selected = suit == Selected;
         <button type="button" class="suit @(selected ? "selected" : "")" data-testid="trump-suit-@suit" data-coach="@(suit == Suggested ? "focus" : null)"
                 aria-pressed="@(selected ? "true" : "false")"
-                aria-label="@Label(suit, selected)"
+                aria-label="@View.W.TrumpSuitLabel(suit, selected)"
                 disabled="@Busy" @onclick="() => SelectedChanged.InvokeAsync(suit)">
           <span class="tile @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="34" /></span>
-          <span class="name">@suit.ToString().ToUpperInvariant()</span>
+          <span class="name">@View.W.SuitName(suit).ToUpperInvariant()</span>
         </button>
       }
     </div>
@@ -50,14 +50,10 @@
   /// <summary>"YOU WON THE BID AT 4" for the one naming trump; "BEN · BID 2" / "CY · DOUBLE HOSS" for everyone else.</summary>
   private string BidLine(BidView won)
   {
-    var bid = TableView.BidText(won.Bid).ToUpperInvariant();
-    var name = View.NameOf(won.Seat).ToUpperInvariant();
-    return View.NamesTrump ? $"{name} WON THE BID AT {bid}"
-      : $"{name} · {(won.Bid is Bid.Hoss or Bid.DoubleHoss ? bid : $"BID {bid}")}";
+    var bid = View.W.Bid(won.Bid).ToUpperInvariant();
+    return View.NamesTrump ? View.W.YouWonTheBid(bid)
+      : View.W.WonTheBid(View.NameOf(won.Seat).ToUpperInvariant(), bid, won.Bid is Bid.Hoss or Bid.DoubleHoss);
   }
-
-  private static string Label(Suit suit, bool selected) =>
-    $"Trump {suit.ToString().ToLowerInvariant()}{(selected ? ", selected" : "")}";
 
   /// <summary>A pick is on its way to the server.</summary>
   [Parameter]

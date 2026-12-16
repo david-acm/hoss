@@ -17,6 +17,6 @@ public static class BidHint
 
     var trump = HandStrength.Best(hand, HandStrength.Tricks);
     var tricks = (int)Math.Round(HandStrength.Tricks(hand, trump), MidpointRounding.AwayFromZero);
-    return $"≈ {tricks} trick{(tricks == 1 ? "" : "s")} if {CardText.Symbol(trump)} is trump";
+    return (words ?? Text.Words.English).Table.BidHint(tricks, CardText.Symbol(trump));
   }
 }

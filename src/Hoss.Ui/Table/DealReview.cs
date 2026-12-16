@@ -25,33 +25,33 @@ public sealed record DealReview(int HandNumber, IReadOnlyList<DealReview.Row> Ro
     var rows = order
       .Select(seat => deal.Hands.FirstOrDefault(h => h.Seat == seat))
       .OfType<SeatCardsView>()
-      .Select(h => new Row(h.Seat, view.NameOf(h.Seat), view.IsUs(h.Seat), TagsOf(h.Seat, deal, hand), HandOrder.Sort(h.Cards, hand?.Trump)))
+      .Select(h => new Row(h.Seat, view.NameOf(h.Seat), view.IsUs(h.Seat), TagsOf(view.W, h.Seat, deal, hand), HandOrder.Sort(h.Cards, hand?.Trump)))
       .ToList();
     return new DealReview(deal.HandNumber, rows, deal.Swap is { } swap ? SwapLineOf(view, swap) : null);
   }
 
-  private static IReadOnlyList<string> TagsOf(int seat, DealView deal, HandResultView? hand)
+  private static IReadOnlyList<string> TagsOf(Text.TableWords w, int seat, DealView deal, HandResultView? hand)
   {
     var tags = new List<string>();
     if (seat == deal.Dealer)
-      tags.Add("DEALER");
+      tags.Add(w.DealerTag);
     if (hand?.WinningBid is { } bid && bid.Seat == seat)
-      tags.Add(bid.Bid is Bid.Hoss or Bid.DoubleHoss ? TableView.BidText(bid.Bid).ToUpperInvariant() : $"BID {TableView.BidText(bid.Bid)}");
+      tags.Add(w.BidRowTag(w.Bid(bid.Bid), bid.Bid is Bid.Hoss or Bid.DoubleHoss));
     if (deal.Swap?.Partner == seat)
-      tags.Add("SAT OUT");
+      tags.Add(w.SatOut);
     return tags;
   }
 
   /// <summary>"Ana asked Cy for the best ♦ · got K♦", "You played alone, no swap". Never the discard.</summary>
   private static string SwapLineOf(TableView view, SwapView swap)
   {
+    var w = view.W;
     var lone = view.NameOf(swap.LoneSeat);
     if (swap.Ask.Request == PartnerCardRequest.Skip)
-      return $"{lone} played alone, no swap";
+      return w.NoSwapPlayed(lone, view.IsMe(swap.LoneSeat));
 
-    var partner = view.Seated && swap.Partner == view.MySeat ? "you" : view.NameOf(swap.Partner);
-    var what = swap.Ask is { Request: PartnerCardRequest.BestOf, Suit: { } suit } ? $"the best {CardText.Symbol(suit)}" : "the best card";
-    var got = swap.Given is { } card ? $" · got {CardText.Short(card)}" : "";
-    return $"{lone} asked {partner} for {what}{got}";
+    var what = swap.Ask is { Request: PartnerCardRequest.BestOf, Suit: { } suit } ? w.TheBest(CardText.Symbol(suit)) : w.TheBestCard;
+    var got = swap.Given is { } card ? CardText.Short(card) : "";
+    return w.SwapReview(lone, view.IsMe(swap.LoneSeat), view.NameOf(swap.Partner), view.IsMe(swap.Partner), what, got);
   }
 }

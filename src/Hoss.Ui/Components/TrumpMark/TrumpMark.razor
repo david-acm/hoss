@@ -6,11 +6,15 @@
    revealed once when trump is named (TableMotion.TrumpRevealed), never on a first look. *@
 
 <div class="trump-mark @(CardText.IsRed(Suit) ? "suit-red" : "suit-black")" data-testid="trump-mark" data-suit="@Suit"
-     data-reveal="@(Reveal ? "true" : null)" style="@(Reveal && Delay > TimeSpan.Zero ? $"--enter-delay: {(long)Delay.TotalMilliseconds}ms" : null)" role="img" aria-label="@($"{Suit} is trump")">
+     data-reveal="@(Reveal ? "true" : null)" style="@(Reveal && Delay > TimeSpan.Zero ? $"--enter-delay: {(long)Delay.TotalMilliseconds}ms" : null)" role="img" aria-label="@W.Table.SuitIsTrump(Suit)">
   <div class="room"><SuitIcon Suit="Suit" Size="100%" /></div>
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter, EditorRequired]
   public Suit Suit { get; set; }
 

@@ -6,18 +6,18 @@
    buttons fit beside it. *@
 
 <div class="score-bar" data-testid="score-bar">
-  <div class="score" role="group" aria-label="Game score: us @Us, them @Them, first to @Target" data-testid="game-score">
-    <span class="caption">GAME SCORE · FIRST TO @Target</span>
+  <div class="score" role="group" aria-label="@W.Table.ScoreLabel(Us, Them, Target)" data-testid="game-score">
+    <span class="caption">@W.Table.ScoreCaption(Target)</span>
     <span class="teams">
-      <TeamMarker Us="true" /><span class="team us">US</span><span class="points us" data-testid="score-us"><CountUp Value="Us" From="UsFrom" Big="Big" AfterTrick="AfterTrick" /></span>
+      <TeamMarker Us="true" /><span class="team us">@W.Table.Us</span><span class="points us" data-testid="score-us"><CountUp Value="Us" From="UsFrom" Big="Big" AfterTrick="AfterTrick" /></span>
       <span class="gap"></span>
-      <TeamMarker Us="false" /><span class="team them">THEM</span><span class="points them" data-testid="score-them"><CountUp Value="Them" From="ThemFrom" Big="Big" AfterTrick="AfterTrick" /></span>
+      <TeamMarker Us="false" /><span class="team them">@W.Table.Them</span><span class="points them" data-testid="score-them"><CountUp Value="Them" From="ThemFrom" Big="Big" AfterTrick="AfterTrick" /></span>
     </span>
   </div>
   <span class="corners">
   @if (CanLeave)
   {
-    <button type="button" class="corner leave @(LeaveOpen ? "open" : "")" data-testid="leave-game" aria-label="Leave game"
+    <button type="button" class="corner leave @(LeaveOpen ? "open" : "")" data-testid="leave-game" aria-label="@W.Table.LeaveGame"
             aria-haspopup="dialog" aria-expanded="@(LeaveOpen ? "true" : "false")" @onclick="OnLeave">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -27,7 +27,7 @@
     </button>
   }
   <button type="button" class="corner info @(SheetOpen ? "open" : "")" data-testid="game-info"
-          aria-label="@(SheetOpen ? "Close game info" : "Game info")" aria-expanded="@(SheetOpen ? "true" : "false")"
+          aria-label="@(SheetOpen ? W.Table.CloseGameInfo : W.Table.GameInfo)" aria-expanded="@(SheetOpen ? "true" : "false")"
           @onclick="OnToggle" @ref="_info">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
       <path d="M12 10.5v7.5M12 6.2h.01" />
@@ -37,6 +37,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   public const int Target = 31;
 
   private ElementReference _info;

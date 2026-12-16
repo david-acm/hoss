@@ -312,6 +312,18 @@ public sealed record TableWords
   /// <summary>The levels' group: "Bot for Dee's seat".</summary>
   public required Func<string, string> BotForSeat { get; init; }
 
+  /// <summary>The trump mark read out: "Hearts is trump".</summary>
+  public required Func<Suit, string> SuitIsTrump { get; init; }
+
+  /// <summary>The viewer's hand read out.</summary>
+  public required string YourHand { get; init; }
+
+  /// <summary>The quick-reaction fan read out.</summary>
+  public required string SayToTable { get; init; }
+
+  /// <summary>One level's button read out (the bot, as Bots.Bot words it; the name): "Easy bot for Ana's seat".</summary>
+  public required Func<string, string, string> LevelForSeat { get; init; }
+
   // The cards, as a screen reader names them.
 
   public required Func<Rank, string> Rank { get; init; }
