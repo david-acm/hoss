@@ -334,6 +334,15 @@
           "string?",
           "string"
         ]
+      },
+      {
+        "method": "HoldForLesson",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "boolean"
+        ]
       }
     ]
   }

@@ -54,6 +54,8 @@ public static class CritterStack
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
     services.AddOptions<BotSettings>().BindConfiguration(BotSettings.Section);
     services.AddSingleton(new BotPace(Random.Shared));   // the thinking time's randomness, method-injected into BotDriverHandler
+    // LEARN TO PLAY: the tables whose bots wait while the learner reads (Realtime/GameHub.HoldForLesson), in memory.
+    services.AddSingleton<LessonHolds>();
 
     // The feature flags now (docs/feature-flags.md): Hoss.Web keeps them up to date; GET /api/features answers with them.
     services.AddSingleton(new FeatureFlags());

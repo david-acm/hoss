@@ -19,6 +19,8 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 
   protected CapturedLogs Logs => fixture.Logs;
 
+  protected FakeClock LessonClock => fixture.LessonClock;
+
   public Task InitializeAsync() => fixture.ResetAsync();
 
   public Task DisposeAsync() => Task.CompletedTask;

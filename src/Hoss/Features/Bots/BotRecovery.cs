@@ -19,7 +19,9 @@ namespace Hoss.Features.Bots;
 /// It cannot move a bot twice: a <see cref="BotTurn"/> carries the stream version it was due at, and
 /// <see cref="BotTurnHandler"/> plays it only if the stream is still at that version with the same seat due, appending
 /// at that version under optimistic concurrency. A recovered message, a live driver on another instance or a second
-/// sweep that sends the same turn finds the stream moved on (dropped) or loses the race (discarded).
+/// sweep that sends the same turn finds the stream moved on (dropped) or loses the race (discarded). A lesson hold
+/// (<see cref="LessonHolds"/>) lives in memory only, so a freshly started host holds nothing and the sweep has no hold to
+/// wait for; a hold placed afterwards is respected by <see cref="BotDriverHandler"/>, which every later turn goes through.
 /// </remarks>
 public sealed class BotRecovery(IServiceProvider services, IHostApplicationLifetime lifetime, ILogger<BotRecovery> log) : BackgroundService
 {

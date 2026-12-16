@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Hoss.Features.GetGame;
+using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
@@ -174,6 +175,29 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
     catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
     {
       logger.LogInformation("A reaction in game {GameId} was not sent: {Reason}", gameId, ex.Message);
+      return null;
+    }
+  }
+
+  /// <summary>The hub method that holds or releases a lesson's bots (<c>GameHub.HoldForLesson(gameId, playerId, seatToken, hold)</c>).</summary>
+  public const string HoldForLessonMethod = LessonHold.Method;
+
+  /// <summary>
+  /// LEARN TO PLAY: asks the server to keep this table's bots waiting (<paramref name="hold"/> true) while the learner
+  /// reads, or to let them go on. Null when there is no live connection or the call fails: the bots then simply do not
+  /// wait (a hold also ends by itself after a minute), so nothing is retried or queued.
+  /// </summary>
+  public virtual async Task<LessonHoldOutcome?> HoldForLessonAsync(int gameId, int playerId, string? seatToken, bool hold, CancellationToken ct = default)
+  {
+    if (_connection is not { State: HubConnectionState.Connected } connection)
+      return null;
+    try
+    {
+      return await connection.InvokeAsync<LessonHoldOutcome>(HoldForLessonMethod, gameId, playerId, seatToken, hold, ct);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    {
+      logger.LogInformation("A lesson hold in game {GameId} was not sent: {Reason}", gameId, ex.Message);
       return null;
     }
   }
