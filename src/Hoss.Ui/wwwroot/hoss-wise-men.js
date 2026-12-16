@@ -17,10 +17,36 @@ function px(value) {
   return `${Math.round(value)}px`;
 }
 
+// The low band's riders, sized to its ground: between the page's column and the foot on a desktop or tablet (the foot
+// fixed in the corner, out of the column), under the foot on a phone (in the column, at its end). Where the column
+// comes down close to the band (a short screen with every link on, or something on top) the riders walk smaller
+// rather than behind its last line, never below --min-size.
+function fit(root, logo) {
+  const style = root.style;
+  style.removeProperty('--size');
+  const css = getComputedStyle(root);
+  const size = parseFloat(css.getPropertyValue('--size')) || 76;
+  const column = logo?.parentElement;
+  if (!column)
+    return size;
+  const content = [...column.children]
+    .filter(e => getComputedStyle(e).position !== 'fixed')
+    .map(e => e.getBoundingClientRect())
+    .filter(r => r.height >= 1);
+  const end = Math.max(0, ...content.map(r => r.bottom));
+  const ground = root.getBoundingClientRect().bottom - end - 4;
+  const least = parseFloat(css.getPropertyValue('--min-size')) || size;
+  const fitted = Math.floor(Math.max(least, Math.min(size, ground)));
+  if (fitted < size)
+    style.setProperty('--size', px(fitted));
+  return fitted;
+}
+
 function place(root) {
   const logo = document.querySelector('h1:has([data-testid=logo])');
   const style = root.style;
   if (!logo) {
+    style.removeProperty('--size');
     style.setProperty('--lift', '0px');
     style.setProperty('--still-x', '0px');
     style.setProperty('--still-lift', '0px');
@@ -28,7 +54,7 @@ function place(root) {
     return;
   }
 
-  const size = parseFloat(getComputedStyle(root).getPropertyValue('--size')) || 76;
+  const size = fit(root, logo);
   const sign = logo.getBoundingClientRect();
   // What follows the plaque on screen (the page may reorder its column, as BACK TO YOUR GAME does): the nearest of its
   // neighbours that starts below it.
