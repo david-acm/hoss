@@ -41,11 +41,14 @@
   </svg>
   @if (ShowLevel)
   {
-    <span class="level">@Level.ToString().ToUpperInvariant()</span>
+    <span class="level">@W.Bots.Level(Level)</span>
   }
 </span>
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter, EditorRequired]
   public BotLevel Level { get; set; }
 
@@ -57,5 +60,5 @@
   [Parameter]
   public BotFace? Face { get; set; }
 
-  private string Label => $"{Level} bot";
+  private string Label => W.Bots.Bot(Level);
 }
