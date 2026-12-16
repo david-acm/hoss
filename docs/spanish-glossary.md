@@ -41,6 +41,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 | ready (lobby) | confirmar | Ready → "Confirmado", not ready → "Por confirmar", I'm ready → "¡A jugar!": no adjective, so no gender. |
 | bot levels Easy / Medium / Hard | Fácil / Medio / Difícil | A bot seat read out: "Bot fácil". |
 | Learn to play / Guided | Aprende a jugar / Guiado | |
+| resume / start new (the way back, its question) | seguir / nueva | "Seguir" on the strip; "SEGUIR" / "NUEVA" in "Sigues en la partida N" (CONTINUAR / EMPEZAR OTRA touched the buttons' edges on a phone). |
 | first to 31 | a 31 | Tagline: "4 JUGADORES · 2 EQUIPOS · A 31" ("HASTA 31" wrapped on neon at 390 wide). |
 | Settings / Sound / Vibration / Music / Reactions / Theme / Language | Ajustes / Sonido / Vibración / Música / Reacciones / Tema / Idioma | |
 | feedback | comentarios | "ENVIAR COMENTARIOS". |
@@ -52,7 +53,9 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
   ("Confirmado", "¿Primera vez?", not "¿Nuevo?" / "Listo/a"). A bot is "el bot", so "listo" for a bot is fine.
 - **Fit the slot, not the CSS.** Spanish runs 20-30% longer. When a line wraps or a screen would scroll, shorten the words
   ("¿Tienes código? ÚNETE A UNA MESA", "A 31"); a slot that still overflows gets a smaller display step through the
-  existing `max(var(--hoss-display-min), …)` pattern, never a scroll. Every screen is checked in Spanish at 390×844,
+  existing `max(var(--hoss-display-min), …)` pattern, never a scroll. Where the words can't shrink (the glossary's
+  NOSOTROS / ELLOS), the slot may lay out differently under `:lang(es)` (the way back's score takes its own row), so
+  English stays as it was. Every screen is checked in Spanish at 390×844,
   1280×800 and 1920×1080 (and 375×553 for the landing page and the lobby), in both themes (`SpanishShould`, E2E).
 - **Capitals as in English.** A label the English writes in capitals is in capitals in Spanish too, accents kept
   ("¿QUÉ PASÓ?", "DIFÍCIL"); `ToUpperInvariant` keeps them.
