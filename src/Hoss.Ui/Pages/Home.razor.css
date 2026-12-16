@@ -446,7 +446,7 @@
   grid-template-areas:
     "line main forget"
     "score score forget";
-  column-gap: 6px;
+  column-gap: 4px;
   row-gap: 2px;
 }
 
@@ -464,9 +464,17 @@
   flex-wrap: nowrap;
 }
 
+/* CONTINUAR (the owner's pick) is wider than RESUME: in Spanish the code's letters and the button's sit a little closer,
+   and the columns 4px apart, so PARTIDA 953759 and the stage still end before the button on a 375px phone in neon's pixel face. */
+.resume-code:lang(es) {
+  letter-spacing: .05em;
+}
+
 .resume:lang(es) ::deep .main {
   grid-area: main;
   align-self: center;
+  padding: 0 6px;
+  letter-spacing: 0;
 }
 
 .forget:lang(es) {

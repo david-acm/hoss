@@ -41,7 +41,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 | ready (lobby) | confirmar | Ready → "Confirmado", not ready → "Por confirmar", I'm ready → "¡A jugar!": no adjective, so no gender. |
 | bot levels Easy / Medium / Hard | Fácil / Medio / Difícil | A bot seat read out: "Bot fácil". |
 | Learn to play / Guided | Aprende a jugar / Guiado | |
-| resume / start new (the way back, its question) | seguir / nueva | "Seguir" on the strip; "SEGUIR" / "NUEVA" in "Sigues en la partida N" (CONTINUAR / EMPEZAR OTRA touched the buttons' edges on a phone). |
+| resume / start new (the way back, its question) | continuar / nueva | "Continuar" on the strip; "CONTINUAR" / "NUEVA" in "Sigues en la partida N" (the owner's pick: CONTINUAR, not SEGUIR; EMPEZAR OTRA touched its button's edges on a phone, so NUEVA). |
 | first to 31 | a 31 | Tagline: "4 JUGADORES · 2 EQUIPOS · A 31" ("HASTA 31" wrapped on neon at 390 wide). |
 | Settings / Sound / Vibration / Music / Reactions / Theme / Language | Ajustes / Sonido / Vibración / Música / Reacciones / Tema / Idioma | |
 | feedback | comentarios | "ENVIAR COMENTARIOS". |
