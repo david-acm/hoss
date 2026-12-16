@@ -112,9 +112,12 @@ public sealed class ChristmasShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// With BACK TO YOUR GAME on top the column is longer: the wise men still cross only empty ground (the high pass only
-  /// where the riders fit between the small sign and the card above it, else the low band), and on a short phone (650px tall or less), where the
-  /// column fills the screen down to its foot, they stay out rather than walk behind it.
+  /// With a game to go back to, its slim strip sits under the full-size sign and the column is longer: the wise men
+  /// still cross only empty ground, the high pass beside the sign, clear of the strip (a screen 700px tall or more
+  /// always has it). Where the column comes down to the low band (1280×800, and a phone with Records on) both passes
+  /// walk high (the owner), the star and its cross clear of everything too; a large desktop keeps both passes. On a
+  /// short phone (650px tall or less), where the column fills the screen down to its foot, they stay out rather than
+  /// walk behind it.
   /// </summary>
   [Theory]
   [InlineData("wood", false)]
@@ -131,13 +134,18 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     async Task Resuming(IPage page)
     {
-      await Assertions.Expect(page.Locator("[data-testid=resume-card]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=resume-strip]")).ToBeVisibleAsync();
       if (page.ViewportSize!.Width < 720 && page.ViewportSize.Height <= 650)
         await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToBeHiddenAsync();
       else
-        // The small sign sits between the card and the field (or beside the corner bar): where the riders don't fit
-        // under it, the low band only.
-        await AssertTheWiseMenCrossEmptyGroundAsync(page, highPass: false);
+        await AssertTheWiseMenCrossEmptyGroundAsync(page, passes: page.ViewportSize switch
+        {
+          { Width: 1280, Height: 800 } => Passes.HighOnly,
+          { Width: 390, Height: 844 } when everyLink => Passes.HighOnly,
+          { Width: 1920 } => Passes.Both,
+          { Height: >= 700 } => Passes.WithHigh,
+          _ => Passes.Any,
+        });
     }
 
     var step = $"41-christmas-wise-men-resume-{theme}{(everyLink ? "-links" : "")}";
@@ -169,54 +177,85 @@ public sealed class ChristmasShould(HossAppFixture app)
     }
     """;
 
+  /// <summary>Which passes a screen must have: both, both high (no ground for the low band), at least the high one, or any.</summary>
+  private enum Passes { Both, HighOnly, WithHigh, Any }
+
   /// <summary>
   /// Both passes cross empty ground. The low pass (its riders' full-width band) and the star's own box meet nothing of
   /// <see cref="LandingContent"/>. The high pass rides with its feet just below the logo (between the plaque's foot and
   /// whatever follows it), above the low one, and meets nothing either but the plaque itself, which it walks behind;
   /// where that would put the riders behind the corner bar (a short phone, its small sign beside the bar) there is no
-  /// ground up there and both passes keep to the low band. A screen 700px tall or more always has the high pass.
+  /// ground up there and both passes keep to the low band; where the page's column comes down to the low band instead,
+  /// both walk the high pass, and the star and its cross stand clear of everything too, the cross under the star. A
+  /// screen 700px tall or more always has the high pass.
   /// </summary>
   private static Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page) =>
-    AssertTheWiseMenCrossEmptyGroundAsync(page, highPass: page.ViewportSize!.Height >= 700);
+    AssertTheWiseMenCrossEmptyGroundAsync(page, page.ViewportSize!.Height >= 700 ? Passes.Both : Passes.Any);
 
   /// <inheritdoc cref="AssertTheWiseMenCrossEmptyGroundAsync(IPage)"/>
-  /// <param name="highPass">Whether this screen must have the high pass (else it may keep to the low band).</param>
-  private static async Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page, bool highPass)
+  /// <param name="passes">Which passes this screen must have.</param>
+  private static async Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page, Passes passes)
   {
     await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
     await page.EvaluateAsync("document.fonts.ready");
     // Placed once the page's column has settled (the theme, the fonts): a tall screen always gets its high pass.
-    await Assertions.Expect(page.Locator(highPass ? "[data-testid=wise-men][data-passes='2']" : "[data-testid=wise-men][data-passes]"))
-      .ToHaveCountAsync(1);
+    var placed = passes switch
+    {
+      Passes.Both => "[data-passes='2']",
+      Passes.HighOnly => "[data-passes='high']",
+      Passes.WithHigh => ":is([data-passes='2'], [data-passes='high'])",
+      _ => "[data-passes]",
+    };
+    await Assertions.Expect(page.Locator($"[data-testid=wise-men]{placed}")).ToHaveCountAsync(1);
     await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
     var size = $"{page.ViewportSize!.Width}x{page.ViewportSize.Height}";
+    var mode = await page.Locator("[data-testid=wise-men]").GetAttributeAsync("data-passes");
     var high = await page.EvaluateAsync<double[]>(RidersAt, .27);
     var low = await page.EvaluateAsync<double[]>(RidersAt, .8);
 
     var logo = (await page.Locator("h1:has([data-testid=logo])").BoundingBoxAsync())!;
-    var twoPasses = high[1] < low[0];
-    if (highPass)
-      twoPasses.Should().BeTrue($"the kings take a high pass below the logo and a low one by the star at {size} (high {high[0]:0}-{high[1]:0}, low {low[0]:0}-{low[1]:0})");
-    if (twoPasses)
+    switch (mode)
+    {
+      case "2":
+        (high[1] < low[0]).Should().BeTrue($"the kings take a high pass below the logo and a low one by the star at {size} (high {high[0]:0}-{high[1]:0}, low {low[0]:0}-{low[1]:0})");
+        break;
+      case "high":
+        low.Should().Equal(high, $"without ground down there both passes walk high at {size}");
+        break;
+      default:
+        high.Should().Equal(low, $"without ground up there both passes keep to the low band at {size}");
+        break;
+    }
+
+    if (mode is "2" or "high")
     {
       high[1].Should().BeInRange(logo.Y + logo.Height, logo.Y + logo.Height + 24, $"the high pass rides just below the logo at {size}");
       (await HitsAsync(page, high, star: false, except: "h1")).Should().BeEmpty($"the high pass crosses empty ground at {size}");
     }
-    else
-      high.Should().Equal(low, $"without ground up there both passes keep to the low band at {size}");
 
-    (await HitsAsync(page, low, star: true)).Should().BeEmpty($"the low pass and the star cross empty ground at {size}");
+    if (mode == "high")
+    {
+      (await HitsAsync(page, null, star: true)).Should().BeEmpty($"the star and its cross stand on empty ground at {size}");
+      var cross = page.Locator("[data-testid=landing-cross]");
+      if (await cross.IsVisibleAsync())
+        await AssertTheCrossStandsUnderTheStarAsync(page);
+    }
+    else
+      (await HitsAsync(page, low, star: true)).Should().BeEmpty($"the low pass and the star cross empty ground at {size}");
   }
 
   /// <summary>
   /// What of <see cref="LandingContent"/> (less <paramref name="except"/>, which the riders may pass behind) meets the
-  /// riders' band <paramref name="band"/> across the whole width, and with <paramref name="star"/> the star's box too.
+  /// riders' band <paramref name="band"/> (if any) across the whole width, and with <paramref name="star"/> the star's box
+  /// and its cross's too.
   /// </summary>
-  private static Task<string[]> HitsAsync(IPage page, double[] band, bool star, string? except = null) =>
+  private static Task<string[]> HitsAsync(IPage page, double[]? band, bool star, string? except = null) =>
     page.EvaluateAsync<string[]>("""
       ([content, band, withStar, except]) => {
-        const [top, bottom] = band;
+        const [top, bottom] = band ?? [0, 0];
         const star = document.querySelector('[data-testid=wise-men] svg.guiding-star').getBoundingClientRect();
+        const crossMark = document.querySelector('[data-testid=landing-cross]');
+        const cross = crossMark && getComputedStyle(crossMark).display !== 'none' ? crossMark.getBoundingClientRect() : null;
         const box = r => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
         const out = [];
         for (const e of document.querySelectorAll(content)) {
@@ -225,10 +264,12 @@ public sealed class ChristmasShould(HossAppFixture app)
           const r = e.getBoundingClientRect();
           if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
           const name = e.dataset.testid ?? (e.tagName.toLowerCase() + '.' + e.className);
-          if (r.top < bottom && top < r.bottom)
+          if (band && r.top < bottom && top < r.bottom)
             out.push(`riders (y ${Math.round(top)}-${Math.round(bottom)}) behind ${name} at ${box(r)}`);
           if (withStar && r.left < star.right && star.left < r.right && r.top < star.bottom && star.top < r.bottom)
             out.push(`star (${box(star)}) behind ${name} at ${box(r)}`);
+          if (withStar && cross && r.left < cross.right && cross.left < r.right && r.top < cross.bottom && cross.top < r.bottom)
+            out.push(`cross (${box(cross)}) behind ${name} at ${box(r)}`);
         }
         return out;
       }
@@ -840,6 +881,9 @@ public sealed class ChristmasShould(HossAppFixture app)
     ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
     // A phone's riders cross the strip under its foot with the star on their line, and stop short of its column.
     if (page.ViewportSize!.Width < 720)
+      return;
+    // Both passes walking high (no ground down here): no riders under the column.
+    if (await page.Locator("[data-testid=wise-men][data-passes='high']").CountAsync() > 0)
       return;
     // The low pass, the one that ends under the star (the high one crosses under the logo, far above it).
     var riders = (await page.EvaluateAsync<double[]>(RidersAt, .8))[0];
