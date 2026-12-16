@@ -741,6 +741,9 @@ is `off` the rule is reported, not enforced.
 - **Bugs:** reproduce with a failing test through a real entry point first; keep it as a regression test.
 - **Report faithfully:** a PR states what was actually run, with real test counts, and which suites were left to CI.
 - PRs that resolve an issue say `Closes #N`.
+- **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
+  music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
+  (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
 
 ### Autonomy boundaries (AI agents)
 Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or
