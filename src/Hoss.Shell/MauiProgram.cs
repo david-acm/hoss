@@ -43,6 +43,7 @@ public static class MauiProgram
       share: (link, title) => Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(
         new Microsoft.Maui.ApplicationModel.DataTransfer.ShareTextRequest { Uri = link.ToString(), Title = title }),
       haptic: NativeHaptics.PlayAsync,
+      hapticsCheck: NativeHaptics.Check,   // the settings sheet's check under Vibration
       motion: MotionPermission.AskAsync,   // the season's snow follows the tilt, no tap, no prompt
       featuresFromApi: true);   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
 

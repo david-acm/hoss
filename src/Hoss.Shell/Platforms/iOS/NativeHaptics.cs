@@ -1,5 +1,8 @@
 using System.Runtime.InteropServices;
 using CoreFoundation;
+using CoreHaptics;
+using Foundation;
+using Hoss.Ui;
 using Hoss.Shell.Diagnostics;
 using Microsoft.Extensions.Logging;
 using UIKit;
@@ -18,7 +21,8 @@ namespace Hoss.Shell;
 /// <c>bigwon</c>: success, then a heavy impact; <c>biglost</c>: the error notification; <c>win</c>: success, three heavy
 /// impacts rising, success again; <c>loss</c>: error, then one soft heavy impact; <c>slam</c> (the right bar hitting
 /// the felt): a full heavy impact, then a rigid one 65 ms later. iOS plays nothing when the phone's
-/// system haptics are off, in Low Power Mode, or on a device without a Taptic Engine.
+/// system haptics are off, in Low Power Mode, or on a device without a Taptic Engine; <see cref="Check"/> says which
+/// (the settings sheet shows it under Vibration).
 /// </summary>
 internal static class NativeHaptics
 {
@@ -28,13 +32,14 @@ internal static class NativeHaptics
 
   private static int _played;
 
-  // Created on first use, on the main thread, for the app's page, and kept: a generator is cheap to fire and slow to make.
+  // Created on first use, on the main thread, and kept (and prepared after each use): a generator is cheap to fire and
+  // slow to make.
   private static readonly Dictionary<UIImpactFeedbackStyle, UIImpactFeedbackGenerator> Impacts = [];
   private static UINotificationFeedbackGenerator? _notification;
   private static UISelectionFeedbackGenerator? _selection;
 
-  /// <summary>One step of a pattern: <see cref="At"/> ms after its start, a haptic (false when there is no view yet).</summary>
-  private sealed record Step(long At, Func<bool> Play);
+  /// <summary>One step of a pattern: <see cref="At"/> ms after its start, a haptic.</summary>
+  private sealed record Step(long At, Action Play);
 
   /// <summary>How many patterns have been played (the render probe's check that one got through).</summary>
   public static int Played => Volatile.Read(ref _played);
@@ -80,14 +85,17 @@ internal static class NativeHaptics
       return;
     }
     var (feel, steps) = found;
-    if (!steps[0].Play())
-    {
-      DeviceLog.Write(LogLevel.Warning, $"haptic: no view to play '{pattern}' for yet");
-      return;
-    }
+    steps[0].Play();
     foreach (var step in steps.Skip(1))
       DispatchQueue.MainQueue.DispatchAfter(new DispatchTime(DispatchTime.Now, step.At * 1_000_000), () => step.Play());
-    Interlocked.Increment(ref _played);
+    if (Interlocked.Increment(ref _played) == 1)
+    {
+      // Once per launch, at the level a phone logs: Console.app on a Mac then shows the haptics reached iOS, and what
+      // the phone allowed.
+      var check = Check();
+      DeviceLog.Write(LogLevel.Warning,
+        $"haptic: first pattern handed to iOS ({pattern}); low power mode: {check.LowPowerMode}, haptics hardware: {check.CanVibrate}");
+    }
     if (Logged)
       DeviceLog.Write(LogLevel.Debug, $"haptic: {pattern} ({feel})");
   }
@@ -99,54 +107,48 @@ internal static class NativeHaptics
   private static Step Impact(long at, UIImpactFeedbackStyle style, double? intensity = null) => new(at, () =>
   {
     if (!Impacts.TryGetValue(style, out var generator))
-    {
-      if (NewImpact(style) is not { } made)
-        return false;
-      Impacts[style] = generator = made;
-    }
+      Impacts[style] = generator = NewImpact(style);
     if (intensity is { } strength)
       generator.ImpactOccurred(new NFloat(strength));
     else
       generator.ImpactOccurred();
-    return true;
+    generator.Prepare();   // warm for the next one: the taps of a trick or a deal come seconds apart
   });
 
   private static Step Notify(long at, UINotificationFeedbackType type) => new(at, () =>
   {
     _notification ??= NewNotification();
-    _notification?.NotificationOccurred(type);
-    return _notification is not null;
+    _notification.NotificationOccurred(type);
+    _notification.Prepare();
   });
 
   private static Step Select(long at) => new(at, () =>
   {
     _selection ??= NewSelection();
-    _selection?.SelectionChanged();
-    return _selection is not null;
+    _selection.SelectionChanged();
+    _selection.Prepare();
   });
 
-  // iOS 17.5 ties a generator to the view it plays for (the constructors are obsolete there); earlier, the constructor.
-  private static UIImpactFeedbackGenerator? NewImpact(UIImpactFeedbackStyle style)
-  {
-    if (OperatingSystem.IsIOSVersionAtLeast(17, 5))
-      return View() is { } view ? UIImpactFeedbackGenerator.GetFeedbackGenerator(style, view) : null;
-    return new UIImpactFeedbackGenerator(style);
-  }
+  // The generators are made with the plain constructors, attached to no view, on every iOS version. From iOS 17.5 the
+  // bindings mark them obsolete in favour of GetFeedbackGenerator(view), which ties a generator to a view; the app used
+  // that until build 80, and a whole TestFlight game on an iPhone 13 played no haptic at all while the simulator showed
+  // every pattern reaching UIKit (a simulator has no Taptic Engine, so it can't say whether one is felt). The plain
+  // constructors are what every iPhone app has vibrated with since iOS 10, are deprecated only from iOS 27, and need no
+  // view, so a pattern never depends on which view controller is on top when the first one plays.
+#pragma warning disable CA1422   // obsoleted on iOS 17.5 in the bindings: the plain constructors, on purpose (above)
+  private static UIImpactFeedbackGenerator NewImpact(UIImpactFeedbackStyle style) => new(style);
 
-  private static UINotificationFeedbackGenerator? NewNotification()
-  {
-    if (OperatingSystem.IsIOSVersionAtLeast(17, 5))
-      return View() is { } view ? UINotificationFeedbackGenerator.GetFeedbackGenerator(view) : null;
-    return new UINotificationFeedbackGenerator();
-  }
+  private static UINotificationFeedbackGenerator NewNotification() => new();
 
-  private static UISelectionFeedbackGenerator? NewSelection()
-  {
-    if (OperatingSystem.IsIOSVersionAtLeast(17, 5))
-      return View() is { } view ? UISelectionFeedbackGenerator.GetFeedbackGenerator(view) : null;
-    return new UISelectionFeedbackGenerator();
-  }
+  private static UISelectionFeedbackGenerator NewSelection() => new();
+#pragma warning restore CA1422
 
-  /// <summary>The app's page (the web view's window), which the haptics play for.</summary>
-  private static UIView? View() => Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController()?.View;
+  /// <summary>
+  /// What the haptics did and what the phone allows, for the settings sheet's check (Hoss.Ui's <c>HapticsCheck</c>): a
+  /// phone's own log needs a Mac to read, so this is where a tester sees whether the patterns reached iOS at all.
+  /// </summary>
+  public static HapticsCheck Check() => new(
+    Played,
+    NSProcessInfo.ProcessInfo.LowPowerModeEnabled,
+    CHHapticEngine.GetHardwareCapabilities().SupportsHaptics);
 }

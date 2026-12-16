@@ -416,8 +416,18 @@ Vibration switch:
 | `slam` | 60, 45, 25 | a full heavy impact, then a rigid one (0.6) 65 ms later |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing
-  else needs a permission. An unknown name is logged as a warning and not played. From iOS 17.5 the generators are
-  made for the app's view (`GetFeedbackGenerator`, the constructors are obsolete there); before, with the constructors.
+  else needs a permission. An unknown name is logged as a warning and not played. The generators are made with the
+  plain constructors on every iOS version, attached to no view, and prepared again after each use. Until build 80 they
+  were made for the app's view from iOS 17.5 (`GetFeedbackGenerator`, which the bindings prefer there), and a whole
+  TestFlight game on an iPhone 13 played no haptic, though the page side and the relay are proven
+  (`NativeHapticsShould`, E2E) and the simulator showed every pattern reaching UIKit. The plain constructors are what
+  iPhone apps have vibrated with since iOS 10 (deprecated only from iOS 27).
+- **The check under Vibration (the app only).** A phone's log needs a Mac to read, so the settings sheet shows what the
+  haptics did (`Haptics.Check`, the shell's `NativeHaptics.Check`): how many patterns were handed to iOS this visit and
+  where to look when none was felt (Settings, Sounds & Haptics), or that Low Power Mode is on (iOS then plays none), or
+  that the device has no haptics hardware. **TEST** plays your turn's pattern (two medium impacts) at once. The first
+  pattern of a launch is also logged as a warning, with Low Power Mode and the hardware, so Console.app shows it.
+  `HapticsCheckShould` pins the sheet; on the web there is nothing to check.
 - **Proof on a simulator.** A simulator has no haptic engine, so `NativeHaptics` logs every pattern it plays at Debug
   (`haptic: turn (two medium impacts, 95 ms apart)`; a phone logs warnings only). Run the app with
   `HOSS_RENDER_PROBE=1` and, after the landing page renders, `RenderProbe` sends a turn cue to `hoss-feedback.js`'s

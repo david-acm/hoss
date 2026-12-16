@@ -171,6 +171,29 @@ h2 {
   cursor: default;
 }
 
+/* The iOS app's haptics check, under Vibration: a line of what the haptics did and a TEST button. */
+.haptics-check {
+  cursor: default;
+}
+
+.haptics-check .muted {
+  flex: 1;
+}
+
+.test {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
 .themes {
   display: flex;
   gap: 6px;

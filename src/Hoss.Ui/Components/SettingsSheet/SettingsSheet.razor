@@ -9,6 +9,7 @@
 @inject ThemeService Themes
 @inject FeatureFlags Flags
 @inject UiLanguage Language
+@inject Haptics Haptics
 
 @if (Open)
 {
@@ -35,6 +36,17 @@
         <span class="row-text"><span class="row-title">@W.Settings.Vibration</span><span class="muted">@W.Settings.VibrationLine</span></span>
         <span class="toggle @(Settings.Vibration ? "on" : "")"><span class="knob"></span></span>
       </button>
+      @if (Haptics.Check() is { } check)
+      {
+        @* The iOS app only: what its haptics did, since a phone's own log needs a Mac to read (docs/sound-and-haptics.md). *@
+        <div class="row haptics-check" data-testid="haptics-check">
+          <span class="muted">@CheckLine(check)</span>
+          @if (check.CanVibrate)
+          {
+            <button type="button" class="test" data-testid="haptics-test" @onclick="TestAsync">@W.Settings.HapticsTest</button>
+          }
+        </div>
+      }
       @if (Flags.IsOn(HossFeatures.Music))
       {
         @* The Music feature flag (docs/feature-flags.md) switched off: no switch, no music. *@
@@ -138,6 +150,18 @@
   };
 
   private Task Close() => OnClose.InvokeAsync();
+
+  private string CheckLine(HapticsCheck check) =>
+    !check.CanVibrate ? W.Settings.HapticsNoMotor
+    : check.LowPowerMode ? W.Settings.HapticsLowPower
+    : $"{W.Settings.HapticsSent(check.Played)}. {W.Settings.HapticsNotFelt}";
+
+  /// <summary>Your turn's pattern, now (two medium impacts in the app), then the check read again.</summary>
+  private async Task TestAsync()
+  {
+    await Haptics.PlayAsync("turn");
+    StateHasChanged();
+  }
 
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
 
