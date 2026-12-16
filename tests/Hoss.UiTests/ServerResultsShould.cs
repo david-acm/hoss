@@ -78,4 +78,20 @@ public sealed class ServerResultsShould : UiTest
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=bid-pad] button:not([disabled])").Select(b => b.GetAttribute("data-testid"))
       .Should().Equal("bid-Pass", "bid-Six"));
   }
+
+  [Theory]
+  [InlineData("Trumps.LegalPlays")]
+  [InlineData("BidRules.Legal")]
+  public void Never_work_out_the_legal_moves_in_the_app(string rule)
+  {
+    var root = AppContext.BaseDirectory;
+    while (!File.Exists(Path.Join(root, "Hoss.sln")))
+      root = Path.GetDirectoryName(root)!;
+
+    Directory.EnumerateFiles(Path.Join(root, "src", "Hoss.Ui"), "*.*", SearchOption.AllDirectories)
+      .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
+        && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+      .Where(f => File.ReadAllText(f).Contains(rule + "(", StringComparison.Ordinal))
+      .Should().BeEmpty("the server sends the legal moves (GameResponse.LegalPlays, LegalBids)");
+  }
 }
