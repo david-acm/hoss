@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for tests/scripts/prepush.sh (the one pre-push command) against the fake dotnet (tests/scripts/fakes) in a
-# throwaway git repo shaped like this one, with a stub coverage gate. Real git and shellcheck. No .NET, no Docker.
+# throwaway git repo shaped like this one, with a stub coverage gate and a fake node (it logs its call). Real git and
+# shellcheck. No .NET, no Docker.
 # Run: bash tests/scripts/prepush.test.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -17,13 +18,20 @@ GOOD_SCRIPT='#!/usr/bin/env bash\necho "$1"\n'
 setup() {
   WORK="$(mktemp -d)"; REPO="$WORK/repo"
   export FAKE_LOG="$WORK/calls.log"; : > "$FAKE_LOG"
-  unset FAKE_DOTNET_FAIL FAKE_CODEGEN_DRIFT
+  unset FAKE_DOTNET_FAIL FAKE_CODEGEN_DRIFT FAKE_NODE_EXIT
   mkdir -p "$REPO/tests/scripts" "$REPO/src/Hoss.Web/Internal/Generated" "$REPO/tests/Hoss.WebTests/Slices" \
-    "$REPO/tests/Hoss.E2eTests" "$REPO/infra/scripts"
+    "$REPO/tests/Hoss.E2eTests" "$REPO/tests/Hoss.JsTests" "$REPO/infra/scripts" "$WORK/bin"
+  cat > "$WORK/bin/node" <<'SH'
+#!/usr/bin/env bash
+echo "node $* NODE_V8_COVERAGE=${NODE_V8_COVERAGE:-}" >> "$FAKE_LOG"
+exit "${FAKE_NODE_EXIT:-0}"
+SH
+  chmod +x "$WORK/bin/node"
+  touch "$REPO/tests/Hoss.JsTests/music.test.mjs"
   cp "$SCRIPT" "$REPO/tests/scripts/prepush.sh"
   cat > "$REPO/tests/scripts/coverage-gate.sh" <<'SH'
 #!/usr/bin/env bash
-echo "gate $* EXPECT_ASSEMBLIES=${EXPECT_ASSEMBLIES:-} FAIL_UNDER=${FAIL_UNDER:-}" >> "$FAKE_LOG"
+echo "gate $* EXPECT_ASSEMBLIES=${EXPECT_ASSEMBLIES:-} FAIL_UNDER=${FAIL_UNDER:-} JS_COVERAGE=${JS_COVERAGE:-}" >> "$FAKE_LOG"
 exit "${FAKE_GATE_EXIT:-0}"
 SH
   echo "// generated" > "$REPO/src/Hoss.Web/Internal/Generated/Handler.cs"
@@ -37,7 +45,7 @@ SH
   git -C "$REPO" checkout -qb feature
 }
 
-run() { (cd "$REPO" && PATH="$HERE/fakes:$PATH" bash tests/scripts/prepush.sh "$@") > "$WORK/out.txt" 2>&1; echo $? > "$WORK/exit"; }
+run() { (cd "$REPO" && PATH="$WORK/bin:$HERE/fakes:$PATH" bash tests/scripts/prepush.sh "$@") > "$WORK/out.txt" 2>&1; echo $? > "$WORK/exit"; }
 exit_is() { [ "$(cat "$WORK/exit")" = "$1" ]; }
 says() { grep -q -- "$1" "$WORK/out.txt"; }
 called() { grep -q -- "$1" "$FAKE_LOG"; }
@@ -55,7 +63,8 @@ t_runs_the_fast_tier_in_order() {
   exit_is 0 && says 'prepush: all passed' &&
   [ "$(at 'build Hoss.sln')" -lt "$(at 'test tests/Hoss.Tests')" ] &&
   [ "$(at 'test tests/Hoss.Tests')" -lt "$(at 'test tests/Hoss.UiTests')" ] &&
-  [ "$(at 'test tests/Hoss.UiTests')" -lt "$(at 'codegen write')" ] &&
+  [ "$(at 'test tests/Hoss.UiTests')" -lt "$(at '^node --test')" ] &&
+  [ "$(at '^node --test')" -lt "$(at 'codegen write')" ] &&
   [ "$(at 'codegen write')" -lt "$(at '^gate ')" ]
 }
 
@@ -78,9 +87,22 @@ t_collects_coverage_and_gates_it_without_webtests() {
   called '^gate .* origin/main EXPECT_ASSEMBLIES=Hoss,Hoss.Ui'
 }
 
+t_runs_the_js_unit_tests_with_coverage_for_the_gate() {
+  # tests/Hoss.JsTests under plain node --test; their V8 coverage is the gate's JS_COVERAGE.
+  setup; run
+  exit_is 0 && called '^node --test tests/Hoss.JsTests/music.test.mjs NODE_V8_COVERAGE=/' &&
+  dir="$(grep '^node --test' "$FAKE_LOG" | sed 's/.*NODE_V8_COVERAGE=//')" &&
+  called "^gate .* JS_COVERAGE=$dir\$"
+}
+
+t_failing_js_unit_tests_fail() {
+  setup; FAKE_NODE_EXIT=1 run
+  exit_is 1 && says 'prepush: FAILED: JS unit tests' && ! called 'codegen write' && ! called '^gate '
+}
+
 t_base_and_fail_under_pass_through() {
   setup; FAIL_UNDER=80 run --base main
-  exit_is 0 && called '^gate .* main EXPECT_ASSEMBLIES=Hoss,Hoss.Ui FAIL_UNDER=80'
+  exit_is 0 && called '^gate .* main EXPECT_ASSEMBLIES=Hoss,Hoss.Ui FAIL_UNDER=80 '
 }
 
 t_a_failing_build_stops_everything() {
@@ -172,10 +194,12 @@ t_unknown_option_is_a_usage_error() {
   exit_is 2 && says 'usage' && ! called 'build'
 }
 
-check "runs build, unit, bUnit, codegen, then the coverage gate" t_runs_the_fast_tier_in_order
+check "runs build, unit, bUnit, JS, codegen, then the coverage gate" t_runs_the_fast_tier_in_order
 check "builds once in Release and tests that build" t_builds_once_and_tests_that_build
 check "never runs WebTests or E2E by default" t_never_runs_the_slow_suites_by_default
 check "collects coverage and gates it without WebTests (FAST=1)" t_collects_coverage_and_gates_it_without_webtests
+check "runs the JS unit tests and gives the gate their coverage" t_runs_the_js_unit_tests_with_coverage_for_the_gate
+check "failing JS unit tests fail before codegen and the gate" t_failing_js_unit_tests_fail
 check "--base and FAIL_UNDER pass through to the gate" t_base_and_fail_under_pass_through
 check "a failing build stops everything" t_a_failing_build_stops_everything
 check "a failing test project fails" t_a_failing_test_project_fails
