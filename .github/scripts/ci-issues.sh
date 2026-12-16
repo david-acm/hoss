@@ -8,9 +8,11 @@
 #
 # Each finding has ONE open issue, found by its exact title among the open issues with its label (`flaky`: "Flaky:
 # Class.Method"; `chaos`: "Chaos: seed <n> broke an invariant"); a missing one is opened, a missing label created. Every
-# occurrence is a comment on it: the run link, the PR or branch, the date and the failure. A flaky test's comment says
-# it moves to the nightly run once it needed a retry twice within 7 days (CLAUDE.md, "Flaky tests"; nothing is moved
-# automatically). The issues and the job summary link each other.
+# occurrence is a comment on it: the run link, the PR or branch, the date and the failure. A flaky test that needed a
+# retry twice within 7 days is quarantined (CLAUDE.md, "Flaky tests"): its issue gets the label `quarantined`, the
+# comment says so, and the job has a ::warning:: and a summary row. CI's test steps then leave it out and
+# quarantine-nightly.yml runs it, until the PR that closes the issue (quarantine.sh). The issues and the job summary
+# link each other.
 #
 # A GitHub call that is refused (no token, no permission, an outage) is a ::warning::, and the script goes on with the
 # next finding: it never fails the job that runs it. Only a wrong invocation exits non-zero (2).
@@ -124,14 +126,29 @@ if [[ $mode == flaky ]]; then
       echo "\`$test\` failed in CI and \`tests/scripts/test-retry.sh\` reran it."
       echo
       echo "Each retry is a comment below, with its run and the first failure. The rule (CLAUDE.md, \"Flaky tests\"): a test"
-      echo "that needed a retry twice in a week moves to the nightly run (its own \`Category\`, filtered out of the PR jobs),"
-      echo "and is fixed at its root cause with a reproduction first before it comes back. Close this issue with that fix."
+      echo "that needed a retry twice in a week is quarantined by CI (the label \`quarantined\`): CI's test steps leave it out"
+      echo "and quarantine-nightly.yml runs it every night. Fix it at its root cause with a reproduction first, in a PR that"
+      echo "closes this issue: that PR runs the test again, and merging it ends the quarantine."
       echo
       echo "Filed by CI."
     } > "$work/body"
     n=$(issue_for flaky "$title" "$work/body") || continue
     count=$(( $(recent_marks "$n" "$FLAKY_MARK") + 1 ))
     if [[ $verdict == failed ]]; then outcome="the rerun failed too"; else outcome="the rerun passed"; fi
+    quarantine=""   # empty: not due; new | already | refused
+    if (( count >= 2 )); then
+      if gh api "repos/$REPO/issues/$n" 2>/dev/null | jq -e '.labels | map(.name) | index("quarantined")' >/dev/null; then
+        quarantine=already
+      else
+        ensure_label quarantined b60205 "A flaky test CI leaves out of its test steps and runs nightly (quarantine.sh)"
+        if gh api -X POST "repos/$REPO/issues/$n/labels" --input <(jq -n '{labels: ["quarantined"]}') >/dev/null 2>"$work/err"; then
+          quarantine=new
+        else
+          quarantine=refused
+          warn "could not quarantine $test (label #$n): $(cat "$work/err")"
+        fi
+      fi
+    fi
     {
       echo "$FLAKY_MARK"
       echo "Retried in [run]($RUN_URL) (step \`$step\`) on $where, $when: $outcome."
@@ -139,16 +156,32 @@ if [[ $mode == flaky ]]; then
       echo "First failure:"
       echo
       fenced "$work/message"
-      if (( count >= 2 )); then
-        echo
-        echo "**Retried $count times in the last 7 days.** Per CLAUDE.md (\"Flaky tests\") this test moves to the nightly run:"
-        echo "give it its own \`Category\`, filter it out of the PR jobs, and fix it at its root cause with a reproduction first."
-      fi
+      case $quarantine in
+        new)
+          echo
+          echo "**Retried $count times in the last 7 days.** **Quarantined.** Per CLAUDE.md (\"Flaky tests\") CI has labelled this"
+          echo "issue \`quarantined\`: every CI test step now leaves this test out, and quarantine-nightly.yml runs it every night."
+          echo "Fix it at its root cause with a reproduction first, in a PR whose body says \`Closes #$n\`: that PR runs the test"
+          echo "again, and merging it ends the quarantine." ;;
+        already)
+          echo
+          echo "**Retried $count times in the last 7 days.** This test is already quarantined (it ran here because this PR closes"
+          echo "its issue, or its issue was labelled after this run's list was read)." ;;
+        refused)
+          echo
+          echo "**Retried $count times in the last 7 days.** It should be quarantined now, but this issue could not be labelled"
+          echo "\`quarantined\` (see the run's warnings): add the label to quarantine it." ;;
+      esac
       echo
       echo "Filed by CI."
     } > "$work/comment"
     comment_on "$n" "$work/comment" || continue
-    echo "| \`$test\` | $(link "$n") |" >> "$summary"
+    if [[ $quarantine == new ]]; then
+      echo "| \`$test\` | $(link "$n") (quarantined) |" >> "$summary"
+      echo "::warning title=Test quarantined::$test needed a retry $count times in 7 days: CI's test steps leave it out and quarantine-nightly.yml runs it until $(link "$n") is closed"
+    else
+      echo "| \`$test\` | $(link "$n") |" >> "$summary"
+    fi
     echo "::notice title=Flaky test issue::$test: $(link "$n")"
   done
 else

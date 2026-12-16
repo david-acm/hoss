@@ -18,6 +18,10 @@
 #   --results-directory) is in the job's uploaded artifact (docs/ci-timeouts.md). A rerun that aborts is reported alike.
 # - No retry when the output names no failed test (a build error, a crashed host) or more than $RETRY_MAX (default 5)
 #   failed: that is a break, not a flake. The first run's exit code is returned.
+# - With $QUARANTINE set (CI's test jobs: the `changes` job's list, "<issue>\t<test>" lines from
+#   .github/scripts/quarantine.sh), the quarantined tests of this step's project are left out of its --filter (ANDed,
+#   or a filter of their own), on the first run and the rerun alike, with a ::notice:: and a section in
+#   $GITHUB_STEP_SUMMARY naming each test and its issue. They run in quarantine-nightly.yml instead.
 # - With $FLAKY_RECORDS set (CI's test jobs), each retried test leaves one record file there: its name, the step's
 #   label, the rerun's verdict and the first run's failure message. ci.yml's "Flaky test issues" job turns them into
 #   one GitHub issue per test (.github/scripts/ci-issues.sh, #222). Unset (a local run), nothing is written.
@@ -32,6 +36,31 @@ shift
 max=${RETRY_MAX:-5}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+
+# The quarantined tests of this project (the word after `dotnet test`) leave the command's filter.
+if [[ -n ${QUARANTINE:-} ]]; then
+  quarantine="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.github/scripts/quarantine.sh"
+  printf '%s\n' "$QUARANTINE" > "$work/quarantine"
+  project=$(basename "${3%.csproj}")
+  out=$(bash "$quarantine" exclude "$work/quarantine" "$project")
+  if [[ -n $out ]]; then
+    args=()
+    filtered=0
+    while [[ $# -gt 0 ]]; do
+      case $1 in
+        --filter) args+=(--filter "($2)&$out"); filtered=1; shift 2 ;;
+        --filter=*|--filter:*) args+=(--filter "(${1#--filter?})&$out"); filtered=1; shift ;;
+        *) args+=("$1"); shift ;;
+      esac
+    done
+    [[ $filtered -eq 1 ]] || args+=(--filter "$out")
+    set -- "${args[@]}"
+    left=$(awk -F'\t' -v p="$project." 'index($2, p) == 1 { printf "%s%s (#%s)", (n++ ? ", " : ""), $2, $1 }' "$work/quarantine")
+    echo "::notice title=Quarantined tests::$label leaves out $left"
+    bash "$quarantine" summary "$work/quarantine" "$project" >> "$summary"
+  fi
+fi
 
 "$@" 2>&1 | tee "$work/first.log"
 code=${PIPESTATUS[0]}
@@ -41,8 +70,6 @@ code=${PIPESTATUS[0]}
 failed_tests() {
   sed -nE 's/^[[:space:]]*Failed ([A-Za-z_][A-Za-z0-9_.]*)(\(.*\))? \[[^]]*\][[:space:]]*$/\1/p' "$1" | awk '!seen[$0]++'
 }
-
-summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 # An aborted run (a hang or a crashed test host): reports it and returns 0; returns 1 when the run was not aborted.
 reported_abort() {   # reported_abort <log> <label>
@@ -123,7 +150,7 @@ verdict_of() {
     echo "| \`$t\` | failed | $verdict |"
   done
   echo
-  echo "CI files each retried test as a \`flaky\` issue (the Flaky test issues job); a test that needed a retry twice in a week moves to the nightly run (CLAUDE.md, flaky tests)."
+  echo "CI files each retried test as a \`flaky\` issue (the Flaky test issues job); a test that needed a retry twice in a week is quarantined: left out of CI and run nightly (CLAUDE.md, flaky tests)."
 } >> "$summary"
 
 # The first run's message for <test>: the lines under "Error Message:" after its first "Failed <test>" line, up to its
