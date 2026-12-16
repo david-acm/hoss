@@ -135,7 +135,11 @@ public sealed class HossAppFixture : IAsyncLifetime
     public void Dispose() => undo();
   }
 
+  /// <summary>The browser the tests open contexts and pages on (recording JS coverage with <c>HOSS_JS_COVERAGE</c>).</summary>
   public IBrowser Browser { get; private set; } = null!;
+
+  private IBrowser? _browser;
+  private readonly JsCoverage? _coverage = JsCoverage.FromEnvironment();
 
   /// <summary>An API client that sends each seat's token with that seat's calls (<see cref="SeatBook"/>).</summary>
   public HttpClient Api() => SeatBook.Client(BaseUrl);
@@ -147,17 +151,20 @@ public sealed class HossAppFixture : IAsyncLifetime
 
     _playwright = await Playwright.CreateAsync();
     var executable = Environment.GetEnvironmentVariable("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH");
-    Browser = await _playwright.Chromium.LaunchAsync(new()
+    _browser = await _playwright.Chromium.LaunchAsync(new()
     {
       Headless = true,
       ExecutablePath = string.IsNullOrWhiteSpace(executable) ? null : executable,
     });
+    Browser = _coverage?.Wrap(_browser) ?? _browser;
   }
 
   public async Task DisposeAsync()
   {
-    if (Browser is not null)
-      await Browser.DisposeAsync();
+    if (_coverage is not null)
+      await _coverage.FlushAsync();
+    if (_browser is not null)
+      await _browser.DisposeAsync();
     _playwright?.Dispose();
     if (_factory is not null)
       await _factory.DisposeAsync();

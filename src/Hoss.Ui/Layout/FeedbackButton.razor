@@ -9,8 +9,8 @@
    checks it at the three viewports, in both themes, on every screen). It opens a small dialog: a category, the text,
    SEND. *@
 
-<button type="button" class="feedback-open" data-testid="feedback-button" aria-label="Send feedback"
-        aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
+<button type="button" class="feedback-open" data-testid="feedback-button" aria-label="@W.Corner.Feedback"
+        aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open" @ref="_button">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z" />
@@ -23,27 +23,27 @@
   <div class="feedback-scrim">
     <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title" data-testid="feedback-dialog"
          @onkeydown="OnKeyDown">
-      <h2 class="feedback-title" id="feedback-title">SEND FEEDBACK</h2>
+      <h2 class="feedback-title" id="feedback-title">@W.Feedback.Title</h2>
       @if (_sent)
       {
-        <p class="feedback-line" role="status" data-testid="feedback-thanks">Thanks! Every note is read.</p>
+        <p class="feedback-line" role="status" data-testid="feedback-thanks">@W.Feedback.Thanks</p>
         <div class="feedback-actions">
-          <button type="button" class="send" data-testid="feedback-done" @onclick="Close">CLOSE</button>
+          <button type="button" class="send" data-testid="feedback-done" @onclick="Close" @ref="_done">@W.Feedback.Close</button>
         </div>
       }
       else
       {
-        <div class="categories" role="radiogroup" aria-label="What is it about?">
+        <div class="categories" role="radiogroup" aria-label="@W.Feedback.About">
           @foreach (var category in Categories)
           {
             var picked = category == _category;
             <button type="button" role="radio" aria-checked="@(picked ? "true" : "false")"
                     class="category @(picked ? "picked" : "")" data-testid="feedback-category-@category"
-                    @onclick="() => _category = picked ? null : category">@category.ToString().ToUpperInvariant()</button>
+                    @onclick="() => _category = picked ? null : category">@W.Feedback.Category(category)</button>
           }
         </div>
 
-        <label class="field-label" for="feedback-message">WHAT HAPPENED, OR WHAT WOULD YOU LIKE?</label>
+        <label class="field-label" for="feedback-message">@W.Feedback.Prompt</label>
         <div class="message">
           <MudTextField @bind-Value="_message"
                         InputId="feedback-message"
@@ -57,12 +57,12 @@
 
         @if (_failed)
         {
-          <p class="feedback-error" role="alert" data-testid="feedback-error">Couldn't send it. Your text is still here: try again.</p>
+          <p class="feedback-error" role="alert" data-testid="feedback-error">@W.Feedback.Failed</p>
         }
 
         <div class="feedback-actions">
-          <button type="button" class="cancel" data-testid="feedback-cancel" @onclick="Close">CANCEL</button>
-          <button type="button" class="send" data-testid="feedback-send" disabled="@(NoText || _sending)" @onclick="SendAsync">SEND</button>
+          <button type="button" class="cancel" data-testid="feedback-cancel" @onclick="Close">@W.Feedback.Cancel</button>
+          <button type="button" class="send" data-testid="feedback-send" disabled="@(NoText || _sending)" @onclick="SendAsync">@W.Feedback.Send</button>
         </div>
       }
     </div>
@@ -70,6 +70,9 @@
 }
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private static readonly FeedbackCategory[] Categories = [FeedbackCategory.Bug, FeedbackCategory.Idea, FeedbackCategory.Other];
 
   private bool _open;
@@ -92,12 +95,32 @@
     _failed = false;
   }
 
-  private void Close() => _open = false;
+  private ElementReference _button;
+  private ElementReference _done;
+  private bool _thanksFocused;
 
-  private void OnKeyDown(KeyboardEventArgs e)
+  /// <summary>The dialog closes (CANCEL, CLOSE, Escape) and the focus goes back to the button that opened it.</summary>
+  private Task Close()
   {
-    if (e.Key == "Escape")
-      Close();
+    _open = false;
+    return Focusing.TryAsync(_button);
+  }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  /// <summary>Sent: the text field that held the focus is gone, so CLOSE takes it and Escape still reaches the dialog.</summary>
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!(_open && _sent))
+    {
+      _thanksFocused = false;
+      return;
+    }
+
+    if (_thanksFocused)
+      return;
+    _thanksFocused = true;
+    await Focusing.TryAsync(_done);
   }
 
   private async Task SendAsync()

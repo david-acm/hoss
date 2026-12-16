@@ -500,9 +500,12 @@ missing), never a duplicate, and a comment per retry with the run, the PR or bra
 second retry within 7 days adds a line that the test moves to the nightly (nothing is moved automatically). A refused
 GitHub call is a warning, never a red job (tested by `tests/scripts/ci-issues.test.sh`, fake `gh`). The retry is a
 signal, not a fix: **a test that needed a retry twice in a week
-moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`), its issue naming the
-runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
-flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
+is quarantined by CI**, with no code edit: `ci-issues.sh` labels its `flaky` issue `quarantined` (a comment and a
+`::warning::` say so), `ci.yml`'s `changes` job lists the open quarantined issues once (`.github/scripts/quarantine.sh`)
+and `test-retry.sh` leaves those tests out of every CI test step (a notice and a job-summary section name them), while
+`.github/workflows/quarantine-nightly.yml` runs them every night without a retry. It is fixed at its root cause with a
+reproduction first (see Bugs below) in a PR whose body closes the issue: that PR runs the test again, and merging it ends
+the quarantine. A flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
 before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
 unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
 ask (#110: every own-move banner counts).
@@ -550,7 +553,7 @@ ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in pa
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
 `git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
-**Container image**, then **Coverage gate**, which needs Build & test and the chaos shards, **Flaky test issues** (files
+**Container image**, then **Coverage gate**, which needs Build & test, the chaos shards and the E2E shards, **Flaky test issues** (files
 the retried tests, see Flaky tests above), and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
 time on CI; `tests/scripts/test-shards.sh check` (in Build & test) fails when a class tagged `E2E` or `Chaos` is in no
@@ -582,10 +585,15 @@ tests or non-iOS workflows (`src/Hoss.Shared` counts whole: the app compiles all
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
 `tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
 the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
-shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
+shows line and branch coverage per assembly and per changed file (branches are reported, not gated); the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
 report. The coverage job downloads every test job's report (Build & test's three and one per chaos shard) and runs the
 gate with `EXPECT_REPORTS` (6), so a shard whose report is missing, or covers no line (a filter that selected nothing),
-fails it. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
+fails it. **JS coverage:** with `HOSS_JS_COVERAGE` set (CI's E2E shards) the E2E fixture records Chromium's coverage of
+`src/Hoss.Ui/wwwroot/hoss-*.js` (`JsCoverage.cs`: Playwright for .NET has no `page.coverage`, so CDP's precise binary block
+coverage from each page's start, written when its context closes); the Coverage gate job, which then also needs the E2E
+shards, turns every shard's files into one Cobertura report (`tests/scripts/js-coverage.mjs`, plain Node, tested by
+`js-coverage.test.mjs`), adds line coverage per script to the summary and reports the PR's changed JS lines (`js-diff.md`,
+`JS_COVERAGE`): **report only** until `JS_FAIL_UNDER` is set. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
 element silently drops assemblies or empties the report, which a diff gate reads as "covered". The gate therefore
 fails when a report is missing, near-empty, or lacks an assembly from the Include list. Locally: `bash
 tests/scripts/coverage.sh` (`FAST=1` skips WebTests/Docker, `FAIL_UNDER=80` overrides; reports in `coverage-report/`).

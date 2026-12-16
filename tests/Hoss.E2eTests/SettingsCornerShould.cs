@@ -141,6 +141,50 @@ public sealed class SettingsCornerShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=theme-neon]")).ToHaveAttributeAsync("aria-checked", "true");
   }
 
+  /// <summary>
+  /// On a desktop the gear is clicked, so the focus stays on it, outside the sheet: Escape still closes the sheet (its
+  /// scrim no longer blocks the page) and the focus is back on the gear.
+  /// </summary>
+  [Fact]
+  public async Task CloseTheSettingsSheetWithEscapeAndGiveTheFocusBackToTheGear()
+  {
+    await using var context = await NewContextAsync("wood", 1280, 800, "/");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    var gear = page.Locator("[data-testid=settings-button]");
+    var sheet = page.Locator("[data-testid=settings-sheet]");
+
+    await gear.ClickAsync();
+    await Assertions.Expect(sheet).ToBeVisibleAsync();
+    await page.Keyboard.PressAsync("Escape");
+
+    await Assertions.Expect(sheet).ToBeHiddenAsync();
+    await Assertions.Expect(page.Locator("[data-testid=settings-scrim]")).ToBeHiddenAsync();
+    await Assertions.Expect(gear).ToBeFocusedAsync();
+  }
+
+  /// <summary>The table's ⓘ opens the game info sheet the same way: Escape closes it and the focus is back on the ⓘ.</summary>
+  [Fact]
+  public async Task CloseTheGameInfoSheetWithEscapeAndGiveTheFocusBackToTheInfoButton()
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var table = $"/games/{code}/play?playerId={viewer}";
+    await using var context = await NewContextAsync("wood", 1280, 800, table);
+    var page = await context.NewPageAsync();
+    await page.GotoAsync(table);
+    await page.Locator("[data-testid=hand]").WaitForAsync();
+    var info = page.Locator("[data-testid=game-info]");
+    var sheet = page.Locator("[data-testid=game-info-sheet]");
+
+    await info.ClickAsync();
+    await Assertions.Expect(sheet).ToBeVisibleAsync();
+    await page.Keyboard.PressAsync("Escape");
+
+    await Assertions.Expect(sheet).ToBeHiddenAsync();
+    await Assertions.Expect(info).ToBeFocusedAsync();
+  }
+
   /// <summary>Opens the sheet from the gear; every switch and the theme are on screen, the sheet inside the viewport.</summary>
   private static async Task OpenAsync(IPage page)
   {

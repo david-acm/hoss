@@ -114,6 +114,7 @@ public sealed class ResumeGameShould(HossAppFixture app)
         await Assertions.Expect(page.Locator("[data-testid=forget-game]")).ToBeInViewportAsync(new() { Ratio = 1 });
         await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
         await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await SpanishShould.AssertOneLineAsync(page, "[data-testid=resume-score]");
       }, [(name, width, height)], theme, seatOf: $"/games/{code}/play?playerId={viewer}", touch: false);
     }
   }

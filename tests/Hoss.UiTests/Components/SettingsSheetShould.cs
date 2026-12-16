@@ -144,4 +144,17 @@ public sealed class SettingsSheetShould : UiTest
 
     cut.FindAll("[data-testid=sheet-score], [data-testid=how-hoss-works], [data-testid=whats-new-row]").Should().BeEmpty();
   }
+
+  /// <summary>The gear keeps the focus when clicked: the sheet takes it once open (so Escape reaches it), once only.</summary>
+  [Fact]
+  public void TakeTheFocusOnceWhenItOpens()
+  {
+    var cut = Sheet();
+    cut.Render();
+
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 1);
+    cut.Render(p => p.Add(s => s.Open, false));
+    cut.Render(p => p.Add(s => s.Open, true));
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2);
+  }
 }

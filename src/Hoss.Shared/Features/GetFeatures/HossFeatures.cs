@@ -34,6 +34,12 @@ public static class HossFeatures
   public const string SeeTheHands = nameof(SeeTheHands);
   public const string HardBot = nameof(HardBot);
 
+  /// <summary>
+  /// Hoss in Spanish (docs/spanish-glossary.md). Off: every page is English and Settings has no language row, whatever
+  /// the device's language or an earlier pick. On: the device's language (any <c>es-*</c> is Spanish) or the player's pick.
+  /// </summary>
+  public const string Spanish = nameof(Spanish);
+
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
   {
@@ -48,5 +54,6 @@ public static class HossFeatures
     [BotVoices] = false,
     [SeeTheHands] = false,
     [HardBot] = false,
+    [Spanish] = false,
   };
 }

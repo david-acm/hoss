@@ -1,0 +1,7 @@
+@* Shows the words a page is given (LanguageProviderShould): the settings sheet's title in the cascaded language. *@
+<span data-testid="probe" lang="@W.Tag">@W.Settings.Title</span>
+
+@code {
+  [CascadingParameter]
+  public Hoss.Ui.Text.Words W { get; set; } = Hoss.Ui.Text.Words.English;
+}

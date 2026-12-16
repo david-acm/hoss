@@ -19,23 +19,23 @@
    rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
 <div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
   <h1 class="logo"><Logo /></h1>
-  <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
+  <p class="tagline">@W.Landing.Tagline</p>
 
   @if (_resume is { } resume)
   {
     @* The way back (owner: a slim strip under the sign, not a card above it): which game, where it is, the score, RESUME. *@
     var us = resume.Game.Players.First(p => p.PlayerId == resume.Seat.PlayerId).Team;
-    <section class="resume" data-testid="resume-strip" aria-label="Back to your game">
+    <section class="resume" data-testid="resume-strip" aria-label="@W.Landing.BackToYourGame">
       <div class="resume-facts">
         <span class="resume-line">
-          <span class="resume-code" data-testid="resume-code">GAME @resume.Seat.GameId</span>
+          <span class="resume-code" data-testid="resume-code">@W.Landing.GameCode(resume.Seat.GameId)</span>
           <span class="resume-stage" data-testid="resume-stage">@StageWords(resume.Game)</span>
         </span>
         @if (resume.Game.Stage != GameStage.Lobby)
         {
           <span class="resume-score" data-testid="resume-score">
-            <span class="resume-team"><TeamMarker Us="true" /> US @ScoreOf(resume.Game, us) ·</span>
-            <span class="resume-team"><TeamMarker Us="false" /> THEM @ScoreOf(resume.Game, us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth)</span>
+            <span class="resume-team"><TeamMarker Us="true" /> @W.Landing.Us @ScoreOf(resume.Game, us) ·</span>
+            <span class="resume-team"><TeamMarker Us="false" /> @W.Landing.Them @ScoreOf(resume.Game, us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth)</span>
           </span>
         }
       </div>
@@ -43,8 +43,8 @@
                  Color="Color.Primary"
                  Class="main"
                  data-testid="resume-game"
-                 OnClick="Resume"><SnowCap Variant="2" />Resume</MudButton>
-      <button type="button" class="forget" aria-label="@($"Forget game {resume.Seat.GameId}")" data-testid="forget-game" @onclick="ForgetAsync">
+                 OnClick="Resume"><SnowCap Variant="2" />@W.Landing.Resume</MudButton>
+      <button type="button" class="forget" aria-label="@W.Landing.Forget(resume.Seat.GameId)" data-testid="forget-game" @onclick="ForgetAsync">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
     </section>
@@ -55,15 +55,15 @@
     @* New since you last played: once, in the fan's place, while this device has not seen the newest notes. *@
     <section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
       <div class="news-head">
-        <h2 class="news-title" id="news-title">NEW SINCE YOU LAST PLAYED</h2>
-        <button type="button" class="news-dismiss" aria-label="Dismiss what's new" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
+        <h2 class="news-title" id="news-title">@W.Landing.NewSince</h2>
+        <button type="button" class="news-dismiss" aria-label="@W.Landing.DismissNews" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
       <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OpenWhatsNew">
         <span class="news-headline" data-testid="whats-new-headline">@_news[0].Title@if (_news.Count > 1)
         {
-          <span class="news-more">&nbsp;· and @(_news.Count - 1) more</span>
+          <span class="news-more">&nbsp;@W.Landing.More(_news.Count - 1)</span>
         }</span>
         <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
@@ -81,18 +81,18 @@
 
   <div class="form">
     @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out. *@
-    <label class="read-only-label" for="name">Your name</label>
+    <label class="read-only-label" for="name">@W.Landing.YourName</label>
     <MudTextField @bind-Value="Session.Name"
                   @ref="_nameField"
                   InputId="name"
-                  Placeholder="Your name"
+                  Placeholder="@W.Landing.NamePlaceholder"
                   Variant="Variant.Outlined"
                   Immediate="true"
                   MaxLength="30"
                   Class="field name-field" />
     @if (_nameFirst && NoName)
     {
-      <p class="name-first" role="alert" data-testid="name-first">Your name first</p>
+      <p class="name-first" role="alert" data-testid="name-first">@W.Landing.NameFirst</p>
     }
 
     <button type="button" class="tile @TileLook" data-testid="play-friends" disabled="@_busy" @onclick="() => AskFirstAsync(PlayWithFriendsAsync)">
@@ -101,8 +101,8 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="8" r="3.5" /><circle cx="16.5" cy="9" r="3" /><path d="M1.5 19c0-3.6 3.1-6 7-6s7 2.4 7 6v1h-14z" /><path d="M16.5 13.5c3.4 0 6 2 6 5.2V20h-5.2v-1c0-2.1-.8-3.9-2.3-5.2.5-.2 1-.3 1.5-.3z" /></svg>
       </span>
       <span class="tile-text">
-        <span class="tile-title">PLAY WITH FRIENDS</span>
-        <span class="tile-sub">New table · invite by code</span>
+        <span class="tile-title">@W.Landing.FriendsTitle</span>
+        <span class="tile-sub">@W.Landing.FriendsLine</span>
       </span>
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>
@@ -113,21 +113,21 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3" /><rect x="4" y="6" width="16" height="13" rx="3" /><path d="M9 11.5v1M15 11.5v1M9.5 16h5" /></svg>
       </span>
       <span class="tile-text">
-        <span class="tile-title">PLAY WITH BOTS</span>
-        <span class="tile-sub">Deal now · Easy or Medium</span>
+        <span class="tile-title">@W.Landing.BotsTitle</span>
+        <span class="tile-sub">@W.Landing.BotsLine</span>
       </span>
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>
 
     @if (_joining)
     {
-      <div class="or"><span></span><label for="code">HAVE A CODE?</label><span></span></div>
+      <div class="or"><span></span><label for="code">@W.Landing.HaveACode</label><span></span></div>
       <div class="join-row">
         <div class="code-field">
           <MudNumericField T="int?"
                            @bind-Value="_code"
                            InputId="code"
-                           Placeholder="Game code"
+                           Placeholder="@W.Landing.CodePlaceholder"
                            Variant="Variant.Outlined"
                            Immediate="true"
                            HideSpinButtons="true"
@@ -140,18 +140,18 @@
                    Class="quiet"
                    data-testid="join-by-code"
                    Disabled="@(_code is not > 0)"
-                   OnClick="JoinAsync"><SnowCap Variant="2" />Join</MudButton>
+                   OnClick="JoinAsync"><SnowCap Variant="2" />@W.Landing.Join</MudButton>
       </div>
     }
     else
     {
-      <button type="button" class="join-link" data-testid="show-join" @onclick="() => AskFirstAsync(ShowTheCodeField)">Have a code? <span class="join-link-action">JOIN A GAME</span></button>
+      <button type="button" class="join-link" data-testid="show-join" @onclick="() => AskFirstAsync(ShowTheCodeField)">@W.Landing.HaveACodeLink <span class="join-link-action">@W.Landing.JoinAGame</span></button>
     }
 
     @if (Flags.IsOn(HossFeatures.LearnMode))
     {
       @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. *@
-      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">New to Hoss? <span class="join-link-action">LEARN TO PLAY</span></button>
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
     }
 
     @if (Session.Error is { } error)
@@ -163,12 +163,12 @@
   <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "")">
     @if (Notes.Shown(Flags).All.Count > 0)
     {
-      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">What's new</button>
+      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">@W.Landing.WhatsNew</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
     @if (Flags.IsOn(HossFeatures.Records))
     {
-      <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">Records</button>
+      <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">@W.Landing.Records</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
     <LegalLinks data-testid="legal-links" />
@@ -188,10 +188,10 @@
 @if (_resume is { } going)
 {
   <Ask Open="_startingNew is not null"
-       Label="@($"You're still in game {going.Seat.GameId}")"
-       Title="@($"You're still in game {going.Seat.GameId}")"
-       Line="Your seat there waits for you; the new game takes its place here."
-       StayLabel="RESUME" GoLabel="START NEW"
+       Label="@W.Landing.StillIn(going.Seat.GameId)"
+       Title="@W.Landing.StillIn(going.Seat.GameId)"
+       Line="@W.Landing.StillInLine"
+       StayLabel="@W.Landing.ResumeAnswer" GoLabel="@W.Landing.StartNew"
        TestId="resume-ask" TitleTestId="resume-ask-title" LineTestId="resume-ask-line"
        StayTestId="resume-ask-resume" GoTestId="resume-ask-new"
        OnStay="ResumeFromTheQuestion" OnGo="StartNewAsync" OnDismiss="KeepAsItWas" />
@@ -199,14 +199,17 @@
 
 @if (_askingLevel)
 {
-  <BotLevelSheet Title="PLAY WITH BOTS" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
-                 Line="You and a bot partner against two bots."
+  <BotLevelSheet Title="@W.Bots.PlayTitle" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
+                 Line="@W.Bots.PlayLine"
                  Busy="_busy"
                  OnPick="PlayWithBotsAsync"
                  OnClose="() => _askingLevel = false" />
 }
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private static readonly (Card Card, string Turn)[] Fan =
   [
     (Card.Parse("JH"), "t1"), (Card.Parse("JD"), "t2"), (Card.Parse("AH"), "t3"), (Card.Parse("KS"), "t4"),
@@ -298,15 +301,12 @@
   }
 
   /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>
-  private static string StageWords(GameResponse game) => game.Stage switch
+  private string StageWords(GameResponse game) => W.Landing.Stage(game.Stage, game.Stage switch
   {
-    GameStage.Lobby => $"In the lobby · {game.Players.Count}/4 seated",
-    GameStage.ReadyToDeal => $"Hand {game.HandNumber + 1} · dealing",
-    GameStage.Bidding => $"Hand {game.HandNumber} · bidding",
-    GameStage.SelectingTrump => $"Hand {game.HandNumber} · naming trump",
-    GameStage.Exchanging => $"Hand {game.HandNumber} · Hoss swap",
-    _ => $"Hand {game.HandNumber} · playing",
-  };
+    GameStage.Lobby => game.Players.Count,
+    GameStage.ReadyToDeal => game.HandNumber + 1,
+    _ => game.HandNumber,
+  });
 
   private static int ScoreOf(GameResponse game, Team team) => team == Team.NorthSouth ? game.Scores.NorthSouth : game.Scores.EastWest;
 
