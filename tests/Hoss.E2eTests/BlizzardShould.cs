@@ -120,16 +120,55 @@ public sealed class BlizzardShould(HossAppFixture app)
       "each further brisk tilt thickens it a little, never past the cap");
   }
 
-  // The traces (BlizzardTraces.js): an iPhone's motion while it is shaken on purpose or handled as usual (owner's
-  // decision: on a phone the shake starts the blizzard, the tilt only leans the snow). A shake, or a few flicks of the
-  // wrist, must start it within 2 s; everyday handling never.
+  /// <summary>
+  /// Sends <paramref name="count"/> jolts (m/s², across) or twists (°/s, around the long side), each the other way from
+  /// the one before, <paramref name="every"/> ms apart, and returns how strong the blizzard is just after the last.
+  /// </summary>
+  private Task<double> PhoneAsync(string kind, double size, int count, int every) => RunAsync<double>($$"""
+    const sky = b.create();
+    let at = 0;
+    for (let i = 0; i < {{count}}; i++, at += {{every}}) {
+      const v = (i % 2 ? -1 : 1) * {{size.ToString(System.Globalization.CultureInfo.InvariantCulture)}};
+      b.motion(sky, '{{kind}}' === 'jolt'
+        ? { acceleration: { x: v, y: 0, z: 0 }, rotationRate: { alpha: 0, beta: 0, gamma: 0 } }
+        : { acceleration: { x: 0, y: 0, z: 0 }, rotationRate: { alpha: 0, beta: 0, gamma: v } }, at);
+    }
+    return b.intensity(sky, at + 1000);
+    """);
+
+  // A firm shake on a phone (owner, on build 64: "too sensitive"): a jolt of 13 m/s² or a twist of 180°/s, the other way
+  // from the last, four within three seconds.
   [Theory]
-  [InlineData("a quick shake of the wrist, ±7° across, 3 a second")]
-  [InlineData("a big shake of the wrist, ±12° across, 3 a second")]
-  [InlineData("a shake forward and back, ±10°, 3 a second")]
-  [InlineData("a jiggle side to side, ±3 cm, 3 a second (the hand moves, the phone hardly turns)")]
-  [InlineData("three brisk tilts to the right and back, 20° in a quarter second, from a phone already leaning 20°")]
-  [InlineData("three brisk tilts forward and back, 20° in a quarter second")]
+  [InlineData("jolt", 11)]
+  [InlineData("twist", 150)]
+  public async Task TakeNoNoticeOfAGentleShake(string kind, double size)
+  {
+    (await PhoneAsync(kind, size, 8, 200)).Should().Be(0, "a gentle shake, however long, only leans the snow");
+  }
+
+  [Theory]
+  [InlineData("jolt", 14)]
+  [InlineData("twist", 200)]
+  public async Task StartAfterFourFirmShakes(string kind, double size)
+  {
+    (await PhoneAsync(kind, size, 3, 200)).Should().Be(0, "three firm shakes are not yet a blizzard");
+    (await PhoneAsync(kind, size, 4, 200)).Should().BePositive("the fourth starts it");
+  }
+
+  [Fact]
+  public async Task NeedTheFourFirmShakesWithinThreeSeconds()
+  {
+    (await PhoneAsync("jolt", 14, 4, 1100)).Should().Be(0, "four shakes over 3.3 s are too far apart");
+  }
+
+  // The traces (BlizzardTraces.js): an iPhone's motion while it is shaken on purpose or handled as usual (owner's
+  // decision: on a phone the shake starts the blizzard, the tilt only leans the snow; on build 64, "too sensitive"). A
+  // firm shake must start it within 2 s; everyday handling, a gentle wiggle and brisk tilts never.
+  [Theory]
+  [InlineData("a firm shake of the wrist, ±12° across, 3 a second")]
+  [InlineData("a big shake of the wrist, ±20° across, 4 a second")]
+  [InlineData("a firm shake forward and back, ±12°, 3 a second")]
+  [InlineData("a firm jiggle side to side, ±4 cm, 3.5 a second (the hand moves, the phone hardly turns)")]
   public async Task StartWithinTwoSecondsOfAShake(string trace)
   {
     var after = await PlayTraceAsync(trace);
@@ -138,8 +177,13 @@ public sealed class BlizzardShould(HossAppFixture app)
   }
 
   [Theory]
+  [InlineData("a gentle wiggle of the wrist, ±7° across, 3 a second")]
+  [InlineData("a gentle jiggle side to side, ±3 cm, 3 a second")]
+  [InlineData("brisk tilts left and right, 20° in a quarter second, six times")]
+  [InlineData("brisk tilts forward and back, 20° in a quarter second, six times")]
   [InlineData("reading the screen for ten seconds")]
   [InlineData("walking while reading, two steps a second")]
+  [InlineData("walking briskly while reading, three steps a second")]
   [InlineData("picking the phone up from the table to read it")]
   [InlineData("putting the phone down on the table (a knock as it lands)")]
   [InlineData("turning round to look behind, and back")]
@@ -148,7 +192,7 @@ public sealed class BlizzardShould(HossAppFixture app)
   {
     var after = await PlayTraceAsync(trace);
 
-    after.Should().Be(-1, "holding, carrying and putting the phone down never blows up a blizzard");
+    after.Should().Be(-1, "holding, carrying, putting the phone down and gentle moves never blow up a blizzard");
   }
 
   /// <summary>
@@ -232,7 +276,7 @@ public sealed class BlizzardShould(HossAppFixture app)
         let t = 0;
         const timer = setInterval(() => {
           t += 16;
-          const a = t < 1500 ? 11 * Math.sin(2 * Math.PI * 3 * t / 1000) : 0;
+          const a = t < 1500 ? 18 * Math.sin(2 * Math.PI * 3.5 * t / 1000) : 0;
           dispatchEvent(new DeviceMotionEvent('devicemotion', {
             acceleration: { x: a, y: 0, z: 0 }, rotationRate: { alpha: 0, beta: 0, gamma: 0 }, interval: 16,
           }));
@@ -266,7 +310,7 @@ public sealed class BlizzardShould(HossAppFixture app)
     page.Locator("[data-testid=snowfall] > .veil").EvaluateAsync<double>("e => +getComputedStyle(e).opacity");
 
   /// <summary>
-  /// Shakes the phone: a flick of the wrist left and right in turn, 3 a second, for a second and a half, then held
+  /// Shakes the phone firmly: a flick of the wrist left and right in turn, ±14°, 3 a second, for a second and a half, then held
   /// still. The page hears the tilt and the motion, as on an iPhone.
   /// </summary>
   private static Task ShakeAsync(IPage page) => page.EvaluateAsync("""
@@ -275,11 +319,11 @@ public sealed class BlizzardShould(HossAppFixture app)
       window.__shake = setInterval(() => {
         t += 16;
         const w = 2 * Math.PI * 3, on = t < 1500 ? 1 : 0;
-        const gamma = on * 10 * Math.sin(w * t / 1000);
+        const gamma = on * 14 * Math.sin(w * t / 1000);
         dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
         dispatchEvent(new DeviceMotionEvent('devicemotion', {
-          acceleration: { x: -on * 12 * Math.sin(w * t / 1000), y: 0, z: 0 },
-          rotationRate: { alpha: 0, beta: 0, gamma: on * 10 * w * Math.cos(w * t / 1000) }, interval: 16,
+          acceleration: { x: -on * 16 * Math.sin(w * t / 1000), y: 0, z: 0 },
+          rotationRate: { alpha: 0, beta: 0, gamma: on * 14 * w * Math.cos(w * t / 1000) }, interval: 16,
         }));
         if (!on) clearInterval(window.__shake);
       }, 16);
