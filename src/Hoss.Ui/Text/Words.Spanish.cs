@@ -148,7 +148,7 @@ public sealed partial record Words
       Team = names => "EQUIPO " + names,
       And = " Y ",
       EmptySeat = "Asiento libre",
-      AddBot = "AGREGAR BOT",
+      AddBot = "BOT",   // after the button's +: "AGREGAR BOT" overflowed neon's seat at 390 wide
       AddBotTo = team => $"Agregar un bot a {team}",
       AddBotToYourTeam = "Agregar un bot a tu equipo",
       AddBotToOtherTeam = "Agregar un bot al otro equipo",
