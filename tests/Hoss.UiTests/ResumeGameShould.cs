@@ -4,6 +4,7 @@ using Hoss.Features.CreateGame;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
+using Hoss.Features.PlayWithBots;
 using Hoss.Features.Rematch;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
@@ -362,7 +363,7 @@ public sealed class ResumeGameShould : UiTest
 
     cut.WaitForElement("[data-testid=resume-ask-new]").Click();
 
-    cut.WaitForAssertion(() => Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/games"));
+    cut.WaitForAssertion(() => Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == PlayWithBots.Route, "the lesson is one call to a table of bots"));
   }
 
   [Fact]
