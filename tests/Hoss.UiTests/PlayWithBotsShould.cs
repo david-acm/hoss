@@ -122,4 +122,30 @@ public sealed class PlayWithBotsShould : UiTest
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId={Me}"));
     Posts().Should().HaveCount(2, "a 409 means the random code was taken: nothing was written");
   }
+
+  [Fact]
+  public void StopAfterThreeCollidedDraws()
+  {
+    Api.Conflict(HttpMethod.Post, PlayWithBots.Route, times: 3);
+    ScriptATableOfBots();
+    var cut = NamedLanding();
+
+    Deal(cut, "Easy");
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain("Couldn't create a game"));
+    Navigation.Uri.Should().Be("http://localhost/");
+    Posts().Should().HaveCount(3);
+  }
+
+  [Fact]
+  public void SayTheTableCannotBeReachedWhenTheCallGetsNoAnswer()
+  {
+    Api.Unreachable(HttpMethod.Post, PlayWithBots.Route);
+    var cut = NamedLanding();
+
+    Deal(cut, "Easy");
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Should().Contain(Hoss.Ui.GameSession.Unreachable));
+    Navigation.Uri.Should().Be("http://localhost/");
+  }
 }
