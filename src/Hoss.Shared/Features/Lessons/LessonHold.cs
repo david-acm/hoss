@@ -1,4 +1,4 @@
-namespace Hoss.Features.LessonHold;
+namespace Hoss.Features.Lessons;
 
 /// <summary>
 /// The lesson hold (LEARN TO PLAY): while the coach shows something on the felt that the learner reads, their page asks

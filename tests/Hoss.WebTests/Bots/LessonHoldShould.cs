@@ -1,6 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.JoinGame;
-using Hoss.Features.LessonHold;
+using Hoss.Features.Lessons;
 using Hoss.Realtime;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Http.Connections;

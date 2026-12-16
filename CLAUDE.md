@@ -231,6 +231,12 @@ seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token chec
 3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
 answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
 `IdleReminder` once per move. Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
+**Lesson hold** (LEARN TO PLAY): the other thing a client says on the hub is `GameHub.HoldForLesson(gameId, playerId,
+seatToken, hold)` (`Hoss.Shared/Features/Lessons/LessonHold`): the learner's page keeps the bots waiting while the coach
+shows something on the felt, and lets go on NEXT, GOT IT or SKIP. Only the one person at a table of bots, with the seat's
+token (`LessonHolds.Check`); in memory (`Features/Bots/LessonHolds`), at most 60 s (`LessonHold.Longest`), never stored or
+logged. `BotDriverHandler` waits on it after the thinking time, so the held turn is sent when the hold ends (the version
+check still drops it if the table moved); a restart forgets every hold (`LessonHoldShould`).
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
 `GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after

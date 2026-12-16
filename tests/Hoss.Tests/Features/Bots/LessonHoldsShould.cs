@@ -1,6 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.Bots;
-using Hoss.Features.LessonHold;
+using Hoss.Features.Lessons;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.Tests.Features.Bots;
