@@ -58,7 +58,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
                               app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
-                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks), Layout/CornerBar (every
+                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks, Ask: its look, shared by the
+                              landing page's question before a new game), Layout/CornerBar (every
                               screen, fixed top-right, in the same place on landing, lobby and table: one pill of Sound (one
                               tap mutes the sounds and the music, the next brings back what was on: GameSettings.Mute/Unmute), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
                               game + ⓘ pill sits left of it, the info sheet, the lobby header and the landing sign keep clear of it;
@@ -78,7 +79,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
-                              BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
+                              way back, a slim strip under the logo, and its question before a new game, "You're still
+                              in game N" RESUME / START NEW; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
                               WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
@@ -573,7 +575,7 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 `Hoss.Ui` at build time (an `EmbeddedResource` in `Hoss.Ui.csproj`; the Dockerfile copies the folder), parsed by the pure
 `WhatsNew/ReleaseNoteParser`: no endpoint, no server call, so the iOS app has them offline. Only `audience: players`
 notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
-sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
+sheet, and once a "New since you last played" card in the landing page's fan slot (never beside the way back to a game,
 never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
 dismissing the card writes it). A note with `flag: <HossFeatures name>` is shown only while that flag is on
 (`ReleaseNotes.Shown`, re-rendered on `FeatureFlags.Changed`), and its id stays in the seen mark so it counts as new

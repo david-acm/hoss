@@ -11,9 +11,9 @@
 
 /* A tall phone: the plaque would reach the corner bar (Layout/CornerBar, fixed top-right), so the page starts below it
    (the sign gives that height back, at the end of this file). A short phone has no height to spare: its sign is small
-   and sits in the strip beside the bar, as it does with BACK TO YOUR GAME (.resuming below). */
+   and sits in the strip beside the bar. */
 @media (max-width: 479px) and (min-height: 761px) {
-  .landing:not(.resuming) {
+  .landing {
     padding-top: calc(12px + 44px + 8px);
   }
 }
@@ -155,7 +155,7 @@
 }
 
 /* The two ways to play: big tiles, an icon, the mode in the display face and one short line. Filled gold, or outlined
-   while BACK TO YOUR GAME holds the one filled button. */
+   while the way back's RESUME holds the one filled button. */
 .tile {
   display: flex;
   align-items: center;
@@ -325,38 +325,17 @@
   color: var(--hoss-primary);
 }
 
-/* Back to your game: on top while a remembered game is still going. The fan steps aside so nothing scrolls. */
-.landing.resuming {
-  padding-top: clamp(10px, 2dvh, 40px);
-}
-
-.landing.resuming .logo {
-  --logo-h: clamp(52px, 7dvh, 110px);
-  margin-bottom: clamp(8px, 2dvh, 30px);
-}
-
-/* With the way back on top, a desktop still has room for a mid-sized plaque under the card. */
-@media (min-width: 720px) and (min-height: 900px) {
-  .landing.resuming .logo {
-    --logo-h: clamp(90px, 11dvh, 130px);
-  }
-}
-
-/* On a phone the BACK TO YOUR GAME card would reach the corner bar in the top-right corner: the sign goes first,
-   in the strip beside the bar, and the card starts below both. */
-@media (max-width: 539px) {
-  .landing.resuming .logo {
-    order: -1;
-  }
-}
-
+/* Back to your game (owner: a slim strip under the sign): while a remembered game is still going, a band about 70px
+   tall under the tagline says which game, where it is and the score, beside RESUME and a quiet ✕ that forgets it. The
+   sign keeps its full size at the top and the fan and the tiles keep their places below it. */
 .resume {
   width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: clamp(6px, 1dvh, 28px);
-  padding: 14px 16px 2px;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  margin-top: clamp(10px, 2dvh, 20px);
+  padding: 6px 0 6px 12px;
   box-sizing: border-box;
   border: 2px solid var(--hoss-primary);
   border-radius: var(--hoss-radius-large);
@@ -364,65 +343,82 @@
   box-shadow: var(--hoss-card-shadow);
 }
 
-.resume-head {
+.resume-facts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The code and where the hand is share a row where there is room (a desktop) and stack on a phone. */
+.resume-line {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-/* On a phone the card reaches toward the corner bar (Layout/CornerBar): the title keeps clear of it. */
-@media (max-width: 480px) {
-  .resume-head {
-    padding-right: 36px;
-  }
-}
-
-.resume-title {
-  margin: 0;
-  font-family: var(--hoss-font-display);
-  font-weight: 400;
-  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
-  letter-spacing: .08em;
-  color: var(--hoss-primary);
+  gap: 1px 8px;
+  min-width: 0;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .resume-code {
+  flex: none;
   font-family: var(--hoss-font-label);
-  font-weight: 600;
-  font-size: calc(15px * var(--hoss-label-scale));
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
   letter-spacing: .1em;
-  color: var(--hoss-text-muted);
-}
-
-.resume-facts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
+  color: var(--hoss-primary);
 }
 
 .resume-stage {
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--hoss-text);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--hoss-text-muted);
 }
 
 .resume-score {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 5px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 14px;
+  line-height: 1.2;
   letter-spacing: .04em;
   color: var(--hoss-text);
 }
 
+.resume-team {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
 .resume ::deep .main {
-  height: 52px;
-  margin-top: 4px;
+  flex: none;
+  height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 10px;
+}
+
+/* A narrow phone (360px wide and less): where the hand is steps out of sight (still read out) and
+   the two scores may take a row each, so the strip keeps three short lines beside RESUME. */
+.resume {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .resume-stage {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* RESUME is a filled MudButton, flat Primary by MudBlazor: polished brass like the other main buttons, with
@@ -432,18 +428,25 @@
   box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
 }
 
+/* Forget it: a quiet ✕, a full 44px target. */
 .forget {
-  align-self: center;
-  min-height: 44px;
-  padding: 0 12px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
   border: 0;
+  border-radius: var(--hoss-radius-pill);
   background: var(--hoss-clear);
-  font-family: var(--hoss-font);
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: underline;
   color: var(--hoss-text-muted);
   cursor: pointer;
+}
+
+.forget svg {
+  width: 18px;
+  height: 18px;
 }
 
 .forget:focus-visible {
@@ -502,44 +505,6 @@
   .join-row {
     margin-top: -2px;
   }
-
-  /* With the way back on top: the sign gets small, the card's two buttons share a row, and the field labels step
-     out of sight (still read out; the placeholders say the same). */
-  .landing.resuming {
-    padding-top: 8px;
-  }
-
-  .landing.resuming .logo {
-    --logo-h: 60px;
-    margin-bottom: 10px;
-  }
-
-  .resume {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 8px;
-    margin-bottom: 10px;
-    padding: 10px 12px;
-  }
-
-  .resume-head,
-  .resume-facts {
-    grid-column: 1 / -1;
-  }
-
-  .resume ::deep .main {
-    height: 48px;
-    margin-top: 0;
-  }
-
-  .resuming .field-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 /* The shortest (iPhone SE in Safari, 375×553): the fan steps aside too, and the gaps close up a little more. */
@@ -552,36 +517,13 @@
     gap: 4px;
   }
 
-  .landing.resuming .logo {
-    --logo-h: 52px;
-    margin-bottom: 6px;
-  }
-
-  .resume {
-    row-gap: 4px;
-    padding: 8px 12px;
-  }
-
-  .resume-facts {
-    column-gap: 8px;
-  }
-
-  .resume-stage {
-    font-size: 16px;
-  }
-
-  .resume-score {
-    gap: 4px;
-    font-size: 15px;
-  }
-
   .tagline {
     margin-bottom: 14px;
   }
 }
 
 /* New since you last played (What's new): in the fan's place, once, while this device has not seen the newest notes.
-   A quiet card like BACK TO YOUR GAME's, with a brass edge on wood; the whole line under the title opens the notes. */
+   A quiet card like the way back's, with a brass edge on wood; the whole line under the title opens the notes. */
 /* A grid: the dismiss button has the top-right cell to itself, and the title and the headline share the column left of
    it, so a headline of any length wraps clear of the button (and never takes the bottom of its tap target). */
 .news {
@@ -823,13 +765,13 @@
 /* A tall phone: the page starts below the corner bar (top of this file), and the sign gives back that height, so the
    foot (and the season's small cross below it) stays where it was. Short phones have their own, smaller sign above. */
 @media (max-width: 479px) and (min-height: 761px) {
-  .landing:not(.resuming) .logo {
+  .landing .logo {
     --logo-h: clamp(96px, calc(16dvh - 36px), 150px);
   }
 }
 
 @media (max-width: 479px) and (max-height: 760px) {
-  .landing:not(.resuming) .logo {
+  .landing .logo {
     --logo-h: 52px;
     margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
   }

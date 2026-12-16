@@ -130,7 +130,13 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     invite by code") and **PLAY WITH BOTS** ("Deal now · Easy or Medium"). A quiet "Have a code? JOIN A GAME"
     line under them opens the code field and JOIN in place.
   - The tiles are never disabled: a tap without a name focuses the field and says "Your name first".
-  - While a game is going, BACK TO YOUR GAME stays on top as the only filled button; the tiles are outlined.
+  - While a game is going, the way back is a slim strip (about 70px) under the logo and its tagline: the game's
+    code, where the hand is and the score, RESUME (the only filled button; the tiles are outlined) and a quiet ✕ that
+    forgets it. The logo keeps its full size at the top; the fan, the name and the two tiles keep their places.
+  - With a game going, PLAY WITH FRIENDS, PLAY WITH BOTS (before the level), JOIN A GAME and LEARN TO PLAY first ask
+    "You're still in game N": RESUME goes back to the table, START NEW carries on with what was tapped (its new seat
+    then replaces the remembered one). The Leave game question's look (`Components/Ask`); Escape or a tap outside
+    closes it and nothing changes.
   - PLAY WITH BOTS asks the level after the tap: a bottom sheet on a phone, a centred dialog on a desktop,
     EASY and MEDIUM with one line each; one tap deals; ✕, back, Escape or a tap outside cancels. The level
     picked last is highlighted and tagged LAST TIME but still asked (`hoss-bot-level`); the first time,
@@ -161,7 +167,7 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     built into `Hoss.Ui`, so reading them needs no server and works offline in the app.
   - Where: a quiet "What's new" link at the landing page's foot (beside Privacy and Support), a folded "What's new" row
     in the game info sheet (under How Hoss works), and once, on the landing page, a "New since you last played" card in
-    the fan's place, naming the newest note ("· and 2 more"). Never mid-game, and not while BACK TO YOUR GAME is shown
+    the fan's place, naming the newest note ("· and 2 more"). Never mid-game, and not while the way back to a game is shown
     (one card at a time). The whole line opens the notes; ✕ dismisses. Either way the card does not come back until
     a newer note ships.
   - The notes open in a sheet (a bottom sheet on a phone, a centred dialog on a wide screen) that scrolls inside itself:
