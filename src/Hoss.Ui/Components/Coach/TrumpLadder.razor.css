@@ -1,10 +1,11 @@
-/* Over the whole felt while the step is up (the trick waits under it: the bots are held): above the trick's cards (2),
-   under the seat badges laid over the felt's edges on a phone (4), so your partner's name stays in view. Cards sized
-   from the felt, a size container: seven across on the trump ladder, six across in two rows for the other suits. */
+/* Over the felt while the step is up (the trick waits under it: the bots are held), above the trick and, on a phone,
+   above the opponents' badges on the felt's sides (the strip needs the felt's whole width); it starts below the
+   partner's badge on the top edge, so your partner's name stays in view. Cards sized from the felt, a size container:
+   seven across on the trump ladder, six across in two rows for the other suits. */
 .ladder {
   position: absolute;
-  inset: 0;
-  z-index: 3;
+  inset: var(--ladder-top, 0) 0 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -72,6 +73,15 @@
   font-weight: 700;
   color: var(--hoss-text-muted);
   text-decoration: line-through;
+}
+
+/* The phone table: the partner's badge hangs over the felt's top edge. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .ladder {
+    --ladder-top: 22px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
 }
 
 @keyframes ladder-in {
