@@ -850,29 +850,46 @@
   }
 }
 
-/* The shortest phone drawn edge to edge (375×553 under an iPhone's notch and over its home indicator, --inset): the
-   page has that much less height, so the air above the sign and round the tagline, the sign itself and the tiles give it
-   back (the tiles keep their 44px icon), with or without the way back to a game and Records in the foot. With no
-   insets (--inset 0) nothing here changes. */
+/* The shortest phone (375×553). The way back to a game keeps clear air above the name field, as the sections below it
+   do. Drawn edge to edge (under an iPhone's notch and over its home indicator, --inset) the page has that much less
+   height: the air above the sign, round the tagline, inside the strip, under the name and above the foot gives it back,
+   and the tiles lose the extra height their content never used (their 6px over the title stays for the snow cap). The
+   sign keeps its size. With no insets (--inset 0) nothing but the strip's gap changes. */
 @media (max-width: 479px) and (max-height: 600px) {
   .landing.full-sign {
     --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
-    padding-top: max(4px, calc(clamp(12px, 3dvh, 24px) - .15 * var(--inset)));
-  }
-
-  .landing.full-sign .logo {
-    --logo-h: calc(62px - .1 * var(--inset));
+    padding-top: max(3px, calc(clamp(12px, 3dvh, 24px) - .2 * var(--inset)));
   }
 
   .landing.full-sign .tagline {
-    margin-top: max(4px, calc(10px - .1 * var(--inset)));
-    margin-bottom: max(6px, calc(14px - .1 * var(--inset)));
+    margin-top: max(2px, calc(10px - .1 * var(--inset)));
+    margin-bottom: max(4px, calc(14px - .12 * var(--inset)));
   }
 
+  .landing.full-sign.resuming .resume {
+    margin-bottom: 10px;
+    padding-top: max(3px, calc(6px - .04 * var(--inset)));
+    padding-bottom: max(3px, calc(6px - .04 * var(--inset)));
+  }
+
+  .landing.full-sign .form ::deep .name-field {
+    margin-bottom: max(8px, calc(16px - var(--form-gap) - .05 * var(--inset)));
+  }
+
+  .landing.full-sign .form ::deep .field .mud-input-outlined input {
+    padding-top: max(10px, calc(12px - .03 * var(--inset)));
+    padding-bottom: max(10px, calc(12px - .03 * var(--inset)));
+  }
+
+  /* 4px less under the icon, none over it: the title stays where it was, clear of the snow cap. */
   .landing.full-sign .tile {
-    min-height: max(56px, calc(64px - .1 * var(--inset)));
-    padding-top: max(4px, calc(6px - .03 * var(--inset)));
+    min-height: max(60px, calc(64px - .05 * var(--inset)));
+    padding-top: min(8px, calc(6px + .03 * var(--inset)));
     padding-bottom: max(4px, calc(6px - .03 * var(--inset)));
+  }
+
+  .landing.full-sign .foot {
+    margin-top: max(0px, calc(2px - .03 * var(--inset)));
   }
 }
 
