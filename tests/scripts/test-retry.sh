@@ -18,6 +18,9 @@
 #   --results-directory) is in the job's uploaded artifact (docs/ci-timeouts.md). A rerun that aborts is reported alike.
 # - No retry when the output names no failed test (a build error, a crashed host) or more than $RETRY_MAX (default 5)
 #   failed: that is a break, not a flake. The first run's exit code is returned.
+# - With $FLAKY_RECORDS set (CI's test jobs), each retried test leaves one record file there: its name, the step's
+#   label, the rerun's verdict and the first run's failure message. ci.yml's "Flaky test issues" job turns them into
+#   one GitHub issue per test (.github/scripts/ci-issues.sh, #222). Unset (a local run), nothing is written.
 set -uo pipefail
 
 if [[ $# -lt 3 || $2 != dotnet ]]; then
@@ -101,25 +104,47 @@ rerun_code=${PIPESTATUS[0]}
 [[ $rerun_code -ne 0 ]] && reported_abort "$work/rerun.log" "$label (rerun)"
 mapfile -t still < <(failed_tests "$work/rerun.log")
 
+# The rerun's verdict on one retried test: failed when the rerun failed and named it (or named no test at all).
+verdict_of() {
+  local s
+  [[ $rerun_code -eq 0 ]] && { echo passed; return; }
+  [[ ${#still[@]} -eq 0 ]] && { echo failed; return; }
+  for s in "${still[@]}"; do [[ $s == "$1" ]] && { echo failed; return; }; done
+  echo passed
+}
+
 {
   echo "### Retried tests: $label"
   echo
   echo "| Test | First run | Rerun |"
   echo "|---|---|---|"
   for t in "${failed[@]}"; do
-    verdict=passed
-    if [[ $rerun_code -ne 0 ]]; then
-      verdict=failed
-      if [[ ${#still[@]} -gt 0 ]]; then
-        verdict=passed
-        for s in "${still[@]}"; do [[ $s == "$t" ]] && verdict=failed; done
-      fi
-    fi
+    verdict=$(verdict_of "$t")
     echo "| \`$t\` | failed | $verdict |"
   done
   echo
-  echo "A test that needed a retry twice in a week moves to the nightly run with an issue (CLAUDE.md, flaky tests)."
+  echo "CI files each retried test as a \`flaky\` issue (the Flaky test issues job); a test that needed a retry twice in a week moves to the nightly run (CLAUDE.md, flaky tests)."
 } >> "$summary"
+
+# The first run's message for <test>: the lines under "Error Message:" after its first "Failed <test>" line, up to its
+# stack trace or output (at most 60 lines).
+first_message() {   # first_message <log> <test>
+  awk -v t="$2" '
+    !found { line = $0; sub(/^[[:space:]]+/, "", line)
+             if (index(line, "Failed " t " [") == 1 || index(line, "Failed " t "(") == 1) found = 1; next }
+    !inmsg { if ($0 ~ /^[[:space:]]*Error Message:[[:space:]]*$/) { inmsg = 1; next } else exit }
+    /^[[:space:]]*(Stack Trace:|Standard Output Messages:|Standard Error Messages:|Failed |Passed |Skipped )/ { exit }
+    /^[^[:space:]]/ { exit }
+    { sub(/^[[:space:]]+/, ""); print; if (++n == 60) exit }' "$1"
+}
+
+if [[ -n ${FLAKY_RECORDS:-} ]] && mkdir -p "$FLAKY_RECORDS"; then
+  for t in "${failed[@]}"; do
+    verdict=$(verdict_of "$t")
+    record=$(mktemp "$FLAKY_RECORDS/retry-XXXXXX.txt") || continue
+    { echo "test: $t"; echo "step: $label"; echo "rerun: $verdict"; echo "message:"; first_message "$work/first.log" "$t"; } > "$record"
+  done
+fi
 
 for t in "${failed[@]}"; do
   echo "::warning title=Flaky test retried::$t failed, then was rerun once ($label)"
