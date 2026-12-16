@@ -25,15 +25,26 @@ public sealed class GameSettings
 
   /// <summary>
   /// Background music, one quiet tune per theme (hoss-music.js, docs/sound-and-haptics.md): on the landing page, the
-  /// lobby and the table. Off until the player turns it on; its own switch, independent of Sound.
+  /// lobby and the table. On until the player turns it off (owner's decision; it starts on the player's first tap, as
+  /// browsers require); its own switch, independent of Sound. An iPhone's ring/silent switch mutes it like the sounds:
+  /// it plays through the same ambient audio session.
   /// </summary>
-  public bool Music { get; private set; }
+  public bool Music { get; private set; } = true;
 
-  /// <summary>Stub (red): whether this device's stored choices have been read back.</summary>
-  public bool Recalled => false;
+  /// <summary>
+  /// Whether this device's stored choices (Layout/SettingsKeeper) have been read back and applied. Until then the
+  /// switches hold the defaults, so the music waits for it: a player who turned Music off never hears it start.
+  /// </summary>
+  public bool Recalled { get; private set; }
 
-  /// <summary>Stub (red).</summary>
-  public void MarkRecalled() => throw new NotImplementedException();
+  /// <summary>Layout/SettingsKeeper: the stored choices are applied (or there were none to read).</summary>
+  public void MarkRecalled()
+  {
+    if (Recalled)
+      return;
+    Recalled = true;
+    Changed?.Invoke();
+  }
 
   public event Action? Changed;
 

@@ -33,7 +33,7 @@ Nothing deletes games or feedback automatically today.
 |---|---|---|---|---|
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
 | `hoss-bot-level` | localStorage | `src/Hoss.Ui/BotLevelMemory.cs` | `Easy` or `Medium`: the level picked last in the bot level sheet (landing page's PLAY WITH BOTS, lobby's + ADD BOT), marked LAST TIME | Browser settings |
-| `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`) | `{"sound":bool,"vibration":bool,"music":bool}`: the Sound, Vibration and Music switches, written only when the player flips one; nothing stored means Sound and Vibration on and Music off (a value without `music`, stored before there was music, also keeps it off) | Browser settings |
+| `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`) | `{"sound":bool,"vibration":bool,"music":bool}`: the Sound, Vibration and Music switches, written only when the player flips one; nothing stored means Sound, Vibration and Music on (a value without `music`, stored before there was music, takes that default too; a stored `"music":false` keeps it off) | Browser settings |
 | `hoss-whats-new` | localStorage | `src/Hoss.Ui/WhatsNewMemory.cs` (written by `Components/WhatsNewList` when the notes are shown, and by the landing page when its "New since you last played" card is dismissed) | the ids of the newest day's release notes seen, space-separated (e.g. `2026-12-14-celebrations 2026-12-14-swap-asks-trump`); no player data | Browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
 | `hoss-records` | localStorage | `src/Hoss.Ui/Records/RecordMemory.cs` (written by `Components/GameWon` when a seated player's finished game is shown, and by the landing page when the remembered game turns out finished; read by `Components/RecordsSheet`); only with the `Records` flag on | the player's record on this device, folded by the pure `Records/RecordBook` from the finished games' own views: `{played, won, hossesCalled, hossesMade, doubleHossesCalled, doubleHossesMade, setsOnThem, bestComeback, streak, longestStreak, feats:[...], counted:[game codes]}`. No name, no seat token; never sent to the server | Browser settings (deleting the app) |
@@ -45,9 +45,9 @@ Nothing deletes games or feedback automatically today.
 
 Not stored: Guided and Reactions (`GameSettings`) are per circuit and reset on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. `hoss-music.js` (the Music switch, off by default) fetches one of two music files,
+(measuring seats) send nothing. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
 `/_content/Hoss.Ui/music/<tune>.ogg` or `.m4a`, from Hoss's own server (in the iOS app, from the app's own bundle),
-only once Music is on; the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
+only while Music is on and only after the player's first tap (the browser's rule for audio); the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
 (`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. In the Christmas season `hoss-snow.js`
 (`Components/Season/Snowfall`, landing page and lobby) reads the device's tilt (`deviceorientation`; on a desktop the

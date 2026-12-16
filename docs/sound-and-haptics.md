@@ -131,12 +131,16 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 ## Settings
 
 - **Sound: on by default** (it was off; before that, on).
+- **Music: on by default** (it was off): from the first tap on a device with no stored choice; a player who turned it
+  off keeps it off.
 - **Remembered on this device.** Sound, Vibration and Music are kept in localStorage under `hoss-settings`
   (`{"sound":false,"vibration":true,"music":true}`, `SettingsMemory`), in the browser and in the iOS app's web view alike.
   `Layout/SettingsKeeper` (in `MainLayout`, so on every page) reads it back on the page's first render, before the
   table can play a cue (a table plays nothing on its first look), and writes it whenever the player flips either
-  switch. Nothing stored means the defaults (Sound and Vibration on, Music off); a missing field keeps its default (a
-  value stored before Music existed keeps Music off); a value that is not ours is ignored. Guided and Reactions stay per visit. Listed on the privacy page and in
+  switch. Nothing stored means the defaults (Sound, Vibration and Music on); a missing field takes its default (a
+  value stored before Music existed plays the music); a stored `"music":false` keeps it off; a value that is not ours is
+  ignored. Once the stored choice is applied the keeper calls `GameSettings.MarkRecalled()`, and `MusicPlayer` asks
+  for nothing before that, so a player who turned Music off never hears it begin. Guided and Reactions stay per visit. Listed on the privacy page and in
   `docs/privacy-inventory.md`; pinned by `SettingsKeeperShould`.
 - **Vibration: on by default**, as before. On the web it only acts on a touch screen (`pointer: coarse`) with
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
@@ -272,9 +276,11 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   the music's ordinary sample-to-sample movement. The loop lengths are whole samples at 44.1 and 48 kHz.
 - **Where:** everywhere: the landing page, the lobby and the table (`Layout/MusicPlayer` is in `MainLayout`). It tells
   the module the theme's tune (`ThemeMusic.For`) with Music on (its carols' playlist in season), `null` with it off;
-  with Music off the module is not even loaded.
+  with Music off the module is not even loaded. **Music is on by default** (owner's decision, it was off): a device with
+  no stored choice plays it from the first tap.
 - **Starting:** browsers start audio only after a gesture. A page that has had one (the switch's own tap, a page
-  reached by tapping) starts at once; a reloaded page starts on the first tap or key. Fade in 1.5 s.
+  reached by tapping) starts at once; a freshly opened or reloaded page starts on the first tap or key (`pointerdown`,
+  `touchend`, `keydown`): before it no `AudioContext` is made and no file is fetched. Fade in 1.5 s.
 - **Level:** one fixed level, no slider: the files are at -16 LUFS and play at a gain of 0.045, about -43 LUFS, the
   level the owner heard in the prototype (8 to 10 dB under the cues). The device volume does the rest.
 - **Ducking:** under every cue but the card flicks and the bid tok (`deal`, `card`, `collect`, `bid`), the music drops
@@ -290,10 +296,11 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   controls.
 - **Sound and Music are independent switches:** music without the clicks, or the reverse; both off, nothing plays.
   The corner's sound button is the one control over both: one tap turns both off, the next brings back what was on.
-- **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, off by
-  default, old values), `SettingsSheetShould` (the switch), `CornerBarShould` and `GameSettingsMuteShould` (the corner mute), `MusicFilesShould` (both formats shipped, sizes, the
+- **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, on by
+  default, a stored off wins, old values), `SettingsSheetShould` (the switch), `CornerBarShould` and `GameSettingsMuteShould` (the corner mute), `MusicFilesShould` (both formats shipped, sizes, the
   loop length the score was rendered to, each carol 40 to 90 s and played through, the module's playlists equal to
-  `ThemeMusic.Carols`), and in a real browser `MusicShould` (plays once turned on, swaps with the theme, plays on the
+  `ThemeMusic.Carols`), and in a real browser `MusicShould` (on by default but nothing made, fetched or played before
+  the first tap, then plays, swaps with the theme, plays on the
   landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue, in season the carols
   one after another, shuffled, never one twice in a row; the module's `state()` reports what plays, `next()` and
   `seed(n)` move and fix the shuffle).

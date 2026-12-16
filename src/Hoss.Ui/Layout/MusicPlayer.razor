@@ -8,7 +8,9 @@
    lobby and the table. It tells wwwroot/hoss-music.js which tune is wanted (the theme's, with Music on) or none; the
    module fetches it, starts it on the player's first tap, loops it, cross-fades on a theme change, fades out while the
    page is hidden and ducks under the cues. In the Christmas season (the cascaded SeasonLook) it asks for the theme's
-   carols instead, which the module plays through one after another in a shuffled order (ThemeMusic.For). With Music off (the default) the module is never even loaded. The Music
+   carols instead, which the module plays through one after another in a shuffled order (ThemeMusic.For). Music is on by
+   default, but nothing is asked before SettingsKeeper has read back this device's stored choice
+   (GameSettings.Recalled), so a remembered Music off never starts; with Music off the module is never even loaded. The Music
    feature flag (docs/feature-flags.md) switched off silences it whatever the switch says. Renders nothing. *@
 
 @code {
@@ -22,7 +24,7 @@
   [CascadingParameter]
   public SeasonLook? Season { get; set; }
 
-  private string? Wanted => Settings.Music && Flags.IsOn(HossFeatures.Music) ? ThemeMusic.For(Themes.Current.Name, Season) : null;
+  private string? Wanted => Settings.Recalled && Settings.Music && Flags.IsOn(HossFeatures.Music) ? ThemeMusic.For(Themes.Current.Name, Season) : null;
 
   protected override void OnInitialized()
   {
