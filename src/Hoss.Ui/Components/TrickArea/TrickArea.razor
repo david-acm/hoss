@@ -10,7 +10,10 @@
    taken while the table was open stays as a layer carrying data-collect-to (the winner's side), held for a
    moment with the winning card raised, then gathered and slid to the winner. Cards that land in one update
    are staggered, and a lead waits for the trick being collected (--arrive-delay). hoss-card-motion.js
-   measures the real seats for the CSS and arms it (data-armed). Nothing moves on first load. *@
+   measures the real seats for the CSS and arms it (data-armed). Nothing moves on first load.
+   The right bar (CardMotion.Slams: the jack of trump, the highest card) arrives with a slam (data-slam): lifted big,
+   dropped hard, squashed on impact with a ring and a few bits thrown out, and hoss-card-motion.js jolts the felt. The
+   impact plays over the trick's hold, so nothing waits for it. *@
 
 @if (!Overlay || _collecting.Count > 0)
 {
@@ -23,7 +26,7 @@
         @foreach (var slot in _collecting)
         {
           var place = Place(slot.Position);
-          <div class="slot @place" @key="slot.Card" data-testid="collect-@place">
+          <div class="slot @place @(Slamming(slot, _layerArrivals) ? "slamming" : "")" @key="slot.Card" data-testid="collect-@place">
             @CardIn(slot, _layerArrivals, slot.Tag is not null ? "won" : null)
             @if (!NextTrickStarted)
             {
@@ -38,7 +41,7 @@
       @foreach (var slot in Slots)
       {
         var place = Place(slot.Position);
-        <div class="slot @place" @key="@($"{place}:{slot.Card}")" data-place="@place" data-testid="trick-@place">
+        <div class="slot @place @(Slamming(slot, _arrivals) ? "slamming" : "")" @key="@($"{place}:{slot.Card}")" data-place="@place" data-testid="trick-@place">
           @if (slot.Placeholder)
           {
             <span class="placeholder">YOUR<br />CARD</span>
@@ -188,9 +191,21 @@
   private RenderFragment CardIn(TrickSlot slot, Dictionary<Card, (SeatPosition From, TimeSpan Delay)> arrivals, string? css) => __builder =>
   {
     var arriving = arrivals.TryGetValue(slot.Card!, out var arrival);
-    <div class="card-motion @css" data-arrive-from="@(arriving ? Place(arrival.From) : null)"
+    var slam = Slamming(slot, arrivals);
+    <div class="card-motion @css" data-arrive-from="@(arriving ? Place(arrival.From) : null)" data-slam="@slam"
          style="@(arriving && arrival.Delay > TimeSpan.Zero ? $"--arrive-delay: {Ms(arrival.Delay)}ms" : null)">
-      <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" Ours="slot.Ours" />
+      @if (slam)
+      {
+        @* The impact, under the card: a ring and six bits thrown out (sawdust and splinters, or a shockwave and pixels). *@
+        <span class="slam-impact" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <div class="slam">
+          <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" Ours="slot.Ours" />
+        </div>
+      }
+      else
+      {
+        <PlayingCard Card="slot.Card" Trump="Trump" Tag="@slot.Tag" Winning="slot.Tag is not null" Ours="slot.Ours" />
+      }
       @if (css == "won")
       {
         @* In season, a small sparkle round the card that took the trick, while the trick is held. *@
@@ -198,6 +213,10 @@
       }
     </div>
   };
+
+  /// <summary>The card is arriving now and is the right bar: it slams down.</summary>
+  private bool Slamming(TrickSlot slot, Dictionary<Card, (SeatPosition From, TimeSpan Delay)> arrivals) =>
+    slot.Card is { } card && arrivals.ContainsKey(card) && CardMotion.Slams(card, Trump);
 
   private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
 
