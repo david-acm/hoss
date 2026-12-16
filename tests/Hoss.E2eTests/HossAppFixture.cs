@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Hoss.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -11,6 +12,7 @@ using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
 using Microsoft.Extensions.Configuration.Memory;
+using Hoss.Ui;
 using Hoss.Ui.Theme;
 using Hoss.Web;
 using Microsoft.FeatureManagement;
@@ -184,6 +186,9 @@ public sealed class HossAppFixture : IAsyncLifetime
       .Addresses.First().Replace("[::]", "localhost").TrimEnd('/');
   }
 
+  /// <summary>Every pattern the host's haptics were handed, in order (the local host only; a live site keeps its own).</summary>
+  public static ConcurrentQueue<string> Felt { get; } = new();
+
   private sealed class HostFactory(string connectionString, E2eFlags flags) : WebApplicationFactory<Program>
   {
     public FlagSwitches Switches { get; } = new();
@@ -201,6 +206,13 @@ public sealed class HossAppFixture : IAsyncLifetime
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
         services.AddSingleton(new SeasonCalendar(TimeProvider.System) { Forced = DefaultSeason });   // InSeason forces one
         services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
+        // A host with native haptics, as the iOS app is (Layout/HostHaptics registers the relay on every page): what it
+        // is handed is kept in Felt (NativeHapticsShould). The browser's own navigator.vibrate is then not used.
+        services.AddSingleton(new Haptics(pattern =>
+        {
+          Felt.Enqueue(pattern);
+          return Task.CompletedTask;
+        }));
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
         {
