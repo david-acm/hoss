@@ -15,6 +15,12 @@ concurrency:
 permissions:
   contents: read
 
+# Testcontainers' cleanup container (Ryuk) is the one image the tests pull from Docker Hub, and runners' Docker Hub
+# credentials have been refused ("authentication required"), failing every test that starts SQL Server. A CI runner
+# is thrown away after its job, so nothing is left for Ryuk to clean up.
+env:
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
 jobs:
   changes:
     name: What changed
@@ -23,7 +29,13 @@ jobs:
     # counts a job skipped as not needed as a pass. A docs-only change runs this job and "CI result" only.
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
     outputs:
+      # The quarantined flaky tests ("<issue>\t<test>" lines; .github/scripts/quarantine.sh): every test step below
+      # leaves them out through test-retry.sh (QUARANTINE), and quarantine-nightly.yml runs them.
+      quarantine: ${{ steps.quarantine.outputs.tests }}
       build-test: ${{ steps.scope.outputs['build-test'] }}
       chaos: ${{ steps.scope.outputs['chaos'] }}
       coverage: ${{ steps.scope.outputs['coverage'] }}
@@ -45,6 +57,19 @@ jobs:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: bash .github/scripts/ci-scope.sh --git
+
+      # Read once here, so every test job of the run leaves out the same tests. A PR that closes a quarantined test's
+      # issue runs it again (its fix); GitHub refusing quarantines nothing (a warning) and never fails CI.
+      - name: Quarantined tests
+        id: quarantine
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          bash .github/scripts/quarantine.sh list quarantine.tsv
+          bash .github/scripts/quarantine.sh summary quarantine.tsv >> "$GITHUB_STEP_SUMMARY"
+          { echo "tests<<QUARANTINE_EOF"; cat quarantine.tsv; echo "QUARANTINE_EOF"; } >> "$GITHUB_OUTPUT"
 
   sql-image:
     name: SQL Server image
@@ -106,6 +131,8 @@ jobs:
       # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
       # `flaky-issues` job, which files them as issues (#222).
       FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
+      # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
+      QUARANTINE: ${{ needs.changes.outputs.quarantine }}
     steps:
       - uses: actions/checkout@v7
 
@@ -193,6 +220,12 @@ jobs:
         run: |
           shellcheck .github/scripts/ci-issues.sh tests/scripts/ci-issues.test.sh
           bash tests/scripts/ci-issues.test.sh
+
+      # The flaky-test quarantine: which tests CI leaves out, and the nightly that runs them, against a fake gh.
+      - name: Script tests (quarantine)
+        run: |
+          shellcheck .github/scripts/quarantine.sh tests/scripts/quarantine.test.sh
+          bash tests/scripts/quarantine.test.sh
 
       # The E2E jobs' bounded, retried, cached Chromium OS packages (.github/actions/chromium), against fake pwsh/dpkg.
       - name: Script tests (chromium-deps.sh)
@@ -366,6 +399,8 @@ jobs:
       # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
       # `flaky-issues` job, which files them as issues (#222).
       FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
+      # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
+      QUARANTINE: ${{ needs.changes.outputs.quarantine }}
     steps:
       - uses: actions/checkout@v7
 
@@ -502,6 +537,8 @@ jobs:
       # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
       # `flaky-issues` job, which files them as issues (#222).
       FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
+      # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
+      QUARANTINE: ${{ needs.changes.outputs.quarantine }}
     steps:
       - uses: actions/checkout@v7
 
