@@ -34,7 +34,7 @@ public sealed class ReactionsShould : UiTest
     var bubble = Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left, "Ben")
       .Find("[data-testid=reaction]");
 
-    bubble.ClassList.Should().Contain(["reaction", "seat", "left", "cheer"]);
+    bubble.ClassList.Should().Contain(["reaction", "seat", "left", "cheer"]).And.NotContain("aside");
     bubble.GetAttribute("data-spot").Should().Be("left");
     bubble.GetAttribute("data-kind").Should().Be("TrickWon");
     bubble.QuerySelector(".words")!.TextContent.Should().Be("Aha!");
@@ -68,6 +68,7 @@ public sealed class ReactionsShould : UiTest
       .Find("[data-testid=reaction]");
 
     bubble.GetAttribute("data-kind").Should().Be("Void");
+    bubble.ClassList.Should().Contain("aside", "said mid-trick, it keeps beside the cards on the felt");
     bubble.QuerySelector(".words .suit-glyph")!.TextContent.Should().Be(CardText.Symbol(Suit.Hearts),
       "the display faces have no suit glyphs (SuitText)");
     bubble.QuerySelector(".words")!.TextContent.Should().Be($"I don't have a {CardText.Symbol(Suit.Hearts)}!");

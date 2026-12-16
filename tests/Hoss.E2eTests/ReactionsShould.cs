@@ -122,6 +122,11 @@ public sealed class ReactionsShould(HossAppFixture app)
       await Assertions.Expect(bubble.Locator(".suit-glyph")).ToHaveCountAsync(1);
       await Assertions.Expect(bubble).ToContainTextAsync("I don't have a");
       (await bubble.EvaluateAsync<bool>(FitsTheTable)).Should().BeTrue("the shout stays inside its bubble and on the table");
+      // A card that has just landed may still slide in under it: wait for the table to settle (the bubble holds 1.8 s).
+      var settled = page.WaitForFunctionAsync(CardsClear, await bubble.ElementHandleAsync(), new() { Timeout = 1500 });
+      (await settled.ContinueWith(t => t.IsCompletedSuccessfully)).Should().BeTrue(
+        $"the shout comes mid-trick: the cards on the felt stay readable (covered at {page.ViewportSize!.Width}x{page.ViewportSize.Height}: "
+        + string.Join(", ", await bubble.EvaluateAsync<string[]>(CardsCovered)) + ")");
     }, theme);
   }
 
@@ -152,6 +157,23 @@ public sealed class ReactionsShould(HossAppFixture app)
 
   /// <summary>The trumps that, on the seeded deck, bring each moment about (see the tests above).</summary>
   private const string VoidTrump = "Spades", SetTrump = "Spades";
+
+  /// <summary>Whether a bubble covers no card (<see cref="CardsCovered"/>).</summary>
+  private const string CardsClear = "bubble => (" + CardsCovered + ")(bubble).length === 0";
+
+  /// <summary>The cards on the felt (or in the hand) that a bubble, drawn unrotated, covers.</summary>
+  private const string CardsCovered = """
+    bubble => {
+      bubble.style.transform = 'var(--shift)';
+      const b = bubble.getBoundingClientRect();
+      const covered = [...document.querySelectorAll('.playing-card')].filter(c => {
+        const r = c.getBoundingClientRect();
+        return r.width > 1 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+      }).map(c => c.getAttribute('aria-label') ?? c.textContent.trim());
+      bubble.style.transform = '';
+      return covered;
+    }
+    """;
 
   /// <summary>Whether a bubble's words stay inside it and the bubble (unrotated) on the shouts' layer.</summary>
   private const string FitsTheTable = """
