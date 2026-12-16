@@ -145,6 +145,20 @@ public class LessonHoldsShould
   }
 
   [Fact]
+  public void Forget_holds_that_ran_out_once_many_games_were_held()
+  {
+    var holds = new LessonHolds(_clock);
+    foreach (var game in Enumerable.Range(1, 1024))
+      holds.Hold(game);
+    _clock.Advance(LessonHold.Longest);
+
+    holds.Hold(GameCode);
+
+    holds.IsHeld(GameCode).Should().BeTrue();
+    holds.IsHeld(1).Should().BeFalse("its minute is over");
+  }
+
+  [Fact]
   public void Release_a_table_that_was_never_held_without_complaint()
   {
     var holds = new LessonHolds(_clock);

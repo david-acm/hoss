@@ -1,10 +1,15 @@
 using Hoss.Domain;
 using Hoss.Features.JoinGame;
 using Hoss.Features.Lessons;
-using Hoss.Realtime;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Http.Connections;
-using Microsoft.AspNetCore.SignalR.Client;
+using Alba;
+using Wolverine;
+using Wolverine.Tracking;
+using Hoss.Ui;
+using Hoss.WebTests.Harness.Chaos;
+using Microsoft.AspNetCore.Http.Connections.Client;
+using Microsoft.Extensions.Logging.Abstractions;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Bots;
@@ -75,7 +80,7 @@ public class LessonHoldShould(AppFixture fixture) : IntegrationTest(fixture)
     (await screen.HoldAsync(gameId, ann with { SeatToken = "" }, hold: true)).Should().Be(LessonHoldOutcome.SeatTokenRequired);
     (await screen.HoldAsync(gameId, ann with { SeatToken = "not-anns" }, hold: true)).Should().Be(LessonHoldOutcome.SeatTokenRequired);
 
-    await TrackAsync(() => ReadyAsync(gameId, ann));
+    await ReadyAsync(gameId, ann);
     (await EventsOf(gameId)).Should().Contain(e => e is V1.HandDealt, "nothing was held: the bots moved at once");
   }
 
@@ -114,9 +119,12 @@ public class LessonHoldShould(AppFixture fixture) : IntegrationTest(fixture)
     return (gameId, ann);
   }
 
-  /// <summary>Ann readies up inside a tracked session: it ends once every bot move it set off has been played.</summary>
+  /// <summary>
+  /// Ann readies up inside a tracked session: it ends once every bot move it set off has been played. It lasts as long
+  /// as the test holds the bots, so it gets a minute rather than the default five seconds.
+  /// </summary>
   private Task ReadyAsync(int gameId, JoinGameResponse ann) =>
-    TrackAsync(() => Host.Scenario(s =>
+    Host.TrackActivity(TimeSpan.FromSeconds(60)).ExecuteAndWaitAsync((IMessageContext _) => Host.Scenario(s =>
     {
       s.Post.Url($"/api/games/{gameId}/players/{ann.PlayerId}/ready");
       s.StatusCodeShouldBeOk();
@@ -130,25 +138,23 @@ public class LessonHoldShould(AppFixture fixture) : IntegrationTest(fixture)
       await Task.Delay(TimeSpan.FromMilliseconds(20), bound.Token);
   }
 
+  /// <summary>The learner's page: the real <see cref="GameHubClient"/>, connected to the test host's hub.</summary>
   private async Task<Screen> ConnectAsync()
   {
-    var connection = new HubConnectionBuilder()
-      .WithUrl(new Uri(Host.Server.BaseAddress, "hubs/game"), options =>
-      {
-        options.HttpMessageHandlerFactory = _ => Host.Server.CreateHandler();
-        options.Transports = HttpTransportType.LongPolling;
-      })
-      .Build();
-    await connection.StartAsync();
-    return new Screen(connection);
+    var screen = new Screen(() => Host);
+    await screen.ConnectAsync(0);
+    return screen;
   }
 
-  /// <summary>The learner's page: one connection to the game hub.</summary>
-  private sealed class Screen(HubConnection connection) : IAsyncDisposable
+  private sealed class Screen(Func<IAlbaHost> host) : GameHubClient(new ChaosNavigation(), NullLogger<GameHubClient>.Instance)
   {
-    public Task<LessonHoldOutcome> HoldAsync(int gameId, JoinGameResponse seat, bool hold) =>
-      connection.InvokeAsync<LessonHoldOutcome>(LessonHold.Method, gameId, seat.PlayerId, seat.SeatToken, hold);
+    public async Task<LessonHoldOutcome> HoldAsync(int gameId, JoinGameResponse seat, bool hold) =>
+      await HoldForLessonAsync(gameId, seat.PlayerId, seat.SeatToken, hold) ?? throw new InvalidOperationException("no live connection");
 
-    public ValueTask DisposeAsync() => connection.DisposeAsync();
+    protected override void ConfigureConnection(HttpConnectionOptions options)
+    {
+      options.HttpMessageHandlerFactory = _ => host().Server.CreateHandler();
+      options.Transports = HttpTransportType.LongPolling;
+    }
   }
 }
