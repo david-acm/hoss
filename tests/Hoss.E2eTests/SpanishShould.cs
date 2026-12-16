@@ -88,6 +88,8 @@ public sealed class SpanishShould(HossAppFixture app)
       // The owner's pick: CONTINUAR, not SEGUIR, on one line beside the code.
       await Assertions.Expect(page.Locator("[data-testid=resume-game]")).ToHaveTextAsync("Continuar");
       await AssertOneLineAsync(page, "[data-testid=resume-game]");
+      await AssertLeftOfAsync(page, "[data-testid=resume-code]", "[data-testid=resume-game]");
+      await AssertLeftOfAsync(page, "[data-testid=resume-stage]", "[data-testid=resume-game]");
       (await page.Locator("[data-testid=resume-strip]").BoundingBoxAsync())!.Height.Should().BeLessThanOrEqualTo(80, "the way back stays a slim strip");
     }, Sizes, theme, PickedSpanish, seatOf: seat);
 
@@ -121,6 +123,21 @@ public sealed class SpanishShould(HossAppFixture app)
       """);
     fit[2].Should().BeLessThan(1, $"{selector}'s label is on one line");
     fit[0].Should().BeLessThanOrEqualTo(fit[1] - 2 * Room, $"{selector}'s label ({fit[0]:0}px) keeps {Room}px each side in its {fit[1]:0}px button");
+  }
+
+  /// <summary>A text ends a few pixels before a button starts, so the button covers none of it.</summary>
+  private static async Task AssertLeftOfAsync(IPage page, string selector, string button)
+  {
+    var right = await page.Locator(selector).EvaluateAsync<double>(
+      """
+      e => {
+        const r = document.createRange(); r.selectNodeContents(e);
+        return Math.max(...[...r.getClientRects()].filter(x => x.width > 0).map(x => x.right));
+      }
+      """);
+    const double Air = 4;
+    var left = (await page.Locator(button).BoundingBoxAsync())!.X;
+    right.Should().BeLessThanOrEqualTo(left - Air, $"{selector} ends ({right:0}px) {Air}px before {button} starts ({left:0}px)");
   }
 
   /// <summary>Spanish runs longer: a line written to fit one line must not wrap onto a second.</summary>
