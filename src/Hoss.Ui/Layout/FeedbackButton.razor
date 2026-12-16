@@ -10,7 +10,7 @@
    SEND. *@
 
 <button type="button" class="feedback-open" data-testid="feedback-button" aria-label="Send feedback"
-        aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
+        aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")" @onclick="Open" @ref="_button">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z" />
@@ -28,7 +28,7 @@
       {
         <p class="feedback-line" role="status" data-testid="feedback-thanks">Thanks! Every note is read.</p>
         <div class="feedback-actions">
-          <button type="button" class="send" data-testid="feedback-done" @onclick="Close">CLOSE</button>
+          <button type="button" class="send" data-testid="feedback-done" @onclick="Close" @ref="_done">CLOSE</button>
         </div>
       }
       else
@@ -92,12 +92,32 @@
     _failed = false;
   }
 
-  private void Close() => _open = false;
+  private ElementReference _button;
+  private ElementReference _done;
+  private bool _thanksFocused;
 
-  private void OnKeyDown(KeyboardEventArgs e)
+  /// <summary>The dialog closes (CANCEL, CLOSE, Escape) and the focus goes back to the button that opened it.</summary>
+  private Task Close()
   {
-    if (e.Key == "Escape")
-      Close();
+    _open = false;
+    return Focusing.TryAsync(_button);
+  }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  /// <summary>Sent: the text field that held the focus is gone, so CLOSE takes it and Escape still reaches the dialog.</summary>
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!(_open && _sent))
+    {
+      _thanksFocused = false;
+      return;
+    }
+
+    if (_thanksFocused)
+      return;
+    _thanksFocused = true;
+    await Focusing.TryAsync(_done);
   }
 
   private async Task SendAsync()

@@ -11,7 +11,7 @@
 {
   <div class="settings-scrim" data-testid="settings-scrim" @onclick="Close"></div>
   <section class="settings" data-enter="pull-down" role="dialog" aria-modal="true" aria-labelledby="settings-title" data-testid="settings-sheet"
-           @onkeydown="OnKeyDown">
+           @onkeydown="OnKeyDown" tabindex="-1" @ref="_sheet">
     <div class="head">
       <h2 id="settings-title">SETTINGS</h2>
       <button type="button" class="close" aria-label="Close settings" data-testid="close-settings" @onclick="Close">
@@ -78,6 +78,27 @@
     Settings.Changed += OnChanged;
     Themes.Changed += OnChanged;
     Flags.Changed += OnChanged;
+  }
+
+  private ElementReference _sheet;
+  private bool _focused;
+
+  /// <summary>
+  /// The gear keeps the focus when it is clicked, outside the sheet: the sheet takes it once open, so Escape reaches it
+  /// (and a screen reader starts in it). The corner bar gives it back to the gear on close.
+  /// </summary>
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!Open)
+    {
+      _focused = false;
+      return;
+    }
+
+    if (_focused)
+      return;
+    _focused = true;
+    await Focusing.TryAsync(_sheet);
   }
 
   private Task Close() => OnClose.InvokeAsync();

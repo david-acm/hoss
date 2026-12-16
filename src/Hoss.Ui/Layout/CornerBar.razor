@@ -28,7 +28,7 @@
     </svg>
   </button>
   <button type="button" class="corner-button settings @(_settings ? "open" : "")" data-testid="settings-button" aria-label="Settings"
-          aria-haspopup="dialog" aria-expanded="@(_settings ? "true" : "false")" @onclick="() => _settings = true">
+          aria-haspopup="dialog" aria-expanded="@(_settings ? "true" : "false")" @onclick="() => _settings = true" @ref="_gear">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="3" />
@@ -38,10 +38,18 @@
   <FeedbackButton />
 </div>
 
-<SettingsSheet Open="_settings" OnClose="() => _settings = false" />
+<SettingsSheet Open="_settings" OnClose="CloseSettingsAsync" />
 
 @code {
   private bool _settings;
+  private ElementReference _gear;
+
+  /// <summary>The sheet closes (✕, the scrim, Escape) and the focus goes back to the gear that opened it.</summary>
+  private Task CloseSettingsAsync()
+  {
+    _settings = false;
+    return Focusing.TryAsync(_gear);
+  }
 
   // Something can be heard: the game's sounds, or music that is on and shipped.
   private bool Audible => Settings.Sound || (Settings.Music && Flags.IsOn(HossFeatures.Music));

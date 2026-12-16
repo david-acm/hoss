@@ -25,7 +25,7 @@
   <header class="top">
     <span class="top-logo" data-testid="top-logo" aria-hidden="true">HOSS</span>
     <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" UsFrom="_motion.ScoreUsFrom" ThemFrom="_motion.ScoreThemFrom" Big="_motion.BigSwing" AfterTrick="_countAfterTrick"
-              SheetOpen="_sheetOpen" OnToggle="ToggleSheet" CanLeave="CanLeave" LeaveOpen="_confirmLeave" OnLeave="AskToLeave" />
+              SheetOpen="_sheetOpen" OnToggle="ToggleSheet" CanLeave="CanLeave" LeaveOpen="_confirmLeave" OnLeave="AskToLeave" @ref="_scoreBar" />
   </header>
 
   @if (View is { } view)
@@ -1060,7 +1060,14 @@
 
   private void ToggleSheet() => _sheetOpen = !_sheetOpen;
 
-  private void CloseSheet() => _sheetOpen = false;
+  private ScoreBar? _scoreBar;
+
+  /// <summary>The sheet closes (✕, the scrim, Escape) and the focus goes back to the ⓘ that opened it.</summary>
+  private Task CloseSheet()
+  {
+    _sheetOpen = false;
+    return _scoreBar?.FocusInfoAsync() ?? Task.CompletedTask;
+  }
 
   private static string PlaceholderStage(TableView view) => view.Stage.ToString();
 
