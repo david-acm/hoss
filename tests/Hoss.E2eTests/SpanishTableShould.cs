@@ -44,7 +44,7 @@ public sealed class SpanishTableShould(HossAppFixture app)
     });
 
     await CaptureAsync("bidding-waiting", Table(code, ids[(game.CurrentSeat!.Value + 1) % 4]), async (page, es) =>
-      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToContainTextAsync(es ? "APUESTA" : "BIDS NEXT"));
+      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToContainTextAsync(es ? "SIGUE" : "BIDS NEXT"));
   }
 
   [Fact]

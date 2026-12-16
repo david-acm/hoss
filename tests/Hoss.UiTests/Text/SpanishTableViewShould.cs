@@ -37,7 +37,7 @@ public sealed class SpanishTableViewShould
     var view = View(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
 
     view.Status.Should().Be("Esperando la apuesta de Dee");
-    view.BidSlots.Single(s => s.Next is not null).Next.Should().Be("DEE APUESTA");
+    view.BidSlots.Single(s => s.Next is not null).Next.Should().Be("DEE SIGUE");
     view.BidSlots.Single(s => s.Seat == 2).Bid.Should().Be("PASO");
   }
 

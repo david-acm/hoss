@@ -62,7 +62,7 @@ public sealed class SpanishTableShould : UiTest
   {
     var cut = Open(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
 
-    TextOf(cut.Find("[data-testid=bid-right] [data-testid=bid-next]")).Should().Be("DEE APUESTA");
+    TextOf(cut.Find("[data-testid=bid-right] [data-testid=bid-next]")).Should().Be("DEE SIGUE");
     TextOf(cut.Find("[data-testid=status]")).Should().Be("Esperando la apuesta de Dee");
   }
 
