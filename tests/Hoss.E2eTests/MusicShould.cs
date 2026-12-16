@@ -5,9 +5,9 @@ using Hoss.Ui.Theme;
 namespace Hoss.E2eTests;
 
 /// <summary>
-/// The background music in a real browser: off by default and nothing fetched; turned on in the settings sheet it
-/// plays the theme's tune (after a tap, as browsers require), loops it seamlessly, swaps it with the theme, is
-/// remembered and plays on the landing page too, fades out while the page is hidden and comes back (on a new AudioContext when
+/// The background music in a real browser: on by default, but nothing fetched or played before the player's first tap
+/// (browsers require one); then it plays the theme's tune, loops it seamlessly, swaps it with the theme; turned off it
+/// is remembered and nothing is fetched; remembered on it plays on the landing page too, fades out while the page is hidden and comes back (on a new AudioContext when
 /// iOS left the old one stuck) and ducks under a cue; in season the
 /// theme's carols, each played through and then another, shuffled.
 /// hoss-music.js reports what it plays through <c>state()</c>, the hook these tests read.
@@ -22,9 +22,10 @@ public sealed class MusicShould(HossAppFixture app)
     $"() => window.__music && __music.state().track === '{tune}' && __music.state().playing";
 
   private static readonly Dictionary<string, string> MusicOn = new() { ["hoss-settings"] = """{"sound":true,"vibration":true,"music":true}""" };
+  private const string MusicOff = """{"sound":true,"vibration":true,"music":false}""";
 
   [Fact]
-  public async Task PlayTheThemesTuneOnceTurnedOnAndSwapItWithTheTheme()
+  public async Task PlayTheThemesTuneByDefaultFromTheFirstTapAndSwapItWithTheTheme()
   {
     using var api = app.Api();
     var (code, player) = await DealtAsync(api);
@@ -33,14 +34,12 @@ public sealed class MusicShould(HossAppFixture app)
     {
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToBeVisibleAsync();
       await page.EvaluateAsync(Hook);
-      await page.ClickAsync("[data-testid=settings-button]");
-      await Assertions.Expect(page.Locator("[data-testid=switch-music]")).ToHaveAttributeAsync("aria-checked", "false");
 
-      await page.ClickAsync("[data-testid=switch-music]");
+      await page.ClickAsync("[data-testid=settings-button]");
 
       await Assertions.Expect(page.Locator("[data-testid=switch-music]")).ToHaveAttributeAsync("aria-checked", "true");
       await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
-      await page.WaitForFunctionAsync("() => JSON.parse(localStorage.getItem('hoss-settings')).music === true");
+      (await page.EvaluateAsync<string?>("() => localStorage.getItem('hoss-settings')")).Should().BeNull("the default is not a choice");
       var loop = await page.EvaluateAsync<JsonElement>("() => __music.state()");
       (loop.GetProperty("loopEnd").GetDouble() - loop.GetProperty("loopStart").GetDouble()).Should().BeApproximately(32.75, 0.001);
       loop.GetProperty("duration").GetDouble().Should().BeApproximately(33.75, 0.05, "the file holds the loop and half a second of it either side");
@@ -52,9 +51,35 @@ public sealed class MusicShould(HossAppFixture app)
   }
 
   [Fact]
+  public async Task WaitForTheFirstTapBeforeFetchingOrPlaying()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    var fetched = new List<string>();
+    page.Request += (_, request) => { if (request.Url.Contains("/music/")) fetched.Add(request.Url); };
+    var errors = new List<string>();
+    page.PageError += (_, error) => errors.Add(error);
+    await page.GotoAsync("/");
+    await page.Locator("[data-testid=play-friends]").WaitForAsync();
+    await page.EvaluateAsync(Hook);
+    await page.WaitForFunctionAsync("() => __music.state().wanted === 'brass-rail-waltz'");
+
+    (await page.EvaluateAsync<string?>("() => __music.state().track")).Should().BeNull("browsers start audio only after a gesture");
+    (await page.EvaluateAsync<bool>("async () => (await import('./_content/Hoss.Ui/hoss-feedback.js')).audioContext() === null"))
+      .Should().BeTrue("no AudioContext is made before the first tap");
+    fetched.Should().BeEmpty("nothing is fetched before the first tap");
+
+    await page.Mouse.ClickAsync(2, 2);
+
+    await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
+    errors.Should().BeEmpty();
+  }
+
+  [Fact]
   public async Task FetchNothingWhileMusicIsOff()
   {
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-settings', {JsonSerializer.Serialize(MusicOff)});");
     var page = await context.NewPageAsync();
     var fetched = new List<string>();
     page.Request += (_, request) => { if (request.Url.Contains("/music/")) fetched.Add(request.Url); };
@@ -65,7 +90,7 @@ public sealed class MusicShould(HossAppFixture app)
     await page.Mouse.ClickAsync(2, 2);
 
     (await page.EvaluateAsync<string?>("() => __music.state().track")).Should().BeNull();
-    fetched.Should().BeEmpty("the music is fetched only once the player turns it on");
+    fetched.Should().BeEmpty("a player who turned the music off gets none, whatever the default");
   }
 
   [Theory]

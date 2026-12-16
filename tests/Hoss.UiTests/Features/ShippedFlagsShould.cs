@@ -27,6 +27,7 @@ public sealed class ShippedFlagsShould : UiTest
   {
     var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-music.js");
     module.SetupVoid("want", _ => true).SetVoidResult();
+    Settings.MarkRecalled();   // as SettingsKeeper does once the device's stored choice is read
     return module;
   }
 

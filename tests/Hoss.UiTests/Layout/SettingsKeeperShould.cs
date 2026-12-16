@@ -6,8 +6,8 @@ namespace Hoss.UiTests.Layout;
 
 /// <summary>
 /// The Sound, Vibration and Music choices are remembered on this device (localStorage <c>hoss-settings</c>): nothing
-/// stored means the defaults (Sound and Vibration on, Music off); a stored choice wins when a page loads; flipping a
-/// switch writes it.
+/// stored means the defaults (Sound, Vibration and Music on); a stored choice wins when a page loads (a player who turned
+/// Music off keeps it off); flipping a switch writes it.
 /// </summary>
 public sealed class SettingsKeeperShould : UiTest
 {
@@ -71,28 +71,63 @@ public sealed class SettingsKeeperShould : UiTest
 
     cut.InvokeAsync(() => Settings.SetSound(false));
 
-    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":false,"vibration":true,"music":false}"""));
+    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":false,"vibration":true,"music":true}"""));
   }
 
   [Fact]
-  public void KeepMusicOffWhenNothingIsStored()
+  public void TurnMusicOnWhenNothingIsStored()
   {
     Stored(null);
 
     Render<SettingsKeeper>();
 
-    Settings.Music.Should().BeFalse("music is off until the player turns it on");
+    Settings.Music.Should().BeTrue("music is on until the player turns it off (owner's decision)");
+    Writes().Should().BeEmpty("the default is not a choice");
   }
 
   [Fact]
-  public void KeepMusicOffForAChoiceStoredBeforeThereWasMusic()
+  public void MarkTheChoiceRecalledOnceItIsRead()
+  {
+    Stored("""{"sound":true,"vibration":true,"music":false}""");
+    Settings.Recalled.Should().BeFalse();
+
+    var cut = Render<SettingsKeeper>();
+
+    cut.WaitForAssertion(() => Settings.Recalled.Should().BeTrue("the music may start now"));
+    Settings.Music.Should().BeFalse("the stored choice was applied first");
+  }
+
+  [Fact]
+  public void MarkTheChoiceRecalledWithoutStorage()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", SettingsMemory.StorageKey).SetException(new Microsoft.JSInterop.JSException("no storage"));
+
+    var cut = Render<SettingsKeeper>();
+
+    cut.WaitForAssertion(() => Settings.Recalled.Should().BeTrue("with nothing to read, the defaults hold"));
+    Settings.Music.Should().BeTrue();
+  }
+
+  [Fact]
+  public void TurnMusicOnForAChoiceStoredBeforeThereWasMusic()
   {
     Stored("""{"sound":false,"vibration":true}""");
 
     var cut = Render<SettingsKeeper>();
 
     cut.WaitForAssertion(() => Settings.Sound.Should().BeFalse());
-    Settings.Music.Should().BeFalse();
+    Settings.Music.Should().BeTrue("that player never chose about the music");
+  }
+
+  [Fact]
+  public void KeepMusicOffForAPlayerWhoTurnedItOff()
+  {
+    Stored("""{"sound":true,"vibration":true,"music":false}""");
+
+    var cut = Render<SettingsKeeper>();
+
+    cut.WaitForAssertion(() => Settings.Music.Should().BeFalse("a remembered choice wins over the default"));
+    Writes().Should().BeEmpty("reading the choice back is not a new choice");
   }
 
   [Fact]
@@ -107,14 +142,14 @@ public sealed class SettingsKeeperShould : UiTest
   }
 
   [Fact]
-  public void RememberMusicWhenThePlayerTurnsItOn()
+  public void RememberMusicWhenThePlayerTurnsItOff()
   {
     Stored(null);
     var cut = Render<SettingsKeeper>();
 
-    cut.InvokeAsync(() => Settings.SetMusic(true));
+    cut.InvokeAsync(() => Settings.SetMusic(false));
 
-    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":true,"vibration":true,"music":true}"""));
+    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":true,"vibration":true,"music":false}"""));
   }
 
   [Fact]

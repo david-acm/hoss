@@ -9,6 +9,12 @@ namespace Hoss.UiTests;
 public sealed class GameSettingsMuteShould : UiTest
 {
   [Fact]
+  public void PlayTheMusicByDefault()
+  {
+    new Hoss.Ui.GameSettings().Music.Should().BeTrue("music is on until the player turns it off (owner's decision)");
+  }
+
+  [Fact]
   public void SilenceTheSoundsAndTheMusicInOneChange()
   {
     Settings.SetMusic(true);
@@ -35,6 +41,7 @@ public sealed class GameSettingsMuteShould : UiTest
   [Fact]
   public void BringBackOnlyTheSoundsWhenTheMusicWasOff()
   {
+    Settings.SetMusic(false);
     Settings.Mute();
 
     Settings.Unmute();
@@ -46,6 +53,7 @@ public sealed class GameSettingsMuteShould : UiTest
   public void TurnTheSoundsOnWhenNothingWasMutedByTheButton()
   {
     // Sound switched off by hand (or remembered off from an earlier visit): the button brings the sounds back.
+    Settings.SetMusic(false);
     Settings.SetSound(false);
 
     Settings.Unmute();

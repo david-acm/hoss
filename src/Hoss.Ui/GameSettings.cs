@@ -29,6 +29,12 @@ public sealed class GameSettings
   /// </summary>
   public bool Music { get; private set; }
 
+  /// <summary>Stub (red): whether this device's stored choices have been read back.</summary>
+  public bool Recalled => false;
+
+  /// <summary>Stub (red).</summary>
+  public void MarkRecalled() => throw new NotImplementedException();
+
   public event Action? Changed;
 
   // What Sound and Music were when the corner's button muted them, so its next tap brings back exactly that. Per circuit,
