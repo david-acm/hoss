@@ -151,6 +151,13 @@ public sealed class SpanishTableShould(HossAppFixture app)
       await page.Locator("[data-testid=history-row]").Last.WaitForAsync();
       await Assertions.Expect(page.Locator("[data-testid=won-headline]")).ToContainTextAsync(es ? "¡GANAMOS!" : "WE WIN!");
       await Assertions.Expect(page.Locator("#history-title")).ToHaveTextAsync(es ? "RONDA A RONDA" : "HAND BY HAND");
+      var spill = await page.EvaluateAsync<string[]>("""
+        () => [...document.querySelectorAll('[data-testid=hand-history] th, [data-testid=hand-history] td')].filter(c => {
+          const r = c.getBoundingClientRect(), box = document.querySelector('[data-testid=hand-history]').getBoundingClientRect();
+          return r.right > box.right + 1 || r.right > innerWidth;
+        }).map(c => c.textContent.trim())
+        """);
+      spill.Should().BeEmpty($"the hand-by-hand table fits its box at {page.ViewportSize!.Width}px ({(es ? "Spanish" : "English")})");
     });
   }
 
