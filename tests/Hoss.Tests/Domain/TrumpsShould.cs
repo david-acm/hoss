@@ -107,6 +107,14 @@ public class TrumpsShould
   }
 
   [Fact]
+  public void Refuse_to_pick_the_winner_of_an_empty_trick()
+  {
+    var act = () => Trumps.WinningPlay(Array.Empty<Card>(), Suit.Spades);
+
+    act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("trick.Count");
+  }
+
+  [Fact]
   public void Allow_any_card_when_leading()
   {
     var hand = new[] { C("JS"), C("AH"), C("9D") };
