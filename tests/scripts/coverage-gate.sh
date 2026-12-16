@@ -11,10 +11,16 @@
 # 3. With a base ref: diff-cover over the lines this branch adds or changes. Files absent from every report
 #    (generated code, tests) are not counted.
 #
+# 4. JS (JS_COVERAGE: folders of V8 coverage files, the E2E shards' and node --test's): tests/scripts/js-coverage.mjs
+#    turns them into js.cobertura.xml, line coverage per script joins the summary, and with a base ref diff-cover
+#    reports the JS lines this branch adds or changes (js-diff.md). Report only, unless JS_FAIL_UNDER is set; no JS
+#    measured is a warning. It runs before step 3's gate, so a failing .NET gate still leaves the JS report.
+#
 # Usage: coverage-gate.sh <coverage-dir> [base-ref]
 # Env:   FAIL_UNDER (changed-lines threshold, %), MIN_LINES, REPORT_DIR (summary.md, diff.md, diff.html),
 #        EXPECT_ASSEMBLIES (comma list; default: the [Name]* entries of coverage.runsettings' Include),
-#        EXPECT_REPORTS (the number of reports; unset: any number, merged)
+#        EXPECT_REPORTS (the number of reports; unset: any number, merged),
+#        JS_COVERAGE (space-separated folders of V8 coverage JSON), JS_FAIL_UNDER (unset: the JS is reported, not gated)
 set -euo pipefail
 
 COV_DIR="${1:?usage: coverage-gate.sh <coverage-dir> [base-ref]}"
@@ -79,6 +85,17 @@ if missing:
              "<Include> element (Coverlet keeps only the first) and that a suite loads the assembly.")
 PY
 
+JS_REPORT=""
+if [ -n "${JS_COVERAGE:-}" ]; then
+  # shellcheck disable=SC2086 # one word per folder
+  if node "$(dirname "$0")/js-coverage.mjs" --root "$(git rev-parse --show-toplevel)" "$REPORT_DIR" $JS_COVERAGE; then
+    JS_REPORT="$REPORT_DIR/js.cobertura.xml"
+    { echo; cat "$REPORT_DIR/js-summary.md"; } >> "$REPORT_DIR/summary.md"
+  else
+    echo "::warning title=JS coverage::no coverage of src/Hoss.Ui/wwwroot/hoss-*.js in JS_COVERAGE ($JS_COVERAGE)"
+  fi
+fi
+
 [ -z "$BASE" ] && exit 0
 
 # diff-cover in its own venv (pinned; no system pip, which PEP 668 may refuse).
@@ -88,6 +105,15 @@ if [ ! -x "$VENV/bin/diff-cover" ]; then
   "$VENV/bin/pip" install --quiet --disable-pip-version-check "diff-cover==$DIFF_COVER_VERSION"
 fi
 
+js_status=0
+if [ -n "$JS_REPORT" ]; then
+  echo "coverage-gate: JS lines changed since '$BASE', ${JS_FAIL_UNDER:+fail-under ${JS_FAIL_UNDER}%}${JS_FAIL_UNDER:-report only}"
+  "$VENV/bin/diff-cover" "$JS_REPORT" --compare-branch "$BASE" --fail-under "${JS_FAIL_UNDER:-0}" \
+    --format "html:$REPORT_DIR/js-diff.html,markdown:$REPORT_DIR/js-diff.md" || js_status=$?
+  sed -i '1s/.*/### JS diff coverage'"${JS_FAIL_UNDER:+ (gate: ${JS_FAIL_UNDER}%)}${JS_FAIL_UNDER:- (report only)}"'/' "$REPORT_DIR/js-diff.md"
+fi
+
 echo "coverage-gate: lines changed since '$BASE', fail-under ${FAIL_UNDER}%"
 "$VENV/bin/diff-cover" "${reports[@]}" --compare-branch "$BASE" --fail-under "$FAIL_UNDER" \
   --format "html:$REPORT_DIR/diff.html,markdown:$REPORT_DIR/diff.md"
+exit "$js_status"

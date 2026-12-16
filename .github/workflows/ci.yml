@@ -151,6 +151,10 @@ jobs:
           shellcheck tests/scripts/coverage.sh tests/scripts/coverage-gate.sh tests/scripts/coverage-gate.test.sh
           bash tests/scripts/coverage-gate.test.sh
 
+      # The E2E shards' JS coverage -> Cobertura (tests/scripts/js-coverage.mjs), plain Node.
+      - name: Script tests (JS coverage)
+        run: node --test tests/scripts/js-coverage.test.mjs
+
       # The "CI result" job (the required check, #121): its verdict, and that it needs every other job.
       - name: Script tests (CI result)
         run: |
@@ -437,10 +441,11 @@ jobs:
   coverage:
     name: Coverage gate
     # After every suite: merges Build & test's three reports and the chaos shards' (EXPECT_REPORTS: 3 + one per chaos
-    # shard; a missing or empty one fails). Always: fails on a missing or near-empty report, and writes per-assembly
+    # shard; a missing or empty one fails), and reports the E2E shards' JS coverage of src/Hoss.Ui/wwwroot/hoss-*.js
+    # (JS_COVERAGE: per script, and the PR's changed JS lines; report only, see coverage-gate.sh). Always: fails on a missing or near-empty report, and writes per-assembly
     # line coverage. On a PR also gates the lines it adds or changes (diff-cover; the threshold is FAIL_UNDER in
     # tests/scripts/coverage-gate.sh). Reproduce locally: bash tests/scripts/coverage.sh
-    needs: [changes, build-test, chaos]
+    needs: [changes, build-test, chaos, e2e]
     if: ${{ needs.changes.outputs['coverage'] == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -457,15 +462,25 @@ jobs:
           pattern: coverage-data-*-${{ github.run_id }}
           path: coverage
 
+      - name: Download JS coverage data
+        uses: actions/download-artifact@v8
+        with:
+          pattern: js-coverage-*-${{ github.run_id }}
+          path: js-coverage
+
       - name: Coverage gate (changed lines)
         env:
           BASE_REF: ${{ github.base_ref }}
           EXPECT_REPORTS: 6
+          JS_COVERAGE: js-coverage
         run: bash tests/scripts/coverage-gate.sh coverage ${BASE_REF:+"origin/$BASE_REF"}
 
       - name: Coverage summary
         if: always()
-        run: cat coverage-report/summary.md coverage-report/diff.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: |
+          for f in summary.md diff.md js-diff.md; do
+            [ ! -f "coverage-report/$f" ] || { cat "coverage-report/$f"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload coverage report
         if: always()
@@ -539,10 +554,13 @@ jobs:
       # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
       # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 233 s + the 5-minute hang
       # timeout + room for the dump and a retry. A hang dump lands in test-results/trx, uploaded below.
+      # HOSS_JS_COVERAGE: the fixture records Chromium's coverage of src/Hoss.Ui/wwwroot/hoss-*.js (JsCoverage.cs; binary
+      # block coverage, no measurable cost), uploaded below for the Coverage gate job.
       - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
         timeout-minutes: 10
         env:
           CLASSES: ${{ matrix.e2e_classes }}
+          HOSS_JS_COVERAGE: ${{ github.workspace }}/js-coverage
         run: |
           # shellcheck disable=SC2086 # one word per class
           filter="Category=E2E&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
@@ -559,6 +577,15 @@ jobs:
           path: flaky-records/
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Upload JS coverage data
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: js-coverage-${{ matrix.shard }}-${{ github.run_id }}
+          path: js-coverage/
+          retention-days: 1
+          if-no-files-found: warn
 
       - name: Upload screenshots and test results
         if: always()

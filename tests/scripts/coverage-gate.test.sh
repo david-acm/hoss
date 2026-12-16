@@ -150,7 +150,7 @@ t_js_summary_lists_each_script() {
 
 t_js_changed_lines_are_reported_not_gated() {
   js_setup; BASE=main gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
-  exit_is 0 && grep -q 'hoss-one.js' "$WORK/out/js-diff.md" && grep -q '50%' "$WORK/out/js-diff.md"
+  exit_is 0 && grep -q "hoss-one" "$WORK/out/js-diff.md" && grep -q "Coverage\*\*: 50%" "$WORK/out/js-diff.md"
 }
 
 t_js_fail_under_gates_the_js() {
