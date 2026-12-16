@@ -43,7 +43,14 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   the wise men's star on the landing page (never on the logo) and one in the felt's top-right corner, across from the
   corner ornament, the nativity in outline in
   the hand summary's top-right corner, and the three wise men as a faded, slowly drifting procession behind the landing
-  page under their star (still with reduced motion). Carved line on wood, a thin glowing outline on neon.
+  page under their star, on empty ground only (owner, Dec 16: never behind text), in two passes taken in turn (owner,
+  Dec 16): one just below the logo (their feet in the gap between the sign and the line under it, the bodies behind
+  the sign's lower edge; measured from the logo element by `hoss-wise-men.js`), then, once they leave on the right,
+  one lower down: above the foot's links on a desktop, under them at the screen's edge on a phone, ending under the
+  star and cross. Where there is no gap under the logo (a short phone, whose small sign sits beside the corner bar, or
+  BACK TO YOUR GAME above the sign) both passes keep to the lower one; on a short phone showing BACK TO YOUR GAME they
+  are not shown at all. Still with reduced motion: standing on the upper pass's ground, left of the sign where they
+  fit, else on the lower one. Carved line on wood, a thin glowing outline on neon.
 - **Seats.**
   - Three minimal badges, each a team marker plus a name.
   - The seat whose turn it is gets an accent ring.

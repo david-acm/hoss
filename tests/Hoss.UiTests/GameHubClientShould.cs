@@ -34,6 +34,14 @@ public class GameHubClientShould
   }
 
   [Fact]
+  public async Task Hold_no_lesson_without_a_live_connection()
+  {
+    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog());
+
+    (await hub.HoldForLessonAsync(42, 1, "token", hold: true)).Should().BeNull("the bots simply do not wait");
+  }
+
+  [Fact]
   public void Retry_on_signalrs_schedule_and_then_every_30_seconds_without_giving_up()
   {
     var hub = new Schedule();

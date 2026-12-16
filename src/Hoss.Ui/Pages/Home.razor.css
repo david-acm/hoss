@@ -101,12 +101,14 @@
   margin-bottom: calc(16px - var(--form-gap));
 }
 
-.field-label {
-  font-family: var(--hoss-font-label);
-  font-weight: 600;
-  font-size: calc(14px * var(--hoss-label-scale));
-  letter-spacing: .5px;
-  color: var(--hoss-text-muted);
+/* The name field's label: read out, never shown (the placeholder already says "Your name"). */
+.read-only-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .form ::deep .field {
@@ -738,7 +740,6 @@
 /* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
    page's (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
 .tagline,
-.field-label,
 .or label,
 .join-link {
   position: relative;
@@ -757,7 +758,6 @@
 }
 
 .tagline::before,
-.field-label::before,
 .or label::before,
 .join-link::before,
 .foot::before {
