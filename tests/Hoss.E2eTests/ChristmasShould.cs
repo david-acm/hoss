@@ -826,8 +826,8 @@ public sealed class ChristmasShould(HossAppFixture app)
 
   /// <summary>
   /// The star the kings follow and the small cross under it stay in one column, the cross under the star; where the
-  /// procession runs under the column (a screen 720px wide and tall or more) it stands between the star and the
-  /// tallest rider.
+  /// procession's low pass runs under the column (a screen 720px wide and tall or more) it stands between the star
+  /// and the tallest rider of that pass.
   /// </summary>
   private static async Task AssertTheCrossStandsUnderTheStarAsync(IPage page)
   {
@@ -841,9 +841,9 @@ public sealed class ChristmasShould(HossAppFixture app)
     // A phone's riders cross the strip under its foot with the star on their line, and stop short of its column.
     if (page.ViewportSize!.Width < 720)
       return;
-    var riders = await page.EvaluateAsync<double>(
-      "Math.min(...[...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect().top))");
-    ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders");
+    // The low pass, the one that ends under the star (the high one crosses under the logo, far above it).
+    var riders = (await page.EvaluateAsync<double[]>(RidersAt, .8))[0];
+    ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders of the low pass");
   }
 
   /// <summary>The snow is behind the page (z-index -1) and never takes a tap.</summary>
