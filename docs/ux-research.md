@@ -43,7 +43,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   the wise men's star on the landing page (never on the logo) and one in the felt's top-right corner, across from the
   corner ornament, the nativity in outline in
   the hand summary's top-right corner, and the three wise men as a faded, slowly drifting procession behind the landing
-  page under their star (still with reduced motion). Carved line on wood, a thin glowing outline on neon.
+  page under their star (still with reduced motion), on empty ground only (owner, Dec 16: never behind text): above
+  the foot's links on a desktop, under them at the screen's edge on a phone, and not at all on a short phone showing
+  BACK TO YOUR GAME, which has no ground to spare. Carved line on wood, a thin glowing outline on neon.
 - **Seats.**
   - Three minimal badges, each a team marker plus a name.
   - The seat whose turn it is gets an accent ring.

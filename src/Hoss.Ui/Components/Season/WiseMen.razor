@@ -1,5 +1,6 @@
 @namespace Hoss.Ui.Components
-@* The three wise men, in season: a faded procession on camels crossing the lower background of the landing page, the
+@* The three wise men, in season: a faded procession on camels crossing the landing page's empty ground (above the foot on a desktop, under it on a
+   phone), the
    star they follow ahead of them. Very low contrast (--hoss-xmas-faded at --hoss-xmas-faded-opacity), behind the page
    like the Snowfall (z-index -1: everything paints over it) and never taking a tap. They walk (the owner's request): each
    camel paces on four legs bending at the knee, its body bobbing, neck nodding and tail swishing, the rider swaying with
@@ -59,8 +60,11 @@
   /// <summary>How long the procession takes to cross a desktop page: slow, at about the pace the camels step.</summary>
   public const int RideSeconds = 140;
 
-  /// <summary>The same crossing on a phone (narrower and smaller riders): shorter, so the feet don't slide.</summary>
-  public const int PhoneRideSeconds = 56;
+  /// <summary>
+  /// The same crossing on a phone (narrower, smaller riders, ending under the star at about 15vw instead of 40vw):
+  /// shorter, so the feet don't slide.
+  /// </summary>
+  public const int PhoneRideSeconds = 42;
 
   /// <summary>The same crossing on a large desktop (1600px wide or more).</summary>
   public const int WideRideSeconds = 210;
