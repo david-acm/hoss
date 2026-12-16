@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What runs before a push (CLAUDE.md), in one command: build Hoss.sln (Release, once), Hoss.Tests and Hoss.UiTests with
-# coverage, the codegen drift check, shellcheck on the shell scripts changed since the base, and the coverage gate on
+# coverage, the JS unit tests (tests/Hoss.JsTests, node --test, with V8 coverage), the codegen drift check, shellcheck on the shell scripts changed since the base, and the coverage gate on
 # those two suites (as `FAST=1 tests/scripts/coverage.sh`: no WebTests, no Docker). Stops at the first failure.
 # The slow tiers run only for the classes named with --slow (each a WebTests or E2E class, run with its own filter);
 # the full WebTests and E2E suites are left to CI.
@@ -54,6 +54,11 @@ for project in Hoss.Tests Hoss.UiTests; do
     --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory "$COV" || fail "$project"
 done
 
+# The wwwroot scripts' own tests: plain Node, under a second. Their coverage goes to the gate's JS report.
+step "JS unit tests (tests/Hoss.JsTests)"
+mkdir -p "$COV/js"
+NODE_V8_COVERAGE="$COV/js" node --test tests/Hoss.JsTests/*.test.mjs || fail "JS unit tests"
+
 # Always (it takes seconds): a changed endpoint needs its generated code committed, and CI fails on any drift.
 step "codegen (write + drift check)"
 ConnectionStrings__Hoss="Server=localhost;Database=unused;TrustServerCertificate=true" \
@@ -80,7 +85,7 @@ else
 fi
 
 step "coverage gate (changed lines since $BASE, without WebTests)"
-EXPECT_ASSEMBLIES="${EXPECT_ASSEMBLIES:-Hoss,Hoss.Ui}" bash tests/scripts/coverage-gate.sh "$COV" "$BASE" ||
+EXPECT_ASSEMBLIES="${EXPECT_ASSEMBLIES:-Hoss,Hoss.Ui}" JS_COVERAGE="$COV/js" bash tests/scripts/coverage-gate.sh "$COV" "$BASE" ||
   fail "coverage gate (WebTests did not run here: a line only they cover reads as uncovered; CI runs them)"
 
 for entry in ${slow[@]+"${slow[@]}"}; do
