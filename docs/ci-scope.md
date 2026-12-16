@@ -63,7 +63,7 @@ Its first job, **What changed** (`changes`), lists the changed files (a PR: the 
 | `tests/` | every job but Container image |
 | anything else (`src/`, `.github/`, build-wide files, a new path) | every job |
 
-Coverage gate runs only when Build & test and the chaos shards both do (it merges their reports). **SQL Server image**
+Coverage gate runs only when Build & test, the chaos shards and the E2E shards all do (it merges their reports, and the E2E shards' JS coverage). **SQL Server image**
 (`sql-image`: the cached SQL Server test image, #150) runs when any job that starts SQL Server does (Build & test, Chaos,
 E2E, Deploy smoke scripts), so a docs-only, infra Bicep or Dockerfile-only change does not even look the cache up. No
 file list (the diff could not be read) runs everything. Every other job `needs: [changes]` and has
