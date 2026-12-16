@@ -30,6 +30,8 @@ public static class AppApiCompatibility
           breaks.Add(new AppApiBreak($"hub {app.Hub.Route} {call.Method}",
             $"the hub's {call.Method} takes ({string.Join(", ", method.Args)}), the app sends ({string.Join(", ", call.Args)})"));
 
+    foreach (var read in app.Reads ?? [])
+      breaks.AddRange(Check(read, server).Select(problem => new AppApiBreak(read.ToString(), problem)));
 
     return breaks;
   }
@@ -41,9 +43,6 @@ public static class AppApiCompatibility
   /// </summary>
   private static IEnumerable<string> Check(AppRead read, ServerApi server)
   {
-    throw new NotImplementedException();
-#pragma warning disable CS0162
-
     if (Sent(read.From, server) is not { } sent)
     {
       yield return $"the server no longer sends {read.From}";
@@ -55,7 +54,6 @@ public static class AppApiCompatibility
         yield return $"the server no longer sends the field {field}";
       else if (!JsonShape.Accepts(shape, sends))
         yield return $"the field {field} is {sends} on the server, the app reads {shape}";
-#pragma warning restore CS0162
   }
 
   /// <summary>What the server sends for <paramref name="from"/>: a route's reply (<c>GET /api/games/{gameId}</c>) or one of <see cref="ServerApi.Sends"/>.</summary>
