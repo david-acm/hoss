@@ -570,7 +570,7 @@ tests or non-iOS workflows (`src/Hoss.Shared` counts whole: the app compiles all
 `Hoss`, `Hoss.Shared`, `Hoss.Ui` and `Hoss.Web` (`coverage.runsettings`; tests and `Internal/Generated` are not measured). On a PR,
 `tests/scripts/coverage-gate.sh` fails if fewer than **90%** of the lines it adds or changes are covered (diff-cover;
 the one `FAIL_UNDER` default in that script, to be raised once Razor markup noise is understood). The job summary
-shows coverage per assembly and per changed file; the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
+shows line and branch coverage per assembly and per changed file (branches are reported, not gated); the `coverage-<run id>` artifact (7 days) holds diff-cover's HTML
 report. The coverage job downloads every test job's report (Build & test's three and one per chaos shard) and runs the
 gate with `EXPECT_REPORTS` (6), so a shard whose report is missing, or covers no line (a filter that selected nothing),
 fails it. **JS coverage:** with `HOSS_JS_COVERAGE` set (CI's E2E shards) the E2E fixture records Chromium's coverage of
