@@ -28,7 +28,7 @@
   }
   <button type="button" class="corner info @(SheetOpen ? "open" : "")" data-testid="game-info"
           aria-label="@(SheetOpen ? "Close game info" : "Game info")" aria-expanded="@(SheetOpen ? "true" : "false")"
-          @onclick="OnToggle">
+          @onclick="OnToggle" @ref="_info">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
       <path d="M12 10.5v7.5M12 6.2h.01" />
     </svg>
@@ -38,6 +38,11 @@
 
 @code {
   public const int Target = 31;
+
+  private ElementReference _info;
+
+  /// <summary>Gives the focus back to the ⓘ, once the game info sheet it opened has closed.</summary>
+  public Task FocusInfoAsync() => Focusing.TryAsync(_info);
 
   [Parameter]
   public int Us { get; set; }
