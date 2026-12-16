@@ -91,6 +91,20 @@
   transform-origin: top right;
 }
 
+/* Placed by their seat, the side seats' bubbles keep to the strip of felt their badge sits on (a long shout wraps),
+   off the trick spots beside it; a single word too long for the strip widens its bubble rather than running out of it. */
+.left[data-placed],
+.right[data-placed] {
+  min-width: min-content;
+}
+
+@media (max-width: 1023px), (orientation: portrait) {
+  .left[data-placed],
+  .right[data-placed] {
+    max-width: calc(var(--felt-side-clear, 46%) + 8px);
+  }
+}
+
 /* Below the side bubbles, so three shouts at once don't collide on a narrow screen. */
 .top {
   --shift: translateX(-50%);
@@ -118,6 +132,69 @@
 
 .reaction.top.aside::after {
   left: 18px;
+}
+
+/* By its seat's badge, wherever the layout has put the badge (hoss-card-motion.js measures it as the bubble comes in
+   and marks the bubble data-placed): above a side seat's badge or yours, the tail pointing down at it; beside the
+   badge across the table (right-of or left-of it), the tail pointing back at it; under that badge when its row has no
+   room. So each bubble reads as said by its own seat, and the side seats' keep to their own edge of the felt, off the
+   trick. */
+.reaction.seat[data-placed] {
+  --shift: translateX(0);
+  left: var(--bubble-left);
+  right: auto;
+  top: auto;
+  bottom: auto;
+}
+
+.reaction.seat[data-placed="above"] {
+  bottom: var(--bubble-bottom);
+  transform-origin: var(--tail-at) bottom;
+}
+
+.reaction.seat:is([data-placed="right-of"], [data-placed="left-of"]) {
+  top: var(--bubble-top);
+  transform-origin: left var(--tail-at);
+}
+
+.reaction.seat[data-placed="left-of"] {
+  transform-origin: right var(--tail-at);
+}
+
+.reaction.seat[data-placed="below"] {
+  top: var(--bubble-top);
+  transform-origin: var(--tail-at) top;
+}
+
+.reaction.seat[data-placed]::after {
+  right: auto;
+  bottom: auto;
+}
+
+.reaction.seat[data-placed="above"]::after {
+  top: auto;
+  bottom: -7px;
+  left: calc(var(--tail-at) - 6px);
+  transform: rotate(225deg);
+}
+
+.reaction.seat[data-placed="right-of"]::after {
+  top: calc(var(--tail-at) - 6px);
+  left: -7px;
+  transform: rotate(-45deg);
+}
+
+.reaction.seat[data-placed="left-of"]::after {
+  top: calc(var(--tail-at) - 6px);
+  left: auto;
+  right: -7px;
+  transform: rotate(135deg);
+}
+
+.reaction.seat[data-placed="below"]::after {
+  top: -7px;
+  left: calc(var(--tail-at) - 6px);
+  transform: rotate(45deg);
 }
 
 /* Centre stage: big, on the felt. */
@@ -238,6 +315,12 @@
   .reaction {
     font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
     max-width: 30%;
+  }
+
+  /* Placed by their seat, the side seats' bubbles keep to their seat's column beside the felt (a long shout wraps). */
+  .left[data-placed],
+  .right[data-placed] {
+    max-width: calc(max(150px, (100% - 24px) / 6) - 8px);
   }
 
   .left {
