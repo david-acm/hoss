@@ -42,6 +42,57 @@ button.me:focus-visible {
   box-shadow: var(--hoss-ring);
 }
 
+/* Something to press, not a label: a raised ground and a deeper bottom edge, and a small speech tail drawn under its
+   left end (no words). The turn ring (a glow round the badge on your move) stays its own thing, on top of this. */
+button.me.reacts {
+  min-width: 44px;
+  border-color: var(--hoss-text-muted);
+  background: var(--hoss-raised);
+  border-bottom-width: 3px;
+  transition: transform var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+/* The tap reaches 44 px tall, above and below the chip, without making the row any taller: over the empty edge of the
+   hand's row, never over a card (a card sits higher still, and E2E checks the reach covers none). */
+button.me.reacts::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: -2px;
+  right: -2px;
+  top: calc(50% - 23px);
+  bottom: calc(50% - 23px);
+}
+
+.tail {
+  position: absolute;
+  left: 9px;
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border-right: 2px solid var(--hoss-text-muted);
+  border-bottom: 2px solid var(--hoss-text-muted);
+  background: var(--hoss-raised);
+  transform: rotate(45deg) skew(-8deg, -8deg);
+  pointer-events: none;
+}
+
+.me.turn .tail {
+  border-color: var(--hoss-ring-colour);
+}
+
+@media (hover: hover) {
+  button.me.reacts:not(.turn):hover,
+  button.me.reacts:not(.turn):hover .tail {
+    border-color: var(--hoss-text);
+  }
+}
+
+button.me.reacts:active {
+  transform: translateY(1px);
+}
+
 /* On a narrow phone your own name gives way (an ellipsis) before the line above your hand does. */
 .name {
   min-width: 0;
@@ -231,6 +282,18 @@ button.me:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The fan's one-time peek, still: a glow round the badge while it would have peeked (ReactionFan hides the fan). */
+  button.me.peek {
+    outline-style: solid;
+    outline-width: 2px;
+    outline-color: var(--hoss-sparkle);
+    outline-offset: 3px;
+  }
+
+  button.me.reacts {
+    transition: none;
+  }
+
   .me.turn::after,
   .me.arrived::after,
   .text.cue {

@@ -62,6 +62,9 @@
       Shout(reactions);
   }
 
+  /// <summary>A shout is on the table now (popping, holding or fading).</summary>
+  public bool Shouting => _shown.Count > 0;
+
   /// <summary>How long after a reaction a bot's answer to it pops up.</summary>
   public static readonly TimeSpan ReplyAfter = TimeSpan.FromMilliseconds(900);
 
