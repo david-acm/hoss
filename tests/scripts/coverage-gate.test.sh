@@ -20,10 +20,18 @@ setup() {
   git -C "$REPO" -c user.name=t -c user.email=t@t commit -qam change
 }
 
-# report <dir> <package> <filename> <line:hits>... : a minimal Coverlet-shaped Cobertura file.
+# report <dir> <package> <filename> <line:hits[:covered/branches]>... : a minimal Coverlet-shaped Cobertura file; a
+# third field makes the line a branch point, as Coverlet writes it (condition-coverage="50% (1/2)").
 report() {
-  local dir="$COV/$1" package="$2" file="$3" lines="" pair; shift 3
-  for pair in "$@"; do lines+="<line number=\"${pair%%:*}\" hits=\"${pair##*:}\" branch=\"False\" />"; done
+  local dir="$COV/$1" package="$2" file="$3" lines="" pair number hits branches; shift 3
+  for pair in "$@"; do
+    IFS=: read -r number hits branches <<< "$pair"
+    if [ -n "$branches" ]; then
+      lines+="<line number=\"$number\" hits=\"$hits\" branch=\"True\" condition-coverage=\"$(( 100 * ${branches%/*} / ${branches#*/} ))% ($branches)\"><conditions><condition number=\"0\" type=\"jump\" coverage=\"0%\" /></conditions></line>"
+    else
+      lines+="<line number=\"$number\" hits=\"$hits\" branch=\"False\" />"
+    fi
+  done
   mkdir -p "$dir"
   cat > "$dir/coverage.cobertura.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -82,6 +90,29 @@ t_summary_merges_reports_per_assembly() {
   setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:0 4:0; report b Hoss Hoss/Thing.cs 1:0 2:0 3:2 4:0
   BASE='' gate MIN_LINES=4
   exit_is 0 && says '| Hoss | 4 | 3 | 75.0% |' && grep -q '| Hoss | 4 | 3 | 75.0% |' "$WORK/out/summary.md"
+}
+
+t_summary_shows_branch_coverage_beside_line_coverage() {
+  # Line 2 has two branches, line 4 four; the first report covers 1 of line 2's, the second 2 of line 2's and 1 of
+  # line 4's. Merged, each line counts the report that covers most of its branches: 2 + 1 of 6.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1:1/2 3:1 4:0:0/4; report b Hoss Hoss/Thing.cs 1:0 2:2:2/2 3:0 4:1:1/4
+  BASE='' gate MIN_LINES=4
+  exit_is 0 && says '| Assembly | Lines | Covered | Line coverage | Branches | Covered | Branch coverage |' &&
+    grep -q '| Hoss | 4 | 4 | 100.0% | 6 | 3 | 50.0% |' "$WORK/out/summary.md"
+}
+
+t_an_assembly_without_branches_shows_a_dash() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:0; BASE='' gate MIN_LINES=4
+  exit_is 0 && says '| Hoss | 4 | 3 | 75.0% | 0 | 0 | – |'
+}
+
+t_summary_shows_each_changed_file() {
+  # The branch changes src/Hoss/Thing.cs, not src/Hoss/Other.cs: one row, the whole file's lines and branches.
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1:1/2 3:1 4:0; report b Hoss Hoss/Other.cs 1:1
+  BASE=main gate MIN_LINES=5 FAIL_UNDER=0
+  exit_is 0 && grep -q '### Coverage of the changed files' "$WORK/out/summary.md" &&
+    grep -q '| src/Hoss/Thing.cs | 4 | 3 | 75.0% | 2 | 1 | 50.0% |' "$WORK/out/summary.md" &&
+    ! grep -q 'Other.cs' "$WORK/out/summary.md"
 }
 
 t_changed_lines_below_threshold_fail() {
@@ -147,6 +178,9 @@ check "a report below MIN_LINES fails" t_too_few_lines_fails
 check "an expected assembly missing from every report fails" t_missing_assembly_fails
 check "the expected assemblies default to the coverage.runsettings Include" t_expected_assemblies_default_to_the_runsettings_include
 check "the summary merges reports per assembly" t_summary_merges_reports_per_assembly
+check "the summary shows branch coverage beside line coverage" t_summary_shows_branch_coverage_beside_line_coverage
+check "an assembly without branches shows a dash" t_an_assembly_without_branches_shows_a_dash
+check "with a base, the summary shows each changed file's lines and branches" t_summary_shows_each_changed_file
 check "changed lines below the threshold fail, with HTML and markdown reports" t_changed_lines_below_threshold_fail
 check "FAIL_UNDER overrides the threshold" t_fail_under_overrides_threshold
 check "fully covered changed lines pass" t_changed_lines_covered_pass
