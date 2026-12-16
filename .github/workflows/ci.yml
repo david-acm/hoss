@@ -103,6 +103,9 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
+      # `flaky-issues` job, which files them as issues (#222).
+      FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
     steps:
       - uses: actions/checkout@v7
 
@@ -184,6 +187,12 @@ jobs:
         run: |
           shellcheck tests/scripts/test-retry.sh tests/scripts/test-retry.test.sh
           bash tests/scripts/test-retry.test.sh
+
+      # The flaky-test and chaos-seed issues CI files (#222), against a fake gh.
+      - name: Script tests (CI issues)
+        run: |
+          shellcheck .github/scripts/ci-issues.sh tests/scripts/ci-issues.test.sh
+          bash tests/scripts/ci-issues.test.sh
 
       # The E2E jobs' bounded, retried, cached Chromium OS packages (.github/actions/chromium), against fake pwsh/dpkg.
       - name: Script tests (chromium-deps.sh)
@@ -312,6 +321,15 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      - name: Upload flaky-test records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flaky-records-build-test-${{ github.run_id }}
+          path: flaky-records/
+          retention-days: 3
+          if-no-files-found: ignore
+
       # The three reports above (unit, bUnit, non-chaos WebTests) go to the `coverage` job, which gates them together
       # with the chaos shards' reports.
       - name: Upload coverage data
@@ -345,6 +363,9 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
+      # `flaky-issues` job, which files them as issues (#222).
+      FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
     steps:
       - uses: actions/checkout@v7
 
@@ -394,6 +415,15 @@ jobs:
             coverage/**/*_hangdump.dmp
             coverage/**/Sequence_*.xml
           retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload flaky-test records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flaky-records-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: flaky-records/
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Upload coverage data
@@ -469,6 +499,9 @@ jobs:
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
+      # `flaky-issues` job, which files them as issues (#222).
+      FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
     steps:
       - uses: actions/checkout@v7
 
@@ -517,6 +550,15 @@ jobs:
             --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx" \
             --blame-hang-timeout 5m --blame-hang-dump-type mini \
             --results-directory test-results/trx
+
+      - name: Upload flaky-test records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flaky-records-e2e-${{ matrix.shard }}-${{ github.run_id }}
+          path: flaky-records/
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Upload screenshots and test results
         if: always()
@@ -620,12 +662,47 @@ jobs:
       - name: Every note's front matter
         run: bash .github/scripts/release-notes-check.sh
 
+  flaky-issues:
+    name: Flaky test issues
+    # Files every test test-retry.sh had to rerun as ONE open issue per test (label `flaky`), a comment per retry, and
+    # says when one needed a retry twice in 7 days (CLAUDE.md, flaky tests; .github/scripts/ci-issues.sh, #222). The only
+    # job with issues: write: the test jobs that run the PR's code stay read-only and hand their records over as
+    # artifacts. Pushes to main and same-repo PRs only (a fork's token could not write anyway). Never fails CI: a refused
+    # call is a warning.
+    needs: [changes, build-test, chaos, e2e]
+    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs['build-test'] == 'true' || needs.changes.outputs['chaos'] == 'true' || needs.changes.outputs['e2e'] == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The test jobs' records
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: flaky-records-*-${{ github.run_id }}
+          path: flaky-records
+          merge-multiple: true
+
+      - name: File the retried tests as issues
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: bash .github/scripts/ci-issues.sh flaky flaky-records
+
   result:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
     # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
     # skip is one the `changes` job asked for (docs/ci-scope.md).
-    needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes]
+    needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes, flaky-issues]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
