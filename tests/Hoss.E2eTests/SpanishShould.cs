@@ -51,6 +51,66 @@ public sealed class SpanishShould(HossAppFixture app)
   [Theory]
   [InlineData("wood")]
   [InlineData("neon")]
+  public async Task FitTheLandingPageInSpanish(string theme)
+  {
+    using var spanish = app.WithFlags(HossFeatures.Spanish, HossFeatures.LearnMode);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"es-landing-{theme}", "/", async page =>
+    {
+      await Assertions.Expect(page.Locator(".tagline")).ToHaveTextAsync("4 JUGADORES · 2 EQUIPOS · HASTA 31");
+      await Assertions.Expect(page.Locator("[data-testid=play-friends] .tile-title")).ToHaveTextAsync("JUGAR CON AMIGOS");
+      await Assertions.Expect(page.Locator("[data-testid=learn-to-play]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await AssertOneLineAsync(page, "[data-testid=show-join]");
+      await AssertOneLineAsync(page, ".tagline");
+    }, Sizes, theme, PickedSpanish);
+  }
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task FitTheWayBackToAGameAndItsQuestionInSpanish(string theme)
+  {
+    using var spanish = app.WithFeature(HossFeatures.Spanish);
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var seat = $"/games/{code}/play?playerId={viewer}";
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"es-landing-resume-{theme}", "/", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=resume-code]")).ToHaveTextAsync($"PARTIDA {code}");
+      await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=resume-game]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, Sizes, theme, PickedSpanish, seatOf: seat);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"es-landing-ask-{theme}", "/", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=resume-strip]")).ToBeVisibleAsync();
+      await page.Locator("[data-testid=play-friends]").ClickAsync();
+      await Assertions.Expect(page.Locator("[data-testid=resume-ask-title]")).ToHaveTextAsync($"Sigues en la partida {code}");
+      await Assertions.Expect(page.Locator("[data-testid=resume-ask-new]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, Sizes, theme, PickedSpanish, seatOf: seat);
+  }
+
+  /// <summary>Spanish runs longer: a line written to fit one line must not wrap onto a second.</summary>
+  private static async Task AssertOneLineAsync(IPage page, string selector)
+  {
+    var lines = await page.Locator(selector).EvaluateAsync<double>(
+      """
+      e => {
+        const r = document.createRange(); r.selectNodeContents(e);
+        const rects = [...r.getClientRects()].filter(x => x.width > 0);
+        const tops = rects.map(x => x.top), h = Math.min(...rects.map(x => x.height));
+        return Math.max(...tops) - Math.min(...tops) < h * 0.8 ? 1 : 2;
+      }
+      """);
+    lines.Should().BeLessThanOrEqualTo(1, $"{selector} fits on one line");
+  }
+
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
   public async Task FitTheSettingsSheetInSpanish(string theme)
   {
     using var spanish = app.WithFeature(HossFeatures.Spanish);
