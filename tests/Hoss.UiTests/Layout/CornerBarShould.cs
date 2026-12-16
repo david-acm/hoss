@@ -225,4 +225,19 @@ public sealed class CornerBarShould : UiTest
     layout.Should().Contain("<CornerBar />", "landing, lobby and table all carry the same corner");
     layout.Should().NotContain("<FeedbackButton />", "the feedback button is the corner bar's, not a second one");
   }
+
+  /// <summary>The sheet takes the focus when it opens, and closing it moves the focus on again (to the gear).</summary>
+  [Fact]
+  public void MoveTheFocusBackOutOfTheSettingsSheetWhenItCloses()
+  {
+    var cut = Render<CornerBar>();
+    cut.Find("[data-testid=settings-button]").Click();
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 1);
+
+    cut.Find("[data-testid=settings-sheet]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+    cut.FindAll("[data-testid=settings-sheet]").Should().BeEmpty();
+    var moves = JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2);
+    moves[1].Arguments[0].Should().NotBe(moves[0].Arguments[0], "the focus leaves the closed sheet");
+  }
 }

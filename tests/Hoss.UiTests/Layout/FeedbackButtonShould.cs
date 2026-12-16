@@ -163,4 +163,24 @@ public class FeedbackButtonShould : UiTest
     cut.FindAll("[data-testid=feedback-dialog]").Should().BeEmpty();
     Api.Requests.Should().NotContain(r => r.PathAndQuery == Feedback);
   }
+
+  [Fact]
+  public void Move_the_focus_to_close_once_sent_and_on_again_on_escape()
+  {
+    Api.Reply(HttpMethod.Post, Feedback, new SubmitFeedbackResponse(Guid.NewGuid()));
+    var cut = Render<FeedbackButton>();
+    cut.Find("[data-testid=feedback-button]").Click();
+    cut.Find("#feedback-message").Input("Love it");
+    var before = JSInterop.Invocations.Count(i => i.Identifier == "Blazor._internal.domWrapper.focus");
+
+    cut.Find("[data-testid=feedback-send]").Click();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=feedback-done]"));
+    cut.Render();
+    JSInterop.Invocations.Count(i => i.Identifier == "Blazor._internal.domWrapper.focus").Should().Be(before + 1, "CLOSE takes the focus, once");
+
+    cut.Find("[data-testid=feedback-dialog]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+    cut.FindAll("[data-testid=feedback-dialog]").Should().BeEmpty();
+    JSInterop.Invocations.Count(i => i.Identifier == "Blazor._internal.domWrapper.focus").Should().Be(before + 2, "the button gets it back");
+  }
 }
