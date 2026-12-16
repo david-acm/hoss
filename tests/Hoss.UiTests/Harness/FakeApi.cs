@@ -45,10 +45,10 @@ public sealed class FakeApi : HttpMessageHandler
   public void Reply(HttpMethod method, string path, object body) =>
     _replies[(method, path)] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(body) };
 
-  public void Reject(HttpMethod method, string path, string title) =>
+  public void Reject(HttpMethod method, string path, string title, string? detail = null) =>
     _replies[(method, path)] = () => new HttpResponseMessage(HttpStatusCode.BadRequest)
     {
-      Content = JsonContent.Create(new { status = 400, title },
+      Content = JsonContent.Create(new { status = 400, title, detail },
         mediaType: new System.Net.Http.Headers.MediaTypeHeaderValue("application/problem+json")),
     };
 

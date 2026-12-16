@@ -1,7 +1,10 @@
 using System.Reflection;
+using Hoss.Features.GetGame;
+using Hoss.Features.QuickReactions;
 using JasperFx.CodeGeneration.Frames;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
@@ -13,10 +16,28 @@ namespace Hoss.WebTests.AppApi;
 /// <summary>
 /// What the server accepts, read from its route table (ASP.NET's <see cref="EndpointDataSource"/>, where every Wolverine
 /// endpoint carries its <see cref="HttpChain"/>): each route with the query values, headers and body it reads, and each
-/// SignalR hub with its methods. Nothing is printed from the host's configuration.
+/// SignalR hub with its methods. Nothing is printed from the host's configuration. For the read check each route also
+/// carries the reply it sends (<see cref="ServerRoute.Reply"/>), and <see cref="Sends"/> what is not a route's reply: an
+/// error's ProblemDetails (<c>problem</c>), each push (<c>push GameChanged</c>) and what each hub method returns (<c>hub React</c>).
 /// </summary>
 public sealed record ServerApi(IReadOnlyList<ServerRoute> Routes, IReadOnlyList<ServerHub> Hubs)
 {
+  /// <summary>What the server sends outside a route's reply, by the name an <see cref="AppRead"/> gives it.</summary>
+  public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> Sends { get; init; } =
+    new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
+  /// <summary>
+  /// The pushes the server sends to a game's group, by hub message. SignalR sends them untyped
+  /// (<c>Clients.Group(..).SendAsync(name, payload)</c>), so they are named here, beside the code that sends them:
+  /// <c>Realtime/GameChangedHandler</c> pushes <c>GameView.For(game, viewer: null)</c> and <c>GameHub.React</c> relays a
+  /// <see cref="ReactionSent"/>.
+  /// </summary>
+  public static readonly IReadOnlyDictionary<string, Type> Pushes = new Dictionary<string, Type>
+  {
+    [Hoss.Realtime.GameChangedHandler.Method] = typeof(GameResponse),
+    [QuickReactions.ReactedMethod] = typeof(ReactionSent),
+  };
+
   public static ServerApi From(EndpointDataSource endpoints)
   {
     var all = endpoints.Endpoints.OfType<RouteEndpoint>().ToList();
@@ -28,7 +49,33 @@ public sealed record ServerApi(IReadOnlyList<ServerRoute> Routes, IReadOnlyList<
       .Where(e => e.Metadata.GetMetadata<HubMetadata>() is not null && e.Metadata.GetMetadata<NegotiateMetadata>() is null)
       .Select(e => new ServerHub(e.RoutePattern.RawText!, MethodsOf(e.Metadata.GetMetadata<HubMetadata>()!.HubType)))
       .ToList();
-    return new ServerApi(routes, hubs);
+    var sends = new Dictionary<string, IReadOnlyDictionary<string, string>> { ["problem"] = JsonShape.TreeOf(typeof(ProblemDetails)) };
+    foreach (var (message, type) in Pushes)
+      sends[$"push {message}"] = JsonShape.TreeOf(type);
+    foreach (var hub in all.Select(e => e.Metadata.GetMetadata<HubMetadata>()).OfType<HubMetadata>().Select(h => h.HubType).Distinct())
+      foreach (var method in OwnMethods(hub))
+        if (ResultOf(method.ReturnType) is { } returned)
+          sends[$"hub {method.Name}"] = JsonShape.TreeOf(returned);
+    return new ServerApi(routes, hubs) { Sends = sends };
+  }
+
+  /// <summary>
+  /// The type a successful call sends back: the endpoint's return type with <c>Task</c>, the cascading tuple (its first
+  /// item is the reply), <c>Results&lt;Ok&lt;T&gt;, ...&gt;</c> and <c>Ok&lt;T&gt;</c> unwrapped. Null when nothing is sent back.
+  /// </summary>
+  public static Type? ResultOf(Type type)
+  {
+    while (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Task<>) || type.GetGenericTypeDefinition() == typeof(ValueTask<>)))
+      type = type.GetGenericArguments()[0];
+    if (type == typeof(void) || type == typeof(Task) || type == typeof(ValueTask))
+      return null;
+    if (type.IsGenericType && type.FullName!.StartsWith("System.ValueTuple`", StringComparison.Ordinal))
+      return ResultOf(type.GetGenericArguments()[0]);
+    if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Ok<>))
+      return type.GetGenericArguments()[0];
+    if (type.IsGenericType && type.Namespace == typeof(Ok<>).Namespace && type.Name.StartsWith("Results`", StringComparison.Ordinal))
+      return type.GetGenericArguments().Select(ResultOf).FirstOrDefault(t => t is not null);
+    return typeof(IResult).IsAssignableFrom(type) ? null : type;
   }
 
   private static ServerRoute RouteOf(string method, RouteEndpoint endpoint)
@@ -53,7 +100,10 @@ public sealed record ServerApi(IReadOnlyList<ServerRoute> Routes, IReadOnlyList<
       }
 
     return new ServerRoute(method, endpoint.RoutePattern.RawText!, Distinct(query), Distinct(headers),
-      body is null ? null : JsonShape.FieldsOf(body), body is null ? new HashSet<string>() : JsonShape.RequiredFieldsOf(body));
+      body is null ? null : JsonShape.FieldsOf(body), body is null ? new HashSet<string>() : JsonShape.RequiredFieldsOf(body))
+    {
+      Reply = ResultOf(chain.Method.Method.ReturnType) is { } reply ? JsonShape.TreeOf(reply) : null,
+    };
   }
 
   private static IReadOnlyList<ServerParam> Distinct(List<ServerParam> parameters) =>
@@ -68,11 +118,14 @@ public sealed record ServerApi(IReadOnlyList<ServerRoute> Routes, IReadOnlyList<
 
   private static IReadOnlyList<HubCall> MethodsOf(Type hub) =>
   [
-    // The hub's own methods: not SignalR's (OnConnectedAsync, OnDisconnectedAsync, Dispose) nor object's.
-    .. hub.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-      .Where(m => !m.IsSpecialName && !m.GetBaseDefinition().DeclaringType!.IsAssignableFrom(typeof(Hub)))
+    .. OwnMethods(hub)
       .Select(m => new HubCall(m.Name, [.. m.GetParameters().Where(p => p.ParameterType != typeof(CancellationToken)).Select(JsonShape.Of)])),
   ];
+
+  /// <summary>The hub's own methods: not SignalR's (OnConnectedAsync, OnDisconnectedAsync, Dispose) nor object's.</summary>
+  private static IEnumerable<MethodInfo> OwnMethods(Type hub) =>
+    hub.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+      .Where(m => !m.IsSpecialName && !m.GetBaseDefinition().DeclaringType!.IsAssignableFrom(typeof(Hub)));
 
   /// <summary>
   /// A route by the shape of its path: literal segments (any case) and a placeholder per route value, whatever its name or
@@ -95,7 +148,11 @@ public sealed record ServerRoute(
   IReadOnlyList<ServerParam> Query,
   IReadOnlyList<ServerParam> Headers,
   IReadOnlyDictionary<string, string>? Body,
-  IReadOnlySet<string> RequiredFields);
+  IReadOnlySet<string> RequiredFields)
+{
+  /// <summary>The reply a successful call sends, by <see cref="JsonShape.TreeOf"/> (null: no body comes back).</summary>
+  public IReadOnlyDictionary<string, string>? Reply { get; init; }
+}
 
 public sealed record ServerParam(string Name, bool Required);
 
