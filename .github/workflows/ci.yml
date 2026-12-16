@@ -490,8 +490,8 @@ jobs:
       matrix:
         include:
           # Seconds of tests per shard on CI (#126's run), plus ~30 s of host and browser start-up each.
-          - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally), SettingsCornerShould and RecoverShould (~10 s locally)
-            e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould SettingsCornerShould ButtonCornersShould RecoverShould
+          - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally), SettingsCornerShould and RecoverShould (~10 s locally), BubbleSeatsShould (~50 s locally)
+            e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould SettingsCornerShould ButtonCornersShould RecoverShould BubbleSeatsShould
           - shard: 2   # ~87 s, plus SeriesAndHandsShould (~108 s locally), QuickReactionsShould (~30 s locally) and RecordCardShould (~43 s locally)
             e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
           - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally) and LearnToPlayShould (~65 s locally)
