@@ -158,7 +158,13 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// One tap to a table of bots: opens a game, seats <see cref="Name"/> on North-South, a <paramref name="level"/>
   /// bot as partner and two on East-West, then readies up. Returns the game code, or null with <see cref="Error"/> set.
   /// </summary>
-  public async Task<int?> PlayWithBotsAsync(BotLevel level, CancellationToken ct = default)
+  public Task<int?> PlayWithBotsAsync(BotLevel level, CancellationToken ct = default) => PlayWithBotsAsync(level, Team.NorthSouth, ct);
+
+  /// <summary>
+  /// The same table with you on <paramref name="team"/>: LEARN TO PLAY seats the learner on East-West, so they sit on
+  /// seat 1, which deals the first hand (rules section 4), and the lesson's first move is theirs.
+  /// </summary>
+  public async Task<int?> PlayWithBotsAsync(BotLevel level, Team team, CancellationToken ct = default)
   {
     if (await CreateGameAsync(ct) is not { } gameId)
       return null;
@@ -166,10 +172,11 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     GameId = gameId;
     PlayerId = null;
     Game = null;
-    if (await JoinAsync(Team.NorthSouth, ct) is null)
+    if (await JoinAsync(team, ct) is null)
       return null;
-    foreach (var team in (Team[])[Team.NorthSouth, Team.EastWest, Team.EastWest])
-      if (!await AddBotAsync(team, level, ct))
+    var them = team == Team.NorthSouth ? Team.EastWest : Team.NorthSouth;
+    foreach (var bot in (Team[])[team, them, them])
+      if (!await AddBotAsync(bot, level, ct))
         return null;
 
     await ReadyAsync(ct);

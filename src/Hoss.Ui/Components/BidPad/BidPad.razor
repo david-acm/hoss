@@ -8,12 +8,12 @@
   {
     var legal = Legal.Contains(bid);
     <button type="button" class="bid @(bid is Bid.Pass or Bid.Hoss ? "word" : "") @(bid == Bid.Hoss && legal ? "hoss" : "") @(legal ? "" : "illegal")"
-            data-testid="bid-@bid" disabled="@(!legal || Busy)" aria-label="@Label(bid)"
+            data-testid="bid-@bid" data-coach="@(bid == Suggested ? "focus" : null)" disabled="@(!legal || Busy)" aria-label="@Label(bid)"
             @onclick="() => OnBid.InvokeAsync(bid)">@Text(bid)</button>
   }
   @if (Legal.Contains(Bid.DoubleHoss))
   {
-    <button type="button" class="bid double" data-testid="bid-DoubleHoss" disabled="@Busy" aria-label="@Label(Bid.DoubleHoss)"
+    <button type="button" class="bid double" data-testid="bid-DoubleHoss" data-coach="@(Suggested == Bid.DoubleHoss ? "focus" : null)" disabled="@Busy" aria-label="@Label(Bid.DoubleHoss)"
             @onclick="() => OnBid.InvokeAsync(Bid.DoubleHoss)">DOUBLE HOSS ±24</button>
   }
 </div>
@@ -31,6 +31,10 @@
 
   [Parameter]
   public EventCallback<Bid> OnBid { get; set; }
+
+  /// <summary>LEARN TO PLAY's suggested bid: it glows (any legal bid can still be made).</summary>
+  [Parameter]
+  public Bid? Suggested { get; set; }
 
   private static string Text(Bid bid) => bid switch
   {

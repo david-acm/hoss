@@ -28,7 +28,7 @@ public enum UsageEvent
   /// <summary>The coach's idea about naming trump was shown.</summary>
   CoachTrump,
 
-  /// <summary>The coach's idea about the bars was shown.</summary>
+  /// <summary>The coach's idea about the bars was shown (since 2026-12-16: the trump ladder's first part).</summary>
   CoachBars,
 
   /// <summary>The coach's idea about following suit was shown.</summary>
@@ -42,4 +42,19 @@ public enum UsageEvent
 
   /// <summary>This visit saw <see cref="SendUsage.Flag"/> switched off.</summary>
   FlagOff,
+
+  /// <summary>The coach's seating intro (your partner, the other team) was shown.</summary>
+  CoachSeats,
+
+  /// <summary>The coach pointed the learner at DEAL.</summary>
+  CoachDeal,
+
+  /// <summary>The coach suggested the learner's bid.</summary>
+  CoachYourBid,
+
+  /// <summary>The trump ladder's second part (the other suits) was shown.</summary>
+  CoachOtherSuits,
+
+  /// <summary>The coach suggested the learner's lead.</summary>
+  CoachLead,
 }

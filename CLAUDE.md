@@ -414,11 +414,19 @@ shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pat
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
 `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
 `HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
-quiet link on the landing page deals an Easy bot table (`PlayWithBotsAsync`), turns Guided on and opens
-`/games/{id}/play?playerId=N&learn=true`; `Components/Coach/CoachBubble` shows one `Table/Coach` idea at a time (bidding,
-going Hoss, naming trump, the bars of the trump named, following the suit led, the hand's score), worded from what
-happened, each dismissable, SKIP always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the game
-plays on as normal. No endpoint, nothing stored.
+quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
+(`PlayWithBotsAsync(level, team)`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
+step by step, each step tied to a moment of the hand (`Table/Coach`, pure, from `TableView`): the seating intro (YOUR
+PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, naming trump, the trump ladder (`Components/
+Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your
+lead, following suit, the hand's score. Info steps wait for GOT IT / NEXT; action steps (`OnMove`) end when the move is
+made; a step whose moment has passed is dropped (`Coach.Fits`). An action step lights one suggested move
+(`data-coach="focus"`: a bid, a suit, a card, DEAL) from `HandStrength`, `BidRules` and `Trumps`, worded as advice;
+anything legal still plays. `Components/Coach/CoachBubble` draws the step in its own row between the felt and your name
+(the side panel's top on a desktop; one line on a 375×553 phone), never on the felt; `Components/Coach/Lesson` keeps the
+progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots
+(the lesson hold, below). SKIP is always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the
+game plays on as normal. Nothing is remembered: every LEARN TO PLAY starts the full lesson (owner decision).
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
