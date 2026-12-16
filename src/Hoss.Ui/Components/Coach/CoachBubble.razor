@@ -1,124 +1,64 @@
 @namespace Hoss.Ui.Components
-@implements IAsyncDisposable
-@inject IJSRuntime JS
-@inject GameSession Session
-@* The LEARN TO PLAY coach (owner decision 1): only on a lesson table, never on a normal game. One short bubble at a
-   time near the top of the table, saying the idea that fits the moment (Table/Coach); GOT IT dismisses it and the next
-   one comes when its moment does. SKIP is always on screen and ends the lesson; the last bubble (scoring) ends it with
-   PLAY ON. Either way the game goes on as a normal game. The bubble sits on the felt over its middle-top, under the
-   partner's badge and bid (hoss-coach.js measures where); while it is up the table moves the side seats' cards down
-   beside yours (Game.razor.css), so the trick stays in view. With no bubble, a small LESSON · SKIP pill sits in the
-   felt's top-left corner. Each idea shown, SKIP and PLAY ON are reported as usage events (docs/telemetry.md): the lesson's
-   funnel. *@
+@* The LEARN TO PLAY coach (owner, 2026-12-16): only on a lesson table. One step at a time in its own row, between the
+   felt and your name and status (at the top of the side panel on a desktop), so it never covers the trick. An info
+   step has GOT IT (NEXT on the trump ladder's first part, PLAY ON on the last step); an action step has no button: it
+   is over when the move is made. SKIP is always there and ends the lesson. With no step due, a small LESSON · SKIP.
+   The lesson's progress (which step, the bots' hold, the usage events) is Components/Coach/Lesson's; this only draws. *@
 
-@if (!Hidden)
-{
-<div class="coach @(_line is null ? "idle" : "")" data-testid="coach" role="region" aria-label="Lesson" @ref="_root">
-  @if (_line is { } line)
+<div class="coach @(Line is null ? "idle" : "")" data-testid="coach" role="region" aria-label="Lesson">
+  @if (Line is { } line)
   {
-    <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" role="status" aria-live="polite" @key="line.Tip">
+    <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" data-move="@(line.OnMove ? "true" : null)" role="status" aria-live="polite" @key="line.Tip">
       <span class="head">
-        <span class="title" data-testid="coach-title">@line.Title</span>
-        <button type="button" class="skip" data-testid="coach-skip" @onclick="SkipAsync">SKIP</button>
-        <button type="button" class="ok" data-testid="coach-ok" @onclick="() => DismissAsync(line)">@line.Button</button>
+        <span class="title" data-testid="coach-title"><SuitText Text="@line.Title" /></span>
+        <button type="button" class="skip" data-testid="coach-skip" @onclick="OnSkip">SKIP</button>
+        @if (line.Button is { } button)
+        {
+          <button type="button" class="ok" data-testid="coach-ok" @onclick="OnOk">@button</button>
+        }
       </span>
       <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
+      @if (line.Note is { } note)
+      {
+        <span class="note" data-testid="coach-note"><SuitText Text="@note" /></span>
+      }
     </div>
   }
   else
   {
     <div class="lesson" data-testid="coach-lesson">
       <span class="lesson-label">LESSON</span>
-      <button type="button" class="skip" data-testid="coach-skip" @onclick="SkipAsync">SKIP</button>
+      <button type="button" class="skip" data-testid="coach-skip" @onclick="OnSkip">SKIP</button>
     </div>
   }
 </div>
-}
 
 @code {
-  private readonly HashSet<CoachTip> _seen = [];
-  private CoachLine? _line;
-
-  /// <summary>The table as the learner sees it.</summary>
-  [Parameter, EditorRequired]
-  public TableView View { get; set; } = null!;
-
-  /// <summary>The lesson is over (SKIP, or PLAY ON after the hand is scored): the page drops the coach.</summary>
+  /// <summary>The step on screen, or null while none is due.</summary>
   [Parameter]
-  public EventCallback OnEnd { get; set; }
+  public CoachLine? Line { get; set; }
 
-  /// <summary>The hand summary is over the table: nothing shows, and the next idea waits until it closes.</summary>
+  /// <summary>GOT IT, NEXT or PLAY ON.</summary>
   [Parameter]
-  public bool Hidden { get; set; }
+  public EventCallback OnOk { get; set; }
 
-  // A bubble on screen stays, as worded when it came, until it is dismissed: one idea at a time, never swapped mid-read.
-  protected override void OnParametersSet()
-  {
-    if (!Hidden)
-      Show(_line ?? Coach.Next(View, _seen));
-  }
-
-  private readonly HashSet<CoachTip> _reported = [];
-
-  /// <summary>Puts <paramref name="line"/> up, reporting each idea the first time it shows.</summary>
-  private void Show(CoachLine? line)
-  {
-    _line = line;
-    if (line is not null && _reported.Add(line.Tip))
-      _ = Session.SendUsageAsync(UsageOf(line.Tip));
-  }
+  /// <summary>SKIP: the lesson is over.</summary>
+  [Parameter]
+  public EventCallback OnSkip { get; set; }
 
   /// <summary>The usage event reported when <paramref name="tip"/> is first shown (docs/telemetry.md#usage-events).</summary>
-  public static UsageEvent UsageOf(CoachTip tip) => throw new NotImplementedException();
-
-  private async Task DismissAsync(CoachLine line)
+  public static UsageEvent UsageOf(CoachTip tip) => tip switch
   {
-    _seen.Add(line.Tip);
-    _line = null;
-    if (line.Last)
-    {
-      _ = Session.SendUsageAsync(UsageEvent.LearnFinished);
-      await OnEnd.InvokeAsync();
-    }
-    else
-      Show(Coach.Next(View, _seen));
-  }
-
-  private Task SkipAsync()
-  {
-    _ = Session.SendUsageAsync(UsageEvent.LearnSkipped);
-    return OnEnd.InvokeAsync();
-  }
-
-  private ElementReference _root;
-  private IJSObjectReference? _module;
-
-  protected override async Task OnAfterRenderAsync(bool firstRender)
-  {
-    if (_line is null || Hidden)
-      return;
-    try
-    {
-      _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-coach.js");
-      await _module.InvokeVoidAsync("place", _root);
-    }
-    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
-    {
-      // No browser to measure in (prerendering, a lost circuit): the bubble keeps its default place on the felt.
-    }
-  }
-
-  public async ValueTask DisposeAsync()
-  {
-    try
-    {
-      if (_module is not null)
-        await _module.DisposeAsync();
-    }
-    catch (JSDisconnectedException ex)
-    {
-      // The circuit is gone, and the module with it: there is nothing left to release.
-      _ = ex;
-    }
-  }
+    CoachTip.Seats => UsageEvent.CoachSeats,
+    CoachTip.Deal => UsageEvent.CoachDeal,
+    CoachTip.Bidding => UsageEvent.CoachBidding,
+    CoachTip.YourBid => UsageEvent.CoachYourBid,
+    CoachTip.Hoss => UsageEvent.CoachHoss,
+    CoachTip.Trump => UsageEvent.CoachTrump,
+    CoachTip.Ladder => UsageEvent.CoachBars,
+    CoachTip.OtherSuits => UsageEvent.CoachOtherSuits,
+    CoachTip.Lead => UsageEvent.CoachLead,
+    CoachTip.Follow => UsageEvent.CoachFollow,
+    _ => UsageEvent.CoachScoring,
+  };
 }

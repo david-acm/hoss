@@ -88,13 +88,13 @@ as long as the note.
 
 `POST /api/usage` `{visitId, event, flag?}` (`Features/Usage/UsageEndpoint`) is how the UI says what a player did that no
 command records. **Nothing free:** `event` is one of the fixed `UsageEvent` names (`LearnStarted`, `LearnSkipped`,
-`LearnFinished`, one `Coach<Tip>` per LEARN TO PLAY idea reached: `CoachBidding`, `CoachHoss`, `CoachTrump`, `CoachBars`,
-`CoachFollow`, `CoachScoring`; `FlagOn` / `FlagOff` with `flag` the name of a `HossFeatures` flag, reported once a visit
+`LearnFinished`, one `Coach<Tip>` per LEARN TO PLAY step reached: `CoachSeats`, `CoachDeal`, `CoachBidding`, `CoachYourBid`,
+`CoachHoss`, `CoachTrump`, `CoachBars` (the trump ladder), `CoachOtherSuits`, `CoachLead`, `CoachFollow`, `CoachScoring`; `FlagOn` / `FlagOff` with `flag` the name of a `HossFeatures` flag, reported once a visit
 and again when it changes), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
 `FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
-(`SendUsageAsync`, `SeeFlagsAsync`), the landing page's LEARN TO PLAY, `Components/Coach/CoachBubble` and
+(`SendUsageAsync`, `SeeFlagsAsync`), the landing page's LEARN TO PLAY, `Components/Coach/Lesson` and
 `Layout/FeatureFlagsKeeper`, the same code on the web and in the iOS app; a failed send is dropped, never retried and
 never shown. Pinned by `Hoss.WebTests/Slices/UsageShould`, `Hoss.Tests/Features/Usage/*` and `Telemetry/UsageLogShould`.
 
@@ -256,10 +256,11 @@ customEvents
 ```kusto
 customEvents
 | where timestamp > ago(30d)
-| where name in ("Hoss.LearnStarted", "Hoss.CoachBidding", "Hoss.CoachHoss", "Hoss.CoachTrump", "Hoss.CoachBars",
+| where name in ("Hoss.LearnStarted", "Hoss.CoachSeats", "Hoss.CoachDeal", "Hoss.CoachBidding", "Hoss.CoachYourBid",
+                 "Hoss.CoachHoss", "Hoss.CoachTrump", "Hoss.CoachBars", "Hoss.CoachOtherSuits", "Hoss.CoachLead",
                  "Hoss.CoachFollow", "Hoss.CoachScoring", "Hoss.LearnSkipped", "Hoss.LearnFinished")
 | summarize Visits = dcount(tostring(customDimensions.VisitId)) by Step = tostring(customDimensions.Usage)
-| extend Order = indexof("LearnStarted CoachBidding CoachHoss CoachTrump CoachBars CoachFollow CoachScoring LearnSkipped LearnFinished", Step)
+| extend Order = indexof("LearnStarted CoachSeats CoachDeal CoachBidding CoachYourBid CoachHoss CoachTrump CoachBars CoachOtherSuits CoachLead CoachFollow CoachScoring LearnSkipped LearnFinished", Step)
 | order by Order asc
 | project Step, Visits
 ```

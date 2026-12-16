@@ -1,0 +1,90 @@
+/* Over the whole felt while the step is up (the trick waits under it: the bots are held): above the trick's cards (2),
+   under the seat badges laid over the felt's edges on a phone (4), so your partner's name stays in view. Cards sized
+   from the felt, a size container: seven across on the trump ladder, six across in two rows for the other suits. */
+.ladder {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-table);
+  --card-w: clamp(28px, min(calc((100cqw - 48px) / 7), 22cqh), 76px);
+  animation: ladder-in var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+.ladder[data-part="OtherSuits"] {
+  --card-w: clamp(26px, min(calc((100cqw - 44px) / 6), 15cqh), 64px);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, calc(var(--card-w) * 7 + 36px));
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(11px * var(--hoss-label-scale));
+  letter-spacing: .08em;
+  color: var(--hoss-text-muted);
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.rung {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: var(--card-w);
+  animation: rung-in var(--hoss-motion-quick) var(--hoss-motion-ease-out) both;
+  animation-delay: calc(var(--rung) * var(--hoss-motion-deal-step));
+}
+
+.bar-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(9px * var(--hoss-label-scale));
+  line-height: 1.1;
+  text-align: center;
+  letter-spacing: .04em;
+  color: var(--hoss-primary);
+}
+
+.missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--card-w);
+  aspect-ratio: 5 / 7;
+  border: 2px dashed var(--hoss-lines);
+  border-radius: var(--hoss-radius-card);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  color: var(--hoss-text-muted);
+  text-decoration: line-through;
+}
+
+@keyframes ladder-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rung-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ladder,
+  .rung { animation: none; }
+}

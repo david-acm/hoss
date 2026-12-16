@@ -29,6 +29,8 @@
 
   @if (View is { } view)
   {
+    var coach = Coaching(view);
+    var focus = coach?.Focus;
     @* The other three seats around the felt at every width (Game.razor.css): your partner across the top edge, the
        opponents on the left and right edges, you at the bottom. The bid winner's badge keeps a small "bid 4". *@
     <div class="seats">
@@ -42,6 +44,11 @@
             @if (view.WinningBidTag(seat) is { } won)
             {
               <span class="won-bid" data-testid="won-bid">@won@BidSuit(view)</span>
+            }
+            @if (focus?.Seats == true)
+            {
+              @* LEARN TO PLAY's seating intro: who is your partner and who is the other team, in the teams' colours. *@
+              <span class="coach-seat-tag @(view.IsUs(seat) ? "us" : "them")" data-testid="coach-seat-tag">@(view.IsUs(seat) ? "YOUR PARTNER" : "THEM")</span>
             }
           </SeatBadge>
           @if (view.CanReplace(seat))
@@ -101,7 +108,7 @@
       }
       else if (view.Stage == GameStage.SelectingTrump)
       {
-        <TrumpChoice View="view" Selected="_trump" SelectedChanged="PickTrump" Busy="_busy" />
+        <TrumpChoice View="view" Selected="_trump" SelectedChanged="PickTrump" Busy="_busy" Suggested="focus?.Suit" />
       }
       else if (view.Stage == GameStage.Exchanging)
       {
@@ -126,10 +133,10 @@
           <span class="won-bid" data-testid="won-bid"><span class="who">@MyName(view)</span> @mine@BidSuit(view)</span>
         }
       </div>
-      @* LEARN TO PLAY: the coach, only on a lesson table (?learn=true) and only with the LearnMode flag on. *@
-      @if (Learn && Flags.IsOn(HossFeatures.LearnMode) && view.Stage is not (GameStage.Finished or GameStage.Lobby))
+      @* LEARN TO PLAY's trump ladder, over the felt while its step is up (the bots wait meanwhile: the lesson hold). *@
+      @if (coach?.Ladder is { } part && view.Trump is { } ladderTrump)
       {
-        <CoachBubble View="view" OnEnd="EndLesson" Hidden="@(_summary is not null && !_summaryWaits)" />
+        <TrumpLadder Trump="ladderTrump" Part="part" />
       }
       @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
       @if (_celebrating is { } big)
@@ -168,7 +175,7 @@
       {
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
-              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)"
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
               Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
       }
     </div>
@@ -191,11 +198,11 @@
       }
       else if (view.IsMyBid)
       {
-        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" />
+        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" Suggested="focus?.Bid" />
       }
       else if (view.NamesTrump)
       {
-        <button type="button" class="main" data-testid="confirm-trump" disabled="@(_trump is null || _busy)" @onclick="ConfirmTrumpAsync">
+        <button type="button" class="main" data-testid="confirm-trump" data-coach="@(focus?.Suit is not null && _trump is not null ? "focus" : null)" disabled="@(_trump is null || _busy)" @onclick="ConfirmTrumpAsync">
           CONFIRM
           @if (_trump is { } suit)
           {
@@ -218,11 +225,18 @@
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
-        <button type="button" class="main" data-testid="deal" disabled="@_busy" @onclick="DealAsync">DEAL</button>
+        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@_busy" @onclick="DealAsync">DEAL</button>
       }
     </div>
 
-    <aside class="side" aria-label="Game info"><TableInfo View="view" Motion="_motion" AfterTrick="_countAfterTrick" /></aside>
+    <aside class="side" aria-label="Game info">
+      @* LEARN TO PLAY: the coach in its own row, between the felt and your name (the side panel's top on a desktop). *@
+      @if (_lesson is not null)
+      {
+        <div class="coach-row" data-testid="coach-row"><CoachBubble Line="coach" OnOk="CoachOk" OnSkip="CoachSkip" /></div>
+      }
+      <div class="info"><TableInfo View="view" Motion="_motion" AfterTrick="_countAfterTrick" /></div>
+    </aside>
 
     <GameInfoSheet Open="_sheetOpen" OnClose="CloseSheet" View="view" />
     <LeaveConfirm Open="_confirmLeave && CanLeave" Busy="_busy" OnStay="StayAtTheTable" OnLeave="LeaveAsync" />
@@ -957,9 +971,52 @@
     StateHasChanged();
   });
 
+  private Lesson? _lesson;
+  private int _lessonGame;
+  private bool _lessonOver;   // SKIP or PLAY ON, until the URL drops ?learn=true
+
+  /// <summary>
+  /// LEARN TO PLAY, only on a lesson table (?learn=true) with the LearnMode flag on: the coach's step for this view
+  /// (Components/Coach/Lesson), or null. While the hand summary is over the table no step shows and the next waits.
+  /// </summary>
+  private CoachLine? Coaching(TableView view)
+  {
+    _lessonOver &= Learn;
+    if (_lessonOver || !(Learn && Flags.IsOn(HossFeatures.LearnMode) && view.Stage is not (GameStage.Finished or GameStage.Lobby)))
+    {
+      _lesson?.End();
+      _lesson = null;
+      return null;
+    }
+    if (_lesson is null || _lessonGame != GameId)
+    {
+      _lesson?.End();
+      _lesson = new Lesson(Session, Hub, GameId);
+      _lessonGame = GameId;
+    }
+    return _lesson.Follow(view, paused: _summary is not null && !_summaryWaits);
+  }
+
+  private void CoachOk()
+  {
+    if (_lesson is not null && View is { } view && _lesson.Dismiss(view))
+      EndLesson();
+  }
+
+  private void CoachSkip()
+  {
+    _lesson?.Skip();
+    EndLesson();
+  }
+
   /// <summary>The lesson is over (SKIP, or PLAY ON): the same table, as a normal game, without the coach.</summary>
-  private void EndLesson() =>
+  private void EndLesson()
+  {
+    _lessonOver = true;
+    _lesson?.End();
+    _lesson = null;
     Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play", replace: true);
+  }
 
   /// <summary>A flag switched while the page is open (docs/feature-flags.md): what it shows follows at once.</summary>
   /// <summary>
@@ -973,6 +1030,7 @@
 
   public async ValueTask DisposeAsync()
   {
+    _lesson?.End();
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
     Flags.Changed -= OnSessionChanged;
