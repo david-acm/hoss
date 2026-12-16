@@ -112,8 +112,8 @@ docs/telemetry/*.kql          the saved telemetry queries: shown in docs/telemet
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
-contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends, generated),
-                              app-api.released.json (what the latest released app build sends), app-live (the switch)
+contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends and reads, generated),
+                              app-api.released.json (what the latest released app build sends and reads), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
                               bumps it): the test fixtures (SqlServerImage), smoke-api.test.sh, CI's image cache and compose
@@ -754,7 +754,19 @@ is `off` the rule is reported, not enforced.
 - `contracts/app-api.released.json` is the baseline, recorded when a build is released (docs/ios-release.md#releasing).
 - **App API compatibility** (`AppApiCheckShould`, in the integration tests; CI's Build & test step of that name
   publishes the report to the job summary): every released request must still find a route with a compatible query,
-  headers and body (`AppApiCompatibility`), and the hub method. Off: a break is a warning; on: it fails the PR.
+  headers and body (`AppApiCompatibility`), and the hub method; and every field the released build **reads** (the
+  contract's `reads`: each reply, push and hub answer the app deserializes, `AppApiRecorder.ReadTypes`) must still be sent
+  in a shape it reads: not removed or renamed, not newly nullable, no enum name it does not know. Off: a break is a
+  warning; on: it fails the PR.
+
+## The server sends results; the app owns words and motion ([ADR 0010](docs/decisions/0010-server-sends-results.md))
+
+The rules run on the server and their **results** for the viewer's seat travel in `GameResponse` (additive fields, the
+seat's own view only, never the push); the app shows them and does not re-derive them. The app keeps layout, every
+word (so each language lives in one place), motion and cue timing from comparing views, sound and haptics, theme and
+season, the immediate tap feedback, retries and reconnect, and the device memories. A rule error's 400 keeps the rule's
+name as `title` (the app words it) and carries a plain English `detail` (`Rejection.Detail`), which the app shows only for
+a title it does not know. Content endpoints for shouts and coach text wait until after launch and Spanish.
 
 ## Standards
 
