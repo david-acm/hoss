@@ -48,6 +48,9 @@ public enum Sound
 
   /// <summary>The game lost: a slow fall (G4 E♭4 C4).</summary>
   Fall,
+
+  /// <summary>The right bar slammed on the felt: a card landing, much heavier.</summary>
+  Slam,
 }
 
 /// <summary>The vibration patterns (navigator.vibrate), defined in hoss-feedback.js.</summary>
@@ -94,6 +97,9 @@ public enum Pattern
 
   /// <summary>A big loss: long, then shorter.</summary>
   BigLost,
+
+  /// <summary>The right bar slammed on the felt: a heavy thud and its echo.</summary>
+  Slam,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>
@@ -156,6 +162,7 @@ public static class TableCues
     var scored = after.Game.LastHand is { } hand && hand.HandNumber != before.Game.LastHand?.HandNumber;
 
     var impact = Impact.For(before, after);
+    var trump = after.TrumpShown;
 
     if (gameOver)
     {
@@ -177,7 +184,7 @@ public static class TableCues
       // The hand's last cards land, then the summary opens once the trick has gone (Game.razor), with the shout.
       if (sameHand)
       {
-        var landed = Land(TakenFresh(before, after), TimeSpan.Zero, timing, tones, buzzes);
+        var landed = Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
         // Every trick your team takes buzzes, the hand's last one too (the hand's own verdict follows as the summary opens).
         if (Impact.OfTrick(before, after) is { Side: Side.Good })
           buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
@@ -207,20 +214,19 @@ public static class TableCues
     else if (sameHand && TrickTaken(before, after))
     {
       // TrickArea: the taken trick's unseen cards land a stagger apart, it is held, then gathered to the winner.
-      var fresh = TakenFresh(before, after);
-      var landed = Land(fresh, TimeSpan.Zero, timing, tones, buzzes);
+      var landed = Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
       var gathered = landed + timing.Cards.Hold;
       tones.Add(new(Outcome(before, after) ?? Sound.Collect, gathered));
       if (impact is { Tier: Tier.Trick } trick)
         buzzes.Add(new(PatternOf(trick), gathered));
       collectEnds = gathered + timing.Cards.Collect;
       // A lead already made waits until the trick is on its way out.
-      Land(Plays(after.Game.CurrentTrick).Count, gathered + timing.Cards.Collect / 2, timing, tones, buzzes);
+      Land(Plays(after.Game.CurrentTrick).Select(p => p.Card), trump, gathered + timing.Cards.Collect / 2, timing, tones, buzzes);
     }
     else if (sameHand && Plays(after.Game.CurrentTrick).Count > Plays(before.Game.CurrentTrick).Count)
     {
       var shown = Plays(before.Game.CurrentTrick).Select(p => p.Card).ToHashSet();
-      Land(Plays(after.Game.CurrentTrick).Count(p => !shown.Contains(p.Card)), leadWait, timing, tones, buzzes);
+      Land(Plays(after.Game.CurrentTrick).Select(p => p.Card).Where(c => !shown.Contains(c)), trump, leadWait, timing, tones, buzzes);
     }
     else if (sameHand && after.Game.Bids.Count > before.Game.Bids.Count)
     {
@@ -311,15 +317,19 @@ public static class TableCues
       _ => null,
     };
 
-  /// <summary><paramref name="count"/> cards landing a stagger apart from <paramref name="wait"/>; returns when the last lands.</summary>
-  private static TimeSpan Land(int count, TimeSpan wait, CueTiming timing, List<Tone> tones, List<Buzz> buzzes)
+  /// <summary>
+  /// <paramref name="cards"/> landing in order a stagger apart from <paramref name="wait"/> (TrickArea's order); the right
+  /// bar slams down instead of landing (<see cref="CardMotion.Slams"/>). Returns when the last lands.
+  /// </summary>
+  private static TimeSpan Land(IEnumerable<Card> cards, Suit? trump, TimeSpan wait, CueTiming timing, List<Tone> tones, List<Buzz> buzzes)
   {
     var landed = TimeSpan.Zero;
-    for (var i = 0; i < count; i++)
+    foreach (var (card, i) in cards.Select((c, i) => (c, i)))
     {
       landed = wait + timing.Cards.Stagger * i + timing.Cards.Play;
-      tones.Add(new(Sound.Card, landed));
-      buzzes.Add(new(Pattern.Card, landed));
+      var slam = CardMotion.Slams(card, trump);
+      tones.Add(new(slam ? Sound.Slam : Sound.Card, landed));
+      buzzes.Add(new(slam ? Pattern.Slam : Pattern.Card, landed));
     }
 
     return landed;
@@ -328,12 +338,12 @@ public static class TableCues
   private static IReadOnlyList<PlayView> Plays(TrickView? trick) => trick?.Plays ?? [];
 
   /// <summary>The cards of the trick just taken that were not on the felt yet.</summary>
-  private static int TakenFresh(TableView before, TableView after)
+  private static IEnumerable<Card> TakenFresh(TableView before, TableView after)
   {
     if (!TrickTaken(before, after))
-      return 0;
+      return [];
     var shown = Plays(before.Game.CurrentTrick).Select(p => p.Card).ToHashSet();
-    return after.Game.LastTrick!.Plays.Count(p => !shown.Contains(p.Card));
+    return after.Game.LastTrick!.Plays.Select(p => p.Card).Where(c => !shown.Contains(c)).ToList();
   }
 
   private static bool TrickTaken(TableView before, TableView after) =>

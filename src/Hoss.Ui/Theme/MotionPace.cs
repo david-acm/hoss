@@ -35,6 +35,7 @@ public static class MotionPace
         MotionTrickCollect = S(p.MotionTrickCollect),
         MotionTrickTick = S(p.MotionTrickTick),
         MotionHandClose = S(p.MotionHandClose),
+        MotionSlamImpact = S(p.MotionSlamImpact),
       },
       Motion = m with
       {

@@ -1,6 +1,6 @@
 // Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
-// downloaded. Each theme has its own set of the same thirteen cues (cueSets): the wooden table plays paper, wood, brass
+// downloaded. Each theme has its own set of the same fourteen cues (cueSets): the wooden table plays paper, wood, brass
 // and plucked strings, neon plays chiptune. A cue keeps its moment, timing and loudness in both; only the instrument
 // changes. Notes start within 300 ms (the game's fanfare and fall within 750 ms), start and end softly, and go through
 // one quiet master gain and a low-pass, so nothing is harsh; plucked strings and the bell ring out a little longer.
@@ -44,6 +44,8 @@ export const patterns = {
   biglost: [130, 80, 60, 80, 30],
   win: [20, 50, 28, 50, 36, 50, 48, 120, 180],
   loss: [140, 110, 260],
+  // The right bar slammed on the felt: a heavy thud and a small aftershock, far more than a card's tap.
+  slam: [60, 45, 25],
 };
 
 /** The cue set a theme plays: neon's chiptune for "neon", the wooden table's for every other name (the default). */
@@ -55,11 +57,11 @@ export function themeOf(theme) {
 export const spans = {
   wood: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.6, turn: 0.26, success: 0.9, fail: 0.45, hoss: 0.47,
-    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1,
+    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3,
   },
   neon: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.3, turn: 0.25, success: 0.3, fail: 0.31, hoss: 0.46,
-    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75,
+    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3,
   },
 };
 
@@ -364,6 +366,15 @@ export function cueSets(ctx, out) {
       pluck(at + 0.4, 130.81, { peak: 0.11, t60: 1.2, bright: 0.2, pos: 0.3 });
       thunk(at + 0.4, 0.12);
     },
+    // The right bar slammed down: the card's slap, a deep thump of the tabletop, its wood ringing and a crack of
+    // splinters.
+    slam: at => {
+      brush(at, 0.07, 1300, 0.2);
+      sine(at, 120, 0.24, 0.19, 45);
+      knock(at, 0.11);
+      modal(at, 220, [1, 2.6], [1, 0.35], [0.2, 0.09], 0.06);
+      brush(at + 0.01, 0.04, 3600, 0.08, null, 2.5);
+    },
   };
 
   const neon = {
@@ -460,6 +471,14 @@ export function cueSets(ctx, out) {
       bass(at + 0.36, C4 / 2, 0.38, 0.16, { glideTo: 100 });
       crunch(at + 0.36, 0.12, 0.05, 600);
     }),
+    // The right bar slammed down: the card's flick over a big kick drum dropping away, the noise channel's crash and a
+    // zap falling with it.
+    slam: at => {
+      brush(at, 0.06, 2000, 0.16);
+      chip(at, 150, 0.22, 0.13, { wave: 'triangle', glideTo: 40 });
+      crunch(at, 0.16, 0.08, 2200);
+      chip(at, 880, 0.12, 0.02, { duty: 0.125, glideTo: 110 });
+    },
   };
 
   return { wood, neon };

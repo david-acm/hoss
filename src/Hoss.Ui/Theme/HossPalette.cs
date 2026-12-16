@@ -309,4 +309,40 @@ public sealed record HossPalette
 
   /// <summary>Your hand closing the gap a played card left.</summary>
   public required string MotionHandClose { get; init; }
+
+  // The right bar's slam (TrickArea): the card lifted big on its way, dropped hard, squashed on impact, the felt
+  // jolted, an impact ring and a few bits thrown out: sawdust and splinters on wood, a shockwave and pixels on neon.
+  /// <summary>The impact after the right bar lands: squash, ring, bits and the felt's shake (paced; inside the trick's hold).</summary>
+  public required string MotionSlamImpact { get; init; }
+
+  /// <summary>How big the right bar is at the top of its lift, before it is dropped.</summary>
+  public required string MotionSlamLift { get; init; }
+
+  /// <summary>The easing of the drop onto the felt: slow at the top, hitting fast.</summary>
+  public required string MotionSlamDrop { get; init; }
+
+  /// <summary>How far the felt jolts as the right bar hits (hoss-card-motion.js).</summary>
+  public required string SlamShake { get; init; }
+
+  /// <summary>The impact's colour: sawdust on wood, cyan on neon.</summary>
+  public required string SlamDust { get; init; }
+
+  /// <summary>The impact ring's and bits' glow (box-shadow).</summary>
+  public required string SlamGlow { get; init; }
+
+  /// <summary>The card's filter at the moment of impact: a little lighter on wood, a neon flash.</summary>
+  public required string SlamFlash { get; init; }
+
+  /// <summary>The impact ring's softness (filter): dust is blurred, a shockwave crisp.</summary>
+  public required string SlamBlur { get; init; }
+
+  /// <summary>The impact ring's width.</summary>
+  public required string SlamRing { get; init; }
+
+  /// <summary>One bit thrown out by the impact: a splinter (long and thin) on wood, a square pixel on neon.</summary>
+  public required string SlamBitWidth { get; init; }
+
+  public required string SlamBitHeight { get; init; }
+
+  public required string SlamBitRadius { get; init; }
 }

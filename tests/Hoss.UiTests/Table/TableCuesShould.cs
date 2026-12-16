@@ -79,6 +79,69 @@ public sealed class TableCuesShould
   }
 
   [Fact]
+  public void SlamTheRightBarDownWithItsOwnSoundAndAHeavierBuzz()
+  {
+    // Hearts are trump: Cy's J♥ is the right bar, the highest card.
+    var before = Playing(["JD", "AH", "KS"], current: 2, leader: 1, plays: [(1, "QS")]);
+    var after = Playing(["JD", "AH", "KS"], current: 3, leader: 1, plays: [(1, "QS"), (2, "JH")]);
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Slam, Ms(400)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Slam, Ms(400)));
+  }
+
+  [Fact]
+  public void SlamTheRightBarOnItsOwnTurnAmongCardsThatLandTogether()
+  {
+    var before = Playing(["JD", "AH", "KS"], current: 2, leader: 1, plays: [(1, "QS")]);
+    var after = Playing(["JD", "AH", "KS"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "JH")]);
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Slam, Ms(600)), new Tone(Sound.Turn, Ms(850)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.Slam, Ms(600)), new Buzz(Pattern.Turn, Ms(850)));
+  }
+
+  [Fact]
+  public void LandTheLeftBarLikeAnyOtherCard()
+  {
+    // J♦ is the left bar under hearts: trump, but not the slam.
+    var before = Playing(["AH", "KS"], current: 2, leader: 1, plays: [(1, "QS")]);
+    var after = Playing(["AH", "KS"], current: 3, leader: 1, plays: [(1, "QS"), (2, "JD")]);
+
+    Cue(before, after).Tones.Should().Equal(new Tone(Sound.Card, Ms(400)));
+  }
+
+  [Fact]
+  public void LandTheJackOfAnotherSuitLikeAnyOtherCardUnderAnotherTrump()
+  {
+    var before = Playing(["AH", "KS"], current: 2, leader: 1, plays: [(1, "QS")], trump: Suit.Spades);
+    var after = Playing(["AH", "KS"], current: 3, leader: 1, plays: [(1, "QS"), (2, "JH")], trump: Suit.Spades);
+
+    Cue(before, after).Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+  }
+
+  [Fact]
+  public void SlamTheRightBarThatTakesTheTrick()
+  {
+    var cue = Cue(BeforeTrick(), AfterTrick(9, [(1, "AS"), (2, "9S"), (3, "KS"), (0, "JH")]));
+
+    cue.Tones.Should().Equal(new Tone(Sound.Slam, Ms(400)), new Tone(Sound.Success, Ms(1100)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Slam, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)));
+  }
+
+  [Fact]
+  public void SlamTheRightBarAsTheHandsLastCardLands()
+  {
+    var last = Scored() with { LastTrick = new TrickView(1, [new(1, Card.Parse("AS")), new(2, Card.Parse("9S")), new(3, Card.Parse("KS")), new(0, Card.Parse("JH"))], WonBy: 0) };
+
+    var cue = Cue(BeforeTrick(), last);
+
+    cue.Tones.Should().Contain(new Tone(Sound.Slam, Ms(400))).And.NotContain(t => t.Sound == Sound.Card);
+  }
+
+  [Fact]
   public void SoundTheOutcomeAsATakenTrickIsGathered()
   {
     var cue = Cue(BeforeTrick(), TrumpedTheAce());
