@@ -34,7 +34,7 @@ public sealed class ReactionsShould : UiTest
     var bubble = Bubble(new(ReactionKind.TrickWon, 1, ReactionMood.Cheer, "Aha!"), SeatPosition.Left, "Ben")
       .Find("[data-testid=reaction]");
 
-    bubble.ClassList.Should().Contain(["reaction", "seat", "left", "cheer"]);
+    bubble.ClassList.Should().Contain(["reaction", "seat", "left", "cheer"]).And.NotContain("aside");
     bubble.GetAttribute("data-spot").Should().Be("left");
     bubble.GetAttribute("data-kind").Should().Be("TrickWon");
     bubble.QuerySelector(".words")!.TextContent.Should().Be("Aha!");
@@ -59,6 +59,33 @@ public sealed class ReactionsShould : UiTest
       .Find("[data-testid=reaction]").ClassList.Should().Contain("high");
     Bubble(new(ReactionKind.DoubleHoss, null, ReactionMood.Wow, "Showdown!"), spot: null)
       .Find("[data-testid=reaction]").ClassList.Should().NotContain("high");
+  }
+
+  [Fact]
+  public void DrawTheSuitLedInTheBodyFace()
+  {
+    var bubble = Bubble(new(ReactionKind.Void, 1, ReactionMood.Tease, VoidWords.For(Suit.Hearts).Shouts[0]), SeatPosition.Left, "Ben")
+      .Find("[data-testid=reaction]");
+
+    bubble.GetAttribute("data-kind").Should().Be("Void");
+    bubble.ClassList.Should().Contain("aside", "said mid-trick, it keeps beside the cards on the felt");
+    bubble.QuerySelector(".words .suit-glyph")!.TextContent.Should().Be(CardText.Symbol(Suit.Hearts),
+      "the display faces have no suit glyphs (SuitText)");
+    bubble.QuerySelector(".words")!.TextContent.Should().Be($"I don't have a {CardText.Symbol(Suit.Hearts)}!");
+    TextOf(bubble).Should().Be($"Ben: I don't have a {CardText.Symbol(Suit.Hearts)}!");
+  }
+
+  [Fact]
+  public void ShowTheSeatThatTrumpsItHasNoneOfTheSuitLed()
+  {
+    var before = Playing(hand: ["KS"], current: 2, leader: 1, plays: [(1, "QS")]);
+    var layer = Layer(before);
+
+    layer.Render(p => p.Add(r => r.View, TableView.For(Playing(hand: ["KS"], current: 3, leader: 1, plays: [(1, "QS"), (2, "10H")]), Ana)));
+
+    var bubble = layer.Find("[data-testid=reaction]");
+    (bubble.GetAttribute("data-kind"), bubble.GetAttribute("data-spot")).Should().Be(("Void", "top"));
+    bubble.QuerySelector(".suit-glyph")!.TextContent.Should().Be(CardText.Symbol(Suit.Spades));
   }
 
   [Fact]

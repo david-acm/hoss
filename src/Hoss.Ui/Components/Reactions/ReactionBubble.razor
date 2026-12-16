@@ -3,7 +3,7 @@
    It pops in (CSS), holds, and fades when TableReactions marks it leaving. A screen reader hears who said it.
    A shout may carry an emoji after its words, or be an emoji alone (drawn big: "solo"). *@
 
-<div class="reaction @Where @Reaction.Mood.ToString().ToLowerInvariant() @(Leaving ? "leaving" : "") @(Shout.Alone ? "solo" : "")" data-testid="reaction"
+<div class="reaction @Where @Reaction.Mood.ToString().ToLowerInvariant() @(Leaving ? "leaving" : "") @(Shout.Alone ? "solo" : "") @(Reaction.Kind == ReactionKind.Void ? "aside" : "")" data-testid="reaction"
      data-spot="@(Spot?.ToString().ToLowerInvariant() ?? "centre")" data-kind="@Reaction.Kind" data-id="@Id">
   @if (Speaker is not null)
   {
@@ -21,7 +21,8 @@
   }
   else
   {
-    <span class="words">@Shout.Words</span>
+    @* A suit glyph in the words ("I don't have a ♠!") is drawn in the body face: the display faces have none. *@
+    <span class="words"><SuitText Text="@Shout.Words" /></span>
   }
 </div>
 

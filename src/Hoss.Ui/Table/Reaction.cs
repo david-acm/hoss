@@ -44,6 +44,9 @@ public enum ReactionKind
 
   /// <summary>A quick reaction a seat chose to say (or a bot's answer to one): the QuickReactions feature.</summary>
   Quick,
+
+  /// <summary>A seat trumped a suit led that it has none of: "I don't have a ♠!".</summary>
+  Void,
 }
 
 /// <summary>How it is said: drives the bubble's colour.</summary>
@@ -81,6 +84,7 @@ public sealed record Reaction(ReactionKind Kind, int? Seat, ReactionMood Mood, S
     ReactionKind.HossCalled => 60,
     ReactionKind.StuckDealer => 50,
     ReactionKind.HandMade => 40,
+    ReactionKind.Void => 35,   // above a trick's word; against the trumped cheer it is a coin toss (Reactions.Loudest)
     ReactionKind.Trumped or ReactionKind.TrumpedVictim => 30,
     _ => 20,
   };

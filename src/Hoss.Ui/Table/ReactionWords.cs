@@ -73,8 +73,10 @@ public static class SetWords
   public static WordList Ours { get; } = new(ReactionMood.Groan,
     ["Got skunked!", "Ouch!", "Dang it!", "Doggone it!", Shout.Say("That hurts!", "🤕"), "So close!", Shout.Only("😵", "Knocked out!")]);
 
+  /// <summary>Our team set the bidders (the owner: "We got 'em!", "We showed how it's done!"): said as a team.</summary>
   public static WordList Theirs { get; } = new(ReactionMood.Cheer,
-    ["Set!", "Gotcha!", "Got 'em!", "Skunked!", Shout.Say("Down they go!", "📉"), "Ha!", Shout.Only("🎉", "Party time!")]);
+    ["We got 'em!", "We showed 'em how!", "Set!", "Not on our watch!", Shout.Say("Teamwork!", "🙌"), "Stopped 'em cold!",
+     Shout.Only("🎉", "Party time!")]);
 }
 
 public static class CleanSweepWords
@@ -102,4 +104,14 @@ public static class GameOverWords
 
   public static WordList Lost { get; } = new(ReactionMood.Groan,
     ["Next time…", "Rematch!", "So close!", "No way!", "Doggone it!", "Dang it!", Shout.Only("😩", "Oh no!")]);
+}
+
+/// <summary>A seat with none of the suit led says so as it trumps it: "I don't have a ♠!".</summary>
+public static class VoidWords
+{
+  /// <summary>The words for having none of <paramref name="led"/>, its glyph drawn in the body face by the bubble.</summary>
+  public static WordList For(Hoss.Domain.Suit led) => BySuit[led];
+
+  private static readonly Dictionary<Hoss.Domain.Suit, WordList> BySuit = Enum.GetValues<Hoss.Domain.Suit>()
+    .ToDictionary(suit => suit, suit => new WordList(ReactionMood.Tease, [$"I don't have a {CardText.Symbol(suit)}!"]));
 }

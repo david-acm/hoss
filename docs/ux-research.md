@@ -106,6 +106,14 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     yourself, never at the other side. An emoji alone is read out as words in the shout's spirit ("Carol: Too
     cool!"), never by its Unicode name; an emoji after words is not read out. The emoji are drawn in the system's
     colour-emoji face. A shout's sound depends on its moment, not on its words.
+  - **We set them** (owner, 2026-12-16: "We got 'em!", "we showed how it's done"): when your team sets the bidders,
+    the centre burst cheers as a team ("We got 'em!", "We showed 'em how!", "Not on our watch!"…), picked per hand.
+    The summary's headline still says THEY'RE SET!.
+  - **"I don't have a ♥!"** (owner, 2026-12-16): a seat that trumps a suit led it has none of says so by its seat, the
+    suit led drawn as its glyph in the body face. Not on a trump lead; once per such card; people and bots alike (a
+    bot says it in these words, not its own voice). When that trump also takes an ace or king as the trick's last
+    card, its seat says either this or the trumped cheer, about half and half (owner, same day; the victim still
+    groans).
 - **Hard constraints.**
   - No scrolling at 390×844, 1280×800 or 1920×1080.
   - Targets of at least 44 px.

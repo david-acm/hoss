@@ -39,13 +39,14 @@ public sealed class ReactionsShould
   [Fact]
   public void CheerATrumpOverAnAceAndLetItsOwnerGroan()
   {
-    var reactions = Detect(BeforeTrick(), TrumpedTheAce());
+    // Ana's 10♥ came second (said then, I don't have a ♠): taking Dee's ace now is the cheer.
+    var reactions = Detect(BeforeAnaTookIt(), TrumpedTheAceSecond());
 
     reactions.Should().HaveCount(2);
     var winner = reactions.Single(r => r.Seat == 0);
     (winner.Kind, winner.Mood).Should().Be((ReactionKind.Trumped, ReactionMood.Cheer));
     TrumpedWords.Winner.Words.Should().Contain(winner.Text);
-    var victim = reactions.Single(r => r.Seat == 1);
+    var victim = reactions.Single(r => r.Seat == 3);
     (victim.Kind, victim.Mood).Should().Be((ReactionKind.TrumpedVictim, ReactionMood.Groan));
     TrumpedWords.Victim.Words.Should().Contain(victim.Text);
   }
@@ -67,9 +68,9 @@ public sealed class ReactionsShould
   [Fact]
   public void ChooseTheSameWordForTheSameMomentEveryTime()
   {
-    var first = Detect(BeforeTrick(), TrumpedTheAce());
-    var again = Detect(BeforeTrick(), TrumpedTheAce());
-    var benSees = Reactions.Detect(TableView.For(BeforeTrick(), Ben), TableView.For(TrumpedTheAce(), Ben));
+    var first = Detect(BeforeAnaTookIt(), TrumpedTheAceSecond());
+    var again = Detect(BeforeAnaTookIt(), TrumpedTheAceSecond());
+    var benSees = Reactions.Detect(TableView.For(BeforeAnaTookIt(), Ben), TableView.For(TrumpedTheAceSecond(), Ben));
 
     again.Should().Equal(first);
     benSees.Should().BeEquivalentTo(first, "every viewer hears the same word from the same seat");
@@ -97,11 +98,11 @@ public sealed class ReactionsShould
   public void NeverSayTheSameWordTwiceInARow()
   {
     var list = new WordList(ReactionMood.Cheer, ["a", "b", "c", "d"]);
-    var usual = Detect(BeforeTrick(), TrumpedTheAce()).Single(r => r.Seat == 0).Text;
+    var usual = Detect(BeforeAnaTookIt(), TrumpedTheAceSecond()).Single(r => r.Seat == 0).Text;
 
     Reactions.Pick(list, 6, last: "c").Text.Should().Be("d");
     Reactions.Pick(list, 7, last: "d").Text.Should().Be("a");
-    Detect(BeforeTrick(), TrumpedTheAce(), new Dictionary<int, string> { [0] = usual })
+    Detect(BeforeAnaTookIt(), TrumpedTheAceSecond(), new Dictionary<int, string> { [0] = usual })
       .Single(r => r.Seat == 0).Text.Should().NotBe(usual);
   }
 
@@ -173,6 +174,125 @@ public sealed class ReactionsShould
 
     (reaction.Kind, reaction.Mood).Should().Be((ReactionKind.Set, ReactionMood.Cheer));
     SetWords.Theirs.Words.Should().Contain(reaction.Text);
+  }
+
+  [Fact]
+  public void CheerAsATeamWhenWeSetThem()
+  {
+    SetWords.Theirs.Words.Should().Contain(["We got 'em!", "We showed 'em how!"]);
+    SetWords.Theirs.Mood.Should().Be(ReactionMood.Cheer);
+  }
+
+  [Fact]
+  public void VaryTheCheerFromHandToHandWhenWeSetThem()
+  {
+    var said = Enumerable.Range(1, 12).Select(hand => Reactions.Detect(
+        TableView.For(AnasTurnToFollowSpades() with { HandNumber = hand }, Ben),
+        TableView.For(Scored(bidder: 0, bid: Bid.Four, taken: 3, points: -4, northSouth: 14) with
+        {
+          HandNumber = hand,
+          LastHand = Scored(bidder: 0, bid: Bid.Four, taken: 3, points: -4).LastHand! with { HandNumber = hand },
+        }, Ben)).Single().Text)
+      .ToList();
+
+    said.Should().OnlyContain(t => SetWords.Theirs.Words.Contains(t));
+    said.Distinct().Should().HaveCountGreaterThanOrEqualTo(3, "the same set isn't cheered the same way every time");
+  }
+
+  [Fact]
+  public void SayIHaveNoneOfTheSuitLedWhenTrumpingIt()
+  {
+    // Hearts are trump; Ben led Q♠ and Cy, with no spade, trumps with 10♥.
+    var reaction = Detect(TrickSoFar((1, "QS")), TrickSoFar((1, "QS"), (2, "10H"))).Should().ContainSingle().Subject;
+
+    (reaction.Kind, reaction.Seat, reaction.Mood).Should().Be((ReactionKind.Void, 2, ReactionMood.Tease));
+    reaction.Text.Should().Be($"I don't have a {CardText.Symbol(Suit.Spades)}!");
+    VoidWords.For(Suit.Spades).Words.Should().Equal($"I don't have a {CardText.Symbol(Suit.Spades)}!");
+  }
+
+  [Theory]
+  [InlineData(Suit.Spades, "♠")]
+  [InlineData(Suit.Hearts, "♥")]
+  [InlineData(Suit.Diamonds, "♦")]
+  [InlineData(Suit.Clubs, "♣")]
+  public void NameTheSuitLedByItsGlyph(Suit led, string glyph)
+  {
+    var shout = VoidWords.For(led).Shouts.Should().ContainSingle().Subject;
+
+    shout.Text.Should().StartWith("I don't have a ").And.Contain(glyph).And.EndWith("!");
+    shout.Emoji.Should().BeNull("the suit is a glyph in the words, not an emoji");
+  }
+
+  [Fact]
+  public void SayItForTheLeftBarOnASuitLed()
+  {
+    // Hearts are trump, so the J♦ is the left bar: Cy has no diamond.
+    var reaction = Detect(TrickSoFar((1, "QD")), TrickSoFar((1, "QD"), (2, "JD"))).Should().ContainSingle().Subject;
+
+    (reaction.Kind, reaction.Seat).Should().Be((ReactionKind.Void, 2));
+    reaction.Text.Should().Be($"I don't have a {CardText.Symbol(Suit.Diamonds)}!");
+  }
+
+  [Theory]
+  [InlineData("9H", "10H")]   // trump led, trump followed
+  [InlineData("JD", "10H")]   // the left bar led: a trump lead
+  [InlineData("QS", "9S")]    // followed suit
+  [InlineData("QS", "9D")]    // none of the suit, but no trump either
+  public void KeepQuietWhenNoTrumpIsPlayedOnASuitItHasNoneOf(string lead, string played)
+  {
+    Detect(TrickSoFar((1, lead)), TrickSoFar((1, lead), (2, played))).Should().BeEmpty();
+  }
+
+  [Fact]
+  public void SayItOncePerPlay()
+  {
+    var trumped = TrickSoFar((1, "QS"), (2, "10H"));
+
+    Detect(trumped, TrickSoFar((1, "QS"), (2, "10H"), (3, "9S"))).Should().BeEmpty("Cy's trump was already said");
+    Detect(trumped, trumped with { Version = 99 }).Should().BeEmpty("a re-read of the same table says nothing");
+  }
+
+  [Fact]
+  public void SayItForEveryTrumpInOneChange()
+  {
+    // Cy and Dee both trump Ben's Q♠ before Ana's screen hears of either.
+    var reactions = Detect(TrickSoFar((1, "QS")), TrickSoFar((1, "QS"), (2, "10H"), (3, "AH")));
+
+    reactions.Should().HaveCount(2).And.OnlyContain(r => r.Kind == ReactionKind.Void);
+    reactions.Select(r => r.Seat).Should().BeEquivalentTo(new int?[] { 2, 3 });
+  }
+
+  [Fact]
+  public void CheerTheTrumpOrSayTheVoidWhenTheLastCardTrumpsAnAce()
+  {
+    // Ana, with no spade, trumps Ben's A♠ with the last card: about half the time she cheers the trump, else she says
+    // she has no spade (the owner: either, at random); Ben groans at his ace either way.
+    var said = Enumerable.Range(1, 60).Select(hand => Detect(BeforeTrick(hand), AfterTrick(hand, [(1, "AS"), (2, "9S"), (3, "KS"), (0, "10H")])))
+      .ToList();
+
+    said.Should().OnlyContain(r => r.Single(x => x.Seat == 1).Kind == ReactionKind.TrumpedVictim);
+    var ana = said.Select(r => r.Single(x => x.Seat == 0)).ToList();
+    ana.Should().OnlyContain(r => (r.Kind == ReactionKind.Trumped && TrumpedWords.Winner.Words.Contains(r.Text))
+      || (r.Kind == ReactionKind.Void && r.Text == $"I don't have a {CardText.Symbol(Suit.Spades)}!"));
+    ana.Count(r => r.Kind == ReactionKind.Void).Should().BeInRange(18, 42, "roughly half and half");
+  }
+
+  [Fact]
+  public void ChooseTheTrumpOrTheVoidTheSameWayEveryTime()
+  {
+    var first = Detect(BeforeTrick(), TrumpedTheAce());
+
+    Detect(BeforeTrick(), TrumpedTheAce()).Should().Equal(first);
+    Reactions.Detect(TableView.For(BeforeTrick(), Ben), TableView.For(TrumpedTheAce(), Ben)).Should().BeEquivalentTo(first);
+  }
+
+  [Fact]
+  public void LetEveryViewerHearTheSameWords()
+  {
+    var before = TrickSoFar((1, "QS"));
+    var after = TrickSoFar((1, "QS"), (2, "10H"));
+
+    Reactions.Detect(TableView.For(before, Ben), TableView.For(after, Ben)).Should().BeEquivalentTo(Detect(before, after));
   }
 
   [Fact]
@@ -280,7 +400,7 @@ public sealed class ReactionsShould
     HossWords.Opponent.Words.Should().Contain(["We'll see!", "Bold move!", "Big talk!"]);
     DoubleHossWords.Table.Words.Should().Contain("Oh, it's on!");
     SetWords.Ours.Words.Should().Contain(["Got skunked!", "Ouch!"]);
-    SetWords.Theirs.Words.Should().Contain("Set!");
+    SetWords.Theirs.Words.Should().Contain(["Set!", "We got 'em!", "We showed 'em how!"]);
     CleanSweepWords.Ours.Words.Should().Contain("Clean sweep! 🧹");
     GameOverWords.Won.Words.Should().Contain(["In your face!", "Victory! 🏆"]);
     GameOverWords.Lost.Words.Should().Contain(["Next time…", "Rematch!"]);
@@ -344,9 +464,20 @@ public sealed class ReactionsShould
   /// <summary>Ben led Q♠, Cy 9♠, Dee 10♠, Ana takes it with K♠: no trump, no ace beaten.</summary>
   private static GameResponse OrdinaryTrick(int hand) => AfterTrick(hand, [(1, "QS"), (2, "9S"), (3, "10S"), (0, "KS")]);
 
-  private static GameResponse AfterTrick(int hand, (int Seat, string Card)[] plays) =>
+  /// <summary>Trick 2 of hand 9, hearts trump: Dee led A♠, Ana (no spade) trumped with 10♥, Ben 9♠; Cy to play.</summary>
+  private static GameResponse BeforeAnaTookIt() =>
+    Playing(hand: ["10H", "KS"], current: 2, leader: 3, plays: [(3, "AS"), (0, "10H"), (1, "9S")]);
+
+  /// <summary>Cy's K♠ ends the trick: Ana's 10♥ takes it over Dee's ace.</summary>
+  private static GameResponse TrumpedTheAceSecond() => AfterTrick(9, [(3, "AS"), (0, "10H"), (1, "9S"), (2, "KS")], leader: 3);
+
+  /// <summary>Trick 2 of hand 9 so far, hearts trump, Ben (seat 1) leading; the plays are in table order.</summary>
+  private static GameResponse TrickSoFar(params (int Seat, string Card)[] plays) =>
+    Playing(hand: ["KS"], current: (plays[^1].Seat + 1) % 4, leader: 1, plays: plays);
+
+  private static GameResponse AfterTrick(int hand, (int Seat, string Card)[] plays, int leader = 1) =>
     Playing(hand: ["KS"], current: 0, leader: 0, plays: [],
-      last: new TrickView(1, [.. plays.Select(p => new PlayView(p.Seat, Card.Parse(p.Card)))], WonBy: 0)) with
+      last: new TrickView(leader, [.. plays.Select(p => new PlayView(p.Seat, Card.Parse(p.Card)))], WonBy: 0)) with
     {
       HandNumber = hand,
       TricksTaken = new TricksView(NorthSouth: 1, EastWest: 1),

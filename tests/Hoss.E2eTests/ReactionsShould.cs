@@ -97,6 +97,96 @@ public sealed class ReactionsShould(HossAppFixture app)
     });
   }
 
+  /// <summary>
+  /// A seat with none of the suit led trumps it and says so ("I don't have a ♠!") in a bubble by its seat, the suit drawn
+  /// in the body face, inside its bubble and on the table. North-South bids one with <paramref name="trump"/> and
+  /// everyone plays a legal card, keeping their trumps, until a seat trumps a suit it has none of.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task SayWhichSuitASeatHasNoneOf(string theme)
+  {
+    using var api = app.Api();
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"16-reaction-void-{theme}", "/", async page =>
+    {
+      var (code, ids) = await DealtGameAsync(api);
+      await OpenAsAliceAsync(page, code, ids);
+      await BidOneAsync(api, code, ids, VoidTrump);
+
+      await PlayUntilATrumpOnASuitLedAsync(api, code, ids);
+
+      var bubble = page.Locator("[data-testid=reaction][data-kind=Void]");
+      await Assertions.Expect(bubble).ToBeVisibleAsync();
+      await Assertions.Expect(bubble.Locator(".suit-glyph")).ToHaveCountAsync(1);
+      await Assertions.Expect(bubble).ToContainTextAsync("I don't have a");
+      (await bubble.EvaluateAsync<bool>(FitsTheTable)).Should().BeTrue("the shout stays inside its bubble and on the table");
+      // A card that has just landed may still slide in under it: wait for the table to settle (the bubble holds 1.8 s).
+      var settled = page.WaitForFunctionAsync(CardsClear, await bubble.ElementHandleAsync(), new() { Timeout = 1500 });
+      (await settled.ContinueWith(t => t.IsCompletedSuccessfully)).Should().BeTrue(
+        $"the shout comes mid-trick: the cards on the felt stay readable (covered at {page.ViewportSize!.Width}x{page.ViewportSize.Height}: "
+        + string.Join(", ", await bubble.EvaluateAsync<string[]>(CardsCovered)) + ")");
+    }, theme);
+  }
+
+  /// <summary>
+  /// Dave (East-West) goes Hoss and Alice's team takes a trick off him: the table bursts out in a cheer from her side
+  /// ("We got 'em!") over the hand summary.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task CheerAsATeamWhenWeSetThem(string theme)
+  {
+    using var api = app.Api();
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"17-reaction-we-set-them-{theme}", "/", async page =>
+    {
+      var (code, ids) = await DealtGameAsync(api);
+      await OpenAsAliceAsync(page, code, ids);
+      await PlayAHossHandAsync(api, code, ids, lone: 3, SetTrump);
+
+      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
+      var burst = page.Locator("[data-testid=reaction][data-spot=centre]");
+      await Assertions.Expect(burst).ToBeVisibleAsync();
+      await Assertions.Expect(burst).ToHaveAttributeAsync("data-kind", "Set");
+      await Assertions.Expect(burst).ToHaveClassAsync(new System.Text.RegularExpressions.Regex(@"\bcheer\b"));
+    }, theme);
+  }
+
+  /// <summary>The trumps that, on the seeded deck, bring each moment about (see the tests above).</summary>
+  private const string VoidTrump = "Spades", SetTrump = "Spades";
+
+  /// <summary>Whether a bubble covers no card (<see cref="CardsCovered"/>).</summary>
+  private const string CardsClear = "bubble => (" + CardsCovered + ")(bubble).length === 0";
+
+  /// <summary>The cards on the felt (or in the hand) that a bubble, drawn unrotated, covers.</summary>
+  private const string CardsCovered = """
+    bubble => {
+      bubble.style.transform = 'var(--shift)';
+      const b = bubble.getBoundingClientRect();
+      const covered = [...document.querySelectorAll('.playing-card')].filter(c => {
+        const r = c.getBoundingClientRect();
+        return r.width > 1 && r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+      }).map(c => c.getAttribute('aria-label') ?? c.textContent.trim());
+      bubble.style.transform = '';
+      return covered;
+    }
+    """;
+
+  /// <summary>Whether a bubble's words stay inside it and the bubble (unrotated) on the shouts' layer.</summary>
+  private const string FitsTheTable = """
+    bubble => {
+      const table = document.querySelector('[data-testid=reactions]').getBoundingClientRect();
+      bubble.style.transform = 'var(--shift)';
+      const box = bubble.getBoundingClientRect();
+      const fits = bubble.scrollWidth <= bubble.clientWidth && box.left >= table.left - 0.5 && box.right <= table.right + 0.5;
+      bubble.style.transform = '';
+      return fits;
+    }
+    """;
+
   [Fact]
   public async Task OnlyFadeUnderReducedMotion()
   {
@@ -307,15 +397,23 @@ public sealed class ReactionsShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// Alice (seat 0) goes Hoss with spades and takes no partner card; then everyone plays the first card the server
-  /// takes until the hand ends (at the first trick Alice loses, or after all six).
+  /// <paramref name="lone"/> (Alice, seat 0, unless said) goes Hoss with <paramref name="trump"/> and takes no partner
+  /// card; then everyone plays the first card the server takes until the hand ends (at the first trick the lone player
+  /// loses, or after all six).
   /// </summary>
-  private static async Task PlayAHossHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
+  private static async Task PlayAHossHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids, int lone = 0,
+    string trump = "Spades")
   {
-    foreach (var (seat, bid) in new[] { (2, "Pass"), (3, "Pass"), (0, "Hoss"), (1, "Pass") })
-      await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid });
-    await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
-    await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/partner-card", new { request = "Skip" });
+    // Bob (seat 1) deals and Carol bids first. A Hoss hands Bob the last word (he passes), unless he is the lone
+    // player's partner: then bidding ends at once (rules 5, 6).
+    foreach (var seat in new[] { 2, 3, 0, 1 }.TakeWhile(s => s != lone))
+      await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid = "Pass" });
+    await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/bids", new { bid = "Hoss" });
+    if (lone % 2 == 0)
+      await PostAsync(api, $"/api/games/{code}/players/{ids[1]}/bids", new { bid = "Pass" });
+
+    await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/trump", new { suit = trump });
+    await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/partner-card", new { request = "Skip" });
 
     for (var step = 0; step < 30; step++)
     {
@@ -328,11 +426,55 @@ public sealed class ReactionsShould(HossAppFixture app)
     throw new InvalidOperationException("The Hoss hand did not end.");
   }
 
+  /// <summary>Carol (seat 2) bids one for North-South, the others pass, and she names <paramref name="trump"/>.</summary>
+  private static async Task BidOneAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids, string trump)
+  {
+    foreach (var seat in new[] { 2, 3, 0, 1 })
+      await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid = seat == 2 ? "One" : "Pass" });
+    await PostAsync(api, $"/api/games/{code}/players/{ids[2]}/trump", new { suit = trump });
+  }
+
+  /// <summary>
+  /// Plays the hand, each seat keeping its trumps while it can, until a seat with none of a suit led holds a trump before
+  /// the trick's last card: it plays that trump, and this returns.
+  /// </summary>
+  private static async Task PlayUntilATrumpOnASuitLedAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids)
+  {
+    for (var step = 0; step < 30; step++)
+    {
+      var game = await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}"));
+      if (game is not { Stage: GameStage.Playing, CurrentSeat: { } seat, Trump: { } trump })
+        break;
+
+      var id = ids[seat];
+      var hand = (await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={id}"))).Hand;
+      var led = game.CurrentTrick is { Plays: [var first, ..] } ? Trumps.EffectiveSuit(first.Card, trump) : (Suit?)null;
+      var trumps = hand.Where(c => Trumps.IsTrump(c, trump)).ToList();
+      // Not with the trick's last card: one that takes an ace or king that way says either this or the trumped cheer.
+      var notLast = game.CurrentTrick!.Plays.Count < Seat.Count - 1;
+      if (led is { } suit && suit != trump && notLast && hand.All(c => Trumps.EffectiveSuit(c, trump) != suit) && trumps.Count > 0)
+      {
+        await PostAsync(api, $"/api/games/{code}/players/{id}/cards", new { card = trumps[0] });
+        return;
+      }
+
+      await PlayFirstAcceptedAsync(api, code, id, [.. hand.OrderBy(c => Trumps.IsTrump(c, trump))]);
+    }
+
+    throw new InvalidOperationException("Nobody trumped a suit they had none of.");
+  }
+
   /// <summary>Plays the first card of the player's hand that the server accepts (a 400 changes nothing).</summary>
   private static async Task PlayAnyCardAsync(HttpClient api, string code, int playerId)
   {
     var mine = await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={playerId}"));
-    foreach (var card in mine.Hand)
+    await PlayFirstAcceptedAsync(api, code, playerId, mine.Hand);
+  }
+
+  /// <summary>Plays the first of <paramref name="cards"/> that the server accepts (a 400 changes nothing).</summary>
+  private static async Task PlayFirstAcceptedAsync(HttpClient api, string code, int playerId, IEnumerable<Card> cards)
+  {
+    foreach (var card in cards)
     {
       using var response = await api.PostAsJsonAsync($"/api/games/{code}/players/{playerId}/cards", new { card });
       if (response.IsSuccessStatusCode)

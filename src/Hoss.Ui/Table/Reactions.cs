@@ -39,13 +39,29 @@ public static class Reactions
     Hand(before, after, say);
     GameOver(before, after, say);
     if (said.Count == 0 || !Scored(before, after))
+    {
       Trick(before.Game, after.Game, say);   // a scored hand outshouts its last trick
+      Voids(before.Game, after.Game, say);
+    }
 
     // A centre burst hushes the seats; otherwise each seat keeps its biggest moment.
     var centre = said.Where(r => r.Centre).MaxBy(r => r.Priority);
     return centre is not null
       ? [centre]
-      : [.. said.GroupBy(r => r.Seat).Select(g => g.MaxBy(r => r.Priority)!)];
+      : [.. said.GroupBy(r => r.Seat).Select(g => Loudest(g, after.Game))];
+  }
+
+  /// <summary>
+  /// A seat's biggest moment. A trump with none of the suit led that also takes an ace or king says either (the owner):
+  /// the trumped cheer or "I don't have a ♠!", about half and half, the same on every screen.
+  /// </summary>
+  private static Reaction Loudest(IEnumerable<Reaction> seat, GameResponse game)
+  {
+    var said = seat.ToList();
+    if (said.FirstOrDefault(r => r.Kind == ReactionKind.Void) is { } none && said.FirstOrDefault(r => r.Kind == ReactionKind.Trumped) is { } trumped)
+      return Seed(game.GameId, game.HandNumber, VoidMoment, none.Seat ?? CentreKey, ReactionKind.Void) % 2 == 0 ? none : trumped;
+
+    return said.MaxBy(r => r.Priority)!;
   }
 
   /// <summary>A stable hash of the moment (FNV-1a): the same on every machine and every run.</summary>
@@ -75,6 +91,7 @@ public static class Reactions
   private const int BidMoment = 100;
   private const int HandMoment = 200;
   private const int GameMoment = 300;
+  private const int VoidMoment = 500;   // + the card (BotVoices takes 400)
 
   /// <summary>New bids: an opponent answers a Hoss, the table bursts at a Double Hoss, a stuck dealer grumbles.</summary>
   private static void Bids(GameResponse before, GameResponse after, Action<ReactionKind, int?, WordList, int> say)
@@ -129,6 +146,29 @@ public static class Reactions
       say(ReactionKind.TrickWon, winner, TrickWords.Winner, number);
     else
       say(ReactionKind.TrickLost, closest.Seat, TrickWords.Loser, number);
+  }
+
+  /// <summary>
+  /// Each card new on the table since <paramref name="before"/> that is a trump on a suit led that isn't: its seat has
+  /// none of that suit (rule: follow the led card's effective suit if you can), and says so. A card is played once a
+  /// hand, so a play already on the table before (in the trick or the last one taken) is never said again.
+  /// </summary>
+  private static void Voids(GameResponse before, GameResponse after, Action<ReactionKind, int?, WordList, int> say)
+  {
+    if ((after.Trump ?? after.LastHand?.Trump) is not { } trump)
+      return;
+
+    var seen = before.HandNumber == after.HandNumber
+      ? new HashSet<PlayView>([.. before.LastTrick?.Plays ?? [], .. before.CurrentTrick?.Plays ?? []])
+      : [];
+    var suitsLed = new[] { after.LastTrick, after.CurrentTrick }.OfType<TrickView>()
+      .Where(t => t.Plays.Count > 0 && Trumps.EffectiveSuit(t.Plays[0].Card, trump) != trump);
+    foreach (var trick in suitsLed)
+    {
+      var led = Trumps.EffectiveSuit(trick.Plays[0].Card, trump);
+      foreach (var play in trick.Plays.Skip(1).Where(p => !seen.Contains(p) && Trumps.IsTrump(p.Card, trump)))
+        say(ReactionKind.Void, play.Seat, VoidWords.For(led), VoidMoment + 10 * (int)play.Card.Suit + (int)play.Card.Rank);
+    }
   }
 
   private static bool SameTrick(GameResponse before, GameResponse after) =>

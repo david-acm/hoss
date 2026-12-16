@@ -105,6 +105,21 @@
   transform-origin: bottom center;
 }
 
+/* A shout said mid-trick ("I don't have a ♠!"), with the cards still on the felt: the top seat's goes to the felt's
+   top-right corner, beside its card rather than over it, its tail towards the seat. */
+.top.aside {
+  --shift: translateX(0);
+  left: auto;
+  right: 4px;
+  top: 116px;
+  max-width: calc(50% - 44px);
+  transform-origin: top right;
+}
+
+.reaction.top.aside::after {
+  left: 18px;
+}
+
 /* Centre stage: big, on the felt. */
 .burst {
   --shift: translate(-50%, -50%);
