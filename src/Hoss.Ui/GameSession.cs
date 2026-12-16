@@ -212,6 +212,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     return RefreshAsync(ct);
   }
 
+  /// <summary>Whether the seat's reads ask for the server's advice (stub).</summary>
+  public bool WantsAdvice { get; set; }
+
   /// <summary>
   /// Re-reads the game: after our own commands, and when the hub says it changed. Leaves a command's
   /// error showing; a failed re-read keeps the table shown and its error lasts until a re-read succeeds.

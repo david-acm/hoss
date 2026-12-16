@@ -144,22 +144,25 @@ public sealed class TableViewTurnCuesShould
   }
 
   [Fact]
-  public void MarkTheLegalCardsThatWouldBeatYourPartner()
+  public void MarkTheCardsTheAdviceSaysWouldBeatYourPartner()
   {
-    // Hearts trump: Cy led K♠, Dee 9♠; Ana must follow spades with A♠ or 10♠: only the A♠ beats Cy.
-    var view = TableView.For(Playing(["AS", "10S", "JH", "KC"], current: 0, leader: 2, plays: [(2, "KS"), (3, "9S")]), Ana);
+    // Hearts trump: Cy led K♠, Dee 9♠; the server's advice tags A♠, the one that beats Cy.
+    var game = Playing(["AS", "10S", "JH", "KC"], current: 0, leader: 2, plays: [(2, "KS"), (3, "9S")])
+      with { Advice = new Advice(AdviceReason.PartnerWinning) { Card = Card.Parse("10S"), BeatsPartner = Cards("AS") } };
+
+    var view = TableView.For(game, Ana);
 
     view.StatusDetail.Should().Be("Your team is winning this trick");
     view.BeatsPartner.Should().BeEquivalentTo(Cards("AS"));
   }
 
   [Fact]
-  public void MarkTrumpingYourPartnersWinningCard()
+  public void MarkNothingWithoutAdvice()
   {
-    // Hearts trump: Cy led K♠, Dee 9♠; Ana has no spade, so any card goes; the J♦ (left bar) and 9♥ trump Cy's king.
-    var view = TableView.For(Playing(["JD", "9H", "KC"], current: 0, leader: 2, plays: [(2, "KS"), (3, "9S")]), Ana);
+    // The same trick read without advice (Guided off): the app works none of it out itself.
+    var view = TableView.For(Playing(["AS", "10S", "JH", "KC"], current: 0, leader: 2, plays: [(2, "KS"), (3, "9S")]), Ana);
 
-    view.BeatsPartner.Should().BeEquivalentTo(Cards("JD", "9H"));
+    view.BeatsPartner.Should().BeEmpty();
   }
 
   [Fact]

@@ -56,6 +56,9 @@ public static class AppApiRecorder
     // Seated, with the seat's token.
     await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, Player, Recorder.Token));
     await handler.As(nameof(GameSession.RefreshAsync), () => session.RefreshAsync());
+    session.WantsAdvice = true;   // Guided mode or LEARN TO PLAY: the reads ask for the advice
+    await handler.As(nameof(GameSession.RefreshAsync), () => session.RefreshAsync());
+    session.WantsAdvice = false;
     await handler.As(nameof(GameSession.PeekAsync), () => session.PeekAsync(Game, Player, Recorder.Token));
     await handler.As(nameof(GameSession.AddBotAsync), () => session.AddBotAsync(Team.EastWest, BotLevel.Medium));
     await handler.As(nameof(GameSession.ReadyAsync), () => session.ReadyAsync());

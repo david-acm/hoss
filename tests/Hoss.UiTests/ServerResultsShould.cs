@@ -82,7 +82,10 @@ public sealed class ServerResultsShould : UiTest
   [Theory]
   [InlineData("Trumps.LegalPlays")]
   [InlineData("BidRules.Legal")]
-  public void Never_work_out_the_legal_moves_in_the_app(string rule)
+  [InlineData("Trumps.WinningPlay")]
+  [InlineData("HandStrength.Tricks")]
+  [InlineData("HandStrength.Best")]
+  public void Never_work_out_the_legal_moves_or_the_advice_in_the_app(string rule)
   {
     var root = AppContext.BaseDirectory;
     while (!File.Exists(Path.Join(root, "Hoss.sln")))
@@ -92,6 +95,6 @@ public sealed class ServerResultsShould : UiTest
       .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
         && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
       .Where(f => File.ReadAllText(f).Contains(rule + "(", StringComparison.Ordinal))
-      .Should().BeEmpty("the server sends the legal moves (GameResponse.LegalPlays, LegalBids)");
+      .Should().BeEmpty("the server sends the legal moves (GameResponse.LegalPlays, LegalBids), who is winning (WinningSeat) and the advice (Advice)");
   }
 }

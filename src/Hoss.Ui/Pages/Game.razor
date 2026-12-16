@@ -1131,7 +1131,7 @@
   /// otherwise null, and the status line is as it always was.
   /// </summary>
   private string? BidHintOf(TableView view) =>
-    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Hand) : null;
+    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Game.Advice) : null;
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 
