@@ -12,7 +12,7 @@ namespace Hoss.UiTests.Features;
 
 /// <summary>
 /// LEARN TO PLAY behind the LearnMode flag (owner decision 1): a quiet link on the landing page opens a real Easy bot
-/// table as a one-hand lesson, where the coach's bubbles appear (and only there: never on a normal table). Every bubble
+/// table as a one-hand lesson, where the coach's steps appear (and only there: never on a normal table). Every bubble
 /// can be dismissed and SKIP is always on screen. With the flag off: no link and no coach, even with the lesson's URL.
 /// </summary>
 public sealed class LearnModeShould : UiTest
@@ -36,11 +36,11 @@ public sealed class LearnModeShould : UiTest
   {
     Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(NewGame));
     Api.Reply(HttpMethod.Post, $"/api/games/{NewGame}/players",
-      new { gameId = NewGame, playerId = Ana, name = "Alice", team = "NorthSouth", seat = 0, seatToken = "token" });
+      new { gameId = NewGame, playerId = Ana, name = "Alice", team = "EastWest", seat = 1, seatToken = "token" });
     Api.Reply(HttpMethod.Post, $"/api/games/{NewGame}/players/{Ana}/bots",
-      new { gameId = NewGame, playerId = 2, team = "NorthSouth", seat = 2, name = "Ada", level = "Easy" });
+      new { gameId = NewGame, playerId = 2, team = "EastWest", seat = 3, name = "Ada", level = "Easy" });
     Api.Reply(HttpMethod.Post, $"/api/games/{NewGame}/players/{Ana}/ready", new { gameId = NewGame, playerId = Ana });
-    Api.Game = Game(NewGame, Player(Ana, "Alice", 0));
+    Api.Game = Game(NewGame, Player(Ana, "Alice", 1));
   }
 
   [Fact]
@@ -87,6 +87,24 @@ public sealed class LearnModeShould : UiTest
   }
 
   [Fact]
+  public void SeatTheLearnerAsTheFirstDealerWithABotPartnerAcross()
+  {
+    FlagOn();
+    ScriptATableOfBots();
+    var cut = Landing();
+
+    cut.Find("[data-testid=learn-to-play]").Click();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("learn=true"));
+    // Seat 1 deals the first hand (rules section 4): the learner sits there, on East-West, so the table waits for their DEAL.
+    JsonDocument.Parse(Api.Requests.Single(r => r.Method == HttpMethod.Post && r.PathAndQuery == $"/api/games/{NewGame}/players").Body!)
+      .RootElement.GetProperty("team").GetString().Should().Be("EastWest");
+    Api.Requests.Where(r => r.Method == HttpMethod.Post && r.PathAndQuery.EndsWith("/bots"))
+      .Select(r => JsonDocument.Parse(r.Body!).RootElement.GetProperty("team").GetString())
+      .Should().Equal("EastWest", "NorthSouth", "NorthSouth");
+  }
+
+  [Fact]
   public void AskForANameBeforeTheLesson()
   {
     FlagOn();
@@ -109,50 +127,197 @@ public sealed class LearnModeShould : UiTest
     return cut;
   }
 
+  private static GameResponse OthersBidding() => Bidding(dealer: 0, current: 2, (1, Bid.Two));
+
+  private static GameResponse FirstTrick(params string[] hand) =>
+    Playing(hand, current: 1, leader: 1, plays: [], trump: Suit.Hearts) with { TricksTaken = new TricksView(0, 0), LastTrick = null };
+
+  private static string Title(IRenderedComponent<Game> cut) => cut.Find("[data-testid=coach-title]").TextContent;
+
+  private async Task MoveOnAsync(IRenderedComponent<Game> cut, GameResponse next)
+  {
+    Api.Game = next;
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+  }
+
   [Fact]
-  public void CoachALessonTableOneIdeaAtATime()
+  public void CoachALessonTableOneStepAtATime()
   {
     FlagOn();
 
-    var cut = Table(AnasBidToBeatThree());
+    var cut = Table(OthersBidding());
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-title]").TextContent.Should().Be("BIDDING"));
+    cut.WaitForAssertion(() => Title(cut).Should().Be("BIDDING"));
     cut.FindAll("[data-testid=coach-tip]").Should().HaveCount(1);
     TextOf(cut.Find("[data-testid=coach-ok]")).Should().Be("GOT IT");
     TextOf(cut.Find("[data-testid=coach-skip]")).Should().Be("SKIP");
   }
 
   [Fact]
-  public void SitTheBubbleOnTheFeltWhereItIsPlacedUnderThePartner()
+  public void SitTheCoachInItsOwnRowNeverOnTheFelt()
   {
     FlagOn();
-    var coach = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-coach.js");
-    coach.SetupVoid("place", _ => true).SetVoidResult();
 
-    var cut = Table(AnasBidToBeatThree());
+    var cut = Table(OthersBidding());
 
-    // Over the felt's middle-top (owner, 2026-12-15): hoss-coach.js sets its top under the partner's badge and bid.
-    cut.WaitForAssertion(() => cut.Find("[data-testid=table] [data-testid=coach] [data-testid=coach-tip]"));
-    cut.WaitForAssertion(() => coach.VerifyInvoke("place"));
+    // Owner, 2026-12-16: its own row above your name, so the trick keeps its places and sizes.
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-row] [data-testid=coach-tip]"));
+    cut.FindAll("[data-testid=table] [data-testid=coach]").Should().BeEmpty();
   }
 
   [Fact]
-  public void ShowTheNextIdeaOnceOneIsDismissed()
+  public void IntroduceThePartnerAndTheOtherTeamBeforeTheFirstDeal()
   {
     FlagOn();
-    var cut = Table(AnasBidToBeatThree());
+
+    var cut = Table(Dealt(GameStage.ReadyToDeal, dealer: 0));
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("YOUR TABLE"));
+    TextOf(cut.Find("[data-testid=table-seat-top] [data-testid=coach-seat-tag]")).Should().Be("YOUR PARTNER");
+    TextOf(cut.Find("[data-testid=table-seat-left] [data-testid=coach-seat-tag]")).Should().Be("THEM");
+    TextOf(cut.Find("[data-testid=table-seat-right] [data-testid=coach-seat-tag]")).Should().Be("THEM");
+  }
+
+  [Fact]
+  public void PointAtDealOnceTheTableIsIntroduced()
+  {
+    FlagOn();
+    var cut = Table(Dealt(GameStage.ReadyToDeal, dealer: 0));
     cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ok]"));
 
     cut.Find("[data-testid=coach-ok]").Click();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-title]").TextContent.Should().Be("GOING HOSS"));
+    cut.WaitForAssertion(() => Title(cut).Should().Be("DEAL"));
+    cut.FindAll("[data-testid=coach-ok]").Should().BeEmpty("an action step moves on when the move is made");
+    cut.FindAll("[data-testid=coach-seat-tag]").Should().BeEmpty();
+    cut.Find("[data-testid=deal]").GetAttribute("data-coach").Should().Be("focus");
   }
 
   [Fact]
-  public void KeepSkipOnScreenWhileNoIdeaIsDue()
+  public void LightUpTheSuggestedBidAndOnlyThat()
   {
     FlagOn();
-    var cut = Table(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
+
+    var cut = Table(AnasBidToBeatThree());
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("YOUR BID"));
+    cut.FindAll("[data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("bid-Pass");
+    cut.Find("[data-testid=bid-Four]").HasAttribute("disabled").Should().BeFalse("anything legal can still be bid");
+  }
+
+  [Fact]
+  public void DropAStepWhoseMomentHasPassed()
+  {
+    FlagOn();
+    var cut = Table(OthersBidding());
+    cut.WaitForAssertion(() => Title(cut).Should().Be("BIDDING"));
+
+    cut.InvokeAsync(() => MoveOnAsync(cut, AnasBidToBeatThree()));
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("YOUR BID"));
+  }
+
+  [Fact]
+  public void LightUpTheStrongestSuitThenConfirm()
+  {
+    FlagOn();
+    var cut = Table(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Three) });
+    cut.WaitForAssertion(() => Title(cut).Should().Be("NAME TRUMP"));
+    cut.Find("[data-testid=trump-suit-Hearts]").GetAttribute("data-coach").Should().Be("focus");
+
+    cut.Find("[data-testid=trump-suit-Hearts]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=confirm-trump]").GetAttribute("data-coach").Should().Be("focus"));
+  }
+
+  [Fact]
+  public void LightUpTheSuggestedCard()
+  {
+    FlagOn();
+
+    var cut = Table(AnasTurnToFollowSpades());
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("FOLLOW SUIT"));
+    cut.FindAll("[data-testid=hand] [data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("card-10S");
+  }
+
+  [Fact]
+  public void LayTheTrumpLadderOnTheFeltThenTheOtherSuits()
+  {
+    FlagOn();
+    var cut = Table(FirstTrick("9D", "JD", "AH", "KS"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=table] [data-testid=coach-ladder]"));
+
+    var ladder = cut.Find("[data-testid=coach-ladder]");
+    ladder.GetAttribute("data-part").Should().Be("Trump");
+    cut.FindAll("[data-testid=coach-ladder] [data-testid^=card-]").Select(e => e.GetAttribute("data-testid"))
+      .Should().Equal("card-JH", "card-JD", "card-AH", "card-KH", "card-QH", "card-10H", "card-9H");
+    cut.FindAll("[data-testid=ladder-bar]").Select(TextOf).Should().Equal("RIGHT BAR", "LEFT BAR");
+    cut.FindAll("[data-testid=hand] [data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().BeEquivalentTo(["card-JD", "card-AH"]);
+    TextOf(cut.Find("[data-testid=coach-ok]")).Should().Be("NEXT");
+
+    cut.Find("[data-testid=coach-ok]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ladder]").GetAttribute("data-part").Should().Be("OtherSuits"));
+    cut.FindAll("[data-testid=ladder-missing]").Should().ContainSingle("diamonds lost its jack to trump");
+  }
+
+  [Fact]
+  public void HoldTheBotsWhileTheLadderIsUpAndLetThemGoAfter()
+  {
+    FlagOn();
+    var cut = Table(FirstTrick("9D", "JD"));
+    cut.WaitForAssertion(() => Hub.Holds.Select(h => (h.GameId, h.PlayerId, h.Hold)).Should().Equal((Code, Ana, true)));
+    Hub.Holds[0].Token.Should().Be(Session.Token, "the seat's token proves the learner's seat");
+
+    cut.Find("[data-testid=coach-ok]").Click();   // NEXT: the other suits, still held
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ladder]").GetAttribute("data-part").Should().Be("OtherSuits"));
+    cut.Find("[data-testid=coach-ok]").Click();   // GOT IT
+
+    cut.WaitForAssertion(() => Hub.Holds.Select(h => h.Hold).Should().Equal(true, true, false));
+    cut.FindAll("[data-testid=coach-ladder]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void LetTheBotsGoWhenTheLessonIsSkipped()
+  {
+    FlagOn();
+    var cut = Table(FirstTrick("9D", "JD"));
+    cut.WaitForAssertion(() => Hub.Holds.Should().ContainSingle());
+
+    cut.Find("[data-testid=coach-skip]").Click();
+
+    cut.WaitForAssertion(() => Hub.Holds.Select(h => h.Hold).Should().Equal(true, false));
+  }
+
+  [Fact]
+  public void HoldNothingForAStepOffTheFelt()
+  {
+    FlagOn();
+
+    var cut = Table(OthersBidding());
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("BIDDING"));
+    Hub.Holds.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void ShowTheNextStepOnceOneIsDismissed()
+  {
+    FlagOn();
+    var cut = Table(Dealt(GameStage.ReadyToDeal, dealer: 0));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ok]"));
+
+    cut.Find("[data-testid=coach-ok]").Click();
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("DEAL"));
+  }
+
+  [Fact]
+  public void KeepSkipOnScreenWhileNoStepIsDue()
+  {
+    FlagOn();
+    var cut = Table(OthersBidding());
     cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ok]"));
 
     cut.Find("[data-testid=coach-ok]").Click();
@@ -165,13 +330,14 @@ public sealed class LearnModeShould : UiTest
   public void EndTheLessonOnSkipAndPlayOnAsANormalGame()
   {
     FlagOn();
-    var cut = Table(AnasBidToBeatThree());
+    var cut = Table(OthersBidding());
     cut.WaitForAssertion(() => cut.Find("[data-testid=coach-skip]"));
 
     cut.Find("[data-testid=coach-skip]").Click();
 
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=coach]").Should().BeEmpty());
     Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId={Ana}");
+    cut.FindAll("[data-coach]").Should().BeEmpty("nothing glows in a normal game");
   }
 
   [Fact]
@@ -184,7 +350,7 @@ public sealed class LearnModeShould : UiTest
 
     cut.Find("[data-testid=next-hand]").Click();   // CONTINUE: Dee deals
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-title]").TextContent.Should().Be("SCORING"));
+    cut.WaitForAssertion(() => Title(cut).Should().Be("SCORING"));
 
     TextOf(cut.Find("[data-testid=coach-ok]")).Should().Be("PLAY ON");
     cut.Find("[data-testid=coach-ok]").Click();
@@ -200,6 +366,7 @@ public sealed class LearnModeShould : UiTest
     var cut = Table(AnasBidToBeatThree(), lesson: false);
 
     cut.FindAll("[data-testid=coach]").Should().BeEmpty();
+    cut.FindAll("[data-coach]").Should().BeEmpty();
   }
 
   [Fact]
@@ -236,24 +403,24 @@ public sealed class LearnModeShould : UiTest
   }
 
   [Fact]
-  public void ReportEachIdeaTheCoachShowsOnce()
+  public void ReportEachStepTheCoachShowsOnce()
   {
     FlagOn();
-    var cut = Table(AnasBidToBeatThree());
-    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-ok]"));
+    var cut = Table(OthersBidding());
+    cut.WaitForAssertion(() => Title(cut).Should().Be("BIDDING"));
 
-    cut.Find("[data-testid=coach-ok]").Click();
+    cut.InvokeAsync(() => MoveOnAsync(cut, AnasBidToBeatThree()));
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=coach-title]").TextContent.Should().Be("GOING HOSS"));
+    cut.WaitForAssertion(() => Title(cut).Should().Be("YOUR BID"));
     cut.WaitForAssertion(() => Api.Usage.Where(u => u.Event!.StartsWith("Coach", StringComparison.Ordinal))
-      .Should().Equal(("CoachBidding", null), ("CoachHoss", null)));
+      .Should().Equal(("CoachBidding", null), ("CoachYourBid", null)));
   }
 
   [Fact]
   public void ReportASkippedLesson()
   {
     FlagOn();
-    var cut = Table(AnasBidToBeatThree());
+    var cut = Table(OthersBidding());
     cut.WaitForAssertion(() => cut.Find("[data-testid=coach-skip]"));
 
     cut.Find("[data-testid=coach-skip]").Click();

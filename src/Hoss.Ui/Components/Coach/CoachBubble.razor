@@ -20,7 +20,7 @@
       <span class="head">
         <span class="title" data-testid="coach-title">@line.Title</span>
         <button type="button" class="skip" data-testid="coach-skip" @onclick="SkipAsync">SKIP</button>
-        <button type="button" class="ok" data-testid="coach-ok" @onclick="() => DismissAsync(line)">@(line.Last ? "PLAY ON" : "GOT IT")</button>
+        <button type="button" class="ok" data-testid="coach-ok" @onclick="() => DismissAsync(line)">@line.Button</button>
       </span>
       <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
     </div>
@@ -69,15 +69,7 @@
   }
 
   /// <summary>The usage event reported when <paramref name="tip"/> is first shown (docs/telemetry.md#usage-events).</summary>
-  public static UsageEvent UsageOf(CoachTip tip) => tip switch
-  {
-    CoachTip.Bidding => UsageEvent.CoachBidding,
-    CoachTip.Hoss => UsageEvent.CoachHoss,
-    CoachTip.Trump => UsageEvent.CoachTrump,
-    CoachTip.Bars => UsageEvent.CoachBars,
-    CoachTip.Follow => UsageEvent.CoachFollow,
-    _ => UsageEvent.CoachScoring,
-  };
+  public static UsageEvent UsageOf(CoachTip tip) => throw new NotImplementedException();
 
   private async Task DismissAsync(CoachLine line)
   {

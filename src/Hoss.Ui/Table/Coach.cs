@@ -1,75 +1,89 @@
 using Hoss.Domain;
+using Hoss.Features.GetGame;
 
 namespace Hoss.Ui.Table;
 
-/// <summary>The ideas the LEARN TO PLAY coach teaches, one at a time, in this order.</summary>
+/// <summary>The LEARN TO PLAY coach's steps, one hand from the deal to the score, in this order.</summary>
 public enum CoachTip
 {
+  Seats,
+  Deal,
   Bidding,
+  YourBid,
   Hoss,
   Trump,
-  Bars,
+  Ladder,
+  OtherSuits,
+  Lead,
   Follow,
   Scoring,
 }
 
-/// <summary>One coach bubble: a short title and one or two sentences; the last one ends the lesson.</summary>
-public sealed record CoachLine(CoachTip Tip, string Title, string Text, bool Last = false);
+/// <summary>Which part of the trump ladder the felt shows: the trump suit high to low, or the other suits.</summary>
+public enum CoachLadder
+{
+  Trump,
+  OtherSuits,
+}
 
 /// <summary>
-/// The LEARN TO PLAY coach (owner decision 1, behind the <c>LearnMode</c> flag): the next idea worth saying at the
-/// table's moment, among those not yet taught. The lesson is a real game with a random deal, so each line is worded
-/// from what actually happened (the trump named, the suit led, the hand's score), and an idea whose moment passed
-/// unseen is simply not taught. Pure: the rules come from <see cref="TableView"/> and <see cref="Trumps"/>.
+/// What a coach step points at: the one sensible bid, suit or card (advice: anything legal still plays), the cards in
+/// the hand worth a look, a seat, the DEAL button, or the seating intro's tags.
+/// </summary>
+public sealed record CoachFocus
+{
+  public Bid? Bid { get; init; }
+
+  public Suit? Suit { get; init; }
+
+  /// <summary>The cards in the hand that glow (one suggested card, or every trump while the ladder shows).</summary>
+  public IReadOnlySet<Card> Cards { get; init; } = new HashSet<Card>();
+
+  public int? Seat { get; init; }
+
+  public bool Deal { get; init; }
+
+  /// <summary>The seating intro: YOUR PARTNER and THEM under the badges.</summary>
+  public bool Seats { get; init; }
+}
+
+/// <summary>
+/// One coach step: a title, about a dozen words, and maybe a smaller note. An info step waits for GOT IT (or NEXT); an
+/// action step (<see cref="OnMove"/>) has no button and is over when the player makes the move. <see cref="Ladder"/> puts
+/// the trump ladder on the felt, and while it shows the page holds the bots (the lesson hold).
+/// </summary>
+public sealed record CoachLine(CoachTip Tip, string Title, string Text)
+{
+  public string? Note { get; init; }
+
+  public bool OnMove { get; init; }
+
+  public bool Last { get; init; }
+
+  public CoachFocus? Focus { get; init; }
+
+  public CoachLadder? Ladder { get; init; }
+
+  /// <summary>The step's button: PLAY ON ends the lesson, NEXT leads on to the ladder's second part, else GOT IT; none for an action step.</summary>
+  public string? Button => OnMove ? null : Last ? "PLAY ON" : Ladder == CoachLadder.Trump ? "NEXT" : "GOT IT";
+
+  /// <summary>The bots wait while this step shows (it covers the felt).</summary>
+  public bool HoldsBots => Ladder is not null;
+}
+
+/// <summary>
+/// The LEARN TO PLAY coach (owner decisions 1 and 2026-12-16, behind the <c>LearnMode</c> flag): the step that fits the
+/// table's moment, among those not yet taken, each tied to a moment of the hand (a predicate on <see cref="TableView"/>),
+/// so a step whose moment has passed is dropped (<see cref="Fits"/>). The lesson is a real game with a random deal, so
+/// every line is worded from what happened, and each suggestion (the bid, the trump, the card) comes from the shared
+/// rules: <see cref="HandStrength"/>, <see cref="BidRules"/> through <see cref="TableView.LegalBids"/>, and
+/// <see cref="Trumps"/>. Suggestions are advice, never a promise. Pure.
 /// </summary>
 public static class Coach
 {
-  /// <summary>The first idea of <see cref="CoachTip"/> not in <paramref name="seen"/> that fits the table now, or null.</summary>
-  public static CoachLine? Next(TableView view, IReadOnlySet<CoachTip> seen) =>
-    Enum.GetValues<CoachTip>().Where(tip => !seen.Contains(tip)).Select(tip => Line(tip, view)).FirstOrDefault(line => line is not null);
+  public static int Steps { get; } = Enum.GetValues<CoachTip>().Length;
 
-  private static CoachLine? Line(CoachTip tip, TableView view) => tip switch
-  {
-    CoachTip.Bidding when view.Stage == GameStage.Bidding => new(tip, "BIDDING",
-      "Everyone bids before trump is named: how many of the 6 tricks your team will take with the trump you'd pick. The highest bid names it."),
-    CoachTip.Hoss when view.IsMyBid || view.Game.LoneSeat is not null => new(tip, "GOING HOSS",
-      "HOSS is the big bid: you play alone while your partner sits out, and you must take all 6 tricks. +12 if you do, −12 if not."),
-    CoachTip.Trump when view.Stage == GameStage.SelectingTrump => new(tip, "NAMING TRUMP", view.NamesTrump
-      ? "You won the bid, so you pick trump. Choose the suit you hold most of, counting its jacks."
-      : view.Game.WinningBid is { } won ? $"{view.NameOf(won.Seat)} won the bid, so {view.NameOf(won.Seat)} picks trump." : "The bid winner picks trump."),
-    CoachTip.Bars when view.Stage is GameStage.Exchanging or GameStage.Playing && view.Trump is { } trump => new(tip, "THE BARS", Bars(trump)),
-    CoachTip.Follow when view.IsMyTurn && view.Led is { } led => new(tip, "FOLLOW SUIT", Follow(view, led)),
-    CoachTip.Scoring when view.Game.LastHand is { } last => new(tip, "SCORING", Scoring(view, last), Last: true),
-    _ => null,
-  };
+  public static CoachLine? Next(TableView view, IReadOnlySet<CoachTip> seen) => throw new NotImplementedException();
 
-  private static string Bars(Suit trump)
-  {
-    var left = Trumps.SameColour(trump);
-    return $"{trump} is trump. The right bar, {Jack(trump)}, is the top card; the left bar, {Jack(left)}, is next and counts as a {One(trump)}. Then A K Q 10 9.";
-  }
-
-  private static string Follow(TableView view, Suit led)
-  {
-    var symbol = CardText.Symbol(led);
-    if (view.MustFollow)
-      return $"{symbol} was led, so you must play a {symbol}: that's following suit.";
-    return led == view.Trump
-      ? "You have no trump, so you may play any card; it can't take this trick."
-      : $"You have no {symbol}, so you may play any card. A trump takes the trick; anything else is thrown away.";
-  }
-
-  private static string Scoring(TableView view, Features.GetGame.HandResultView last)
-  {
-    var ours = last.BiddingTeam == view.Us;
-    var tricks = last.BiddingTeam == Team.NorthSouth ? last.Tricks.NorthSouth : last.Tricks.EastWest;
-    var points = last.Points >= 0 ? $"+{last.Points}" : $"−{-last.Points}";
-    return $"{(ours ? "Your" : "Their")} team bid {TableView.BidText(last.WinningBid.Bid)} and took {tricks} trick{(tricks == 1 ? "" : "s")}: {points}. "
-      + "Only the bidding team scores: its tricks if it makes the bid, minus the bid if not. First to 31 wins.";
-  }
-
-  private static string Jack(Suit suit) => CardText.Short(new Card(Rank.Jack, suit));
-
-  /// <summary>"heart" for Hearts.</summary>
-  private static string One(Suit suit) => suit.ToString().TrimEnd('s').ToLowerInvariant();
+  public static bool Fits(CoachTip tip, TableView view, IReadOnlySet<CoachTip> seen) => throw new NotImplementedException();
 }
