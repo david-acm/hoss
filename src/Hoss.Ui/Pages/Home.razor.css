@@ -13,7 +13,7 @@
    (the sign gives that height back, at the end of this file). A short phone has no height to spare: its sign is small
    and sits in the strip beside the bar. */
 @media (max-width: 479px) and (min-height: 761px) {
-  .landing {
+  .landing.full-sign {
     padding-top: calc(12px + 44px + 8px);
   }
 }
@@ -97,7 +97,7 @@
 
 /* The name field keeps some air above the two tiles (owner): 16px at every size, whatever the form's own gap, with or
    without a game to go back to. */
-.form ::deep .name-field {
+.landing.full-sign .form ::deep .name-field {
   margin-bottom: calc(16px - var(--form-gap));
 }
 
@@ -352,7 +352,7 @@
 
 /* The strip's height comes out of the air round the fan, so the name, the tiles and the foot still fit without
    scrolling. */
-.landing.resuming .fan {
+.landing.full-sign.resuming .fan {
   margin: clamp(8px, 2.2dvh, 24px) 0 clamp(8px, 2.2dvh, 22px);
 }
 
@@ -780,29 +780,29 @@
    Drawn edge to edge (the iOS app under the Dynamic Island and over the home indicator, --inset) the page has that much
    less height: the air round the fan, the new notes' card and the tagline gives it back, not the sign. */
 @media (max-width: 479px) and (min-height: 761px) {
-  .landing {
+  .landing.full-sign {
     --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
   }
 
-  .landing .logo {
+  .landing.full-sign .logo {
     --logo-h: clamp(112px, calc(18.5dvh - 38px), 176px);
   }
 
-  .landing .tagline {
+  .landing.full-sign .tagline {
     margin-top: max(10px, calc(16px - .07 * var(--inset)));
   }
 
-  .landing .fan {
+  .landing.full-sign .fan {
     margin: clamp(8px, calc(4dvh - .3 * var(--inset)), 34px) 0 clamp(8px, calc(4dvh - .3 * var(--inset)), 30px);
   }
 
-  .landing .news {
+  .landing.full-sign .news {
     margin: clamp(8px, calc(3dvh - .2 * var(--inset)), 30px) 0 clamp(8px, calc(3dvh - .2 * var(--inset)), 26px);
   }
 }
 
 @media (max-width: 479px) and (max-height: 760px) {
-  .landing .logo {
+  .landing.full-sign .logo {
     --logo-h: 62px;
     margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
   }

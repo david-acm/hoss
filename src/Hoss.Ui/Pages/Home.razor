@@ -15,7 +15,9 @@
 <WiseMen />
 <SeasonCross TestId="landing-cross" Class="landing-cross" />
 
-<div class="landing @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
+@* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
+   rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
   <h1 class="logo"><Logo /></h1>
   <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
 
