@@ -8,6 +8,7 @@
 @inject FeatureFlags Flags
 @inject TimeProvider Clock
 @inject SeatMemory Memory
+@inject ReactionHintMemory HintMemory
 @inject IJSRuntime JS
 
 <PageTitle>Hoss · Game @GameId</PageTitle>
@@ -155,7 +156,7 @@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
-                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" />
+                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek" />
     <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
@@ -431,6 +432,7 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await WantSoundAsync();
+    await WatchForPeekAsync();
     if (_cue is not { } cue)
       return;
     _cue = null;
@@ -514,10 +516,114 @@
 
   private RenderFragment QuickFan => __builder =>
   {
-    <ReactionFan Open="_fanOpen" Waiting="ReactionWaits" OnPick="ReactAsync" OnClose="CloseFan" />
+    <ReactionFan Open="_fanOpen" Waiting="ReactionWaits" OnPick="ReactAsync" OnClose="CloseFan" Peek="_peek == ReactionPeek.Now" OnPeekTap="ToggleFan" />
   };
 
-  private void ToggleFan() => _fanOpen = !_fanOpen;
+  /// <summary>Opens or closes the fan; a tap during the one-time peek opens the whole fan and ends the peek.</summary>
+  private void ToggleFan()
+  {
+    if (_peek == ReactionPeek.Now)
+    {
+      _peek = ReactionPeek.Seen;
+      _fanOpen = true;
+      return;
+    }
+    _fanOpen = !_fanOpen;
+  }
+
+  // The fan's one-time peek (Table/ReactionHint): this device's memory is read once the player can react; while it is
+  // due, a calm table starts the wait, anything else calls it off; when the wait ends on a table still calm, nothing
+  // moving and no shout up, the fan peeks for ReactionHint.Hold and the device remembers it.
+  private ReactionPeek _peek;
+  private bool _peekRead;
+  private CancellationTokenSource? _peekWait;
+
+  /// <summary>Calm enough to peek, apart from what passes by itself (the table moving, a shout).</summary>
+  private bool PeekSettled => View is { } view && CanReact(view) && ReactionHint.Calm(view) && !Learn
+    && _summary is null && _celebrating is null && _celebrationPending is null && !_fanOpen && !_sheetOpen && !_confirmLeave;
+
+  /// <summary>The table is still moving (a deal, a trick being collected) or a shout is up.</summary>
+  private bool PeekBusy => Clock.GetUtcNow() is var now && (now < _tableFreeAt || _collectEnds is { } ends && now < ends || _reactions?.Shouting == true);
+
+  /// <summary>After a render: reads this device's memory once the player can react, then follows the table.</summary>
+  private async Task WatchForPeekAsync()
+  {
+    if (_peek == ReactionPeek.Unknown)
+    {
+      if (_peekRead || View is not { } view || !CanReact(view))
+        return;
+      _peekRead = true;
+      _peek = await HintMemory.SeenAsync() ? ReactionPeek.Seen : ReactionPeek.Due;
+      FollowTheTableForPeek();
+      StateHasChanged();
+    }
+    else if (FollowTheTableForPeek())
+      StateHasChanged();
+  }
+
+  /// <summary>
+  /// Starts the wait on a calm table, calls it off otherwise, and tucks a peek back at once when the table stops being
+  /// calm (your move came); true when the badge must be drawn again. Run before the change is drawn, so a timer is
+  /// always set by the time the page shows it.
+  /// </summary>
+  private bool FollowTheTableForPeek()
+  {
+    if (_peek == ReactionPeek.Now && !PeekSettled)
+    {
+      _peek = ReactionPeek.Seen;
+      return true;
+    }
+
+    if (_peek == ReactionPeek.Due && PeekSettled)
+    {
+      if (_peekWait is null)
+        WaitToPeek();
+    }
+    else if (_peekWait is not null)
+    {
+      _peekWait.Cancel();
+      _peekWait = null;
+    }
+    return false;
+  }
+
+  private void WaitToPeek()
+  {
+    var wait = _peekWait = new CancellationTokenSource();
+    _ = Task.Delay(ReactionHint.Wait, Clock, wait.Token).ContinueWith(t =>
+    {
+      if (!t.IsCanceled)
+        _ = InvokeAsync(() => PeekAsync(wait));
+    }, TaskScheduler.Default);
+  }
+
+  private async Task PeekAsync(CancellationTokenSource wait)
+  {
+    if (_peekWait != wait)
+      return;
+    _peekWait = null;
+    if (_peek != ReactionPeek.Due || !PeekSettled)
+      return;
+    if (PeekBusy)
+    {
+      WaitToPeek();   // calm, but something is still moving or said: wait once more
+      return;
+    }
+
+    // Written down first, so it is never shown twice; then shown and drawn in one go, its end already timed.
+    await HintMemory.RememberAsync();
+    if (!PeekSettled)
+      return;   // the table changed while the browser wrote it down (only Due turns into Now, and only here)
+    _peek = ReactionPeek.Now;
+    _ = Task.Delay(ReactionHint.Hold, Clock).ContinueWith(_ => InvokeAsync(() =>
+    {
+      if (_peek != ReactionPeek.Now)
+        return;
+      _peek = ReactionPeek.Seen;
+      StateHasChanged();
+    }), TaskScheduler.Default);
+    StateHasChanged();
+  }
 
   private void CloseFan() => _fanOpen = false;
 
@@ -968,6 +1074,7 @@
   {
     TrackMotion();
     CatchSummary();
+    FollowTheTableForPeek();
     StateHasChanged();
   });
 
@@ -1031,6 +1138,7 @@
   public async ValueTask DisposeAsync()
   {
     _lesson?.End();
+    _peekWait?.Cancel();
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
     Flags.Changed -= OnSessionChanged;

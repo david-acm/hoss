@@ -230,7 +230,11 @@ dropped). `GameChangedDeliveryShould` holds the experiments.
 seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
 3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
 answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
-`IdleReminder` once per move. Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
+`IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
+44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
+(`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
+or open sheet), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
+Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 **Lesson hold** (LEARN TO PLAY): the other thing a client says on the hub is `GameHub.HoldForLesson(gameId, playerId,
 seatToken, hold)` (`Hoss.Shared/Features/Lessons/LessonHold`): the learner's page keeps the bots waiting while the coach
 shows something on the felt, and lets go on NEXT, GOT IT or SKIP. Only the one person at a table of bots, with the seat's
@@ -355,7 +359,7 @@ two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
 paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
 trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
-summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1, only over empty ground, in two passes taken in turn: just below the logo (`wwwroot/hoss-wise-men.js` measures the logo element and sets the upper lane, `data-passes`, 1 where there is no gap under it), then lower down: above the fixed foot on a desktop, the strip under the foot on a phone, ending under its star; out of sight on a short phone with BACK TO YOUR GAME; `ChristmasShould` checks its band meets no text, link, tile or field: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
 men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
 `Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
 without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
