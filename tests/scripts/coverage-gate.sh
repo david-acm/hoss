@@ -7,7 +7,10 @@
 #    parallel jobs and shards) it also fails unless there are exactly that many reports and each covers a line: a shard
 #    whose upload went missing, or whose filter selected no test, must not read as "covered". A repeated <Include> in coverage.runsettings silently drops
 #    assemblies (Coverlet 10 keeps the first) or empties the report, and a diff gate reads missing as "covered".
-# 2. Summary: line coverage per assembly, merged across the reports (a line counts once if any suite hits it).
+# 2. Summary: line and branch coverage per assembly, merged across the reports (a line counts once if any suite hits
+#    it; a branch point counts the report that covers most of its branches, since Cobertura names no branch). With a
+#    base ref, the same two numbers for each changed file the reports measure (the whole file, not only its changed
+#    lines; diff-cover's table below gives those).
 # 3. With a base ref: diff-cover over the lines this branch adds or changes. Files absent from every report
 #    (generated code, tests) are not counted.
 #
@@ -41,11 +44,23 @@ if [ -n "${EXPECT_REPORTS:-}" ] && [ "${#reports[@]}" != "$EXPECT_REPORTS" ]; th
 fi
 mkdir -p "$REPORT_DIR"
 
-python3 - "$MIN_LINES" "$EXPECT_ASSEMBLIES" "$REPORT_DIR/summary.md" "${EXPECT_REPORTS:-}" "${reports[@]}" <<'PY'
-import os, sys, xml.etree.ElementTree as ET
-min_lines, expected, out, counted, paths = int(sys.argv[1]), sys.argv[2].split(","), sys.argv[3], sys.argv[4], sys.argv[5:]
-lines = {}  # package -> {(file, line): covered}
-idle = []   # reports that cover no line
+# The files this branch changes (as diff-cover sees them: from the merge base, staged and unstaged too), absolute.
+CHANGED="$REPORT_DIR/changed-files.txt"
+: > "$CHANGED"
+top=""
+if [ -n "$BASE" ]; then
+  top="$(git rev-parse --show-toplevel)"
+  git diff --name-only "$(git merge-base "$BASE" HEAD)" | sed "s#^#$top/#" > "$CHANGED"
+fi
+
+python3 - "$MIN_LINES" "$EXPECT_ASSEMBLIES" "$REPORT_DIR/summary.md" "${EXPECT_REPORTS:-}" "$CHANGED" "$top" "${reports[@]}" <<'PY'
+import os, re, sys, xml.etree.ElementTree as ET
+min_lines, expected, out, counted = int(sys.argv[1]), sys.argv[2].split(","), sys.argv[3], sys.argv[4]
+changed_list, top, paths = sys.argv[5], sys.argv[6], sys.argv[7:]
+changed = [line.strip() for line in open(changed_list) if line.strip()]
+lines = {}     # package -> {(file, line): covered}
+branches = {}  # package -> {(file, line): (covered, total)}, the report covering most of the line's branches
+idle = []      # reports that cover no line
 for path in paths:
     root = ET.parse(path).getroot()
     if not any(int(line.get("hits", "0")) > 0 for line in root.iter("line")):
@@ -59,12 +74,35 @@ for path in paths:
             for line in cls.iter("line"):
                 key = (file, line.get("number"))
                 seen[key] = seen.get(key, False) or int(line.get("hits", "0")) > 0
-rows = ["| Assembly | Lines | Covered | Line coverage |", "|---|---:|---:|---:|"]
+                points = re.search(r"\((\d+)/(\d+)\)", line.get("condition-coverage", ""))
+                if line.get("branch") == "True" and points:
+                    hit, total = int(points.group(1)), int(points.group(2))
+                    known = branches.setdefault(package.get("name"), {})
+                    known[key] = max(known.get(key, (0, total)), (hit, total))
+
+def percent(covered, total):
+    return f"{100 * covered / total:.1f}%" if total else "–"
+
+def row(name, measured, points):
+    line_total, line_covered = len(measured), sum(measured.values())
+    branch_total, branch_covered = sum(t for _, t in points.values()), sum(c for c, _ in points.values())
+    return (f"| {name} | {line_total} | {line_covered} | {percent(line_covered, line_total)} "
+            f"| {branch_total} | {branch_covered} | {percent(branch_covered, branch_total)} |")
+
+header = ["| {} | Lines | Covered | Line coverage | Branches | Covered | Branch coverage |", "|---|---:|---:|---:|---:|---:|---:|"]
+rows = [header[0].format("Assembly"), header[1]]
 for name in sorted(lines):
-    total, covered = len(lines[name]), sum(lines[name].values())
-    rows.append(f"| {name} | {total} | {covered} | {100 * covered / max(total, 1):.1f}% |")
+    rows.append(row(name, lines[name], branches.get(name, {})))
 total = sum(len(v) for v in lines.values())
 text = f"### Coverage by assembly ({len(paths)} report(s), merged)\n\n" + "\n".join(rows) + "\n"
+files = sorted({file for measured in lines.values() for file, _ in measured} & set(map(os.path.normpath, changed)))
+if files:
+    rows = [header[0].format("Changed file"), header[1]]
+    for file in files:
+        measured = {k: v for package in lines.values() for k, v in package.items() if k[0] == file}
+        points = {k: v for package in branches.values() for k, v in package.items() if k[0] == file}
+        rows.append(row(os.path.relpath(file, top), measured, points))
+    text += "\n### Coverage of the changed files (whole files)\n\n" + "\n".join(rows) + "\n"
 open(out, "w").write(text)
 print(text)
 if total < min_lines:
