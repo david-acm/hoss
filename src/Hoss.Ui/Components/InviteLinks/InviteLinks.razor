@@ -16,16 +16,19 @@
   {
     <button type="button" class="invite" data-testid="invite" data-action="share" @onclick="ShareByHostAsync">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
-      INVITE
+      @W.Invite.Invite
     </button>
   }
   <button type="button" class="copy" data-testid="copy-link" data-action="copy" aria-live="polite">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
-    @(_copied ? "COPIED" : "COPY LINK")
+    @(_copied ? W.Invite.Copied : W.Invite.Copy)
   </button>
 </div>
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private const string Module = "./_content/Hoss.Ui/Components/InviteLinks/InviteLinks.razor.js";
 
   private ElementReference _root;
@@ -40,7 +43,7 @@
 
   private Uri Link => Links.Resolve($"/games/{GameId}", Navigation);
 
-  private string Title => $"Join my Hoss table · code {GameId}";
+  private string Title => W.Invite.ShareTitle(GameId);
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {

@@ -75,6 +75,18 @@ public sealed class SettingsKeeperShould : UiTest
   }
 
   [Fact]
+  public void KeepThePickedLanguageWhenASwitchIsWritten()
+  {
+    Stored("""{"sound":true,"vibration":true,"music":true,"language":"es"}""");
+    var cut = Render<SettingsKeeper>();
+    cut.WaitForAssertion(() => Settings.Recalled.Should().BeTrue());
+
+    cut.InvokeAsync(() => Settings.SetVibration(false));
+
+    cut.WaitForAssertion(() => Writes().Should().Equal("""{"sound":true,"vibration":false,"music":true,"language":"es"}"""));
+  }
+
+  [Fact]
   public void TurnMusicOnWhenNothingIsStored()
   {
     Stored(null);
