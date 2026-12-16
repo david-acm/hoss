@@ -58,7 +58,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
                               app icons in assets/logo, served icons in Hoss.Web/wwwroot/icons), TableInfo, BotMarker, TeamNames, ReactionBubble + TableReactions,
-                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks), Layout/CornerBar (every
+                              ReplaceSeat, LeaveGuard, LeaveConfirm: the question ScoreBar's Leave game button asks, Ask: its look, shared by the
+                              landing page's question before a new game), Layout/CornerBar (every
                               screen, fixed top-right, in the same place on landing, lobby and table: one pill of Sound (one
                               tap mutes the sounds and the music, the next brings back what was on: GameSettings.Mute/Unmute), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
                               game + ⓘ pill sits left of it, the info sheet, the lobby header and the landing sign keep clear of it;
@@ -78,7 +79,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
-                              BACK TO YOUR GAME card; LeaveGuard asks before an in-progress game is left;
+                              way back, a slim strip under the logo, and its question before a new game, "You're still
+                              in game N" RESUME / START NEW; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
                               WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
@@ -230,7 +232,11 @@ dropped). `GameChangedDeliveryShould` holds the experiments.
 seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
 3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
 answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
-`IdleReminder` once per move. Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
+`IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
+44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
+(`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
+or open sheet), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
+Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 **Lesson hold** (LEARN TO PLAY): the other thing a client says on the hub is `GameHub.HoldForLesson(gameId, playerId,
 seatToken, hold)` (`Hoss.Shared/Features/Lessons/LessonHold`): the learner's page keeps the bots waiting while the coach
 shows something on the felt, and lets go on NEXT, GOT IT or SKIP. Only the one person at a table of bots, with the seat's
@@ -355,7 +361,7 @@ two soft shadows or a glow, `--hoss-xmas-snow-volume`), `SeasonSprig`
 pick): `Garland` along the felt's top edge and `FeltSnow` (nine flakes, first in the felt, so the trump mark and cards
 paint over them), `SantaHat` in `SeatBadge`, the gift-wrapped `CardBack`, `TrickSparkle` round the card that took a
 trick, `ChristmasRibbon` (MERRY CHRISTMAS over GAME OVER, a small still cross above it), `Nativity` (line art, the hand
-summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1, only over empty ground, in two passes taken in turn: just below the logo (`wwwroot/hoss-wise-men.js` measures the logo element and sets the upper lane, `data-passes`, 1 where there is no gap under it), then lower down: above the fixed foot on a desktop, the strip under the foot on a phone, ending under its star; out of sight on a short phone with BACK TO YOUR GAME; `ChristmasShould` checks its band meets no text, link, tile or field: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
+summary's top-right) `WiseMen` (a faded procession behind the landing page, z-index -1, only over empty ground, in two passes taken in turn: just below the logo (`wwwroot/hoss-wise-men.js` measures the logo element and sets the upper lane, `data-passes`, 1 where there is no gap under it), then lower down: above the fixed foot on a desktop, the strip under the foot on a phone, ending under its star, smaller where the column comes close; where it leaves no ground down there (the way back's strip at 1280×800, a phone with Records on) both passes walk high (`data-passes=high`; a phone's star and cross rise with them, `--wise-men-star-lift`, owner's choice), and with no ground anywhere (a short phone with a game to go back to) they stay out (`none`); `ChristmasShould` checks its band meets no text, link, tile or field: SVG parts from `SeasonArt.Caravan` walking by CSS transforms, four stepping legs a camel, out of step king to king; still under reduced motion, paused while `hoss-card-motion.js` marks the page `data-page-hidden`) and `SeasonCross` (small, still: under the wise
 men's star on the landing page, and in the felt's top-right corner across from the sprig); in season
 `Table/ChristmasWords` adds a few shouts ("Ho ho Hoss!", "Bah, humbug!") to the reactions. A decoration draws nothing
 without the cascade; `ChristmasShould` (E2E) checks none covers anything a player taps or reads. The app icon follows the same season and flag (`Theme/SeasonIcons`): the page head's `Layout/IconLinks` (rendered statically by `App.razor`) links `icons/christmas/`, and the iOS app switches to its alternate icon `AppIconChristmas` (`Platforms/iOS/NativeAppIcon`, only when it differs). The owner's UX decisions are in [`docs/ux-research.md`](docs/ux-research.md).
@@ -408,11 +414,19 @@ shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pat
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
 `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
 `HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
-quiet link on the landing page deals an Easy bot table (`PlayWithBotsAsync`), turns Guided on and opens
-`/games/{id}/play?playerId=N&learn=true`; `Components/Coach/CoachBubble` shows one `Table/Coach` idea at a time (bidding,
-going Hoss, naming trump, the bars of the trump named, following the suit led, the hand's score), worded from what
-happened, each dismissable, SKIP always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the game
-plays on as normal. No endpoint, nothing stored.
+quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
+(`PlayWithBotsAsync(level, team)`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
+step by step, each step tied to a moment of the hand (`Table/Coach`, pure, from `TableView`): the seating intro (YOUR
+PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, naming trump, the trump ladder (`Components/
+Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your
+lead, following suit, the hand's score. Info steps wait for GOT IT / NEXT; action steps (`OnMove`) end when the move is
+made; a step whose moment has passed is dropped (`Coach.Fits`). An action step lights one suggested move
+(`data-coach="focus"`: a bid, a suit, a card, DEAL) from `HandStrength`, `BidRules` and `Trumps`, worded as advice;
+anything legal still plays. `Components/Coach/CoachBubble` draws the step in its own row between the felt and your name
+(the side panel's top on a desktop; one line on a 375×553 phone), never on the felt; `Components/Coach/Lesson` keeps the
+progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots
+(the lesson hold, below). SKIP is always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the
+game plays on as normal. Nothing is remembered: every LEARN TO PLAY starts the full lesson (owner decision).
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
@@ -579,7 +593,7 @@ tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium && dotne
 `Hoss.Ui` at build time (an `EmbeddedResource` in `Hoss.Ui.csproj`; the Dockerfile copies the folder), parsed by the pure
 `WhatsNew/ReleaseNoteParser`: no endpoint, no server call, so the iOS app has them offline. Only `audience: players`
 notes are shown, newest first: a quiet "What's new" link at the landing page's foot, a folded row in the game info
-sheet, and once a "New since you last played" card in the landing page's fan slot (never beside BACK TO YOUR GAME,
+sheet, and once a "New since you last played" card in the landing page's fan slot (never beside the way back to a game,
 never mid-game) until this device has seen the newest notes (`WhatsNewMemory`, `hoss-whats-new`; showing the list or
 dismissing the card writes it). A note with `flag: <HossFeatures name>` is shown only while that flag is on
 (`ReleaseNotes.Shown`, re-rendered on `FeatureFlags.Changed`), and its id stays in the seen mark so it counts as new

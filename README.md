@@ -67,7 +67,7 @@ The full rules, with every edge case, live in [docs/rules.md](docs/rules.md).
 
 - 🤖 **Bots, Easy or Medium.** Play alone against bots, or fill the empty seats in a lobby.
 - 🔗 **Play with friends.** Create a table and send the invite link; everyone picks a team.
-- 💺 **Your seat waits for you.** Close the tab and **BACK TO YOUR GAME** takes you back. Leave mid-game and the
+- 💺 **Your seat waits for you.** Close the tab and **RESUME** on the home page takes you back. Leave mid-game and the
   others can hand your seat to a bot until you return.
 - 🎨 **Two themes.** A polished-brass wooden table, or neon.
 - 🔊 **Sound and vibration.** Soft card sounds and taps (native haptics in the iPhone app), each with its own switch.

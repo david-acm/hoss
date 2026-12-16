@@ -10,14 +10,14 @@
 else if (OnClick.HasDelegate)
 {
   <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle"
-          aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State is CardState.Selected or CardState.Discard ? "true" : "false")"
+          data-coach="@(Glow ? "focus" : null)" aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State is CardState.Selected or CardState.Discard ? "true" : "false")"
           @onclick="() => OnClick.InvokeAsync(Card)">
     @Face(Card)
   </button>
 }
 else
 {
-  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle" aria-label="@Label">
+  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle" data-coach="@(Glow ? "focus" : null)" aria-label="@Label">
     @Face(Card)
   </span>
 }
@@ -60,6 +60,10 @@ else
   /// <summary>Played by the viewer's team: a winning card glows and is tagged in our colour, else in theirs.</summary>
   [Parameter]
   public bool Ours { get; set; }
+
+  /// <summary>LEARN TO PLAY points at this card (data-coach="focus"): the page's glow rule rings it.</summary>
+  [Parameter]
+  public bool Glow { get; set; }
 
   [Parameter]
   public string? Hint { get; set; }

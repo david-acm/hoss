@@ -37,7 +37,7 @@ public sealed class ButtonCornersShould(HossAppFixture app)
       await page.ClickAsync("[data-testid=show-join]");
       await page.Locator("[data-testid=join-by-code]").WaitForAsync();
     });
-    await CheckAsync(theme, "landing, back to your game", "/", page => page.Locator("[data-testid=resume-card]").WaitForAsync(), resume);
+    await CheckAsync(theme, "landing, back to your game", "/", page => page.Locator("[data-testid=resume-strip]").WaitForAsync(), resume);
     await CheckAsync(theme, "bot level sheet", "/", async page =>
     {
       await Landing(page);

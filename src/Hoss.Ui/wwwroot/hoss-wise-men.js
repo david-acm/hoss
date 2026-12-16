@@ -6,7 +6,8 @@
 //   --still-x/-lift where the procession stands under reduced motion: on the high pass, beside the logo, where the
 //                   three fit to its left; else on the low band, as the walk would leave them.
 // The high pass rides with its feet halfway between the plaque's foot and whatever follows it, beside the plaque and
-// behind it. Where that would put the riders behind the corner bar (a short phone, whose small sign sits beside the
+// behind it; where the page's column comes down to the low band (no ground there), both passes walk high
+// (data-passes="high"; on a phone the star and its cross rise with them, --wise-men-star-lift). Where that would put the riders behind the corner bar (a short phone, whose small sign sits beside the
 // bar), behind what stands above the sign (BACK TO YOUR GAME) or off the top of the screen, there is no ground up there
 // and both passes keep to the low band.
 // Nothing is read from a sensor and nothing leaves the page.
@@ -20,7 +21,8 @@ function px(value) {
 // The low band's riders, sized to its ground: between the page's column and the foot on a desktop or tablet (the foot
 // fixed in the corner, out of the column), under the foot on a phone (in the column, at its end). Where the column
 // comes down close to the band (a short screen with every link on, or something on top) the riders walk smaller
-// rather than behind its last line, never below --min-size.
+// rather than behind its last line, never below --min-size; where even that does not fit, there is no ground down
+// there (roomy: false) and the riders keep their size for the high pass.
 function fit(root, logo) {
   const style = root.style;
   style.removeProperty('--size');
@@ -28,7 +30,7 @@ function fit(root, logo) {
   const size = parseFloat(css.getPropertyValue('--size')) || 76;
   const column = logo?.parentElement;
   if (!column)
-    return size;
+    return { size, roomy: true };
   const content = [...column.children]
     .filter(e => getComputedStyle(e).position !== 'fixed')
     .map(e => e.getBoundingClientRect())
@@ -36,10 +38,18 @@ function fit(root, logo) {
   const end = Math.max(0, ...content.map(r => r.bottom));
   const ground = root.getBoundingClientRect().bottom - end - 4;
   const least = parseFloat(css.getPropertyValue('--min-size')) || size;
-  const fitted = Math.floor(Math.max(least, Math.min(size, ground)));
+  if (ground < least)
+    return { size, roomy: false };
+  const fitted = Math.floor(Math.min(size, ground));
   if (fitted < size)
     style.setProperty('--size', px(fitted));
-  return fitted;
+  return { size: fitted, roomy: true };
+}
+
+// How far the star (and the cross under it) rise with the procession when both passes walk high on a phone, whose
+// star stands on the riders' own line: read by SeasonCross's CSS from the page's root.
+function liftStar(lift) {
+  document.documentElement.style.setProperty('--wise-men-star-lift', px(lift));
 }
 
 function place(root) {
@@ -47,6 +57,7 @@ function place(root) {
   const style = root.style;
   if (!logo) {
     style.removeProperty('--size');
+    liftStar(0);
     style.setProperty('--lift', '0px');
     style.setProperty('--still-x', '0px');
     style.setProperty('--still-lift', '0px');
@@ -54,7 +65,7 @@ function place(root) {
     return;
   }
 
-  const size = fit(root, logo);
+  const { size, roomy } = fit(root, logo);
   const sign = logo.getBoundingClientRect();
   // What follows the plaque on screen (the page may reorder its column, as BACK TO YOUR GAME does): the nearest of its
   // neighbours that starts below it.
@@ -80,7 +91,11 @@ function place(root) {
   style.setProperty('--lift', px(lift));
   style.setProperty('--still-x', px(beside ? sign.left / 2 - innerWidth / 2 : 0));
   style.setProperty('--still-lift', px(beside ? lift : 0));
-  root.dataset.passes = high ? '2' : '1';
+  // No ground for the low band (the column comes down to it): both passes walk high, where there is ground up there.
+  const highOnly = high && !roomy;
+  liftStar(highOnly && !matchMedia('(min-width: 720px)').matches ? lift : 0);
+  // No ground anywhere (a short phone whose way back fills the column down to its foot): they stay out.
+  root.dataset.passes = highOnly ? 'high' : high ? '2' : roomy ? '1' : 'none';
 }
 
 export function start(root) {
@@ -110,6 +125,7 @@ export function start(root) {
   soon();
   placed.set(root, () => {
     cancelAnimationFrame(frame);
+    liftStar(0);
     watch.disconnect();
     changes.disconnect();
     removeEventListener('resize', soon);

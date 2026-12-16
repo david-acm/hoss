@@ -14,6 +14,7 @@
                  State="StateOf(card)"
                  Tag="@TagOf?.Invoke(card)"
                  Note="@NoteOf?.Invoke(card)"
+                 Glow="@(Glow?.Contains(card) == true)"
                  Hint="@(card == _hinted && !Guided ? Hint : null)"
                  OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
   }
@@ -64,6 +65,10 @@
   /// <summary>Shown on an unplayable card when tapped (standard mode): "Follow ♠".</summary>
   [Parameter]
   public string? Hint { get; set; }
+
+  /// <summary>LEARN TO PLAY: the cards that glow (the suggested card, or your trumps while the ladder shows).</summary>
+  [Parameter]
+  public IReadOnlySet<Card>? Glow { get; set; }
 
   /// <summary>The hand was just dealt: the cards fly in one by one (see <see cref="DealOrder"/>).</summary>
   [Parameter]

@@ -49,6 +49,7 @@ public static class HossUi
     services.AddScoped<BotLevelMemory>();
     services.AddScoped<SettingsMemory>();
     services.AddScoped<WhatsNewMemory>();
+    services.AddScoped<ReactionHintMemory>();
     services.AddScoped<Records.RecordMemory>();
     services.AddScoped<FeatureMemory>();
     services.TryAddSingleton(_ => WhatsNew.ReleaseNotes.Embedded());   // What's new: the notes built into Hoss.Ui

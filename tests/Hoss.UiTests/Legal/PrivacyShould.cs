@@ -79,7 +79,7 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key", "hoss-recover"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key", "hoss-recover"]);
   }
 
   [Fact]
@@ -88,6 +88,14 @@ public sealed class PrivacyShould : UiTest
     var item = Render<Privacy>().Find($"[data-key={RecordMemory.StorageKey}]").ParentElement!;
 
     TextOf(item).Should().Contain("only on this device").And.Contain("never sent").And.Contain("Records");
+  }
+
+  [Fact]
+  public void SayTheReactionHintKeyHoldsNothingAboutYou()
+  {
+    var item = Render<Privacy>().Find($"[data-key={ReactionHintMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("once").And.Contain("nothing about you");
   }
 
   [Fact]
