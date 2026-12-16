@@ -112,7 +112,8 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - **"I don't have a ♥!"** (owner, 2026-12-16): a seat that trumps a suit led it has none of says so by its seat, the
     suit led drawn as its glyph in the body face. Not on a trump lead; once per such card; people and bots alike (a
     bot says it in these words, not its own voice). When that trump also takes an ace or king as the trick's last
-    card, this is what its seat says (the victim still groans).
+    card, its seat says either this or the trumped cheer, about half and half (owner, same day; the victim still
+    groans).
 - **Hard constraints.**
   - No scrolling at 390×844, 1280×800 or 1920×1080.
   - Targets of at least 44 px.

@@ -84,7 +84,7 @@ public sealed record Reaction(ReactionKind Kind, int? Seat, ReactionMood Mood, S
     ReactionKind.HossCalled => 60,
     ReactionKind.StuckDealer => 50,
     ReactionKind.HandMade => 40,
-    ReactionKind.Void => 35,   // a trump that takes an ace as the trick's last card: "I don't have a ♠!" says why
+    ReactionKind.Void => 35,   // above a trick's word; against the trumped cheer it is a coin toss (Reactions.Loudest)
     ReactionKind.Trumped or ReactionKind.TrumpedVictim => 30,
     _ => 20,
   };
