@@ -73,6 +73,13 @@
   cursor: pointer;
 }
 
+/* Spanish runs longer (CONTINUAR / NUEVA, docs/spanish-glossary.md): each answer starts from its own label's width and
+   the two share what is left, so the long one gets the room the short one does not need. English keeps equal halves. */
+.stay:lang(es),
+.go:lang(es) {
+  flex-basis: auto;
+}
+
 .stay {
   border-width: 2px;
   border-style: solid;
