@@ -263,14 +263,27 @@ public sealed class ReactionsShould
   }
 
   [Fact]
-  public void SayItWhenTheTrumpEndsTheTrick()
+  public void CheerTheTrumpOrSayTheVoidWhenTheLastCardTrumpsAnAce()
   {
-    // Ana, with no spade, trumps Ben's A♠ with the last card: she says so, and Ben groans at his ace.
-    var reactions = Detect(BeforeTrick(), TrumpedTheAce());
+    // Ana, with no spade, trumps Ben's A♠ with the last card: about half the time she cheers the trump, else she says
+    // she has no spade (the owner: either, at random); Ben groans at his ace either way.
+    var said = Enumerable.Range(1, 60).Select(hand => Detect(BeforeTrick(hand), AfterTrick(hand, [(1, "AS"), (2, "9S"), (3, "KS"), (0, "10H")])))
+      .ToList();
 
-    var ana = reactions.Single(r => r.Seat == 0);
-    (ana.Kind, ana.Text).Should().Be((ReactionKind.Void, $"I don't have a {CardText.Symbol(Suit.Spades)}!"));
-    reactions.Single(r => r.Seat == 1).Kind.Should().Be(ReactionKind.TrumpedVictim);
+    said.Should().OnlyContain(r => r.Single(x => x.Seat == 1).Kind == ReactionKind.TrumpedVictim);
+    var ana = said.Select(r => r.Single(x => x.Seat == 0)).ToList();
+    ana.Should().OnlyContain(r => (r.Kind == ReactionKind.Trumped && TrumpedWords.Winner.Words.Contains(r.Text))
+      || (r.Kind == ReactionKind.Void && r.Text == $"I don't have a {CardText.Symbol(Suit.Spades)}!"));
+    ana.Count(r => r.Kind == ReactionKind.Void).Should().BeInRange(18, 42, "roughly half and half");
+  }
+
+  [Fact]
+  public void ChooseTheTrumpOrTheVoidTheSameWayEveryTime()
+  {
+    var first = Detect(BeforeTrick(), TrumpedTheAce());
+
+    Detect(BeforeTrick(), TrumpedTheAce()).Should().Equal(first);
+    Reactions.Detect(TableView.For(BeforeTrick(), Ben), TableView.For(TrumpedTheAce(), Ben)).Should().BeEquivalentTo(first);
   }
 
   [Fact]
