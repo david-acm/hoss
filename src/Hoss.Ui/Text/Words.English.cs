@@ -80,7 +80,7 @@ public sealed partial record Words
     Landing = new()
     {
       Tagline = "4 PLAYERS · 2 TEAMS · FIRST TO 31",
-      YourName = "YOUR NAME",
+      YourName = "Your name",
       NamePlaceholder = "Your name",
       NameFirst = "Your name first",
       FriendsTitle = "PLAY WITH FRIENDS",

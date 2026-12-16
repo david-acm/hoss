@@ -53,11 +53,12 @@ public sealed class SpanishShould(HossAppFixture app)
   [InlineData("neon")]
   public async Task FitTheLandingPageInSpanish(string theme)
   {
-    using var spanish = app.WithFlags(HossFeatures.Spanish, HossFeatures.LearnMode);
+    using var spanish = app.WithFeature(HossFeatures.Spanish);
+    using var learn = app.WithFeature(HossFeatures.LearnMode);
 
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"es-landing-{theme}", "/", async page =>
     {
-      await Assertions.Expect(page.Locator(".tagline")).ToHaveTextAsync("4 JUGADORES · 2 EQUIPOS · HASTA 31");
+      await Assertions.Expect(page.Locator(".tagline")).ToHaveTextAsync("4 JUGADORES · 2 EQUIPOS · A 31");
       await Assertions.Expect(page.Locator("[data-testid=play-friends] .tile-title")).ToHaveTextAsync("JUGAR CON AMIGOS");
       await Assertions.Expect(page.Locator("[data-testid=learn-to-play]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });

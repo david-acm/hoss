@@ -88,8 +88,8 @@ public sealed partial record Words
     },
     Landing = new()
     {
-      Tagline = "4 JUGADORES · 2 EQUIPOS · HASTA 31",
-      YourName = "TU NOMBRE",
+      Tagline = "4 JUGADORES · 2 EQUIPOS · A 31",   // "HASTA 31" wrapped on neon at 390 wide
+      YourName = "Tu nombre",
       NamePlaceholder = "Tu nombre",
       NameFirst = "Primero tu nombre",
       FriendsTitle = "JUGAR CON AMIGOS",
