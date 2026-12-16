@@ -95,7 +95,7 @@ public sealed class SpanishLandingShould : UiTest
     TextOf(cut.Find("[data-testid=resume-code]")).Should().Be($"PARTIDA {Code}");
     TextOf(cut.Find("[data-testid=resume-stage]")).Should().Be("Ronda 9 · jugando");
     TextOf(cut.Find("[data-testid=resume-score]")).Should().Be("NOSOTROS 18 · ELLOS 24");
-    TextOf(cut.Find("[data-testid=resume-game]")).Should().Be("Continuar");
+    TextOf(cut.Find("[data-testid=resume-game]")).Should().Be("Seguir");
     cut.Find("[data-testid=forget-game]").GetAttribute("aria-label").Should().Be($"Olvidar la partida {Code}");
   }
 
@@ -113,8 +113,8 @@ public sealed class SpanishLandingShould : UiTest
     ask.GetAttribute("aria-label").Should().Be($"Sigues en la partida {Code}");
     TextOf(cut.Find("[data-testid=resume-ask-title]")).Should().Be($"Sigues en la partida {Code}");
     TextOf(cut.Find("[data-testid=resume-ask-line]")).Should().Be("Tu asiento allá te espera; la nueva partida toma su lugar aquí.");
-    TextOf(cut.Find("[data-testid=resume-ask-resume]")).Should().Be("CONTINUAR");
-    TextOf(cut.Find("[data-testid=resume-ask-new]")).Should().Be("EMPEZAR OTRA");
+    TextOf(cut.Find("[data-testid=resume-ask-resume]")).Should().Be("SEGUIR");
+    TextOf(cut.Find("[data-testid=resume-ask-new]")).Should().Be("NUEVA");
   }
 
   [Fact]

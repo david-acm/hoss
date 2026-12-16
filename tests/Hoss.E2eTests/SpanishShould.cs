@@ -83,6 +83,9 @@ public sealed class SpanishShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=resume-game]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      // The owner's review: NOSOTROS 0 · ELLOS 0 stays on one line (ELLOS once dropped to a second at 390).
+      await AssertOneLineAsync(page, "[data-testid=resume-score]");
+      (await page.Locator("[data-testid=resume-strip]").BoundingBoxAsync())!.Height.Should().BeLessThanOrEqualTo(80, "the way back stays a slim strip");
     }, Sizes, theme, PickedSpanish, seatOf: seat);
 
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"es-landing-ask-{theme}", "/", async page =>
@@ -91,11 +94,33 @@ public sealed class SpanishShould(HossAppFixture app)
       await page.Locator("[data-testid=play-friends]").ClickAsync();
       await Assertions.Expect(page.Locator("[data-testid=resume-ask-title]")).ToHaveTextAsync($"Sigues en la partida {code}");
       await Assertions.Expect(page.Locator("[data-testid=resume-ask-new]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      // The owner's review: EMPEZAR OTRA (now NUEVA) once touched its button's edges on a phone.
+      await AssertRoomyAsync(page, "[data-testid=resume-ask-resume]");
+      await AssertRoomyAsync(page, "[data-testid=resume-ask-new]");
     }, Sizes, theme, PickedSpanish, seatOf: seat);
   }
 
+  /// <summary>A button's label sits on one line with comfortable room on each side, inside the button's border.</summary>
+  private static async Task AssertRoomyAsync(IPage page, string selector)
+  {
+    const double Room = 10;
+    var fit = await page.Locator(selector).EvaluateAsync<double[]>(
+      """
+      e => {
+        const r = document.createRange(); r.selectNodeContents(e);
+        const text = [...r.getClientRects()].filter(x => x.width > 0);
+        const box = e.getBoundingClientRect(), s = getComputedStyle(e);
+        const inner = box.width - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth);
+        const tops = text.map(x => x.top);
+        return [Math.max(...text.map(x => x.right)) - Math.min(...text.map(x => x.left)), inner, Math.max(...tops) - Math.min(...tops)];
+      }
+      """);
+    fit[2].Should().BeLessThan(1, $"{selector}'s label is on one line");
+    fit[0].Should().BeLessThanOrEqualTo(fit[1] - 2 * Room, $"{selector}'s label ({fit[0]:0}px) keeps {Room}px each side in its {fit[1]:0}px button");
+  }
+
   /// <summary>Spanish runs longer: a line written to fit one line must not wrap onto a second.</summary>
-  private static async Task AssertOneLineAsync(IPage page, string selector)
+  internal static async Task AssertOneLineAsync(IPage page, string selector)
   {
     var lines = await page.Locator(selector).EvaluateAsync<double>(
       """
