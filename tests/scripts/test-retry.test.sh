@@ -32,7 +32,7 @@ case $run in
   pass) echo "Passed!  - Failed:     0, Passed:     3"; exit 0 ;;
   fail:*)
     IFS=',' read -r -a failed <<< "${run#fail:}"
-    for t in "${failed[@]}"; do echo "  Failed ${t//\~/(theme: \"wood\", n: 1)} [12 ms]"; echo "  Error Message:"; echo "   boom"; done
+    for t in "${failed[@]}"; do echo "  Failed ${t//\~/(theme: \"wood\", n: 1)} [12 ms]"; echo "  Error Message:"; echo "   boom: ${t%\~}"; echo "   second line"; echo "  Stack Trace:"; echo "     at ${t%\~}() in Fake.cs:line 1"; done
     echo "Failed!  - Failed:     ${#failed[@]}, Passed:     2"
     exit 1 ;;
   crash) echo "error CS1002: ; expected"; exit 1 ;;
@@ -66,7 +66,8 @@ run() {
   CASE="$WORK/$name"
   mkdir -p "$CASE"
   : > "$CASE/summary"
-  OUT=$(env PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
+  # -u FLAKY_RECORDS: CI sets it for the whole job, and a fake retry must never become a real issue.
+  OUT=$(env -u FLAKY_RECORDS PATH="$WORK/bin:$PATH" FAKE_RUNS="$runs" FAKE_LOG="$CASE/log" FAKE_COUNT="$CASE/count" \
     GITHUB_STEP_SUMMARY="$CASE/summary" "${env[@]}" bash "$SCRIPT" "$@" 2>&1)
   CODE=$?
   CALLS=$(cat "$CASE/count" 2>/dev/null || echo 0)
@@ -160,6 +161,31 @@ check "the rerun keeps the hang timeout and dump type" \
 run many "fail:N.A.a,N.A.b,N.A.c;pass" RETRY_MAX=2 -- web dotnet test tests/Hoss.WebTests
 check "more failures than RETRY_MAX are a break, not retried" test "$CODE" -ne 0 -a "$CALLS" -eq 1
 check "it says so" says 'more than 2'
+
+# ── Records for the flaky-test issues (#222) ────────────────────────────────────────────────────────────────────────
+# With FLAKY_RECORDS set (CI's test jobs), every retried test leaves one record there: the test, the step, the rerun's
+# verdict and the first run's failure message. ci.yml's "Flaky test issues" job files them (.github/scripts/ci-issues.sh).
+record_of() { grep -lF "test: $1" "$CASE/records"/* 2>/dev/null | head -1; }
+
+run recflaky "fail:Ns.A.First;pass" FLAKY_RECORDS="$WORK/recflaky/records" -- e2e dotnet test tests/Hoss.E2eTests
+check "a retried test that passes leaves one record" test "$(find "$CASE/records" -type f | wc -l)" -eq 1
+REC=$(record_of Ns.A.First)
+check "the record names the test, the step and the rerun's verdict" \
+  bash -c "grep -qx 'test: Ns.A.First' '$REC' && grep -qx 'step: e2e' '$REC' && grep -qx 'rerun: passed' '$REC'"
+check "the record holds the first run's failure message" bash -c "grep -qF 'boom: Ns.A.First' '$REC' && grep -qF 'second line' '$REC'"
+check "the record leaves out the stack trace" bash -c "! grep -qF 'Stack Trace' '$REC'"
+
+run recbroken "fail:Ns.A.First,Ns.B.Second;fail:Ns.B.Second" FLAKY_RECORDS="$WORK/recbroken/records" -- web dotnet test tests/Hoss.WebTests
+check "every retried test leaves a record" test "$(find "$CASE/records" -type f | wc -l)" -eq 2
+check "a test that failed its rerun too is recorded as failed" grep -qx 'rerun: failed' "$(record_of Ns.B.Second)"
+check "each record holds its own test's message" bash -c "grep -qF 'boom: Ns.B.Second' '$(record_of Ns.B.Second)' && ! grep -qF 'boom: Ns.A.First' '$(record_of Ns.B.Second)'"
+check "the flaky one is recorded as passed" grep -qx 'rerun: passed' "$(record_of Ns.A.First)"
+
+run recnone "fail:Ns.A.First;pass" -- e2e dotnet test tests/Hoss.E2eTests
+check "without FLAKY_RECORDS nothing is recorded (a local run)" test ! -e "$CASE/records"
+
+run rechang "hang:Ns.A.First:Ns.Z.Stuck;pass" FLAKY_RECORDS="$WORK/rechang/records" -- chaos dotnet test tests/Hoss.WebTests
+check "a hang retries nothing, so it records nothing" bash -c "[ -z \"\$(ls -A '$CASE/records' 2>/dev/null)\" ]"
 
 run usage "pass" -- unit
 check "no command is a usage error" test "$CODE" -eq 2 -a "$CALLS" -eq 0
