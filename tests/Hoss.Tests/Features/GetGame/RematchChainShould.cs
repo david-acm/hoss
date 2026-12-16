@@ -65,9 +65,9 @@ public class RematchChainShould
     {
       _games = games;
       var sql = DispatchProxy.Create<IAdvancedSql, Proxy>();
-      ((Proxy)(object)sql).Answer = (method, args) => method.Name == nameof(IAdvancedSql.QueryAsync) ? Query((string)((object[])args[2]!)[0]) : null;
+      ((Proxy)sql).Answer = (method, args) => method.Name == nameof(IAdvancedSql.QueryAsync) ? Query((string)((object[])args[2]!)[0]) : null;
       var session = DispatchProxy.Create<IQuerySession, Proxy>();
-      ((Proxy)(object)session).Answer = (method, _) => method.Name == "get_" + nameof(IQuerySession.AdvancedSql) ? sql : null;
+      ((Proxy)session).Answer = (method, _) => method.Name == "get_" + nameof(IQuerySession.AdvancedSql) ? sql : null;
       Session = session;
     }
 
@@ -79,7 +79,7 @@ public class RematchChainShould
     {
       Asked.Add(code);
       IReadOnlyList<HossGame> found =
-        [.. _games.Where(g => g.RematchGameId?.Value.ToString(CultureInfo.InvariantCulture) == code).Take(1)];
+        [.. _games.Where(g => g.RematchGameId is { } next && next.Value.ToString(CultureInfo.InvariantCulture) == code).Take(1)];
       return Task.FromResult(found);
     }
   }
