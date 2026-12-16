@@ -311,7 +311,7 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
 |---|---|---|
 | iPhone, Safari 17+ | The ring/silent switch: `hoss-feedback.js` sets `navigator.audioSession.type = 'ambient'` before it makes the `AudioContext`, and ambient audio follows the switch and mixes with the player's music instead of stopping it. | None on the web (Safari has no `navigator.vibrate`). |
 | iPhone, Safari before 17 | No Audio Session API: WebKit's default for Web Audio, which usually follows the switch too (not guaranteed). | None. |
-| The iOS app (`Hoss.Shell`) | The same switch: the app sets its `AVAudioSession` to `Ambient` with `MixWithOthers` at launch (`Platforms/iOS/AmbientAudio.cs`, logged as `audio session: ambient`, checked by CI's "iOS app renders"), and the page sets the ambient type too. | UIKit haptics, regardless of the switch (iOS's own haptics setting still applies). |
+| The iOS app (`Hoss.Shell`) | The same switch: the app sets its `AVAudioSession` to `Ambient` with `MixWithOthers` at launch (`Platforms/iOS/AmbientAudio.cs`, logged as `audio session: ambient`), and the page sets the ambient type too. | UIKit haptics, regardless of the switch (iOS's own haptics setting still applies). |
 | Android browsers | Nothing to read: there is no web API for the ringer mode, so the sounds play at the media volume (the volume rocker). Silent or vibrate ringer modes don't mute media. | `navigator.vibrate` on a touch screen. |
 | Desktop browsers | The system or tab volume. | None. |
 
@@ -408,10 +408,10 @@ Vibration switch:
   else needs a permission. An unknown name is logged as a warning and not played. From iOS 17.5 the generators are
   made for the app's view (`GetFeedbackGenerator`, the constructors are obsolete there); before, with the constructors.
 - **Proof on a simulator.** A simulator has no haptic engine, so `NativeHaptics` logs every pattern it plays at Debug
-  (`haptic: turn (two medium impacts, 95 ms apart)`; a phone logs warnings only). CI's "iOS app renders"
-  (`ios-shell.yml`) runs the Release build with `HOSS_RENDER_PROBE=1`: after the landing page renders, `RenderProbe`
-  sends a turn cue to `hoss-feedback.js`'s `play` until a pattern is played, and `ios-render-check.sh` fails unless
-  `haptic: turn` appears in the app's log.
+  (`haptic: turn (two medium impacts, 95 ms apart)`; a phone logs warnings only). Run the app with
+  `HOSS_RENDER_PROBE=1` and, after the landing page renders, `RenderProbe` sends a turn cue to `hoss-feedback.js`'s
+  `play` until a pattern is played: `haptic: turn` then shows in the app's log. (CI no longer runs this: the "iOS app
+  renders" check was removed, docs/ios-release.md.)
 
 ## Licensing
 

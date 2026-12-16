@@ -84,11 +84,10 @@ A broken iOS build once merged while its PR's iOS checks were still running (#16
 rejects), and the next TestFlight build came about 1 h 40 min later. `ios-shell.yml` can be required too: it runs on
 **every** pull request (no path filter) and ends in one job, **`iOS shell result`**, which is green when the iOS
 compile passed or the PR did not need it (no change to `src/Hoss.Shell`, a project/package/SDK file or the iOS
-pipeline: `.github/scripts/ios-render-needed.sh`), and red when the compile failed, was dropped for want of a runner,
+pipeline: `.github/scripts/ios-compile-needed.sh`), and red when the compile failed, was dropped for want of a runner,
 was cancelled or was skipped although needed. A drop is re-run once automatically
 ([ios-release.md](ios-release.md#when-no-mac-runner-comes)); make this check required only if a second drop blocking a
-merge until someone re-runs it is acceptable. A web-only PR gets it in seconds from two Linux jobs and spends no macOS minutes. The slow "iOS app
-renders" check is not part of it (about 20 minutes; it stays advisory on a PR and runs before every TestFlight build).
+merge until someone re-runs it is acceptable. A web-only PR gets it in seconds from two Linux jobs and spends no macOS minutes.
 
 The owner's step, once (after this check has run on any PR, so GitHub knows it): add **`iOS shell result`** (source:
 GitHub Actions) next to `CI result` in the `main merge gate` ruleset.

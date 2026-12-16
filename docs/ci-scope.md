@@ -13,7 +13,7 @@ there and the table here in the same PR.
 
 ✓ runs, – does not. "CI jobs" are the jobs of `ci.yml` besides **What changed** and **CI result**, which always run.
 `ios-shell.yml` starts on every PR too (its `iOS shell result` check must always appear); its column says which PRs get
-its macOS **compile** (`ios-render-needed.sh`), the rest run only its two Linux jobs.
+its macOS **compile** (`ios-compile-needed.sh`), the rest run only its two Linux jobs.
 
 | Change | CI jobs (`ci.yml`) | Prod deploy (`deploy.yml`, push) | iOS release (`ios-release.yml`, push) | iOS shell compile (`ios-shell.yml`, PR) | CodeQL + packages (`security.yml`, PR) |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ its macOS **compile** (`ios-render-needed.sh`), the rest run only its two Linux 
 | `contracts/**` (App API compatibility) | Build & test, SQL Server image | – | – | – | ✓ |
 | Tests only (`tests/**`) | ✓ all but Container image | – | – | – | ✓ |
 | `ci.yml`, CI or deploy scripts (`.github/**`) | ✓ all | deploy's own files only | – | – | ✓ |
-| iOS workflows, actions and scripts (`ios-*.yml`, `.github/actions/ios-*`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-render-needed.sh`: it changes no app) | ✓ | ✓ |
+| iOS workflows, actions and scripts (`ios-*.yml`, `.github/actions/ios-*`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-compile-needed.sh`: it changes no app) | ✓ | ✓ |
 | NuGet bump (`Directory.Packages.props`) | ✓ all | ✓ | – | – | ✓ |
 | Actions bump (every workflow) | ✓ all | ✓ | ✓ | ✓ | ✓ |
 | Anything else (build-wide files, a new folder) | ✓ all | as its path says | – | – | ✓ |
@@ -41,7 +41,7 @@ The **Bicep security scan** (`iac-scan.yml`) starts on a PR only when its own fi
 `ps-rule.yaml`, `.ps-rule/**`, its summary script and test); otherwise `deploy.yml` calls it once per prod release, after
 the roll ([deploy.md](deploy.md#bicep-security-scan)).
 
-Scheduled and manual workflows (`chaos-nightly.yml`, `ios-render.yml` nightly, `testflight-status.yml` after a release,
+Scheduled and manual workflows (`chaos-nightly.yml`, `testflight-status.yml` after a release,
 `deploy-dev.yml`, the weekly deploy and Security runs) have no path filter: they run on their schedule or when started.
 Dependabot's PRs follow the same rows (NuGet bump, Actions bump).
 
@@ -89,9 +89,8 @@ ran or was skipped as not needed, so a deploy of an infra-only commit (where CI 
 `ios-release.yml` starts on pushes to `main` that change what the app is built from or how it is released:
 `src/Hoss.Ui/**`, `src/Hoss.Shell/**`, `src/Hoss.Shared/**`, the site icons (the app's icon and splash are copies of
 them; a logo change on main starts a build so the copy is not forgotten) and the release pipeline (`ios-release.yml`,
-`ios-build.yml`, `ios-render.yml`, setup-maui, the `ios-render` and `ios-signed-ipa` actions and the release scripts). Not docs, server code, infra, tests, or a
-non-iOS workflow; and not `ios-render-needed.sh`, which only decides the render check (a PR's, and a release's with
-`MODE=release`) and changes nothing in the app.
+`ios-build.yml`, setup-maui, the `ios-signed-ipa` action and the release scripts). Not docs, server code, infra, tests, or a
+non-iOS workflow; and not `ios-compile-needed.sh`, which only decides a PR's iOS compile and changes nothing in the app.
 
 **`src/Hoss.Shared` counts whole.** `Hoss.Shared.csproj` has no package, no framework reference and no exclusion: the
 SDK compiles every `.cs` file in it, and `Hoss.Ui` (so the app) references the project. There is no server-only folder
@@ -106,7 +105,7 @@ app build.
 **Not covered (owner's call):** a NuGet bump of a package the app ships (MudBlazor, SignalR client) changes the app too,
 but `Directory.Packages.props` mostly moves server and test packages, so it starts neither the release nor the PR's iOS
 compile. Release such a bump from the Actions tab (Run workflow), or add `Directory.Packages.props` to
-`ios-render-needed.sh`'s app pattern if every bump should get the two-minute compile.
+`ios-compile-needed.sh`'s pattern if every bump should get the two-minute compile.
 
 ## CodeQL
 

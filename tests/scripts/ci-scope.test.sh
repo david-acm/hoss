@@ -33,8 +33,7 @@ declare -A FILES=(
   [ci-workflow]=".github/workflows/ci.yml"
   [deploy-script]=".github/scripts/deploy-plan.sh"
   [ios-pipeline]=".github/workflows/ios-build.yml .github/scripts/ios-version.sh"
-  [ios-render-workflow]=".github/workflows/ios-render.yml"
-  [render-needed-script]=".github/scripts/ios-render-needed.sh"
+  [compile-needed-script]=".github/scripts/ios-compile-needed.sh"
   [ios-actions]=".github/actions/ios-signed-ipa/action.yml"
   [tests]="tests/Hoss.Tests/Domain/TrumpsShould.cs tests/Hoss.WebTests/Slices/PlayCardShould.cs"
   [nuget-bump]="Directory.Packages.props"
@@ -50,7 +49,7 @@ declare -A FILES=(
 declare -A CI=(
   [docs]="" [claude-md]="" [assets-readme]="" [infra-bicep]=""
   [server]=all [shared]=all [ui]=all [shell]=all [icons]=all
-  [ci-workflow]=all [deploy-script]=all [ios-pipeline]=all [ios-render-workflow]=all [render-needed-script]=all
+  [ci-workflow]=all [deploy-script]=all [ios-pipeline]=all [compile-needed-script]=all
   [ios-actions]=all
   [nuget-bump]=all [actions-bump]=all
   [infra-scripts]="build-test smoke-scripts sql-image"
@@ -68,12 +67,12 @@ SQL_JOBS="build-test chaos e2e smoke-scripts"
 # The kinds that start each workflow (on the event named), every other kind must not.
 declare -A STARTS=(
   [deploy.yml:push]="server shared ui icons infra-bicep infra-scripts deploy-script nuget-bump actions-bump dockerfile"
-  [ios-release.yml:push]="shared ui shell icons ios-pipeline ios-render-workflow ios-actions actions-bump"
+  [ios-release.yml:push]="shared ui shell icons ios-pipeline ios-actions actions-bump"
   # Every PR: its "iOS shell result" check must always appear (main's ruleset can require it); the first job decides
-  # what spends macOS minutes (ios-render-needed.sh, tested in ios-release.test.sh).
+  # what spends macOS minutes (ios-compile-needed.sh, tested in ios-release.test.sh).
   [ios-shell.yml:pull_request]="${!FILES[*]}"
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
-                               ios-render-workflow ios-actions render-needed-script tests nuget-bump actions-bump dockerfile contracts
+                               ios-actions compile-needed-script tests nuget-bump actions-bump dockerfile contracts
                                release-script mac-runner-retry"
   # The Bicep security scan starts on a PR only when the scan's own files change (none of these kinds); per release it is
   # called by deploy.yml.

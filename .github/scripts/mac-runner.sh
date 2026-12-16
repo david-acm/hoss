@@ -18,7 +18,7 @@
 #                      the Mac job's name, how to re-run it and which runs count as newer:
 #                        compile  "iOS shell / Compile (simulator, unsigned)" (COMPILE_JOB overrides), re-run with the
 #                                 job (and "iOS shell result" after it), newer = the branch's newest pull_request run;
-#                        release  "Render, build and upload to TestFlight", re-run with the run's failed jobs, only on
+#                        release  "Build and upload to TestFlight", re-run with the run's failed jobs, only on
 #                                 main, newer = main's newest release run, push or dispatch (one concurrency group).
 #
 # "Dropped" is GitHub's own verdict, read from the job's check-run annotations: a job no runner picked up within 15
@@ -33,7 +33,7 @@ TARGET="${TARGET:-compile}"
 case "$TARGET" in
   compile) JOB_NAME="${COMPILE_JOB:-iOS shell / Compile (simulator, unsigned)}"; WHAT="iOS compile"; BRANCH=""
            NEWER_EVENT=pull_request ;;
-  release) JOB_NAME="Render, build and upload to TestFlight"; WHAT="TestFlight release"; BRANCH=main; NEWER_EVENT="" ;;
+  release) JOB_NAME="Build and upload to TestFlight"; WHAT="TestFlight release"; BRANCH=main; NEWER_EVENT="" ;;
   *) echo "mac-runner: TARGET must be compile or release, got '$TARGET'" >&2; exit 2 ;;
 esac
 readonly JOB_NAME WHAT BRANCH NEWER_EVENT
