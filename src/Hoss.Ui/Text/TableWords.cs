@@ -52,11 +52,11 @@ public sealed record TableWords
   /// <summary>The viewer's own dashed spot on the felt while they bid (a narrow card: two short lines at most).</summary>
   public required string YourBidSpot { get; init; }
 
-  /// <summary>Our team in the trick line ("TRICKS ◆ US 0 · ● THEM 1"), which shares one line of the felt.</summary>
-  public required string TricksUs { get; init; }
+  /// <summary>Our team where room is short: the trick line ("TRICKS ◆ US 0 · ● THEM 1") and the hand-by-hand table's column.</summary>
+  public required string UsShort { get; init; }
 
-  /// <summary>Their team in the trick line.</summary>
-  public required string TricksThem { get; init; }
+  /// <summary>Their team where room is short.</summary>
+  public required string ThemShort { get; init; }
   public required string NameTrump { get; init; }
   public required string PickToGiveUp { get; init; }
 

@@ -43,8 +43,8 @@ public sealed partial record Words
     SeatLeft = name => $"{name} SALIÓ · ESPERANDO UN BOT",
     YourBid = "TU APUESTA",
     YourBidSpot = "TE TOCA",   // the dashed spot is narrow: TU APUESTA wrapped and was cut
-    TricksUs = "NOS",   // the felt's trick line: NOSOTROS wrapped it onto a second line at 375 wide
-    TricksThem = "ELLOS",
+    UsShort = "NOS",   // the felt's trick line and the hand-by-hand column: NOSOTROS wrapped one and pushed the other out at 390 wide
+    ThemShort = "ELLOS",
     NameTrump = "ELIGE EL TRUMP",
     PickToGiveUp = "DEJA UNA CARTA",   // shortened: ELIGE UNA CARTA PARA DEJAR squeezed the name at 375 wide
     GiveACardTo = name => $"DALE UNA CARTA A {name}",
@@ -243,9 +243,11 @@ public sealed partial record Words
     HandByHand = "RONDA A RONDA",
     Contract = "APUESTA",
     EarlierHands = count => count == 1 ? "1 ronda anterior" : $"{count} rondas anteriores",
-    ContractLine = (ours, bid, hoss, took) => hoss
-      ? $"{(ours ? "Nuestro" : "Su")} {bid}, " + (took == 6 ? "6 de 6" : $"{(ours ? "ganamos" : "ganaron")} {took}")
-      : $"{(ours ? "Apostamos" : "Apostaron")} {bid}, {(ours ? "ganamos" : "ganaron")} {took}",
+    // Shortened (owner's review): "Apostamos 1, ganamos 4" pushed the table's last column out at 390 wide. The row's
+    // team marker and colour say whose contract it was.
+    ContractLine = (_, bid, hoss, took) => hoss
+      ? $"{bid}, " + (took == 6 ? "6 de 6" : $"{took} {Plural(took, "mano", "manos")}")
+      : $"Apuesta {bid}, {took} {Plural(took, "mano", "manos")}",
     TurnUpright = "PON TU TELÉFONO DERECHO",
     KeepsGoing = "Tu partida sigue en marcha.",
   };
