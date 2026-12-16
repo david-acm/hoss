@@ -1,4 +1,6 @@
 using Hoss.Domain;
+using Hoss.Features.Bots;
+using Hoss.Features.LessonHold;
 using Hoss.Features.QuickReactions;
 using Microsoft.AspNetCore.SignalR;
 using Polecat;
@@ -11,7 +13,7 @@ namespace Hoss.Realtime;
 /// <c>GET /api/games/{id}?playerId=N</c> (see <see cref="GameChangedHandler"/>). The one thing a client says here is a
 /// quick reaction (<see cref="React"/>): ephemeral, relayed to the group, never stored.
 /// </summary>
-public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle) : Hub
+public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds) : Hub
 {
   public static string GroupFor(int gameId) => $"game-{gameId}";
 
@@ -41,4 +43,7 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle) : H
     await Clients.Group(GroupFor(gameId)).SendAsync(QuickReactions.ReactedMethod, sent, Context.ConnectionAborted);
     return ReactOutcome.Sent;
   }
+
+  public Task<LessonHoldOutcome> HoldForLesson(int gameId, int playerId, string? seatToken, bool hold) =>
+    throw new NotImplementedException(holds.ToString());
 }

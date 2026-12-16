@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Hoss.Features.GetGame;
+using Hoss.Features.LessonHold;
 using Hoss.Features.QuickReactions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
@@ -177,6 +178,9 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       return null;
     }
   }
+
+  public virtual Task<LessonHoldOutcome?> HoldForLessonAsync(int gameId, int playerId, string? seatToken, bool hold, CancellationToken ct = default) =>
+    throw new NotImplementedException();
 
   public virtual async ValueTask DisposeAsync()
   {
