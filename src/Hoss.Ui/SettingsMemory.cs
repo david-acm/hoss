@@ -5,8 +5,9 @@ namespace Hoss.Ui;
 
 /// <summary>
 /// The Sound, Vibration and Music choices this device made (localStorage, as <see cref="BotLevelMemory"/> keeps the bot
-/// level): <c>{"sound":false,"vibration":true,"music":true}</c>. Nothing stored means the defaults (Sound and Vibration
-/// on, Music off); a value stored before Music existed has no <c>music</c> and keeps it off. Guided and Reactions are
+/// level): <c>{"sound":false,"vibration":true,"music":true}</c>. Nothing stored means the defaults (Sound, Vibration
+/// and Music on); a value stored before Music existed has no <c>music</c>, so Music takes its default (on), while a
+/// stored <c>"music":false</c> keeps it off. Guided and Reactions are
 /// not kept. Best effort: without storage (private mode, a host without it) nothing is remembered.
 /// </summary>
 public sealed class SettingsMemory(IJSRuntime js)

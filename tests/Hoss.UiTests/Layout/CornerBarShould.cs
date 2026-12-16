@@ -50,6 +50,7 @@ public sealed class CornerBarShould : UiTest
   [Fact]
   public void UnmuteInOneTap()
   {
+    Settings.SetMusic(false);
     Settings.SetSound(false);
     var cut = Render<CornerBar>();
 
@@ -62,6 +63,7 @@ public sealed class CornerBarShould : UiTest
   [Fact]
   public void FollowTheSoundSwitchInTheSettingsSheet()
   {
+    Settings.SetMusic(false);   // else the music is still audible
     var cut = Render<CornerBar>();
     cut.Find("[data-testid=settings-button]").Click();
 
@@ -100,6 +102,7 @@ public sealed class CornerBarShould : UiTest
   [Fact]
   public void LeaveTheMusicOffOnTheNextTapWhenItWasOff()
   {
+    Settings.SetMusic(false);
     var cut = Render<CornerBar>();
 
     cut.Find("[data-testid=sound-button]").Click();
@@ -149,6 +152,7 @@ public sealed class CornerBarShould : UiTest
   [Fact]
   public void FollowTheMusicSwitchInTheSettingsSheet()
   {
+    Settings.SetMusic(false);
     Settings.SetSound(false);
     var cut = Render<CornerBar>();
     cut.Find("[data-testid=sound-button]").GetAttribute("aria-pressed").Should().Be("false");

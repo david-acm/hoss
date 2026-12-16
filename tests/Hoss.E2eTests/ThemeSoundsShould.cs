@@ -154,11 +154,10 @@ public sealed class ThemeSoundsShould(HossAppFixture app)
       const Base = window.AudioContext;
       window.AudioContext = class extends Base { constructor(...args) { super(...args); window.__made++; } };
       """);
-    var page = await OpenAsync(context);
-    await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); }");
-
-    (await page.EvaluateAsync<bool>("() => __fx.audioContext() === null")).Should().BeTrue("nothing makes a context until it is wanted");
+    var page = await OpenAsync(context);   // Music is on by default
     await page.Mouse.ClickAsync(2, 2);
+    await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); window.__music = await import('./_content/Hoss.Ui/hoss-music.js'); }");
+    await page.WaitForFunctionAsync("() => __music.state().playing");
     (await page.EvaluateAsync<bool>("() => __fx.audioContext(true) instanceof AudioContext")).Should().BeTrue();
     await page.EvaluateAsync("() => { __fx.want(true); __fx.sound('turn', 'wood'); }");
 
