@@ -44,14 +44,16 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
   [Theory]
   [InlineData("mobile")]
+  [InlineData("mobile", "neon")]
   [InlineData("medium")]
   [InlineData("large")]
   [InlineData("se-safari")]
-  public async Task CoachTheLessonHandOneIdeaAtATimeUntilTheScore(string viewport)
+  public async Task CoachTheLessonHandOneIdeaAtATimeUntilTheScore(string screen, string? theme = null)
   {
+    var viewport = theme is null ? screen : $"{screen}-{theme}";
     using var learn = app.WithFeature(HossFeatures.LearnMode);
     using var hint = app.WithFeature(HossFeatures.BidHint);
-    var (_, width, height) = Screens.Viewports.Concat(Screens.Phones).Single(v => v.Name == viewport);
+    var (_, width, height) = Screens.Viewports.Concat(Screens.Phones).Single(v => v.Name == screen);
     await using var context = await app.Browser.NewContextAsync(new()
     {
       BaseURL = app.BaseUrl,
@@ -60,6 +62,8 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     var page = await context.NewPageAsync();
     page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
     await page.AddInitScriptAsync(TitleLog);
+    if (theme is not null)
+      await page.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
 
@@ -107,7 +111,14 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   public async Task ShowTheTrumpLadderInTwoSteps()
   {
     using var learn = app.WithFeature(HossFeatures.LearnMode);
-    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 } });
+    // A clip of the ladder's two parts for the PR (test-results/screenshots/videos).
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl,
+      ViewportSize = new() { Width = 390, Height = 844 },
+      RecordVideoDir = Path.Combine(Screens.Directory, "videos"),
+      RecordVideoSize = new() { Width = 390, Height = 844 },
+    });
     var page = await context.NewPageAsync();
     page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
     await page.GotoAsync("/");
@@ -127,15 +138,21 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     // The ladder's two parts (the WebTests prove the bots wait meanwhile: LessonHoldShould).
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder][data-part=Trump]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-testid=ladder-bar]")).ToHaveTextAsync(["RIGHT BAR", "LEFT BAR"]);
+    await SettledAsync(page);
     await SaveAsync(page, "62-learn-ladder-trump", "mobile", 390, 844);
 
     await page.Locator("[data-testid=coach-tip][data-tip=Ladder] [data-testid=coach-ok]").ClickAsync();   // NEXT
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder][data-part=OtherSuits]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-testid=ladder-missing]")).ToHaveCountAsync(1);
+    await SettledAsync(page);
     await SaveAsync(page, "62-learn-ladder-other-suits", "mobile", 390, 844);
     await page.Locator("[data-testid=coach-tip][data-tip=OtherSuits] [data-testid=coach-ok]").ClickAsync();   // GOT IT
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder]")).ToHaveCountAsync(0);
   }
+
+  /// <summary>Every finite animation on the page has finished (the ladder's cards have landed).</summary>
+  private static Task SettledAsync(IPage page) =>
+    page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
 
   /// <summary>The coach's step on screen, its id and title read together (a step can change between two reads).</summary>
   private static async Task<(string Tip, string Title)?> StepAsync(IPage page)
