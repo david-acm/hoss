@@ -317,13 +317,16 @@ public sealed class TableView
     : CurrentPlays.FirstOrDefault(p => p.Seat == seat) is { } play ? $"{NameOf(seat)} is winning with {CardText.Short(play.Card)}" : null;
 
   /// <summary>
-  /// On your turn with your partner winning the trick: the cards you may play that would take it from them
-  /// (Guided mode hints them). Empty otherwise.
+  /// The server's advice for your move (Hard's judgment and a reason code, docs/decisions/0010-server-sends-results.md):
+  /// only when the page asked for it (Guided mode, LEARN TO PLAY) and only on your move; null otherwise. The app words it.
   /// </summary>
-  public IReadOnlySet<Card> BeatsPartner =>
-    IsMyTurn && WinningSeat == SeatAt(SeatPosition.Top) && Trump is { } trump
-      ? Playable.Where(c => Trumps.WinningPlay([.. CurrentPlays.Select(p => p.Card), c], trump) == CurrentPlays.Count).ToHashSet()
-      : new HashSet<Card>();
+  public Advice? Advice => IsMyMove ? Game.Advice : null;
+
+  /// <summary>
+  /// On your turn with your partner winning the trick: the cards you may play that would take it from them, as the
+  /// server's advice tags them (Guided mode hints them). Empty otherwise.
+  /// </summary>
+  public IReadOnlySet<Card> BeatsPartner => IsMyTurn && Advice is { } advice ? advice.BeatsPartner.ToHashSet() : new HashSet<Card>();
 
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask (the best trump unless they choose otherwise) and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;

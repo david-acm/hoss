@@ -329,6 +329,7 @@
       return;
     _loaded = (GameId, PlayerId);
 
+    Session.WantsAdvice = WantsAdvice;
     await Session.LoadAsync(GameId, PlayerId, await Memory.TokenForAsync(GameId, PlayerId));
     BackToLobbyIfNotStarted();
     if (InProgress && Session.Me is { } me)
@@ -1072,11 +1073,28 @@
 
   private void OnSessionChanged() => _ = InvokeAsync(() =>
   {
+    FollowAdvice();
     TrackMotion();
     CatchSummary();
     FollowTheTableForPeek();
     StateHasChanged();
   });
+
+  /// <summary>
+  /// The reads ask for the server's advice only while something shows it: Guided mode (its tags and bid hint) or a
+  /// LEARN TO PLAY lesson (the coach's suggestions).
+  /// </summary>
+  private bool WantsAdvice => Settings.Guided || (Learn && !_lessonOver && Flags.IsOn(HossFeatures.LearnMode));
+
+  /// <summary>Guided mode or the lesson switched: the reads follow, and switched on, the table is read again with its advice.</summary>
+  private void FollowAdvice()
+  {
+    if (Session.WantsAdvice == WantsAdvice)
+      return;
+    Session.WantsAdvice = WantsAdvice;
+    if (WantsAdvice)
+      _ = Session.RefreshAsync();
+  }
 
   private Lesson? _lesson;
   private int _lessonGame;
@@ -1122,6 +1140,7 @@
     _lessonOver = true;
     _lesson?.End();
     _lesson = null;
+    FollowAdvice();
     Navigation.NavigateTo(PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play", replace: true);
   }
 
@@ -1131,7 +1150,7 @@
   /// otherwise null, and the status line is as it always was.
   /// </summary>
   private string? BidHintOf(TableView view) =>
-    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Game.Advice) : null;
+    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice) : null;
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 

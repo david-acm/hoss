@@ -75,9 +75,10 @@ public sealed record CoachLine(CoachTip Tip, string Title, string Text)
 /// The LEARN TO PLAY coach (owner decisions 1 and 2026-12-16, behind the <c>LearnMode</c> flag): the step that fits the
 /// table's moment, among those not yet taken, each tied to a moment of the hand (a predicate on <see cref="TableView"/>),
 /// so a step whose moment has passed is dropped (<see cref="Fits"/>). The lesson is a real game with a random deal, so
-/// every line is worded from what happened, and each suggestion (the bid, the trump, the card) comes from the shared
-/// rules (<see cref="HandStrength"/>, <see cref="Trumps"/>) over the server's legal sets (<see cref="TableView.LegalBids"/>,
-/// <see cref="TableView.Playable"/>) and its winning seat. Suggestions are advice, never a promise. Pure.
+/// every line is worded from what happened, and each suggestion (the bid, the trump, the card) is the server's advice
+/// (<see cref="TableView.Advice"/>: the Hard bot's move and a reason code, which <see cref="AdviceWords"/> words; the page
+/// asks for it during the lesson). Without advice a step still explains the moment, with nothing pointed at.
+/// Suggestions are advice, never a promise. Pure.
 /// </summary>
 public static class Coach
 {
@@ -115,8 +116,8 @@ public static class Coach
         $"{view.NameOf(won.Seat)} won the bid, so {view.NameOf(won.Seat)} names trump.") { Focus = new() { Seat = won.Seat } },
       CoachTip.Ladder when FirstTrick(view) is { } trump => TrumpLadder(view, trump),
       CoachTip.OtherSuits when FirstTrick(view) is { } trump && seen.Contains(CoachTip.Ladder) => OtherSuits(trump),
-      CoachTip.Lead when view.IsMyTurn && view.CurrentPlays.Count == 0 && view.Trump is { } trump => Lead(view, trump),
-      CoachTip.Follow when view.IsMyTurn && view.Led is { } led && view.Trump is { } trump => Follow(view, led, trump),
+      CoachTip.Lead when view.IsMyTurn && view.CurrentPlays.Count == 0 && view.Trump is not null => Lead(view),
+      CoachTip.Follow when view.IsMyTurn && view.Led is { } led && view.Trump is not null => Follow(view, led),
       CoachTip.Scoring when FirstHand(view) is { } first => Scoring(view, first),
       _ => null,
     };
@@ -154,37 +155,15 @@ public static class Coach
     };
   }
 
-  private static CoachLine YourBid(TableView view)
-  {
-    var hand = view.Hand;
-    var trump = HandStrength.Best(hand, HandStrength.Tricks);
-    var about = (int)Math.Round(HandStrength.Tricks(hand, trump), MidpointRounding.AwayFromZero);
-    var legal = view.LegalBids;
-    var numbers = legal.Where(b => b is >= Bid.One and <= Bid.Six).ToList();
-    var high = view.HighBid;
-    var partner = view.SeatAt(SeatPosition.Top);
-
-    var (bid, text) = (legal.Contains(Bid.Pass), high) switch
-    {
-      (false, _) => (numbers.Count > 0 ? numbers[0] : legal[0], $"Everyone passed, so you must bid. Bid {First(numbers, legal)}: the least allowed."),
-      (true, { Bid: Bid.Hoss or Bid.DoubleHoss } hoss) => (Bid.Pass, $"{view.NameOf(hoss.Seat)} went Hoss: pass, and try to take one trick."),
-      (true, { } h) when h.Seat == partner => (Bid.Pass, $"{view.NameOf(partner)} has the high bid: pass and let your team play it."),
-      _ when numbers.Count == 0 || (int)numbers[0] > about =>
-        (Bid.Pass, high is { } beat
-          ? $"Your hand takes about {about}: not enough to beat {TableView.BidText(beat.Bid)}. Pass."
-          : $"Your hand takes about {about}: too few to bid. Pass."),
-      _ when view.IsDealer => (numbers[0], $"Your hand takes about {about} with {CardText.Symbol(trump)} as trump: bid {(int)numbers[0]}, the least that wins."),
-      _ => ((Bid)Math.Min(about, HandScore.TricksPerHand), $"Your hand takes about {about} with {CardText.Symbol(trump)} as trump: bid {Math.Min(about, HandScore.TricksPerHand)}."),
-    };
-    return new(CoachTip.YourBid, "YOUR BID", text)
+  private static CoachLine YourBid(TableView view) =>
+    new(CoachTip.YourBid, "YOUR BID", view.Advice is { Bid: not null } advice
+      ? AdviceWords.Bid(advice, view)
+      : "Bid how many of the 6 tricks your team will take, or pass.")
     {
       Note = "HOSS: you play alone and need all 6 tricks, +12 or −12.",
       OnMove = true,
-      Focus = new() { Bid = bid },
+      Focus = view.Advice is { Bid: { } bid } ? new() { Bid = bid } : null,
     };
-  }
-
-  private static string First(List<Bid> numbers, IReadOnlyList<Bid> legal) => numbers.Count > 0 ? ((int)numbers[0]).ToString() : TableView.BidText(legal[0]);
 
   private static CoachLine Hoss(TableView view, int lone)
   {
@@ -200,16 +179,17 @@ public static class Coach
     };
   }
 
-  private static CoachLine NameTrump(TableView view)
-  {
-    var best = HandStrength.Best(view.Hand, HandStrength.Tricks);
-    return new(CoachTip.Trump, "NAME TRUMP", $"You won the bid, so you name trump. {best} is your strongest.")
+  private static CoachLine NameTrump(TableView view) =>
+    new(CoachTip.Trump, "NAME TRUMP", view.Advice is { Trump: not null } advice
+      ? AdviceWords.Trump(advice)
+      : "You won the bid, so you name trump.")
     {
       Note = "Tap it, then CONFIRM.",
       OnMove = true,
-      Focus = new() { Suit = best, Cards = view.Hand.Where(c => Trumps.IsTrump(c, best)).ToHashSet() },
+      Focus = view.Advice is { Trump: { } best }
+        ? new() { Suit = best, Cards = view.Hand.Where(c => Trumps.IsTrump(c, best)).ToHashSet() }
+        : null,
     };
-  }
 
   private static CoachLine TrumpLadder(TableView view, Suit trump) =>
     new(CoachTip.Ladder, $"TRUMP IS {trump.ToString().ToUpperInvariant()} {CardText.Symbol(trump)}",
@@ -227,50 +207,27 @@ public static class Coach
       Ladder = CoachLadder.OtherSuits,
     };
 
-  private static CoachLine Lead(TableView view, Suit trump)
-  {
-    var cards = view.Playable;
-    var ourBid = view.Game.WinningBid is { } won && view.IsUs(won.Seat);
-    var topTrump = cards.Where(c => Trumps.IsTrump(c, trump)).OrderByDescending(c => Trumps.Strength(c, trump)).FirstOrDefault();
-    var ace = cards.Where(c => !Trumps.IsTrump(c, trump) && c.Rank == Rank.Ace).FirstOrDefault();
-
-    var (card, text) = (ourBid, topTrump, ace) switch
+  private static CoachLine Lead(TableView view) =>
+    new(CoachTip.Lead, "YOUR LEAD", view.Advice is { Card: not null } advice ? AdviceWords.Lead(advice) : "You lead: any card you hold.")
     {
-      (true, { } t, _) => (t, $"You lead. Your team bid: lead {Short(t)}, your top trump, to draw theirs."),
-      (_, _, { } a) => (a, $"You lead. Try {Short(a)}: an ace often takes the trick."),
-      _ => (Lowest(cards, trump, led: null), $"You lead. Nothing sure to win: lead your lowest, {Short(Lowest(cards, trump, led: null))}."),
+      OnMove = true,
+      Focus = Suggested(view),
     };
-    return new(CoachTip.Lead, "YOUR LEAD", text) { OnMove = true, Focus = new() { Cards = new HashSet<Card> { card } } };
-  }
 
-  private static CoachLine Follow(TableView view, Suit led, Suit trump)
+  private static CoachLine Follow(TableView view, Suit led)
   {
     var symbol = CardText.Symbol(led);
-    var plays = view.CurrentPlays.Select(p => p.Card).ToList();
-    var partner = view.SeatAt(SeatPosition.Top);
-    var partnerWins = view.Game.WinningSeat == partner;   // the server says who is winning the trick so far
-    var cards = view.Playable;
     var start = view.MustFollow ? $"{symbol} was led, so play a {symbol}." : $"No {symbol}? Play anything.";
-
-    Card card;
-    string advice;
-    if (partnerWins)
+    return new(CoachTip.Follow, "FOLLOW SUIT", view.Advice is { Card: not null } advice ? $"{start} {AdviceWords.Follow(advice, view)}" : start)
     {
-      card = Lowest(cards, trump, led);
-      advice = $"{view.NameOf(partner)} is winning: play low, {Short(card)}.";
-    }
-    else if (cards.Where(c => Trumps.WinningPlay([.. plays, c], trump) == plays.Count).ToList() is { Count: > 0 } winners)
-    {
-      card = Lowest(winners, trump, led);
-      advice = view.MustFollow || !Trumps.IsTrump(card, trump) ? $"{Short(card)} can take it." : $"Trump it with {Short(card)}.";
-    }
-    else
-    {
-      card = Lowest(cards, trump, led);
-      advice = $"You can't take it: play low, {Short(card)}.";
-    }
-    return new(CoachTip.Follow, "FOLLOW SUIT", $"{start} {advice}") { OnMove = true, Focus = new() { Cards = new HashSet<Card> { card } } };
+      OnMove = true,
+      Focus = Suggested(view),
+    };
   }
+
+  /// <summary>The card the server's advice suggests, glowing; none without advice.</summary>
+  private static CoachFocus? Suggested(TableView view) =>
+    view.Advice is { Card: { } card } ? new() { Cards = new HashSet<Card> { card } } : null;
 
   private static CoachLine Scoring(TableView view, (Team Bidders, Bid Bid, int Tricks, int Points) hand)
   {
@@ -284,9 +241,4 @@ public static class Coach
     };
   }
 
-  /// <summary>The weakest card for this trick: a card that cannot win first, then the lowest rank.</summary>
-  private static Card Lowest(IEnumerable<Card> cards, Suit trump, Suit? led) =>
-    cards.OrderBy(c => Trumps.Strength(c, trump, led)).ThenBy(c => Trumps.Strength(c, trump)).First();
-
-  private static string Short(Card card) => CardText.Short(card);
 }

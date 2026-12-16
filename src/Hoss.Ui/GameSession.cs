@@ -212,7 +212,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     return RefreshAsync(ct);
   }
 
-  /// <summary>Whether the seat's reads ask for the server's advice (stub).</summary>
+  /// <summary>
+  /// Whether the seat's reads ask for the server's advice on its move (<c>advice=true</c>): only in Guided mode or LEARN TO
+  /// PLAY, which show it (docs/decisions/0010-server-sends-results.md). The table page sets it.
+  /// </summary>
   public bool WantsAdvice { get; set; }
 
   /// <summary>
@@ -224,7 +227,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     if (GameId is not { } gameId)
       return;
 
-    var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}" : $"api/games/{gameId}";
+    var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}{(WantsAdvice ? "&advice=true" : "")}" : $"api/games/{gameId}";
     using var response = await AnswerOf(() => http.GetAsync(url, ct));
     if (response.StatusCode == NoAnswer)
     {
