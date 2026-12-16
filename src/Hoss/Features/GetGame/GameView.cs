@@ -54,7 +54,20 @@ public static class GameView
     History = [.. game.History.Select(ToView)],
     Series = series,
     LastDeal = game.LastDeal is { } deal ? ToView(deal) : null,
+    LegalPlays = MoverOf(game, viewer, GameStage.Playing) is { } playing && game.CurrentTrick is { } trick
+      ? trick.LegalPlays(HandOf(game, playing.Seat))
+      : [],
+    LegalBids = MoverOf(game, viewer, GameStage.Bidding) is { } bidder
+      ? BidRules.Legal(bidder.Seat == game.Dealer, game.Bids.Select(b => b.Bid))
+      : [],
+    WinningSeat = game is { Stage: GameStage.Playing, Trump: { } trump, TrickPlays.Count: > 0 }
+      ? game.TrickPlays[Trumps.WinningPlay([.. game.TrickPlays.Select(p => p.Card)], trump)].Seat.Number
+      : null,
   };
+
+  /// <summary>The viewer, when the game is at <paramref name="stage"/> and the move is theirs (seated, not away): only they get its legal options.</summary>
+  private static SeatedPlayer? MoverOf(HossGame game, PlayerId? viewer, GameStage stage) =>
+    viewer is { } id && game.Stage == stage && game.Player(id) is { Left: false } player && game.CurrentSeat == player.Seat ? player : null;
 
   // A scored hand only (HossGame keeps nothing else here): every seat, and the swap without the discard.
   private static DealView ToView(DealtHand deal) => new(deal.HandNumber, deal.Dealer.Number,

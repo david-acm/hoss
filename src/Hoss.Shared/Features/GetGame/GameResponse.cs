@@ -78,6 +78,19 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   public DealView? LastDeal { get; init; }
 
   /// <summary>
+  /// The cards the viewer may play now, by the follow-suit rule (rule 7, the left bar counting as trump): in the viewer's
+  /// own view, on their move to play; empty otherwise, and always empty in the push (docs/decisions/0010-server-sends-results.md).
+  /// The app takes taps only of these.
+  /// </summary>
+  public IReadOnlyList<Card> LegalPlays { get; init; } = [];
+
+  /// <summary>The bids the viewer may make now, lowest first (rules 4 and 5): in the viewer's own view, on their bid; empty otherwise and in the push.</summary>
+  public IReadOnlyList<Bid> LegalBids { get; init; } = [];
+
+  /// <summary>The seat whose card wins the trick in progress so far, once a card is down; null otherwise. Public: in every view and the push.</summary>
+  public int? WinningSeat { get; init; }
+
+  /// <summary>
   /// On a <c>GameChanged</c> push only: the W3C <c>traceparent</c> of the move that caused it, so each screen's re-read
   /// joins that move's trace (docs/telemetry.md). Null on a read, and when the server records no trace. Older apps
   /// ignore it.

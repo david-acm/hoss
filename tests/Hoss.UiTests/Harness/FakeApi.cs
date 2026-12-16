@@ -17,8 +17,15 @@ public sealed class FakeApi : HttpMessageHandler
 
   private List<TaskCompletionSource>? _heldReads;
 
-  /// <summary>The game every <c>GET /api/games/{id}</c> returns; tests change it between calls.</summary>
+  /// <summary>
+  /// The game every <c>GET /api/games/{id}</c> returns; tests change it between calls. The server's results (the legal
+  /// plays and bids, the winning seat) are filled in as the server would (<see cref="Served"/>) unless
+  /// <see cref="ResultsAsGiven"/>.
+  /// </summary>
   public GameResponse? Game { get; set; }
+
+  /// <summary>Serve <see cref="Game"/> exactly as the test wrote it: the server's results are what it states, empty or not.</summary>
+  public bool ResultsAsGiven { get; set; }
 
   public List<(HttpMethod Method, string PathAndQuery, string? Body)> Requests { get; } = [];
 
@@ -132,7 +139,7 @@ public sealed class FakeApi : HttpMessageHandler
 
       return game is null
         ? new HttpResponseMessage(HttpStatusCode.NotFound)
-        : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(game) };
+        : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(ResultsAsGiven ? game : Served.Results(game)) };
     }
 
     return new HttpResponseMessage(HttpStatusCode.NotFound);
