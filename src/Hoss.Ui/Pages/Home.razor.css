@@ -813,6 +813,32 @@
   }
 }
 
+/* The shortest phone drawn edge to edge (375×553 under an iPhone's notch and over its home indicator, --inset): the
+   page has that much less height, so the air above the sign and round the tagline, the sign itself and the tiles give it
+   back (the tiles keep their 44px icon), with or without the way back to a game and Records in the foot. With no
+   insets (--inset 0) nothing here changes. */
+@media (max-width: 479px) and (max-height: 600px) {
+  .landing.full-sign {
+    --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
+    padding-top: max(4px, calc(clamp(12px, 3dvh, 24px) - .15 * var(--inset)));
+  }
+
+  .landing.full-sign .logo {
+    --logo-h: calc(62px - .1 * var(--inset));
+  }
+
+  .landing.full-sign .tagline {
+    margin-top: max(4px, calc(10px - .1 * var(--inset)));
+    margin-bottom: max(6px, calc(14px - .1 * var(--inset)));
+  }
+
+  .landing.full-sign .tile {
+    min-height: max(56px, calc(64px - .1 * var(--inset)));
+    padding-top: max(4px, calc(6px - .03 * var(--inset)));
+    padding-bottom: max(4px, calc(6px - .03 * var(--inset)));
+  }
+}
+
 /* In season a drift of snow (Components/Season/SnowCap) lies on each tile and main button, over its top border and a
    little past its edge: the button is its containing block. A MudButton clips its content (its ripple), so a capped one
    shows what overhangs, and its ripple, which would spill past the edge, stays off while the snow is on it. */
