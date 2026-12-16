@@ -42,7 +42,7 @@ function onOrientation(run, e) {
   run.centre.y += (e.beta - run.centre.y) * recentre;
   run.target = { x: clamp((e.gamma - run.centre.x) / range), y: clamp((e.beta - run.centre.y) / range) };
   run.sensor = performance.now();
-  blizzard.read(run.sky, run.target.x, run.sensor);
+  blizzard.tilt(run.sky, e, run.sensor);
 }
 
 function onPointer(run, e) {

@@ -119,6 +119,62 @@ public sealed class BlizzardShould(HossAppFixture app)
       "each further brisk tilt thickens it a little, never past the cap");
   }
 
+  // The traces (BlizzardTraces.js): an iPhone's readings, tilt and motion, while it is shaken on purpose or handled as
+  // usual. A shake must start the blizzard within 2 s; everyday handling never.
+  [Theory]
+  [InlineData("a quick shake of the wrist, ±7° across, 3 a second")]
+  [InlineData("a big shake of the wrist, ±12° across, 3 a second")]
+  [InlineData("a shake forward and back, ±10°, 3 a second")]
+  [InlineData("a jiggle side to side, ±3 cm, 3 a second (the hand moves, the phone hardly turns)")]
+  [InlineData("three brisk tilts to the right and back, 20° in a quarter second, from a phone already leaning 20°")]
+  [InlineData("three brisk tilts forward and back, 20° in a quarter second")]
+  public async Task StartWithinTwoSecondsOfAShake(string trace)
+  {
+    var after = await PlayTraceAsync(trace, motion: true);
+
+    after.Should().BeInRange(0, 2000, "a person shaking the phone on purpose sees the blizzard start");
+  }
+
+  [Theory]
+  [InlineData("reading the screen for ten seconds")]
+  [InlineData("walking while reading, two steps a second")]
+  [InlineData("picking the phone up from the table to read it")]
+  [InlineData("putting the phone down on the table (a knock as it lands)")]
+  [InlineData("turning round to look behind, and back")]
+  [InlineData("tilting slowly all the way over and back, again and again")]
+  public async Task StayCalmThroughEverydayHandling(string trace)
+  {
+    var after = await PlayTraceAsync(trace, motion: true);
+
+    after.Should().Be(-1, "holding, carrying and putting the phone down never blows up a blizzard");
+  }
+
+  /// <summary>
+  /// Plays a trace into the module as the page does (each sample's motion, then its tilt; or the tilt alone, as on a
+  /// device that reports no motion) and returns how long after the trace's <c>from</c> the blizzard started, or -1.
+  /// </summary>
+  private async Task<double> PlayTraceAsync(string name, bool motion)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/privacy");
+    await page.AddScriptTagAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "BlizzardTraces.js") });
+    return await page.EvaluateAsync<double>("""
+      async ([name, motion]) => {
+        const b = await import('/_content/Hoss.Ui/hoss-blizzard.js');
+        const trace = blizzardTraces().find(t => t.name === name);
+        if (!trace) throw new Error(`no trace named ${name}`);
+        const sky = b.create();
+        for (const e of trace.samples) {
+          if (motion) b.motion(sky, e, e.t);
+          b.tilt(sky, e, e.t);
+          if (b.intensity(sky, e.t) > 0) return e.t - (trace.from ?? 0);
+        }
+        return -1;
+      }
+      """, new object[] { name, motion });
+  }
+
   [Theory]
   [InlineData("wood")]
   [InlineData("neon")]
@@ -154,6 +210,38 @@ public sealed class BlizzardShould(HossAppFixture app)
 
     await page.EvaluateAsync("() => clearInterval(window.__shake)");
     await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "off", new() { Timeout = 15000 });
+  }
+
+  [Fact]
+  public async Task BlowOnTheLandingPageWhenThePhoneIsJiggled()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    var snowfall = page.Locator("[data-testid=snowfall]");
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-tilt", "on");
+
+    // Moved side to side, hardly turned: the tilt stays level, only the motion tells.
+    await page.EvaluateAsync("""
+      () => {
+        let t = 0;
+        const timer = setInterval(() => {
+          t += 16;
+          const a = t < 1500 ? 11 * Math.sin(2 * Math.PI * 3 * t / 1000) : 0;
+          dispatchEvent(new DeviceMotionEvent('devicemotion', {
+            acceleration: { x: a, y: 0, z: 0 }, rotationRate: { alpha: 0, beta: 0, gamma: 0 }, interval: 16,
+          }));
+          dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 40, gamma: 0 }));
+          if (t >= 1500) clearInterval(timer);
+        }, 16);
+      }
+      """);
+
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-blizzard", "on");
   }
 
   [Fact]

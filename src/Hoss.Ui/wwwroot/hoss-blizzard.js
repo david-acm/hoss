@@ -53,6 +53,18 @@ export function read(sky, x, now, s = settings) {
   return true;
 }
 
+/** The phone's tilt { beta, gamma } (degrees) at `now` (ms). True when it completed a brisk tilt. */
+export function tilt(sky, e, now, s = settings) {
+  if (!sky.centre) sky.centre = { x: e.gamma };
+  sky.centre.x += (e.gamma - sky.centre.x) * 0.004;
+  return read(sky, Math.max(-1, Math.min(1, (e.gamma - sky.centre.x) / 30)), now, s);
+}
+
+/** The phone's motion { acceleration, rotationRate } at `now` (ms). True when it completed a shake. */
+export function motion(sky, e, now, s = settings) {
+  return false;
+}
+
 /** How strong the blizzard is at `now`: 0 (calm) to `peak`. */
 export function intensity(sky, now, s = settings) {
   if (now < sky.start) return 0;
