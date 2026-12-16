@@ -72,6 +72,25 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Give_the_seat_on_its_bid_its_legal_bids_and_the_push_none()
+  {
+    // docs/decisions/0010-server-sends-results.md: the seat's results ride on its own read, never on the public push.
+    var table = await Host.ReadyTableAsync();
+    await Host.DealAsync(table.GameId, table.Bob.PlayerId);
+    Hub.Clear();
+    await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Two);
+
+    var dee = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Dee.PlayerId}"))!;
+    var ann = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Ann.PlayerId}"))!;
+
+    dee.LegalBids.Should().Equal(Bid.Pass, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss);
+    ann.LegalBids.Should().BeEmpty("it is Dee's bid");
+    var pushed = (GameResponse)Hub.Pushes.Should().ContainSingle().Subject.Args.Single()!;
+    pushed.LegalBids.Should().BeEmpty();
+    pushed.LegalPlays.Should().BeEmpty();
+  }
+
+  [Fact]
   public async Task Return_the_hand_by_hand_history()
   {
     var gameId = await Host.SeedGameAsync(424242, Seeded.FirstHandSet);
