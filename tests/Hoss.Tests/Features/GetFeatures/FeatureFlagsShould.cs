@@ -24,6 +24,7 @@ public class FeatureFlagsShould
       ["BotVoices"] = false,
       ["SeeTheHands"] = false,
       ["HardBot"] = false,
+      ["Spanish"] = false,
     });
   }
 

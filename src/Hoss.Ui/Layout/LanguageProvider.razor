@@ -1,0 +1,115 @@
+@namespace Hoss.Ui.Layout
+@implements IAsyncDisposable
+@inject UiLanguage Language
+@inject SettingsMemory Memory
+@inject FeatureFlags Flags
+@inject IJSRuntime JS
+@* The page's language (owner, docs/spanish-glossary.md): with the Spanish flag on, the language the player picked in
+   Settings (kept in hoss-settings, SettingsMemory), else the browser's or the device's own; with it off, English. Like
+   HossThemeProvider it paints nothing until the language is known, so a Spanish player never sees English first, then
+   cascades its Words to every page and keeps the page's lang attribute in step (hoss-language.js). A language picked or
+   the flag switched applies at once, with no reload, the same on the web and in the iOS app. Reading the device's
+   language sends nothing anywhere. *@
+
+@if (_known)
+{
+  <CascadingValue Value="Language.Words">
+    @ChildContent
+  </CascadingValue>
+}
+
+@code {
+  private const string Module = "./_content/Hoss.Ui/hoss-language.js";
+
+  private IJSObjectReference? _module;
+  private bool _known;
+  private string? _picked;
+  private IReadOnlyList<string>? _preferred;
+
+  /// <summary>The page, rendered once its language is known.</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+
+  private bool SpanishOn => Flags.IsOn(HossFeatures.Spanish);
+
+  protected override async Task OnInitializedAsync()
+  {
+    Language.Changed += OnChanged;
+    Language.Picked += OnPicked;
+    Flags.Changed += OnFlagsChanged;
+    if (SpanishOn)
+      await DetectAsync();
+    _known = true;
+  }
+
+  /// <summary>The player's pick, else the device's language: read once, then kept for the visit.</summary>
+  private async Task DetectAsync()
+  {
+    _picked ??= (await Memory.RecallAsync())?.Language;
+    _preferred ??= await PreferredAsync();
+    Language.Use(LanguageChoice.For(SpanishOn, _picked, _preferred));
+  }
+
+  private async Task<IReadOnlyList<string>> PreferredAsync()
+  {
+    try
+    {
+      return await ModuleAsync() is { } module ? await module.InvokeAsync<string[]?>("preferred") ?? [] : [];
+    }
+    catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      return [];   // the device can't say: English
+    }
+  }
+
+  private async Task<IJSObjectReference?> ModuleAsync() =>
+    _module ??= await JS.InvokeAsync<IJSObjectReference?>("import", Module);
+
+  private void OnChanged() => _ = InvokeAsync(async () =>
+  {
+    StateHasChanged();
+    try
+    {
+      if (await ModuleAsync() is { } module)
+        await module.InvokeVoidAsync("mark", Language.Words.Tag);
+    }
+    catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // the lang attribute is best effort
+    }
+  });
+
+  private void OnPicked(Language language)
+  {
+    _picked = Words.For(language).Tag;
+    _ = InvokeAsync(() => Memory.RememberLanguageAsync(_picked));
+  }
+
+  /// <summary>The flag switched: on, the player's or the device's language; off, English at once.</summary>
+  private void OnFlagsChanged() => _ = InvokeAsync(async () =>
+  {
+    if (SpanishOn)
+      await DetectAsync();
+    else
+      Language.Use(Text.Language.English);
+  });
+
+  public async ValueTask DisposeAsync()
+  {
+    Language.Changed -= OnChanged;
+    Language.Picked -= OnPicked;
+    Flags.Changed -= OnFlagsChanged;
+    if (_module is not null)
+    {
+      try
+      {
+        await _module.DisposeAsync();
+      }
+      catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
+      {
+        // The page is already gone (a lost circuit, or iOS reloading the web view after a long pause;
+        // docs/ios-release.md): the module went with it, and there is nothing to report (no player data either way).
+      }
+    }
+  }
+}
