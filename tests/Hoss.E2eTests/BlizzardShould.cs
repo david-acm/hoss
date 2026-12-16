@@ -119,8 +119,9 @@ public sealed class BlizzardShould(HossAppFixture app)
       "each further brisk tilt thickens it a little, never past the cap");
   }
 
-  // The traces (BlizzardTraces.js): an iPhone's readings, tilt and motion, while it is shaken on purpose or handled as
-  // usual. A shake must start the blizzard within 2 s; everyday handling never.
+  // The traces (BlizzardTraces.js): an iPhone's motion while it is shaken on purpose or handled as usual (owner's
+  // decision: on a phone the shake starts the blizzard, the tilt only leans the snow). A shake, or a few flicks of the
+  // wrist, must start it within 2 s; everyday handling never.
   [Theory]
   [InlineData("a quick shake of the wrist, ±7° across, 3 a second")]
   [InlineData("a big shake of the wrist, ±12° across, 3 a second")]
@@ -130,7 +131,7 @@ public sealed class BlizzardShould(HossAppFixture app)
   [InlineData("three brisk tilts forward and back, 20° in a quarter second")]
   public async Task StartWithinTwoSecondsOfAShake(string trace)
   {
-    var after = await PlayTraceAsync(trace, motion: true);
+    var after = await PlayTraceAsync(trace);
 
     after.Should().BeInRange(0, 2000, "a person shaking the phone on purpose sees the blizzard start");
   }
@@ -144,60 +145,34 @@ public sealed class BlizzardShould(HossAppFixture app)
   [InlineData("tilting slowly all the way over and back, again and again")]
   public async Task StayCalmThroughEverydayHandling(string trace)
   {
-    var after = await PlayTraceAsync(trace, motion: true);
+    var after = await PlayTraceAsync(trace);
 
     after.Should().Be(-1, "holding, carrying and putting the phone down never blows up a blizzard");
   }
 
-  // A phone that reports no motion (or a browser that does not pass it on): the tilt alone, either axis.
-  [Theory]
-  [InlineData("a quick shake of the wrist, ±7° across, 3 a second")]
-  [InlineData("a shake forward and back, ±10°, 3 a second")]
-  [InlineData("three brisk tilts to the right and back, 20° in a quarter second, from a phone already leaning 20°")]
-  [InlineData("three brisk tilts forward and back, 20° in a quarter second")]
-  public async Task StartFromTheTiltAloneWhenThePhoneReportsNoMotion(string trace)
-  {
-    var after = await PlayTraceAsync(trace, motion: false);
-
-    after.Should().BeInRange(0, 2000, "brisk tilts either way start it from the tilt alone");
-  }
-
-  [Theory]
-  [InlineData("walking while reading, two steps a second")]
-  [InlineData("picking the phone up from the table to read it")]
-  [InlineData("putting the phone down on the table (a knock as it lands)")]
-  [InlineData("tilting slowly all the way over and back, again and again")]
-  public async Task StayCalmFromTheTiltAloneThroughEverydayHandling(string trace)
-  {
-    var after = await PlayTraceAsync(trace, motion: false);
-
-    after.Should().Be(-1, "everyday handling never blows up a blizzard from the tilt alone");
-  }
-
   /// <summary>
-  /// Plays a trace into the module as the page does (each sample's motion, then its tilt; or the tilt alone, as on a
-  /// device that reports no motion) and returns how long after the trace's <c>from</c> the blizzard started, or -1.
+  /// Plays a trace's motion into the module as the page does and returns how long after the trace's <c>from</c> the
+  /// blizzard started, or -1.
   /// </summary>
-  private async Task<double> PlayTraceAsync(string name, bool motion)
+  private async Task<double> PlayTraceAsync(string name)
   {
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     var page = await context.NewPageAsync();
     await page.GotoAsync("/privacy");
     await page.AddScriptTagAsync(new() { Path = Path.Combine(AppContext.BaseDirectory, "BlizzardTraces.js") });
     return await page.EvaluateAsync<double>("""
-      async ([name, motion]) => {
+      async name => {
         const b = await import('/_content/Hoss.Ui/hoss-blizzard.js');
         const trace = blizzardTraces().find(t => t.name === name);
         if (!trace) throw new Error(`no trace named ${name}`);
         const sky = b.create();
         for (const e of trace.samples) {
-          if (motion) b.motion(sky, e, e.t);
-          b.tilt(sky, e, e.t);
+          b.motion(sky, e, e.t);
           if (b.intensity(sky, e.t) > 0) return e.t - (trace.from ?? 0);
         }
         return -1;
       }
-      """, new object[] { name, motion });
+      """, name);
   }
 
   [Theory]
@@ -289,18 +264,58 @@ public sealed class BlizzardShould(HossAppFixture app)
   private static Task<double> Veil(IPage page) =>
     page.Locator("[data-testid=snowfall] > .veil").EvaluateAsync<double>("e => +getComputedStyle(e).opacity");
 
-  /// <summary>Shakes the phone: left and right in turn, briskly, then held still.</summary>
+  /// <summary>
+  /// Shakes the phone: a flick of the wrist left and right in turn, 3 a second, for a second and a half, then held
+  /// still. The page hears the tilt and the motion, as on an iPhone.
+  /// </summary>
   private static Task ShakeAsync(IPage page) => page.EvaluateAsync("""
     () => {
-      const send = gamma => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
-      send(0);
       let t = 0;
       window.__shake = setInterval(() => {
         t += 16;
-        const phase = Math.floor(t / 200);
-        send(phase < 8 ? (phase % 2 ? 1 - (t % 200) / 100 : -1 + (t % 200) / 100) * 15 : 0);
-        if (phase >= 8) clearInterval(window.__shake);
+        const w = 2 * Math.PI * 3, on = t < 1500 ? 1 : 0;
+        const gamma = on * 10 * Math.sin(w * t / 1000);
+        dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
+        dispatchEvent(new DeviceMotionEvent('devicemotion', {
+          acceleration: { x: -on * 12 * Math.sin(w * t / 1000), y: 0, z: 0 },
+          rotationRate: { alpha: 0, beta: 0, gamma: on * 10 * w * Math.cos(w * t / 1000) }, interval: 16,
+        }));
+        if (!on) clearInterval(window.__shake);
       }, 16);
     }
     """);
+
+  [Fact]
+  public async Task OnlyLeanTheSnowWhenThePhoneIsTilted()
+  {
+    using var season = app.InSeason(Season.Christmas);
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+    });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    var snowfall = page.Locator("[data-testid=snowfall]");
+    await Assertions.Expect(snowfall).ToHaveAttributeAsync("data-tilt", "on");
+    var near = page.Locator("[data-testid=snowfall] [data-depth=near]").First;
+    var still = await near.EvaluateAsync<string>("e => e.style.transform");
+
+    // Brisk tilts left and right, 30° in a fifth of a second, eight times (the trigger before the owner's decision),
+    // with a level, quiet motion: the phone turns, nothing shakes it.
+    await page.EvaluateAsync("""
+      () => new Promise(done => {
+        let t = 0;
+        const timer = setInterval(() => {
+          t += 16;
+          const phase = Math.floor(t / 200);
+          const gamma = phase < 8 ? (phase % 2 ? 1 - (t % 200) / 100 : -1 + (t % 200) / 100) * 15 : 15;
+          dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 45, gamma }));
+          if (phase >= 9) { clearInterval(timer); requestAnimationFrame(() => requestAnimationFrame(done)); }
+        }, 16);
+      })
+      """);
+
+    (await near.EvaluateAsync<string>("e => e.style.transform")).Should().NotBe(still, "the tilt still leans the snow");
+    (await snowfall.GetAttributeAsync("data-blizzard")).Should().Be("off", "on a phone only a shake starts the blizzard");
+  }
 }
