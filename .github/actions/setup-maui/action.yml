@@ -15,9 +15,19 @@ runs:
 
     # The shell targets net10.0-ios only, so one workload. (Farkle installs maui-android too because its shell
     # multi-targets, and restore checks every target framework's workload.)
+    # Pinned to the newest workload set whose iOS SDK an installed Xcode builds: a new iOS SDK can ship before the image
+    # has its Xcode (10.0.405.2's iOS 27.3 on an image with Xcode 27.2). Without an answer from NuGet, the newest set,
+    # and the next step names the Xcode it lacks (docs/ios-release.md#troubleshooting).
     - name: Install the maui-ios workload
       shell: bash
-      run: dotnet workload install maui-ios
+      run: |
+        if set_version="$(bash "$GITHUB_WORKSPACE/.github/scripts/ios-workload-set.sh")"; then
+          echo "Installing maui-ios from workload set $set_version."
+          dotnet workload install maui-ios --version "$set_version"
+        else
+          echo "::warning title=iOS workload not pinned::Installing the newest maui-ios workload; see the warning above."
+          dotnet workload install maui-ios
+        fi
 
     # The .NET iOS SDK builds only with the Xcode whose major.minor matches its own; neither the workload nor the
     # runner's default Xcode stays put. Fails here, listing the installed Xcodes, when the runner has no match.
