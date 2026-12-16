@@ -29,7 +29,7 @@ public sealed class SpanishLandingShould : UiTest
 
     TextOf(cut.Find(".tagline")).Should().Be("4 JUGADORES · 2 EQUIPOS · A 31");
     TextOf(cut.Find("[data-testid=play-friends] .tile-title")).Should().Be("JUGAR CON AMIGOS");
-    TextOf(cut.Find("[data-testid=play-friends] .tile-sub")).Should().Be("Mesa nueva · invita con un código");
+    TextOf(cut.Find("[data-testid=play-friends] .tile-sub")).Should().Be("Mesa nueva · con código");
     TextOf(cut.Find("[data-testid=play-bots] .tile-title")).Should().Be("JUGAR CON BOTS");
     TextOf(cut.Find("[data-testid=play-bots] .tile-sub")).Should().Be("Reparte ya · Fácil o Medio");
     TextOf(cut.Find("[data-testid=show-join]")).Should().Be("¿Tienes código? ÚNETE A UNA MESA");

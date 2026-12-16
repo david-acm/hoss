@@ -235,17 +235,22 @@ public sealed class DevicesShould(HossAppFixture app)
   /// <summary>
   /// The smallest phone drawn edge to edge (iPhone SE's 375×553 with an iPhone's notch and home-indicator bands): the
   /// landing page still fits without scrolling, with or without the way back to a game, with Records shown, in season,
-  /// in both themes; RECORDS stays on screen and nothing a player taps or reads goes into the bands.
+  /// in both themes and in English and Spanish; RECORDS stays on screen and nothing a player taps or reads goes into the bands.
   /// </summary>
   [Theory]
-  [InlineData("wood", false)]
-  [InlineData("wood", true)]
-  [InlineData("neon", false)]
-  [InlineData("neon", true)]
-  public async Task FitTheLandingPageOnAShortPhoneWithASafeArea(string theme, bool resume)
+  [InlineData("wood", false, "en")]
+  [InlineData("wood", true, "en")]
+  [InlineData("neon", false, "en")]
+  [InlineData("neon", true, "en")]
+  [InlineData("wood", false, "es")]
+  [InlineData("wood", true, "es")]
+  [InlineData("neon", false, "es")]
+  [InlineData("neon", true, "es")]
+  public async Task FitTheLandingPageOnAShortPhoneWithASafeArea(string theme, bool resume, string language)
   {
     using var season = app.InSeason(Season.Christmas);
-    using var flags = app.WithFlags(HossFeatures.Records);
+    using var flags = app.WithFlags(HossFeatures.Records, HossFeatures.Spanish);
+    var picked = language == "es" ? new Dictionary<string, string> { ["hoss-settings"] = """{"language":"es"}""" } : null;
     string? seatOf = null;
     if (resume)
     {
@@ -254,7 +259,7 @@ public sealed class DevicesShould(HossAppFixture app)
       seatOf = $"/games/{code}/play?playerId={viewer}";
     }
 
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-safe-area{(resume ? "-resume" : "")}-{theme}", "/", async page =>
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-safe-area{(resume ? "-resume" : "")}-{language}-{theme}", "/", async page =>
     {
       if (resume)
         await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
@@ -269,7 +274,7 @@ public sealed class DevicesShould(HossAppFixture app)
         "each tile's snow cap stays clear of its title");
       if (resume)
         fit.GetProperty("stripToName").GetDouble().Should().BeGreaterThanOrEqualTo(8, "clear air between the way back and the name field");
-    }, [("se-island", 375, 553)], theme, seatOf: seatOf, safeArea: Screens.SafeArea.DynamicIsland);
+    }, [("se-island", 375, 553)], theme, storage: picked, seatOf: seatOf, safeArea: Screens.SafeArea.DynamicIsland);
   }
 
   /// <summary>The landing page's sign height, each tile's snow cap to its title, and the way back's strip to the name field.</summary>
