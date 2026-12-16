@@ -11,6 +11,17 @@ namespace Hoss.Ui.Text;
 public sealed record ErrorWords
 {
   public required string AnswerLost { get; init; }
+
+  // The reconnect card (Layout/ReconnectModal), rendered statically in both languages.
+  public required string Reconnecting { get; init; }
+  public required string HoldOn { get; init; }
+  /// <summary>Before the seconds Blazor counts down: "Trying again in" (then "N s.").</summary>
+  public required string TryingAgainIn { get; init; }
+  public required string CantReach { get; init; }
+  public required string StillTrying { get; init; }
+  public required string TryNow { get; init; }
+  public required string Paused { get; init; }
+  public required string Resume { get; init; }
   public required string Unreachable { get; init; }
   public required string CreateFailed { get; init; }
 

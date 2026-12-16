@@ -298,6 +298,14 @@ public sealed partial record Words
   private static ErrorWords EnglishErrors() => new()
   {
     AnswerLost = GameSession.AnswerLost,
+    Reconnecting = "RECONNECTING…",
+    HoldOn = "Hold on, the table is still there.",
+    TryingAgainIn = "Trying again in",
+    CantReach = "CAN'T REACH THE TABLE",
+    StillTrying = "Still trying. Your seat is kept.",
+    TryNow = "TRY NOW",
+    Paused = "PAUSED",
+    Resume = "RESUME",
     Unreachable = GameSession.Unreachable,
     CreateFailed = "Couldn't create a game. Try again.",
     NoSuchGame = game => $"There's no game {game}.",

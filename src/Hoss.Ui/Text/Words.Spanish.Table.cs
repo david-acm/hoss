@@ -321,6 +321,14 @@ public sealed partial record Words
 
   private static ErrorWords SpanishErrors() => new()
   {
+    Reconnecting = "RECONECTANDO…",
+    HoldOn = "Espera, la mesa sigue ahí.",
+    TryingAgainIn = "Reintento en",
+    CantReach = "SIN CONEXIÓN CON LA MESA",
+    StillTrying = "Seguimos intentando. Tu asiento te espera.",
+    TryNow = "REINTENTAR",
+    Paused = "EN PAUSA",
+    Resume = "CONTINUAR",
     AnswerLost = "Se cortó la conexión antes de la respuesta. La mesa muestra cómo quedó todo.",
     Unreachable = "No se puede llegar a la mesa ahora. Revisa tu conexión.",
     CreateFailed = "No se pudo crear la partida. Inténtalo de nuevo.",
