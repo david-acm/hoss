@@ -129,7 +129,7 @@ public sealed class WhatsNewShould : UiTest
 
     var cut = Render<Home>();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
     cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
     cut.Find("[data-testid=whats-new-link]");   // still a tap away
   }

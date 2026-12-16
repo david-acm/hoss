@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Hoss.Domain;
 using Hoss.Features.CreateGame;
+using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
 using Hoss.Features.Rematch;
@@ -65,7 +66,7 @@ public sealed class ResumeGameShould : UiTest
 
     var cut = Landing();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
     Api.Requests.Should().Contain(r => r.PathAndQuery == $"/api/games/{Code}?playerId={Ana}");
     TextOf(cut.Find("[data-testid=resume-code]")).Should().Contain(Code.ToString());
     TextOf(cut.Find("[data-testid=resume-stage]")).Should().Be("Hand 9 · playing");
@@ -84,7 +85,7 @@ public sealed class ResumeGameShould : UiTest
 
     var cut = Landing();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
     cut.Find("[data-testid=resume-game]").ClassList.Should().Contain("mud-button-filled");
     foreach (var tile in new[] { "play-friends", "play-bots" })
     {
@@ -142,7 +143,7 @@ public sealed class ResumeGameShould : UiTest
 
     var cut = Landing();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
     Session.Name.Should().Be("Ana");
   }
 
@@ -155,7 +156,7 @@ public sealed class ResumeGameShould : UiTest
     var cut = Landing();
 
     cut.WaitForAssertion(() => Forgotten().Should().BeTrue());
-    cut.FindAll("[data-testid=resume-card]").Should().BeEmpty();
+    cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty();
     cut.FindAll("[data-testid=error]").Should().BeEmpty();
   }
 
@@ -168,7 +169,7 @@ public sealed class ResumeGameShould : UiTest
     var cut = Landing();
 
     cut.WaitForAssertion(() => Forgotten().Should().BeTrue());
-    cut.FindAll("[data-testid=resume-card]").Should().BeEmpty();
+    cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty();
     cut.FindAll("[data-testid=error]").Should().BeEmpty("a game that is gone is not the player's problem");
   }
 
@@ -181,7 +182,7 @@ public sealed class ResumeGameShould : UiTest
     var cut = Landing();
 
     cut.WaitForAssertion(() => Forgotten().Should().BeTrue());
-    cut.FindAll("[data-testid=resume-card]").Should().BeEmpty();
+    cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty();
   }
 
   [Fact]
@@ -193,7 +194,7 @@ public sealed class ResumeGameShould : UiTest
     var cut = Landing();
 
     cut.WaitForState(() => Api.Requests.Count > 0);
-    cut.FindAll("[data-testid=resume-card]").Should().BeEmpty();
+    cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty();
     Forgotten().Should().BeFalse("the game may still be going");
   }
 
@@ -203,11 +204,11 @@ public sealed class ResumeGameShould : UiTest
     Remembered();
     Api.Game = AnasTurnToFollowSpades();
     var cut = Landing();
-    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
 
     cut.Find("[data-testid=forget-game]").Click();
 
-    cut.WaitForAssertion(() => cut.FindAll("[data-testid=resume-card]").Should().BeEmpty());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty());
     Forgotten().Should().BeTrue();
     Navigation.Uri.Should().Be("http://localhost/");
   }
@@ -218,8 +219,160 @@ public sealed class ResumeGameShould : UiTest
     var cut = Render<Home>();
 
     cut.WaitForAssertion(() => JSInterop.Invocations["localStorage.getItem"].Should().NotBeEmpty());
-    cut.FindAll("[data-testid=resume-card]").Should().BeEmpty();
+    cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty();
     Api.Requests.Should().BeEmpty();
+  }
+
+  // The strip (owner: a slim band under the logo, not a card on top of it)
+
+  [Fact]
+  public void ShowTheWayBackUnderTheLogoAndTheTagline()
+  {
+    Remembered();
+    Api.Game = AnasTurnToFollowSpades();
+
+    var cut = Landing();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
+    var column = cut.Find(".landing").Children.Select(e => e.ClassList.Contains("logo") ? "logo"
+      : e.ClassList.Contains("tagline") ? "tagline"
+      : e.GetAttribute("data-testid") == "resume-strip" ? "strip"
+      : e.ClassList.Contains("fan") ? "fan"
+      : e.ClassList.Contains("form") ? "form" : null).OfType<string>();
+    column.Should().Equal(["logo", "tagline", "strip", "fan", "form"], "the logo keeps the top and the fan, the name and the tiles keep their places");
+  }
+
+  [Fact]
+  public void NameTheStripsForgetButton()
+  {
+    Remembered();
+    Api.Game = AnasTurnToFollowSpades();
+
+    var cut = Landing();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=forget-game]").GetAttribute("aria-label").Should().Be($"Forget game {Code}"));
+  }
+
+  // Asking before a new game while one is going (owner)
+
+  private IRenderedComponent<Home> LandingWithAGameGoing(bool learn = false)
+  {
+    if (learn)
+      Flags.Set(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true });
+    Remembered(token: AnasToken);
+    Api.Game = AnasTurnToFollowSpades();
+    var cut = Landing();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
+    Api.Requests.Clear();
+    return cut;
+  }
+
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  [InlineData("show-join")]
+  [InlineData("learn-to-play")]
+  public void AskBeforeAnyWayIntoANewGame(string tile)
+  {
+    var cut = LandingWithAGameGoing(learn: true);
+
+    cut.Find($"[data-testid={tile}]").Click();
+
+    var ask = cut.WaitForElement("[data-testid=resume-ask]");
+    TextOf(cut.Find("[data-testid=resume-ask-title]")).Should().Be($"You're still in game {Code}");
+    TextOf(cut.Find("[data-testid=resume-ask-resume]")).Should().Be("RESUME");
+    TextOf(cut.Find("[data-testid=resume-ask-new]")).Should().Be("START NEW");
+    ask.GetAttribute("role").Should().Be("alertdialog");
+    Api.Requests.Should().BeEmpty("nothing starts before the player answers");
+    cut.FindAll("[data-testid=bot-level-sheet]").Should().BeEmpty();
+    cut.FindAll("#code").Should().BeEmpty();
+    Navigation.Uri.Should().Be("http://localhost/");
+  }
+
+  [Fact]
+  public void GoBackToTheTableOnResume()
+  {
+    var cut = LandingWithAGameGoing();
+    cut.Find("[data-testid=play-friends]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask-resume]").Click();
+
+    Navigation.Uri.Should().Be($"http://localhost/games/{Code}/play?playerId={Ana}");
+    Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
+  }
+
+  [Fact]
+  public void KeepEverythingAsItWasWhenTheQuestionIsWaved()
+  {
+    var cut = LandingWithAGameGoing();
+    cut.Find("[data-testid=play-friends]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty());
+    cut.Find("[data-testid=resume-strip]");
+    Api.Requests.Should().BeEmpty();
+    Navigation.Uri.Should().Be("http://localhost/");
+  }
+
+  [Fact]
+  public void StartTheNewTableWithFriendsOnStartNewAndRememberItInstead()
+  {
+    const int friends = 555002;
+    var cut = LandingWithAGameGoing();
+    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(friends));
+    Api.Reply(HttpMethod.Post, $"/api/games/{friends}/players", new JoinGameResponse(friends, Ana, Team.NorthSouth, 0, "tok-new"));
+    cut.Find("[data-testid=play-friends]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask-new]").Click();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{friends}?playerId={Ana}"));
+    Written().Should().Equal(new RememberedSeat(friends, Ana, "Ana", "tok-new"));
+  }
+
+  [Fact]
+  public void AskTheBotsLevelOnStartNew()
+  {
+    var cut = LandingWithAGameGoing();
+    cut.Find("[data-testid=play-bots]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask-new]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=bot-level-Easy]"));
+    cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OpenTheCodeFieldOnStartNew()
+  {
+    var cut = LandingWithAGameGoing();
+    cut.Find("[data-testid=show-join]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask-new]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("#code"));
+    cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void StartTheLessonOnStartNew()
+  {
+    var cut = LandingWithAGameGoing(learn: true);
+    cut.Find("[data-testid=learn-to-play]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask-new]").Click();
+
+    cut.WaitForAssertion(() => Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/games"));
+  }
+
+  [Fact]
+  public void AskWithTheLeaveQuestionsLook()
+  {
+    var cut = LandingWithAGameGoing();
+
+    cut.Find("[data-testid=play-friends]").Click();
+
+    cut.WaitForElement("[data-testid=resume-ask]").ClassList.Should().Contain("ask", "the same question component as Leave game");
   }
 
   // Remembering the seat
@@ -330,7 +483,7 @@ public sealed class ResumeGameShould : UiTest
 
     var cut = Landing();
 
-    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-card]"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
     TokensSentTo($"/api/games/{Code}?playerId={Ana}").Should().Equal(AnasToken);
   }
 
@@ -340,7 +493,7 @@ public sealed class ResumeGameShould : UiTest
     Remembered();
     Api.Game = AnasTurnToFollowSpades();
     var landing = Landing();
-    landing.WaitForAssertion(() => landing.Find("[data-testid=resume-card]"));
+    landing.WaitForAssertion(() => landing.Find("[data-testid=resume-strip]"));
 
     Table(AnasTurnToFollowSpades());
 

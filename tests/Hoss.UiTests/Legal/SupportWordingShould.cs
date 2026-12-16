@@ -13,7 +13,7 @@ namespace Hoss.UiTests.Legal;
 
 /// <summary>
 /// The support page tells players which buttons to press, so every control it names in quotes must be one the game
-/// shows, written as the game writes it: the landing page (with a game to go back to, and with the code field open),
+/// shows, written as the game writes it: the landing page (with a game to go back to, its question before a new one, and with the code field open),
 /// the lobby, the corner bar with its feedback dialog and settings sheet open, and the game info sheet. A renamed
 /// button fails here instead of leaving the page pointing at something that is gone.
 /// </summary>
@@ -56,9 +56,11 @@ public sealed partial class SupportWordingShould : UiTest
       .SetResult(JsonSerializer.Serialize(new RememberedSeat(Code, 1, "Ana", null), JsonSerializerOptions.Web));
     Api.Game = AnasTurnToFollowSpades();
     var home = Render<Home>();
-    home.WaitForAssertion(() => home.Find("[data-testid=resume-card]"));
+    home.WaitForAssertion(() => home.Find("[data-testid=resume-strip]"));
     Collect(home.FindAll("*"));
     home.Find("[data-testid=show-join]").Click();
+    Collect(home.FindAll("*"));   // the question first: RESUME or START NEW
+    home.Find("[data-testid=resume-ask-new]").Click();
     Collect(home.FindAll("*"));
 
     // The lobby, before the viewer sits down.

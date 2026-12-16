@@ -301,7 +301,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}'); localStorage.setItem('hoss-seat', {JsonSerializer.Serialize(seat["hoss-seat"])});");
         var page = await context.NewPageAsync();
         await page.GotoAsync("/");
-        await page.Locator("[data-testid=resume-card]").WaitForAsync();
+        await page.Locator("[data-testid=resume-strip]").WaitForAsync();
         var check = await page.EvaluateAsync<JsonElement>(FeedbackShould.Guard, FeedbackShould.Corner);
         check.GetProperty("covered").EnumerateArray().Select(e => e.GetString())
           .Should().BeEmpty($"the corner bar covers nothing on the landing page at {name} {width}x{height} ({theme})");
