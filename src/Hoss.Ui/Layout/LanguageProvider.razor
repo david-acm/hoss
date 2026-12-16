@@ -105,8 +105,10 @@
       {
         await _module.DisposeAsync();
       }
-      catch (JSDisconnectedException)
+      catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
       {
+        // The page is already gone (a lost circuit, or iOS reloading the web view after a long pause, #211): the module
+        // went with it, and there is nothing to report (no player data either way).
       }
     }
   }

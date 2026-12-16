@@ -17,10 +17,10 @@ public sealed class WordsShould
   /// <summary>Every line of a language, by its path ("Lobby.Title"), templates filled with sample values.</summary>
   private static IEnumerable<(string Path, string Text)> Lines(object words, string path = "")
   {
-    foreach (var property in words.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+    var members = words.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+      .Where(p => p.GetIndexParameters().Length == 0 && p.Name != "EqualityContract");
+    foreach (var property in members)
     {
-      if (property.GetIndexParameters().Length > 0 || property.Name == "EqualityContract")
-        continue;
       var at = path.Length == 0 ? property.Name : $"{path}.{property.Name}";
       var value = property.GetValue(words);
       switch (value)
@@ -51,20 +51,20 @@ public sealed class WordsShould
   private static IEnumerable<object?[]> Samples(ParameterInfo[] parameters)
   {
     IEnumerable<object?[]> all = [[]];
-    foreach (var parameter in parameters)
-    {
-      object?[] values = parameter.ParameterType switch
-      {
-        var t when t == typeof(string) => ["Maximiliana Fernández", "Al"],
-        var t when t == typeof(int) => [0, 1, 4, 9999],
-        var t when t == typeof(bool) => [true, false],
-        var t when t.IsEnum => Enum.GetValues(t).Cast<object?>().ToArray(),
-        var t => throw new InvalidOperationException($"No sample for a {t.Name}."),
-      };
+    foreach (var values in parameters.Select(p => SamplesOf(p.ParameterType)))
       all = all.SelectMany(a => values.Select(v => a.Append(v).ToArray()));
-    }
     return all;
   }
+
+  /// <summary>The sample values of one parameter's type.</summary>
+  private static object?[] SamplesOf(Type type) => type switch
+  {
+    var t when t == typeof(string) => ["Maximiliana Fernández", "Al"],
+    var t when t == typeof(int) => [0, 1, 4, 9999],
+    var t when t == typeof(bool) => [true, false],
+    var t when t.IsEnum => Enum.GetValues(t).Cast<object?>().ToArray(),
+    var t => throw new InvalidOperationException($"No sample for a {t.Name}."),
+  };
 
   [Theory]
   [MemberData(nameof(Languages))]
