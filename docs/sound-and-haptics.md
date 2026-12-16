@@ -33,6 +33,7 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 |---|---|---|---|
 | A new hand dealt (you are seated) | `deal`: a soft paper flick as **each of your six cards lands**: card *i* lands at `(i × 4 + order) × DealStep + Deal` | `deal`: one 12 ms tap per card, with the flick | The deal is felt as a gentle ripple into your hand. Only your own six cards tap (the other 18 fly to other seats; 24 taps 38 ms apart would merge into a buzz). |
 | A card lands on the felt (anyone's, bots included) | `card`: a short filtered-noise flick with a low thud | `card`: one 12 ms tap per card | Cards landing together follow TrickArea's stagger (`i × Stagger + Play`); a lead made while a trick is still being gathered waits like the card does (`collect end − Collect / 2`). |
+| The right bar lands on the felt (the jack of trump, anyone's) | `slam` in place of `card`: the card's slap over a deep thump (wood: the tabletop's body, its ring and a crack of splinters; neon: a big kick drum dropping away, a noise crash and a falling zap), 3 to 8 dB above a card | `slam`: a heavy thud and a small aftershock (60, 45, 25 ms) | The highest card is slammed down (TrickArea's `data-slam`: lifted big, dropped hard, a squash, an impact ring and bits, the felt jolts), on the same landing time as any card, so it never moves the trick's timing. Which card it is comes from `Trumps.IsRightBar` (`CardMotion.Slams`). |
 | A trick is taken, nobody shouts a win for your team | `collect`: a soft upward sweep as the trick starts to gather (`landed + Hold`) | `trickwon` when your team took it; `tricklost` when they took one your team needed (it holds the bid) or trumped your ace or king; else none (the ladder, below) | It marks the gather without judging it: a lost trick is not a "fail". |
 | A trick is taken with a shout for your team (your team's "Mine!", their "Rats!", a trump over an ace or king) | `success` in place of the sweep | `trickwon` (every trick your team takes buzzes, shout or not) | The one success sound. About every other ordinary trick gets a shout, so it stays a treat; the haptic does not wait for a shout. |
 | Your ace or king trumped by them | `fail` in place of the sweep | `tricklost` | The one fail sound, for the one trick that genuinely stings. |
@@ -347,6 +348,7 @@ fail falls a major third, a bigger rung is one note further, the game is four no
 | `failbig` | muted plucks G4 E♭4 C4, the thunk on the last | G4 E♭4 C4, the last sinking with a wobble |
 | `fanfare` | a quick autoharp strum, then the dulcimer up C5 E5 G5 C6 with a bell | level clear: C5 E5 G5, a held C6 with vibrato over a sparkling arpeggio |
 | `fall` | slow muted plucks G4 E♭4, then a low C dying on a thunk | game over: G4 E♭4 C4, slow, the last sinking with a wide wobble |
+| `slam` | the right bar slammed down: the card's slap, a deep tabletop thump, its wood ringing and a crack of splinters | the flick over a big kick drum dropping away, the noise channel's crash and a falling zap |
 
 How they are made: wood blocks, the knock and the bell are a few decaying sine partials (modal synthesis) with a
 little filtered noise; the strings are Karplus-Strong plucks, computed once per pitch into a small buffer and kept,
@@ -403,6 +405,7 @@ Vibration switch:
 | `bigwon` / `biglost` | 16, 50, 22, 50, 34, 90, 110 / 130, 80, 60, 80, 30 | success, then a heavy impact (1.0) at 200 ms / error |
 | `win` | 20, 50, 28, 50, 36, 50, 48, 120, 180 | success, heavy impacts 0.6 / 0.8 / 1.0 at 220 / 330 / 440 ms, success at 640 ms |
 | `loss` | 140, 110, 260 | error, then a heavy impact (0.5) at 300 ms |
+| `slam` | 60, 45, 25 | a full heavy impact, then a rigid one (0.6) 65 ms later |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing
   else needs a permission. An unknown name is logged as a warning and not played. From iOS 17.5 the generators are

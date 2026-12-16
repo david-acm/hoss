@@ -409,7 +409,11 @@ plays on as normal. No endpoint, nothing stored.
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
 then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
-collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). Both themes run their
+collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The right bar (`CardMotion.Slams`,
+from `Trumps.IsRightBar`) arrives with a slam (`data-slam`: lifted big, dropped hard, a squash, an impact ring and bits in
+the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; reduced motion: a fade and a glowing ring)
+on a card's flight time, its impact (`MotionSlamImpact`) inside the trick's hold, and `TableCues` plays `slam` (sound and
+pattern) in place of `card`. Both themes run their
 event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
 tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
 summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS

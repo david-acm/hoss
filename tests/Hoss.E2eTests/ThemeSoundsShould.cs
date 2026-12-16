@@ -237,7 +237,7 @@ public sealed class ThemeSoundsShould(HossAppFixture app)
     slam.Peak.Should().BeInRange(0.005, 0.3, "it sounds, softly");
     slam.Before.Should().BeLessThan(0.0005, "it starts at its time");
     slam.After.Should().BeLessThan(slam.Peak * 0.02, "it has died away by the end onCue reports");
-    slam.LoudDb.Should().BeInRange(card.LoudDb + 3, Before[theme]["success"] + 2, "a thump above a card, never above the outcome sounds");
+    slam.LoudDb.Should().BeInRange(card.LoudDb + 3, card.LoudDb + 8, "a thump well above a card, never a blast");
     (await page.EvaluateAsync<double>("n => __differ(n)", "slam")).Should().BeGreaterThan(0.5, "each theme slams in its own style");
   }
 

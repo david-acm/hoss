@@ -242,9 +242,9 @@ public sealed partial class CardMotionShould : UiTest
   [Fact]
   public async Task SlamYourOwnRightBarFromYourHand()
   {
-    var cut = Open(Playing(hand: ["JH", "JD", "AH", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "8S")]));
+    var cut = Open(Playing(hand: ["JH", "JD", "AH", "KH"], current: 0, leader: 2, plays: [(2, "QS"), (3, "9S")]));
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/players/{Ana}/cards", new { });
-    Api.Game = Playing(hand: ["JD", "AH", "10S"], current: 3, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "8S"), (0, "JH")]);
+    Api.Game = Playing(hand: ["JD", "AH", "KH"], current: 1, leader: 2, plays: [(2, "QS"), (3, "9S"), (0, "JH")]);
 
     cut.Find("[data-testid=hand] [data-testid=card-JH]").Click();
     await cut.InvokeAsync(() => cut.Find("[data-testid=play]").Click());

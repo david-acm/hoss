@@ -11,7 +11,8 @@ namespace Hoss.Ui.Table;
 /// </summary>
 public sealed record CardMotion(TimeSpan Play, TimeSpan Stagger, TimeSpan Hold, TimeSpan Collect, TimeSpan Slam = default)
 {
-  public static bool Slams(Card? card, Suit? trump) => throw new NotImplementedException();
+  /// <summary>The card lands with a slam: the right bar, the highest card (rules 2-3, by <see cref="Trumps"/>).</summary>
+  public static bool Slams(Card? card, Suit? trump) => card is { } c && trump is { } t && Trumps.IsRightBar(c, t);
 
   /// <summary>From a card landing to its trick gone: hold, then gather to the winner.</summary>
   public TimeSpan TakenTrick => Play + Hold + Collect;
@@ -20,7 +21,8 @@ public sealed record CardMotion(TimeSpan Play, TimeSpan Stagger, TimeSpan Hold, 
   public TimeSpan BidsGathered(bool landing) => (landing ? Play : TimeSpan.Zero) + Hold + Collect;
 
   public static CardMotion For(HossPalette palette) => new(
-    Ms(palette.MotionCardPlay), Ms(palette.MotionCardStagger), Ms(palette.MotionTrickHold), Ms(palette.MotionTrickCollect));
+    Ms(palette.MotionCardPlay), Ms(palette.MotionCardStagger), Ms(palette.MotionTrickHold), Ms(palette.MotionTrickCollect),
+    Ms(palette.MotionSlamImpact));
 
   /// <summary>A motion token ("420ms") as a duration.</summary>
   public static TimeSpan Ms(string token) => token.EndsWith("ms", StringComparison.Ordinal)
