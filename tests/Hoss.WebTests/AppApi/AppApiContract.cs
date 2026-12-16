@@ -7,9 +7,10 @@ namespace Hoss.WebTests.AppApi;
 /// The requests one build of the app sends to the server (docs/decisions/0009-app-api-compatibility.md): every HTTP
 /// call of <c>GameSession</c>, by method, route template, query names, headers and body fields, and the hub it joins.
 /// <c>contracts/app-api.json</c> is the current code's (<see cref="AppApiRecorder"/> writes it); <c>contracts/app-api.released.json</c>
-/// is the one recorded when an app build was released, with <see cref="Release"/> naming that build.
+/// is the one recorded when an app build was released, with <see cref="Release"/> naming that build. <see cref="Reads"/> is
+/// the other direction: every reply and push the app reads, field by field (null in a baseline recorded before reads were).
 /// </summary>
-public sealed record AppApiContract(string? Release, IReadOnlyList<AppRequest> Requests, AppHub Hub)
+public sealed record AppApiContract(string? Release, IReadOnlyList<AppRequest> Requests, AppHub Hub, IReadOnlyList<AppRead>? Reads = null)
 {
   public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
   {
@@ -45,3 +46,13 @@ public sealed record AppHub(string Route, IReadOnlyList<HubCall> Invokes);
 
 /// <summary>A hub method by name, with the <see cref="JsonShape"/> of each argument.</summary>
 public sealed record HubCall(string Method, IReadOnlyList<string> Args);
+
+/// <summary>
+/// One reply or push the app reads, and every field it reads there by <see cref="JsonShape.TreeOf"/>. <paramref name="From"/>
+/// names where it comes from: a route (<c>GET /api/games/{gameId}</c>), <c>problem</c> (any error's ProblemDetails),
+/// <c>push GameChanged</c> (a hub message) or <c>hub React</c> (what a hub method returns).
+/// </summary>
+public sealed record AppRead(string From, IReadOnlyDictionary<string, string> Fields)
+{
+  public override string ToString() => $"reads {From}";
+}

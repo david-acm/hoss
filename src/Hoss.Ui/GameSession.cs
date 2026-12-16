@@ -575,7 +575,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     var problem = response.Content.Headers.ContentType?.MediaType == "application/problem+json"
       ? await response.Content.ReadFromJsonAsync<Problem>(ct)
       : null;
-    Fail(Describe(problem?.Title) ?? $"Something went wrong ({(int)response.StatusCode}).");
+    // The app's own words first (they stay in the app, for every language); a rule error's plain detail (a 400) only for a
+    // title this build does not know (a rule added after it: docs/decisions/0010-server-sends-results.md).
+    var detail = response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(problem?.Detail) ? problem.Detail : null;
+    Fail(Describe(problem?.Title) ?? detail ?? $"Something went wrong ({(int)response.StatusCode}).");
     return false;
   }
 
@@ -620,5 +623,5 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 
   private void Notify() => Changed?.Invoke();
 
-  private sealed record Problem(string? Title);
+  private sealed record Problem(string? Title, string? Detail);
 }
