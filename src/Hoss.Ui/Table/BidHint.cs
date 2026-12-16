@@ -10,7 +10,7 @@ namespace Hoss.Ui.Table;
 public static class BidHint
 {
   /// <summary>The hint for <paramref name="hand"/>, or null without cards.</summary>
-  public static string? For(IReadOnlyList<Card> hand)
+  public static string? For(IReadOnlyList<Card> hand, Text.Words? words = null)
   {
     if (hand.Count == 0)
       return null;

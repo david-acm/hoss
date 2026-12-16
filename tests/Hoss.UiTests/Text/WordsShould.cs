@@ -86,7 +86,15 @@ public sealed class WordsShould
   }
 
   // Lines that are the same in both languages on purpose: names, codes, a word Spanish borrows.
-  private static readonly HashSet<string> SameInBoth = ["Feedback.Category(Idea)"];
+  private static readonly HashSet<string> SameInBoth =
+  [
+    "Feedback.Category(Idea)",
+    // Hoss is a name and trump is kept in English (docs/spanish-glossary.md); a Hoss bid's tag is the bid alone.
+    "Table.Bid(Hoss)", "Table.BidCard(Hoss)", "Table.Trump", "Table.IsTrump",
+    "Table.BidRowTag(Maximiliana Fernández, True)", "Table.BidRowTag(Al, True)",
+    "Table.WonTheBid(Maximiliana Fernández, Maximiliana Fernández, True)", "Table.WonTheBid(Maximiliana Fernández, Al, True)",
+    "Table.WonTheBid(Al, Maximiliana Fernández, True)", "Table.WonTheBid(Al, Al, True)",
+  ];
 
   [Fact]
   public void TranslateEveryLineIntoSpanish()
@@ -95,7 +103,8 @@ public sealed class WordsShould
     var spanish = Lines(Words.Spanish).ToDictionary(l => l.Path, l => l.Text);
 
     spanish.Keys.Should().BeEquivalentTo(english.Keys);
-    spanish.Where(l => l.Value == english[l.Key] && !SameInBoth.Contains(l.Key)).Select(l => l.Key).Should()
+    // A line with no letters (a bid's number) reads the same in every language.
+    spanish.Where(l => l.Value == english[l.Key] && !SameInBoth.Contains(l.Key) && l.Value.Any(char.IsLetter)).Select(l => l.Key).Should()
       .BeEmpty("a Spanish line identical to the English one was most likely pasted and not translated");
   }
 

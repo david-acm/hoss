@@ -48,7 +48,7 @@ public sealed class TableView
     Playable = IsMyTurn ? game.LegalPlays.ToHashSet() : new HashSet<Card>();
   }
 
-  public static TableView For(GameResponse game, int? playerId) => new(game, playerId);
+  public static TableView For(GameResponse game, int? playerId, Text.Words? words = null) => new(game, playerId);
 
   public GameResponse Game { get; }
 
