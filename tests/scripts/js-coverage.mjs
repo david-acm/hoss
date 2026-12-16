@@ -9,7 +9,7 @@
 // over every file, so a line is covered when any test, page or shard ran it. Every hoss-*.js is listed, measured or
 // not, so a script no test loads shows as 0%.
 //
-// Usage: node tests/scripts/js-coverage.mjs <out-dir> <coverage-dir>...
+// Usage: node tests/scripts/js-coverage.mjs [--root <repo>] <out-dir> <coverage-dir>...   (--root: default this repo)
 // Writes <out-dir>/js.cobertura.xml (Cobertura, sources = the repo root, for diff-cover) and <out-dir>/js-summary.md
 // (line coverage per file). Exits 1 when the inputs hold no coverage of our scripts at all (nothing was measured).
 // Tested by tests/scripts/js-coverage.test.mjs (node --test).
@@ -158,15 +158,17 @@ export function summary(files, measured) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [out, ...dirs] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const root = args[0] === "--root" ? resolve(args.splice(0, 2)[1]) : repoRoot;
+  const [out, ...dirs] = args;
   if (!out || dirs.length === 0) {
     console.error("usage: node tests/scripts/js-coverage.mjs <out-dir> <coverage-dir>...");
     process.exit(2);
   }
-  const { files, measured, warnings } = merge(dirs.map((d) => resolve(d)));
+  const { files, measured, warnings } = merge(dirs.map((d) => resolve(d)), root);
   warnings.forEach((w) => console.error(`js-coverage: ${w}`));
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "js.cobertura.xml"), cobertura(files));
+  writeFileSync(join(out, "js.cobertura.xml"), cobertura(files, root));
   const text = summary(files, measured);
   writeFileSync(join(out, "js-summary.md"), text);
   console.log(text);

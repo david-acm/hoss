@@ -133,6 +133,36 @@ t_without_a_count_a_report_that_covers_nothing_is_merged() {
   exit_is 0
 }
 
+# JS (JS_COVERAGE): the branch adds src/Hoss.Ui/wwwroot/hoss-one.js (two code lines); a V8 coverage file ran line 1 only.
+js_setup() {
+  setup; report a Hoss Hoss/Thing.cs 1:1 2:1 3:1 4:1
+  mkdir -p "$REPO/src/Hoss.Ui/wwwroot" "$WORK/js"
+  printf 'let a = 1;\nfunction f() { return 2; }\n' > "$REPO/src/Hoss.Ui/wwwroot/hoss-one.js"
+  git -C "$REPO" add . && git -C "$REPO" -c user.name=t -c user.email=t@t commit -qm js
+  printf '{"result":[{"url":"http://localhost/_content/Hoss.Ui/hoss-one.js","functions":[{"ranges":[{"startOffset":0,"endOffset":38,"count":1}]},{"ranges":[{"startOffset":11,"endOffset":37,"count":0}]}]}]}' \
+    > "$WORK/js/page-1.json"
+}
+
+t_js_summary_lists_each_script() {
+  js_setup; BASE='' gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
+  exit_is 0 && grep -q 'JS coverage by script' "$WORK/out/summary.md" && grep -q '| hoss-one.js | 2 | 1 | 50.0% |' "$WORK/out/summary.md"
+}
+
+t_js_changed_lines_are_reported_not_gated() {
+  js_setup; BASE=main gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
+  exit_is 0 && grep -q 'hoss-one.js' "$WORK/out/js-diff.md" && grep -q '50%' "$WORK/out/js-diff.md"
+}
+
+t_js_fail_under_gates_the_js() {
+  js_setup; BASE=main gate MIN_LINES=1 JS_COVERAGE="$WORK/js" JS_FAIL_UNDER=90
+  exit_is 1
+}
+
+t_js_coverage_with_nothing_measured_warns() {
+  js_setup; rm "$WORK/js/page-1.json"; BASE='' gate MIN_LINES=1 JS_COVERAGE="$WORK/js"
+  exit_is 0 && says '::warning title=JS coverage::'
+}
+
 t_runsettings_keeps_one_list_per_element() {
   # The gotcha itself: a second <Include>/<Exclude> silently empties the report.
   WORK="$(mktemp -d)"; : > "$WORK/log"
@@ -157,6 +187,10 @@ check "with EXPECT_REPORTS, a report that covers nothing fails and is named" t_a
 check "with EXPECT_REPORTS, an empty report fails and is named" t_an_empty_shard_report_fails_with_a_count
 check "without EXPECT_REPORTS, a report that covers nothing is merged as before" t_without_a_count_a_report_that_covers_nothing_is_merged
 check "coverage.runsettings keeps one list per element" t_runsettings_keeps_one_list_per_element
+check "JS_COVERAGE adds line coverage per script to the summary" t_js_summary_lists_each_script
+check "JS changed lines are reported, not gated" t_js_changed_lines_are_reported_not_gated
+check "JS_FAIL_UNDER makes the JS a gate" t_js_fail_under_gates_the_js
+check "JS_COVERAGE with nothing measured warns and passes" t_js_coverage_with_nothing_measured_warns
 
 echo "coverage-gate.test.sh: $PASS passed, $FAILED failed"
 [ "$FAILED" = 0 ]
