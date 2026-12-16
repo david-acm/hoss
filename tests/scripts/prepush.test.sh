@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for tests/scripts/prepush.sh (the one pre-push command) against the fake dotnet (tests/scripts/fakes) in a
-# throwaway git repo shaped like this one, with a stub coverage gate and a fake node (it logs its call). Real git and
-# shellcheck. No .NET, no Docker.
+# throwaway git repo shaped like this one, with a stub coverage gate and a fake node (it logs its call). Real git
+# and real shellcheck. No .NET, no Docker.
 # Run: bash tests/scripts/prepush.test.sh
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
