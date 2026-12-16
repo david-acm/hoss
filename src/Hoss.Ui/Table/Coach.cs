@@ -76,8 +76,8 @@ public sealed record CoachLine(CoachTip Tip, string Title, string Text)
 /// table's moment, among those not yet taken, each tied to a moment of the hand (a predicate on <see cref="TableView"/>),
 /// so a step whose moment has passed is dropped (<see cref="Fits"/>). The lesson is a real game with a random deal, so
 /// every line is worded from what happened, and each suggestion (the bid, the trump, the card) comes from the shared
-/// rules: <see cref="HandStrength"/>, <see cref="BidRules"/> through <see cref="TableView.LegalBids"/>, and
-/// <see cref="Trumps"/>. Suggestions are advice, never a promise. Pure.
+/// rules (<see cref="HandStrength"/>, <see cref="Trumps"/>) over the server's legal sets (<see cref="TableView.LegalBids"/>,
+/// <see cref="TableView.Playable"/>) and its winning seat. Suggestions are advice, never a promise. Pure.
 /// </summary>
 public static class Coach
 {
@@ -248,7 +248,7 @@ public static class Coach
     var symbol = CardText.Symbol(led);
     var plays = view.CurrentPlays.Select(p => p.Card).ToList();
     var partner = view.SeatAt(SeatPosition.Top);
-    var partnerWins = view.CurrentPlays[Trumps.WinningPlay(plays, trump)].Seat == partner;
+    var partnerWins = view.Game.WinningSeat == partner;   // the server says who is winning the trick so far
     var cards = view.Playable;
     var start = view.MustFollow ? $"{symbol} was led, so play a {symbol}." : $"No {symbol}? Play anything.";
 
