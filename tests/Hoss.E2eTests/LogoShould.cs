@@ -39,18 +39,18 @@ public sealed class LogoShould(HossAppFixture app)
     }, Sizes, theme, touch: false);
 
   /// <summary>
-  /// Every landing size the owner checks: the phones (iPhone 15, the iOS app's 393x852, iPhone SE in Safari, a small
-  /// Android) and the desktops; each with the plaque's least height (owner: "a bit bigger", about a fifth over what it
-  /// was: 99, 100, 52, 52, 128 and 205 px).
+  /// Every landing size the owner checks: the phones (iPhone 15, the iOS app's 393x852 drawn edge to edge under the
+  /// Dynamic Island, iPhone SE in Safari, a small Android) and the desktops; each with the plaque's least height (owner:
+  /// "a bit bigger", about a fifth over what it was: 99, 100, 52, 52, 128 and 205 px).
   /// </summary>
-  private static readonly (string Name, int Width, int Height, int LogoAtLeast)[] LandingSizes =
+  private static readonly (string Name, int Width, int Height, int LogoAtLeast, Screens.SafeArea? SafeArea)[] LandingSizes =
   [
-    ("mobile", 390, 844, 116),
-    ("ios-app", 393, 852, 116),
-    ("se-safari", 375, 553, 60),
-    ("android-small", 360, 640, 60),
-    ("medium", 1280, 800, 148),
-    ("large", 1920, 1080, 236),
+    ("mobile", 390, 844, 116, null),
+    ("ios-app", 393, 852, 116, Screens.SafeArea.DynamicIsland),
+    ("se-safari", 375, 553, 60, null),
+    ("android-small", 360, 640, 60, null),
+    ("medium", 1280, 800, 148, null),
+    ("large", 1920, 1080, 236, null),
   ];
 
   /// <summary>The air between the name field and PLAY WITH FRIENDS (owner: "some padding" between them).</summary>
@@ -79,7 +79,7 @@ public sealed class LogoShould(HossAppFixture app)
     using var _ = app.InSeason(season);
     var measured = new List<string>();
     var problems = new List<string>();
-    foreach (var (name, width, height, logoAtLeast) in LandingSizes)
+    foreach (var (name, width, height, logoAtLeast, safeArea) in LandingSizes)
       await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"13-landing-room-{theme}-{season}-{(news ? "news" : "plain")}", "/", async page =>
       {
         await page.Locator("[data-testid=play-friends]").WaitForAsync();
@@ -94,6 +94,8 @@ public sealed class LogoShould(HossAppFixture app)
 
         foreach (var testId in new[] { "play-friends", "play-bots", "show-join", "learn-to-play", "records-link", "legal-links" })
           await Assertions.Expect(page.Locator($"[data-testid={testId}]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        if (safeArea is not null)
+          await Screens.AssertClearOfSafeAreaAsync(page, safeArea, name);
 
         var logo = (await page.Locator("h1 [data-testid=logo]").BoundingBoxAsync())!;
         var gap = await page.EvaluateAsync<double>("""
@@ -105,7 +107,7 @@ public sealed class LogoShould(HossAppFixture app)
           problems.Add($"{name}: the plaque is {logo.Height:0}px tall, under {logoAtLeast}px");
         if (gap < NameToTilesAtLeast)
           problems.Add($"{name}: {gap:0}px between the name field and PLAY WITH FRIENDS, under {NameToTilesAtLeast}px");
-      }, [(name, width, height)], theme, touch: false);
+      }, [(name, width, height)], theme, touch: false, safeArea: safeArea);
 
     problems.Should().BeEmpty($"measured {string.Join("; ", measured)}");
   }
