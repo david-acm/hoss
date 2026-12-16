@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Hoss.Domain;
-using Hoss.Features.CreateGame;
+using Hoss.Features.PlayWithBots;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Pages;
@@ -34,14 +34,13 @@ public sealed class LearnModeShould : UiTest
 
   private void ScriptATableOfBots()
   {
-    Api.Reply(HttpMethod.Post, "/api/games", new CreateGameResponse(NewGame));
-    Api.Reply(HttpMethod.Post, $"/api/games/{NewGame}/players",
-      new { gameId = NewGame, playerId = Ana, name = "Alice", team = "EastWest", seat = 1, seatToken = "token" });
-    Api.Reply(HttpMethod.Post, $"/api/games/{NewGame}/players/{Ana}/bots",
-      new { gameId = NewGame, playerId = 2, team = "EastWest", seat = 3, name = "Ada", level = "Easy" });
-    Api.Reply(HttpMethod.Post, $"/api/games/{NewGame}/players/{Ana}/ready", new { gameId = NewGame, playerId = Ana });
+    Api.Reply(HttpMethod.Post, PlayWithBots.Route,
+      new { gameId = NewGame, playerId = Ana, team = "EastWest", seat = 1, seatToken = "token" });
     Api.Game = Game(NewGame, Player(Ana, "Alice", 1));
   }
+
+  private JsonElement TableAsked() =>
+    JsonDocument.Parse(Api.Requests.Single(r => r.Method == HttpMethod.Post && r.PathAndQuery == PlayWithBots.Route).Body!).RootElement;
 
   [Fact]
   public void OfferNoLessonWhileTheFlagIsOff()
@@ -80,9 +79,9 @@ public sealed class LearnModeShould : UiTest
     cut.Find("[data-testid=learn-to-play]").Click();
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{NewGame}/play?playerId={Ana}&learn=true"));
-    var bots = Api.Requests.Where(r => r.Method == HttpMethod.Post && r.PathAndQuery.EndsWith("/bots")).ToList();
-    bots.Should().HaveCount(3);
-    bots.Should().OnlyContain(r => JsonDocument.Parse(r.Body!).RootElement.GetProperty("level").GetString() == "Easy");
+    Api.Requests.Where(r => r.Method == HttpMethod.Post && r.PathAndQuery != "/api/usage").Should().ContainSingle("one call deals the lesson's table");
+    TableAsked().GetProperty("learn").GetBoolean().Should().BeTrue("the server sets the lesson's table up: Easy bots");
+    TableAsked().GetProperty("level").GetString().Should().Be("Easy");
     Settings.Guided.Should().BeTrue("a lesson fades the cards you can't play");
   }
 
@@ -97,11 +96,9 @@ public sealed class LearnModeShould : UiTest
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Contain("learn=true"));
     // Seat 1 deals the first hand (rules section 4): the learner sits there, on East-West, so the table waits for their DEAL.
-    JsonDocument.Parse(Api.Requests.Single(r => r.Method == HttpMethod.Post && r.PathAndQuery == $"/api/games/{NewGame}/players").Body!)
-      .RootElement.GetProperty("team").GetString().Should().Be("EastWest");
-    Api.Requests.Where(r => r.Method == HttpMethod.Post && r.PathAndQuery.EndsWith("/bots"))
-      .Select(r => JsonDocument.Parse(r.Body!).RootElement.GetProperty("team").GetString())
-      .Should().Equal("EastWest", "NorthSouth", "NorthSouth");
+    // The server seats a lesson that way (PlayWithBotsDecider); the app asks for it on East-West too.
+    TableAsked().GetProperty("team").GetString().Should().Be("EastWest");
+    TableAsked().GetProperty("name").GetString().Should().Be("Alice");
   }
 
   [Fact]
