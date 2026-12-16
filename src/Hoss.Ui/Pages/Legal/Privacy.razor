@@ -104,7 +104,7 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps up to six things in your browser's local storage (the iOS app one more), and nothing else:</p>
+    <p>Hoss keeps up to seven things in your browser's local storage (the iOS app one more), and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
@@ -125,6 +125,11 @@
         this device has already seen (their names, such as <code>2026-12-14-swap-asks-trump</code>), so the home page
         shows the "NEW SINCE YOU LAST PLAYED" card only once. It is written when you open What's new or dismiss that card. The
         notes themselves come with Hoss; reading them sends nothing.
+      </li>
+      <li>
+        <code data-key="@ReactionHintMemory.StorageKey">@ReactionHintMemory.StorageKey</code>: that the reactions you can
+        send from your name at the table have shown themselves once on this device (they peek out by themselves, early in
+        your first game), so they never do it again. It is the word "shown" and nothing about you.
       </li>
       <li>
         <code data-key="@RecordMemory.StorageKey">@RecordMemory.StorageKey</code>: your record, once Records is switched

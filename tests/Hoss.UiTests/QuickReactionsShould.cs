@@ -69,6 +69,37 @@ public sealed class QuickReactionsShould : UiTest
   }
 
   [Fact]
+  public void GiveYourBadgeASpeechTailWhenYouCanSaySomething()
+  {
+    QuickReactionsOn();
+    var cut = Open();
+
+    var badge = cut.Find("[data-testid=my-badge]");
+    badge.ClassList.Should().Contain("reacts");
+    badge.QuerySelector("[data-testid=speech-tail]")!.GetAttribute("aria-hidden").Should().Be("true");
+    TextOf(badge).Should().Be("ANA", "the tail is drawn, not written");
+  }
+
+  [Fact]
+  public void DrawNoSpeechTailOnThePlainBadge()
+  {
+    var cut = Open();
+
+    cut.FindAll("[data-testid=speech-tail]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void KeepTheTurnRingBesideTheSpeechTailOnYourMove()
+  {
+    QuickReactionsOn();
+    var cut = Open();   // Ana's turn to follow spades
+
+    var badge = cut.Find("[data-testid=my-badge]");
+    badge.ClassList.Should().Contain(["turn", "reacts"]);
+    badge.QuerySelectorAll("[data-testid=speech-tail]").Should().ContainSingle();
+  }
+
+  [Fact]
   public void SendThePickedReactionWithYourSeatAndCloseTheFan()
   {
     QuickReactionsOn();

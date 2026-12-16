@@ -77,6 +77,28 @@
   }
 }
 
+/* The one-time peek: the fan rises a little way out of the badge with its first chips, holds, and tucks back. Its chips
+   are not buttons; a tap anywhere on it opens the whole fan. */
+.fan.peek {
+  flex-wrap: nowrap;
+  cursor: pointer;
+  animation: fan-peek var(--peek-hold) var(--hoss-motion-ease-out) both;
+}
+
+.fan.peek .quick {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  animation-delay: calc(var(--peek-hold) * .08);
+}
+
+@keyframes fan-peek {
+  0% { transform: translateY(10px) scale(.4); opacity: 0; }
+  20% { transform: none; opacity: 1; }
+  72% { transform: none; opacity: 1; }
+  100% { transform: translateY(14px) scale(.3); opacity: 0; }
+}
+
 @keyframes fan-open {
   from { transform: scale(.6); opacity: 0; }
   to { transform: none; opacity: 1; }
@@ -91,5 +113,10 @@
   .fan,
   .quick {
     animation: none;
+  }
+
+  /* No moving peek: the badge glows still instead (StatusLine). */
+  .fan.peek {
+    display: none;
   }
 }
