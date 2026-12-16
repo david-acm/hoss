@@ -1,0 +1,81 @@
+using Hoss.Features.Usage;
+using Hoss.Ui.Table;
+
+namespace Hoss.Ui.Components;
+
+/// <summary>
+/// One LEARN TO PLAY lesson on the table page: which steps are taken, the step on screen, and the lesson hold. The step
+/// is the coach's (<see cref="Coach"/>, pure); this keeps it as worded when it came, drops it once its moment has passed
+/// (an action step when the move is made), reports each step once as a usage event, and while a step that covers the
+/// felt is up (the trump ladder) asks the server to hold the bots (<see cref="GameHubClient.HoldForLessonAsync"/>),
+/// letting them go when it ends, on SKIP or when the page closes. Nothing is remembered: a new lesson starts over.
+/// </summary>
+public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
+{
+  private readonly HashSet<CoachTip> _seen = [];
+  private readonly HashSet<CoachTip> _reported = [];
+  private CoachTip? _heldFor;
+
+  /// <summary>The step on screen, or null.</summary>
+  public CoachLine? Line { get; private set; }
+
+  /// <summary>
+  /// Follows the table: drops a step whose moment has passed and, unless <paramref name="paused"/> (the hand summary is
+  /// over the table), puts up the next one that is due. Returns the step to show.
+  /// </summary>
+  public CoachLine? Follow(TableView view, bool paused)
+  {
+    if (Line is { } on && !Coach.Fits(on.Tip, view, _seen))
+    {
+      _seen.Add(on.Tip);
+      Line = null;
+    }
+    if (!paused)
+      Line ??= Coach.Next(view, _seen);
+    if (Line is { } line && _reported.Add(line.Tip))
+      _ = session.SendUsageAsync(CoachBubble.UsageOf(line.Tip));
+    Hold(Line is { HoldsBots: true } holding && !paused ? holding.Tip : null);
+    return paused ? null : Line;
+  }
+
+  /// <summary>GOT IT / NEXT: the next step that is due. True when it was the last step (PLAY ON): the lesson is over.</summary>
+  public bool Dismiss(TableView view)
+  {
+    if (Line is not { } line)
+      return false;
+    _seen.Add(line.Tip);
+    Line = null;
+    if (line.Last)
+    {
+      _ = session.SendUsageAsync(UsageEvent.LearnFinished);
+      End();
+      return true;
+    }
+    Follow(view, paused: false);
+    return false;
+  }
+
+  /// <summary>SKIP.</summary>
+  public void Skip()
+  {
+    _ = session.SendUsageAsync(UsageEvent.LearnSkipped);
+    End();
+  }
+
+  /// <summary>The lesson is over or the page closes: the bots go on.</summary>
+  public void End()
+  {
+    Line = null;
+    Hold(null);
+  }
+
+  /// <summary>Holds the bots for <paramref name="tip"/> (each holding step asks again, so each gets its own minute), or lets them go.</summary>
+  private void Hold(CoachTip? tip)
+  {
+    if (tip == _heldFor || session.PlayerId is not { } playerId)
+      return;
+    var hold = tip is not null;
+    _heldFor = tip;
+    _ = hub.HoldForLessonAsync(gameId, playerId, session.Token, hold);
+  }
+}

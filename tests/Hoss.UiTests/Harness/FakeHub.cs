@@ -1,3 +1,4 @@
+using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Hoss.Ui;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -45,6 +46,16 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
   {
     Reactions.Add((gameId, playerId, seatToken, reaction));
     return Task.FromResult(Outcome);
+  }
+
+  /// <summary>The lesson holds the page asked for, in order: (game, player, token, hold or release).</summary>
+  public List<(int GameId, int PlayerId, string? Token, bool Hold)> Holds { get; } = [];
+
+  public override Task<LessonHoldOutcome?> HoldForLessonAsync(int gameId, int playerId, string? seatToken, bool hold, CancellationToken ct = default)
+  {
+    lock (Holds)
+      Holds.Add((gameId, playerId, seatToken, hold));
+    return Task.FromResult<LessonHoldOutcome?>(hold ? LessonHoldOutcome.Held : LessonHoldOutcome.Released);
   }
 
   /// <summary>The hub relays a reaction to this page.</summary>

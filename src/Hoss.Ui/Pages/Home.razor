@@ -390,7 +390,7 @@
     try
     {
       _ = Session.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
-      if (await Session.PlayWithBotsAsync(BotLevel.Easy) is { } gameId)
+      if (await Session.PlayWithBotsAsync(BotLevel.Easy, Team.EastWest) is { } gameId)
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         Settings.SetGuided(true);

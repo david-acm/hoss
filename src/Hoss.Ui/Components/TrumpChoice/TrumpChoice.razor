@@ -18,7 +18,7 @@
       @foreach (var suit in Suits)
       {
         var selected = suit == Selected;
-        <button type="button" class="suit @(selected ? "selected" : "")" data-testid="trump-suit-@suit"
+        <button type="button" class="suit @(selected ? "selected" : "")" data-testid="trump-suit-@suit" data-coach="@(suit == Suggested ? "focus" : null)"
                 aria-pressed="@(selected ? "true" : "false")"
                 aria-label="@Label(suit, selected)"
                 disabled="@Busy" @onclick="() => SelectedChanged.InvokeAsync(suit)">
@@ -42,6 +42,10 @@
 
   [Parameter]
   public EventCallback<Suit> SelectedChanged { get; set; }
+
+  /// <summary>LEARN TO PLAY's suggested trump, the hand's strongest: it glows (any suit can still be named).</summary>
+  [Parameter]
+  public Suit? Suggested { get; set; }
 
   /// <summary>"YOU WON THE BID AT 4" for the one naming trump; "BEN · BID 2" / "CY · DOUBLE HOSS" for everyone else.</summary>
   private string BidLine(BidView won)

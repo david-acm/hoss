@@ -396,7 +396,8 @@ public sealed class TableView
 
   private Card? LedCard => Game.CurrentTrick?.Plays.FirstOrDefault()?.Card;
 
-  private IReadOnlyList<PlayView> CurrentPlays => Game.CurrentTrick?.Plays ?? [];
+  /// <summary>The cards played to the trick in progress, in play order (none between tricks).</summary>
+  public IReadOnlyList<PlayView> CurrentPlays => Game.CurrentTrick?.Plays ?? [];
 
   private TrickSlot Slot(PlayView play, int leader, string? tag) =>
     new(PositionOf(play.Seat), play.Seat, NameOf(play.Seat).ToUpperInvariant() + (play.Seat == leader ? " · LED" : ""), play.Card, tag, Ours: IsUs(play.Seat));
