@@ -3,8 +3,9 @@ using Hoss.Ui.Theme;
 namespace Hoss.E2eTests;
 
 /// <summary>
-/// The blizzard (owner's request): a few brisk tilts of the phone in a row (or quick sweeps of the mouse) thicken the
-/// season's snow into a blizzard, slanted with the tilt, that builds in, holds while the tilting goes on, then calms.
+/// The blizzard (owner's request): a shake of the phone (on a desktop, a few quick sweeps of the mouse) thickens the
+/// season's snow into a blizzard, slanted with the tilt, that builds in, holds while the shaking goes on, then calms.
+/// The tilt only leans the snow. The first tests drive the sweep rules (the pointer's readings, -1..1).
 /// The rules are wwwroot/hoss-blizzard.js, pure (readings and times in, a strength out), driven here in a real browser
 /// with made-up times; then the landing page in season with a shaken phone.
 /// </summary>
