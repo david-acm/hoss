@@ -15,6 +15,12 @@ concurrency:
 permissions:
   contents: read
 
+# Testcontainers' cleanup container (Ryuk) is the one image the tests pull from Docker Hub, and runners' Docker Hub
+# credentials have been refused ("authentication required"), failing every test that starts SQL Server. A CI runner
+# is thrown away after its job, so nothing is left for Ryuk to clean up.
+env:
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
 jobs:
   changes:
     name: What changed
