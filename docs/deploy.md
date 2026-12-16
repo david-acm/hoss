@@ -417,7 +417,7 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
   A database waking up only takes the replica out of rotation; liveness never restarts it for that.
 - Every deploy replaces the single revision, so open tables lose their Blazor circuit. The page shows
   a themed RECONNECTING banner, then reloads itself onto the new server, and the table URL (or the
-  landing page's BACK TO YOUR GAME card) puts each player back in their seat. Deploying mid-game
+  landing page's RESUME) puts each player back in their seat. Deploying mid-game
   costs players a few seconds, not their game.
 
 ## Day-two operations

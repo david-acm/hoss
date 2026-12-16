@@ -52,10 +52,12 @@ public sealed record ServerApi(IReadOnlyList<ServerRoute> Routes, IReadOnlyList<
     var sends = new Dictionary<string, IReadOnlyDictionary<string, string>> { ["problem"] = JsonShape.TreeOf(typeof(ProblemDetails)) };
     foreach (var (message, type) in Pushes)
       sends[$"push {message}"] = JsonShape.TreeOf(type);
-    foreach (var hub in all.Select(e => e.Metadata.GetMetadata<HubMetadata>()).OfType<HubMetadata>().Select(h => h.HubType).Distinct())
-      foreach (var method in OwnMethods(hub))
-        if (ResultOf(method.ReturnType) is { } returned)
-          sends[$"hub {method.Name}"] = JsonShape.TreeOf(returned);
+    var answers = all.Select(e => e.Metadata.GetMetadata<HubMetadata>()).OfType<HubMetadata>().Select(h => h.HubType).Distinct()
+      .SelectMany(OwnMethods)
+      .Select(m => (m.Name, Returns: ResultOf(m.ReturnType)))
+      .Where(m => m.Returns is not null);
+    foreach (var (name, returns) in answers)
+      sends[$"hub {name}"] = JsonShape.TreeOf(returns!);
     return new ServerApi(routes, hubs) { Sends = sends };
   }
 

@@ -1,0 +1,98 @@
+@namespace Hoss.Ui.Components
+@* A two-way question over the whole page: an optional title, one line, then the safe answer (filled, with the focus)
+   and the other one. Centred, so it is fully in view on the shortest phone; Escape or the scrim give the safe answer,
+   or only close the question where the page says so (OnDismiss).
+   Asked by the table's Leave game button (LeaveConfirm: STAY / LEAVE) and by the landing page before a new game while
+   one is going (RESUME / START NEW). *@
+
+@if (Open)
+{
+  <div class="ask-scrim" @onclick="DismissAsync"></div>
+  <div class="ask-place">
+    <div class="ask" role="alertdialog" aria-modal="true" aria-label="@Label" aria-describedby="@($"{TestId}-line")"
+         data-testid="@TestId" @onkeydown="OnKeyDown">
+      @if (Title is not null)
+      {
+        <h2 class="ask-title" data-testid="@TitleTestId">@Title</h2>
+      }
+      <p class="ask-line" id="@($"{TestId}-line")" data-testid="@LineTestId">@Line</p>
+      <div class="ask-buttons">
+        <button type="button" class="stay" data-testid="@StayTestId" @ref="_stay" @onclick="OnStay">@StayLabel</button>
+        <button type="button" class="go" data-testid="@GoTestId" disabled="@Busy" @onclick="OnGo">@GoLabel</button>
+      </div>
+    </div>
+  </div>
+}
+
+@code {
+  private ElementReference _stay;
+  private bool _focus;
+  private bool _wasOpen;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  /// <summary>A command is on its way: the other answer waits for it.</summary>
+  [Parameter]
+  public bool Busy { get; set; }
+
+  /// <summary>The question as a screen reader names it.</summary>
+  [Parameter, EditorRequired]
+  public string Label { get; set; } = "";
+
+  [Parameter]
+  public string? Title { get; set; }
+
+  [Parameter, EditorRequired]
+  public string Line { get; set; } = "";
+
+  /// <summary>The safe answer: filled, focused, and what Escape and the scrim give.</summary>
+  [Parameter, EditorRequired]
+  public string StayLabel { get; set; } = "";
+
+  [Parameter, EditorRequired]
+  public string GoLabel { get; set; } = "";
+
+  [Parameter, EditorRequired]
+  public string TestId { get; set; } = "";
+
+  [Parameter]
+  public string? TitleTestId { get; set; }
+
+  [Parameter]
+  public string? LineTestId { get; set; }
+
+  [Parameter, EditorRequired]
+  public string StayTestId { get; set; } = "";
+
+  [Parameter, EditorRequired]
+  public string GoTestId { get; set; } = "";
+
+  [Parameter]
+  public EventCallback OnStay { get; set; }
+
+  [Parameter]
+  public EventCallback OnGo { get; set; }
+
+  /// <summary>Escape or the scrim, when that should do less than the safe answer (only close the question).</summary>
+  [Parameter]
+  public EventCallback OnDismiss { get; set; }
+
+  private Task DismissAsync() => OnDismiss.HasDelegate ? OnDismiss.InvokeAsync() : OnStay.InvokeAsync();
+
+  protected override void OnParametersSet()
+  {
+    _focus |= Open && !_wasOpen;
+    _wasOpen = Open;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!_focus || !Open)
+      return;
+    _focus = false;
+    await _stay.FocusAsync();
+  }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? DismissAsync() : Task.CompletedTask;
+}

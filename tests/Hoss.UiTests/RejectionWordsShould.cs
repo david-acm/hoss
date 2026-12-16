@@ -9,17 +9,23 @@ namespace Hoss.UiTests;
 /// title it knows, so the wording stays in the app; the server's plain <c>detail</c> only for a title it does not know (a
 /// rule added after this build); and "Something went wrong" only when there is neither.
 /// </summary>
-public sealed class RejectionWordsShould
+public sealed class RejectionWordsShould : IDisposable
 {
   private const int Code = 4242;
   private static readonly string Ready = $"/api/games/{Code}/players/1/ready";
 
   private readonly FakeApi _api = new() { Game = new(Code, [new(1, "Alice", Team.NorthSouth, 0, false, 0)], false, []) };
 
+  private readonly HttpClient _http;
+
+  public RejectionWordsShould() => _http = new HttpClient(_api, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
+
+  public void Dispose() => _http.Dispose();
+
   private async Task<GameSession> ReadyRejectedAsync(string title, string? detail)
   {
     _api.Reject(HttpMethod.Post, Ready, title, detail);
-    var session = new GameSession(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") });
+    var session = new GameSession(_http);
     await session.LoadAsync(Code, playerId: 1);
     await session.ReadyAsync();
     return session;

@@ -15,39 +15,39 @@
 <WiseMen />
 <SeasonCross TestId="landing-cross" Class="landing-cross" />
 
-<div class="landing @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
+@* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
+   rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
+  <h1 class="logo"><Logo /></h1>
+  <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
+
   @if (_resume is { } resume)
   {
+    @* The way back (owner: a slim strip under the sign, not a card above it): which game, where it is, the score, RESUME. *@
     var us = resume.Game.Players.First(p => p.PlayerId == resume.Seat.PlayerId).Team;
-    <section class="resume" data-testid="resume-card" aria-labelledby="resume-title">
-      <div class="resume-head">
-        <h2 class="resume-title" id="resume-title">BACK TO YOUR GAME</h2>
-        <span class="resume-code" data-testid="resume-code">CODE @resume.Seat.GameId</span>
-      </div>
+    <section class="resume" data-testid="resume-strip" aria-label="Back to your game">
       <div class="resume-facts">
-        <span class="resume-stage" data-testid="resume-stage">@StageWords(resume.Game)</span>
+        <span class="resume-line">
+          <span class="resume-code" data-testid="resume-code">GAME @resume.Seat.GameId</span>
+          <span class="resume-stage" data-testid="resume-stage">@StageWords(resume.Game)</span>
+        </span>
         @if (resume.Game.Stage != GameStage.Lobby)
         {
           <span class="resume-score" data-testid="resume-score">
-            <TeamMarker Us="true" /> US @ScoreOf(resume.Game, us) · <TeamMarker Us="false" /> THEM @ScoreOf(resume.Game, us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth)
+            <span class="resume-team"><TeamMarker Us="true" /> US @ScoreOf(resume.Game, us) ·</span>
+            <span class="resume-team"><TeamMarker Us="false" /> THEM @ScoreOf(resume.Game, us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth)</span>
           </span>
         }
       </div>
-      <MudButton FullWidth="true"
-                 Variant="Variant.Filled"
+      <MudButton Variant="Variant.Filled"
                  Color="Color.Primary"
-                 Size="Size.Large"
                  Class="main"
                  data-testid="resume-game"
                  OnClick="Resume"><SnowCap Variant="2" />Resume</MudButton>
-      <button type="button" class="forget" data-testid="forget-game" @onclick="ForgetAsync">Forget it</button>
+      <button type="button" class="forget" aria-label="@($"Forget game {resume.Seat.GameId}")" data-testid="forget-game" @onclick="ForgetAsync">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
     </section>
-  }
-
-  <h1 class="logo"><Logo /></h1>
-  @if (_resume is null)
-  {
-    <p class="tagline">4 PLAYERS · 2 TEAMS · FIRST TO 31</p>
   }
 
   @if (_resume is null && _news.Count > 0)
@@ -69,7 +69,7 @@
       </button>
     </section>
   }
-  else if (_resume is null)
+  else
   {
   <div class="fan" aria-hidden="true">
     @foreach (var (card, turn) in Fan)
@@ -95,7 +95,7 @@
       <p class="name-first" role="alert" data-testid="name-first">Your name first</p>
     }
 
-    <button type="button" class="tile @TileLook" data-testid="play-friends" disabled="@_busy" @onclick="PlayWithFriendsAsync">
+    <button type="button" class="tile @TileLook" data-testid="play-friends" disabled="@_busy" @onclick="() => AskFirstAsync(PlayWithFriendsAsync)">
       <SnowCap />
       <span class="tile-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="8" r="3.5" /><circle cx="16.5" cy="9" r="3" /><path d="M1.5 19c0-3.6 3.1-6 7-6s7 2.4 7 6v1h-14z" /><path d="M16.5 13.5c3.4 0 6 2 6 5.2V20h-5.2v-1c0-2.1-.8-3.9-2.3-5.2.5-.2 1-.3 1.5-.3z" /></svg>
@@ -107,7 +107,7 @@
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>
 
-    <button type="button" class="tile @TileLook" data-testid="play-bots" disabled="@_busy" @onclick="AskTheLevelAsync">
+    <button type="button" class="tile @TileLook" data-testid="play-bots" disabled="@_busy" @onclick="() => AskFirstAsync(AskTheLevelAsync)">
       <SnowCap Variant="1" />
       <span class="tile-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3" /><rect x="4" y="6" width="16" height="13" rx="3" /><path d="M9 11.5v1M15 11.5v1M9.5 16h5" /></svg>
@@ -145,13 +145,13 @@
     }
     else
     {
-      <button type="button" class="join-link" data-testid="show-join" @onclick="() => _joining = true">Have a code? <span class="join-link-action">JOIN A GAME</span></button>
+      <button type="button" class="join-link" data-testid="show-join" @onclick="() => AskFirstAsync(ShowTheCodeField)">Have a code? <span class="join-link-action">JOIN A GAME</span></button>
     }
 
     @if (Flags.IsOn(HossFeatures.LearnMode))
     {
       @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. *@
-      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="LearnAsync">New to Hoss? <span class="join-link-action">LEARN TO PLAY</span></button>
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">New to Hoss? <span class="join-link-action">LEARN TO PLAY</span></button>
     }
 
     @if (Session.Error is { } error)
@@ -183,6 +183,18 @@
 @if (_records && Flags.IsOn(HossFeatures.Records))
 {
   <RecordsSheet OnClose="() => _records = false" />
+}
+
+@if (_resume is { } going)
+{
+  <Ask Open="_startingNew is not null"
+       Label="@($"You're still in game {going.Seat.GameId}")"
+       Title="@($"You're still in game {going.Seat.GameId}")"
+       Line="Your seat there waits for you; the new game takes its place here."
+       StayLabel="RESUME" GoLabel="START NEW"
+       TestId="resume-ask" TitleTestId="resume-ask-title" LineTestId="resume-ask-line"
+       StayTestId="resume-ask-resume" GoTestId="resume-ask-new"
+       OnStay="ResumeFromTheQuestion" OnGo="StartNewAsync" OnDismiss="KeepAsItWas" />
 }
 
 @if (_askingLevel)
@@ -314,10 +326,48 @@
     await Memory.ForgetAsync();
   }
 
+  /// <summary>What the player tapped while a game is going, held until they answer "You're still in game N".</summary>
+  private Func<Task>? _startingNew;
+
+  /// <summary>
+  /// A new game while one is going asks first (owner): RESUME goes back to the table, START NEW carries on with what was
+  /// tapped (whose new seat then replaces the remembered one, as before). Without a game going it just carries on.
+  /// </summary>
+  private Task AskFirstAsync(Func<Task> start)
+  {
+    if (_resume is null)
+      return start();
+    _startingNew = start;
+    return Task.CompletedTask;
+  }
+
+  private void ResumeFromTheQuestion()
+  {
+    _startingNew = null;
+    Resume();
+  }
+
+  /// <summary>Escape or the scrim: the question goes away and nothing changes.</summary>
+  private void KeepAsItWas() => _startingNew = null;
+
+  private async Task StartNewAsync()
+  {
+    if (_startingNew is not { } start)
+      return;
+    _startingNew = null;
+    await start();
+  }
+
+  private Task ShowTheCodeField()
+  {
+    _joining = true;
+    return Task.CompletedTask;
+  }
+
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
 
   /// <summary>
-  /// While a game is going, BACK TO YOUR GAME keeps the one filled button and the tiles step back to outlines.
+  /// While a game is going, the strip's RESUME keeps the one filled button and the tiles step back to outlines.
   /// </summary>
   private string TileLook => _resume is null ? "filled" : "outlined";
 
