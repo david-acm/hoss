@@ -19,9 +19,9 @@
 }
 
 /* The Iron Marker plaque (Components/Logo) as the page's title, sized by its height so each height step below can
-   take it down. */
+   take it down (owner: a bit bigger than it was, about a fifth). */
 .logo {
-  --logo-h: clamp(110px, 16dvh, 150px);
+  --logo-h: clamp(126px, 19dvh, 176px);
   flex: none;
   height: var(--logo-h);
   aspect-ratio: 272 / 200;
@@ -36,7 +36,7 @@
 /* A tall screen (a large desktop, a tablet) has room for a bigger plaque. */
 @media (min-height: 900px) {
   .logo {
-    --logo-h: clamp(150px, 19dvh, 210px);
+    --logo-h: clamp(176px, 22.5dvh, 250px);
   }
 }
 
@@ -88,18 +88,27 @@
 .t4 { transform: rotate(14deg) translateY(11px); }
 
 .form {
+  --form-gap: 10px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--form-gap);
 }
 
-.field-label {
-  font-family: var(--hoss-font-label);
-  font-weight: 600;
-  font-size: calc(14px * var(--hoss-label-scale));
-  letter-spacing: .5px;
-  color: var(--hoss-text-muted);
+/* The name field keeps some air above the two tiles (owner): 16px at every size, whatever the form's own gap. BACK TO
+   YOUR GAME keeps its own tight layout. */
+.landing:not(.resuming) .form ::deep .name-field {
+  margin-bottom: calc(16px - var(--form-gap));
+}
+
+/* The name field's label: read out, never shown (the placeholder already says "Your name"). */
+.read-only-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .form ::deep .field {
@@ -462,7 +471,7 @@
   }
 
   .logo {
-    --logo-h: clamp(80px, 13dvh, 130px);
+    --logo-h: clamp(96px, 15.5dvh, 156px);
   }
 
   .tagline {
@@ -475,7 +484,7 @@
   }
 
   .form {
-    gap: 8px;
+    --form-gap: 8px;
   }
 
   .form ::deep .field .mud-input-outlined input {
@@ -503,8 +512,7 @@
     margin-top: -2px;
   }
 
-  /* With the way back on top: the sign gets small, the card's two buttons share a row, and the field labels step
-     out of sight (still read out; the placeholders say the same). */
+  /* With the way back on top: the sign gets small and the card's two buttons share a row. */
   .landing.resuming {
     padding-top: 8px;
   }
@@ -531,15 +539,6 @@
     height: 48px;
     margin-top: 0;
   }
-
-  .resuming .field-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 /* The shortest (iPhone SE in Safari, 375×553): the fan steps aside too, and the gaps close up a little more. */
@@ -549,7 +548,7 @@
   }
 
   .form {
-    gap: 4px;
+    --form-gap: 4px;
   }
 
   .landing.resuming .logo {
@@ -698,7 +697,7 @@
   }
 
   .landing.news-shown .logo {
-    --logo-h: 64px;
+    --logo-h: 76px;
   }
 
   /* The card says what the tagline would: the line steps out of sight (still read out), and the headline keeps one
@@ -783,7 +782,6 @@
 /* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
    page's (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
 .tagline,
-.field-label,
 .or label,
 .join-link {
   position: relative;
@@ -802,7 +800,6 @@
 }
 
 .tagline::before,
-.field-label::before,
 .or label::before,
 .join-link::before,
 .foot::before {
@@ -821,16 +818,34 @@
 }
 
 /* A tall phone: the page starts below the corner bar (top of this file), and the sign gives back that height, so the
-   foot (and the season's small cross below it) stays where it was. Short phones have their own, smaller sign above. */
+   foot (and the season's small cross below it) stays where it was. Short phones have their own, smaller sign above.
+   Drawn edge to edge (the iOS app under the Dynamic Island and over the home indicator, --inset) the page has that much
+   less height: the air round the fan, the new notes' card and the tagline gives it back, not the sign. */
 @media (max-width: 479px) and (min-height: 761px) {
+  .landing:not(.resuming) {
+    --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
+  }
+
   .landing:not(.resuming) .logo {
-    --logo-h: clamp(96px, calc(16dvh - 36px), 150px);
+    --logo-h: clamp(112px, calc(18.5dvh - 38px), 176px);
+  }
+
+  .landing:not(.resuming) .tagline {
+    margin-top: max(10px, calc(16px - .07 * var(--inset)));
+  }
+
+  .landing:not(.resuming) .fan {
+    margin: clamp(8px, calc(4dvh - .3 * var(--inset)), 34px) 0 clamp(8px, calc(4dvh - .3 * var(--inset)), 30px);
+  }
+
+  .landing:not(.resuming) .news {
+    margin: clamp(8px, calc(3dvh - .2 * var(--inset)), 30px) 0 clamp(8px, calc(3dvh - .2 * var(--inset)), 26px);
   }
 }
 
 @media (max-width: 479px) and (max-height: 760px) {
   .landing:not(.resuming) .logo {
-    --logo-h: 52px;
+    --logo-h: 62px;
     margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
   }
 }

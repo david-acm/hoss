@@ -1,3 +1,6 @@
+using Hoss.Features.GetFeatures;
+using Hoss.Ui.Theme;
+
 namespace Hoss.E2eTests;
 
 /// <summary>
@@ -35,6 +38,80 @@ public sealed class LogoShould(HossAppFixture app)
       overlaps.Should().BeFalse("the feedback button keeps the top-right corner to itself");
     }, Sizes, theme, touch: false);
 
+  /// <summary>
+  /// Every landing size the owner checks: the phones (iPhone 15, the iOS app's 393x852 drawn edge to edge under the
+  /// Dynamic Island, iPhone SE in Safari, a small Android) and the desktops; each with the plaque's least height (owner:
+  /// "a bit bigger", about a fifth over what it was: 99, 100, 52, 52, 128 and 205 px).
+  /// </summary>
+  private static readonly (string Name, int Width, int Height, int LogoAtLeast, Screens.SafeArea? SafeArea)[] LandingSizes =
+  [
+    ("mobile", 390, 844, 116, null),
+    ("ios-app", 393, 852, 116, Screens.SafeArea.DynamicIsland),
+    ("se-safari", 375, 553, 60, null),
+    ("android-small", 360, 640, 60, null),
+    ("medium", 1280, 800, 148, null),
+    ("large", 1920, 1080, 236, null),
+  ];
+
+  /// <summary>The air between the name field and PLAY WITH FRIENDS (owner: "some padding" between them).</summary>
+  private const int NameToTilesAtLeast = 14;
+
+  public static TheoryData<string, Season, bool> LandingLooks()
+  {
+    var looks = new TheoryData<string, Season, bool>();
+    foreach (var theme in new[] { "wood", "neon" })
+      foreach (var season in new[] { Season.None, Season.Christmas })
+        foreach (var news in new[] { true, false })
+          looks.Add(theme, season, news);
+    return looks;
+  }
+
+  /// <summary>
+  /// The plaque is a good size and the name field has room above the two tiles, with every landing extra on (LEARN TO
+  /// PLAY, Records, the season's snow caps and wise men, with or without "New since you last played"), and the page still
+  /// fits without scrolling.
+  /// </summary>
+  [Theory]
+  [MemberData(nameof(LandingLooks))]
+  public async Task GiveThePlaqueAndTheNameRoom(string theme, Season season, bool news)
+  {
+    using var flags = app.WithFlags(HossFeatures.LearnMode, HossFeatures.Records);
+    using var _ = app.InSeason(season);
+    var measured = new List<string>();
+    var problems = new List<string>();
+    foreach (var (name, width, height, logoAtLeast, safeArea) in LandingSizes)
+      await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"13-landing-room-{theme}-{season}-{(news ? "news" : "plain")}", "/", async page =>
+      {
+        await page.Locator("[data-testid=play-friends]").WaitForAsync();
+        var card = page.Locator("[data-testid=whats-new-card]");
+        if (news)
+          await Assertions.Expect(card).ToBeVisibleAsync();
+        else
+        {
+          await page.ClickAsync("[data-testid=whats-new-dismiss]");
+          await Assertions.Expect(card).ToBeHiddenAsync();
+        }
+
+        foreach (var testId in new[] { "play-friends", "play-bots", "show-join", "learn-to-play", "records-link", "legal-links" })
+          await Assertions.Expect(page.Locator($"[data-testid={testId}]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        if (safeArea is not null)
+          await Screens.AssertClearOfSafeAreaAsync(page, safeArea, name);
+
+        var logo = (await page.Locator("h1 [data-testid=logo]").BoundingBoxAsync())!;
+        var gap = await page.EvaluateAsync<double>("""
+          () => document.querySelector('[data-testid=play-friends]').getBoundingClientRect().top
+              - document.getElementById('name').closest('.mud-input').getBoundingClientRect().bottom
+          """);
+        measured.Add($"{name}: logo {logo.Height:0}px, name to tiles {gap:0}px");
+        if (logo.Height < logoAtLeast)
+          problems.Add($"{name}: the plaque is {logo.Height:0}px tall, under {logoAtLeast}px");
+        if (gap < NameToTilesAtLeast)
+          problems.Add($"{name}: {gap:0}px between the name field and PLAY WITH FRIENDS, under {NameToTilesAtLeast}px");
+      }, [(name, width, height)], theme, touch: false, safeArea: safeArea);
+
+    problems.Should().BeEmpty($"measured {string.Join("; ", measured)}");
+  }
+
   [Theory]
   [InlineData("link[rel=icon][type='image/svg+xml']", "image/svg+xml")]
   [InlineData("link[rel=icon][type='image/png']", "image/png")]
@@ -58,7 +135,7 @@ public sealed class LogoShould(HossAppFixture app)
   [InlineData("link[rel=apple-touch-icon]", "image/png")]
   public async Task ServeTheChristmasIconsThePageLinksInSeason(string link, string type)
   {
-    using var season = app.InSeason(Hoss.Ui.Theme.Season.Christmas);
+    using var season = app.InSeason(Season.Christmas);
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     var page = await context.NewPageAsync();
     await page.GotoAsync("/");

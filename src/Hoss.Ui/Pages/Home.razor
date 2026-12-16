@@ -80,7 +80,8 @@
   }
 
   <div class="form">
-    <label class="field-label" for="name">YOUR NAME</label>
+    @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out. *@
+    <label class="read-only-label" for="name">Your name</label>
     <MudTextField @bind-Value="Session.Name"
                   @ref="_nameField"
                   InputId="name"
@@ -88,7 +89,7 @@
                   Variant="Variant.Outlined"
                   Immediate="true"
                   MaxLength="30"
-                  Class="field" />
+                  Class="field name-field" />
     @if (_nameFirst && NoName)
     {
       <p class="name-first" role="alert" data-testid="name-first">Your name first</p>

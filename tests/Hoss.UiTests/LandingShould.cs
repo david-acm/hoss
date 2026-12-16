@@ -27,6 +27,22 @@ public sealed class LandingShould : UiTest
     TextOf(cut.Find("[data-testid=play-bots]")).Should().Contain("PLAY WITH BOTS").And.Contain("Deal now · Easy or Medium");
   }
 
+  /// <summary>
+  /// The owner: a YOUR NAME label over a field whose placeholder already says "Your name" is said twice. The field keeps
+  /// its name for a screen reader (a label only read out), and nothing on the page shows it.
+  /// </summary>
+  [Fact]
+  public void NameTheFieldOnlyForAScreenReader()
+  {
+    var cut = Render<Home>();
+
+    var label = cut.Find("label[for=name]");
+    TextOf(label).Should().Be("Your name");
+    label.ClassList.Should().Contain("read-only-label", "the label is read out, never shown");
+    cut.Find("input#name").GetAttribute("placeholder").Should().Be("Your name");
+    cut.Markup.Should().NotContain("YOUR NAME", "the placeholder says it once");
+  }
+
   [Fact]
   public void KeepTheCodeFieldOutOfTheWayUntilAskedFor()
   {

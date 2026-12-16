@@ -127,3 +127,97 @@
   document.addEventListener('visibilitychange', mark);
   mark();
 })();
+
+// A shout by a seat (TableReactions): its bubble goes by that seat's badge, wherever the layout has put it, so it reads
+// as said by that seat. The side seats and you: just above the badge, its tail pointing down at it, centred on it but
+// kept on the table. The seat across: beside its badge, on the side its card backs are not, the tail pointing back at
+// it, clear of the trick in the middle of the felt; where the row has no room for the shout, under the badge and to the
+// right of the trick's top card, the tail reaching up to the badge.
+// Placed as the bubble is inserted (before it is painted), and again when the window changes size. Without this
+// script the bubbles keep the CSS's own spots.
+(() => {
+  const edge = 4;   // a bubble keeps this far inside the shouts' layer
+  const reach = 9;  // the tail's length plus a hair: the gap between a bubble and its badge
+  const bubbles = '[data-testid=reaction].seat';
+
+  function badgeOf(spot) {
+    const badge = spot === 'bottom'
+      ? document.querySelector('[data-testid=my-badge]')
+      : document.querySelector(`[data-testid=table-seat-${spot}] [data-testid^="seat-badge-"]`);
+    return badge && badge.getBoundingClientRect().width > 0 ? badge : null;
+  }
+
+  // Whether a bubble's words run past its inside (its tail, drawn outside it, doesn't count). Offset sizes, so the pop
+  // it starts with doesn't count either.
+  function overflows(bubble) {
+    const words = bubble.querySelector('.words');
+    const style = getComputedStyle(bubble);
+    return !!words && words.offsetWidth > bubble.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  }
+
+  function place(bubble) {
+    const layer = bubble.closest('[data-testid=reactions]');
+    const badge = badgeOf(bubble.dataset.spot);
+    if (!layer || !badge) return;
+    bubble.style.maxWidth = '';
+    bubble.style.minWidth = '';
+    const l = layer.getBoundingClientRect();
+    const b = badge.getBoundingClientRect();
+    const width = layer.clientWidth;
+    const x = b.left + b.width / 2 - l.left;
+    const set = (name, value) => bubble.style.setProperty(name, `${Math.round(value)}px`);
+    const centred = w => Math.min(Math.max(edge, x - w / 2), width - edge - w);
+
+    if (bubble.dataset.spot === 'top') {
+      // Beside the badge, on the side its seat has nothing else on (a desktop draws the card backs to its right).
+      const things = [...(badge.closest('[data-testid=table-seat-top]') ?? badge).children]
+        .map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.left >= b.right - 1);
+      const rightOf = things.length === 0;
+      // Its lean and its pop take a little more than the edge at the side it grows towards.
+      const room = rightOf ? width - 2 * edge - (b.right - l.left + reach) : b.left - l.left - reach - 2 * edge;
+      bubble.dataset.placed = rightOf ? 'right-of' : 'left-of';
+      // Beside it only on one or two lines: a taller bubble would hang down over the felt's corner.
+      bubble.style.whiteSpace = 'nowrap';
+      const line = bubble.offsetHeight;
+      bubble.style.whiteSpace = '';
+      bubble.style.maxWidth = `${Math.max(0, Math.floor(room))}px`;
+      if (room > 0 && !overflows(bubble) && bubble.offsetHeight <= line * 1.8) {
+        const top = b.top - l.top - 2;
+        set('--bubble-left', rightOf ? b.right - l.left + reach : b.left - l.left - reach - bubble.offsetWidth);
+        set('--bubble-top', top);
+        set('--tail-at', b.top + b.height / 2 - l.top - top);
+        return;
+      }
+
+      // No room beside it: under the badge, to the right of the trick's top card, the tail reaching up to the badge.
+      const felt = document.querySelector('[data-testid=table]');
+      const f = felt?.getBoundingClientRect();
+      const card = (felt && parseFloat(getComputedStyle(felt).getPropertyValue('--trick-card-w'))) || 60;
+      const left = (f ? f.left + f.width / 2 - l.left : x) + card / 2 + 10;
+      bubble.dataset.placed = 'below';
+      bubble.style.maxWidth = `${Math.max(0, Math.floor(width - 3 * edge - left))}px`;
+      // A word too long for that room widens the bubble, which then reaches back over the card's edge.
+      bubble.style.minWidth = 'min-content';
+      const w = bubble.offsetWidth;
+      const from = Math.max(edge, Math.min(left, width - 3 * edge - w));
+      set('--bubble-left', from);
+      set('--bubble-top', b.bottom - l.top + reach);
+      set('--tail-at', Math.max(12, Math.min(b.right - l.left - 16 - from, w - 12)));
+      return;
+    }
+
+    bubble.dataset.placed = 'above';   // first: its width follows the spot (a side seat's bubble keeps to its strip)
+    const w = bubble.offsetWidth;
+    // Yours goes above the whole status line, whose words may stand taller than your badge.
+    const over = bubble.dataset.spot === 'bottom' ? Math.min(b.top, (badge.closest('.status-line') ?? badge).getBoundingClientRect().top) : b.top;
+    set('--bubble-left', centred(w));
+    set('--bubble-bottom', l.bottom - over + reach);
+    set('--tail-at', x - centred(w));
+  }
+
+  const within = node => node.nodeType !== 1 ? [] : [...(node.matches(bubbles) ? [node] : []), ...node.querySelectorAll(bubbles)];
+
+  new MutationObserver(records => records.flatMap(r => [...r.addedNodes]).flatMap(within).forEach(place))
+    .observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', () => document.querySelectorAll(bubbles).forEach(place));
+})();

@@ -53,8 +53,11 @@ public sealed class MusicShould(HossAppFixture app)
   [Fact]
   public async Task WaitForTheFirstTapBeforeFetchingOrPlaying()
   {
-    // Playwright's EvaluateAsync counts as a user gesture, so nothing is evaluated before the real tap: an init script
-    // notes each trusted tap and each AudioContext made, and whether a tap came before it.
+    // Every Playwright call that runs script in the page counts as a user gesture (EvaluateAsync, and a locator's wait
+    // too: it polls the DOM by script), so nothing runs script in the page before the real tap. An init script notes
+    // each trusted tap and each AudioContext made, and whether a tap came before it, and says on the console when the
+    // page asks whether it has had a tap (hoss-music.js does, once it is asked for a tune; a console message is only
+    // read, never evaluated).
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     await context.AddInitScriptAsync("""
       window.__tapped = false;
@@ -62,6 +65,11 @@ public sealed class MusicShould(HossAppFixture app)
       addEventListener('pointerdown', e => { if (e.isTrusted) window.__tapped = true; }, { capture: true });
       const Base = window.AudioContext;
       window.AudioContext = class extends Base { constructor(...args) { super(...args); window.__made.push(window.__tapped); } };
+      const active = Object.getOwnPropertyDescriptor(UserActivation.prototype, 'hasBeenActive');
+      Object.defineProperty(UserActivation.prototype, 'hasBeenActive', {
+        configurable: true,
+        get() { const value = active.get.call(this); console.log(`hoss-test: asked, tapped ${value}`); return value; },
+      });
       """);
     var page = await context.NewPageAsync();
     var fetched = new List<string>();
@@ -69,9 +77,10 @@ public sealed class MusicShould(HossAppFixture app)
     var errors = new List<string>();
     page.PageError += (_, error) => errors.Add(error);
     var module = page.WaitForRequestAsync(request => request.Url.EndsWith("/hoss-music.js"));
+    var asked = page.WaitForConsoleMessageAsync(new() { Predicate = message => message.Text.StartsWith("hoss-test: asked") });
     await page.GotoAsync("/");
-    await page.Locator("[data-testid=play-friends]").WaitForAsync();
-    await module;   // Music is on by default: the page has loaded the module and asked for the tune
+    await module;   // Music is on by default: the page has loaded the module
+    (await asked).Text.Should().Be("hoss-test: asked, tapped false", "the page asked for the tune before any tap");
 
     var beforeTap = fetched.ToList();
     await page.Mouse.ClickAsync(2, 2);

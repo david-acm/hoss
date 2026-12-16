@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Hoss.Domain;
+using Hoss.Features.GetFeatures;
 using Hoss.Features.JoinGame;
 using Hoss.Ui.Theme;
 using static Hoss.E2eTests.SummaryShould;
@@ -87,6 +88,152 @@ public sealed class ChristmasShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=landing-cross]")).ToHaveCountAsync(0);
   }
 
+  /// <summary>
+  /// The owner: the wise men were too visible walking behind the text at the page's foot. They ride on empty ground
+  /// instead, in two alternating passes, high just below the logo and low by their star (the owner's second ask): the
+  /// bands they cross (the full width, as they walk the whole page) meet no text, link, tile, button or field (the high
+  /// one only the plaque it passes behind), and their star meets none either, at every landing size (the iPhone app's edge-to-edge screen too), in both
+  /// themes, with the page's longest column (LEARN TO PLAY and Records on) as well as the default one.
+  /// </summary>
+  [Theory]
+  [InlineData("wood", false)]
+  [InlineData("neon", false)]
+  [InlineData("wood", true)]
+  [InlineData("neon", true)]
+  public async Task WalkTheWiseMenOverEmptyGround(string theme, bool everyLink)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    using var flags = everyLink ? app.WithFlags(HossFeatures.LearnMode, HossFeatures.Records) : null;
+    var step = $"41-christmas-wise-men-{theme}{(everyLink ? "-links" : "")}";
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", AssertTheWiseMenCrossEmptyGroundAsync,
+      [.. Screens.Viewports, .. Screens.Phones], theme, touch: false);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", AssertTheWiseMenCrossEmptyGroundAsync,
+      Island, theme, touch: false, safeArea: Screens.SafeArea.DynamicIsland);
+  }
+
+  /// <summary>
+  /// With BACK TO YOUR GAME on top the column is longer: the wise men still cross only empty ground (the high pass only
+  /// where the riders fit between the small sign and the card above it, else the low band), and on a short phone (650px tall or less), where the
+  /// column fills the screen down to its foot, they stay out rather than walk behind it.
+  /// </summary>
+  [Theory]
+  [InlineData("wood", false)]
+  [InlineData("neon", false)]
+  [InlineData("wood", true)]
+  [InlineData("neon", true)]
+  public async Task KeepTheWiseMenOffTheWayBackToAGame(string theme, bool everyLink)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    using var flags = everyLink ? app.WithFlags(HossFeatures.LearnMode, HossFeatures.Records) : null;
+    using var api = app.Api();
+    var code = await CreateGameAsync(api);
+    var alice = (await ReadAsync<JoinGameResponse>(await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = "Alice", team = "NorthSouth" }))).PlayerId;
+
+    async Task Resuming(IPage page)
+    {
+      await Assertions.Expect(page.Locator("[data-testid=resume-card]")).ToBeVisibleAsync();
+      if (page.ViewportSize!.Width < 720 && page.ViewportSize.Height <= 650)
+        await Assertions.Expect(page.Locator("[data-testid=wise-men]")).ToBeHiddenAsync();
+      else
+        // The small sign sits between the card and the field (or beside the corner bar): where the riders don't fit
+        // under it, the low band only.
+        await AssertTheWiseMenCrossEmptyGroundAsync(page, highPass: false);
+    }
+
+    var step = $"41-christmas-wise-men-resume-{theme}{(everyLink ? "-links" : "")}";
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, [.. Screens.Viewports, .. Screens.Phones], theme,
+      seatOf: $"/games/{code}/play?playerId={alice}", touch: false);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, Island, theme,
+      seatOf: $"/games/{code}/play?playerId={alice}", touch: false, safeArea: Screens.SafeArea.DynamicIsland);
+  }
+
+  /// <summary>The things on the landing page a player reads or taps, which the wise men's bands keep clear of.</summary>
+  private const string LandingContent =
+    "h1, h2, p, a, button, input, label, section, .tile, .tagline, .fan, .foot, .mud-input-control, [data-testid=corner-bar]";
+
+  /// <summary>
+  /// Where the procession is at a share of its walk (the ride paused there): the riders' band, top of the highest king
+  /// to the bottom of the lowest. The walk alternates two passes (the owner): a high one just below the logo, then a
+  /// low one by the star, so <c>.27</c> is the middle of the high pass and <c>.8</c> of the low one.
+  /// </summary>
+  private const string RidersAt = """
+    f => {
+      const root = document.querySelector('[data-testid=wise-men]');
+      const walk = [root.querySelector('.lane'), root.querySelector('.procession')].flatMap(e => e.getAnimations());
+      for (const a of walk) {
+        a.pause();
+        a.currentTime = a.effect.getComputedTiming().duration * (f + 1) + a.effect.getTiming().delay;
+      }
+      const kings = [...root.querySelectorAll('svg.king')].map(k => k.getBoundingClientRect());
+      return [Math.min(...kings.map(k => k.top)), Math.max(...kings.map(k => k.bottom))];
+    }
+    """;
+
+  /// <summary>
+  /// Both passes cross empty ground. The low pass (its riders' full-width band) and the star's own box meet nothing of
+  /// <see cref="LandingContent"/>. The high pass rides with its feet just below the logo (between the plaque's foot and
+  /// whatever follows it), above the low one, and meets nothing either but the plaque itself, which it walks behind;
+  /// where that would put the riders behind the corner bar (a short phone, its small sign beside the bar) there is no
+  /// ground up there and both passes keep to the low band. A screen 700px tall or more always has the high pass.
+  /// </summary>
+  private static Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page) =>
+    AssertTheWiseMenCrossEmptyGroundAsync(page, highPass: page.ViewportSize!.Height >= 700);
+
+  /// <inheritdoc cref="AssertTheWiseMenCrossEmptyGroundAsync(IPage)"/>
+  /// <param name="highPass">Whether this screen must have the high pass (else it may keep to the low band).</param>
+  private static async Task AssertTheWiseMenCrossEmptyGroundAsync(IPage page, bool highPass)
+  {
+    await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
+    await page.EvaluateAsync("document.fonts.ready");
+    // Placed once the page's column has settled (the theme, the fonts): a tall screen always gets its high pass.
+    await Assertions.Expect(page.Locator(highPass ? "[data-testid=wise-men][data-passes='2']" : "[data-testid=wise-men][data-passes]"))
+      .ToHaveCountAsync(1);
+    await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
+    var size = $"{page.ViewportSize!.Width}x{page.ViewportSize.Height}";
+    var high = await page.EvaluateAsync<double[]>(RidersAt, .27);
+    var low = await page.EvaluateAsync<double[]>(RidersAt, .8);
+
+    var logo = (await page.Locator("h1:has([data-testid=logo])").BoundingBoxAsync())!;
+    var twoPasses = high[1] < low[0];
+    if (highPass)
+      twoPasses.Should().BeTrue($"the kings take a high pass below the logo and a low one by the star at {size} (high {high[0]:0}-{high[1]:0}, low {low[0]:0}-{low[1]:0})");
+    if (twoPasses)
+    {
+      high[1].Should().BeInRange(logo.Y + logo.Height, logo.Y + logo.Height + 24, $"the high pass rides just below the logo at {size}");
+      (await HitsAsync(page, high, star: false, except: "h1")).Should().BeEmpty($"the high pass crosses empty ground at {size}");
+    }
+    else
+      high.Should().Equal(low, $"without ground up there both passes keep to the low band at {size}");
+
+    (await HitsAsync(page, low, star: true)).Should().BeEmpty($"the low pass and the star cross empty ground at {size}");
+  }
+
+  /// <summary>
+  /// What of <see cref="LandingContent"/> (less <paramref name="except"/>, which the riders may pass behind) meets the
+  /// riders' band <paramref name="band"/> across the whole width, and with <paramref name="star"/> the star's box too.
+  /// </summary>
+  private static Task<string[]> HitsAsync(IPage page, double[] band, bool star, string? except = null) =>
+    page.EvaluateAsync<string[]>("""
+      ([content, band, withStar, except]) => {
+        const [top, bottom] = band;
+        const star = document.querySelector('[data-testid=wise-men] svg.guiding-star').getBoundingClientRect();
+        const box = r => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`;
+        const out = [];
+        for (const e of document.querySelectorAll(content)) {
+          if (e.closest('[data-season]')) continue;   // a decoration's own parts
+          if (except && e.matches(except)) continue;
+          const r = e.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2 || getComputedStyle(e).visibility === 'hidden') continue;
+          const name = e.dataset.testid ?? (e.tagName.toLowerCase() + '.' + e.className);
+          if (r.top < bottom && top < r.bottom)
+            out.push(`riders (y ${Math.round(top)}-${Math.round(bottom)}) behind ${name} at ${box(r)}`);
+          if (withStar && r.left < star.right && star.left < r.right && r.top < star.bottom && star.top < r.bottom)
+            out.push(`star (${box(star)}) behind ${name} at ${box(r)}`);
+        }
+        return out;
+      }
+      """, new object?[] { LandingContent, band, star, except });
+
   /// <summary>Under reduced motion the procession stands still; while the page is hidden the walk pauses.</summary>
   [Fact]
   public async Task StillTheWiseMenUnderReducedMotionAndPauseThemWhileHidden()
@@ -94,12 +241,27 @@ public sealed class ChristmasShould(HossAppFixture app)
     using var season = app.InSeason(Season.Christmas);
     const string Running = "[...document.querySelectorAll('[data-testid=wise-men] *')].flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length";
 
-    await using (var still = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce }))
+    await using (var still = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce, ViewportSize = new() { Width = 1280, Height = 800 },
+    }))
     {
       var page = await still.NewPageAsync();
       await page.GotoAsync("/");
       await Assertions.Expect(page.Locator("[data-testid=wise-men] svg.king")).ToHaveCountAsync(3);
       (await page.EvaluateAsync<int>(Running)).Should().Be(0, "a still procession under reduced motion");
+      await Assertions.Expect(page.Locator("[data-testid=wise-men][data-passes='2']")).ToHaveCountAsync(1);
+
+      // Standing on the high pass's ground: feet just below the logo, beside it (left of the plaque), not behind it.
+      var logo = (await page.Locator("h1:has([data-testid=logo])").BoundingBoxAsync())!;
+      var riders = await page.EvaluateAsync<double[]>("""
+        () => {
+          const kings = [...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect());
+          return [Math.max(...kings.map(k => k.right)), Math.max(...kings.map(k => k.bottom))];
+        }
+        """);
+      riders[1].Should().BeInRange(logo.Y + logo.Height, logo.Y + logo.Height + 24, "they stand on the high pass, just below the logo");
+      riders[0].Should().BeLessThanOrEqualTo(logo.X, "beside the plaque, not behind it");
     }
 
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
@@ -290,8 +452,9 @@ public sealed class ChristmasShould(HossAppFixture app)
     return (context, page);
   }
 
-  // Calmer since TestFlight build 64 (owner: "too sensitive"): the near snow moves about half a pixel a degree of tilt
-  // (it was one), and no further than 21 px however far the phone tilts (it was 32).
+  // Calmer since TestFlight build 64 (owner: "too sensitive"): the near snow moves about half a pixel a degree for a small
+  // tilt (it was one). Then (owner: "increase the parallax a bit, not the sensitivity") a real tilt carries it
+  // further, up to about 30 px (it was 21; 32 before build 64), while a small tilt moves it about as little as before.
   [Fact]
   public async Task LeanTheSnowGentlyForASmallTilt()
   {
@@ -302,7 +465,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     await TiltAsync(page, 10);
     var range = await NearRangeAsync(page, 0, 2000);
 
-    (-range[0]).Should().BeInRange(2.5, 7, "a 10° tilt moves the near snow a few pixels");
+    (-range[0]).Should().BeInRange(4, 7, "a 10° tilt still moves the near snow only a few pixels");
   }
 
   [Fact]
@@ -315,7 +478,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     await TiltAsync(page, 60);
     var range = await NearRangeAsync(page, 0, 2500);
 
-    (-range[0]).Should().BeInRange(15, 21, "a phone tipped right over leans the near snow at most 21 px");
+    (-range[0]).Should().BeInRange(26, 31, "a phone tipped right over leans the near snow about 30 px, no further");
   }
 
   [Fact]
@@ -336,7 +499,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       """);
     var range = await NearRangeAsync(page, 1000, 2000);
 
-    (range[1] - range[0]).Should().BeLessThan(0.5, "the flakes glide, they do not tremble with the hand");
+    (range[1] - range[0]).Should().BeLessThan(0.5, "the flakes glide, they do not tremble with the hand, even with the longer lean");
   }
 
   /// <summary>
@@ -382,7 +545,7 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     await page.Mouse.MoveAsync(1270, 400, new() { Steps = 4 });
     await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] < -12");
-    (-(await NearRangeAsync(page, 0, 1500))[0]).Should().BeLessThanOrEqualTo(21, "the pointer leans the snow as far as the tilt, no further");
+    (-(await NearRangeAsync(page, 0, 1500))[0]).Should().BeInRange(26, 31, "the pointer leans the snow as far as the tilt, no further");
     await page.Mouse.MoveAsync(10, 400, new() { Steps = 4 });
     await page.WaitForFunctionAsync($"() => ({LayerShift})()[0] > 12");
   }
@@ -662,8 +825,9 @@ public sealed class ChristmasShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// The star the kings follow and the small cross under it stay in one column; where the cross shows above the
-  /// procession (a screen 720px wide and tall or more) it stands between the star and the tallest rider.
+  /// The star the kings follow and the small cross under it stay in one column, the cross under the star; where the
+  /// procession's low pass runs under the column (a screen 720px wide and tall or more) it stands between the star
+  /// and the tallest rider of that pass.
   /// </summary>
   private static async Task AssertTheCrossStandsUnderTheStarAsync(IPage page)
   {
@@ -673,13 +837,13 @@ public sealed class ChristmasShould(HossAppFixture app)
     var star = (await page.Locator("[data-testid=wise-men] svg.guiding-star").BoundingBoxAsync())!;
     var mark = (await cross.BoundingBoxAsync())!;
     ((double)mark.X + mark.Width / 2).Should().BeApproximately((double)star.X + star.Width / 2, 4, "the cross stands in the star's column");
-    // A phone's column runs down to the riders (the cross stands below its foot there, SeasonCross): column only.
+    ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
+    // A phone's riders cross the strip under its foot with the star on their line, and stop short of its column.
     if (page.ViewportSize!.Width < 720)
       return;
-    var riders = await page.EvaluateAsync<double>(
-      "Math.min(...[...document.querySelectorAll('[data-testid=wise-men] svg.king')].map(k => k.getBoundingClientRect().top))");
-    ((double)mark.Y).Should().BeGreaterThanOrEqualTo(star.Y + star.Height, "the cross is under the star");
-    ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders");
+    // The low pass, the one that ends under the star (the high one crosses under the logo, far above it).
+    var riders = (await page.EvaluateAsync<double[]>(RidersAt, .8))[0];
+    ((double)mark.Y + mark.Height).Should().BeLessThanOrEqualTo(riders, "and above the riders of the low pass");
   }
 
   /// <summary>The snow is behind the page (z-index -1) and never takes a tap.</summary>
