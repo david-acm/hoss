@@ -13,27 +13,27 @@
     <div class="seat @(player is not null && player.PlayerId == MyPlayerId ? "mine" : "") @(player is null ? "empty" : "")" data-testid="seat-@seat.Number">
       @if (player is null)
       {
-        <span class="player-name muted">Empty seat</span>
+        <span class="player-name muted">@W.Lobby.EmptySeat</span>
         @if (firstFree && ShowAddBot)
         {
           <MudButton Variant="Variant.Outlined"
                      Color="Color.Primary"
                      Disabled="AddBotDisabled"
                      Class="add-bot"
-                     aria-label="@($"Add a bot to {BotTarget}")"
+                     aria-label="@BotTarget"
                      data-testid="@($"add-bot-{Team}")"
-                     OnClick="() => OnAddBot.InvokeAsync()"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>ADD BOT</MudButton>
+                     OnClick="() => OnAddBot.InvokeAsync()"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>@W.Lobby.AddBot</MudButton>
         }
       }
       else
       {
-        <span class="player-name">@player.Name@(player.PlayerId == MyPlayerId ? " (you)" : "")</span>
+        <span class="player-name">@player.Name@(player.PlayerId == MyPlayerId ? W.Lobby.You : "")</span>
         <span class="seat-tags">
           @if (player.Bot is { } level)
           {
             <BotMarker Level="level" ShowLevel="true" />
           }
-          <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? "Ready" : "Not ready")</span>
+          <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? W.Lobby.Ready : W.Lobby.NotReady)</span>
         </span>
       }
     </div>
@@ -47,11 +47,14 @@
                Disabled="JoinDisabled"
                Class="join"
                data-testid="@($"join-{Team}")"
-               OnClick="() => OnJoin.InvokeAsync(Team)"><SnowCap Variant="@(Team == Team.NorthSouth ? 2 : 1)" />Join</MudButton>
+               OnClick="() => OnJoin.InvokeAsync(Team)"><SnowCap Variant="@(Team == Team.NorthSouth ? 2 : 1)" />@W.Lobby.Join</MudButton>
   }
 </div>
 
 @code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter, EditorRequired]
   public Team Team { get; set; }
 
@@ -95,9 +98,10 @@
   private int? FirstFreeSeat => Seat.Of(Team).Select(s => (int?)s.Number).FirstOrDefault(n => Players.All(p => p.Seat != n));
 
   /// <summary>"US" / "THEM" once seated; before that the team's players by seat ("TEAM ALICE &amp; CAROL"), or "OPEN TEAM".</summary>
-  private string Name => Seated ? (Us ? "US" : "THEM")
-    : Players.Count == 0 ? "OPEN TEAM"
-    : "TEAM " + string.Join(" & ", Players.OrderBy(p => p.Seat).Select(p => p.Name.ToUpperInvariant()));
+  private string Name => Seated ? (Us ? W.Lobby.Us : W.Lobby.Them)
+    : Players.Count == 0 ? W.Lobby.OpenTeam
+    : W.Lobby.Team(string.Join(W.Lobby.And, Players.OrderBy(p => p.Seat).Select(p => p.Name.ToUpperInvariant())));
 
-  private string BotTarget => Seated ? (Us ? "your team" : "the other team") : Name;
+  /// <summary>+ ADD BOT read out: "Add a bot to your team".</summary>
+  private string BotTarget => Seated ? (Us ? W.Lobby.AddBotToYourTeam : W.Lobby.AddBotToOtherTeam) : W.Lobby.AddBotTo(Name);
 }
