@@ -85,6 +85,9 @@ public sealed class SpanishShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
       // The owner's review: NOSOTROS 0 · ELLOS 0 stays on one line (ELLOS once dropped to a second at 390).
       await AssertOneLineAsync(page, "[data-testid=resume-score]");
+      // The owner's pick: CONTINUAR, not SEGUIR, on one line beside the code.
+      await Assertions.Expect(page.Locator("[data-testid=resume-game]")).ToHaveTextAsync("Continuar");
+      await AssertOneLineAsync(page, "[data-testid=resume-game]");
       (await page.Locator("[data-testid=resume-strip]").BoundingBoxAsync())!.Height.Should().BeLessThanOrEqualTo(80, "the way back stays a slim strip");
     }, Sizes, theme, PickedSpanish, seatOf: seat);
 
@@ -94,7 +97,8 @@ public sealed class SpanishShould(HossAppFixture app)
       await page.Locator("[data-testid=play-friends]").ClickAsync();
       await Assertions.Expect(page.Locator("[data-testid=resume-ask-title]")).ToHaveTextAsync($"Sigues en la partida {code}");
       await Assertions.Expect(page.Locator("[data-testid=resume-ask-new]")).ToBeInViewportAsync(new() { Ratio = 1 });
-      // The owner's review: EMPEZAR OTRA (now NUEVA) once touched its button's edges on a phone.
+      // The owner's review: EMPEZAR OTRA (now NUEVA) once touched its button's edges on a phone; CONTINUAR is the owner's pick.
+      await Assertions.Expect(page.Locator("[data-testid=resume-ask-resume]")).ToHaveTextAsync("CONTINUAR");
       await AssertRoomyAsync(page, "[data-testid=resume-ask-resume]");
       await AssertRoomyAsync(page, "[data-testid=resume-ask-new]");
     }, Sizes, theme, PickedSpanish, seatOf: seat);
