@@ -461,6 +461,9 @@
         "lastDeal.swap.ask.request": "enum(Skip|BestCard|BestOf)",
         "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "lastDeal.swap.given": "card?",
+        "legalPlays": "array(card)",
+        "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
+        "winningSeat": "integer?",
         "traceParent": "string?"
       }
     },
@@ -602,6 +605,9 @@
         "lastDeal.swap.ask.request": "enum(Skip|BestCard|BestOf)",
         "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "lastDeal.swap.given": "card?",
+        "legalPlays": "array(card)",
+        "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
+        "winningSeat": "integer?",
         "traceParent": "string?"
       }
     },
