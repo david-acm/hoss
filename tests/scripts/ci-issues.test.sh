@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for .github/scripts/ci-issues.sh (#222): CI files what it finds as GitHub issues. `flaky` turns the records
 # test-retry.sh leaves for each retried test into ONE open issue per test (label `flaky`) with a comment per retry, and
-# a line saying the test moves to the nightly run once it needed a retry twice in 7 days (CLAUDE.md, flaky tests).
+# a line, and the label `quarantined`, once it needed a retry twice in 7 days (CLAUDE.md, flaky tests; quarantine.sh).
 # `chaos` does the same for every failing seed of the Chaos nightly (label `chaos`). A refused GitHub call is a warning:
 # the script never fails the job. Also the wiring in ci.yml and chaos-nightly.yml. A fake gh (python3) keeps issues,
 # comments and labels in a temp dir; no GitHub.
@@ -67,6 +67,13 @@ if (m := re.match(r"issues/(\d+)/comments$", rest)):
     if method == "GET": out(comments.get(n, []))
     c = {"id": 1000 + sum(len(v) for v in comments.values()), "body": body["body"], "created_at": os.environ["FAKE_NOW"]}
     comments.setdefault(n, []).append(c); save("comments", comments); out(c)
+if (m := re.match(r"issues/(\d+)/labels$", rest)) and method == "POST":
+    x = next(i for i in issues if i["number"] == int(m.group(1)))
+    x["labels"] += [l for l in body["labels"] if l not in x["labels"]]; save("issues", issues); out(x["labels"])
+if (m := re.match(r"issues/(\d+)$", rest)) and method == "GET":
+    x = next((i for i in issues if i["number"] == int(m.group(1))), None)
+    if x is None: notfound()
+    out({**x, "labels": [{"name": l} for l in x["labels"]]})
 if (m := re.match(r"labels/(.+)$", rest)) and method == "GET":
     name = urllib.parse.unquote(m.group(1))
     if name in load("repo_labels", []): out({"name": name})
@@ -154,7 +161,7 @@ t_the_retry_is_a_comment_with_run_pr_date_and_message() {
   local c; c="$(last_comment 200)"
   [ "$(comment_count 200)" = 1 ] && has 'https://github.com/o/r/actions/runs/77' "$c" && has 'PR #12' "$c" \
     && has 'feat/x' "$c" && has '2026-12-16' "$c" && has 'Timeout 5000ms exceeded.' "$c" && has 'step `e2e`' "$c" \
-    && has 'the rerun passed' "$c" && has 'Filed by CI' "$c" && ! has 'nightly' "$c"
+    && has 'the rerun passed' "$c" && has 'Filed by CI' "$c" && ! has 'Quarantined' "$c"
 }
 
 t_the_flaky_label_is_created_when_missing() {
@@ -185,25 +192,62 @@ t_a_closed_issue_is_not_reused() {
   [ "$(issue_count)" = 2 ] && [ "$(comment_count 31)" = 0 ]
 }
 
-t_two_retries_in_one_run_share_one_issue_and_say_nightly() {
+labels_of() { issues_json | jq -r --arg n "$1" '.[] | select(.number == ($n | tonumber)) | .labels | join(",")'; }
+
+t_two_retries_in_one_run_share_one_issue_and_quarantine_it() {
   record Ns.A.First e2e passed; record Ns.A.First chaos passed
   run flaky "$WORK/records"
-  [ "$(issue_count)" = 1 ] && [ "$(comment_count 200)" = 2 ] && has 'moves to the nightly run' "$(last_comment 200)"
+  [ "$(issue_count)" = 1 ] && [ "$(comment_count 200)" = 2 ] && has 'Quarantined' "$(last_comment 200)" \
+    && [ "$(labels_of 200)" = "flaky,quarantined" ]
 }
 
-t_a_second_retry_within_7_days_says_move_to_nightly() {
+t_a_second_retry_within_7_days_quarantines_the_test() {
   issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-13T08:00:00Z"
   record Ns.A.First unit passed
   run flaky "$WORK/records"
   local c; c="$(last_comment 31)"
-  has 'Retried 2 times in the last 7 days' "$c" && has 'moves to the nightly run' "$c" && has 'CLAUDE.md' "$c"
+  has 'Retried 2 times in the last 7 days' "$c" && has '**Quarantined.**' "$c" && has 'quarantine-nightly.yml' "$c" \
+    && has 'Closes #31' "$c" && [ "$(labels_of 31)" = "flaky,quarantined" ] \
+    && grep -qF 'POST repos/o/r/issues/31/labels {"labels": ["quarantined"]}' "$FAKE_LOG"
+}
+
+t_the_quarantine_is_never_silent() {
+  issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-13T08:00:00Z"
+  record Ns.A.First unit passed
+  run flaky "$WORK/records"
+  says '::warning title=Test quarantined::Ns.A.First' && grep -qF '| `Ns.A.First` | https://github.com/o/r/issues/31 (quarantined) |' "$GITHUB_STEP_SUMMARY"
+}
+
+t_the_quarantined_label_is_created_when_missing() {
+  issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-13T08:00:00Z"
+  record Ns.A.First unit passed
+  run flaky "$WORK/records"
+  grep -qF 'POST repos/o/r/labels {"name": "quarantined"' "$FAKE_LOG"
+}
+
+t_a_quarantined_test_is_not_labelled_again() {
+  issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-13T08:00:00Z"
+  python3 - "$WORK/gh/issues.json" <<'PY'
+import json, sys
+xs = json.load(open(sys.argv[1])); xs[0]["labels"].append("quarantined"); json.dump(xs, open(sys.argv[1], "w"))
+PY
+  record Ns.A.First e2e passed
+  run flaky "$WORK/records"
+  ! grep -qF 'issues/31/labels' "$FAKE_LOG" && has 'already quarantined' "$(last_comment 31)"
+}
+
+t_a_refused_label_warns_and_still_comments() {
+  issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-13T08:00:00Z"
+  record Ns.A.First unit passed
+  run flaky "$WORK/records" FAKE_GH_FAIL='POST .*/issues/31/labels'
+  exit_is 0 && says 'could not quarantine' && has 'could not be labelled' "$(last_comment 31)"
 }
 
 t_a_retry_older_than_7_days_does_not_count() {
   issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-08T08:00:00Z"
   record Ns.A.First unit passed
   run flaky "$WORK/records"
-  ! has 'nightly' "$(last_comment 31)"
+  ! has 'Quarantined' "$(last_comment 31)" && [ "$(labels_of 31)" = flaky ]
 }
 
 t_a_failed_rerun_is_said() {
@@ -338,8 +382,12 @@ check "the flaky label is created when missing" t_the_flaky_label_is_created_whe
 check "an existing label is not created again" t_an_existing_label_is_not_created_again
 check "an open issue for the test is reused, never a duplicate" t_an_open_issue_is_reused
 check "a closed issue is not reused" t_a_closed_issue_is_not_reused
-check "two retries in one run share one issue, and the second says nightly" t_two_retries_in_one_run_share_one_issue_and_say_nightly
-check "a second retry within 7 days says the test moves to the nightly" t_a_second_retry_within_7_days_says_move_to_nightly
+check "two retries in one run share one issue, and the second quarantines it" t_two_retries_in_one_run_share_one_issue_and_quarantine_it
+check "a second retry within 7 days quarantines the test (label, comment)" t_a_second_retry_within_7_days_quarantines_the_test
+check "a quarantine is a warning and a summary row, never silent" t_the_quarantine_is_never_silent
+check "the quarantined label is created when missing" t_the_quarantined_label_is_created_when_missing
+check "a test already quarantined is not labelled again" t_a_quarantined_test_is_not_labelled_again
+check "a refused label warns, and the comment says so" t_a_refused_label_warns_and_still_comments
 check "a retry older than 7 days does not count" t_a_retry_older_than_7_days_does_not_count
 check "a rerun that failed too is said" t_a_failed_rerun_is_said
 check "a push to main names the branch, no PR" t_a_push_to_main_names_the_branch
