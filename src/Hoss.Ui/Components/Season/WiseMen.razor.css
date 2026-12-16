@@ -223,6 +223,7 @@
 /* No ground for the low band (hoss-wise-men.js, data-passes="high"): both passes walk high, the lane lifted throughout.
    A phone's star stands on the riders' own line: it rises with them (and the cross under it, SeasonCross). */
 .wise-men[data-passes="high"] .lane {
+  transform: translateY(-100%);   /* where nothing animates, too */
   animation-name: wise-men-lane-high;
 }
 
