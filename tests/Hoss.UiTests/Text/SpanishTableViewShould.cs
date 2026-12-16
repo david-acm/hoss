@@ -28,7 +28,7 @@ public sealed class SpanishTableViewShould
 
     view.Status.Should().Be("TU APUESTA");
     view.StatusDetail.Should().Be("Supera 3");
-    view.BidSlots.Single(s => s.Next is not null).Next.Should().Be("TU APUESTA");
+    view.BidSlots.Single(s => s.Next is not null).Next.Should().Be("TE TOCA");
   }
 
   [Fact]
@@ -46,7 +46,7 @@ public sealed class SpanishTableViewShould
   {
     var view = View(AnasTurnToFollowSpades());
 
-    view.Status.Should().Be("ELIGE UNA CARTA PARA JUGAR");
+    view.Status.Should().Be("JUEGA UNA CARTA");
     view.StatusDetail.Should().Be($"Dee va ganando con A{S(Suit.Spades)}");
     view.FollowHint.Should().Be($"Sigue el {S(Suit.Spades)}");
     view.Need.Should().Be("META 4");
@@ -68,7 +68,7 @@ public sealed class SpanishTableViewShould
   public void WordTheSwapForTheLonePlayerAndTheirPartner()
   {
     var ana = View(HossSwap(["JS", "JC", "AS", "KS", "QS", "9H"]));
-    ana.Status.Should().Be("ELIGE UNA CARTA PARA DEJAR");
+    ana.Status.Should().Be("DEJA UNA CARTA");
     ana.SwapTitle.Should().Be("JUEGAS SIN PAREJA");
 
     var cy = View(HossSwap(["AH", "KS", "9S", "QD", "10C", "9C"], new PartnerAsk(PartnerCardRequest.BestOf, Suit.Spades)), playerId: 3);

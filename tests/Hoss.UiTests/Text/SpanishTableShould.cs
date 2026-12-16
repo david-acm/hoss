@@ -50,8 +50,8 @@ public sealed class SpanishTableShould : UiTest
     TextOf(cut.Find("[data-testid=status-detail]")).Should().Be("Supera 3");
     TextOf(cut.Find("[data-testid=bid-top] .value")).Should().Be("PASO");
     TextOf(cut.Find("[data-testid=bid-left] .bid-card .caption")).Should().Be("APUESTA");
-    TextOf(cut.Find("[data-testid=bid-right] [data-testid=high-bid-tag]")).Should().Be("MÁS ALTA");
-    TextOf(cut.Find("[data-testid=bid-bottom] [data-testid=bid-next]")).Should().Be("TU APUESTA");
+    TextOf(cut.Find("[data-testid=bid-right] [data-testid=high-bid-tag]")).Should().Be("MAYOR");
+    TextOf(cut.Find("[data-testid=bid-bottom] [data-testid=bid-next]")).Should().Be("TE TOCA");
     TextOf(cut.Find("[data-testid=bid-Pass]")).Should().Be("PASO");
     cut.Find("[data-testid=bid-Four]").GetAttribute("aria-label").Should().Be("Apostar 4");
     cut.Find("[data-testid=bid-pad]").GetAttribute("aria-label").Should().Be("Tu apuesta");
@@ -111,12 +111,12 @@ public sealed class SpanishTableShould : UiTest
   {
     var cut = Open(AnasTurnToFollowSpades());
 
-    TextOf(cut.Find("[data-testid=status]")).Should().Be("ELIGE UNA CARTA PARA JUGAR");
+    TextOf(cut.Find("[data-testid=status]")).Should().Be("JUEGA UNA CARTA");
     TextOf(cut.Find("[data-testid=status-detail]")).Should().Be($"Dee va ganando con A{S(Suit.Spades)}");
     TextOf(cut.Find("[data-testid=play]")).Should().Be("JUGAR");
     TextOf(cut.Find("[data-testid=last-trick]")).Should().Be("ÚLTIMA");
     cut.Find("[data-testid=last-trick]").GetAttribute("aria-label").Should().Be("Ver la última mano");
-    TextOf(cut.Find("[data-testid=table] [data-testid=tricks-line]")).Replace(" ", "").Should().Be("MANOSNOSOTROS0·ELLOS1·META4");
+    TextOf(cut.Find("[data-testid=table] [data-testid=tricks-line]")).Replace(" ", "").Should().Be("MANOSNOS0·ELLOS1·META4");
     cut.Find("[data-testid=card-KS]").GetAttribute("aria-label").Should().Be("Rey de picas, se puede jugar");
     cut.Find("[data-testid=card-JD] [data-testid=bar]").TextContent.Should().Be("I");
   }
