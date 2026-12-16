@@ -311,6 +311,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Layer | Project | Owns |
 |---|---|---|
 | Unit / decider | `Hoss.Tests` | every game rule: deciders `(command, state) → events`, `Trumps`, `HossGame.Fold`, value types. Arrange state by folding events (`Lobby.Given(...)`). |
+| JS unit | `tests/Hoss.JsTests` (`node --test`, plain Node: no package, no browser) | the logic of `src/Hoss.Ui/wwwroot`'s scripts: the music's unlock, recovery and playlists, the feedback scheduler, patterns and host relay, the idle reminder's timings, the snow's tilt and the blizzard. A fake page and clock (`browser.mjs`: timers, frames, Web Audio, vibrate, visibility) that only moves when the test moves it; `fresh.mjs` imports a new copy of a script per test. Run: `node --test tests/Hoss.JsTests/*.test.mjs` (a glob: Node 22 refuses the folder). In Build & test, `prepush.sh` and `coverage.sh`. |
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
@@ -514,7 +515,7 @@ ask (#110: every own-move banner counts).
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
 Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
 classes you added or touched (the red/green commits still prove the new behaviour locally). One command does all of
-it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, codegen drift, shellcheck on the
+it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, the JS unit tests, codegen drift, shellcheck on the
 scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
 adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
@@ -551,7 +552,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
+`git diff --exit-code`), the JS unit tests, and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test, the chaos shards and the E2E shards, **Flaky test issues** (files
 the retried tests, see Flaky tests above), and last **CI result**. The E2E and Chaos shards
@@ -591,7 +592,7 @@ gate with `EXPECT_REPORTS` (6), so a shard whose report is missing, or covers no
 fails it. **JS coverage:** with `HOSS_JS_COVERAGE` set (CI's E2E shards) the E2E fixture records Chromium's coverage of
 `src/Hoss.Ui/wwwroot/hoss-*.js` (`JsCoverage.cs`: Playwright for .NET has no `page.coverage`, so CDP's precise binary block
 coverage from each page's start, written when its context closes); the Coverage gate job, which then also needs the E2E
-shards, turns every shard's files into one Cobertura report (`tests/scripts/js-coverage.mjs`, plain Node, tested by
+shards, turns every shard's files and the JS unit tests' (`NODE_V8_COVERAGE`, Build & test's `js-coverage-unit`) into one Cobertura report (`tests/scripts/js-coverage.mjs`, plain Node, tested by
 `js-coverage.test.mjs`), adds line coverage per script to the summary and reports the PR's changed JS lines (`js-diff.md`,
 `JS_COVERAGE`): **report only** until `JS_FAIL_UNDER` is set. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
 element silently drops assemblies or empties the report, which a diff gate reads as "covered". The gate therefore
