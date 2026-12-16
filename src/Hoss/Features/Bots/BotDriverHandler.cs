@@ -9,7 +9,8 @@ namespace Hoss.Features.Bots;
 /// Beside the realtime push: after every committed <see cref="GameChanged"/> it reloads the game and, when a
 /// bot is to move, waits the bot's thinking time (<see cref="BotSettings"/>) and sends that bot's
 /// <see cref="BotTurn"/>. Nothing is sent while a human is to move, so a game with bots waits for its
-/// humans as any game does.
+/// humans as any game does. A LEARN TO PLAY table the learner holds (<see cref="LessonHolds"/>) sends its turn when the
+/// hold ends.
 /// </summary>
 /// <remarks>
 /// The wait happens here rather than through Wolverine's scheduled delivery: a message scheduled from a
@@ -22,7 +23,7 @@ public static class BotDriverHandler
 {
   public const string Queue = "bots";
 
-  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, CancellationToken ct)
+  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, LessonHolds holds, CancellationToken ct)
   {
     var game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(message.GameId), ct);
     if (game is null || BotTurn.Due(game) is not { } turn)
@@ -31,6 +32,7 @@ public static class BotDriverHandler
     var delay = BotTurn.DelayFor(game, settings.Value, pace);
     if (delay > TimeSpan.Zero)
       await Task.Delay(delay, ct);
+    await holds.WaitAsync(message.GameId, ct);   // a learner reading the coach holds the bots (LessonHolds)
     return turn;
   }
 }
