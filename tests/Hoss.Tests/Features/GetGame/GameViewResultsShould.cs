@@ -1,0 +1,125 @@
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+using static Hoss.Domain.HossEvents;
+using static Hoss.Tests.Lobby;
+using static Hoss.Tests.Leaving;
+using static Hoss.Tests.Table;
+
+namespace Hoss.Tests.Features.GetGame;
+
+/// <summary>
+/// The rules' results for the viewer's seat (docs/decisions/0010-server-sends-results.md): the cards they may play and the
+/// bids they may make, in their own view only and only on their move; and the seat winning the trick so far, which is
+/// public. The app shows these and computes none of them.
+/// </summary>
+public class GameViewResultsShould
+{
+  // Trick 2 of SpadesHand: Cid led KH, Dee holds 10C AC QD 10H AH and must follow hearts.
+  private static readonly HossGame DeeToFollowHearts = Given([.. PlayingSpades, .. SpadesTricks(1), Played(Cid, "KH")]);
+
+  [Fact]
+  public void Give_the_viewer_on_their_move_the_cards_that_follow_the_suit_led()
+  {
+    GameView.For(DeeToFollowHearts, viewer: Dee).LegalPlays.Should().BeEquivalentTo(Cards("10H AH"));
+  }
+
+  [Fact]
+  public void Give_every_card_when_the_viewer_cannot_follow()
+  {
+    // Trick 3: Dee led AC; Ann holds JC (the left bar: a trump, not a club) 9D KD KS, so no club.
+    var game = Given([.. PlayingSpades, .. SpadesTricks(2), Played(Dee, "AC")]);
+
+    GameView.For(game, viewer: Ann).LegalPlays.Should().BeEquivalentTo(Cards("JC 9D KD KS"));
+  }
+
+  [Fact]
+  public void Give_the_leader_every_card_they_hold()
+  {
+    GameView.For(Given(PlayingSpades), viewer: Cid).LegalPlays.Should().BeEquivalentTo(FirstHands[new Seat(2)]);
+  }
+
+  [Fact]
+  public void Give_no_plays_to_a_seat_whose_move_it_is_not_to_a_spectator_or_to_the_push()
+  {
+    GameView.For(DeeToFollowHearts, viewer: Ann).LegalPlays.Should().BeEmpty();
+    GameView.For(DeeToFollowHearts, viewer: null).LegalPlays.Should().BeEmpty();
+    GameView.For(DeeToFollowHearts, viewer: new PlayerId(99)).LegalPlays.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Give_no_plays_to_a_viewer_who_left()
+  {
+    var game = Given([.. PlayingSpades, .. SpadesTricks(1), Played(Cid, "KH"), Left(Dee, 3)]);
+
+    GameView.For(game, viewer: Dee).LegalPlays.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Give_the_first_bidder_every_bid_but_double_hoss()
+  {
+    GameView.For(After(), viewer: Cid).LegalBids.Should().Equal(
+      Bid.Pass, Bid.One, Bid.Two, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss);
+  }
+
+  [Fact]
+  public void Give_only_the_bids_above_the_high_bid()
+  {
+    GameView.For(After(Placed(Cid, Bid.Four)), viewer: Dee).LegalBids.Should().Equal(Bid.Pass, Bid.Five, Bid.Six, Bid.Hoss);
+  }
+
+  [Fact]
+  public void Make_the_dealer_bid_when_everyone_passed()
+  {
+    var game = After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass));
+
+    GameView.For(game, viewer: Bob).LegalBids.Should().Equal(Bid.One, Bid.Two, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss);
+  }
+
+  [Fact]
+  public void Let_the_dealer_answer_a_hoss_with_a_double_hoss()
+  {
+    var game = After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass));
+
+    GameView.For(game, viewer: Bob).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+  }
+
+  [Fact]
+  public void Give_no_bids_to_a_seat_whose_bid_it_is_not_or_to_the_push()
+  {
+    GameView.For(After(), viewer: Dee).LegalBids.Should().BeEmpty();
+    GameView.For(After(), viewer: null).LegalBids.Should().BeEmpty();
+    GameView.For(Given(PlayingSpades), viewer: Cid).LegalBids.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Name_the_seat_winning_the_trick_so_far_to_everyone()
+  {
+    var game = Given([.. PlayingSpades, .. SpadesTricks(1), Played(Cid, "KH"), Played(Dee, "AH")]);
+
+    GameView.For(game, viewer: null).WinningSeat.Should().Be(3);
+    GameView.For(game, viewer: Ann).WinningSeat.Should().Be(3);
+  }
+
+  [Fact]
+  public void Name_the_leader_as_winning_once_the_first_card_is_down()
+  {
+    GameView.For(DeeToFollowHearts, viewer: null).WinningSeat.Should().Be(2);
+  }
+
+  [Fact]
+  public void Name_a_trump_as_winning_over_the_suit_led()
+  {
+    // Trick 4: Ann leads JC (the left bar), Bob plays AS: the left bar beats the ace of trump.
+    var game = Given([.. PlayingSpades, .. SpadesTricks(3), Played(Ann, "JC"), Played(Bob, "AS")]);
+
+    GameView.For(game, viewer: null).WinningSeat.Should().Be(0);
+  }
+
+  [Fact]
+  public void Name_no_winning_seat_before_a_card_is_down_or_outside_play()
+  {
+    GameView.For(Given(PlayingSpades), viewer: null).WinningSeat.Should().BeNull();
+    GameView.For(After(), viewer: null).WinningSeat.Should().BeNull();
+    GameView.For(Given([.. PlayingSpades, .. SpadesTricks(1)]), viewer: null).WinningSeat.Should().BeNull();
+  }
+}

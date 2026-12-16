@@ -6,7 +6,8 @@ namespace Hoss.UiTests.Harness;
 /// <summary>
 /// Game replies for the table screens, as the API would send them. The viewer is Ana (player 1, seat 0,
 /// NorthSouth) unless a test says otherwise: Ben sits on her left (seat 1), her partner Cy across (seat 2),
-/// Dee on her right (seat 3). Each builder states the whole reply; there are no game rules here.
+/// Dee on her right (seat 3). Each builder states the whole reply; the server's results (legal plays and bids, the
+/// winning seat) come from <see cref="Served"/>, standing in for the server's <c>GameView</c>.
 /// </summary>
 public static class Tables
 {
@@ -61,7 +62,7 @@ public static class Tables
     };
 
   public static GameResponse Playing(string[] hand, int current, int leader, (int Seat, string Card)[] plays,
-    Suit trump = Suit.Hearts, TrickView? last = null) =>
+    Suit trump = Suit.Hearts, TrickView? last = null) => Served.Results(
     new(Code, Four, EveryoneReady: true, Cards(hand))
     {
       Stage = GameStage.Playing,
@@ -75,7 +76,7 @@ public static class Tables
       CurrentTrick = new TrickView(leader, [.. plays.Select(p => new PlayView(p.Seat, Card.Parse(p.Card)))], WonBy: null),
       LastTrick = last ?? new TrickView(1, [new(1, Card.Parse("AC")), new(2, Card.Parse("10C")), new(3, Card.Parse("KC")), new(0, Card.Parse("9C"))], WonBy: 1),
       TricksTaken = new TricksView(NorthSouth: 0, EastWest: 1),
-    };
+    });
 
   /// <summary>
   /// Hand 9 was just scored: <paramref name="bidder"/> won the bid with <paramref name="bid"/>, their team

@@ -28,7 +28,10 @@ public sealed record BidLine(string Name, string Bid, bool High);
 /// <summary>
 /// The game as one viewer sees the table: seats relative to them (left is the next seat clockwise),
 /// teams as US / THEM, the sorted hand, which cards are playable now and the short state lines.
-/// The rules it needs (legal plays, bars, the winning card) come from <see cref="Trumps"/>, never a copy.
+/// The rules' results come from the server (docs/decisions/0010-server-sends-results.md): the cards and bids the viewer may
+/// play (<see cref="GameResponse.LegalPlays"/>, <see cref="GameResponse.LegalBids"/>) and the seat winning the trick
+/// (<see cref="GameResponse.WinningSeat"/>); what it still reads from <see cref="Trumps"/> only describes the table (the
+/// suit led, the bars, the order of the hand), never decides a move.
 /// Built fresh from each <see cref="GameResponse"/>; it holds no state of its own.
 /// </summary>
 public sealed class TableView
@@ -42,9 +45,7 @@ public sealed class TableView
     MySeat = Me?.Seat ?? 0;
     Us = new Seat(MySeat).Team;
     Hand = HandOrder.Sort(game.Hand, game.Trump);
-    Playable = IsMyTurn && game.Trump is { } trump
-      ? [.. Trumps.LegalPlays(game.Hand, LedCard, trump)]
-      : new HashSet<Card>();
+    Playable = IsMyTurn ? game.LegalPlays.ToHashSet() : new HashSet<Card>();
   }
 
   public static TableView For(GameResponse game, int? playerId) => new(game, playerId);
@@ -87,7 +88,7 @@ public sealed class TableView
   /// <summary>The viewer's cards in table order (<see cref="HandOrder"/>).</summary>
   public IReadOnlyList<Card> Hand { get; }
 
-  /// <summary>The cards the viewer may play right now; empty when it isn't their turn to play.</summary>
+  /// <summary>The cards the viewer may play right now, as the server sent them; empty when it isn't their turn to play.</summary>
   public IReadOnlySet<Card> Playable { get; }
 
   public PlayerView? At(int seat) => Game.Players.FirstOrDefault(p => p.Seat == seat);
@@ -166,8 +167,8 @@ public sealed class TableView
   /// <summary>It is the viewer's turn to bid.</summary>
   public bool IsMyBid => Stage == GameStage.Bidding && IsTurnOfMe;
 
-  /// <summary>The bids the viewer may make now (from <see cref="BidRules"/>); empty when it isn't their bid.</summary>
-  public IReadOnlyList<Bid> LegalBids => IsMyBid ? BidRules.Legal(IsDealer, Game.Bids.Select(b => b.Bid)) : [];
+  /// <summary>The bids the viewer may make now, as the server sent them; empty when it isn't their bid.</summary>
+  public IReadOnlyList<Bid> LegalBids => IsMyBid ? Game.LegalBids : [];
 
   /// <summary>The highest bid so far, or null while everyone has passed.</summary>
   public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
@@ -305,15 +306,15 @@ public sealed class TableView
     _ => null,
   };
 
-  /// <summary>The seat whose card wins the trick in progress so far (by <see cref="Trumps.WinningPlay"/>), once two cards are down.</summary>
-  public int? WinningSeat => Stage == GameStage.Playing && CurrentPlays.Count >= 2 && Trump is { } trump
-    ? CurrentPlays[Trumps.WinningPlay([.. CurrentPlays.Select(p => p.Card)], trump)].Seat
+  /// <summary>The seat whose card wins the trick in progress so far (the server's <see cref="GameResponse.WinningSeat"/>), shown once two cards are down.</summary>
+  public int? WinningSeat => Stage == GameStage.Playing && CurrentPlays.Count >= 2
+    ? Game.WinningSeat
     : null;
 
   /// <summary>"Your team is winning this trick" when you or your partner hold it, else "Dee is winning with A♠".</summary>
   public string? WinningLine => WinningSeat is not { } seat ? null
     : Seated && IsUs(seat) ? "Your team is winning this trick"
-    : $"{NameOf(seat)} is winning with {CardText.Short(CurrentPlays.First(p => p.Seat == seat).Card)}";
+    : CurrentPlays.FirstOrDefault(p => p.Seat == seat) is { } play ? $"{NameOf(seat)} is winning with {CardText.Short(play.Card)}" : null;
 
   /// <summary>
   /// On your turn with your partner winning the trick: the cards you may play that would take it from them

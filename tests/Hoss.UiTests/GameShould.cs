@@ -215,4 +215,17 @@ public sealed class GameShould : UiTest
 
     Hub.Disconnected.Should().BeTrue();
   }
+
+  [Fact]
+  public void MoveTheFocusBackOutOfTheGameInfoWhenItCloses()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    cut.Find("[data-testid=game-info]").Click();
+    var opened = JSInterop.Invocations.Count(i => i.Identifier == "Blazor._internal.domWrapper.focus");
+
+    cut.Find("[data-testid=game-info-sheet]").KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Escape" });
+
+    cut.FindAll("[data-testid=game-info-sheet]").Should().BeEmpty();
+    JSInterop.Invocations.Count(i => i.Identifier == "Blazor._internal.domWrapper.focus").Should().Be(opened + 1, "the ⓘ gets the focus back");
+  }
 }
