@@ -51,8 +51,10 @@ only while Music is on and only after the player's first tap (the browser's rule
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
 (`/games/{id}`) to the browser's share sheet or clipboard, at the player's tap; Hoss sends it nowhere. In the Christmas season `hoss-snow.js`
 (`Components/Season/Snowfall`, landing page and lobby) reads the device's tilt (`deviceorientation`; on a desktop the
-mouse position) to lean the falling snow: read on the device, used for that frame and dropped, never kept and never
-sent. iOS Safari asks first (`DeviceOrientationEvent.requestPermission`), once, from a tap on the page's ground. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
+mouse position) to lean the falling snow, and its motion (`devicemotion`: acceleration and rotation rate) to tell a
+shake that blows up a blizzard (`hoss-blizzard.js`): read on the device, used for that moment and dropped, never kept
+and never sent. iOS Safari asks first (`DeviceOrientationEvent.requestPermission`, one question for the orientation
+and the motion), once, from a tap on the page's ground. The Blazor circuit (`/_blazor`) and the game hub (`/hubs/game`) carry UI events and
 game updates to our own server only.
 
 ## Telemetry (only when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set; Azure)
