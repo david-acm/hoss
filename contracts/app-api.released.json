@@ -376,7 +376,7 @@
         "players[].ready": "boolean",
         "players[].cards": "integer",
         "players[].tricks": "integer",
-        "players[].bot": "enum(Easy|Medium)?",
+        "players[].bot": "enum(Easy|Medium|Hard)?",
         "players[].left": "boolean",
         "everyoneReady": "boolean",
         "hand": "array(card)",
@@ -444,7 +444,25 @@
         "history[].eastWestPoints": "integer",
         "history[].totals": "object",
         "history[].totals.northSouth": "integer",
-        "history[].totals.eastWest": "integer"
+        "history[].totals.eastWest": "integer",
+        "series": "object?",
+        "series.game": "integer",
+        "series.northSouth": "integer",
+        "series.eastWest": "integer",
+        "lastDeal": "object?",
+        "lastDeal.handNumber": "integer",
+        "lastDeal.dealer": "integer",
+        "lastDeal.hands": "array(object)",
+        "lastDeal.hands[].seat": "integer",
+        "lastDeal.hands[].cards": "array(card)",
+        "lastDeal.swap": "object?",
+        "lastDeal.swap.loneSeat": "integer",
+        "lastDeal.swap.partner": "integer",
+        "lastDeal.swap.ask": "object",
+        "lastDeal.swap.ask.request": "enum(Skip|BestCard|BestOf)",
+        "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "lastDeal.swap.given": "card?",
+        "traceParent": "string?"
       }
     },
     {
@@ -468,9 +486,16 @@
         "notes[].theme": "string?",
         "notes[].viewport": "string?",
         "notes[].userAgent": "string?",
+        "notes[].visitId": "uuid?",
         "page": "integer",
         "pageSize": "integer",
         "total": "integer"
+      }
+    },
+    {
+      "from": "GET /api/features",
+      "fields": {
+        "$": "map(boolean)"
       }
     },
     {
@@ -491,7 +516,7 @@
         "players[].ready": "boolean",
         "players[].cards": "integer",
         "players[].tricks": "integer",
-        "players[].bot": "enum(Easy|Medium)?",
+        "players[].bot": "enum(Easy|Medium|Hard)?",
         "players[].left": "boolean",
         "everyoneReady": "boolean",
         "hand": "array(card)",
@@ -559,7 +584,48 @@
         "history[].eastWestPoints": "integer",
         "history[].totals": "object",
         "history[].totals.northSouth": "integer",
-        "history[].totals.eastWest": "integer"
+        "history[].totals.eastWest": "integer",
+        "series": "object?",
+        "series.game": "integer",
+        "series.northSouth": "integer",
+        "series.eastWest": "integer",
+        "lastDeal": "object?",
+        "lastDeal.handNumber": "integer",
+        "lastDeal.dealer": "integer",
+        "lastDeal.hands": "array(object)",
+        "lastDeal.hands[].seat": "integer",
+        "lastDeal.hands[].cards": "array(card)",
+        "lastDeal.swap": "object?",
+        "lastDeal.swap.loneSeat": "integer",
+        "lastDeal.swap.partner": "integer",
+        "lastDeal.swap.ask": "object",
+        "lastDeal.swap.ask.request": "enum(Skip|BestCard|BestOf)",
+        "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "lastDeal.swap.given": "card?",
+        "traceParent": "string?"
+      }
+    },
+    {
+      "from": "push Reacted",
+      "fields": {
+        "gameId": "integer",
+        "seat": "integer",
+        "reaction": "string",
+        "reply": "object?",
+        "reply.seat": "integer",
+        "reply.reaction": "string"
+      }
+    },
+    {
+      "from": "hub React",
+      "fields": {
+        "$": "integer"
+      }
+    },
+    {
+      "from": "hub HoldForLesson",
+      "fields": {
+        "$": "integer"
       }
     }
   ]
