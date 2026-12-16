@@ -347,8 +347,8 @@ few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall
 at z-index -1, in three depths, far/mid/near, that `wwwroot/hoss-snow.js` shifts with the phone's tilt: the pointer on a
 desktop, a slow drift without either, nothing with reduced motion; a shake (the phone's `devicemotion`: jolts or twists back and
 forth; owner's decision: on a phone the tilt only leans the snow, it never starts the blizzard) or quick mouse sweeps blow up a blizzard,
-`wwwroot/hoss-blizzard.js` (pure: when and how strong; `BlizzardShould` plays made-up iPhone readings through it,
-`tests/Hoss.E2eTests/BlizzardTraces.js`, shakes that must start it within 2 s and everyday handling that must not; the storm layer's fixed flakes show, the snow speeds up and slants); iOS Safari asks once, from a tap on the page's ground,
+`wwwroot/hoss-blizzard.js` (pure: when and how strong; `tests/Hoss.JsTests/blizzard.test.mjs` plays made-up iPhone readings through it,
+`tests/Hoss.JsTests/BlizzardTraces.js`, shakes that must start it within 2 s and everyday handling that must not, and the E2E `BlizzardShould` shakes the real landing page; the storm layer's fixed flakes show, the snow speeds up and slants); iOS Safari asks once, from a tap on the page's ground,
 and the iOS app grants it and asks for the page as the snow starts, no tap, no prompt: `Platforms/iOS/MotionPermission`, installed after
 MAUI's own UI delegate and keeping it, and `MotionAccess`; the tilt never leaves the device; text with no ground of its
 own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift lying on the landing
