@@ -3,7 +3,8 @@
 // sees those elements the moment Blazor inserts them (a MutationObserver runs before the browser paints),
 // measures where the card really comes from or goes to — your hand card, a seat's card backs or badge —
 // writes that into the CSS variables the animations use, and arms them (data-armed). It also slides your
-// remaining hand cards together when one leaves (FLIP). Timings are the theme's --hoss-motion-* tokens.
+// remaining hand cards together when one leaves (FLIP), and jolts the felt when the right bar slams down on it
+// (data-slam). Timings are the theme's --hoss-motion-* tokens.
 (() => {
   const handCards = '[data-testid=hand] > [data-testid^="card-"]';
   const handRects = new Map();
@@ -12,7 +13,8 @@
   const shown = el => (el && el.getBoundingClientRect().width > 0 ? el : null);
   const centre = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width });
   const px = v => `${Math.round(v)}px`;
-  const token = name => getComputedStyle(document.documentElement).getPropertyValue(`--hoss-motion-${name}`).trim();
+  const variable = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const token = name => variable(`--hoss-motion-${name}`);
 
   // Where a seat sits on screen: you are your hand (or your name when it is empty); the others are their
   // card backs (desktop) or their badge (phone).
@@ -43,6 +45,20 @@
       if (held) motion.style.setProperty('--from-scale', (held.width / to.w).toFixed(3));
     }
     motion.setAttribute('data-armed', '');
+    if (motion.hasAttribute('data-slam')) shake(motion);
+  }
+
+  // The right bar hits the felt: the felt jolts down, rocks and settles, as the card lands (its arrival delay plus a
+  // card's flight) for the impact's time, --hoss-slam-shake at most. Never with reduced motion.
+  function shake(motion) {
+    const felt = motion.closest('[data-testid=table]');
+    if (!felt || reduced.matches) return;
+    const delay = (parseFloat(getComputedStyle(motion).getPropertyValue('--arrive-delay')) || 0) + (parseFloat(token('card-play')) || 0);
+    const duration = parseFloat(token('slam-impact')) || 0;
+    const d = parseFloat(variable('--hoss-slam-shake')) || 0;
+    if (duration <= 0 || d <= 0) return;
+    const at = (x, y) => ({ translate: `${px(x * d)} ${px(y * d)}` });
+    felt.animate([at(0, 0), at(0, 1), at(-.7, -.45), at(.5, .3), at(-.25, -.1), at(0, 0)], { duration, delay, easing: 'ease-out' });
   }
 
   function collect(layer) {
@@ -88,8 +104,9 @@
 
   new MutationObserver(records => {
     const added = records.flatMap(r => [...r.addedNodes]);
-    added.flatMap(n => within(n, '[data-collect-to]:not([data-armed])')).forEach(collect);
-    added.flatMap(n => within(n, '[data-arrive-from]:not([data-armed])')).forEach(arrive);
+    // An element can be added and inside another added one in the same batch: each is armed once.
+    new Set(added.flatMap(n => within(n, '[data-collect-to]:not([data-armed])'))).forEach(collect);
+    new Set(added.flatMap(n => within(n, '[data-arrive-from]:not([data-armed])'))).forEach(arrive);
     if (records.some(r => r.removedNodes.length > 0 && r.target.nodeType === 1 && r.target.matches('[data-testid=hand]')))
       closeGap();
     rememberHand();

@@ -13,7 +13,8 @@ public sealed class MotionPaceShould
 {
   private static readonly string[] PalettePaced =
     [nameof(HossPalette.MotionCardPlay), nameof(HossPalette.MotionCardStagger), nameof(HossPalette.MotionTrickHold),
-     nameof(HossPalette.MotionTrickCollect), nameof(HossPalette.MotionTrickTick), nameof(HossPalette.MotionHandClose)];
+     nameof(HossPalette.MotionTrickCollect), nameof(HossPalette.MotionTrickTick), nameof(HossPalette.MotionHandClose),
+     nameof(HossPalette.MotionSlamImpact)];
 
   private static readonly string[] MotionPaced =
     [nameof(HossMotion.Move), nameof(HossMotion.Deal), nameof(HossMotion.DealStep), nameof(HossMotion.Scene),

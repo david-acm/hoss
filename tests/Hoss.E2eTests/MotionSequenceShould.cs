@@ -71,6 +71,76 @@ public sealed class MotionSequenceShould(HossAppFixture app)
     (await CountAsync(ana, "animationstart", "card-receive")).Should().Be(1, "the partner's card lands once");
   }
 
+  // Counts the felt's shakes: hoss-card-motion.js shakes it with element.animate when the right bar hits.
+  private const string ShakeCounter = """
+    window.hossFeltShakes = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if (this.matches('[data-testid=table]')) window.hossFeltShakes++;
+      return animate.apply(this, args);
+    };
+    """;
+
+  [Fact]
+  public async Task SlamTheRightBarOnTheFeltAndShakeIt()
+  {
+    var (code, ids, holder, jack) = await RightBarReadyToLeadAsync();
+    var viewer = await OpenAsync($"/games/{code}/play?playerId={ids[Watcher(holder)]}", ShakeCounter);
+    await viewer.EvaluateAsync(Recorder);
+
+    using var api = app.Api();
+    await PostAsync(api, $"/api/games/{code}/players/{ids[holder]}/cards", new { card = jack });
+
+    await viewer.WaitForFunctionAsync("() => window.hossAnimations.some(a => a.type === 'animationend' && a.name.startsWith('hoss-slam-ring'))");
+    (await CountAsync(viewer, "animationstart", "hoss-card-slam")).Should().Be(1, "the right bar arrives with the slam");
+    (await CountAsync(viewer, "animationstart", "hoss-slam-squash")).Should().Be(1, "and squashes on impact");
+    (await viewer.EvaluateAsync<int>("() => window.hossFeltShakes")).Should().Be(1, "the felt shakes once as it hits");
+    (await FirstAsync(viewer, "animationstart", "hoss-slam-ring")).Should().BeGreaterThan(await FirstAsync(viewer, "animationstart", "hoss-card-slam"));
+  }
+
+  [Fact]
+  public async Task SlamTheRightBarWithoutMotionForAPlayerWhoAsksForLess()
+  {
+    var (code, ids, holder, jack) = await RightBarReadyToLeadAsync();
+    var viewer = await OpenAsync($"/games/{code}/play?playerId={ids[Watcher(holder)]}", ShakeCounter, ReducedMotion.Reduce);
+    await viewer.EvaluateAsync(Recorder);
+
+    using var api = app.Api();
+    await PostAsync(api, $"/api/games/{code}/players/{ids[holder]}/cards", new { card = jack });
+
+    await viewer.WaitForFunctionAsync("() => window.hossAnimations.some(a => a.type === 'animationend' && a.name.startsWith('hoss-slam-glow'))");
+    (await CountAsync(viewer, "animationstart", "hoss-card-slam")).Should().Be(0, "nothing travels or grows");
+    (await CountAsync(viewer, "animationstart", "hoss-slam-squash")).Should().Be(0);
+    (await viewer.EvaluateAsync<int>("() => window.hossFeltShakes")).Should().Be(0, "the felt stays still");
+  }
+
+  private static readonly string[] BiddingOrder = ["Cy", "Dee", "Ana", "Ben"];
+
+  /// <summary>Someone who is not <paramref name="holder"/> watches the slam: the seat after them.</summary>
+  private static string Watcher(string holder) => BiddingOrder[(Array.IndexOf(BiddingOrder, holder) + 1) % BiddingOrder.Length];
+
+  /// <summary>
+  /// Ben deals (the seeded deck: the same cards every run); the first bidder holding a jack wins the bid with Two, names
+  /// that jack's suit, so it is the right bar, and is about to lead it.
+  /// </summary>
+  private async Task<(int Code, Dictionary<string, int> Ids, string Holder, string Jack)> RightBarReadyToLeadAsync()
+  {
+    using var api = app.Api();
+    var (code, ids) = await BiddingAsync(api);
+    var (holder, jack) = (await Task.WhenAll(BiddingOrder.Select(async name =>
+      {
+        var hand = (await api.GetFromJsonAsync<JsonElement>($"/api/games/{code}?playerId={ids[name]}")).GetProperty("hand");
+        return (Name: name, Jack: hand.EnumerateArray().Select(c => c.GetString()!).FirstOrDefault(c => c.StartsWith('J')));
+      })))
+      .First(s => s.Jack is not null);
+
+    foreach (var name in BiddingOrder)
+      await PostAsync(api, $"/api/games/{code}/players/{ids[name]}/bids", new { bid = name == holder ? "Two" : "Pass" });
+    var suit = jack![^1] switch { 'S' => "Spades", 'H' => "Hearts", 'D' => "Diamonds", _ => "Clubs" };
+    await PostAsync(api, $"/api/games/{code}/players/{ids[holder]}/trump", new { suit });
+    return (code, ids, holder, jack);
+  }
+
   private static Task<double> FirstAsync(IPage page, string type, string name) =>
     page.EvaluateAsync<double>($"() => window.hossAnimations.find(a => a.type === '{type}' && a.name.startsWith('{name}')).at");
 
@@ -80,10 +150,15 @@ public sealed class MotionSequenceShould(HossAppFixture app)
   private static Task<int> CountAsync(IPage page, string type, string name) =>
     page.EvaluateAsync<int>($"() => window.hossAnimations.filter(a => a.type === '{type}' && a.name.startsWith('{name}')).length");
 
-  private async Task<IPage> OpenAsync(string path)
+  private async Task<IPage> OpenAsync(string path, string? init = null, ReducedMotion motion = ReducedMotion.NoPreference)
   {
-    var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 } });
+    var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, ReducedMotion = motion,
+    });
     await SeatBook.RememberIn(context, path);
+    if (init is not null)
+      await context.AddInitScriptAsync(init);
     var page = await context.NewPageAsync();
     await page.GotoAsync(path);
     await page.Locator("[data-testid=status]").WaitForAsync();

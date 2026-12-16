@@ -258,6 +258,190 @@
   to { opacity: 0; visibility: hidden; }
 }
 
+/* ---- The right bar's slam ---------------------------------------------------------------------------
+   The highest card arrives with a slam (TrickArea marks it data-slam as it lands): the same flight time as any card,
+   but lifted big over its spot (--hoss-motion-slam-lift) and dropped hard (--hoss-motion-slam-drop); on impact the card
+   squashes and flashes, a ring spreads under it and six bits are thrown out (the theme's --hoss-slam-* tokens: sawdust
+   and splinters on wood, a shockwave and pixels on neon), and hoss-card-motion.js jolts the felt. The impact plays
+   over the trick's hold (--hoss-motion-slam-impact), so nothing waits for it; it never catches a tap. */
+.slot.slamming {
+  z-index: 4;
+}
+
+.card-motion[data-slam][data-arrive-from][data-armed] {
+  z-index: 4;
+  animation: hoss-card-slam var(--hoss-motion-card-play) linear var(--arrive-delay) both;
+}
+
+.collect[data-armed] .card-motion[data-slam][data-arrive-from][data-armed] {
+  animation:
+    hoss-card-slam var(--hoss-motion-card-play) linear var(--arrive-delay) both,
+    hoss-trick-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
+}
+
+.slam {
+  transform-origin: 50% 80%;
+}
+
+.card-motion[data-slam][data-armed] .slam {
+  animation: hoss-slam-squash var(--hoss-motion-slam-impact) var(--hoss-motion-ease-out) calc(var(--arrive-delay) + var(--hoss-motion-card-play));
+}
+
+.slam-impact {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: -1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.slam-impact::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--card-w) * -.7);
+  top: calc(var(--card-w) * -.7);
+  box-sizing: border-box;
+  width: calc(var(--card-w) * 1.4);
+  height: calc(var(--card-w) * 1.4);
+  border-width: var(--hoss-slam-ring);
+  border-style: solid;
+  border-color: var(--hoss-slam-dust);
+  border-radius: var(--hoss-radius-pill);
+  box-shadow: var(--hoss-slam-glow);
+  filter: var(--hoss-slam-blur);
+  opacity: 0;
+}
+
+.slam-impact i {
+  position: absolute;
+  left: calc(var(--hoss-slam-bit-width) / -2);
+  top: calc(var(--hoss-slam-bit-height) / -2);
+  width: var(--hoss-slam-bit-width);
+  height: var(--hoss-slam-bit-height);
+  background: var(--hoss-slam-dust);
+  border-radius: var(--hoss-slam-bit-radius);
+  box-shadow: var(--hoss-slam-glow);
+  opacity: 0;
+  --a: 0deg;
+  --d: 1;
+}
+
+.slam-impact i:nth-child(1) { --a: 18deg; --d: 1.05; }
+.slam-impact i:nth-child(2) { --a: 74deg; --d: .85; }
+.slam-impact i:nth-child(3) { --a: 131deg; --d: 1.15; }
+.slam-impact i:nth-child(4) { --a: 197deg; --d: .95; }
+.slam-impact i:nth-child(5) { --a: 252deg; --d: 1.1; }
+.slam-impact i:nth-child(6) { --a: 310deg; --d: .8; }
+
+.card-motion[data-slam][data-armed] .slam-impact::before {
+  animation: hoss-slam-ring var(--hoss-motion-slam-impact) var(--hoss-motion-ease-out) calc(var(--arrive-delay) + var(--hoss-motion-card-play));
+}
+
+.card-motion[data-slam][data-armed] .slam-impact i {
+  animation: hoss-slam-bit var(--hoss-motion-slam-impact) var(--hoss-motion-ease-out) calc(var(--arrive-delay) + var(--hoss-motion-card-play));
+}
+
+/* Lifted big over its spot, then dropped: the drop's easing starts slow and hits fast. */
+@keyframes hoss-card-slam {
+  0% {
+    translate: var(--from-x) var(--from-y);
+    rotate: var(--from-rot);
+    scale: var(--from-scale);
+    opacity: var(--from-opacity);
+    animation-timing-function: var(--hoss-motion-card-ease);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  66% {
+    translate: 0 calc(var(--card-w) * -.5);
+    rotate: calc(var(--from-rot) * -.3);
+    scale: var(--hoss-motion-slam-lift);
+    opacity: 1;
+    animation-timing-function: var(--hoss-motion-slam-drop);
+  }
+
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* The impact: flattened against the felt with a flash, a bounce back, settled. */
+@keyframes hoss-slam-squash {
+  0% {
+    scale: 1.16 .8;
+    filter: var(--hoss-slam-flash);
+  }
+
+  30% {
+    scale: .95 1.07;
+  }
+
+  60% {
+    scale: 1.03 .98;
+    filter: none;
+  }
+
+  100% {
+    scale: 1;
+    filter: none;
+  }
+}
+
+@keyframes hoss-slam-ring {
+  0% {
+    scale: .75;
+    opacity: 1;
+  }
+
+  45% {
+    opacity: .8;
+  }
+
+  100% {
+    scale: 2.1;
+    opacity: 0;
+  }
+}
+
+@keyframes hoss-slam-bit {
+  0% {
+    transform: rotate(var(--a)) translateY(calc(var(--card-w) * -.5));
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: rotate(calc(var(--a) + 24deg)) translateY(calc(var(--card-w) * -1.3 * var(--d)));
+    opacity: 0;
+  }
+}
+
+/* Reduced motion's emphasis: the ring shows where the card lies, brightens and fades; nothing moves or grows. */
+@keyframes hoss-slam-glow {
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: .9;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Reduced motion: nothing travels. A card fades in where it lands (still in turn); the taken trick stays
    readable for the same hold, then fades where it lies. */
 @media (prefers-reduced-motion: reduce) {
@@ -278,5 +462,30 @@
 
   .collect[data-armed] .won ::deep .playing-card {
     animation: none;
+  }
+
+  /* The right bar: it fades in like any card, then the ring glows round it where it lies (no lift, squash, bits or
+     shake: hoss-card-motion.js leaves the felt still). */
+  .card-motion[data-slam][data-arrive-from][data-armed] {
+    animation: hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) both;
+  }
+
+  .collect[data-armed] .card-motion[data-slam][data-arrive-from][data-armed] {
+    animation:
+      hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) backwards,
+      hoss-trick-fade-out var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+  }
+
+  .card-motion[data-slam][data-armed] .slam {
+    animation: none;
+  }
+
+  .card-motion[data-slam][data-armed] .slam-impact i {
+    animation: none;
+  }
+
+  .card-motion[data-slam][data-armed] .slam-impact::before {
+    scale: 1.2;
+    animation: hoss-slam-glow var(--hoss-motion-slam-impact) linear calc(var(--arrive-delay) + var(--hoss-motion-card-fade));
   }
 }
