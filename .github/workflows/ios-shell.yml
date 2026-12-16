@@ -3,8 +3,8 @@ name: iOS shell
 # Checks of src/Hoss.Shell on PRs, no secrets, no upload. The release is ios-release.yml.
 # Runs on EVERY PR (no path filter), so its last job, "iOS shell result", always reports and main's ruleset can require
 # it (docs/ci-merge-gate.md): a required check from a workflow that did not start would leave the PR waiting forever.
-# The first job (Linux, seconds) decides what the PR needs (.github/scripts/ios-render-needed.sh); a PR that needs
-# neither spends no macOS minutes. GitHub's xcode-27 runners are scarce (docs/ios-release.md#when-no-mac-runner-comes),
+# The first job (Linux, seconds) decides whether the PR needs the compile (.github/scripts/ios-compile-needed.sh); a PR
+# that does not spends no macOS minutes. GitHub's xcode-27 runners are scarce (docs/ios-release.md#when-no-mac-runner-comes),
 # so a Mac is spent only on a change that can break the iOS build, and only once it builds on Linux.
 #   Linux build passed?  waits for CI's "Build & test" on the PR's head commit (mac-runner.sh wait-linux-build): a push
 #                      that fails on Linux takes no Mac. Passes when Build & test passed or CI did not need it.
@@ -13,15 +13,9 @@ name: iOS shell
 #                      pipeline; a Hoss.Ui / Hoss.Shared / icon change is compiled for iOS on main by the TestFlight release.
 #                      When GitHub drops it for want of a runner (15 minutes unpicked), mac-runner-retry.yml re-runs it
 #                      once after this run ends; a real build failure is never re-run.
-#   iOS app renders    the app built Release runs on a simulator and must show the landing page (ios-render.yml, about
-#                      20 minutes). On a PR only when it changes the shell itself, the iOS workflows, setup or
-#                      composite actions, or the iOS scripts; a Hoss.Ui / Hoss.Shared / icon change is render-checked on
-#                      main before its TestFlight build, and nightly. After the landing page, a turn cue sent through the
-#                      page's hoss-feedback.js must reach the native haptics ("haptic: turn" in the app's log):
-#                      TestFlight builds never vibrated (#17).
 #   iOS shell result   green when the compile passed or was not needed (ci-result.sh, as CI's "CI result"); red when
 #                      it failed, was dropped, was cancelled, or was skipped although needed, with the reason
-#                      (mac-runner.sh explain). It does not wait for the render check.
+#                      (mac-runner.sh explain).
 
 on:
   pull_request:
@@ -44,7 +38,6 @@ jobs:
       pull-requests: read   # the PR's changed files
     outputs:
       compile: ${{ steps.scope.outputs.compile }}
-      render: ${{ steps.scope.outputs.render }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,14 +51,14 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          # No list (the API failed) is an empty list, which ios-render-needed.sh treats as "run both".
+          # No list (the API failed) is an empty list, which ios-compile-needed.sh treats as "compile".
           files="$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename' || true)"
-          printf '%s\n' "$files" | bash .github/scripts/ios-render-needed.sh
+          printf '%s\n' "$files" | bash .github/scripts/ios-compile-needed.sh
 
   linux-build:
     name: Linux build passed?
     needs: changes
-    if: ${{ needs.changes.outputs.compile == 'true' || needs.changes.outputs.render == 'true' }}
+    if: ${{ needs.changes.outputs.compile == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -88,12 +81,6 @@ jobs:
     needs: [changes, linux-build]
     if: ${{ needs.changes.outputs.compile == 'true' }}
     uses: ./.github/workflows/ios-build.yml
-
-  render:
-    name: iOS app renders
-    needs: [changes, linux-build]
-    if: ${{ needs.changes.outputs.render == 'true' }}
-    uses: ./.github/workflows/ios-render.yml
 
   result:
     name: iOS shell result

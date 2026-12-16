@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# iOS release, the macOS job's first step: every secret the job needs is set, before about 40 minutes of macOS go into
-# the render check and the signed build. GitHub gives an unset secret as an empty string, so a missing one would
+# iOS release, the macOS job's first step: every secret the job needs is set, before about 15 minutes of macOS go into
+# the signed build. GitHub gives an unset secret as an empty string, so a missing one would
 # otherwise surface only at the step that uses it (the upload key at the very end).
 #
 # Names each missing secret and the environment it belongs in; never prints a value.

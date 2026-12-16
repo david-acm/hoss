@@ -5,7 +5,7 @@ name: iOS runner retry
 # nothing is wrong with the change, or leaves a merge on main unreleased to TestFlight
 # (docs/ios-release.md#when-no-mac-runner-comes). When an "iOS shell" run of a PR or an "iOS release (TestFlight)" run of
 # main ends, this re-runs its Mac job ONCE, and only when GitHub dropped it for want of a runner: a real failure (build,
-# render check, signing, upload), a cancel by a newer push or release, a run a newer one replaced, a run off main or a
+# signing, upload), a cancel by a newer push or release, a run a newer one replaced, a run off main or a
 # second drop are never re-run; a second drop warns how to re-run it by hand
 # (.github/scripts/mac-runner.sh retry, TARGET compile|release, tested by tests/scripts/mac-runner.test.sh).
 # A separate workflow because a run can only be re-run once it has ended, and the result job runs inside it.

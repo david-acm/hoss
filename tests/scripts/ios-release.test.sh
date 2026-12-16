@@ -26,31 +26,9 @@ f="$FAKE_API/$(printf '%s' "$2" | tr '/' '_').json"
 echo "gh: Not Found (HTTP 404)" >&2; exit 1
 SH
   # xcrun altool ...: records its arguments and the key file altool would read; exits $FAKE_ALTOOL_EXIT.
-  # xcrun simctl ...: records its arguments and plays a simulator:
-  #   list devices available -j   $FAKE_API/simctl-list.json, else one iPhone 17 (UDID-17) on iOS 27.0
-  #   bootstatus <udid> -b        waits (up to 20 s) while $FAKE_API/hold-boot exists; fails once if $FAKE_API/fail-boot
-  #                               exists (and removes it)
-  #   launch ...                  prints the render check's three log lines when $FAKE_API/renders exists
-  #   io <udid> screenshot ... f  copies $FAKE_API/screen.bmp to f (when it exists)
-  #   anything else               exits 0
   cat > "$FAKES/xcrun" <<'SH'
 #!/usr/bin/env bash
 echo "xcrun $*" >> "$FAKE_LOG"
-if [ "$1" = simctl ]; then
-  case "$2" in
-    list)
-      if [ -f "$FAKE_API/simctl-list.json" ]; then cat "$FAKE_API/simctl-list.json"
-      else echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-0":[{"udid":"UDID-17","name":"iPhone 17"}]}}'; fi ;;
-    bootstatus)
-      for _ in $(seq 200); do [ -f "$FAKE_API/hold-boot" ] || break; sleep 0.1; done
-      if [ -f "$FAKE_API/fail-boot" ]; then rm -f "$FAKE_API/fail-boot"; echo "boot failed" >&2; exit 3; fi ;;
-    launch)
-      [ -f "$FAKE_API/renders" ] && printf '%s\n' "render-probe: landing page rendered" "haptic: turn" "audio session: ambient"
-      [ -f "$FAKE_API/renders" ] && [ ! -f "$FAKE_API/motion-prompt" ] && echo "motion: the page reads the tilt (granted)" ;;
-    io) [ -f "$FAKE_API/screen.bmp" ] && cp "$FAKE_API/screen.bmp" "${*: -1}" ;;
-  esac
-  exit 0
-fi
 key="$(ls "$HOME"/.appstoreconnect/private_keys/AuthKey_*.p8 2>/dev/null | head -1)"
 [ -n "$key" ] && { cp "$key" "$FAKE_API/key-seen-by-altool"; stat -c '%a' "$key" 2>/dev/null > "$FAKE_API/key-mode" || stat -f '%Lp' "$key" > "$FAKE_API/key-mode"; }
 echo '{"product-errors":[]}'
@@ -362,7 +340,7 @@ t_secrets_never_prints_a_value() {
   ! grep -q -e "not-a-real-key" -e "Y2VydA==" -e "cHJvZmlsZQ==" -e "s3cret-pass" <<<"$a$b"
 }
 
-# ── ios-release.yml: one macOS job, render check → signed build → upload ────────────────────────────────────────────
+# ── ios-release.yml: one macOS job, signed build → upload ────────────────────────────────────────────────────────
 WORKFLOW="$HERE/../../.github/workflows/ios-release.yml"
 # workflow_check <python expression>: true for the release workflow. In scope: `text` (the file), `jobs` (job name ->
 # its lines), `mac` (the jobs that run on macOS).
@@ -395,8 +373,12 @@ t_release_has_no_approval_environment() {
 t_release_job_runs_in_ios_signing_with_a_timeout() {
   setup; workflow_check "re.search(r'^    environment: ios-signing\b', jobs[mac[0]], re.M) and re.search(r'^    timeout-minutes: \d+', jobs[mac[0]], re.M)"
 }
-t_release_checks_secrets_then_renders_then_builds_then_uploads() {
-  setup; workflow_check "(lambda j: 0 <= j.find('ios-release-secrets.sh') < j.find('./.github/actions/ios-render') < j.find('./.github/actions/ios-signed-ipa') < j.find('testflight-upload.sh'))(jobs[mac[0]])"
+t_release_checks_secrets_then_builds_then_uploads() {
+  setup; workflow_check "(lambda j: 0 <= j.find('ios-release-secrets.sh') < j.find('./.github/actions/ios-signed-ipa') < j.find('testflight-upload.sh'))(jobs[mac[0]])"
+}
+t_release_runs_no_render_check() {
+  # The render check was dropped (it cost about 60% of each release and only ever caught compile errors).
+  setup; workflow_check "'render' not in text.lower() and 'simulator' not in text"
 }
 t_release_upload_never_runs_after_a_failed_step() {
   # Steps run in order and stop at the first failure: nothing in the job may opt out of that.
@@ -406,161 +388,11 @@ t_release_is_one_at_a_time_and_never_cancelled_once_started() {
   setup; workflow_check "re.search(r'^concurrency:\n  group: ios-release\n  cancel-in-progress: false', text, re.M) and 'cancel-in-progress: true' not in text"
 }
 
-# ── ios-simulator.sh: boot in the background during the build, wait before the launch, shut down after ───────────────
-SIM_STATE_DIR=""
-sim() { # sim <start|ready|stop> [env...]: the state dir is $WORK/sim
-  local cmd="$1"; shift; SIM_STATE_DIR="$WORK/sim"
-  env PATH="$FAKES:$PATH" HOME="$WORK/home" "$@" bash "$SCRIPTS/ios-simulator.sh" "$cmd" "$SIM_STATE_DIR" > "$WORK/out.txt" 2> "$WORK/err.txt"
-  echo $? > "$WORK/exit"
-}
-wait_for_file() { local _; for _ in $(seq 100); do [ -f "$1" ] && return 0; sleep 0.1; done; return 1; }
-calls() { grep '^xcrun simctl' "$FAKE_LOG" | sed 's/^xcrun simctl //'; }
-
-t_sim_start_picks_the_newest_runtimes_first_iphone() {
-  setup
-  cat > "$FAKE_API/simctl-list.json" <<'JSON'
-{"devices":{
-  "com.apple.CoreSimulator.SimRuntime.iOS-26-2":[{"udid":"OLD","name":"iPhone 16"}],
-  "com.apple.CoreSimulator.SimRuntime.iOS-27-1":[{"udid":"PAD","name":"iPad Pro 13-inch"},{"udid":"NEW","name":"iPhone 17 Pro"}],
-  "com.apple.CoreSimulator.SimRuntime.watchOS-12-0":[{"udid":"WATCH","name":"Apple Watch"}]}}
-JSON
-  sim start; wait_for_file "$WORK/sim/boot.status"
-  [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/sim/device")" = "NEW iPhone_17_Pro iOS-27-1" ]
-}
-t_sim_start_returns_before_the_boot_finishes() {
-  # The boot runs while the build does: start must not wait for it.
-  setup; touch "$FAKE_API/hold-boot"; sim start
-  local returned_early=false; [ ! -f "$WORK/sim/boot.status" ] && returned_early=true
-  rm -f "$FAKE_API/hold-boot"; wait_for_file "$WORK/sim/boot.status"
-  [ "$(exit_code)" = 0 ] && [ "$returned_early" = true ] && [ "$(cat "$WORK/sim/boot.status")" = 0 ] &&
-    calls | grep -qx 'boot UDID-17' && calls | grep -qx 'bootstatus UDID-17 -b'
-}
-t_sim_ready_waits_for_the_background_boot_then_prints_the_device() {
-  setup; touch "$FAKE_API/hold-boot"; sim start
-  ( sleep 0.5; rm -f "$FAKE_API/hold-boot" ) &
-  sim ready; wait
-  # stdout is the device line only: ios-render-check.sh reads it.
-  [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/out.txt")" = "UDID-17 iPhone_17 iOS-27-0" ] && [ "$(calls | grep -c '^bootstatus UDID-17 -b')" = 2 ]
-}
-t_sim_ready_boots_again_when_the_background_boot_failed() {
-  setup; touch "$FAKE_API/fail-boot"; sim start; wait_for_file "$WORK/sim/boot.status"
-  local status; status="$(cat "$WORK/sim/boot.status")"
-  : > "$FAKE_LOG"; sim ready
-  [ "$status" != 0 ] && [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/out.txt")" = "UDID-17 iPhone_17 iOS-27-0" ] &&
-    grep -q '::warning::The background boot' "$WORK/err.txt" &&
-    [ "$(calls | xargs)" = "shutdown UDID-17 boot UDID-17 bootstatus UDID-17 -b" ]
-}
-t_sim_ready_without_start_picks_and_boots() {
-  setup; sim ready
-  [ "$(exit_code)" = 0 ] && [ "$(cat "$WORK/out.txt")" = "UDID-17 iPhone_17 iOS-27-0" ] &&
-    calls | grep -qx 'boot UDID-17' && calls | grep -qx 'bootstatus UDID-17 -b'
-}
-t_sim_ready_fails_when_the_simulator_never_boots() {
-  setup; touch "$FAKE_API/fail-boot"; sim ready
-  [ "$(exit_code)" != 0 ] && [ ! -s "$WORK/out.txt" ]
-}
-t_sim_start_without_an_iphone_warns_and_passes() {
-  setup; echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-0":[{"udid":"PAD","name":"iPad mini"}]}}' > "$FAKE_API/simctl-list.json"
-  sim start
-  [ "$(exit_code)" = 0 ] && grep -q '::warning::No iPhone simulator' "$WORK/out.txt" && [ ! -f "$WORK/sim/device" ] && ! calls | grep -q '^boot'
-}
-t_sim_stop_shuts_the_simulator_down() {
-  setup; sim start; wait_for_file "$WORK/sim/boot.status"; sim stop
-  [ "$(exit_code)" = 0 ] && calls | grep -qx 'shutdown UDID-17'
-}
-t_sim_stop_with_no_simulator_does_nothing() {
-  setup; sim stop
-  [ "$(exit_code)" = 0 ] && [ -z "$(calls)" ]
-}
-
-# ── ios-render-check.sh: the simulator is shut down when the check ends, pass or fail ────────────────────────────────
-render_check() { # render_check [env...]: a fake .app, results in $WORK/render
-  mkdir -p "$WORK/Hoss.Shell.app/wwwroot"; : > "$WORK/Hoss.Shell.app/wwwroot/index.html"
-  env PATH="$FAKES:$PATH" HOME="$WORK/home" SIM_STATE="$WORK/sim" RENDER_POLL=1 RENDER_SETTLE=0 "$@" \
-    bash "$SCRIPTS/ios-render-check.sh" "$WORK/Hoss.Shell.app" com.davidacm.hoss "$WORK/render" > "$WORK/out.txt" 2>&1
-  echo $? > "$WORK/exit"
-}
-page_screenshot() { # a screen of another colour than the ground: rendered for ios-screen-check.py
-  python3 -I - "$FAKE_API/screen.bmp" <<'PY'
-import struct, sys
-w, h = 20, 40
-pixels = bytes([0xC0, 0x60, 0x20, 0xFF]) * (w * h)
-header = struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54)
-info = struct.pack("<IiiHHIIiiII", 40, w, -h, 1, 32, 0, len(pixels), 2835, 2835, 0, 0)
-open(sys.argv[1], "wb").write(header + info + pixels)
-PY
-}
-t_render_check_passes_and_shuts_the_simulator_down() {
-  setup; touch "$FAKE_API/renders"; page_screenshot; sim start; wait_for_file "$WORK/sim/boot.status"
-  : > "$FAKE_LOG"; render_check RENDER_TIMEOUT=20
-  # Shut down last: after the launch, never before it.
-  [ "$(exit_code)" = 0 ] && grep -q 'The audio session is ambient' "$WORK/out.txt" &&
-    [ "$(calls | tail -1)" = "shutdown UDID-17" ] && calls | grep -q '^launch' &&
-    grep -q 'UDID-17' "$WORK/render/device.txt" && [ -f "$WORK/render/simulator-boot.log" ]
-}
-t_render_check_fails_when_the_app_leaves_the_tilt_question_to_ios() {
-  setup; touch "$FAKE_API/renders" "$FAKE_API/motion-prompt"; page_screenshot; render_check RENDER_TIMEOUT=20 MOTION_TIMEOUT=2
-  [ "$(exit_code)" = 1 ] && grep -q 'iOS app asks for the tilt' "$WORK/out.txt" && [ "$(calls | tail -1)" = "shutdown UDID-17" ]
-}
-t_render_check_passes_when_the_app_answers_the_tilt_question() {
-  setup; touch "$FAKE_API/renders"; page_screenshot; render_check RENDER_TIMEOUT=20
-  [ "$(exit_code)" = 0 ] && grep -q 'The page reads the tilt with no prompt' "$WORK/out.txt"
-}
-t_render_check_failure_still_shuts_the_simulator_down() {
-  setup; sim start; wait_for_file "$WORK/sim/boot.status"
-  : > "$FAKE_LOG"; render_check RENDER_TIMEOUT=0
-  [ "$(exit_code)" = 1 ] && grep -q 'iOS app did not render' "$WORK/out.txt" && [ "$(calls | tail -1)" = "shutdown UDID-17" ]
-}
-t_render_check_boots_a_simulator_itself_when_none_was_started() {
-  setup; touch "$FAKE_API/renders"; page_screenshot; render_check RENDER_TIMEOUT=20
-  [ "$(exit_code)" = 0 ] && calls | grep -qx 'boot UDID-17' && [ "$(calls | tail -1)" = "shutdown UDID-17" ]
-}
-
-# ── .github/actions/ios-render: boot before the build, wait after it, shut down always ───────────────────────────────
-ACTION="$HERE/../../.github/actions/ios-render/action.yml"
-t_render_action_can_boot_before_the_build_and_shuts_down_always() {
-  setup
-  python3 - "$ACTION" > "$WORK/out.txt" 2>&1 <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-steps = re.split(r'\n    - ', text)
-def index(pattern):
-    hits = [i for i, s in enumerate(steps) if re.search(pattern, s)]
-    return hits[0] if hits else -1
-start, build = index(r'ios-simulator\.sh start'), index(r'dotnet build src/Hoss\.Shell')
-check, stop, upload = index(r'ios-render-check\.sh'), index(r'ios-simulator\.sh stop'), index(r'upload-artifact')
-ok = 0 <= start < build < check < stop < upload and re.search(r'if: always\(\)', steps[stop]) and re.search(r'if: always\(\)', steps[upload])
-# The background boot is opt-in: beside a booting simulator the Release build took twice as long (PR #179).
-ok = ok and re.search(r"if: inputs\.boot-during-build == 'true'", steps[start]) and re.search(r"boot-during-build:\n(?:    .*\n)*?    default: 'false'", text)
-if not ok: print('order', start, build, check, stop, upload)
-sys.exit(0 if ok else 1)
-PY
-}
-
-# ── ios-render-needed.sh ─────────────────────────────────────────────────────────────────────────────────────────────
-render_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output render; }
-render_needed_from_stdin() { run ios-render-needed.sh < "$WORK/files"; output render; }
-t_render_runs_when_the_shell_changes() { setup; [ "$(render_needed src/Hoss.Ui/Pages/Home.razor src/Hoss.Shell/MauiProgram.cs)" = true ]; }
-t_render_runs_when_an_ios_workflow_changes() { setup; [ "$(render_needed .github/workflows/ios-build.yml)" = true ]; }
-t_render_runs_when_setup_maui_changes() { setup; [ "$(render_needed .github/actions/setup-maui/action.yml)" = true ]; }
-t_render_runs_when_an_ios_action_changes() {
-  setup; [ "$(render_needed .github/actions/ios-render/action.yml)" = true ] &&
-  [ "$(render_needed .github/actions/ios-signed-ipa/action.yml)" = true ]
-}
-t_render_runs_when_the_render_check_changes() {
-  setup; [ "$(render_needed .github/scripts/ios-render-check.sh)" = true ] && [ "$(render_needed .github/scripts/ios-screen-check.py)" = true ] &&
-  [ "$(render_needed .github/scripts/select-xcode.sh)" = true ]
-}
-t_render_skipped_for_ui_shared_and_icon_changes() {
-  setup; [ "$(render_needed src/Hoss.Ui/Pages/Game.razor src/Hoss.Shared/Domain/Card.cs src/Hoss.Web/wwwroot/icons/icon.svg)" = false ]
-}
-t_render_skipped_for_unrelated_scripts() { setup; [ "$(render_needed .github/scripts/deploy-plan.sh)" = false ]; }
-t_render_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; [ "$(render_needed_from_stdin)" = true ]; }
-
+# ── ios-compile-needed.sh ────────────────────────────────────────────────────────────────────────────────────────────
 # compile: ios-shell.yml runs on every PR; only the PRs this says need it spend macOS minutes on the compile: a change
 # that can break the iOS build (the shell, project/package/SDK files, NuGet config, the iOS pipeline). Hoss.Ui and
 # Hoss.Shared are already compiled for the web; their iOS build is checked on main by the TestFlight release.
-compile_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; output compile; }
+compile_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-compile-needed.sh < "$WORK/files"; output compile; }
 t_compile_runs_for_shell_changes() { setup; [ "$(compile_needed src/Hoss.Shell/MauiProgram.cs)" = true ]; }
 t_compile_runs_for_project_package_and_sdk_files() {
   setup; local f
@@ -573,9 +405,9 @@ t_compile_skipped_for_ui_shared_and_icon_changes() {
   setup; [ "$(compile_needed src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/Components/Hand/Hand.razor.css src/Hoss.Ui/GameSession.cs \
     src/Hoss.Shared/Domain/Card.cs src/Hoss.Web/wwwroot/icons/icon.svg)" = false ]
 }
-t_compile_runs_whenever_the_render_check_does() {
-  setup; [ "$(compile_needed .github/workflows/ios-shell.yml)" = true ] && [ "$(compile_needed .github/actions/ios-render/action.yml)" = true ] &&
-  [ "$(compile_needed .github/scripts/ios-simulator.sh)" = true ] && [ "$(compile_needed .github/actions/setup-maui/action.yml)" = true ] &&
+t_compile_runs_for_the_ios_pipeline() {
+  setup; [ "$(compile_needed .github/workflows/ios-shell.yml)" = true ] && [ "$(compile_needed .github/actions/ios-signed-ipa/action.yml)" = true ] &&
+  [ "$(compile_needed .github/scripts/ios-version.sh)" = true ] && [ "$(compile_needed .github/actions/setup-maui/action.yml)" = true ] &&
   [ "$(compile_needed .github/scripts/select-xcode.sh)" = true ]
 }
 t_compile_skipped_for_server_docs_and_other_changes() {
@@ -583,100 +415,8 @@ t_compile_skipped_for_server_docs_and_other_changes() {
     tests/Hoss.Tests/Domain/TrumpsShould.cs .github/workflows/ci.yml .github/scripts/deploy-plan.sh \
     .github/workflows/mac-runner-retry.yml .github/scripts/mac-runner.sh)" = false ]
 }
-t_render_stays_off_for_project_files() {
-  setup; [ "$(render_needed src/Hoss.Ui/Hoss.Ui.csproj Directory.Packages.props global.json)" = false ]
-}
-t_compile_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; run ios-render-needed.sh < "$WORK/files"; [ "$(output compile)" = true ]; }
-
-# ── ios-render-needed.sh MODE=release: the files since the last release that can break the app's startup ───────────
-release_needed() { printf '%s\n' "$@" > "$WORK/files"; run ios-render-needed.sh MODE=release < "$WORK/files"; output render; }
-t_release_render_skipped_for_ui_razor_and_cs_changes() {
-  setup; [ "$(release_needed src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/Components/Hand/Hand.razor.css src/Hoss.Ui/GameSession.cs \
-    src/Hoss.Shared/Domain/Card.cs src/Hoss/Features/PlayCard/PlayCardDecider.cs release-notes/2026-12-15-x.md)" = false ] &&
-    [ "$(output triggers)" = "" ]
-}
-t_release_render_runs_for_each_startup_path() {
-  setup; local f
-  for f in src/Hoss.Shell/MauiProgram.cs .github/workflows/ios-build.yml .github/actions/ios-render/action.yml \
-      .github/actions/setup-maui/action.yml .github/scripts/ios-simulator.sh .github/scripts/select-xcode.sh \
-      .github/scripts/testflight-github.sh src/Hoss.Ui/wwwroot/hoss-feedback.js src/Hoss.Shell/wwwroot/index.html \
-      src/Hoss.Web/Components/App.razor src/Hoss.Ui/Routes.razor src/Hoss.Ui/HossUi.cs src/Hoss.Ui/Hoss.Ui.csproj \
-      src/Hoss.Shared/Hoss.Shared.csproj Directory.Packages.props Directory.Build.props global.json \
-      src/Hoss.Web/wwwroot/icons/icon-ios.svg src/Hoss.Ui/Layout/MainLayout.razor src/Hoss.Ui/Layout/HostHaptics.razor \
-      src/Hoss.Ui/Layout/FeatureFlagsKeeper.razor; do
-    [ "$(release_needed src/Hoss.Ui/Pages/Game.razor "$f")" = true ] || { echo "not rendered for $f"; return 1; }
-    [ "$(output triggers)" = "$f" ] || { echo "triggers for $f: $(output triggers)"; return 1; }
-  done
-}
-t_release_render_runs_when_the_file_list_is_empty() { setup; [ "$(release_needed '')" = true ]; }
-t_release_mode_leaves_the_pr_decision_alone() {
-  # The PR render check stays as it was: a Ui JS or Layout change gets the compile only there.
-  setup; [ "$(render_needed src/Hoss.Ui/wwwroot/hoss-feedback.js src/Hoss.Ui/Layout/MainLayout.razor global.json)" = false ]
-}
-
-# ── ios-release-render.sh: the release's decision, from the commits since the previous successful release ──────────
-RUNS_FILE='repos_david-acm_hoss_actions_workflows_ios-release.yml_runs?branch=main&per_page=100.json'
-release_repo() { # release_repo <file changed after the last release>...: a repository, last release = run 4, this run = 5
-  local repo="$WORK/repo" f
-  git init -q -b main "$repo"; git -C "$repo" config user.email t@example.com; git -C "$repo" config user.name t
-  mkdir -p "$repo/src" && echo a > "$repo/src/a.cs" && git -C "$repo" add -A && git -C "$repo" commit -qm released
-  RELEASED="$(git -C "$repo" rev-parse HEAD)"
-  for f in "$@"; do mkdir -p "$repo/$(dirname "$f")"; echo "$RANDOM" >> "$repo/$f"; done
-  git -C "$repo" add -A && git -C "$repo" commit -qm change
-  HEAD_SHA="$(git -C "$repo" rev-parse HEAD)"
-  cat > "$FAKE_API/$RUNS_FILE" <<JSON
-{"workflow_runs":[
-  {"run_number":5,"event":"push","conclusion":null,"head_sha":"$HEAD_SHA"},
-  {"run_number":4,"event":"push","conclusion":"success","head_sha":"$RELEASED"},
-  {"run_number":3,"event":"push","conclusion":"failure","head_sha":"$RELEASED"}]}
-JSON
-}
-release_render() { # release_render [env...]: runs ios-release-render.sh in the repository as run 5
-  ( cd "$WORK/repo" && env PATH="$FAKES:$PATH" REPO=david-acm/hoss BUILD_NUMBER=5 "$@" \
-      bash "$SCRIPTS/ios-release-render.sh" > "$WORK/out.txt" 2>&1; echo $? > "$WORK/exit" )
-}
-t_release_skips_the_render_for_ui_only_commits() {
-  setup; release_repo src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/GameSession.cs; release_render
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = false ] && grep -q 'skipped, straight to the signed build' "$GITHUB_STEP_SUMMARY" &&
-    grep -q 'build 4' "$GITHUB_STEP_SUMMARY"
-}
-t_release_renders_when_a_startup_file_changed_and_lists_it() {
-  setup; release_repo src/Hoss.Ui/Pages/Game.razor src/Hoss.Ui/Layout/MainLayout.razor; release_render
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && grep -q 'runs before the signed build' "$GITHUB_STEP_SUMMARY" &&
-    grep -qF -- "- \`src/Hoss.Ui/Layout/MainLayout.razor\`" "$GITHUB_STEP_SUMMARY" && ! grep -q 'Game.razor' "$GITHUB_STEP_SUMMARY"
-}
-t_release_renders_when_there_is_no_earlier_release() {
-  setup; release_repo src/Hoss.Ui/Pages/Game.razor
-  sed -i '/"run_number":4/d' "$FAKE_API/$RUNS_FILE"
-  release_render
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && grep -q 'no earlier successful release' "$GITHUB_STEP_SUMMARY"
-}
-t_release_renders_when_the_api_fails() {
-  setup; release_repo src/Hoss.Ui/Pages/Game.razor; rm "$FAKE_API/$RUNS_FILE"; release_render
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && grep -q 'could not be found' "$GITHUB_STEP_SUMMARY"
-}
-t_release_dispatch_always_renders_without_reading_the_api() {
-  setup; release_repo src/Hoss.Ui/Pages/Game.razor; release_render REQUESTED=always
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ] && ! grep -q '^gh ' "$FAKE_LOG"
-}
-t_release_dispatch_skip_skips_even_a_shell_change() {
-  setup; release_repo src/Hoss.Shell/MauiProgram.cs; release_render REQUESTED=skip
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = false ] && grep -q 'skip' "$GITHUB_STEP_SUMMARY"
-}
-t_release_dispatch_auto_is_the_default() {
-  setup; release_repo src/Hoss.Shell/MauiProgram.cs; release_render REQUESTED=auto
-  [ "$(exit_code)" = 0 ] && [ "$(output render)" = true ]
-}
-t_release_rejects_an_unknown_render_input() {
-  setup; release_repo src/Hoss.Ui/Pages/Game.razor; release_render REQUESTED=sometimes; [ "$(exit_code)" != 0 ]
-}
-t_release_job_renders_only_when_plan_says_so() {
-  # shellcheck disable=SC2016 # a Python expression, not shell
-  setup; workflow_check 're.search(r"- name: 1\. iOS app renders.*\n        if: needs\.plan\.outputs\.render == .true.\n", jobs[mac[0]]) and "ios-release-render.sh" in jobs["plan"] and re.search(r"render: \$\{\{ steps\.render\.outputs\.render \}\}", jobs["plan"]) and "fetch-depth: 0" in jobs["plan"]'
-}
-t_release_dispatch_offers_auto_always_skip() {
-  setup; workflow_check "re.search(r'workflow_dispatch:\n    inputs:\n      render:\n(?:        .*\n)*?        options: \[auto, always, skip\]\n        default: auto', text)"
-}
+t_compile_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; run ios-compile-needed.sh < "$WORK/files"; [ "$(output compile)" = true ]; }
+t_compile_says_nothing_about_a_render() { setup; compile_needed src/Hoss.Shell/MauiProgram.cs > /dev/null; ! grep -q render "$GITHUB_OUTPUT"; }
 
 # ── ios-shell.yml: on every PR, one stable check ("iOS shell result"), macOS only when needed ───────────────────────
 SHELL_WORKFLOW="$HERE/../../.github/workflows/ios-shell.yml"
@@ -684,9 +424,9 @@ shell_check() { WORKFLOW="$SHELL_WORKFLOW" workflow_check "$1"; }
 t_shell_runs_on_every_pull_request() {
   setup; shell_check "re.search(r'^on:\n  pull_request:\n    branches: \[main\]\n', text, re.M) and 'paths' not in text.split('jobs:')[0]"
 }
-t_shell_compile_and_render_run_only_when_needed() {
+t_shell_compile_runs_only_when_needed() {
   # shellcheck disable=SC2016 # a Python expression, not shell
-  setup; shell_check 're.search(r"if: \$\{\{ needs\.changes\.outputs\.compile == .true. \}\}", jobs["compile"]) and re.search(r"if: \$\{\{ needs\.changes\.outputs\.render == .true. \}\}", jobs["render"]) and "ios-render-needed.sh" in jobs["changes"] and "runs-on: ubuntu-latest" in jobs["changes"]'
+  setup; shell_check 're.search(r"if: \$\{\{ needs\.changes\.outputs\.compile == .true. \}\}", jobs["compile"]) and "render" not in jobs and "ios-render" not in text and "ios-compile-needed.sh" in jobs["changes"] and "runs-on: ubuntu-latest" in jobs["changes"]'
 }
 t_shell_result_is_the_stable_check() {
   setup; shell_check "(lambda r: 'name: iOS shell result' in r and 'if: always()' in r and re.search(r'needs: \[changes, linux-build, compile\]', r) and 'ci-result.sh' in r and 'runs-on: ubuntu-latest' in r)(jobs['result'])"

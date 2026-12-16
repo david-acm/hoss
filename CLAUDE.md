@@ -398,8 +398,7 @@ ticks and breathes the status banner 15/30/60 s into your move's wait, never wit
 mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
-shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug (checked by CI's
-"iOS app renders").
+shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug.
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
 `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
 `HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
@@ -599,7 +598,7 @@ retries, keeps retrying while the server is gone, and reloads the page when the 
 `src/Hoss.Shell` is outside `Hoss.sln`, so `dotnet build Hoss.sln` and the test suites never build it. **iOS shell**
 (`ios-shell.yml`) runs on **every** PR and ends in one stable check, **`iOS shell result`** (the iOS check main's ruleset
 can require: [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md#the-ios-check)); its first Linux job
-(`ios-render-needed.sh`: `compile`, `render`) decides what spends macOS minutes. GitHub's `xcode-27` runners are scarce
+(`ios-compile-needed.sh`) decides whether the PR spends macOS minutes on the compile. GitHub's `xcode-27` runners are scarce
 (a job no runner picks up in 15 min is dropped: docs/ios-release.md#when-no-mac-runner-comes), so it compiles the app
 unsigned for the simulator only on PRs that can break the iOS build: `src/Hoss.Shell`, a `*.csproj`, `Directory.*`,
 `global.json`, the NuGet config or the iOS pipeline (workflows, `setup-maui`, iOS actions and scripts); a Razor/CSS/C#
@@ -613,25 +612,16 @@ no secrets; `mac-runner.sh retry`, `TARGET=compile|release`, reads the job's ann
 skips a real failure, a cancel, a run a newer push or release replaced, a release off `main` and a second drop, which
 warns how to re-run it by hand); "iOS shell result" says
 which it was (`mac-runner.sh explain`; tested by `tests/scripts/mac-runner.test.sh`, fake `gh`, in Build & test).
-The result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`); the slow
-**iOS app renders** check (`ios-render.yml`: Release build, launch on a simulator, landing page shown; advisory on a PR,
-not in the result) runs on a PR only when the shell, the iOS workflows/setup or the iOS scripts change, on
-main before every signed build (in the release job, see below) and nightly. The render action shuts the simulator down when the
-check ends, pass or fail (`.github/scripts/ios-simulator.sh` ready/stop), so the signed AOT build after it has the runner
-to itself; booting it during the build (`start`, the action's `boot-during-build` input) is off: measured on #179, the
-Release build beside a booting simulator took 32 min instead of about 14, more than the 8 min the early boot saved. So **every merged UI change also starts a
+The result is green when that compile passed or was not needed (`ci-result.sh`, with `RESULT_TITLE`). There is **no
+"iOS app renders" check** (a Release simulator launch to the landing page) on PRs, nightly or before a release: the
+owner removed it (median 22 min, about 60% of each release; it only ever failed on compile errors the signed build also
+catches, and never caught a startup-only bug; docs/ios-release.md). So **every merged UI change also starts a
 TestFlight release, which uploads with no approval step** (TestFlight builds reach only the owner's internal testers).
 **iOS release (TestFlight)** (`ios-release.yml`, push to `main` touching those paths, or `workflow_dispatch`): `plan`
 (Linux, no secrets; fails closed unless the `ASC_KEY_ID`/`ASC_ISSUER_ID`/`IOS_BUNDLE_ID` variables are set and
-`ios-signing` deploys from `main` only; warns if `ios-signing` still has a reviewer), then **one macOS job** `release`
+`ios-signing` deploys from `main` only; warns if `ios-signing` still has a reviewer), then **one macOS job** `release` ("Build and upload to TestFlight")
 in the `ios-signing` environment (certificate, profile and the App Store Connect key `ASC_API_KEY_P8`), each step only
-if the ones before passed: the secrets are set (`ios-release-secrets.sh`), the render check (composite action
-`.github/actions/ios-render`, also used by `ios-render.yml`; about 19 min, so only when the commits since the previous
-successful release can break startup: `plan` decides on Linux with `ios-release-render.sh` → `release-base.sh` +
-`MODE=release ios-render-needed.sh` (the shell, iOS workflows/actions/scripts, `Hoss.Ui/wwwroot` JS, `index.html` /
-`App.razor` / `Routes.razor` / `HossUi.cs`, `Hoss.Ui/Layout`, the Ui/Shared csproj, `Directory.*`, `global.json`, the
-icons); no base or an API error renders; dispatch input `render: auto|always|skip`; decision and files in the job
-summary), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
+if the ones before passed: the secrets are set (`ios-release-secrets.sh`), the signed `.ipa` (`.github/actions/ios-signed-ipa`,
 `CFBundleVersion` = the run number), the `altool` upload (`testflight-upload.sh`). One job means one wait for a macOS
 runner (a separate upload job once waited 10.6 min and twice never got one). Concurrency group `ios-release`,
 `cancel-in-progress: false`: one at a time, a newer release replaces one still waiting, a started one is never
