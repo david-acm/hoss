@@ -129,7 +129,7 @@ public sealed class TurnCuesShould(HossAppFixture app)
       await page.ClickAsync("[data-testid=settings-button]");
       await page.ClickAsync("[data-testid=switch-sound]");
       await Assertions.Expect(page.Locator("[data-testid=switch-sound]")).ToHaveAttributeAsync("aria-checked", "false");
-      await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-settings') === '{\"sound\":false,\"vibration\":true,\"music\":false}'");
+      await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-settings') === '{\"sound\":false,\"vibration\":true,\"music\":true}'");
 
       await page.ReloadAsync();
       await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("YOUR BID");

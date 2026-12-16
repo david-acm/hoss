@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Hoss.UiTests.Layout;
 
 /// <summary>
-/// The background music: one tune per theme, asked of hoss-music.js only while the Music switch is on (off by default),
+/// The background music: one tune per theme, asked of hoss-music.js only while the Music switch is on (on by default),
 /// swapped when the theme changes, stopped when Music is turned off; in the Christmas season the theme's carols instead. The module does the fetching, looping, fading and
 /// ducking; here only what the page asks of it.
 /// </summary>
@@ -19,6 +19,7 @@ public sealed class MusicPlayerShould : UiTest
   {
     var module = JSInterop.SetupModule(Module);
     module.SetupVoid("want", _ => true).SetVoidResult();
+    Settings.MarkRecalled();   // as SettingsKeeper does once the device's stored choice is read
     return module;
   }
 
@@ -31,18 +32,59 @@ public sealed class MusicPlayerShould : UiTest
   public void LeaveTheMusicAloneWhileTheSwitchIsOff()
   {
     var module = Music();
+    Settings.SetMusic(false);
 
     var cut = Render<MusicPlayer>();
     cut.Render();
 
-    Settings.Music.Should().BeFalse("music is off by default");
-    module.Invocations.Should().BeEmpty("nothing is loaded or played until the player turns Music on");
+    module.Invocations.Should().BeEmpty("nothing is loaded or played while the player has Music off");
+  }
+
+  [Fact]
+  public void AskForTheWoodenTablesTuneByDefault()
+  {
+    var module = Music();
+
+    var cut = Render<MusicPlayer>();
+
+    Settings.Music.Should().BeTrue("music is on until the player turns it off");
+    cut.WaitForAssertion(() => Asked(module).Should().Equal(["brass-rail-waltz"], "the module starts it on the first tap"));
+  }
+
+  [Fact]
+  public void WaitForTheDevicesStoredChoiceBeforeAskingForATune()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("want", _ => true).SetVoidResult();
+
+    var cut = Render<MusicPlayer>();
+    cut.Render();
+
+    module.Invocations.Should().BeEmpty("a player who turned the music off must not hear it start before that is read back");
+  }
+
+  [Fact]
+  public void StayQuietWhenTheStoredChoiceIsMusicOff()
+  {
+    var module = JSInterop.SetupModule(Module);
+    module.SetupVoid("want", _ => true).SetVoidResult();
+    var cut = Render<MusicPlayer>();
+
+    cut.InvokeAsync(() =>
+    {
+      Settings.SetMusic(false);   // SettingsKeeper: the stored choice, then the mark
+      Settings.MarkRecalled();
+    });
+    cut.Render();
+
+    module.Invocations.Should().BeEmpty();
   }
 
   [Fact]
   public void PlayTheWoodenTablesTuneWhenMusicIsTurnedOn()
   {
     var module = Music();
+    Settings.SetMusic(false);
     var cut = Render<MusicPlayer>();
 
     cut.InvokeAsync(() => Settings.SetMusic(true));
@@ -96,6 +138,8 @@ public sealed class MusicPlayerShould : UiTest
   {
     var module = JSInterop.SetupModule(Module);
     module.SetupVoid("want", _ => true).SetException(new Microsoft.JSInterop.JSException("no audio here"));
+    Settings.MarkRecalled();
+    Settings.SetMusic(false);
     var cut = Render<MusicPlayer>();
 
     cut.InvokeAsync(() => Settings.SetMusic(true));

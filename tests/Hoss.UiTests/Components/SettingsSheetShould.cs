@@ -69,18 +69,18 @@ public sealed class SettingsSheetShould : UiTest
   }
 
   [Fact]
-  public void SwitchMusicOnFromOffNextToVibration()
+  public void SwitchMusicOffFromOnNextToVibration()
   {
     var cut = Sheet();
     var music = cut.Find("[data-testid=switch-music]");
-    music.GetAttribute("aria-checked").Should().Be("false", "music is off until the player turns it on");
+    music.GetAttribute("aria-checked").Should().Be("true", "music is on until the player turns it off");
     music.PreviousElementSibling!.GetAttribute("data-testid").Should().Be("switch-vibration");
 
     music.Click();
 
-    Settings.Music.Should().BeTrue();
+    Settings.Music.Should().BeFalse();
     Settings.Sound.Should().BeTrue("music is its own switch");
-    cut.Find("[data-testid=switch-music]").GetAttribute("aria-checked").Should().Be("true");
+    cut.Find("[data-testid=switch-music]").GetAttribute("aria-checked").Should().Be("false");
   }
 
   [Fact]
