@@ -246,6 +246,16 @@ public sealed class ChristmasShould(HossAppFixture app)
 
     if (mode == "high")
     {
+      // Where nothing animates (a screenshot with animations off) they stand on the high pass too, not the low band.
+      var still = await page.EvaluateAsync<double[]>("""
+        () => {
+          const root = document.querySelector('[data-testid=wise-men]');
+          root.querySelector('.lane').getAnimations().forEach(a => a.cancel());
+          const kings = [...root.querySelectorAll('svg.king')].map(k => k.getBoundingClientRect());
+          return [Math.min(...kings.map(k => k.top)), Math.max(...kings.map(k => k.bottom))];
+        }
+        """);
+      still[1].Should().BeApproximately(high[1], 1, $"standing still, they stand on the high pass at {size}");
       (await HitsAsync(page, null, star: true)).Should().BeEmpty($"the star and its cross stand on empty ground at {size}");
       var cross = page.Locator("[data-testid=landing-cross]");
       if (await cross.IsVisibleAsync())
