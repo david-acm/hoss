@@ -91,10 +91,7 @@ public sealed class SettingsCornerShould(HossAppFixture app)
     await using var context = await NewContextAsync("wood", 390, 844, "/");
     var page = await context.NewPageAsync();
     await page.GotoAsync("/");
-    await page.ClickAsync("[data-testid=settings-button]");
-    await page.ClickAsync("[data-testid=switch-music]");
-    await page.ClickAsync("[data-testid=close-settings]");
-    var sound = page.Locator("[data-testid=sound-button]");
+    var sound = page.Locator("[data-testid=sound-button]");   // Sound and Music are both on by default
 
     await sound.ClickAsync();
 
