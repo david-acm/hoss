@@ -35,12 +35,19 @@ public class UsageShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Log_the_flag_a_visit_saw() =>
+  public async Task Log_the_flag_a_visit_saw()
+  {
+    var visit = Guid.NewGuid();
+
     await Host.Scenario(s =>
     {
-      s.Post.Json(new SendUsage(Guid.NewGuid(), UsageEvent.FlagOff, HossFeatures.Records)).ToUrl(SendUsage.Route);
+      s.Post.Json(new SendUsage(visit, UsageEvent.FlagOff, HossFeatures.Records)).ToUrl(SendUsage.Route);
       s.StatusCodeShouldBe(204);
     });
+
+    Logs.For<UsageLog>().Should().ContainSingle().Which.Properties.Should()
+      .Contain("Usage", "FlagOff").And.Contain("Flag", HossFeatures.Records).And.Contain("VisitId", visit);
+  }
 
   [Fact]
   public async Task Answer_400_and_log_nothing_for_a_flag_that_does_not_exist()
