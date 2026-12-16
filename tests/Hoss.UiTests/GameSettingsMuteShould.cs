@@ -15,6 +15,19 @@ public sealed class GameSettingsMuteShould : UiTest
   }
 
   [Fact]
+  public void MarkTheStoredChoiceRecalledOnce()
+  {
+    var changes = 0;
+    Settings.Changed += () => changes++;
+
+    Settings.MarkRecalled();
+    Settings.MarkRecalled();
+
+    Settings.Recalled.Should().BeTrue();
+    changes.Should().Be(1, "a second page's keeper changes nothing");
+  }
+
+  [Fact]
   public void SilenceTheSoundsAndTheMusicInOneChange()
   {
     Settings.SetMusic(true);
