@@ -1,0 +1,115 @@
+name: Quarantine nightly
+
+# The quarantined flaky tests (CLAUDE.md, "Flaky tests"; .github/scripts/quarantine.sh): open `flaky` issues labelled
+# `quarantined`, which ci-issues.sh sets on a test's second retry within 7 days. CI's test steps leave them out; this
+# runs them every night, each in its own test project, with no retry, so a test that still fails turns this run red.
+# A test leaves the list when its issue is closed by its fix PR (which runs it again in its own CI).
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: quarantine-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  plan:
+    name: Quarantined tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The open quarantined issues, by test project
+        id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash .github/scripts/quarantine.sh list quarantine.tsv
+          echo "matrix=$(bash .github/scripts/quarantine.sh projects quarantine.tsv)" >> "$GITHUB_OUTPUT"
+          if [ -s quarantine.tsv ]; then
+            bash .github/scripts/quarantine.sh summary quarantine.tsv >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No test is quarantined." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  run:
+    name: ${{ matrix.project }} (${{ matrix.issues }})
+    needs: plan
+    if: ${{ needs.plan.outputs.matrix != '[]' && needs.plan.outputs.matrix != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: dotnet build "tests/${{ matrix.project }}" -c Release
+
+      # The integration and browser tests start SQL Server 2025 (tests/sql/Dockerfile) through Testcontainers.
+      - name: SQL Server image
+        if: ${{ matrix.project == 'Hoss.WebTests' || matrix.project == 'Hoss.E2eTests' }}
+        run: bash .github/scripts/sql-image.sh pull
+
+      - name: Chromium and its OS packages
+        if: ${{ matrix.project == 'Hoss.E2eTests' }}
+        uses: ./.github/actions/chromium
+
+      # No retry: the point is to see whether the test still fails.
+      - name: The quarantined tests
+        timeout-minutes: 15
+        env:
+          PROJECT: ${{ matrix.project }}
+          FILTER: ${{ matrix.filter }}
+          ISSUES: ${{ matrix.issues }}
+        run: |
+          dotnet test "tests/$PROJECT" --no-build -c Release --filter "$FILTER" \
+            --logger "console;verbosity=normal" --logger "trx;LogFileName=quarantine.trx" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini --results-directory test-results | tee test.log
+          code=${PIPESTATUS[0]}
+          {
+            echo "### $PROJECT ($ISSUES)"
+            echo '```'
+            grep -E '^\s*(Passed|Failed|Skipped) Hoss\.|^(Passed|Failed)!' test.log | sed 's/^ *//' || echo "no results (see the step log)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quarantine-${{ matrix.project }}-${{ github.run_id }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -488,9 +488,12 @@ missing), never a duplicate, and a comment per retry with the run, the PR or bra
 second retry within 7 days adds a line that the test moves to the nightly (nothing is moved automatically). A refused
 GitHub call is a warning, never a red job (tested by `tests/scripts/ci-issues.test.sh`, fake `gh`). The retry is a
 signal, not a fix: **a test that needed a retry twice in a week
-moves to the nightly run** (its own `Category`, filtered out of the PR jobs like `ChaosExplore`), its issue naming the
-runs and the failure, and is fixed at its root cause with a reproduction first (see Bugs below) before it comes back. A
-flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
+is quarantined by CI**, with no code edit: `ci-issues.sh` labels its `flaky` issue `quarantined` (a comment and a
+`::warning::` say so), `ci.yml`'s `changes` job lists the open quarantined issues once (`.github/scripts/quarantine.sh`)
+and `test-retry.sh` leaves those tests out of every CI test step (a notice and a job-summary section name them), while
+`.github/workflows/quarantine-nightly.yml` runs them every night without a retry. It is fixed at its root cause with a
+reproduction first (see Bugs below) in a PR whose body closes the issue: that PR runs the test again, and merging it ends
+the quarantine. A flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
 before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
 unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
 ask (#110: every own-move banner counts).
