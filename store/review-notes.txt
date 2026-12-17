@@ -1,0 +1,22 @@
+Hoss is a four-player, two-team trick-taking card game. There is no login, account or sign-in: type any name and play.
+
+HOW TO TEST ALONE (about 5 minutes)
+1. On the first screen, type a name.
+2. Tap PLAY WITH BOTS and pick a level (Easy, Medium or Hard). You are seated with three bots (your partner sits opposite you) and the cards are dealt.
+3. Follow the banner above your cards: it always says what to do (YOUR BID, NAME TRUMP, PICK A CARD TO PLAY). Tap a bid, or tap a card and then PLAY.
+4. After each hand a summary shows the score; tap CONTINUE or NEXT HAND. The first team to 31 points wins. A full game takes 10-15 minutes, but a few hands show everything.
+"New to Hoss? LEARN TO PLAY" on the first screen starts a guided first hand against Easy bots.
+
+PLAYING WITH OTHERS
+PLAY WITH FRIENDS opens a table with a six-digit game code and an INVITE button (the iOS share sheet with a link). A second device joins by typing the code under "GOT A CODE?" on the first screen. Empty seats can be filled with + ADD BOT, so a second person is not needed.
+
+THINGS TO KNOW
+- No chat. Players at a table can only send a fixed set of short reactions (preset phrases and emoji chosen from a list), shown for a moment at that table; nothing typed is sent between players.
+- A player's typed name is shown only to the people at that table, who joined by its code. There is no public lobby, matchmaking or profile.
+- The speech-bubble button at the top right sends optional feedback to the developer only. Nothing typed there is shown to other players.
+- The game needs an internet connection: games are played on our server over HTTPS, so all four seats stay in step.
+- No ads, no in-app purchases, no tracking, and the app asks the player for no permissions.
+- Privacy and Support links are on the first screen.
+- From December 1 to January 6 the table shows Christmas decorations; that is intended.
+
+Contact: thehossgame@gmail.com

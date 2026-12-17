@@ -29,3 +29,7 @@ param feedbackInboxKey = readEnvironmentVariable('FEEDBACK_INBOX_KEY', '')
 
 // Feature flags (docs/feature-flags.md): the store prod and dev share, read with the `dev` label.
 param appConfigLabel = 'dev'
+
+// Uptime and error alerts: prod only (dev holds whatever branch was deployed last, and its free database must be left
+// to pause). main.bicep's default, said here so the choice is visible.
+param alertsEnabled = false

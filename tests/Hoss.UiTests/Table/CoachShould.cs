@@ -8,8 +8,8 @@ namespace Hoss.UiTests.Table;
 
 /// <summary>
 /// The LEARN TO PLAY coach, step by step through one hand: which step fits the table's moment, worded from what actually
-/// happened (the deal is random), what it points at (the one sensible bid, trump or card: advice, anything legal still
-/// plays), and how it moves on: an info step on GOT IT or NEXT, an action step when the move is made, any step once its
+/// happened (the deal is random), what it points at (the server's advice for the bid, trump or card, worded from its
+/// reason code: anything legal still plays), and how it moves on: an info step on GOT IT or NEXT, an action step when the move is made, any step once its
 /// moment has passed. Ana (seat 0) is the learner; Cy across is her partner, Ben and Dee the other team.
 /// </summary>
 public class CoachShould
@@ -29,6 +29,9 @@ public class CoachShould
   private static string S(Suit suit) => CardText.Symbol(suit);
 
   private static IReadOnlySet<Card> One(string card) => new HashSet<Card> { Card.Parse(card) };
+
+  /// <summary>The table as the server sends it to a read that asked for advice (the lesson always does).</summary>
+  private static GameResponse Advised(GameResponse game, Advice advice) => game with { Advice = advice };
 
   private static GameResponse FirstTrick(string[] hand, int current = 1, int leader = 1, (int Seat, string Card)[]? plays = null, Suit trump = Suit.Hearts) =>
     Playing(hand, current, leader, plays ?? [], trump) with { TricksTaken = new TricksView(0, 0), LastTrick = null };
@@ -93,43 +96,49 @@ public class CoachShould
   }
 
   [Fact]
-  public void Suggest_passing_when_the_hand_cannot_beat_the_high_bid()
+  public void Suggest_the_advised_bid_with_its_reason_in_words()
   {
-    var line = Next(AnasBidToBeatThree(), AllBut(CoachTip.YourBid))!;
+    var line = Next(Advised(AnasBidToBeatThree(), new Advice(AdviceReason.TooWeak) { Bid = Bid.Pass, Trump = Suit.Hearts, Tricks = 3 }),
+      AllBut(CoachTip.YourBid))!;
 
     line.Title.Should().Be("YOUR BID");
-    line.Text.Should().Be("Your hand takes about 3: not enough to beat 3. Pass.");
+    line.Text.Should().Be("Your team should take about 3 tricks: not enough to beat 3. Pass.");
     line.Focus!.Bid.Should().Be(Bid.Pass);
     line.OnMove.Should().BeTrue();
     line.Note.Should().Be("HOSS: you play alone and need all 6 tricks, +12 or −12.");
   }
 
-  [Fact]
-  public void Suggest_the_tricks_the_hand_takes_as_the_bid()
+  [Theory]
+  [InlineData(AdviceReason.WhatYouCanMake, Bid.Five, "Your team should take about 5 tricks with {H} as trump: bid 5.")]
+  [InlineData(AdviceReason.LeastThatWins, Bid.Three, "Your team should take about 5 tricks with {H} as trump: bid 3, the least that wins.")]
+  [InlineData(AdviceReason.GoHoss, Bid.Hoss, "Your cards can take all 6 alone with {H} as trump: go Hoss.")]
+  [InlineData(AdviceReason.GoDoubleHoss, Bid.DoubleHoss, "Your cards can take all 6 alone: go Double Hoss.")]
+  public void Word_each_bids_reason(AdviceReason reason, Bid bid, string text)
   {
-    var strong = Bidding(dealer: 3, current: 0, (1, Bid.Pass)) with { Hand = Cards("JH", "JD", "AH", "KH", "QH", "AS") };
+    var game = Advised(Bidding(dealer: 0, current: 0, (1, Bid.Two), (2, Bid.Pass), (3, Bid.Pass)),
+      new Advice(reason) { Bid = bid, Trump = Suit.Hearts, Tricks = 5 });
 
-    var line = Next(strong, AllBut(CoachTip.YourBid))!;
+    var line = Next(game, AllBut(CoachTip.YourBid))!;
 
-    line.Text.Should().Be($"Your hand takes about 5 with {S(Suit.Hearts)} as trump: bid 5.");
-    line.Focus!.Bid.Should().Be(Bid.Five);
+    line.Text.Should().Be(text.Replace("{H}", S(Suit.Hearts)));
+    line.Focus!.Bid.Should().Be(bid);
   }
 
   [Fact]
-  public void Suggest_the_least_that_wins_to_the_dealer()
+  public void Word_a_pass_with_too_few_tricks_to_bid_at_all()
   {
-    var strong = Bidding(dealer: 0, current: 0, (1, Bid.Two), (2, Bid.Pass), (3, Bid.Pass)) with { Hand = Cards("JH", "JD", "AH", "KH", "QH", "AS") };
+    var game = Advised(Bidding(dealer: 3, current: 0, (1, Bid.Pass)), new Advice(AdviceReason.TooWeak) { Bid = Bid.Pass, Trump = Suit.Clubs, Tricks = 1 });
 
-    var line = Next(strong, AllBut(CoachTip.YourBid))!;
-
-    line.Text.Should().Be($"Your hand takes about 5 with {S(Suit.Hearts)} as trump: bid 3, the least that wins.");
-    line.Focus!.Bid.Should().Be(Bid.Three);
+    Next(game, AllBut(CoachTip.YourBid))!.Text.Should().Be("Your team should take about 1 trick: too few to bid. Pass.");
   }
 
   [Fact]
   public void Suggest_passing_when_the_partner_holds_the_high_bid()
   {
-    var line = Next(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Three), (3, Bid.Pass)), AllBut(CoachTip.YourBid))!;
+    var game = Advised(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Three), (3, Bid.Pass)),
+      new Advice(AdviceReason.PartnerHasTheBid) { Bid = Bid.Pass, Trump = Suit.Hearts, Tricks = 2 });
+
+    var line = Next(game, AllBut(CoachTip.YourBid))!;
 
     line.Text.Should().Be("Cy has the high bid: pass and let your team play it.");
     line.Focus!.Bid.Should().Be(Bid.Pass);
@@ -138,20 +147,45 @@ public class CoachShould
   [Fact]
   public void Tell_a_stuck_dealer_to_bid_the_least()
   {
-    var line = Next(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)), AllBut(CoachTip.YourBid))!;
+    var game = Advised(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)),
+      new Advice(AdviceReason.MustBid) { Bid = Bid.One, Trump = Suit.Hearts, Tricks = 2 });
+
+    var line = Next(game, AllBut(CoachTip.YourBid))!;
 
     line.Text.Should().Be("Everyone passed, so you must bid. Bid 1: the least allowed.");
     line.Focus!.Bid.Should().Be(Bid.One);
   }
 
   [Fact]
+  public void Tell_a_stuck_dealer_to_bid_more_than_the_least_when_advised()
+  {
+    var game = Advised(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)),
+      new Advice(AdviceReason.MustBid) { Bid = Bid.Four, Trump = Suit.Hearts, Tricks = 4 });
+
+    Next(game, AllBut(CoachTip.YourBid))!.Text.Should().Be("Everyone passed, so you must bid. Bid 4.");
+  }
+
+  [Fact]
   public void Suggest_passing_against_a_hoss()
   {
-    var line = Next(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), AllBut(CoachTip.YourBid))!;
+    var game = Advised(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), new Advice(AdviceReason.TheyWentHoss) { Bid = Bid.Pass, Trump = Suit.Hearts, Tricks = 1 });
+
+    var line = Next(game, AllBut(CoachTip.YourBid))!;
 
     line.Text.Should().Be("Ben went Hoss: pass, and try to take one trick.");
     line.Focus!.Bid.Should().Be(Bid.Pass);
   }
+
+  [Fact]
+  public void Explain_the_bid_and_point_at_nothing_without_advice()
+  {
+    var line = Next(AnasBidToBeatThree(), AllBut(CoachTip.YourBid))!;
+
+    line.Text.Should().Be("Bid how many of the 6 tricks your team will take, or pass.");
+    line.Focus.Should().BeNull();
+    line.OnMove.Should().BeTrue();
+  }
+
 
   // ---- Going Hoss ----
 
@@ -169,9 +203,12 @@ public class CoachShould
   // ---- Naming trump ----
 
   [Fact]
-  public void Suggest_the_strongest_suit_to_the_bid_winner()
+  public void Suggest_the_advised_suit_to_the_bid_winner()
   {
-    var line = Next(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Three) }, None)!;
+    var game = Advised(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Three) },
+      new Advice(AdviceReason.StrongestSuit) { Trump = Suit.Hearts });
+
+    var line = Next(game, None)!;
 
     line.Tip.Should().Be(CoachTip.Trump);
     line.Title.Should().Be("NAME TRUMP");
@@ -180,6 +217,24 @@ public class CoachShould
     line.OnMove.Should().BeTrue();
     line.Focus!.Suit.Should().Be(Suit.Hearts);
     line.Focus.Cards.Should().BeEquivalentTo(Cards("AH", "JH"), "the cards that make it strong");
+  }
+
+  [Fact]
+  public void Suggest_the_suit_for_all_six_after_going_hoss()
+  {
+    var game = Advised(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Hoss) },
+      new Advice(AdviceReason.BestForHoss) { Trump = Suit.Hearts });
+
+    Next(game, AllBut(CoachTip.Trump))!.Text.Should().Be("You went Hoss, so you name trump. Hearts gives you the best chance at all 6.");
+  }
+
+  [Fact]
+  public void Ask_for_trump_and_point_at_no_suit_without_advice()
+  {
+    var line = Next(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Three) }, None)!;
+
+    line.Text.Should().Be("You won the bid, so you name trump.");
+    line.Focus.Should().BeNull();
   }
 
   [Fact]
@@ -237,74 +292,107 @@ public class CoachShould
 
   // ---- Leading ----
 
-  [Fact]
-  public void Suggest_the_top_trump_when_the_learners_team_won_the_bid()
+  [Theory]
+  [InlineData(AdviceReason.DrawTrumps, "JD", "You lead. Your team bid: lead J{D} to draw their trumps.")]
+  [InlineData(AdviceReason.LeadTrump, "JD", "You lead. Lead J{D}, a trump.")]
+  [InlineData(AdviceReason.LeadBoss, "AS", "You lead. Try A{S}: nothing anyone else holds in its suit beats it.")]
+  [InlineData(AdviceReason.LeadLow, "9D", "You lead. Nothing sure to win: lead 9{D}.")]
+  [InlineData(AdviceReason.OnlyCard, "9D", "You lead 9{D}: your only card.")]
+  public void Suggest_the_advised_lead_in_words(AdviceReason reason, string card, string text)
   {
-    var line = Next(FirstTrick(["9D", "JD", "AH", "KS"], current: 0, leader: 0), Seen(CoachTip.Ladder, CoachTip.OtherSuits))!;
+    var game = Advised(FirstTrick(["9D", "JD", "AS", "KS"], current: 0, leader: 0), new Advice(reason) { Card = Card.Parse(card) });
+
+    var line = Next(game, Seen(CoachTip.Ladder, CoachTip.OtherSuits))!;
 
     line.Tip.Should().Be(CoachTip.Lead);
     line.Title.Should().Be("YOUR LEAD");
-    line.Text.Should().Be($"You lead. Your team bid: lead J{S(Suit.Diamonds)}, your top trump, to draw theirs.");
-    line.Focus!.Cards.Should().BeEquivalentTo(One("JD"));
+    line.Text.Should().Be(text.Replace("{D}", S(Suit.Diamonds)).Replace("{S}", S(Suit.Spades)));
+    line.Focus!.Cards.Should().BeEquivalentTo(One(card));
     line.OnMove.Should().BeTrue();
   }
 
   [Fact]
-  public void Suggest_an_ace_when_the_other_team_won_the_bid()
+  public void Ask_for_a_lead_and_point_at_no_card_without_advice()
   {
-    var theirs = FirstTrick(["9D", "AS", "KS", "QH"], current: 0, leader: 0) with { WinningBid = new BidView(4, 3, Bid.Three) };
+    var line = Next(FirstTrick(["9D", "JD", "AS", "KS"], current: 0, leader: 0), Seen(CoachTip.Ladder, CoachTip.OtherSuits))!;
 
-    var line = Next(theirs, Seen(CoachTip.Ladder, CoachTip.OtherSuits))!;
-
-    line.Text.Should().Be($"You lead. Try A{S(Suit.Spades)}: an ace often takes the trick.");
-    line.Focus!.Cards.Should().BeEquivalentTo(One("AS"));
-  }
-
-  [Fact]
-  public void Suggest_the_lowest_card_with_nothing_strong_to_lead()
-  {
-    var theirs = FirstTrick(["10S", "9D", "QC"], current: 0, leader: 0) with { WinningBid = new BidView(4, 3, Bid.Three) };
-
-    Next(theirs, Seen(CoachTip.Ladder, CoachTip.OtherSuits))!.Text.Should().Be($"You lead. Nothing sure to win: lead your lowest, 9{S(Suit.Diamonds)}.");
+    line.Text.Should().Be("You lead: any card you hold.");
+    line.Focus.Should().BeNull();
   }
 
   // ---- Following ----
 
   [Fact]
-  public void Suggest_a_low_card_when_the_trick_is_lost()
+  public void Suggest_the_advised_card_when_the_trick_is_lost()
   {
-    var line = Next(AnasTurnToFollowSpades(), AllBut(CoachTip.Follow))!;
+    var line = Next(Advised(AnasTurnToFollowSpades(), new Advice(AdviceReason.CantWin) { Card = Card.Parse("10S") }), AllBut(CoachTip.Follow))!;
 
     line.Tip.Should().Be(CoachTip.Follow);
     line.Title.Should().Be("FOLLOW SUIT");
-    line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. You can't take it: play low, 10{S(Suit.Spades)}.");
+    line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. You can't take it: play 10{S(Suit.Spades)}.");
     line.Focus!.Cards.Should().BeEquivalentTo(One("10S"));
   }
 
   [Fact]
-  public void Suggest_a_low_card_when_the_partner_is_winning()
+  public void Suggest_the_advised_card_when_the_partner_is_winning()
   {
-    var line = Next(Playing(["KS", "10S", "AH"], current: 0, leader: 1, plays: [(1, "9S"), (2, "AS"), (3, "QS")]), AllBut(CoachTip.Follow))!;
+    var game = Advised(Playing(["KS", "10S", "AH"], current: 0, leader: 1, plays: [(1, "9S"), (2, "AS"), (3, "QS")]),
+      new Advice(AdviceReason.PartnerWinning) { Card = Card.Parse("10S") });
 
-    line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. Cy is winning: play low, 10{S(Suit.Spades)}.");
+    Next(game, AllBut(CoachTip.Follow))!.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. Cy is winning: play 10{S(Suit.Spades)}.");
   }
 
   [Fact]
-  public void Suggest_the_lowest_card_that_takes_the_trick()
+  public void Say_why_to_take_the_trick_from_the_partner_when_an_opponent_plays_after()
   {
-    var line = Next(Playing(["KS", "AS", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "JS")]), AllBut(CoachTip.Follow))!;
+    // Cy led 10S, Dee followed 9S: Cy is winning, and Ben plays after Ana.
+    var game = Advised(Playing(["KS", "QS", "AH"], current: 0, leader: 2, plays: [(2, "10S"), (3, "9S")], trump: Suit.Spades),
+      new Advice(AdviceReason.OvertakePartner) { Card = Card.Parse("KS"), NextOpponent = new Seat(1) });
+
+    var line = Next(game, AllBut(CoachTip.Follow))!;
+
+    line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. Cy is winning, but Ben plays after you: take it with K{S(Suit.Spades)} to keep it.");
+    line.Focus!.Cards.Should().BeEquivalentTo(One("KS"));
+  }
+
+  [Fact]
+  public void Suggest_the_advised_card_that_takes_the_trick()
+  {
+    var game = Advised(Playing(["KS", "AS", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "JS")]),
+      new Advice(AdviceReason.TakeIt) { Card = Card.Parse("KS") });
+
+    var line = Next(game, AllBut(CoachTip.Follow))!;
 
     line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. K{S(Suit.Spades)} can take it.");
     line.Focus!.Cards.Should().BeEquivalentTo(One("KS"));
   }
 
   [Fact]
-  public void Suggest_the_lowest_trump_that_takes_it_when_the_learner_cannot_follow()
+  public void Suggest_the_advised_trump_when_the_learner_cannot_follow()
   {
-    var line = Next(Playing(["JH", "AH", "9C"], current: 0, leader: 1, plays: [(1, "QS")]), AllBut(CoachTip.Follow))!;
+    var game = Advised(Playing(["JH", "AH", "9C"], current: 0, leader: 1, plays: [(1, "QS")]), new Advice(AdviceReason.TrumpIt) { Card = Card.Parse("AH") });
+
+    var line = Next(game, AllBut(CoachTip.Follow))!;
 
     line.Text.Should().Be($"No {S(Suit.Spades)}? Play anything. Trump it with A{S(Suit.Hearts)}.");
     line.Focus!.Cards.Should().BeEquivalentTo(One("AH"));
+  }
+
+  [Fact]
+  public void Say_when_the_advised_card_is_the_only_one()
+  {
+    var game = Advised(AnasTurnToFollowSpades(), new Advice(AdviceReason.OnlyCard) { Card = Card.Parse("10S") });
+
+    Next(game, AllBut(CoachTip.Follow))!.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. 10{S(Suit.Spades)} is your only card.");
+  }
+
+  [Fact]
+  public void Say_what_to_follow_and_point_at_no_card_without_advice()
+  {
+    var line = Next(AnasTurnToFollowSpades(), AllBut(CoachTip.Follow))!;
+
+    line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}.");
+    line.Focus.Should().BeNull();
   }
 
   [Fact]

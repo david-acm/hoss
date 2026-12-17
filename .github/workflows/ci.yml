@@ -251,6 +251,12 @@ jobs:
           shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
           bash tests/scripts/prepush.test.sh
 
+      # The App Store listing text (store/README.md): every field of every locale within App Store Connect's limits.
+      - name: Script tests (store listing)
+        run: |
+          shellcheck tests/scripts/store-listing.test.sh
+          bash tests/scripts/store-listing.test.sh
+
       # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
       # The release notes (docs/release-notes.md): the note check, the notes since the last release, the previous
       # released commit, and where a change shipped (PR comments and labels, the TestFlight pre-release, What to Test).

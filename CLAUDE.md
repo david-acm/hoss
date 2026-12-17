@@ -24,7 +24,10 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
   Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
                               records), SeatToken (header/new/hash), HandStrength (the Medium bot's estimate of a hand per
-                              trump; shared so Guided mode's bid hint reads it too)
+                              trump; shared so Guided mode's bid hint reads it too), PlayerName (the name rules: NFC,
+                              invisible characters dropped, spaces collapsed, 30 characters, the short EN/ES blocklist in
+                              NameBlocklist.txt; JoinGame's decider stores the cleaned name, the app checks first; a stored
+                              name is never re-checked)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags,
@@ -127,7 +130,8 @@ view, never a 403). A seat joined before tokens has none and stays open; a bot's
 rematch keeps each person's token. `CreateGame` and `JoinGame` need none.
 
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
-`{name, team}` → `{gameId, playerId, team, seat, seatToken}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
+`{name, team}` → `{gameId, playerId, team, seat, seatToken}`; the name through `PlayerName`: `PlayerNameRequired`,
+`PlayerNameTooLong`, `PlayerNameNotAllowed`, then `PlayerNameTaken`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
@@ -161,7 +165,12 @@ visit and 1200 in all (429), else one `UsageLog` line, a customEvent; **never st
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards; for everyone alike, `LastDeal`: the last *scored* hand as dealt plus its swap, never the discard or the hand in
 play (`HossGame.LastDeal`, kept from scoring to the next deal); and in the lobby or once finished, `Series` (tonight's
-series, read back along the stored `RematchStarted` links by `GetGame/RematchChain`: no event or table of its own)).
+series, read back along the stored `RematchStarted` links by `GetGame/RematchChain`: no event or table of its own); with
+`&advice=true` (sent only in Guided mode or LEARN TO PLAY: `GameSession.WantsAdvice`) and the seat's token, on the
+seat's own move, `Advice`: the Hard bot's move from the seat's `BotView` and an `AdviceReason` code the app words
+(`GetGame/Advisor`, pure; `GetGame/AdviceCache`: once per game, version and seat, seeded by them, one at a time, a read
+waits at most 250 ms and then takes Medium's; `AdviceCostShould` measures it nightly); never in the push or to a
+spectator).
 
 Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
 as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place that says who plays.
@@ -313,6 +322,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
 | Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's three parallel `chaos` shard jobs, not in Build & test. |
 | Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job (`.github/scripts/chaos-summary.sh`, tested by `tests/scripts/chaos-summary.test.sh`) tables the seeds run, passed and failed, with each failing seed's invariant and repro, and fails the run when a seed failed or a planned seed left no outcome (the shards stay `continue-on-error`, so every shard still uploads). Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue (the summary job's last step does it, from the nightly and main only: `ci-issues.sh chaos`, one open issue per failing seed, "Chaos: seed <n> broke an invariant", label `chaos`, with its invariant and repro, a comment per run it failed in; `issues: write` on that job alone) and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
+| Store screenshots | `Hoss.E2eTests` (`StoreScreenshotsShould`; `Category=StoreScreenshots`) | the App Store frames ([`store/README.md`](store/README.md)): six screens at iPhone 6.9" and iPad 13" (device pixels), both themes, English and Spanish, out of season, every flag on, into `test-results/store/<locale>/<device>/`. By hand only: it does nothing without `HOSS_STORE_SHOTS=1`, no E2E shard lists it (the shards filter `Category=E2E`, and `test-shards.sh` counts only that category), and `.github/workflows/store-screenshots.yml` (dispatch) runs it and uploads the PNGs. The listing text beside it is checked by `tests/scripts/store-listing.test.sh` (Build & test). |
 | Bot strength | `Hoss.Tests` (`Features/Bots/BotStrengthShould`; `Category=BotStrength`) | the bots' strength bars over seeded matches (`BotMatch`: each seed from both sides; Medium and Hard over Easy above 90%, Hard over Medium above 80%, equal levels splitting the seats 40-60%, Hard set on under 18% of the bids it wins against Medium) and 100-game tables mixing Hard with the other levels (every game finishes, Hard goes alone too). A minute of Hard games (far longer under coverage), so never per PR: CI's unit step, `prepush.sh` and `coverage.sh` filter `Category!=BotStrength`, and `.github/workflows/bot-strength-nightly.yml` runs it (nightly cron or dispatch with `seeds`; a missed bar fails the run, the win rates go to the job summary). PRs keep a quick Hard check in `BotSimulationShould` (a few mixed tables, no rejected move; Hard wins most of six games against Medium and is set on under a quarter of its bids there). Locally: `dotnet test tests/Hoss.Tests --filter Category=BotStrength` (`HOSS_BOT_MATCH_SEEDS=1000` measures 2000 games a match). |
 
 **Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
@@ -419,9 +429,11 @@ mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug.
-Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
-`BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
-`HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
+Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`, from the
+server's `Advice`); with the `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump"
+(`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate). The coach's
+suggested bid, trump and card are the advice too, worded from its reason code in the view's language (`Text/CoachWords`, English and Spanish); the app works
+none of them out (`ServerResultsShould` guards it). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
 (`GameSession.LearnToPlayAsync`: `POST /api/games/with-bots` with `learn: true`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
 step by step, each step tied to a moment of the hand (`Table/Coach`, pure, from `TableView`): the seating intro (YOUR
@@ -429,7 +441,7 @@ PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, nami
 Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your
 lead, following suit, the hand's score. Info steps wait for GOT IT / NEXT; action steps (`OnMove`) end when the move is
 made; a step whose moment has passed is dropped (`Coach.Fits`). An action step lights one suggested move
-(`data-coach="focus"`: a bid, a suit, a card, DEAL) from `HandStrength`, `BidRules` and `Trumps`, worded as advice;
+(`data-coach="focus"`: a bid, a suit, a card, DEAL) from the server's advice (no advice: nothing lit), worded as advice;
 anything legal still plays. `Components/Coach/CoachBubble` draws the step in its own row between the felt and your name
 (the side panel's top on a desktop; one line on a 375×553 phone), never on the felt; `Components/Coach/Lesson` keeps the
 progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots
@@ -744,6 +756,14 @@ builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CR
 `IMAGE_SCAN_SEVERITY`, `IMAGE_SCAN_IGNORE_UNFIXED`): a table in the job summary and SARIF in the Security tab (category
 `container-image`); report only, never a gate (`continue-on-error`, outside the roll's `needs`; guarded by
 `tests/scripts/image-scan.test.sh`; [`docs/deploy.md`](docs/deploy.md#image-scan)).
+
+**Alerts and incidents** ([`docs/runbook.md`](docs/runbook.md): site down, rollback, database, a bad iOS build, who to
+contact): prod only, `infra/modules/alerts.bicep` (`alertsEnabled` in `infra/env/prod.bicepparam`, created only with
+`BUDGET_ALERT_EMAIL`, which the action group emails): a standard availability test on `/health/ready` from 3 US locations
+every 5 min (alert at 2 failing), and log alerts on `/api` 5xx (> 5 in 10 min) and exceptions (> 10 in 10 min). **The
+test is off unless the repository variable `AVAILABILITY_TEST=true`** (owner's decision, #278: it keeps prod warm, being
+traffic inside the hour's cooldown, about the cost of `MIN_REPLICAS=1` plus the test runs; turn it on before App Store
+submission); without it there is no site-down alert ([`docs/deploy.md`](docs/deploy.md#uptime-and-error-alerts)).
 
 **Feature flags** ([`docs/feature-flags.md`](docs/feature-flags.md)): one Azure App Configuration store (Free tier,
 `rg-hoss-shared`, shared by prod with no label and dev with label `dev`, local auth off, read by the app's managed

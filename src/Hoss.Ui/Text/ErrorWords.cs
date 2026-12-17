@@ -36,6 +36,8 @@ public sealed record ErrorWords
 
   public required string PlayerNameRequired { get; init; }
   public required string PlayerNameTaken { get; init; }
+  public required string PlayerNameTooLong { get; init; }
+  public required string PlayerNameNotAllowed { get; init; }
   public required string TeamFull { get; init; }
   public required string PlayerNotInGame { get; init; }
   public required string PlayerAlreadyReady { get; init; }
@@ -66,6 +68,8 @@ public sealed record ErrorWords
   {
     nameof(Domain.PlayerNameRequired) => PlayerNameRequired,
     nameof(Domain.PlayerNameTaken) => PlayerNameTaken,
+    nameof(Domain.PlayerNameTooLong) => PlayerNameTooLong,
+    nameof(Domain.PlayerNameNotAllowed) => PlayerNameNotAllowed,
     nameof(Domain.TeamFull) => TeamFull,
     nameof(Domain.PlayerNotInGame) => PlayerNotInGame,
     nameof(Domain.PlayerAlreadyReady) => PlayerAlreadyReady,
