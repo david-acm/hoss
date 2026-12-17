@@ -94,9 +94,9 @@ public static class SpanishShouts
       tease: ["¡Uy, qué picante!", "¡Dale, a ver!"],
       wow: ["¡Epa, epa!", "¡No, qué bárbaro!"]),
     ["Cleo"] = Voice(
-      cheer: ["Según el plan.", "Naturalmente.", "Lo sabía."],
+      cheer: ["Según el plan.", "Claro que sí.", "Lo sabía."],
       groan: ["Anotado.", "Mmm.", "No es lo ideal."],
-      tease: ["Audaz.", "Interesante."],
+      tease: ["Audaz.", "Qué curioso."],
       wow: ["Vaya. Mmm.", "No lo vi venir."]),
     ["Dot"] = Voice(
       cheer: ["¡Ay, qué lindo!", "¡Qué bien, equipo!", "¡Bravo, todos!"],
