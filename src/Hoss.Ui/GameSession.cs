@@ -191,7 +191,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       if (response.StatusCode == NoAnswer)
-        return Fail(Unreachable);
+        return Fail(w => w.Unreachable);
       if (!await Succeeded(response, ct) || await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is not { } joined)
         return null;
 
@@ -203,7 +203,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return Error is null ? joined.GameId : null;
     }
 
-    return Fail("Couldn't create a game. Try again.");
+    return Fail(w => w.CreateFailed);
   }
 
   /// <summary>
