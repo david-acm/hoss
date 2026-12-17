@@ -42,6 +42,8 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=seat-0]")).ToContainTextAsync("Bea (you)");
 
     await page.GotoAsync("/");
+    await Assertions.Expect(page.Locator("[data-testid=greeting]")).ToContainTextAsync("Bea");   // in the name field's place
+    await page.ClickAsync("[data-testid=greeting]");
     await Assertions.Expect(page.Locator("input[placeholder='Your name']")).ToHaveValueAsync("Bea");
   }
 

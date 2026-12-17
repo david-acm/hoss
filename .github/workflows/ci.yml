@@ -564,8 +564,8 @@ jobs:
           # browser start-up per job. The heaviest: ButtonCornersShould ~160 s, ChristmasShould ~127 s, PhoneFitShould ~94 s.
           - shard: 1   # ~313 s plus JoinByCodeShould (new; ~20 s); #262's own run: ~345 s, ButtonCornersShould took 194 s there
             e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould MusicShould ButtonCornersShould RecoverShould JoinByCodeShould
-          - shard: 2   # ~327 s (#262's own run: ~345 s)
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
+          - shard: 2   # ~327 s plus GreetingShould (new; ~40 s); #262's own run: ~345 s
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould GreetingShould
           - shard: 3   # ~328 s, plus SpanishShould (~23 s); #262's own run: ~335 s
             e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould
     env:
