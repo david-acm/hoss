@@ -20,7 +20,7 @@ public class DataRequestCommandsShould(AppFixture fixture) : IntegrationTest(fix
   public async Task Remove_the_name_given_by_the_flags()
   {
     await SeedFinishedGameAsync();
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     var done = await RedactPlayerCommand.RunAsync(Host.Services, new RedactPlayerInput { GameFlag = Game, NameFlag = "Cid" }, output);
 
@@ -58,7 +58,7 @@ public class DataRequestCommandsShould(AppFixture fixture) : IntegrationTest(fix
   public async Task Ask_for_both_flags_and_change_nothing_without_them(int game, string name)
   {
     await SeedFinishedGameAsync();
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     (await RedactPlayerCommand.RunAsync(Host.Services, new RedactPlayerInput { GameFlag = game, NameFlag = name }, output))
       .Should().BeFalse();
@@ -86,7 +86,7 @@ public class DataRequestCommandsShould(AppFixture fixture) : IntegrationTest(fix
   [Fact]
   public async Task Ask_for_an_id_that_is_a_guid()
   {
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     (await RemoveFeedbackCommand.RunAsync(Host.Services, new RemoveFeedbackInput { IdFlag = "not-an-id" }, output)).Should().BeFalse();
 

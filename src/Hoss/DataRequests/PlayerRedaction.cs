@@ -38,10 +38,11 @@ public sealed class PlayerRedaction(IDocumentStore store, TimeProvider clock)
     }
 
     var targets = new List<Target>();
-    foreach (var chained in await ChainAsync(session, game, ct))
-      if (Redaction.PersonNamed(chained, name) is { } person
-          && await session.Events.FetchStreamStateAsync(chained.Id, ct) is { } state)
-        targets.Add(new Target(chained, person, state));
+    foreach (var (chained, person) in (await ChainAsync(session, game, ct))
+               .Select(g => (Game: g, Person: Redaction.PersonNamed(g, name)))
+               .Where(c => c.Person is not null))
+      if (await session.Events.FetchStreamStateAsync(chained.Id, ct) is { } state)
+        targets.Add(new Target(chained, person!, state));
 
     var others = targets.SelectMany(t => t.Game.Players.Where(p => p.Id != t.Person.Id).Select(p => p.DisplayName)).ToArray();
     var placeholder = Redaction.Placeholder(targets.First(t => t.Game.GameId.Value == gameId).Person.Seat, others);
@@ -121,9 +122,10 @@ public sealed class PlayerRedaction(IDocumentStore store, TimeProvider clock)
     var snapshot = await session.LoadAsync<HossGame>(key, ct);
     var events = target.State.IsArchived ? [] : await session.Events.FetchStreamAsync(key, token: ct);
     var fold = events.Count > 0 ? HossGame.Fold(null, events.Select(e => e.Data)) : snapshot;
-    var shown = snapshot?.Player(target.Person.Id)?.Name;
-    var good = shown == placeholder && fold?.Player(target.Person.Id)?.Name == placeholder
-      && snapshot!.Players.SequenceEqual(fold!.Players);
+    var good = snapshot is not null
+      && snapshot.Player(target.Person.Id)?.Name == placeholder
+      && fold!.Player(target.Person.Id)?.Name == placeholder
+      && snapshot.Players.SequenceEqual(fold.Players);
     await output.WriteLineAsync(good
       ? $"Game {target.Game.GameId.Value}: seat {target.Person.Seat.Number} now shows as \"{placeholder}\"."
       : $"Game {target.Game.GameId.Value}: CHECK FAILED, the snapshot does not show the placeholder on seat {target.Person.Seat.Number}.");

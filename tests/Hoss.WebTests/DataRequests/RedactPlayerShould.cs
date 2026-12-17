@@ -154,7 +154,7 @@ public class RedactPlayerShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Change_nothing_on_a_dry_run()
   {
     await SeedTheNightAsync();
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     (await RedactAsync(Second, output, dryRun: true)).Should().Be(RedactionResult.DryRun);
 
@@ -197,7 +197,7 @@ public class RedactPlayerShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Report_game_codes_and_seats_but_never_the_name()
   {
     await SeedTheNightAsync();
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     await RedactAsync(Second, output);
 
@@ -210,7 +210,7 @@ public class RedactPlayerShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Say_when_nobody_by_that_name_sits_in_the_game()
   {
     await Host.SeedGameAsync(First, Won(v2: true));
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     (await Redaction.RedactAsync(First, "Nobody Here", dryRun: false, force: false, output)).Should().Be(RedactionResult.PlayerNotFound);
 

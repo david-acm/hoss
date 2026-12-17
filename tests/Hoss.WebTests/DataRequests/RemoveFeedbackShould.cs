@@ -68,7 +68,7 @@ public class RemoveFeedbackShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Change_nothing_on_a_dry_run()
   {
     var id = await SubmitAsync("please forget me");
-    var output = new StringWriter();
+    using var output = new StringWriter();
 
     (await Removal.RemoveAsync(id, dryRun: true, output)).Should().Be(FeedbackRemovalResult.DryRun);
 
