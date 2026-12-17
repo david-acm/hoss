@@ -92,7 +92,7 @@ public sealed class LogoShould(HossAppFixture app)
           await Assertions.Expect(card).ToBeHiddenAsync();
         }
 
-        foreach (var testId in new[] { "play-friends", "play-bots", "show-join", "learn-to-play", "records-link", "legal-links" })
+        foreach (var testId in new[] { "play-friends", "play-bots", "code-join", "learn-to-play", "records-link", "legal-links" })
           await Assertions.Expect(page.Locator($"[data-testid={testId}]")).ToBeInViewportAsync(new() { Ratio = 1 });
         if (safeArea is not null)
           await Screens.AssertClearOfSafeAreaAsync(page, safeArea, name);

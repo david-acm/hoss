@@ -57,4 +57,22 @@ public enum UsageEvent
 
   /// <summary>The coach suggested the learner's lead.</summary>
   CoachLead,
+
+  /// <summary>The landing page's GOT A CODE? field opened a lobby (the game was found as the sixth digit was typed).</summary>
+  JoinByCode,
+
+  /// <summary>A visit began on a lobby (<c>/games/{id}</c>, an invite link) and the visitor was not seated there.</summary>
+  InviteOpened,
+
+  /// <summary>This visit is in the iOS app (sent once a visit, only there).</summary>
+  AppVisit,
+
+  /// <summary>Last time, this device came in by PLAY WITH BOTS (or LEARN TO PLAY): the device key <c>hoss-way-in</c>, once a visit.</summary>
+  LastWayBots,
+
+  /// <summary>Last time, this device came in by PLAY WITH FRIENDS (<c>hoss-way-in</c>, once a visit).</summary>
+  LastWayFriends,
+
+  /// <summary>Last time, this device joined someone's table, by code or link (<c>hoss-way-in</c>, once a visit).</summary>
+  LastWayJoined,
 }

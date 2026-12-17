@@ -68,7 +68,7 @@ public sealed class WhatsNewShould(HossAppFixture app)
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
       await Assertions.Expect(page.Locator(Card)).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
-      await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=code-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=whats-new-link]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, Screens_, theme, touch: false);

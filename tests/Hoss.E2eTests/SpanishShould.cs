@@ -62,7 +62,7 @@ public sealed class SpanishShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=play-friends] .tile-title")).ToHaveTextAsync("JUGAR CON AMIGOS");
       await Assertions.Expect(page.Locator("[data-testid=learn-to-play]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
-      await AssertOneLineAsync(page, "[data-testid=show-join]");
+      await AssertOneLineAsync(page, "label[for=code]");
       await AssertOneLineAsync(page, ".tagline");
     }, Sizes, theme, PickedSpanish);
   }

@@ -128,9 +128,7 @@ public sealed class LeaveGameShould(HossAppFixture app)
     var page = await NewPlayerAsync();
     await page.GotoAsync("/");
     await page.Locator("input[placeholder='Your name']").FillAsync(name);
-    await page.ClickAsync("[data-testid=show-join]");
-    await page.Locator("input[placeholder='Game code']").FillAsync(code);
-    await page.ClickAsync("[data-testid=join-by-code]");
+    await page.Locator("#code").FillAsync(code);   // the sixth digit joins
     await page.WaitForURLAsync($"**/games/{code}");
     return page;
   }

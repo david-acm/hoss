@@ -214,16 +214,6 @@ public sealed class SnowShould : UiTest
     cap.GetAttribute("data-style").Should().Be("folk");
   }
 
-  [Fact]
-  public void CapTheJoinButtonWithSnow()
-  {
-    var cut = Render<Home>(p => p.AddCascadingValue(Arcade));
-
-    cut.Find("[data-testid=show-join]").Click();
-
-    cut.Find("[data-testid=join-by-code] [data-testid=snow-cap]").GetAttribute("data-style").Should().Be("arcade");
-  }
-
   [Theory]
   [InlineData("play-friends")]
   [InlineData("play-bots")]
@@ -330,7 +320,6 @@ public sealed class SnowShould : UiTest
   public void LeaveTheLandingButtonsPlainOutOfSeason()
   {
     var cut = Render<Home>();
-    cut.Find("[data-testid=show-join]").Click();
 
     cut.FindAll("[data-testid=snow-cap]").Should().BeEmpty();
   }
