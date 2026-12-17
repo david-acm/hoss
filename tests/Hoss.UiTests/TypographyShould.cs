@@ -85,6 +85,20 @@ public sealed partial class TypographyShould : UiTest
     style.Should().MatchRegex(@"@media \(min-width: 700px\) and \(min-height: 900px\) and \(orientation: portrait\) \{ :root \{ --hoss-zoom: 1\.\d+; \} \}");
   }
 
+  /// <summary>
+  /// The screens around the table (landing, lobby, hand summary, game won) zoom by <c>--hoss-screen-zoom</c>: the tablet's
+  /// zoom on a tablet held upright, and 1 everywhere else (a large desktop's zoom is for the chrome, not these screens).
+  /// </summary>
+  [Fact]
+  public void ScaleTheScreensAroundTheTableUpOnATabletHeldUprightOnly()
+  {
+    var style = Render<HossThemeProvider>().Find("style#hoss-theme").TextContent;
+
+    style.Should().Contain("--hoss-screen-zoom: 1;");
+    style.Should().Contain($"@media {HossTheme.TabletUpright} {{ :root {{ --hoss-screen-zoom: {HossTheme.TabletZoom}; }} }}");
+    style.Should().NotMatchRegex($@"@media {Regex.Escape(HossTheme.LargeDesktop)} \{{[^}}]*--hoss-screen-zoom");
+  }
+
   [GeneratedRegex(@"max\(var\(--hoss-display-min\), calc\(\d+px \* var\(--hoss-display-scale\)\)\)")]
   private static partial Regex Floored();
 

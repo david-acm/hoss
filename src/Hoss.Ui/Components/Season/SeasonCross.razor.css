@@ -32,12 +32,13 @@
 }
 
 /* The landing page's: standing under the wise men's star (WiseMen's .guiding-star, right 14%), above the riders (their
-   band starts 52px up, the lead king 76px tall) and clear of the foot's links, behind the page like the snow. On a
-   short screen the page's own content reaches down there: it stays out. */
+   band starts 52px up, zoomed with the page's foot on a tablet held upright; the lead king 76px tall) and clear of the
+   foot's links, behind the page like the snow. On a short screen the page's own content reaches down there: it stays
+   out. */
 .landing-cross {
   position: fixed;
   right: calc(14% + 3px);
-  bottom: calc(var(--hoss-safe-bottom, 0px) + 136px);
+  bottom: calc(var(--hoss-safe-bottom, 0px) + 84px + 52px * var(--hoss-screen-zoom));
   z-index: -1;
   width: 16px;
   height: 21px;

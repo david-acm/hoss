@@ -178,6 +178,72 @@ public sealed class DevicesShould(HossAppFixture app)
     }, [(device, width, height)], theme);
   }
 
+  /// <summary>
+  /// The screens around the table on a tablet held upright are the phone's, scaled up as the table is: the landing page,
+  /// the lobby, the hand summary and the game won are each drawn at least a quarter bigger than on a phone (one control
+  /// measured on both), not a phone-sized column in an empty screen. Every one still fits without scrolling, the control
+  /// is wholly on screen and the corner bar covers nothing.
+  /// </summary>
+  [Theory]
+  [InlineData("ipad-mini", 744, 1133, "wood")]
+  [InlineData("ipad-pro-13", 1032, 1376, "neon")]
+  public async Task ScaleTheScreensAroundTheTableUpForATabletHeldUpright(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    (string, int, int) tablet = (device, width, height), phone = ("mobile", 390, 844);
+
+    async Task ScaledUpAsync(string screen, string path, string control, Func<IPage, Task> ready, string? seatOf = null)
+    {
+      var onPhone = await HeightAsync(phone, $"14-phone-{screen}-{theme}", path, control, ready, theme, seatOf);
+      var onTablet = await HeightAsync(tablet, $"14-tablet-{screen}-{theme}", path, control, ready, theme, seatOf);
+      onTablet.Should().BeGreaterThanOrEqualTo(onPhone * 1.25,
+        $"the {screen} on a {device} held upright is the phone's scaled up ({control}: {onPhone:0}px on a phone, {onTablet:0}px)");
+    }
+
+    await ScaledUpAsync("landing", "/", "[data-testid=play-bots]", page => page.Locator("[data-testid=play-bots]").WaitForAsync());
+
+    var (lobby, seated) = await LobbyWithOnePlayerAsync(api);
+    await ScaledUpAsync("lobby", $"/games/{lobby}?playerId={seated}", "[data-testid=ready]",
+      page => Assertions.Expect(page.Locator("[data-testid=ready]")).ToBeEnabledAsync());
+
+    var (code, ids) = await PhoneFitShould.SeatAsync(api);
+    var table = $"/games/{code}/play?playerId={ids[0]}";
+    await PhoneFitShould.PlayHandAsync(api, code, ids);
+    await ScaledUpAsync("hand-summary", table, "[data-testid=next-hand]",
+      page => page.Locator("[data-testid=hand-summary]").WaitForAsync());
+
+    for (var hand = 2; (await PhoneFitShould.GameAsync(api, code)).Stage != Hoss.Domain.GameStage.Finished; hand++)
+    {
+      hand.Should().BeLessThan(60, "North-South bids one every hand, so they reach 31 long before this");
+      await PhoneFitShould.PlayHandAsync(api, code, ids);
+    }
+    await ScaledUpAsync("game-won", table, "[data-testid=won-headline]",
+      page => page.Locator("[data-testid=history-row]").Last.WaitForAsync());
+  }
+
+  /// <summary>
+  /// The height of <paramref name="control"/> on <paramref name="screen"/>, once the page is <paramref name="ready"/> and
+  /// still: the frame fits without scrolling (<see cref="Screens.CaptureAtAsync"/>), the control is wholly on screen and
+  /// the corner bar covers nothing.
+  /// </summary>
+  private async Task<double> HeightAsync((string Name, int Width, int Height) screen, string step, string path, string control,
+    Func<IPage, Task> ready, string theme, string? seatOf)
+  {
+    var height = 0.0;
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, path, async page =>
+    {
+      await ready(page);
+      await page.EvaluateAsync("document.fonts.ready");
+      await page.WaitForFunctionAsync(PhoneFitShould.Settled);
+      await Assertions.Expect(page.Locator(control)).ToBeInViewportAsync(new() { Ratio = 1 });
+      var corner = await page.EvaluateAsync<JsonElement>(FeedbackShould.Guard, FeedbackShould.Corner);
+      corner.GetProperty("covered").EnumerateArray().Select(e => e.GetString())
+        .Should().BeEmpty($"the corner bar covers nothing on {step} at {screen.Name}");
+      height = (await page.Locator(control).BoundingBoxAsync())!.Height;
+    }, [screen], theme, seatOf: seatOf);
+    return height;
+  }
+
   [Fact]
   public async Task KeepTheSidePanelsTricksOnOneLineOnASmallTabletHeldSideways()
   {

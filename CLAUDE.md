@@ -359,7 +359,11 @@ change, and every theme is contrast-tested. Don't use bare `.black`/`.red`/… c
 defines them globally (a test guards it). Display-face sizes are written
 `max(var(--hoss-display-min), calc(Npx * var(--hoss-display-scale)))` so a pixel face never drops below 14px
 (`TypographyShould` checks every CSS file); suit glyphs inside a display-face label go through `SuitText` (body
-face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. **Seasons:** `Theme/HossSeason.cs` —
+face). Chrome that should grow on a large desktop (1920×1080) takes `zoom: var(--hoss-zoom)`. The screens around the table
+(landing page column, lobby, hand summary card, game won) take `zoom: var(--hoss-screen-zoom)` instead: `HossTheme.TabletZoom`
+on a tablet held upright, 1 everywhere else; a zoom scales `dvh` too, so the landing page's heights go through
+`--landing-vh` (1dvh / the zoom), and decorations laid against a zoomed page (the wise men over its foot, a snow cap's lift)
+follow the token. **Seasons:** `Theme/HossSeason.cs` —
 `SeasonCalendar` (singleton, the injected `TimeProvider`'s local date: Christmas Dec 1 to Jan 6; `Forced` is the hook
 the tests and the E2E fixture's `InSeason` use; the E2E host defaults to no season, `HOSS_E2E_SEASON` changes it) and
 each theme's `ChristmasPalette` (`--hoss-xmas-*`, laid over the theme by `HossThemeProvider` only in season, plus the
@@ -412,7 +416,8 @@ partner's badge straddles the felt's top edge, the opponents sit on its left and
 while trump is named and during the swap, which need the width), your "bid 4" sits on the bottom edge, and the trick
 spreads between them (`--trick-inset`). The felt's edges carry thin team strips (`--hoss-felt-edge-us` top and bottom,
 `--hoss-felt-edge-them` on the sides). A tablet held upright (`HossTheme.TabletUpright`, iPad mini to iPad Pro 13)
-gets that phone table scaled up (cards from the width, `--hoss-zoom` 1.3). A phone held sideways (short landscape touch
+gets that phone table scaled up (cards from the width, `--hoss-zoom` 1.3), and the phone's landing page, lobby, hand summary and
+game won scaled up the same way (`--hoss-screen-zoom`; the game won keeps the phone's column there). A phone held sideways (short landscape touch
 screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, pure CSS over the live page (the iOS app
 never turns on an iPhone: its Info.plist is portrait only there, all four orientations on iPad; `Shell/IosInfoPlistShould`); landing and
 lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).

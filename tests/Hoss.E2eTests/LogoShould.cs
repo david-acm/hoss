@@ -40,8 +40,9 @@ public sealed class LogoShould(HossAppFixture app)
 
   /// <summary>
   /// Every landing size the owner checks: the phones (iPhone 15, the iOS app's 393x852 drawn edge to edge under the
-  /// Dynamic Island, iPhone SE in Safari, a small Android) and the desktops; each with the plaque's least height (owner:
-  /// "a bit bigger", about a fifth over what it was: 99, 100, 52, 52, 128 and 205 px).
+  /// Dynamic Island, iPhone SE in Safari, a small Android), the desktops and the tablets held upright (iPad mini, iPad Pro
+  /// 13: the phone's page scaled up, HossTheme.TabletZoom); each with the plaque's least height (owner: "a bit bigger",
+  /// about a fifth over what it was: 99, 100, 52, 52, 128 and 205 px; a tablet's is at least the large desktop's).
   /// </summary>
   private static readonly (string Name, int Width, int Height, int LogoAtLeast, Screens.SafeArea? SafeArea)[] LandingSizes =
   [
@@ -51,6 +52,8 @@ public sealed class LogoShould(HossAppFixture app)
     ("android-small", 360, 640, 60, null),
     ("medium", 1280, 800, 148, null),
     ("large", 1920, 1080, 236, null),
+    ("ipad-mini", 744, 1133, 236, null),
+    ("ipad-pro-13", 1032, 1376, 236, null),
   ];
 
   /// <summary>The air between the name field and PLAY WITH FRIENDS (owner: "some padding" between them).</summary>
@@ -67,9 +70,9 @@ public sealed class LogoShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// The plaque is a good size and the name field has room above the two tiles, with every landing extra on (LEARN TO
-  /// PLAY, Records, the season's snow caps and wise men, with or without "New since you last played"), and the page still
-  /// fits without scrolling.
+  /// The plaque is a good size, clear of the corner bar, and the name field has room above the two tiles, with every
+  /// landing extra on (LEARN TO PLAY, Records, the season's snow caps and wise men, with or without "New since you last
+  /// played"), and the page still fits without scrolling.
   /// </summary>
   [Theory]
   [MemberData(nameof(LandingLooks))]
@@ -107,6 +110,9 @@ public sealed class LogoShould(HossAppFixture app)
           problems.Add($"{name}: the plaque is {logo.Height:0}px tall, under {logoAtLeast}px");
         if (gap < NameToTilesAtLeast)
           problems.Add($"{name}: {gap:0}px between the name field and PLAY WITH FRIENDS, under {NameToTilesAtLeast}px");
+        var bar = (await page.Locator(FeedbackShould.Corner).BoundingBoxAsync())!;
+        if (logo.X < bar.X + bar.Width && bar.X < logo.X + logo.Width && logo.Y < bar.Y + bar.Height && bar.Y < logo.Y + logo.Height)
+          problems.Add($"{name}: the plaque ({logo.X:0},{logo.Y:0} {logo.Width:0}x{logo.Height:0}) reaches under the corner bar ({bar.X:0},{bar.Y:0} {bar.Width:0}x{bar.Height:0})");
       }, [(name, width, height)], theme, touch: false, safeArea: safeArea);
 
     problems.Should().BeEmpty($"measured {string.Join("; ", measured)}");

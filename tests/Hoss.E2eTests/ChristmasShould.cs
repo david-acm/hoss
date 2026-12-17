@@ -23,6 +23,12 @@ public sealed class ChristmasShould(HossAppFixture app)
   /// <summary>The three supported sizes and an iPhone 15 in Safari (its visible area).</summary>
   private static readonly (string Name, int Width, int Height)[] Sizes = [.. Screens.Viewports, ("iphone", 393, 659)];
 
+  /// <summary>
+  /// Tablets held upright (iPad mini, iPad Pro 13): the screens around the table are the phone's, zoomed
+  /// (<c>--hoss-screen-zoom</c>), and their decorations with them. The table itself is checked at <see cref="Sizes"/>.
+  /// </summary>
+  private static readonly (string Name, int Width, int Height)[] Tablets = [("ipad-mini", 744, 1133), ("ipad-pro-13", 1032, 1376)];
+
   /// <summary>An iPhone 15/16 Pro drawn edge to edge, the Dynamic Island band on top and the home indicator below.</summary>
   private static readonly (string Name, int Width, int Height)[] Island = [("iphone-island", 393, 852)];
 
@@ -71,6 +77,8 @@ public sealed class ChristmasShould(HossAppFixture app)
     // The small phone too (an iPhone SE in Safari): the bigger procession adds no scroll there either.
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"40-christmas-landing-{theme}", "/", Dressed,
       Screens.Phones.Where(p => p.Name == "se-safari"), theme, touch: false);
+    // And the tablets held upright, where the page is zoomed.
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"40-christmas-landing-{theme}", "/", Dressed, Tablets, theme, touch: false);
   }
 
   [Fact]
@@ -106,7 +114,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     using var flags = everyLink ? app.WithFlags(HossFeatures.LearnMode, HossFeatures.Records) : null;
     var step = $"41-christmas-wise-men-{theme}{(everyLink ? "-links" : "")}";
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", AssertTheWiseMenCrossEmptyGroundAsync,
-      [.. Screens.Viewports, .. Screens.Phones], theme, touch: false);
+      [.. Screens.Viewports, .. Screens.Phones, .. Tablets], theme, touch: false);
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", AssertTheWiseMenCrossEmptyGroundAsync,
       Island, theme, touch: false, safeArea: Screens.SafeArea.DynamicIsland);
   }
@@ -149,7 +157,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     }
 
     var step = $"41-christmas-wise-men-resume-{theme}{(everyLink ? "-links" : "")}";
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, [.. Screens.Viewports, .. Screens.Phones], theme,
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, [.. Screens.Viewports, .. Screens.Phones, .. Tablets], theme,
       seatOf: $"/games/{code}/play?playerId={alice}", touch: false);
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, step, "/", Resuming, Island, theme,
       seatOf: $"/games/{code}/play?playerId={alice}", touch: false, safeArea: Screens.SafeArea.DynamicIsland);
@@ -367,7 +375,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     }
 
     var alice = ids[0];
-    await CaptureAsync($"41-christmas-lobby-{theme}", $"/games/{code}?playerId={alice}", async page =>
+    async Task Lobby(IPage page)
     {
       await Assertions.Expect(page.Locator("[data-testid=lobby]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-style", style);
@@ -375,7 +383,10 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=ready] [data-testid=snow-cap]")).ToHaveCountAsync(1);
       await AssertSnowCapsLieOnTheButtonsAsync(page, "ready");
       await AssertDecorationsCoverNothingAsync(page, "the lobby");
-    }, theme, seatOf: $"/games/{code}/play?playerId={alice}");
+    }
+    await CaptureAsync($"41-christmas-lobby-{theme}", $"/games/{code}?playerId={alice}", Lobby, theme, seatOf: $"/games/{code}/play?playerId={alice}");
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"41-christmas-lobby-{theme}", $"/games/{code}?playerId={alice}", Lobby, Tablets, theme,
+      seatOf: $"/games/{code}/play?playerId={alice}");
 
     foreach (var id in ids.Values)
       (await api.PostAsync($"/api/games/{code}/players/{id}/ready", null)).EnsureSuccessStatusCode();
@@ -406,7 +417,7 @@ public sealed class ChristmasShould(HossAppFixture app)
     // The hand summary: holly (wood) or a star (neon) in the banner's corner.
     await PlayHandAsync(api, code, ids);
     (await GameAsync(api, code)).Stage.Should().Be(GameStage.ReadyToDeal);
-    await CaptureAsync($"44-christmas-summary-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
+    async Task Summary(IPage page)
     {
       var sprig = page.Locator("[data-testid=hand-summary] [data-testid=summary-season]");
       await Assertions.Expect(sprig).ToHaveAttributeAsync("data-style", style);
@@ -415,7 +426,9 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(nativity).ToHaveAttributeAsync("data-style", style);
       await Assertions.Expect(nativity).ToBeInViewportAsync(new() { Ratio = 1 });
       await AssertDecorationsCoverNothingAsync(page, "the hand summary");
-    }, theme);
+    }
+    await CaptureAsync($"44-christmas-summary-{theme}", $"/games/{code}/play?playerId={alice}", Summary, theme);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"44-christmas-summary-{theme}", $"/games/{code}/play?playerId={alice}", Summary, Tablets, theme);
 
     // The win: a snowflake on each side of the crown.
     for (var hand = 2; (await GameAsync(api, code)).Stage != GameStage.Finished; hand++)
@@ -424,7 +437,7 @@ public sealed class ChristmasShould(HossAppFixture app)
       await PlayHandAsync(api, code, ids);
     }
 
-    await CaptureAsync($"45-christmas-won-{theme}", $"/games/{code}/play?playerId={alice}", async page =>
+    async Task Won(IPage page)
     {
       await Assertions.Expect(page.Locator("[data-testid=won-headline]")).ToHaveTextAsync("WE WIN!");
       await Assertions.Expect(page.Locator("[data-testid=won-season]")).ToHaveAttributeAsync("data-style", style);
@@ -434,7 +447,9 @@ public sealed class ChristmasShould(HossAppFixture app)
       await Assertions.Expect(ribbon).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=won-cross]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await AssertDecorationsCoverNothingAsync(page, "the win");
-    }, theme);
+    }
+    await CaptureAsync($"45-christmas-won-{theme}", $"/games/{code}/play?playerId={alice}", Won, theme);
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"45-christmas-won-{theme}", $"/games/{code}/play?playerId={alice}", Won, Tablets, theme);
   }
 
   /// <summary>The near layer's and the far layer's horizontal offset (px), as the page draws them now.</summary>
