@@ -54,7 +54,7 @@ public static class PlayerName
       if (space && name.Length > 0)
         name.Append(' ');
       space = false;
-      name.Append(rune.ToString());
+      name.Append(rune);
     }
 
     return name.ToString();
@@ -114,11 +114,8 @@ public static class PlayerName
   {
     var decomposed = text.ToLowerInvariant().Normalize(NormalizationForm.FormD);
     var folded = new StringBuilder(decomposed.Length);
-    foreach (var c in decomposed)
+    foreach (var c in decomposed.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark))
     {
-      if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
-        continue;
-
       folded.Append(c switch
       {
         '0' => 'o',
