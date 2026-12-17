@@ -1,0 +1,88 @@
+name: Store screenshots
+
+# The App Store screenshots (store/README.md): tests/Hoss.E2eTests/StoreScreenshotsShould.cs (Category=StoreScreenshots)
+# plays real games on a local host and captures the listing's frames at iPhone 6.9" and iPad 13", both themes, English
+# and Spanish. By hand only (any branch); never in a PR's CI (the E2E shards list their classes and filter
+# Category=E2E). No secrets: everything runs on the runner. The PNGs are the run's artifact.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  screenshots:
+    name: Store screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build E2E tests
+        run: dotnet build tests/Hoss.E2eTests -c Release
+
+      - name: Chromium and its OS packages
+        uses: ./.github/actions/chromium
+
+      # SQL Server comes from Testcontainers (the pinned image of tests/sql/Dockerfile, pulled here: this run is rare).
+      - name: Capture the screenshots (SQL Server 2025 via Testcontainers + headless Chromium)
+        timeout-minutes: 15
+        env:
+          HOSS_STORE_SHOTS: "1"
+        run: >
+          dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=StoreScreenshots
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=store.trx"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
+          --results-directory test-results/trx
+
+      - name: Frames
+        if: always()
+        run: |
+          {
+            echo "### Store screenshots"
+            echo
+            echo "| Locale | Device | Frames |"
+            echo "|---|---|---|"
+            for dir in test-results/store/*/*/; do
+              [ -d "$dir" ] || continue
+              echo "| $(basename "$(dirname "$dir")") | $(basename "$dir") | $(find "$dir" -name '*.png' | wc -l) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots-${{ github.run_id }}
+          path: test-results/store/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload the test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots-trx-${{ github.run_id }}
+          path: test-results/trx/
+          retention-days: 7
+          if-no-files-found: ignore
