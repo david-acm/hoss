@@ -50,6 +50,8 @@
          one is its own asset catalog, Platforms/iOS/Resources/Seasonal.xcassets (its picture written by
          assets/logo/render.js). The app switches to it in season with the Christmas flag on (NativeAppIcon). -->
     <AlternateAppIcon Include="AppIconChristmas" />
+    <!-- Platforms/iOS/Resources/** (PrivacyInfo.xcprivacy, en.lproj and es.lproj/InfoPlist.strings) are BundleResources
+         by MAUI's single-project defaults, copied to the bundle's root: no item here, which would add them twice. -->
   </ItemGroup>
 
   <ItemGroup>
