@@ -27,6 +27,11 @@ param budgetStartDate = readEnvironmentVariable('BUDGET_START_DATE', '')
 // The owner's feedback inbox key (repository secret FEEDBACK_INBOX_KEY, set by owner-setup.sh --inbox-key); empty: off.
 param feedbackInboxKey = readEnvironmentVariable('FEEDBACK_INBOX_KEY', '')
 
+// The custom domain (docs/deploy.md#custom-domain). DNS is at the registrar (Porkbun); the deploy reads the issued
+// managed certificate's id into CUSTOM_DOMAIN_CERTIFICATE_ID (empty until the first deploy after DNS has issued it).
+param customDomainName = 'playhoss.app'
+param customDomainCertificateId = readEnvironmentVariable('CUSTOM_DOMAIN_CERTIFICATE_ID', '')
+
 // Feature flags (docs/feature-flags.md): the store prod and dev share, read with no label.
 param appConfigLabel = ''
 

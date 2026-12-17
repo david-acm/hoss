@@ -51,6 +51,12 @@ param appConfigName string
 @description('Label this environment reads its feature flags with; empty for no label.')
 param appConfigLabel string = ''
 
+@description('Custom domain the web app answers on; empty for none.')
+param customDomainName string = ''
+
+@description('Id of the issued managed certificate for customDomainName; empty adds the domain unbound (custom-domain.sh bind issues and binds it).')
+param customDomainCertificateId string = ''
+
 @description('Uptime and error alerts (modules/alerts.bicep, docs/runbook.md). Created only when on and alertEmail is set.')
 param alertsEnabled bool = false
 
@@ -296,6 +302,18 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
         transport: 'auto'
         // SignalR state is in memory: keep a client on the replica that holds its connection.
         stickySessions: { affinity: 'sticky' }
+        // The custom domain (docs/deploy.md#custom-domain). Declared here so a Bicep deploy keeps it: bound to its managed
+        // certificate once the deploy has issued one, and until then added unbound, which is what lets Azure issue it.
+        customDomains: empty(customDomainName) ? [] : [
+          empty(customDomainCertificateId) ? {
+            name: customDomainName
+            bindingType: 'Disabled'
+          } : {
+            name: customDomainName
+            bindingType: 'SniEnabled'
+            certificateId: customDomainCertificateId
+          }
+        ]
       }
       registries: [
         {
