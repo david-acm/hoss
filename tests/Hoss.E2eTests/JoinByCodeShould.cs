@@ -146,6 +146,55 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     }
   }
 
+  /// <summary>
+  /// The owner's ask: the field is moved, not swapped. It rises from where it was to its place below the sign (a frame
+  /// halfway, both themes), and settles back down as it lets go; with reduced motion it fades in place instead.
+  /// </summary>
+  [Theory]
+  [InlineData("wood", ReducedMotion.NoPreference, "transform")]
+  [InlineData("neon", ReducedMotion.NoPreference, "transform")]
+  [InlineData("wood", ReducedMotion.Reduce, "opacity")]
+  public async Task MoveTheCodeFieldUpBelowTheSignAndBack(string theme, ReducedMotion motion, string moves)
+  {
+    var (name, width, height, above, _) = OnScreenKeyboard.Phones[0];
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = true, IsMobile = true,
+      ReducedMotion = motion,
+    });
+    await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+
+    await page.Locator("#code").TapAsync();
+
+    (await MotionOfTheFieldAsync(page, "up")).Should().Contain(moves).And.NotContain(moves == "opacity" ? "transform" : "opacity");
+    if (motion == ReducedMotion.NoPreference)
+    {
+      await page.EvaluateAsync("document.querySelector('.code-join').getAnimations().forEach(a => { a.pause(); a.currentTime = a.effect.getTiming().duration * .4; })");
+      await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"34-landing-code-rising-{theme}-{name}.png") });
+      await page.EvaluateAsync("document.querySelector('.code-join').getAnimations().forEach(a => a.finish())");
+    }
+    await OnScreenKeyboard.AssertInSightAsync(page, above, $"{theme} {name}", "#code");
+
+    await page.Locator("#code").BlurAsync();
+
+    (await MotionOfTheFieldAsync(page, "back")).Should().Contain(moves);
+    await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeVisibleAsync();
+  }
+
+  /// <summary>The properties the code field's motion <paramref name="way"/> animates, once it has started.</summary>
+  private static async Task<string> MotionOfTheFieldAsync(IPage page, string way)
+  {
+    var properties = await page.WaitForFunctionAsync("""
+      way => document.querySelector(`.landing[data-code-motion="${way}"]`)
+        && document.querySelector('.code-join').getAnimations()
+          .flatMap(a => a.effect.getKeyframes()).flatMap(k => Object.keys(k))
+          .filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).join(' ')
+      """, way, new() { Timeout = 5000 });
+    return await properties.JsonValueAsync<string>();
+  }
+
   [Fact]
   public async Task LeaveADesktopLandingAsItIsWhileTheCodeIsTyped()
   {
