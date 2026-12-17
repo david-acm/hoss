@@ -65,6 +65,12 @@ param sharedResourceGroupName string = 'rg-${namePrefix}-shared'
 @description('Label this environment reads its feature flags with (docs/feature-flags.md): empty for no label (prod), dev for the dev site.')
 param appConfigLabel string = ''
 
+@description('Custom domain the web app answers on (docs/deploy.md#custom-domain), e.g. playhoss.app; empty for none (dev).')
+param customDomainName string = ''
+
+@description('Id of the environment\'s issued managed certificate for customDomainName (infra/scripts/custom-domain.sh certificate); empty until the first deploy has issued it, which adds the domain unbound for the deploy to bind.')
+param customDomainCertificateId string = ''
+
 @description('Uptime and error alerts (modules/alerts.bicep, docs/runbook.md): an availability test on /health/ready and alert rules for the site being down, /api 5xx answers and a spike of server exceptions, emailed to alertEmail. Off by default; prod turns it on. Nothing is created without an email.')
 param alertsEnabled bool = false
 
@@ -137,6 +143,8 @@ module workload 'modules/workload.bicep' = {
     appConfigResourceGroupName: sharedRg.name
     appConfigName: appConfigName
     appConfigLabel: appConfigLabel
+    customDomainName: customDomainName
+    customDomainCertificateId: customDomainCertificateId
     alertsEnabled: alertsEnabled
     alertEmail: alertEmail
     availabilityTestEnabled: availabilityTestEnabled

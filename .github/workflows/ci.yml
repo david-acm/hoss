@@ -166,6 +166,12 @@ jobs:
           shellcheck infra/scripts/leave-free-tier.sh tests/scripts/leave-free-tier.test.sh
           bash tests/scripts/leave-free-tier.test.sh
 
+      # The custom domain's managed certificate (prod: playhoss.app), against the same fake az.
+      - name: Script tests (custom-domain.sh)
+        run: |
+          shellcheck infra/scripts/custom-domain.sh tests/scripts/custom-domain.test.sh
+          bash tests/scripts/custom-domain.test.sh
+
       # The saved telemetry queries (docs/telemetry/*.kql) are what both docs/telemetry.md and the Grafana dashboard
       # (infra/modules/telemetry-dashboard.bicep) show; this fails when they drift. Builds the module with bicep if present.
       - name: Script tests (telemetry queries)
