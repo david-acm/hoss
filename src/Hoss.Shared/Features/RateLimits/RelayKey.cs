@@ -1,3 +1,7 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
+
 namespace Hoss.Features.RateLimits;
 
 /// <summary>
@@ -16,8 +20,10 @@ public sealed class RelayKey(string value)
   public string Value { get; } = value;
 
   /// <summary>A fresh key: 256 cryptographically random bits, base64url.</summary>
-  public static RelayKey New() => throw new NotImplementedException();
+  public static RelayKey New() => new(Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32)));
 
   /// <summary>Whether <paramref name="sent"/> is this key (compared in constant time).</summary>
-  public bool Proves(string? sent) => throw new NotImplementedException();
+  public bool Proves(string? sent) =>
+    !string.IsNullOrEmpty(sent)
+    && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(sent), Encoding.UTF8.GetBytes(Value));
 }

@@ -61,5 +61,6 @@ public static class HossFeatures
     [SeeTheHands] = false,
     [HardBot] = false,
     [Spanish] = false,
+    [RateLimits] = false,
   };
 }
