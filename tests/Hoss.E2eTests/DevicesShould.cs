@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Hoss.Features.GetFeatures;
+using Hoss.Ui.Theme;
 
 namespace Hoss.E2eTests;
 
@@ -229,6 +231,65 @@ public sealed class DevicesShould(HossAppFixture app)
       }, [(device, width, height)], theme, safeArea: insets);
     }
   }
+
+  /// <summary>
+  /// The smallest phone drawn edge to edge (iPhone SE's 375×553 with an iPhone's notch and home-indicator bands): the
+  /// landing page still fits without scrolling, with or without the way back to a game, with Records shown, in season,
+  /// in both themes and in English and Spanish; RECORDS stays on screen and nothing a player taps or reads goes into the bands.
+  /// </summary>
+  [Theory]
+  [InlineData("wood", false, "en")]
+  [InlineData("wood", true, "en")]
+  [InlineData("neon", false, "en")]
+  [InlineData("neon", true, "en")]
+  [InlineData("wood", false, "es")]
+  [InlineData("wood", true, "es")]
+  [InlineData("neon", false, "es")]
+  [InlineData("neon", true, "es")]
+  public async Task FitTheLandingPageOnAShortPhoneWithASafeArea(string theme, bool resume, string language)
+  {
+    using var season = app.InSeason(Season.Christmas);
+    using var flags = app.WithFlags(HossFeatures.Records, HossFeatures.Spanish);
+    var picked = language == "es" ? new Dictionary<string, string> { ["hoss-settings"] = """{"language":"es"}""" } : null;
+    string? seatOf = null;
+    if (resume)
+    {
+      using var api = app.Api();
+      var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+      seatOf = $"/games/{code}/play?playerId={viewer}";
+    }
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-safe-area{(resume ? "-resume" : "")}-{language}-{theme}", "/", async page =>
+    {
+      if (resume)
+        await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
+      foreach (var testId in new[] { "play-bots", "show-join", "records-link", "legal-links" })
+        await Assertions.Expect(page.Locator($"[data-testid={testId}]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      if (!resume)
+        await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Screens.AssertClearOfSafeAreaAsync(page, Screens.SafeArea.DynamicIsland, "the landing page on a short phone");
+      var fit = await page.EvaluateAsync<JsonElement>(ShortLandingFit);
+      fit.GetProperty("logo").GetDouble().Should().BeGreaterThanOrEqualTo(62, "the sign keeps the short phone's size (62px), insets or not");
+      fit.GetProperty("capToTitle").EnumerateArray().Select(c => c.GetDouble()).Should().OnlyContain(c => c >= 0,
+        "each tile's snow cap stays clear of its title");
+      if (resume)
+        fit.GetProperty("stripToName").GetDouble().Should().BeGreaterThanOrEqualTo(8, "clear air between the way back and the name field");
+    }, [("se-island", 375, 553)], theme, storage: picked, seatOf: seatOf, safeArea: Screens.SafeArea.DynamicIsland);
+  }
+
+  /// <summary>The landing page's sign height, each tile's snow cap to its title, and the way back's strip to the name field.</summary>
+  private const string ShortLandingFit = """
+    () => {
+      const box = s => document.querySelector(s)?.getBoundingClientRect();
+      const capToTitle = [...document.querySelectorAll('.tile')].map(tile => {
+        const cap = tile.querySelector('[data-testid=snow-cap]').getBoundingClientRect(), range = document.createRange();
+        range.selectNodeContents(tile.querySelector('.tile-title'));
+        return range.getBoundingClientRect().top - cap.bottom;
+      });
+      const strip = box('[data-testid=resume-strip]');
+      return { logo: box('h1').height, capToTitle, stripToName: strip ? box('.name-field').top - strip.bottom : 0 };
+    }
+    """;
 
   /// <summary>Card sizes, the felt's width/height, overlapping controls and the ⓘ/feedback corner, measured in the page.</summary>
   private const string Measure = """
