@@ -24,7 +24,10 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
   Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
                               records), SeatToken (header/new/hash), HandStrength (the Medium bot's estimate of a hand per
-                              trump; shared so Guided mode's bid hint reads it too)
+                              trump; shared so Guided mode's bid hint reads it too), PlayerName (the name rules: NFC,
+                              invisible characters dropped, spaces collapsed, 30 characters, the short EN/ES blocklist in
+                              NameBlocklist.txt; JoinGame's decider stores the cleaned name, the app checks first; a stored
+                              name is never re-checked)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags,
@@ -127,7 +130,8 @@ view, never a 403). A seat joined before tokens has none and stays open; a bot's
 rematch keeps each person's token. `CreateGame` and `JoinGame` need none.
 
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
-`{name, team}` → `{gameId, playerId, team, seat, seatToken}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
+`{name, team}` → `{gameId, playerId, team, seat, seatToken}`; the name through `PlayerName`: `PlayerNameRequired`,
+`PlayerNameTooLong`, `PlayerNameNotAllowed`, then `PlayerNameTaken`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:

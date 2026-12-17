@@ -343,6 +343,8 @@ public sealed partial record Words
     Unknown = status => $"Algo salió mal ({status}).",
     PlayerNameRequired = "Primero escribe tu nombre.",
     PlayerNameTaken = "Alguien en esta mesa ya tiene ese nombre.",
+    PlayerNameTooLong = "Usa un nombre de 30 caracteres como máximo.",
+    PlayerNameNotAllowed = "Elige otro nombre, por favor.",
     TeamFull = "Ese equipo está completo.",
     PlayerNotInGame = "No tienes asiento en esta partida.",
     PlayerAlreadyReady = "Ya confirmaste.",

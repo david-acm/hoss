@@ -1,0 +1,70 @@
+# The words PlayerName turns down in a name (owner decision: a small, mainstream list, English and Spanish).
+# Matched on a folded form: lower case, accents removed, 0 1 3 4 5 @ $ read as o i e a s a s.
+# A plain line is a whole word: it matches a word of the name, a space-separated part with its dots, dashes and other
+# separators removed, or the whole name with every separator removed ("f u c k"). It never matches inside a longer
+# word, so Scunthorpe, Cassandra, Matsushita, Computadora and Disputa get through.
+# A line starting with * matches anywhere in the name with separators removed: only the worst slurs.
+# Left out on purpose: given names and words with an innocent meaning (dick, cock, dyke as in Dick Van Dyke, coon,
+# kike, a Spanish nickname for Enrique; cono, which is what an accent-free fold of a Spanish word turns into, and
+# also means cone; zorra and polla, which also mean fox and chick; concha). Keep it short: blocklists only stop the
+# obvious, and every entry here can turn down a real person's name.
+
+# English
+ass
+asshole
+bastard
+bitch
+bullshit
+chink
+cocksucker
+cunt
+dickhead
+fag
+fuck
+fucker
+fucking
+hitler
+motherfucker
+nazi
+paki
+pussy
+rape
+rapist
+retard
+shit
+shithead
+slut
+spic
+tranny
+twat
+wanker
+whore
+
+# Spanish
+cabron
+cabrona
+chinga
+chingada
+chingar
+culero
+culo
+gilipollas
+hijoputa
+hijueputa
+joder
+malparido
+marica
+maricon
+mierda
+pendeja
+pendejo
+puta
+putas
+puto
+sudaca
+verga
+
+# Anywhere
+*faggot
+*nigga
+*nigger
