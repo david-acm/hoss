@@ -163,12 +163,14 @@ public sealed class JoinByCodeShould(HossAppFixture app)
       ReducedMotion = motion,
     });
     await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    await context.AddInitScriptAsync(RecordMotions);
     var page = await context.NewPageAsync();
     await page.GotoAsync("/");
+    await page.Locator(".landing[data-code-watched]").WaitForAsync();   // the move is ready (hoss-code-field.js)
 
     await page.Locator("#code").TapAsync();
 
-    (await MotionOfTheFieldAsync(page, "up")).Should().Contain(moves).And.NotContain(moves == "opacity" ? "transform" : "opacity");
+    (await MotionOfTheFieldAsync(page, 0)).Should().StartWith("up:").And.Contain(moves).And.NotContain(moves == "opacity" ? "transform" : "opacity");
     if (motion == ReducedMotion.NoPreference)
     {
       await page.EvaluateAsync("document.querySelector('.code-join').getAnimations().forEach(a => { a.pause(); a.currentTime = a.effect.getTiming().duration * .4; })");
@@ -179,20 +181,26 @@ public sealed class JoinByCodeShould(HossAppFixture app)
 
     await page.Locator("#code").BlurAsync();
 
-    (await MotionOfTheFieldAsync(page, "back")).Should().Contain(moves);
+    (await MotionOfTheFieldAsync(page, 1)).Should().StartWith("back:").And.Contain(moves);
     await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeVisibleAsync();
   }
 
-  /// <summary>The properties the code field's motion <paramref name="way"/> animates, once it has started.</summary>
-  private static async Task<string> MotionOfTheFieldAsync(IPage page, string way)
+  /// <summary>Notes each motion of the code field as it starts: which way and the properties it animates.</summary>
+  private const string RecordMotions = """
+    window.codeMotions = [];
+    document.addEventListener('animationstart', e => {
+      if (!e.target.classList.contains('code-join')) return;
+      const keys = e.target.getAnimations().flatMap(a => a.effect.getKeyframes()).flatMap(k => Object.keys(k))
+        .filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k));
+      window.codeMotions.push(`${e.target.closest('.landing').dataset.codeMotion}: ${keys.join(' ')}`);
+    }, true);
+    """;
+
+  /// <summary>The code field's motion number <paramref name="index"/> (0 the first), once it has started.</summary>
+  private static async Task<string> MotionOfTheFieldAsync(IPage page, int index)
   {
-    var properties = await page.WaitForFunctionAsync("""
-      way => document.querySelector(`.landing[data-code-motion="${way}"]`)
-        && document.querySelector('.code-join').getAnimations()
-          .flatMap(a => a.effect.getKeyframes()).flatMap(k => Object.keys(k))
-          .filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).join(' ')
-      """, way, new() { Timeout = 5000 });
-    return await properties.JsonValueAsync<string>();
+    var motion = await page.WaitForFunctionAsync("i => window.codeMotions[i]", index, new() { Timeout = 5000 });
+    return await motion.JsonValueAsync<string>();
   }
 
   [Fact]
