@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Hoss.Features.GetFeatures;
+using Hoss.Features.RateLimits;
 using Hoss.Ui.Theme;
 using MudBlazor.Services;
 
@@ -37,12 +38,7 @@ public static class HossUi
     // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
     // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
     services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
-    services.AddScoped(sp => new GameSession(
-      new HttpClient(sp.GetRequiredService<HttpMessageHandler>(), disposeHandler: false)
-      {
-        BaseAddress = sp.GetRequiredService<ApiAddress>().For(sp.GetRequiredService<NavigationManager>()),
-      },
-      sp.GetRequiredService<TimeProvider>()));
+    services.AddScoped(sp => new GameSession(Http(sp), sp.GetRequiredService<TimeProvider>()));
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped<SeatMemory>();
@@ -61,5 +57,20 @@ public static class HossUi
     services.TryAddSingleton<SeasonIcons>();   // the app icon for the season: the page's icon links, the iOS app's icon
     services.TryAddSingleton(TimeProvider.System);   // times the card motion's queue and the session's retry pauses
     return services;
+  }
+
+  /// <summary>
+  /// A session's client: the shared handler, the API's address, and the web host's relay key when it has one (the web
+  /// host's sessions call the API from the host itself, so the rate limits count them overall only; ADR 0011).
+  /// </summary>
+  private static HttpClient Http(IServiceProvider sp)
+  {
+    var http = new HttpClient(sp.GetRequiredService<HttpMessageHandler>(), disposeHandler: false)
+    {
+      BaseAddress = sp.GetRequiredService<ApiAddress>().For(sp.GetRequiredService<NavigationManager>()),
+    };
+    if (sp.GetService<RelayKey>() is { } relay)
+      http.DefaultRequestHeaders.Add(RelayKey.Header, relay.Value);
+    return http;
   }
 }

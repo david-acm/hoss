@@ -98,6 +98,9 @@ Insights browser script.
   player), so the players' re-reads join the move's trace.
 - Milestone lines and usage events reach Application Insights as customEvents `Hoss.<Name>`; the dashboard
   (`infra/modules/telemetry-dashboard.bicep`, in the same resource group) only reads them.
+- **Rate limit lines** (`Hoss.RateLimits`, [ADR 0011](decisions/0011-rate-limits.md)): the limit, the action, whether it
+  was enforced, and a client tag (8 hex characters of an HMAC of the address with a random per-process salt). **Never the
+  address.** The counts behind the limits are in memory only, keyed by address, and gone on restart.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
 - Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner
   confirms it in `OwnerDetails.TelemetryRetention`.

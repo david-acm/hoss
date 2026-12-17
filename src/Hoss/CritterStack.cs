@@ -52,6 +52,7 @@ public static class CritterStack
     services.TryAddSingleton(TimeProvider.System);
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
+    services.AddSingleton<RateLimits.RequestBudget>();       // the rate limits' counts (docs/decisions/0011-rate-limits.md)
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
 
     // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
