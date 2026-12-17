@@ -1023,9 +1023,9 @@
    - The code field (typing-code): the page keeps only the sign and GOT A CODE? with its error at the top, so both stay
      in sight above the keyboard with nothing to scroll; everything comes back as the field loses the focus (or the code
      joins: the page moves on).
-   - The name field (typing-name) already sits high on the page: only what is below GOT A CODE? steps aside, so a page
-     resized above the keyboard still shows the name, the tiles and the code field without a scroll, and nothing above
-     the name moves when the field lets go (a tap on a tile lands where it was aimed).
+   - The name field (typing-name) already sits high on the page: only the foot's links step aside, so a page resized
+     above the keyboard still shows the name, the tiles, the code field and LEARN TO PLAY without a scroll, and nothing
+     above them moves when the field lets go (a tap on a tile lands where it was aimed).
    A desktop (wide, with a mouse) keeps its landing as it is. The name field's box only carries the focus events. */
 .name-block {
   display: contents;
@@ -1040,7 +1040,7 @@
   .landing.typing-code .name-block,
   .landing.typing-code .name-first,
   .landing.typing-code .tile,
-  .landing.typing .learn-link,
+  .landing.typing-code .learn-link,
   .landing.typing .foot {
     display: none;
   }

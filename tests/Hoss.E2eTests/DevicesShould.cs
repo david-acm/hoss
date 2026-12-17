@@ -88,6 +88,7 @@ public sealed class DevicesShould(HossAppFixture app)
     Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-{theme}", "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
+      await page.EvaluateAsync("document.activeElement?.blur()");   // the keyboard closed: the whole landing (typing: JoinByCodeShould)
       await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=code-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
@@ -101,6 +102,7 @@ public sealed class DevicesShould(HossAppFixture app)
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
       await page.Locator("#code").FillAsync("12345");
+      await page.EvaluateAsync("document.activeElement?.blur()");   // the keyboard closed: the whole landing (typing: JoinByCodeShould)
       await Assertions.Expect(page.Locator("[data-testid=code-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme);
