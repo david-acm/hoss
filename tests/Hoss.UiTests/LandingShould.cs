@@ -1,3 +1,4 @@
+using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
@@ -25,6 +26,22 @@ public sealed class LandingShould : UiTest
     cut.FindAll("[data-testid^=play-]").Select(e => e.GetAttribute("data-testid")).Should().Equal("play-friends", "play-bots");
     TextOf(cut.Find("[data-testid=play-friends]")).Should().Contain("PLAY WITH FRIENDS").And.Contain("New table · invite by code");
     TextOf(cut.Find("[data-testid=play-bots]")).Should().Contain("PLAY WITH BOTS").And.Contain("Deal now · Easy or Medium");
+  }
+
+  /// <summary>
+  /// The PLAY WITH BOTS tile names the levels its sheet offers: Hard joins them while the HardBot flag is on (owner,
+  /// from the App Store screenshots), and the line stays as it was while it is off.
+  /// </summary>
+  [Theory]
+  [InlineData(false, "Deal now · Easy or Medium")]
+  [InlineData(true, "Deal now · Easy, Medium or Hard")]
+  public void NameTheBotLevelsTheSheetOffers(bool hardBot, string line)
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.HardBot] = hardBot });
+
+    var cut = Render<Home>();
+
+    TextOf(cut.Find("[data-testid=play-bots] .tile-sub")).Should().Be(line);
   }
 
   /// <summary>

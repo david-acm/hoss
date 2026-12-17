@@ -160,13 +160,18 @@ jobs:
         run: |
           set -euo pipefail
           az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
-          image=""; budget_start=""; web_app=""; registry=""; login_server=""
+          image=""; budget_start=""; web_app=""; registry=""; login_server=""; cert_id=""
+          # The target's custom domain (docs/deploy.md#custom-domain; prod: playhoss.app, dev: none).
+          custom_domain=$(az bicep build-params --file "$PARAM_FILE" --stdout \
+            | jq -r '.parametersJson | fromjson | .parameters.customDomainName.value // ""')
           if [ "$(az group exists --name "$AZURE_RESOURCE_GROUP")" = "true" ]; then
             image=$(az containerapp list -g "$AZURE_RESOURCE_GROUP" \
               --query '[0].properties.template.containers[0].image' -o tsv)
             web_app=$(az containerapp list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)
             registry=$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)
             login_server=$(az acr list -g "$AZURE_RESOURCE_GROUP" --query '[0].loginServer' -o tsv)
+            cert_id=$(bash infra/scripts/custom-domain.sh certificate "$AZURE_RESOURCE_GROUP" \
+              "$(az containerapp env list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)" "$custom_domain")
             budget_start=$(az rest --method get \
               --url "/subscriptions/{subscriptionId}/resourceGroups/${AZURE_RESOURCE_GROUP}/providers/Microsoft.Consumption/budgets?api-version=2024-08-01" \
               --query 'value[0].properties.timePeriod.startDate' -o tsv 2>/dev/null || true)
@@ -182,6 +187,8 @@ jobs:
             echo "web_app=$web_app"
             echo "registry=$registry"
             echo "login_server=$login_server"
+            echo "custom_domain=$custom_domain"
+            echo "cert_id=$cert_id"
             echo "full=$full"
           } >> "$GITHUB_OUTPUT"
           echo "Current image: ${image:-<none, first deploy>}"
@@ -206,6 +213,8 @@ jobs:
         env:
           CONTAINER_IMAGE: ${{ steps.state.outputs.image }}
           BUDGET_START_DATE: ${{ steps.state.outputs.budget_start }}
+          # The custom domain's issued certificate (empty: the Bicep adds the domain unbound for the next step).
+          CUSTOM_DOMAIN_CERTIFICATE_ID: ${{ steps.state.outputs.cert_id }}
           # The owner's feedback inbox key (a @secure() parameter: kept out of the deployment's history); unset: off.
           FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
         run: |
@@ -220,6 +229,19 @@ jobs:
                      identityName identityClientId webAppName; do
             echo "$key=$(jq -r ".${key}.value" "$RUNNER_TEMP/outputs.json")" >> "$GITHUB_OUTPUT"
           done
+
+      # The custom domain (docs/deploy.md#custom-domain): when the Bicep added it unbound (no certificate yet), Azure
+      # issues a free managed certificate (HTTP validation, minutes) and binds it; the next deploy's Bicep keeps it.
+      # Nothing to do on dev (no domain), once it is bound, or before the app exists (a first deploy).
+      - name: Bind the custom domain's certificate
+        if: ${{ steps.state.outputs.full == 'true' && steps.state.outputs.custom_domain != '' && steps.state.outputs.web_app != '' }}
+        env:
+          WEB_APP: ${{ steps.infra.outputs.webAppName }}
+          CUSTOM_DOMAIN: ${{ steps.state.outputs.custom_domain }}
+        run: |
+          set -euo pipefail
+          env_name=$(az containerapp env list -g "$AZURE_RESOURCE_GROUP" --query '[0].name' -o tsv)
+          bash infra/scripts/custom-domain.sh bind "$AZURE_RESOURCE_GROUP" "$WEB_APP" "$env_name" "$CUSTOM_DOMAIN"
 
       # Logging in again mints a fresh federated assertion: the SQL token is a new audience,
       # and the first one may have expired during a long first-time provisioning.

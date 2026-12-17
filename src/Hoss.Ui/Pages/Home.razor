@@ -1,5 +1,6 @@
 @page "/"
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 @inject GameSession Session
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
@@ -19,7 +20,7 @@
 
 @* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
    rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
-<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "") @TypingClass">
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "") @TypingClass" @ref="_landing">
   <h1 class="logo"><Logo /></h1>
   <p class="tagline">@W.Landing.Tagline</p>
 
@@ -132,7 +133,7 @@
       </span>
       <span class="tile-text">
         <span class="tile-title">@W.Landing.BotsTitle</span>
-        <span class="tile-sub">@W.Landing.BotsLine</span>
+        <span class="tile-sub">@(Flags.IsOn(HossFeatures.HardBot) ? W.Landing.BotsLineWithHard : W.Landing.BotsLine)</span>
       </span>
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>
@@ -272,7 +273,21 @@
     StateHasChanged();
   });
 
-  public void Dispose() => Flags.Changed -= OnFlagsChanged;
+  public async ValueTask DisposeAsync()
+  {
+    Flags.Changed -= OnFlagsChanged;
+    if (_codeField is null)
+      return;
+    try
+    {
+      await _codeField.InvokeVoidAsync("unwatch", _landing);
+      await _codeField.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is already gone.
+    }
+  }
 
   /// <summary>
   /// The game this browser was seated in, offered while it is still going. A game that is over or gone, or no longer
@@ -404,12 +419,36 @@
     _focusName = true;
   }
 
+  /// <summary>
+  /// The landing, which wwwroot/hoss-code-field.js watches: as the code field takes the focus on a phone it moves up to
+  /// just below the sign (and back as it lets go), and the page is kept at its top, so the field stays in sight above
+  /// the keyboard (iOS pans the page as a field takes the focus, which left bare wood showing).
+  /// </summary>
+  private ElementReference _landing;
+
+  private IJSObjectReference? _codeField;
+
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
+    if (firstRender)
+      await WatchTheCodeFieldAsync();
     if (_focusName && _nameField is not null)
     {
       _focusName = false;
       await _nameField.FocusAsync();
+    }
+  }
+
+  private async Task WatchTheCodeFieldAsync()
+  {
+    try
+    {
+      _codeField = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-code-field.js");
+      await _codeField.InvokeVoidAsync("watch", _landing);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser (prerendering, a lost circuit): the field still moves up, at once.
     }
   }
 

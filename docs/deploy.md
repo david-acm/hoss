@@ -338,6 +338,31 @@ advisories are published after the code was written). It does not run for dev de
 - **Locally.** `docker build -t hoss-web:scan .` then `trivy image --scanners vuln --severity HIGH,CRITICAL
   hoss-web:scan` (or `--format json -o trivy.json` and `bash .github/scripts/image-scan-summary.sh trivy.json`).
 
+## Custom domain
+
+Prod answers on **https://playhoss.app** as well as its `*.azurecontainerapps.io` address (which the iOS app still
+calls). The domain is registered at Porkbun (owner's account); its DNS is Porkbun's.
+
+DNS records at Porkbun (set once, by hand):
+
+| Type | Host | Value |
+|---|---|---|
+| A | `@` | the Container Apps environment's static IP (`az containerapp env show -g rg-hoss-prod -n cae-hoss-prod --query properties.staticIp`) |
+| TXT | `asuid` | the environment's custom domain verification ID (`--query properties.customDomainConfiguration.customDomainVerificationId`; not a secret) |
+
+How the deploy keeps it (`infra/env/prod.bicepparam` sets `customDomainName`; dev has none):
+
+1. **Read current state** looks up the environment's issued managed certificate for the domain
+   (`infra/scripts/custom-domain.sh certificate`) and passes its id to the Bicep as `CUSTOM_DOMAIN_CERTIFICATE_ID`.
+2. The Bicep declares the domain on the app's ingress: bound to that certificate (`SniEnabled`), or, when there is
+   none yet, added unbound (`Disabled`). Declaring it is what stops a Bicep deploy from removing it.
+3. **Bind the custom domain's certificate** (`custom-domain.sh bind`): if the domain is not bound, asks Azure for a free
+   managed certificate (HTTP validation, which an apex domain needs; a few minutes) and binds it. The next deploy's
+   Bicep finds the certificate and keeps the binding. Azure renews managed certificates on its own.
+
+If the bind step fails, check the two DNS records (`dig +short A playhoss.app`, `dig +short TXT asuid.playhoss.app`)
+and run the deploy again with `full: true`. Tested by `tests/scripts/custom-domain.test.sh`.
+
 ## The dev environment
 
 A second, separate copy of Hoss for trying a branch on Azure before it merges. It is deployed **only by
@@ -482,6 +507,9 @@ az sql db show -g $RG -s <sql-server> -n sqldb-hoss --query "{status:status, sku
 az sql db list-usages -g $RG -s <sql-server> -n sqldb-hoss -o table             # used space (Basic: 2 GB)
 az group delete -n $RG                                                          # remove Hoss entirely
 ```
+
+Removing a player's name or a feedback note on request (the privacy page's promise): the `redact-player` and
+`remove-feedback` commands, run in the container. Runbook: [data-requests.md](data-requests.md).
 
 To query the database yourself: the Entra admin is the deploying service principal, so a
 human has no login by default. To give one, add a line to `infra/sql/grant-app-identity.sql`

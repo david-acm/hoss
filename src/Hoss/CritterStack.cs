@@ -33,6 +33,10 @@ public static class CritterStack
         // The owner's feedback inbox: one document per feedback-{id} stream, paged newest first by its index.
         opts.Projections.Add<FeedbackNoteProjection>(ProjectionLifecycle.Inline);
         opts.Schema.For<FeedbackNote>().Index(n => n.SubmittedAt);
+        // Removing a name on request (docs/data-requests.md): a join's name masked to the removal's placeholder. Applied
+        // only by PlayerRedaction's masking pass, to the one person's joins; outside it the rules change nothing.
+        opts.Events.AddMaskingRuleForProtectedInformation<HossEvents.V1.PlayerJoined>(e => DataRequests.Redaction.Mask(e, DataRequests.Redaction.Current));
+        opts.Events.AddMaskingRuleForProtectedInformation<HossEvents.V2.PlayerJoinedV2>(e => DataRequests.Redaction.Mask(e, DataRequests.Redaction.Current));
       })
       // Polecat does NOT create pc_streams/pc_events lazily on FetchForWriting (unlike Marten), so a
       // [WriteAggregate] on a fresh database fails with "Invalid object name". Build everything at startup.
@@ -49,6 +53,10 @@ public static class CritterStack
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
+
+    // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
+    services.AddSingleton<DataRequests.PlayerRedaction>();
+    services.AddSingleton<DataRequests.FeedbackRemoval>();
 
     services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 

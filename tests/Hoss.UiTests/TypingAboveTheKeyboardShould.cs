@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
@@ -92,5 +94,52 @@ public sealed class TypingAboveTheKeyboardShould : UiTest
     LandingClass(cut).Should().Contain("typing-name");
     cut.Find("[data-testid=name-block]").FocusOut();
     LandingClass(cut).Should().NotContain("typing");
+  }
+
+  private const string CodeFieldModule = "./_content/Hoss.Ui/hoss-code-field.js";
+
+  [Fact]
+  public void HandTheLandingToTheCodeFieldsMove()
+  {
+    var module = JSInterop.SetupModule(CodeFieldModule);
+
+    Render<Home>();
+
+    module.VerifyInvoke("watch").Arguments.Should().ContainSingle().Which.Should().BeOfType<ElementReference>();
+  }
+
+  [Fact]
+  public async Task LetTheCodeFieldGoAsThePageCloses()
+  {
+    var module = JSInterop.SetupModule(CodeFieldModule);
+    Render<Home>();
+
+    await DisposeComponentsAsync();
+
+    module.VerifyInvoke("unwatch");
+  }
+
+  [Fact]
+  public async Task CloseQuietlyWhenTheAppReloadedThePageUnderIt()
+  {
+    var module = JSInterop.SetupModule(CodeFieldModule);
+    module.SetupVoid("watch", _ => true).SetVoidResult();
+    module.SetupVoid("unwatch", _ => true).SetException(new JSException("JS object instance with ID 3 does not exist."));
+    Render<Home>();
+
+    await DisposeComponentsAsync();
+
+    Renderer.UnhandledException.IsCompleted.Should().BeFalse("closing the old page must not fail the new one (#211)");
+  }
+
+  [Fact]
+  public void KeepTheLandingWhenTheMoveCannotStart()
+  {
+    JSInterop.SetupModule(CodeFieldModule).SetupVoid("watch", _ => true).SetException(new JSDisconnectedException("gone"));
+
+    var cut = Render<Home>();
+
+    cut.Find("[data-testid=code-join]").FocusIn();
+    LandingClass(cut).Should().Contain("typing-code");
   }
 }

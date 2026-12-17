@@ -1054,3 +1054,39 @@
     margin-top: 16px;
   }
 }
+
+/* The code field's move (wwwroot/hoss-code-field.js): as it takes the focus it rises from where it was to its place
+   just below the sign (data-code-motion="up"); as it lets go it settles back down and the rest of the landing fades
+   back in around it ("back"). The script sets --code-from, where the field was on screen relative to where it is now.
+   With reduced motion the field does not travel: it fades in in its new place, quickly. */
+.landing[data-code-motion] .code-join {
+  animation: code-move var(--hoss-motion-scene) var(--hoss-motion-ease-out);
+}
+
+@keyframes code-move {
+  from {
+    transform: translateY(var(--code-from, 0px));
+  }
+}
+
+.landing[data-code-motion="back"] :is(.tagline, .fan, .news, .resume, .tile, .learn-link, .foot),
+.landing[data-code-motion="back"] .form ::deep .name-field {
+  animation: code-landing-back var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+}
+
+@keyframes code-landing-back {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing[data-code-motion] .code-join {
+    animation: code-landing-back var(--hoss-motion-quick) linear;
+  }
+
+  .landing[data-code-motion="back"] :is(.tagline, .fan, .news, .resume, .tile, .learn-link, .foot),
+  .landing[data-code-motion="back"] .form ::deep .name-field {
+    animation: code-landing-back var(--hoss-motion-quick) linear backwards;
+  }
+}

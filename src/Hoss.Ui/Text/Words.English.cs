@@ -87,6 +87,7 @@ public sealed partial record Words
       FriendsLine = "New table · invite by code",
       BotsTitle = "PLAY WITH BOTS",
       BotsLine = "Deal now · Easy or Medium",
+      BotsLineWithHard = "Deal now · Easy, Medium or Hard",
       GotACode = "GOT A CODE?",
       CodePlaceholder = "6 digits · you join on the last",
       NoSuchGame = code => $"No game {code}. Check the code.",
