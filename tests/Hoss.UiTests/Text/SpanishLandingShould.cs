@@ -37,6 +37,16 @@ public sealed class SpanishLandingShould : UiTest
   }
 
   [Fact]
+  public void NameHardAmongTheBotLevelsInSpanishWhenItIsOffered()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.HardBot] = true });
+
+    var cut = Landing();
+
+    TextOf(cut.Find("[data-testid=play-bots] .tile-sub")).Should().Be("Reparte ya · Fácil, Medio o Difícil");
+  }
+
+  [Fact]
   public void AskForTheNameFirstInSpanish()
   {
     var cut = Landing();

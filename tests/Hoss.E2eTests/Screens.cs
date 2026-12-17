@@ -120,6 +120,45 @@ public static class Screens
   }
 
   /// <summary>
+  /// How far (px) every sparkle on the game-won screen keeps from the title lines (GAME OVER, the series line, WE WIN!):
+  /// a star at the end of GAME OVER read as touching it (owner, from the App Store screenshots), and a longer line
+  /// (Spanish, a late hand) runs into it.
+  /// </summary>
+  public const int SparkleClearance = 16;
+
+  /// <summary>
+  /// The sparkles that come within <see cref="SparkleClearance"/> of a title line of the game-won screen, as
+  /// "s1 by won-over", once their burst has settled (their resting place, the one a still frame or reduced motion shows).
+  /// </summary>
+  public const string SparklesByTheTitle = """
+    async clearance => {
+      await Promise.all(document.getAnimations().filter(a => a.animationName === 'burst').map(a => a.finished.catch(() => null)));
+      const lines = [...document.querySelectorAll('[data-testid=won-over], [data-testid=won-series], [data-testid=won-headline]')]
+        .map(e => ({ id: e.dataset.testid, r: e.getBoundingClientRect() }));
+      const near = (a, b) => a.left < b.right + clearance && a.right > b.left - clearance
+        && a.top < b.bottom + clearance && a.bottom > b.top - clearance;
+      return [...document.querySelectorAll('[data-testid=game-won] [data-testid=sparkles] .star')]
+        .map(s => ({ name: [...s.classList].find(c => /^s\d$/.test(c)), r: s.getBoundingClientRect() }))
+        .filter(s => s.r.width > 0)
+        .flatMap(s => lines.filter(l => near(s.r, l.r)).map(l => `${s.name} by ${l.id}`));
+    }
+    """;
+
+  /// <summary>Checks <see cref="SparklesByTheTitle"/>, as laid out now and again with reduced motion.</summary>
+  public static async Task AssertSparklesClearOfTheTitleAsync(IPage page)
+  {
+    await page.Locator("[data-testid=won-headline]").WaitForAsync();
+    await page.EvaluateAsync("document.fonts.ready");
+    var size = $"{page.ViewportSize!.Width}x{page.ViewportSize.Height}";
+    (await page.EvaluateAsync<string[]>(SparklesByTheTitle, SparkleClearance)).Should()
+      .BeEmpty($"no sparkle comes within {SparkleClearance}px of the won screen's title at {size}");
+    await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.Reduce });
+    (await page.EvaluateAsync<string[]>(SparklesByTheTitle, SparkleClearance)).Should()
+      .BeEmpty($"no sparkle comes within {SparkleClearance}px of the won screen's title at {size} with reduced motion");
+    await page.EmulateMediaAsync(new() { ReducedMotion = ReducedMotion.NoPreference });
+  }
+
+  /// <summary>
   /// An iPhone's unsafe bands, which Chromium never reports: the notch / Dynamic Island (or the status bar) on top and
   /// the home indicator below. <see cref="Script"/> stands in for <c>env(safe-area-inset-*)</c> through the theme's
   /// test hook (<c>--hoss-safe-area-test-*</c>, HossThemeProvider) and draws each band's edge as a dashed line, so a
