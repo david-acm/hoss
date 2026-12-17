@@ -51,6 +51,17 @@ public class RematchDeciderShould
       JoinedV2(4, "Dee", Team.EastWest, 3, seatTokenHash: null));
 
   [Fact]
+  public void Carry_a_stored_name_over_as_it_is_even_one_the_name_rules_would_now_turn_down()
+  {
+    // Names stored before the name rules are kept: a rematch copies them and never re-checks them.
+    var longName = new string('x', 40);
+    var won = Won.Select(e => e is V1.PlayerJoined { PlayerId.Value: 1 } ann ? ann with { Name = longName } : e).ToArray();
+
+    Hoss.Features.Rematch.RematchDecider.NewGame(Given(won), NextGame)
+      .Should().Contain(JoinedV2(1, longName, Team.NorthSouth, 0, seatTokenHash: null));
+  }
+
+  [Fact]
   public void Carry_each_persons_seat_token_hash_over_so_the_token_they_hold_opens_the_new_seat()
   {
     var withTokens = Given(

@@ -103,7 +103,7 @@
                     Placeholder="@W.Landing.NamePlaceholder"
                     Variant="Variant.Outlined"
                     Immediate="true"
-                    MaxLength="30"
+                    MaxLength="@PlayerName.MaxLength"
                     OnBlur="NameLeftAsync"
                     Class="field name-field" />
       </div>
@@ -132,7 +132,7 @@
       </span>
       <span class="tile-text">
         <span class="tile-title">@W.Landing.BotsTitle</span>
-        <span class="tile-sub">@W.Landing.BotsLine</span>
+        <span class="tile-sub">@(Flags.IsOn(HossFeatures.HardBot) ? W.Landing.BotsLineWithHard : W.Landing.BotsLine)</span>
       </span>
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>

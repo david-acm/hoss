@@ -96,6 +96,7 @@ public sealed partial record Words
       FriendsLine = "Mesa nueva · con código",
       BotsTitle = "JUGAR CON BOTS",
       BotsLine = "Reparte ya · Fácil o Medio",
+      BotsLineWithHard = "Fácil, Medio o Difícil",   // "Reparte ya · " too wrapped on neon at 390 wide
       GotACode = "¿TIENES UN CÓDIGO?",
       CodePlaceholder = "6 cifras · entras con la última",
       NoSuchGame = code => $"No hay partida {code}. Revisa el código.",

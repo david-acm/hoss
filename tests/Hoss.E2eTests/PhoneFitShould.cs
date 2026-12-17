@@ -277,6 +277,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
         }).map(c => c.textContent.trim())
         """);
       spill.Should().BeEmpty($"the hand-by-hand table fits its box at {page.ViewportSize!.Width}px");
+      await Screens.AssertSparklesClearOfTheTitleAsync(page);
     });
   }
 

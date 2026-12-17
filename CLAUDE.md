@@ -24,7 +24,10 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
   Domain/                     the pure kernel: Card, Suit, Rank, Trumps (pure bar/trick/follow-suit functions), BidRules,
                               HandScore, Team, Seat, PlayerId, GameId, GameStage, BotLevel, HossErrors (IHossError + error
                               records), SeatToken (header/new/hash), HandStrength (the Medium bot's estimate of a hand per
-                              trump; shared so Guided mode's bid hint reads it too)
+                              trump; shared so Guided mode's bid hint reads it too), PlayerName (the name rules: NFC,
+                              invisible characters dropped, spaces collapsed, 30 characters, the short EN/ES blocklist in
+                              NameBlocklist.txt; JoinGame's decider stores the cleaned name, the app checks first; a stored
+                              name is never re-checked)
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags,
@@ -48,6 +51,11 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
                               FeedbackSubmitted (docs/telemetry.md; the funnel queries); VisitScope (the request's visit id,
                               from X-Hoss-Visit), UsageLog (one line per usage event), Tags (span tag names)
+  DataRequests/               removal on request, no HTTP endpoint (docs/data-requests.md): Redaction (pure: the join,
+                              the "Player 3" placeholder, the one-hour guard), PlayerRedaction (masks the person's joins
+                              across the rematch chain with Polecat's masking rules, rebuilds the snapshots), FeedbackRemoval
+                              (tombstones a feedback stream, deletes its note); run by Hoss.Web/DataRequests' JasperFx
+                              commands redact-player and remove-feedback, which print codes, seats and ids, never a name
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -127,7 +135,8 @@ view, never a 403). A seat joined before tokens has none and stays open; a bot's
 rematch keeps each person's token. `CreateGame` and `JoinGame` need none.
 
 Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id}/players`
-`{name, team}` → `{gameId, playerId, team, seat, seatToken}`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
+`{name, team}` → `{gameId, playerId, team, seat, seatToken}`; the name through `PlayerName`: `PlayerNameRequired`,
+`PlayerNameTooLong`, `PlayerNameNotAllowed`, then `PlayerNameTaken`), `ReadyUp` (`POST /api/games/{id}/players/{playerId}/ready`), `DealHand`
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:

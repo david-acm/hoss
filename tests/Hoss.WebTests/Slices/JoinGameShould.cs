@@ -49,6 +49,27 @@ public class JoinGameShould(AppFixture fixture) : IntegrationTest(fixture)
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 
+  [Theory]
+  [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", nameof(PlayerNameTooLong))]
+  [InlineData("b1tch", nameof(PlayerNameNotAllowed))]
+  public async Task Answer_400_with_the_name_rule_and_append_nothing_for_a_name_the_rules_turn_down(string name, string title)
+  {
+    var gameId = await Host.CreateGameAsync();
+
+    var (result, tracked) = await TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new JoinGame(name, Team.EastWest)).ToUrl($"/api/games/{gameId}/players");
+      s.StatusCodeShouldBe(400);
+      s.ContentTypeShouldBe("application/problem+json");
+    });
+
+    var problem = (await result.ReadAsJsonAsync<ProblemDetails>())!;
+    problem.Title.Should().Be(title);
+    problem.Detail.Should().NotContain(name);
+    (await EventsOf(gameId)).Should().HaveCount(1);
+    tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
+  }
+
   [Fact]
   public async Task Answer_404_for_an_unknown_game() =>
     await Host.Scenario(s =>
