@@ -49,10 +49,22 @@ public static class HardBot
 
   // ── Bidding ─────────────────────────────────────────────────────────────────────────────────────────
 
-  private static Bid Bid(BotView view, Random rng)
+  private static Bid Bid(BotView view, Random rng) => Bid(view, Outlooks(view, rng));
+
+  /// <summary>
+  /// The bid Hard makes and the estimate it rests on, for advice (<see cref="Advisor"/>): the suit its side does best
+  /// with and about how many tricks it takes then. The same guesses as <see cref="Decide"/>, so the same bid.
+  /// </summary>
+  public static (Bid Bid, Suit Trump, double Tricks) BidWithEstimate(BotView view, Random rng)
+  {
+    var outlook = Outlooks(view, rng);
+    var best = outlook.MaxBy(o => o.Expected)!;
+    return (Bid(view, outlook), best.Trump, best.Expected);
+  }
+
+  private static Bid Bid(BotView view, List<Outlook> outlook)
   {
     var legal = view.LegalBids;
-    var outlook = Outlooks(view, rng);
     var lone = outlook.Max(o => o.AllSix);
 
     if (legal.Contains(Domain.Bid.DoubleHoss))
@@ -138,6 +150,9 @@ public static class HardBot
         atLeast[t] /= deals.Length;
       return new(trump, atLeast, (double)Math.Max(skipWins, askWins) / deals.Length);
     }
+
+    /// <summary>How many tricks its side takes on average.</summary>
+    public double Expected => TricksAtLeast.Skip(1).Sum();
 
     /// <summary>How likely its side makes <paramref name="bid"/> tricks.</summary>
     public double Making(int bid) => TricksAtLeast[bid];

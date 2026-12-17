@@ -91,6 +91,12 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   public int? WinningSeat { get; init; }
 
   /// <summary>
+  /// The advice for the viewer's own move (<see cref="GetGame.Advice"/>): only when the read asks for it
+  /// (<c>?advice=true</c>), in the seat's own view, on its move. Null otherwise, and always in the push.
+  /// </summary>
+  public Advice? Advice { get; init; }
+
+  /// <summary>
   /// On a <c>GameChanged</c> push only: the W3C <c>traceparent</c> of the move that caused it, so each screen's re-read
   /// joins that move's trace (docs/telemetry.md). Null on a read, and when the server records no trace. Older apps
   /// ignore it.
