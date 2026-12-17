@@ -46,6 +46,7 @@ public sealed class RuleErrorWordingShould : UiTest
     { nameof(BotsNeedAHuman), "A person has to take the last seat." },
     { ProblemTitles.SeatTokenRequired, "That seat was taken on another browser." },
     { ProblemTitles.DatabaseUnavailable, "The game server is busy. Try again in a moment." },
+    { ProblemTitles.TooManyRequests, "Too many tries. Wait a minute and try again." },
   };
 
   /// <summary>

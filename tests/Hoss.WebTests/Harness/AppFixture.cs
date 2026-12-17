@@ -3,6 +3,8 @@ using Alba;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetFeatures;
+using Hoss.RateLimits;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +44,12 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>The lesson hold's clock (<see cref="LessonHolds"/>): it moves only when a test advances it.</summary>
   public FakeClock LessonClock { get; } = new();
 
+  /// <summary>The rate limits' clock (<see cref="RequestBudget"/>): it moves only when a test advances it.</summary>
+  public FakeClock LimitClock { get; } = new();
+
+  /// <summary>The flags as configured below, put back before each test (a test may switch one).</summary>
+  private IReadOnlyDictionary<string, bool> _flags = new Dictionary<string, bool>();
+
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
@@ -63,12 +71,14 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
       services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
       services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
+      services.AddSingleton(new RequestBudget(LimitClock));                     // last registration wins
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;
         bots.DealDelay = TimeSpan.Zero;
       });
     }));
+    _flags = Host.Services.GetRequiredService<FeatureFlags>().All;
   }
 
   public Task ResetAsync()
@@ -78,6 +88,8 @@ public sealed class AppFixture : IAsyncLifetime
     Logs.Clear();
     _shuffle.Reseed();
     Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = InboxKey;
+    Host.Services.GetRequiredService<RequestBudget>().Clear();
+    Host.Services.GetRequiredService<FeatureFlags>().Set(_flags);
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }
 

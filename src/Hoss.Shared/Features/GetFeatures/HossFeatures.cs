@@ -40,6 +40,12 @@ public static class HossFeatures
   /// </summary>
   public const string Spanish = nameof(Spanish);
 
+  /// <summary>
+  /// The rate limits answer 429 (docs/decisions/0011-rate-limits.md). Off: a request past a limit still goes through, and
+  /// the first one per limit, client and window is logged, so the numbers can be tuned before they bite.
+  /// </summary>
+  public const string RateLimits = nameof(RateLimits);
+
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
   {
