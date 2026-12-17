@@ -410,7 +410,7 @@ public sealed class ReactionsShould
   /// The owner-approved emoji: Unicode 6–11 single code points with emoji presentation of their own (no ZWJ
   /// sequence, skin tone or VS16, which fall back to a black glyph in the display face), none culturally loaded.
   /// </summary>
-  private static readonly string[] ApprovedEmoji =
+  internal static readonly string[] ApprovedEmoji =
   [
     "😏", "😎", "🙌", "😬", "🙈", "🤦", "💥", "😭", "😱", "🤨", "👀", "🐴", "🤠", "🍿", "🙄", "😅", "🎯", "💪", "🤕",
     "😵", "📉", "🎉", "🧹", "✨", "🔥", "🤯", "🚀", "😮", "🏆", "👑", "🥳", "😩",

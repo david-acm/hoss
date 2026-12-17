@@ -2,7 +2,10 @@ using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
+using Hoss.Features.GetFeatures;
+using Hoss.Features.QuickReactions;
 using Hoss.Ui.Table;
+using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.Tables;
 
@@ -150,6 +153,28 @@ public sealed class ReactionsShould : UiTest
     (bubble.GetAttribute("data-spot"), bubble.GetAttribute("data-kind")).Should().Be(("left", "HossCalled"));
     HossWords.Opponent.Words.Select(Squeeze).Should().Contain(Squeeze(bubble.QuerySelector(".words")!.TextContent));
     TextOf(bubble).Should().StartWith("Ben:");
+  }
+
+  [Fact]
+  public void SayTheSpanishWordsAtASpanishTable()
+  {
+    var layer = Render<TableReactions>(p => p.Add(r => r.View, TableView.For(BeforeHoss, Ana, Words.Spanish)));
+
+    layer.Render(p => p.Add(r => r.View, TableView.For(AfterHoss, Ana, Words.Spanish)));
+
+    SpanishShouts.Of(HossWords.Opponent).Words.Select(Squeeze).Should()
+      .Contain(Squeeze(layer.Find("[data-testid=reaction] .words").TextContent));
+  }
+
+  [Fact]
+  public void PopAQuickReactionInSpanishAtASpanishTable()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.QuickReactions] = true });
+    var layer = Render<TableReactions>(p => p.Add(r => r.View, TableView.For(BeforeHoss, Ana, Words.Spanish)));
+
+    layer.InvokeAsync(() => layer.Instance.Quick(new ReactionSent(BeforeHoss.GameId, 1, QuickReactions.SorryPartner)));
+
+    layer.WaitForAssertion(() => layer.Find("[data-testid=reaction] .words").TextContent.Should().Be("Perdón, pareja"));
   }
 
   [Fact]

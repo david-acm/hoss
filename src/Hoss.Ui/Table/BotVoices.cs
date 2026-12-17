@@ -20,7 +20,12 @@ public enum BotFace
 }
 
 /// <summary>A bot's personality: its face and a few lines of its own for each mood. Its strength is its level, unchanged.</summary>
-public sealed record BotVoice(string Name, BotFace Face, IReadOnlyDictionary<ReactionMood, WordList> Lines);
+public sealed record BotVoice(string Name, BotFace Face, IReadOnlyDictionary<ReactionMood, WordList> Lines)
+{
+  /// <summary>The bot's lines in <paramref name="language"/>: its own Spanish lines in the same moods (SpanishShouts).</summary>
+  public IReadOnlyDictionary<ReactionMood, WordList> LinesIn(Text.Language language) =>
+    language == Text.Language.Spanish ? SpanishShouts.VoiceOf(Name) : Lines;
+}
 
 /// <summary>
 /// Ada, Bix, Cleo and Dot as characters (the BotVoices feature flag, owner decision 7: warm, no caricature): each wears its
@@ -79,7 +84,7 @@ public static class BotVoices
   public static Reaction Speak(Reaction reaction, TableView view, int moment = 0)
   {
     if (reaction.Kind == ReactionKind.Void || reaction.Seat is not { } seat || Of(view.At(seat)) is not { } voice
-        || !voice.Lines.TryGetValue(reaction.Mood, out var lines))
+        || !voice.LinesIn(view.Words.Language).TryGetValue(reaction.Mood, out var lines))
       return reaction;   // a void is a fact about the cards: a bot says it in the table's words
 
     var seed = Reactions.Seed(view.Game.GameId, view.Game.HandNumber, VoiceMoment + moment, seat, reaction.Kind);

@@ -119,6 +119,12 @@
   transform-origin: bottom center;
 }
 
+/* Your own bubble, centred under the felt: a single word too long for it ("¡MIÉRCOLES!" in neon's wide pixel face on a
+   small phone) widens it rather than running out of it; centred, it stays on the table. */
+.bottom {
+  min-width: min-content;
+}
+
 /* A shout said mid-trick ("I don't have a ♠!"), with the cards still on the felt: the top seat's goes to the felt's
    top-right corner, beside its card rather than over it, its tail towards the seat. */
 .top.aside {
