@@ -93,7 +93,7 @@ public sealed partial record Words
       NamePlaceholder = "Tu nombre",
       NameFirst = "Primero tu nombre",
       FriendsTitle = "JUGAR CON AMIGOS",
-      FriendsLine = "Mesa nueva · invita con un código",
+      FriendsLine = "Mesa nueva · con código",
       BotsTitle = "JUGAR CON BOTS",
       BotsLine = "Reparte ya · Fácil o Medio",
       HaveACode = "¿TIENES UN CÓDIGO?",
