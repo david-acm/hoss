@@ -23,6 +23,7 @@ reached, means the default.
 | `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
 | `HardBot` | off | The bot level sheet and Replace with a bot offer EASY and MEDIUM only. The server still takes `Hard` if asked. |
 | `Spanish` | off | Every page is English and Settings has no language row, whatever the device's language or an earlier pick. On: the browser's or device's language (any `es-*` is Spanish) or the player's pick in Settings ([`spanish-glossary.md`](spanish-glossary.md)). Phase 1 translates the landing page, the lobby and the chrome around them; the table is still English. |
+| `RateLimits` | off | The rate limits only log: a request past a limit still goes through, and the first one per limit, client and window is a `Hoss.RateLimits` Warning. On: it answers 429 with `Retry-After` ([ADR 0011](decisions/0011-rate-limits.md)). |
 
 A new feature adds its name and default to `HossFeatures` and reads it through `FeatureFlags`; nothing else changes.
 

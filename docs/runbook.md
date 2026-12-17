@@ -67,7 +67,12 @@ tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAI
    exceptions, `exceptions | where timestamp > ago(1h) | summarize count() by type, outerMessage | order by count_ desc`.
 2. **503 `DatabaseUnavailable`** in numbers: the database, below. A handful during a failover clears by itself.
 3. **500s on one route after a deploy:** roll back, then reproduce with a failing test (CLAUDE.md, Bugs).
-4. **Dead-lettered messages** (a game stuck waiting): `GameMessageRetries` logs one Error per dead letter, with
+4. **429 `TooManyRequests`** (rate limits, [ADR 0011](decisions/0011-rate-limits.md)): only while the `RateLimits` flag
+   is on. `traces | where customDimensions.CategoryName == "Hoss.RateLimits" | summarize count() by tostring(customDimensions.Limit), bin(timestamp, 1h)`
+   shows which limit and how often (with the flag off these lines are the would-be refusals). One `Client` tag over and
+   over is one caller; many tags on an `overall` limit is real demand, so raise the number in `RateLimitRules`. To stop
+   refusing at once, switch the flag off (docs/feature-flags.md): it takes effect within about five minutes, no deploy.
+5. **Dead-lettered messages** (a game stuck waiting): `GameMessageRetries` logs one Error per dead letter, with
    `MessageType` and `GameId`; `BotRecovery` sends due bot turns again on the next start, so a restart unsticks bot tables.
 
 ## Roll back the server

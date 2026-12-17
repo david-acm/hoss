@@ -47,6 +47,10 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
+  RateLimits/                 middleware ahead of the API and /_blazor (ADR 0011): RateLimitRules (which POSTs, the numbers),
+                              RequestBudget (fixed UTC windows in memory, per client + overall), ClientAddress (the
+                              ingress's X-Forwarded-For entry); the pages' own calls prove Hoss.Shared's RelayKey and are
+                              counted overall only; 429 TooManyRequests with the RateLimits flag on, one Warning with it off
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/PlayerJoined/
                               BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
                               FeedbackSubmitted (docs/telemetry.md; the funnel queries); VisitScope (the request's visit id,
