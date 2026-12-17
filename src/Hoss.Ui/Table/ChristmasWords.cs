@@ -1,3 +1,4 @@
+using Hoss.Ui.Text;
 using Hoss.Ui.Theme;
 
 namespace Hoss.Ui.Table;
@@ -32,6 +33,18 @@ public static class ChristmasWords
   /// <summary>The words for <paramref name="list"/>'s moment in <paramref name="season"/>: its own, and the season's.</summary>
   public static WordList In(this WordList list, Season season) =>
     season == Season.Christmas && Dressed.TryGetValue(list, out var dressed) ? dressed : list;
+
+  /// <summary>
+  /// The words for <paramref name="list"/>'s moment (one of <see cref="ReactionWords.All"/>, the English lists that name
+  /// each moment) in <paramref name="language"/> and <paramref name="season"/>.
+  /// </summary>
+  public static WordList In(this WordList list, Season season, Language language) =>
+    language == Language.Spanish ? SpanishShouts.Of(list).InSpanish(list, season) : list.In(season);
+
+  private static WordList InSpanish(this WordList spanish, WordList moment, Season season) =>
+    season == Season.Christmas && SpanishShouts.Christmas.TryGetValue(moment, out var extra)
+      ? new WordList(spanish.Mood, [.. spanish.Shouts, .. extra])
+      : spanish;
 
   /// <summary>Every list as it is said at Christmas, for the checks that keep them short and varied.</summary>
   public static IReadOnlyList<WordList> All => [.. ReactionWords.All.Select(l => l.In(Season.Christmas))];

@@ -51,17 +51,15 @@ public sealed partial class SupportWordingShould : UiTest
       }
     }
 
-    // The landing page with a game to go back to, then with the code field open.
+    // The landing page with a game to go back to, then its question before a new game.
     JSInterop.Setup<string?>("localStorage.getItem", SeatMemory.StorageKey)
       .SetResult(JsonSerializer.Serialize(new RememberedSeat(Code, 1, "Ana", null), JsonSerializerOptions.Web));
     Api.Game = AnasTurnToFollowSpades();
     var home = Render<Home>();
     home.WaitForAssertion(() => home.Find("[data-testid=resume-strip]"));
     Collect(home.FindAll("*"));
-    home.Find("[data-testid=show-join]").Click();
+    home.Find("[data-testid=play-friends]").Click();
     Collect(home.FindAll("*"));   // the question first: RESUME or START NEW
-    home.Find("[data-testid=resume-ask-new]").Click();
-    Collect(home.FindAll("*"));
 
     // The lobby, before the viewer sits down.
     Api.Game = Game(Code, Player(1, "Alice", 0));

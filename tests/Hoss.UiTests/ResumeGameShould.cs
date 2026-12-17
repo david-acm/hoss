@@ -271,7 +271,6 @@ public sealed class ResumeGameShould : UiTest
   [Theory]
   [InlineData("play-friends")]
   [InlineData("play-bots")]
-  [InlineData("show-join")]
   [InlineData("learn-to-play")]
   public void AskBeforeAnyWayIntoANewGame(string tile)
   {
@@ -286,7 +285,6 @@ public sealed class ResumeGameShould : UiTest
     ask.GetAttribute("role").Should().Be("alertdialog");
     Api.Requests.Should().BeEmpty("nothing starts before the player answers");
     cut.FindAll("[data-testid=bot-level-sheet]").Should().BeEmpty();
-    cut.FindAll("#code").Should().BeEmpty();
     Navigation.Uri.Should().Be("http://localhost/");
   }
 
@@ -344,15 +342,12 @@ public sealed class ResumeGameShould : UiTest
   }
 
   [Fact]
-  public void OpenTheCodeFieldOnStartNew()
+  public void KeepTheCodeFieldInViewWhileAGameIsGoing()
   {
     var cut = LandingWithAGameGoing();
-    cut.Find("[data-testid=show-join]").Click();
 
-    cut.WaitForElement("[data-testid=resume-ask-new]").Click();
-
-    cut.WaitForAssertion(() => cut.Find("#code"));
-    cut.FindAll("[data-testid=resume-ask]").Should().BeEmpty();
+    cut.Find("input#code");
+    TextOf(cut.Find("label[for=code]")).Should().Be("GOT A CODE?");
   }
 
   [Fact]

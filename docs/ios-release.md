@@ -339,7 +339,8 @@ in step); the owner reviews it and submits the answers:
     metrics) (App Functionality and Analytics; not linked; not tracking). The owner's decision.
   - *Usage Data → Product Interaction*: the usage events (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event
     name (LEARN TO PLAY started, skipped or finished; which coach idea was shown; a feature flag seen on or off, with
-    the flag's name) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
+    the flag's name; a code join, an invite link opened, the app visit itself, and how the device came in last time:
+    bots, friends or joined) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
     telemetry dashboard, never stored in the database (purpose: **Analytics** only, since nothing in the app depends
     on them: `GameSession.SendUsageAsync` ignores the answer; not linked; not tracking). The owner's decision.
   - Not collected: contact info, location, identifiers, purchases, other usage data, advertising data, contacts,

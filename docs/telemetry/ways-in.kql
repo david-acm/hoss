@@ -1,0 +1,43 @@
+// How each visit started playing, over 30 days: the way in (a code and a link told apart), the bot level picked, how
+// this device came in last time (hoss-way-in) and whether the visit was in the iOS app. One row per combination.
+let since = ago(30d);
+let ev = customEvents
+  | where timestamp > since and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           Usage = tostring(customDimensions.Usage), GameId = toint(customDimensions.GameId),
+           Level = tostring(customDimensions.Level)
+  | where isnotempty(VisitId);                                   // curl smoke games send no visit
+let rematches = ev | where Milestone == "RematchStarted" | project GameId = toint(customDimensions.NewGameId);
+let lessons = ev | where Usage == "LearnStarted" | distinct VisitId | extend Lesson = true;
+let bots = ev | where Milestone == "BotSeated"
+  | summarize Bots = count(), Level = take_any(Level), BotsAt = min(timestamp) by VisitId, GameId;
+let created = ev
+  | where Milestone == "GameCreated" and GameId !in (rematches)
+  | project VisitId, GameId, At = timestamp
+  | join kind=leftouter bots on VisitId, GameId
+  | join kind=leftouter lessons on VisitId
+  | extend BotTable = Bots >= 3 and BotsAt - At < 1m           // PLAY WITH BOTS seats three bots at once
+  | extend Way = case(Lesson == true, "Learn to play", BotTable, "Play with bots",
+                      Bots > 0, "Play with friends, bots added in the lobby", "Play with friends"),
+           Level = iff(BotTable and Lesson != true, Level, "")
+  | project VisitId, At, Way, Level;
+let joined = ev
+  | where Milestone == "PlayerJoined"
+  | join kind=leftanti (ev | where Milestone == "GameCreated" | project VisitId, GameId) on VisitId, GameId
+  | summarize At = min(timestamp) by VisitId
+  | extend Way = "Joined someone's table (code or link)", Level = "";
+let firsts = union created, joined | summarize arg_min(At, Way, Level) by VisitId;   // a visit's first way in
+let marks = customEvents
+  | where timestamp > since and name in ("Hoss.JoinByCode", "Hoss.InviteOpened", "Hoss.AppVisit",
+                                          "Hoss.LastWayBots", "Hoss.LastWayFriends", "Hoss.LastWayJoined")
+  | summarize Code = countif(name == "Hoss.JoinByCode"), Link = countif(name == "Hoss.InviteOpened"),
+              App = countif(name == "Hoss.AppVisit"), Last = take_anyif(name, name startswith "Hoss.LastWay")
+              by VisitId = tostring(customDimensions.VisitId);
+firsts
+| join kind=leftouter marks on VisitId
+| extend Way = case(Way startswith "Joined" and Link > 0, "Joined by link", Way startswith "Joined" and Code > 0, "Joined by code", Way),
+         LastTime = case(Last == "Hoss.LastWayBots", "bots", Last == "Hoss.LastWayFriends", "friends",
+                         Last == "Hoss.LastWayJoined", "joined", "first time (or cleared)"),
+         Where = iff(App > 0, "iOS app", "web")
+| summarize Visits = count() by Way, Level, LastTime, Where
+| order by Visits desc

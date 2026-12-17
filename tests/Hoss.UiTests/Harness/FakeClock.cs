@@ -11,6 +11,9 @@ public sealed class FakeClock : TimeProvider
 
   public override DateTimeOffset GetUtcNow() => _now;
 
+  /// <summary>The device's time zone: UTC, so a test's local time is the same on every machine.</summary>
+  public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
   /// <summary>Whether a timer (a <c>Task.Delay</c>) is waiting for the clock to move.</summary>
   public bool Waiting
   {

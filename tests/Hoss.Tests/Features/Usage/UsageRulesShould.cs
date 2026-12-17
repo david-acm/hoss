@@ -13,6 +13,12 @@ public class UsageRulesShould
   [InlineData(UsageEvent.LearnSkipped)]
   [InlineData(UsageEvent.LearnFinished)]
   [InlineData(UsageEvent.CoachScoring)]
+  [InlineData(UsageEvent.JoinByCode)]
+  [InlineData(UsageEvent.InviteOpened)]
+  [InlineData(UsageEvent.AppVisit)]
+  [InlineData(UsageEvent.LastWayBots)]
+  [InlineData(UsageEvent.LastWayFriends)]
+  [InlineData(UsageEvent.LastWayJoined)]
   public void Accept_an_event_from_the_list(UsageEvent name) =>
     UsageRules.Accepts(new SendUsage(Visit, name)).Should().BeTrue();
 

@@ -143,24 +143,94 @@
   background: var(--hoss-lines);
 }
 
-/* The code field and JOIN on one row, the same height and top (the label sits above the row). */
-.join-row {
+/* The greeting to a remembered name, in the name field's place and of its height: one warm line, the name in full
+   (it wraps before it is ever cut), and a small pencil that says a tap changes the name. */
+.greeting {
+  width: 100%;
+  min-height: 56px;
   display: flex;
-  gap: 10px;
-  align-items: stretch;
-  margin-top: -4px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 12px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--hoss-text);
+  cursor: pointer;
 }
 
-.code-field {
-  flex: 1;
+.greeting-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.greeting-edit {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--hoss-primary);
+}
+
+/* GOT A CODE? under the tiles, always there: the label sits on the field's top edge, on the field's own ground, as an
+   outlined field's notched label does, so the pair takes little more height than the old "Have a code? JOIN A GAME"
+   line did (the wise men's low pass keeps its ground). The digits are centred and spaced as a code is read out
+   ("4 8 2 9"); the placeholder says the last digit joins. An unknown code says so right under it. */
+.code-join {
+  position: relative;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 
-.join-row ::deep .quiet {
-  width: 110px;
-  height: auto;
-  background: var(--hoss-raised);
+.code-join .or {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: calc(13px * var(--hoss-label-scale));
+  line-height: 16px;
+  background: var(--hoss-surface);
+}
+
+.code-join .or span {
+  display: none;
+}
+
+.form ::deep .code-field .mud-input-outlined input {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  text-align: center;
+}
+
+.form ::deep .code-field input:not(:placeholder-shown) {
+  letter-spacing: .45em;
+  padding-left: calc(14px + .45em);   /* the spacing after the last digit, given back on the left: the code stays centred */
+}
+
+.form ::deep .code-field input::placeholder {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.code-error {
+  margin: 0;
+  text-align: center;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  color: var(--hoss-primary);
 }
 
 /* The two ways to play: big tiles, an icon, the mode in the display face and one short line. Filled gold, or outlined
@@ -310,7 +380,7 @@
   color: var(--hoss-primary);
 }
 
-/* Have a code? JOIN A GAME: a quiet line that opens the code field in its place. */
+/* A quiet line with a link in it (New to Hoss? LEARN TO PLAY). */
 .join-link {
   align-self: center;
   min-height: 44px;
@@ -547,6 +617,11 @@
     padding-bottom: 12px;
   }
 
+  .greeting {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
   .form ::deep .main {
     height: 50px;
     margin-top: 0;
@@ -563,8 +638,8 @@
     font-size: calc(16px * var(--hoss-label-scale));
   }
 
-  .join-row {
-    margin-top: -2px;
+  .landing.full-sign.resuming .fan {
+    margin: 10px 0;
   }
 }
 
@@ -849,6 +924,12 @@
   .landing.full-sign .news {
     margin: clamp(8px, calc(3dvh - .2 * var(--inset)), 30px) 0 clamp(8px, calc(3dvh - .2 * var(--inset)), 26px);
   }
+
+  /* Drawn edge to edge, the code field gives back a little of its height. */
+  .landing.full-sign .form ::deep .code-field .mud-input-outlined input {
+    padding-top: max(10px, calc(12px - .045 * var(--inset)));
+    padding-bottom: max(10px, calc(12px - .045 * var(--inset)));
+  }
 }
 
 @media (max-width: 479px) and (max-height: 760px) {
@@ -889,6 +970,20 @@
     padding-bottom: max(10px, calc(12px - .03 * var(--inset)));
   }
 
+  /* GOT A CODE? on its field's edge gives back a little more: a shallower notch and a 44px field (less with insets). */
+  .landing.full-sign .code-join {
+    padding-top: max(3px, calc(5px - .03 * var(--inset)));
+  }
+
+  .landing.full-sign .code-join .or {
+    top: calc(max(3px, calc(5px - .03 * var(--inset))) - 8px);
+  }
+
+  .landing.full-sign .form ::deep .code-field .mud-input-outlined input {
+    padding-top: max(7px, calc(11px - .045 * var(--inset)));
+    padding-bottom: max(7px, calc(11px - .045 * var(--inset)));
+  }
+
   /* 4px less under the icon, none over it: the title stays where it was, clear of the snow cap. */
   .landing.full-sign .tile {
     min-height: max(60px, calc(64px - .05 * var(--inset)));
@@ -920,5 +1015,37 @@
 @media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
   .tile {
     --snow-cap-depth: 6px;
+  }
+}
+
+/* Typing on a phone (the owner, reviewing the landing page): the on-screen keyboard takes the bottom half of the
+   screen, over the page on iOS, in place of it on Android (the page resized to what is left).
+   - The code field (typing-code): the page keeps only the sign and GOT A CODE? with its error at the top, so both stay
+     in sight above the keyboard with nothing to scroll; everything comes back as the field loses the focus (or the code
+     joins: the page moves on).
+   - The name field (typing-name) already sits high on the page: only the foot's links step aside, so a page resized
+     above the keyboard still shows the name, the tiles, the code field and LEARN TO PLAY without a scroll, and nothing
+     above them moves when the field lets go (a tap on a tile lands where it was aimed).
+   A desktop (wide, with a mouse) keeps its landing as it is. The name field's box only carries the focus events. */
+.name-block {
+  display: contents;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .landing.typing-code .tagline,
+  .landing.typing-code .fan,
+  .landing.typing-code .news,
+  .landing.typing-code .resume,
+  .landing.typing-code .greeting,
+  .landing.typing-code .name-block,
+  .landing.typing-code .name-first,
+  .landing.typing-code .tile,
+  .landing.typing-code .learn-link,
+  .landing.typing .foot {
+    display: none;
+  }
+
+  .landing.typing-code .form {
+    margin-top: 16px;
   }
 }

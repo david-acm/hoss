@@ -5,8 +5,8 @@ using Hoss.UiTests.Harness;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The landing page: a name, then two ways to play (PLAY WITH FRIENDS, PLAY WITH BOTS), and a quiet link for a
-/// player who was given a code. The tiles never sit disabled: a tap without a name asks for it.
+/// The landing page: a name, then two ways to play (PLAY WITH FRIENDS, PLAY WITH BOTS), and the GOT A CODE? field for a
+/// player who was given a code (JoinByCodeShould). The tiles never sit disabled: a tap without a name asks for it.
 /// </summary>
 public sealed class LandingShould : UiTest
 {
@@ -44,16 +44,6 @@ public sealed class LandingShould : UiTest
   }
 
   [Fact]
-  public void KeepTheCodeFieldOutOfTheWayUntilAskedFor()
-  {
-    var cut = Render<Home>();
-
-    cut.FindAll("input[placeholder='Game code']").Should().BeEmpty();
-    cut.FindAll("[data-testid=join-by-code]").Should().BeEmpty();
-    TextOf(cut.Find("[data-testid=show-join]")).Should().Be("Have a code? JOIN A GAME");
-  }
-
-  [Fact]
   public void KeepBothTilesEnabledWithoutAName()
   {
     var cut = Render<Home>();
@@ -87,44 +77,6 @@ public sealed class LandingShould : UiTest
     cut.Find("input[placeholder='Your name']").Input("Alice");
 
     cut.FindAll("[data-testid=name-first]").Should().BeEmpty();
-  }
-
-  [Fact]
-  public void OpenTheCodeFieldInPlaceFromTheJoinLink()
-  {
-    var cut = Render<Home>();
-
-    cut.Find("[data-testid=show-join]").Click();
-
-    cut.Find("input[placeholder='Game code']");
-    cut.Find("[data-testid=join-by-code]").HasAttribute("disabled").Should().BeTrue("there is no code yet");
-    cut.FindAll("[data-testid=show-join]").Should().BeEmpty();
-  }
-
-  [Fact]
-  public void OpenTheLobbyOfTheCodeEntered()
-  {
-    var cut = Named("Bob");
-    cut.Find("[data-testid=show-join]").Click();
-
-    cut.Find("input[placeholder='Game code']").Input("654321");
-    cut.Find("[data-testid=join-by-code]").Click();
-
-    Navigation.Uri.Should().Be("http://localhost/games/654321");
-    Api.Requests.Should().BeEmpty("the lobby, not the landing page, seats the player");
-  }
-
-  [Fact]
-  public void AskForTheNameFirstWhenJoiningByCodeWithoutOne()
-  {
-    var cut = Render<Home>();
-    cut.Find("[data-testid=show-join]").Click();
-    cut.Find("input[placeholder='Game code']").Input("654321");
-
-    cut.Find("[data-testid=join-by-code]").Click();
-
-    TextOf(cut.Find("[data-testid=name-first]")).Should().Be("Your name first");
-    Navigation.Uri.Should().Be("http://localhost/");
   }
 
   [Fact]

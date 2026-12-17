@@ -94,6 +94,7 @@
     },
     {
       "calls": [
+        "GameExistsAsync",
         "LoadAsync"
       ],
       "method": "GET",
@@ -338,7 +339,8 @@
     {
       "calls": [
         "SeeFlagsAsync",
-        "SendUsageAsync"
+        "SendUsageAsync",
+        "SendUsageOnceAsync"
       ],
       "method": "POST",
       "route": "/api/usage",
@@ -348,7 +350,7 @@
       ],
       "body": {
         "visitId": "uuid",
-        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead)",
+        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined)",
         "flag": "string?"
       }
     }

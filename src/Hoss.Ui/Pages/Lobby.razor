@@ -5,6 +5,7 @@
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
 @inject FeatureFlags Flags
+@inject PlayerMemory Player
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
@@ -149,6 +150,14 @@
     if (GoToTableIfStarted())
       return;
     await RememberSeatAsync();
+    if (Session.Me is null)
+    {
+      // An invite link (the visit opened on this lobby) followed by someone not seated here: a usage event, once a visit.
+      if (Session.ArrivedAt($"games/{GameId}"))
+        _ = Session.SendUsageOnceAsync(UsageEvent.InviteOpened);
+      if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } name)
+        Session.Name = name;   // the name this device last played under, still editable
+    }
 
     // The hub group is per game: sitting down (a new ?playerId) needs no new connection.
     if (_listening != GameId)
@@ -168,6 +177,7 @@
       if (await Session.JoinAsync(team) is { } playerId)
       {
         await RememberSeatAsync();
+        await Player.RememberAsync(Session.Name, WayIn.Joined);
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("playerId", playerId), replace: true);
       }
     }

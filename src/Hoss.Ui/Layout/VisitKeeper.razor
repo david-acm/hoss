@@ -1,0 +1,30 @@
+@namespace Hoss.Ui.Layout
+@using Hoss.Features.Usage
+@inject GameSession Session
+@inject NavigationManager Navigation
+@inject PlayerMemory Memory
+@inject Sharing Share
+@* The start of a visit (docs/telemetry.md#usage-events; owner, landing 3 of 5). In MainLayout, so it runs once per page
+   load or app launch: it notes the page the visit opened on (the lobby reports an invite link opened from it), reports
+   AppVisit in the iOS app (the host shares, Sharing.ByHost) and, from this device's hoss-way-in (PlayerMemory), how it
+   came in last time (LastWayBots / LastWayFriends / LastWayJoined; nothing when the key is absent). Each at most once a
+   visit (GameSession.SendUsageOnceAsync). No ids, no text. Renders nothing. *@
+
+@code {
+  protected override void OnInitialized() => Session.Arrive(Navigation.ToBaseRelativePath(Navigation.Uri));
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender)
+      return;
+    if (Share.ByHost)
+      await Session.SendUsageOnceAsync(UsageEvent.AppVisit);
+    if (await Memory.RecallWayInAsync() is { } way)
+      await Session.SendUsageOnceAsync(way switch
+      {
+        WayIn.Bots => UsageEvent.LastWayBots,
+        WayIn.Friends => UsageEvent.LastWayFriends,
+        _ => UsageEvent.LastWayJoined,
+      });
+  }
+}

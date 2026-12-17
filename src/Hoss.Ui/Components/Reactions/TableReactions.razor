@@ -51,7 +51,7 @@
     if (View is not { } view || ReferenceEquals(_before?.Game, view.Game))
       return;
 
-    var reactions = Settings.Reactions ? Voiced(Reactions.Detect(_before, view, _stage.LastSaid, Look?.Season ?? Season.None), view) : [];
+    var reactions = Settings.Reactions ? Voiced(Reactions.Detect(_before, view, _stage.LastSaid, Look?.Season ?? Season.None, view.Words.Language), view) : [];
     _before = view;
     if (reactions.Count == 0)
       return;
@@ -78,13 +78,13 @@
     if (!Flags.IsOn(HossFeatures.QuickReactions) || !Settings.Reactions || View is not { } view || sent.GameId != view.Game.GameId)
       return;
 
-    if (QuickReactionWords.For(sent.Seat, sent.Reaction) is { } said)
+    if (QuickReactionWords.For(sent.Seat, sent.Reaction, view.Words.Language) is { } said)
     {
       Shout([Voiced(said, view)]);
       StateHasChanged();
     }
 
-    if (sent.Reply is { } reply && QuickReactionWords.For(reply.Seat, reply.Reaction) is { } answer)
+    if (sent.Reply is { } reply && QuickReactionWords.For(reply.Seat, reply.Reaction, view.Words.Language) is { } answer)
       _ = ShoutLaterAsync([Voiced(answer, view, moment: 1)], ReplyAfter);
   }
 

@@ -88,9 +88,10 @@ public sealed class DevicesShould(HossAppFixture app)
     Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-{theme}", "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
+      await page.EvaluateAsync("document.activeElement?.blur()");   // the keyboard closed: the whole landing (typing: JoinByCodeShould)
       await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
-      await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=code-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme);
 
@@ -100,9 +101,9 @@ public sealed class DevicesShould(HossAppFixture app)
     Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"11-landing-code-{theme}", "/", async page =>
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
-      await page.ClickAsync("[data-testid=show-join]");
-      await page.Locator("input[placeholder='Game code']").FillAsync("123456");
-      await Assertions.Expect(page.Locator("[data-testid=join-by-code]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await page.Locator("#code").FillAsync("12345");
+      await page.EvaluateAsync("document.activeElement?.blur()");   // the keyboard closed: the whole landing (typing: JoinByCodeShould)
+      await Assertions.Expect(page.Locator("[data-testid=code-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme);
 
@@ -128,7 +129,7 @@ public sealed class DevicesShould(HossAppFixture app)
     {
       await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
-      await Assertions.Expect(page.Locator("[data-testid=show-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=code-join]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, [(device, width, height)], theme, seatOf: $"/games/{code}/play?playerId={viewer}");
   }
@@ -263,7 +264,7 @@ public sealed class DevicesShould(HossAppFixture app)
     {
       if (resume)
         await Assertions.Expect(page.Locator("[data-testid=resume-score]")).ToBeVisibleAsync();
-      foreach (var testId in new[] { "play-bots", "show-join", "records-link", "legal-links" })
+      foreach (var testId in new[] { "play-bots", "code-join", "records-link", "legal-links" })
         await Assertions.Expect(page.Locator($"[data-testid={testId}]")).ToBeInViewportAsync(new() { Ratio = 1 });
       if (!resume)
         await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeInViewportAsync(new() { Ratio = 1 });
