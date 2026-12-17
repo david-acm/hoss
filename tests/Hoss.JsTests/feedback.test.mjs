@@ -94,6 +94,18 @@ test('every pattern keeps its taps at least 40 ms apart (older motors merge clos
   }
 });
 
+test('the idle reminder taps firmer each time your move waits longer: more time buzzing, and a longer tap', async () => {
+  const { fx } = await page();
+  const reminders = ['nudge', 'nudgeagain', 'nudgelast'].map(name => fx.patterns[name]);
+  reminders.forEach((pattern, i) => assert.ok(pattern, `reminder ${i + 1} has a pattern`));
+  const on = pattern => pattern.filter((_, i) => i % 2 === 0);
+  const total = reminders.map(p => on(p).reduce((a, b) => a + b, 0));
+  const longest = reminders.map(p => Math.max(...on(p)));
+  assert.ok(total[0] < total[1] && total[1] < total[2], `time buzzing ${total} rises`);
+  assert.ok(longest[0] < longest[1] && longest[1] < longest[2], `longest tap ${longest} rises`);
+  assert.ok(total[0] > 20, 'the first reminder is firmer than the old 10 ms tick-tock');
+});
+
 test('plays no sound before the first tap, and no AudioContext is made', async () => {
   const { env, fx } = await page();
   const heard = [];

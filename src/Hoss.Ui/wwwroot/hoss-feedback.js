@@ -33,7 +33,11 @@ export const patterns = {
   deal: [12],
   card: [12],
   turn: [35, 60, 35],
-  nudge: [10, 120, 10],
+  // The idle reminder (15, 30, 60 s into your move's wait): each firmer than the last, as a longer rhythm with longer
+  // taps: a tick-tock, three knocks, then two thuds and a long buzz.
+  nudge: [20, 100, 20],
+  nudgeagain: [40, 80, 40, 80, 40],
+  nudgelast: [80, 60, 80, 60, 200],
   trickwon: [14, 55, 30],
   tricklost: [45],
   hoss: [18, 70, 18, 55, 18, 45, 18, 40, 60],
