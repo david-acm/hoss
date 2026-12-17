@@ -82,7 +82,19 @@ public sealed partial class TypographyShould : UiTest
   {
     var style = Render<HossThemeProvider>().Find("style#hoss-theme").TextContent;
 
-    style.Should().MatchRegex(@"@media \(min-width: 700px\) and \(min-height: 900px\) and \(orientation: portrait\) \{ :root \{ --hoss-zoom: 1\.\d+; \} \}");
+    style.Should().MatchRegex(@"@media \(min-width: 700px\) and \(min-height: 900px\) and \(orientation: portrait\) \{ :root \{ --hoss-zoom: 1\.\d+;");
+  }
+
+  [Fact]
+  public void ScaleThePagesUpOnATabletHeldUpright()
+  {
+    var style = Render<HossThemeProvider>().Find("style#hoss-theme").TextContent;
+
+    style.Should().Contain("--hoss-page-zoom: 1;");
+    style.Should().MatchRegex(
+      @"@media \(min-width: 700px\) and \(min-height: 900px\) and \(orientation: portrait\) \{ :root \{ --hoss-zoom: 1\.\d+; --hoss-page-zoom: 1\.\d+; \} \}");
+    style.Should().MatchRegex(
+      @"@media \(min-width: 700px\) and \(min-height: 900px\) and \(orientation: portrait\) and \(min-width: 960px\) \{ :root \{ --hoss-page-zoom: 1\.\d+; \} \}");
   }
 
   [GeneratedRegex(@"max\(var\(--hoss-display-min\), calc\(\d+px \* var\(--hoss-display-scale\)\)\)")]
