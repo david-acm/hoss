@@ -128,19 +128,23 @@ public static class Screens
 
   /// <summary>
   /// The sparkles that come within <see cref="SparkleClearance"/> of a title line of the game-won screen, as
-  /// "s1 by won-over", once their burst has settled (their resting place, the one a still frame or reduced motion shows).
+  /// "s1 by won-over (star 26,40 to 44,58, line 74,60 to 316,84)", once the screen has come in (every animation that
+  /// ends has ended: the stars' burst, the lines rising in), so a star is measured at its resting place, the one a still
+  /// frame or reduced motion shows.
   /// </summary>
   public const string SparklesByTheTitle = """
     async clearance => {
-      await Promise.all(document.getAnimations().filter(a => a.animationName === 'burst').map(a => a.finished.catch(() => null)));
+      await Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)));
       const lines = [...document.querySelectorAll('[data-testid=won-over], [data-testid=won-series], [data-testid=won-headline]')]
         .map(e => ({ id: e.dataset.testid, r: e.getBoundingClientRect() }));
+      const box = r => `${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`;
       const near = (a, b) => a.left < b.right + clearance && a.right > b.left - clearance
         && a.top < b.bottom + clearance && a.bottom > b.top - clearance;
       return [...document.querySelectorAll('[data-testid=game-won] [data-testid=sparkles] .star')]
         .map(s => ({ name: [...s.classList].find(c => /^s\d$/.test(c)), r: s.getBoundingClientRect() }))
         .filter(s => s.r.width > 0)
-        .flatMap(s => lines.filter(l => near(s.r, l.r)).map(l => `${s.name} by ${l.id}`));
+        .flatMap(s => lines.filter(l => near(s.r, l.r)).map(l =>
+          `${s.name} by ${l.id} (star ${box(s.r)}, line ${box(l.r)})`));
     }
     """;
 

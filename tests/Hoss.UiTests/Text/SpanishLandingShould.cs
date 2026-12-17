@@ -36,6 +36,7 @@ public sealed class SpanishLandingShould : UiTest
     TextOf(cut.Find("label[for=name]")).Should().Be("Tu nombre");
   }
 
+  /// <summary>The three levels alone: "Reparte ya · Fácil, Medio o Difícil" wrapped to two lines on neon at 390 wide.</summary>
   [Fact]
   public void NameHardAmongTheBotLevelsInSpanishWhenItIsOffered()
   {
@@ -43,7 +44,7 @@ public sealed class SpanishLandingShould : UiTest
 
     var cut = Landing();
 
-    TextOf(cut.Find("[data-testid=play-bots] .tile-sub")).Should().Be("Reparte ya · Fácil, Medio o Difícil");
+    TextOf(cut.Find("[data-testid=play-bots] .tile-sub")).Should().Be("Fácil, Medio o Difícil");
   }
 
   [Fact]
