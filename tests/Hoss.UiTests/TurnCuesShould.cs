@@ -17,8 +17,10 @@ public sealed class TurnCuesShould : UiTest
   private const int Ana = 1;
 
   /// <summary>Hearts trump: Cy led K♠, Dee played 9♠; Ana must follow spades, and only her A♠ beats Cy.</summary>
+  // The server's advice tags A♠ (the card that beats Cy); it is served only to a read that asks, as in Guided mode.
   private static GameResponse PartnerWinning() =>
-    Playing(["AS", "10S", "JH", "KC"], current: 0, leader: 2, plays: [(2, "KS"), (3, "9S")]);
+    Playing(["AS", "10S", "JH", "KC"], current: 0, leader: 2, plays: [(2, "KS"), (3, "9S")])
+      with { Advice = new Advice(AdviceReason.PartnerWinning) { Card = Card.Parse("10S"), BeatsPartner = [Card.Parse("AS")] } };
 
   private IRenderedComponent<Game> Open(GameResponse game, int playerId = Ana)
   {

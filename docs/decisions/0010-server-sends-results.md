@@ -33,6 +33,12 @@ computation in their binary):
 - **Phase 3:** advice on request (`advice=true`, sent only in Guided mode or LEARN TO PLAY), for the viewer's own move,
   from the Hard bot's judgment over `BotView` (the viewer's cards and public play only), on a fixed time budget and cached
   per game, version and seat. It carries a **reason code**, never a sentence.
+  Built as `GetGame/Advisor` (pure: Hard's move, read off into an `AdviceReason`) and `GetGame/AdviceCache` (one advice
+  worked out at a time, seeded by game, version and seat, so a re-read gets the same; a read waits at most 250 ms, then
+  takes Medium's advice and Hard's lands in the cache for the next read). Measured on seeded four-Hard games
+  (`AdviceCostShould`, nightly), one core of the dev machine: p99 3.5 ms, the dearest (a bid) 15 ms, so the budget is
+  a guard, not the common path. It covers the coach's suggestions, Guided mode's PARTNER HAS IT tags and the bid hint;
+  the partner's pre-selected gift in the Hoss swap stays the app's (it is the swap's default, not Guided advice).
 
 **What stays in the app:**
 - **Layout:** seat-relative positions, every screen, the no-scroll rule.
