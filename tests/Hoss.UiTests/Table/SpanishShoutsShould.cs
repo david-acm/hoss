@@ -49,6 +49,19 @@ public sealed class SpanishShoutsShould : UiTest
   }
 
   [Fact]
+  public void SayTheOwnersChosenLines()
+  {
+    SpanishShouts.Of(TrickWords.Winner).Words.Should().Contain(["¡Pa' acá!", "¡Dámela! 🙌"]).And.NotContain("¡Para acá!");
+    foreach (var groan in new[] { TrickWords.Loser, SetWords.Ours, GameOverWords.Lost })
+      SpanishShouts.Of(groan).Words.Should().Contain("¡Miércoles!", "Dang it!").And.NotContain("¡Rayos!");
+    SpanishShouts.Of(TrumpedWords.Victim).Words.Should().Contain("¡Grosero!", "Rude!").And.NotContain("¡Qué descaro!");
+    SpanishShouts.Christmas.Values.SelectMany(s => s).Select(s => s.Text).Should()
+      .Contain("¡Pamplinas!", "Bah, humbug!").And.NotContain("¡Bah, qué lata!");
+    foreach (var moment in new[] { TrickWords.Loser, TrumpedWords.Victim, SetWords.Ours, GameOverWords.Lost })
+      SpanishShouts.Christmas[moment].Select(s => s.Text).Should().Contain("¡Pamplinas!");
+  }
+
+  [Fact]
   public void AddSpanishChristmasShoutsInSeasonOnly()
   {
     TrickWords.Winner.In(Season.Christmas, Language.Spanish).Words.Should().Contain("¡Jo, jo, jo!")
