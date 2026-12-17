@@ -20,10 +20,10 @@
     <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
   }
   <ChristmasRibbon />
-  <div class="over" data-testid="won-over">GAME OVER · HAND @HandNumber</div>
+  <div class="over" data-testid="won-over">@View.W.GameOver(HandNumber)</div>
   @if (Series is { } series)
   {
-    <div class="series" data-testid="won-series">@SeriesLine.For(series, View.Us)</div>
+    <div class="series" data-testid="won-series">@SeriesLine.For(series, View.Us, View.Words)</div>
   }
   <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#@(_crown))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <defs>
@@ -43,11 +43,11 @@
       </g>
     }
   </svg>
-  <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? "WE WIN!" : "THEY WIN")</h1>
-  <div class="team" data-testid="won-team">@(Ours ? "US" : "THEM") · @Partners(Ours ? View.Us : View.Them)</div>
-  <div class="final" data-testid="won-score" role="group" aria-label="Final score: us @View.ScoreUs, them @View.ScoreThem">
+  <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? View.W.WeWin : View.W.TheyWin)</h1>
+  <div class="team" data-testid="won-team">@(Ours ? View.W.Us : View.W.Them) · @Partners(Ours ? View.Us : View.Them)</div>
+  <div class="final" data-testid="won-score" role="group" aria-label="@View.W.FinalScore(View.ScoreUs, View.ScoreThem)">
     <span class="us"><CountUp Value="View.ScoreUs" From="@Before(true)" Big="@(Summary?.Big ?? false)" /></span>
-    <span class="to">TO</span>
+    <span class="to">@View.W.To</span>
     <span class="them"><CountUp Value="View.ScoreThem" From="@Before(false)" Big="@(Summary?.Big ?? false)" /></span>
   </div>
   @if (Summary is { } last)
@@ -56,7 +56,7 @@
   }
   @if (RecordsOn && _record is { NewBests.Count: > 0 } best)
   {
-    <div class="best" data-testid="won-new-best">NEW BEST · @string.Join(" · ", best.NewBests.Select(best.Book.Words))</div>
+    <div class="best" data-testid="won-new-best">@View.W.NewBest · @string.Join(" · ", best.NewBests.Select(best.Book.Words))</div>
   }
   </div>
 
@@ -68,7 +68,7 @@
   {
     @* A feat earned with this game (Records): once, small, over the screen's top; a tap closes it, else it fades. *@
     <button type="button" class="feat-toast" data-testid="feat-toast" aria-live="polite" @onclick="() => _toastClosed = true">
-      <span class="feat-label">NEW FEAT</span>
+      <span class="feat-label">@View.W.NewFeat</span>
       <span class="feat-names">@string.Join(" · ", feats.NewFeats.Select(RecordBook.Name))</span>
     </button>
   }
@@ -76,7 +76,7 @@
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
-    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">HOME</button>
+    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
   </div>
 </section>
 
@@ -138,7 +138,7 @@
   /// <summary>Tonight's series, when the flag is on and this game is a rematch.</summary>
   private SeriesView? Series => Flags.IsOn(HossFeatures.Series) ? View.Game.Series : null;
 
-  private string PlayAgainLabel => Rematched ? "JOIN REMATCH" : Series is { } series ? SeriesLine.PlayNext(series) : "PLAY AGAIN";
+  private string PlayAgainLabel => Rematched ? View.W.JoinRematch : Series is { } series ? SeriesLine.PlayNext(series, View.Words) : View.W.PlayAgain;
 
   /// <summary>Only a seated player starts a rematch; anyone may follow one.</summary>
   private bool CanPlayAgain => Rematched || View.Me is not null;
@@ -153,6 +153,6 @@
   private int HandNumber => View.Game.LastHand?.HandNumber ?? View.Game.HandNumber;
 
   /// <summary>"Ana &amp; Cy": the viewer first, then by seat.</summary>
-  private string Partners(Team team) => string.Join(" & ",
+  private string Partners(Team team) => string.Join(View.W.And,
     View.Game.Players.Where(p => p.Team == team).OrderBy(p => p.Seat != View.MySeat).ThenBy(p => p.Seat).Select(p => p.Name));
 }

@@ -10,8 +10,9 @@ namespace Hoss.Ui.Text;
 /// number in it is a template (a <see cref="Func{T, TResult}"/>), so each language orders and inflects it freely.
 /// <see cref="Layout.LanguageProvider"/> cascades the page's words; a component takes them as
 /// <c>[CascadingParameter] public Words W { get; set; } = Words.English;</c> and pure classes take them as a value.
-/// Phase 1 of the Spanish version: the landing page, the lobby and the chrome around them. The table, the coach, the
-/// shouts, What's new and the legal pages are still English only.
+/// Phase 1 of the Spanish version: the landing page, the lobby and the chrome around them; phase 2: the table, the coach
+/// and the errors (<see cref="TableWords"/>, <see cref="CoachWords"/>, <see cref="ErrorWords"/>). The shouts, What's new,
+/// the rules summary and the legal pages are still English only.
 /// </summary>
 public sealed partial record Words
 {
@@ -32,6 +33,9 @@ public sealed partial record Words
   public required InviteWords Invite { get; init; }
   public required LeaveWords Leave { get; init; }
   public required LinkWords Links { get; init; }
+  public required TableWords Table { get; init; }
+  public required CoachWords Coach { get; init; }
+  public required ErrorWords Errors { get; init; }
 
   public static Words For(Language language) => language == Language.Spanish ? Spanish : English;
 }

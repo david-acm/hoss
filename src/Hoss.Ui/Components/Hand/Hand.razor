@@ -3,7 +3,7 @@
    a playable card selects it and a second tap plays it; a tap on a card you can't play shows the hint
    (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
 
-<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="Your hand">
+<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
   @foreach (var (card, i) in HandOrder.Sort(Cards, Trump).Select((c, i) => (c, i)))
   {
     <PlayingCard Card="card"
@@ -21,6 +21,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private Card? _hinted;
 
   [Parameter, EditorRequired]

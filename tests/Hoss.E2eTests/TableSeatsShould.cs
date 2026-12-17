@@ -50,6 +50,18 @@ public sealed class TableSeatsShould(HossAppFixture app)
     })
     """;
 
+  // How every team marker on screen is drawn: a filled dot for us, a hollow ring for them, neither turned (a turned
+  // square reads as the ♦ suit). Computed styles, so a scoped override that wins over the marker's own rule shows up.
+  private const string TeamMarkers = """
+    () => [...document.querySelectorAll('.team-marker')].filter(m => m.getBoundingClientRect().width > 0).map(m => {
+      const s = getComputedStyle(m), r = m.getBoundingClientRect();
+      const filled = s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent';
+      const ring = parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle === 'solid';   // zoom snaps a border to whole device pixels
+      const round = parseFloat(s.borderTopLeftRadius) >= r.width / 2 - 0.5;
+      return { team: m.classList.contains('us') ? 'us' : 'them', filled, ring, round, turned: s.transform !== 'none' };
+    })
+    """;
+
   [Fact]
   public async Task SeatThePartnerAcrossLayEveryBidAsACardAndGatherThemToTheWinner()
   {
@@ -154,6 +166,16 @@ public sealed class TableSeatsShould(HossAppFixture app)
         left.GetProperty("y").GetDouble().Should().BeInRange(.3, .9, $"the left opponent sits on the side edge on {at}");
         right.GetProperty("y").GetDouble().Should().BeApproximately(left.GetProperty("y").GetDouble(), .02, $"the opponents face each other on {at}");
         (await page.EvaluateAsync<string[]>(BidCardsOverflow)).Should().BeEmpty($"every bid fits its card on {at}");
+        var markers = await page.EvaluateAsync<JsonElement>(TeamMarkers);
+        markers.GetArrayLength().Should().BeGreaterThan(0, $"the teams are marked on {at}");
+        foreach (var marker in markers.EnumerateArray())
+        {
+          var us = marker.GetProperty("team").GetString() == "us";
+          var shape = (Filled: marker.GetProperty("filled").GetBoolean(), Ring: marker.GetProperty("ring").GetBoolean(),
+            Round: marker.GetProperty("round").GetBoolean(), Turned: marker.GetProperty("turned").GetBoolean());
+          shape.Should().Be(us ? (true, false, true, false) : (false, true, true, false),
+            $"{(us ? "our team is a filled dot" : "their team is a hollow ring")} on {at}");
+        }
         if (page.ViewportSize.Width < 1024)
           foreach (var seat in new[] { top, left, right })
             seat.GetProperty("inside").GetBoolean().Should().BeTrue($"on a phone the seats are on the felt on {at}");

@@ -102,17 +102,17 @@ public class CoachShould
       AllBut(CoachTip.YourBid))!;
 
     line.Title.Should().Be("YOUR BID");
-    line.Text.Should().Be("Your hand takes about 3: not enough to beat 3. Pass.");
+    line.Text.Should().Be("Your team should take about 3 tricks: not enough to beat 3. Pass.");
     line.Focus!.Bid.Should().Be(Bid.Pass);
     line.OnMove.Should().BeTrue();
     line.Note.Should().Be("HOSS: you play alone and need all 6 tricks, +12 or −12.");
   }
 
   [Theory]
-  [InlineData(AdviceReason.WhatYouCanMake, Bid.Five, "Your hand takes about 5 with {H} as trump: bid 5.")]
-  [InlineData(AdviceReason.LeastThatWins, Bid.Three, "Your hand takes about 5 with {H} as trump: bid 3, the least that wins.")]
-  [InlineData(AdviceReason.GoHoss, Bid.Hoss, "Your hand can take all 6 alone with {H} as trump: go Hoss.")]
-  [InlineData(AdviceReason.GoDoubleHoss, Bid.DoubleHoss, "Your hand can take all 6 alone: go Double Hoss.")]
+  [InlineData(AdviceReason.WhatYouCanMake, Bid.Five, "Your team should take about 5 tricks with {H} as trump: bid 5.")]
+  [InlineData(AdviceReason.LeastThatWins, Bid.Three, "Your team should take about 5 tricks with {H} as trump: bid 3, the least that wins.")]
+  [InlineData(AdviceReason.GoHoss, Bid.Hoss, "Your cards can take all 6 alone with {H} as trump: go Hoss.")]
+  [InlineData(AdviceReason.GoDoubleHoss, Bid.DoubleHoss, "Your cards can take all 6 alone: go Double Hoss.")]
   public void Word_each_bids_reason(AdviceReason reason, Bid bid, string text)
   {
     var game = Advised(Bidding(dealer: 0, current: 0, (1, Bid.Two), (2, Bid.Pass), (3, Bid.Pass)),
@@ -129,7 +129,7 @@ public class CoachShould
   {
     var game = Advised(Bidding(dealer: 3, current: 0, (1, Bid.Pass)), new Advice(AdviceReason.TooWeak) { Bid = Bid.Pass, Trump = Suit.Clubs, Tricks = 1 });
 
-    Next(game, AllBut(CoachTip.YourBid))!.Text.Should().Be("Your hand takes about 1: too few to bid. Pass.");
+    Next(game, AllBut(CoachTip.YourBid))!.Text.Should().Be("Your team should take about 1 trick: too few to bid. Pass.");
   }
 
   [Fact]
@@ -295,7 +295,7 @@ public class CoachShould
   [Theory]
   [InlineData(AdviceReason.DrawTrumps, "JD", "You lead. Your team bid: lead J{D} to draw their trumps.")]
   [InlineData(AdviceReason.LeadTrump, "JD", "You lead. Lead J{D}, a trump.")]
-  [InlineData(AdviceReason.LeadBoss, "AS", "You lead. Try A{S}: nothing left in its suit beats it.")]
+  [InlineData(AdviceReason.LeadBoss, "AS", "You lead. Try A{S}: nothing anyone else holds in its suit beats it.")]
   [InlineData(AdviceReason.LeadLow, "9D", "You lead. Nothing sure to win: lead 9{D}.")]
   [InlineData(AdviceReason.OnlyCard, "9D", "You lead 9{D}: your only card.")]
   public void Suggest_the_advised_lead_in_words(AdviceReason reason, string card, string text)

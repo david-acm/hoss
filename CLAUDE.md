@@ -418,7 +418,7 @@ vibrates: a light tap per card landing (your dealt cards, every card played, on 
 win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). The **feedback ladder** (`Table/Impact`:
 trick, Hoss, hand, big, game, from your team's side) picks a pattern per rung (wins rise, losses fall) and, for big hands
 and the game, the same motif a note further; the **idle reminder** (`Components/IdleReminder` + `wwwroot/hoss-reminder.js`)
-ticks and breathes the status banner 15/30/60 s into your move's wait, never with a sound. A big win plays one of six **celebrations** on the felt before the summary opens (`Table/Celebrations`, `Components/Celebration`, `wwwroot/hoss-celebrate.js`; a tap skips it), the game won one of three on the won screen; they follow Reactions. Sound and Vibration are on by default; on iOS (Safari 17+ and the app) the audio session is ambient, so the silent switch
+ticks and breathes the status banner 15/30/60 s into your move's wait, each tick firmer than the last (`IdleReminder.PatternOf`: `nudge`, `nudgeagain`, `nudgelast`), never with a sound. A big win plays one of six **celebrations** on the felt before the summary opens (`Table/Celebrations`, `Components/Celebration`, `wwwroot/hoss-celebrate.js`; a tap skips it), the game won one of three on the won screen; they follow Reactions. Sound and Vibration are on by default; on iOS (Safari 17+ and the app) the audio session is ambient, so the silent switch
 mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
@@ -426,7 +426,7 @@ shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pat
 Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`, from the
 server's `Advice`); with the `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump"
 (`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate). The coach's
-suggested bid, trump and card are the advice too, worded from its reason code by `Table/AdviceWords`; the app works
+suggested bid, trump and card are the advice too, worded from its reason code in the view's language (`Text/CoachWords`, English and Spanish); the app works
 none of them out (`ServerResultsShould` guards it). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
 (`GameSession.LearnToPlayAsync`: `POST /api/games/with-bots` with `learn: true`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
@@ -435,7 +435,7 @@ PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, nami
 Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your
 lead, following suit, the hand's score. Info steps wait for GOT IT / NEXT; action steps (`OnMove`) end when the move is
 made; a step whose moment has passed is dropped (`Coach.Fits`). An action step lights one suggested move
-(`data-coach="focus"`: a bid, a suit, a card, DEAL) from `HandStrength`, `BidRules` and `Trumps`, worded as advice;
+(`data-coach="focus"`: a bid, a suit, a card, DEAL) from the server's advice (no advice: nothing lit), worded as advice;
 anything legal still plays. `Components/Coach/CoachBubble` draws the step in its own row between the felt and your name
 (the side panel's top on a desktop; one line on a 375×553 phone), never on the felt; `Components/Coach/Lesson` keeps the
 progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots

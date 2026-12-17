@@ -9,9 +9,9 @@ namespace Hoss.Ui.Table;
 /// </summary>
 public static class BidHint
 {
-  /// <summary>The hint for a bid's <paramref name="advice"/>, or null without an estimate.</summary>
-  public static string? For(Advice? advice) =>
+  /// <summary>The hint for a bid's <paramref name="advice"/> in <paramref name="words"/>, or null without an estimate.</summary>
+  public static string? For(Advice? advice, Text.Words? words = null) =>
     advice is { Bid: not null, Tricks: { } tricks, Trump: { } trump }
-      ? $"≈ {tricks} trick{(tricks == 1 ? "" : "s")} if {CardText.Symbol(trump)} is trump"
+      ? (words ?? Text.Words.English).Table.BidHint(tricks, CardText.Symbol(trump))
       : null;
 }

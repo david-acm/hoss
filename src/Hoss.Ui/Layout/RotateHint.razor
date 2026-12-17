@@ -13,6 +13,12 @@
       <path d="M44 70h8" />
     </g>
   </svg>
-  <p class="rotate-title" id="rotate-title">TURN YOUR PHONE UPRIGHT</p>
-  <p class="rotate-note">Your game keeps going.</p>
+  <p class="rotate-title" id="rotate-title">@W.Table.TurnUpright</p>
+  <p class="rotate-note">@W.Table.KeepsGoing</p>
 </div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+}

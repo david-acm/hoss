@@ -562,10 +562,10 @@ jobs:
           # Seconds of tests per shard on CI: each class's median over four runs of main (Dec 2026, from the job logs'
           # per-test times), after the pure JS checks moved to tests/Hoss.JsTests; plus ~3 min of build, SQL Server and
           # browser start-up per job. The heaviest: ButtonCornersShould ~160 s, ChristmasShould ~127 s, PhoneFitShould ~94 s.
-          - shard: 1   # ~313 s (#262's own run: ~345 s; ButtonCornersShould took 194 s there)
+          - shard: 1   # ~313 s (#262's own run: ~345 s; ButtonCornersShould took 194 s there), SpanishTableShould moved to shard 2
             e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould MusicShould ButtonCornersShould RecoverShould
-          - shard: 2   # ~327 s (#262's own run: ~345 s)
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
+          - shard: 2   # ~327 s (#262's own run: ~345 s), plus SpanishTableShould (CI's cut: Spanish only, phone, short phone, desktop; ~106 s locally, ~300 s uncut)
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould SpanishTableShould
           - shard: 3   # ~328 s, plus SpanishShould (~23 s); #262's own run: ~335 s
             e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould
     env:

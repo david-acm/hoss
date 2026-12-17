@@ -3,8 +3,8 @@
    marks this hand's change, and the change itself ("+5", "−4", "±0"). *@
 
 <div class="score-change">
-  <div class="caption">GAME SCORE · FIRST TO @ScoreBar.Target</div>
-  @foreach (var (us, label, score, change) in new[] { (true, UsLabel, Us, ChangeUs), (false, ThemLabel, Them, ChangeThem) })
+  <div class="caption">@W.Table.ScoreCaption(ScoreBar.Target)</div>
+  @foreach (var (us, label, score, change) in new[] { (true, UsLabel ?? W.Table.Us, Us, ChangeUs), (false, ThemLabel ?? W.Table.Them, Them, ChangeThem) })
   {
     var before = score - change;
     <div class="row" data-testid="@TestId-@(us ? "us" : "them")">
@@ -24,6 +24,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter]
   public int Us { get; set; }
 
@@ -44,11 +48,13 @@
   [Parameter]
   public bool Big { get; set; }
 
+  /// <summary>Our row's name; the page's US when unset.</summary>
   [Parameter]
-  public string UsLabel { get; set; } = "US";
+  public string? UsLabel { get; set; }
 
+  /// <summary>Their row's name; the page's THEM when unset.</summary>
   [Parameter]
-  public string ThemLabel { get; set; } = "THEM";
+  public string? ThemLabel { get; set; }
 
   /// <summary>Prefix for each row's data-testid: <c>{TestId}-us</c>, <c>{TestId}-them</c>.</summary>
   [Parameter]

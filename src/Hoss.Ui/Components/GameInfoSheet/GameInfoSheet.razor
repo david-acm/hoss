@@ -11,11 +11,11 @@
 @if (Open)
 {
   <div class="scrim" data-testid="sheet-scrim" @onclick="Close"></div>
-  <section class="sheet" data-enter="pull-down" role="dialog" aria-modal="true" aria-label="Game info" data-testid="game-info-sheet" @onkeydown="OnKeyDown"
+  <section class="sheet" data-enter="pull-down" role="dialog" aria-modal="true" aria-label="@View.W.GameInfo" data-testid="game-info-sheet" @onkeydown="OnKeyDown"
            tabindex="-1" @ref="_sheet">
     <div class="head">
-      <h2>GAME INFO</h2>
-      <button type="button" class="close" aria-label="Close game info" aria-expanded="true" data-testid="close-game-info" @onclick="Close">
+      <h2>@View.W.GameInfoTitle</h2>
+      <button type="button" class="close" aria-label="@View.W.CloseGameInfo" aria-expanded="true" data-testid="close-game-info" @onclick="Close">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
           <path d="M12 10.5v7.5M12 6.2h.01" />
         </svg>
@@ -23,12 +23,12 @@
     </div>
 
     <div class="block" data-testid="sheet-score">
-      <div class="caption">GAME SCORE · FIRST TO @ScoreBar.Target</div>
+      <div class="caption">@View.W.ScoreCaption(ScoreBar.Target)</div>
       @foreach (var (us, team, score) in new[] { (true, View.Us, View.ScoreUs), (false, View.Them, View.ScoreThem) })
       {
         <div class="score-row">
           <TeamMarker Us="us" />
-          <span class="who @(us ? "us" : "them")">@(us ? "US" : "THEM") · <TeamNames View="View" Team="team" /></span>
+          <span class="who @(us ? "us" : "them")">@(us ? View.W.Us : View.W.Them) · <TeamNames View="View" Team="team" /></span>
           <span class="track"><span class="fill @(us ? "us" : "them")" style="width: @Percent(score)%"></span></span>
           <span class="points @(us ? "us" : "them")">@score</span>
         </div>
@@ -36,16 +36,16 @@
     </div>
 
     <div class="facts">
-      <div><div class="caption">HAND</div><span data-testid="sheet-hand">@(View.Game.HandNumber > 0 ? View.Game.HandNumber : "—")</span></div>
-      <div><div class="caption">DEALER</div><span data-testid="sheet-dealer">@(View.Game.Dealer is { } d ? View.NameOf(d) : "—")</span></div>
-      <div><div class="caption">TRUMP</div><span data-testid="sheet-trump">@(View.Trump?.ToString() ?? "—")</span></div>
-      <div><div class="caption">TRICK</div><span data-testid="sheet-trick">@(View.Stage == GameStage.Playing ? $"{View.TrickNumber} of {TableView.TricksPerHand}" : "—")</span></div>
+      <div><div class="caption">@View.W.Hand</div><span data-testid="sheet-hand">@(View.Game.HandNumber > 0 ? View.Game.HandNumber : "—")</span></div>
+      <div><div class="caption">@View.W.Dealer</div><span data-testid="sheet-dealer">@(View.Game.Dealer is { } d ? View.NameOf(d) : "—")</span></div>
+      <div><div class="caption">@View.W.Trump</div><span data-testid="sheet-trump">@(View.Trump is { } t ? View.W.SuitName(t) : "—")</span></div>
+      <div><div class="caption">@View.W.Trick</div><span data-testid="sheet-trick">@(View.Stage == GameStage.Playing ? View.W.Of(View.TrickNumber, TableView.TricksPerHand) : "—")</span></div>
     </div>
 
     @if (View.Bids.Count > 0)
     {
       <div class="block" data-testid="sheet-bids">
-        <div class="caption">BIDS@(View.BidOrder is { } order ? $" · {order}" : "")</div>
+        <div class="caption">@View.W.Bids@(View.BidOrder is { } order ? $" · {order}" : "")</div>
         <span class="bids">
           @for (var i = 0; i < View.Bids.Count; i++)
           {
@@ -54,7 +54,7 @@
             {
               <text> · </text>
             }
-            <span class="@(bid.High ? "high" : "")">@bid.Name @bid.Bid@(bid.High ? " (high)" : "")</span>
+            <span class="@(bid.High ? "high" : "")">@bid.Name @bid.Bid@(bid.High ? View.W.High : "")</span>
           }
         </span>
         @if (View.NeedSentence is { } need)
@@ -65,12 +65,12 @@
     }
 
     <div class="block">
-      <div class="caption">TRICKS</div>
+      <div class="caption">@View.W.Tricks</div>
       <TricksLine Us="View.TricksUs" Them="View.TricksThem" Need="@View.Need" ShowLabel="false" />
     </div>
 
     <div class="last" data-testid="sheet-last-trick">
-      <div class="caption">LAST TRICK</div>
+      <div class="caption">@View.W.LastTrick</div>
       @if (View.Game.LastTrick is { } last)
       {
         <div class="last-cards">
@@ -85,13 +85,13 @@
       }
       else
       {
-        <span class="muted none">None yet</span>
+        <span class="muted none">@View.W.NoneYet</span>
       }
     </div>
 
     <div class="rows">
       <button type="button" class="row" aria-expanded="@(_rules ? "true" : "false")" data-testid="how-hoss-works" @onclick="() => _rules = !_rules">
-        <span class="row-title">How Hoss works</span><span class="chevron @(_rules ? "up" : "")" aria-hidden="true">›</span>
+        <span class="row-title">@View.W.HowHossWorks</span><span class="chevron @(_rules ? "up" : "")" aria-hidden="true">›</span>
       </button>
       @if (_rules)
       {
@@ -100,7 +100,7 @@
       @if (Notes.Shown(Flags).All.Count > 0)
       {
         <button type="button" class="row" aria-expanded="@(_news ? "true" : "false")" data-testid="whats-new-row" @onclick="() => _news = !_news">
-          <span class="row-title">What's new</span><span class="chevron @(_news ? "up" : "")" aria-hidden="true">›</span>
+          <span class="row-title">@View.Words.Landing.WhatsNew</span><span class="chevron @(_news ? "up" : "")" aria-hidden="true">›</span>
         </button>
         @if (_news)
         {

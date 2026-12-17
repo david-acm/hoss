@@ -1,17 +1,17 @@
 @namespace Hoss.Ui.Components
-@* The game's hands, one row each, from the viewer's side: the contract (US ◆ / THEM ●), the bidders' points
+@* The game's hands, one row each, from the viewer's side: the contract (US ● / THEM ○), the bidders' points
    and the running score. A long game shows its most recent hands after one row for the earlier ones. *@
 
 <div class="history" data-testid="hand-by-hand">
-  <h2 class="title" id="history-title">HAND BY HAND</h2>
+  <h2 class="title" id="history-title">@View.W.HandByHand</h2>
   <table class="table" data-testid="hand-history" aria-labelledby="history-title">
     <thead>
       <tr>
-        <th scope="col" class="hand">HAND</th>
-        <th scope="col" class="contract">CONTRACT</th>
+        <th scope="col" class="hand">@View.W.Hand</th>
+        <th scope="col" class="contract">@View.W.Contract</th>
         <th scope="col" class="num">+/−</th>
-        <th scope="col" class="num">US</th>
-        <th scope="col" class="num">THEM</th>
+        <th scope="col" class="num">@View.W.UsShort</th>
+        <th scope="col" class="num">@View.W.ThemShort</th>
       </tr>
     </thead>
     <tbody>

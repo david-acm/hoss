@@ -18,7 +18,7 @@
 @if (Open)
 {
   <div class="fan-scrim" data-testid="reaction-fan-scrim" @onclick="OnClose"></div>
-  <div class="fan" role="menu" aria-label="Say something to the table" data-testid="reaction-fan" @onkeydown="OnKeyDown">
+  <div class="fan" role="menu" aria-label="@W.Table.SayToTable" data-testid="reaction-fan" @onkeydown="OnKeyDown">
     @foreach (var id in QuickReactions.All)
     {
       var shout = QuickReactionWords.ShoutOf(id)!;
@@ -29,6 +29,10 @@
 }
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter]
   public bool Open { get; set; }
 

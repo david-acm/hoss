@@ -25,7 +25,7 @@
     @* After a rematch (flag Series): tonight's series, "GAME 2 · US 1 – THEM 0", from the viewer's side. *@
     @if (Flags.IsOn(HossFeatures.Series) && Session.Game?.Series is { } series)
     {
-      <span class="series" data-testid="lobby-series">@SeriesLine.For(series, Session.Me?.Team ?? Team.NorthSouth)</span>
+      <span class="series" data-testid="lobby-series">@SeriesLine.For(series, Session.Me?.Team ?? Team.NorthSouth, W)</span>
     }
     <span class="caption">@W.Lobby.CodeCaption</span>
     <span class="code" data-testid="game-code">@GameId</span>
@@ -82,7 +82,7 @@
                OnClick="ReadyAsync"><SnowCap />@(me.Ready ? W.Lobby.ReadyDone : W.Lobby.ReadyButton)</MudButton>
   }
 
-  @if (Session.Error is { } error)
+  @if (Session.ErrorIn(W) is { } error)
   {
     <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
   }

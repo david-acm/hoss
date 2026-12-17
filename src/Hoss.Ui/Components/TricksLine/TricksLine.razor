@@ -1,16 +1,16 @@
 @namespace Hoss.Ui.Components
-@* "TRICKS ◆ US 0 · ● THEM 1 · NEED 4": tricks this hand, your team first, and what the bidders need.
+@* "TRICKS ● US 0 · ○ THEM 1 · NEED 4": tricks this hand, your team first, and what the bidders need.
    When a team's count goes up while the table is open, the old number stays until the taken trick has
    reached the winner's seat, then the new one pops in (data-ticked). *@
 
 <div class="tricks-line" data-testid="tricks-line" aria-label="@Label">
   @if (ShowLabel)
   {
-    <span class="muted">TRICKS</span>
+    <span class="muted">@W.Table.Tricks</span>
   }
-  <TeamMarker Us="true" /><span class="us">US @Count(Us, _wasUs, "tricks-us")</span>
+  <TeamMarker Us="true" /><span class="us">@W.Table.UsShort @Count(Us, _wasUs, "tricks-us")</span>
   <span class="muted">·</span>
-  <TeamMarker Us="false" /><span class="them">THEM @Count(Them, _wasThem, "tricks-them")</span>
+  <TeamMarker Us="false" /><span class="them">@W.Table.ThemShort @Count(Them, _wasThem, "tricks-them")</span>
   @if (Need is not null)
   {
     <span class="keep"><span class="muted">·</span> <span class="need" data-testid="need">@Need</span></span>
@@ -18,6 +18,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private int? _lastUs, _lastThem, _wasUs, _wasThem;
 
   [Parameter]
@@ -34,7 +38,7 @@
   [Parameter]
   public bool ShowLabel { get; set; } = true;
 
-  private string Label => $"Tricks this hand: us {Us}, them {Them}" + (Need is null ? "" : $". {Need}");
+  private string Label => W.Table.TricksLabel(Us, Them) + (Need is null ? "" : $". {Need}");
 
   protected override void OnParametersSet()
   {

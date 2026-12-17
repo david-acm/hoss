@@ -57,7 +57,7 @@ public sealed record HossPalette
   public required string Seat { get; init; }
   public required string SeatMine { get; init; }
 
-  // Teams: told apart by word and glyph too (◆ us, ● them), never by colour alone.
+  // Teams: told apart by word and glyph too (● filled us, ○ ring them), never by colour alone.
   public required string TeamUs { get; init; }
   public required string TeamThem { get; init; }
 

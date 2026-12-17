@@ -30,8 +30,8 @@ public sealed record HistoryTable(EarlierHands? Earlier, IReadOnlyList<HistoryRo
     var earlier = hidden switch
     {
       0 => null,
-      1 => new EarlierHands($"{history[0].HandNumber}", "1 earlier hand"),
-      _ => new EarlierHands($"{history[0].HandNumber}–{history[hidden - 1].HandNumber}", $"{hidden} earlier hands"),
+      1 => new EarlierHands($"{history[0].HandNumber}", view.W.EarlierHands(1)),
+      _ => new EarlierHands($"{history[0].HandNumber}–{history[hidden - 1].HandNumber}", view.W.EarlierHands(hidden)),
     };
     return new(earlier, [.. shown.Select(hand => RowFor(view, hand))]);
   }
@@ -40,10 +40,7 @@ public sealed record HistoryTable(EarlierHands? Earlier, IReadOnlyList<HistoryRo
   {
     var ours = hand.BiddingTeam == view.Us;
     var points = hand.BiddingTeam == Team.NorthSouth ? hand.NorthSouthPoints : hand.EastWestPoints;
-    var contract = hand.Bid is Bid.Hoss or Bid.DoubleHoss
-      ? $"{(ours ? "Our" : "Their")} {TableView.BidText(hand.Bid)}, " +
-        (hand.BidderTricks == TableView.TricksPerHand ? $"{hand.BidderTricks} of {TableView.TricksPerHand}" : $"took {hand.BidderTricks}")
-      : $"{(ours ? "We" : "They")} bid {(int)hand.Bid}, took {hand.BidderTricks}";
+    var contract = view.W.ContractLine(ours, view.W.Bid(hand.Bid), hand.Bid is Bid.Hoss or Bid.DoubleHoss, hand.BidderTricks);
     var (us, them) = view.Us == Team.NorthSouth
       ? (hand.Totals.NorthSouth, hand.Totals.EastWest)
       : (hand.Totals.EastWest, hand.Totals.NorthSouth);
