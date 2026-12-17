@@ -42,7 +42,12 @@ public static class Advisor
     BotMove.NameTrump(var trump) => new Advice(Why(view, move)) { Trump = trump },
     BotMove.AskPartner ask => new Advice(Why(view, move)) { Ask = ask.Request, AskSuit = ask.Suit, Discard = ask.Discard },
     BotMove.GiveCard(var card) => new Advice(Why(view, move)) { Card = card },
-    BotMove.Play(var card) => new Advice(Why(view, move)) { Card = card, BeatsPartner = BeatsPartner(view) },
+    BotMove.Play(var card) when Why(view, move) is var reason => new Advice(reason)
+    {
+      Card = card,
+      BeatsPartner = BeatsPartner(view),
+      NextOpponent = reason == AdviceReason.OvertakePartner ? NextOpponent(view) : null,
+    },
     _ => throw new ArgumentOutOfRangeException(nameof(move), move, "No advice for this move."),
   };
 
@@ -119,8 +124,25 @@ public static class Advisor
         : IsBoss(view, card, trump) ? AdviceReason.LeadBoss : AdviceReason.LeadLow;
 
     if (Wins(plays, card, trump))
-      return Trumps.EffectiveSuit(card, trump) == Trumps.EffectiveSuit(plays[0], trump) ? AdviceReason.TakeIt : AdviceReason.TrumpIt;
+      return PartnerWins(view) && NextOpponent(view) is not null ? AdviceReason.OvertakePartner
+        : Trumps.EffectiveSuit(card, trump) == Trumps.EffectiveSuit(plays[0], trump) ? AdviceReason.TakeIt
+        : AdviceReason.TrumpIt;
     return PartnerWins(view) ? AdviceReason.PartnerWinning : AdviceReason.CantWin;
+  }
+
+  /// <summary>The first opponent to play to the trick after this seat, in play order; null when none is left to play.</summary>
+  private static Seat? NextOpponent(BotView view)
+  {
+    var trick = view.Trick!;
+    var seat = view.Seat;
+    for (var left = trick.Active.Count - trick.Plays.Count - 1; left > 0; left--)
+    {
+      seat = trick.Active.After(seat);
+      if (seat.Team != view.Team)
+        return seat;
+    }
+
+    return null;
   }
 
   private static bool Wins(List<Card> plays, Card card, Suit trump) => Trumps.WinningPlay([.. plays, card], trump) == plays.Count;

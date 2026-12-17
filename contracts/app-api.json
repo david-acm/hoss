@@ -522,6 +522,7 @@
         "advice.askSuit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "advice.discard": "card?",
         "advice.beatsPartner": "array(card)",
+        "advice.nextOpponent": "integer?",
         "traceParent": "string?"
       }
     },
@@ -676,6 +677,7 @@
         "advice.askSuit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "advice.discard": "card?",
         "advice.beatsPartner": "array(card)",
+        "advice.nextOpponent": "integer?",
         "traceParent": "string?"
       }
     },

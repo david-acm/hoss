@@ -300,6 +300,7 @@ public sealed partial record Words
     CantFollow = suit => $"No {suit}? Play anything.",
     FollowOnly = card => $"{card} is your only card.",
     PartnerWinning = (partner, card) => $"{partner} is winning: play {card}.",
+    OvertakePartner = (partner, opponent, card) => $"{partner} is winning, but {opponent} plays after you: take it with {card} to keep it.",
     CanTake = card => $"{card} can take it.",
     TrumpIt = card => $"Trump it with {card}.",
     CantTake = card => $"You can't take it: play {card}.",

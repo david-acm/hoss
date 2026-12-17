@@ -271,7 +271,9 @@ public static class Coach
       {
         AdviceReason.OnlyCard => c.FollowOnly(Short(card)),
         AdviceReason.PartnerWinning => c.PartnerWinning(view.NameOf(view.SeatAt(SeatPosition.Top)), Short(card)),
-        AdviceReason.TakeIt => c.CanTake(Short(card)),
+        AdviceReason.OvertakePartner when given.NextOpponent is { } opponent =>
+          c.OvertakePartner(view.NameOf(view.SeatAt(SeatPosition.Top)), view.NameOf(opponent.Number), Short(card)),
+        AdviceReason.TakeIt or AdviceReason.OvertakePartner => c.CanTake(Short(card)),
         AdviceReason.TrumpIt => c.TrumpIt(Short(card)),
         _ => c.CantTake(Short(card)),
       }

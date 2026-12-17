@@ -328,6 +328,7 @@ public sealed partial record Words
     CantFollow = suit => $"¿No tienes {suit}? Juega cualquiera.",
     FollowOnly = card => $"{card} es tu única carta.",
     PartnerWinning = (partner, card) => $"{partner} va ganando: juega {card}.",
+    OvertakePartner = (partner, opponent, card) => $"{partner} va ganando, pero {opponent} juega después de ti: gánala con {card} para asegurarla.",
     CanTake = card => $"{card} puede ganarla.",
     TrumpIt = card => $"Gánala con el trump {card}.",
     CantTake = card => $"No puedes ganarla: juega {card}.",

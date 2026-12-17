@@ -161,6 +161,9 @@ public sealed record CoachWords
   /// <summary>(partner, card): "Cy is winning: play 9♠."</summary>
   public required Func<string, string, string> PartnerWinning { get; init; }
 
+  /// <summary>(partner, next opponent, card): "Cy is winning, but Ben plays after you: take it with K♦ to keep it."</summary>
+  public required Func<string, string, string, string> OvertakePartner { get; init; }
+
   /// <summary>(card): "K♠ can take it."</summary>
   public required Func<string, string> CanTake { get; init; }
 
