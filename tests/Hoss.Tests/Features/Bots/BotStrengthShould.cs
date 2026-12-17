@@ -16,9 +16,9 @@ public class BotStrengthShould(ITestOutputHelper output)
   /// <summary>
   /// Seeds per match, each played twice: 300 games for Medium, 500 for Hard. <c>HOSS_BOT_MATCH_SEEDS</c> sets both, to
   /// measure:
-  /// with 1000 (2000 games a match) Medium beat Easy 2000 of 2000 (+35.2 points a game), Hard beat Medium 1911 of 2000
-  /// (95.6%, +22.7) and Easy 2000 of 2000 (+36.1); NorthSouth won 51.2% of Medium against Medium and 50.4% of Hard
-  /// against Hard.
+  /// with 1000 (2000 games a match) Medium beat Easy 2000 of 2000 (+35.2 points a game) and NorthSouth won 51.2% of Medium
+  /// against Medium. Since Hard bids more carefully (2026-12-17; 500 seeds), Hard beat Medium 922 of 1000 (92.2%) and Easy
+  /// 500 of 500, was set on 16.8% of the bids it won against Medium, and NorthSouth won 48.4% of Hard against Hard.
   /// </summary>
   private static readonly int? Seeds = int.TryParse(Environment.GetEnvironmentVariable("HOSS_BOT_MATCH_SEEDS"), out var seeds) ? seeds : null;
 
@@ -62,6 +62,23 @@ public class BotStrengthShould(ITestOutputHelper output)
 
     result.WinRate.Should().BeGreaterThan(0.8, result.ToString());
   }
+
+  /// <summary>
+  /// A made bid scores the tricks taken whatever was bid, so bidding higher than it can make only risks a set. Hard was set
+  /// on a quarter of the bids it won against Medium (Medium about one in nine) until it stopped jumping on a 60% chance and
+  /// read the auction.
+  /// </summary>
+  [Fact]
+  public void Keep_Hard_from_being_set_often_against_Medium()
+  {
+    var result = BotMatch.Run(BotLevel.Hard, BotLevel.Medium, HardGames);
+    output.WriteLine(result.ToString());
+    output.WriteLine(result.Bidding);
+
+    result.SetRate.Should().BeLessThan(HardSetBar, result.Bidding);
+  }
+
+  private const double HardSetBar = 0.18;
 
   [Fact]
   public void Split_Hard_against_Hard_about_evenly_between_the_seats()

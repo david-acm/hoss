@@ -7,9 +7,10 @@ namespace Hoss.Domain.Bots;
 /// the hand out quickly (<see cref="Playout"/>), then takes the choice that scored best on average.
 /// <list type="bullet">
 /// <item>Bidding: for each suit as trump it estimates how many tricks its side takes and how often a lone hand (with the
-/// partner's best trump) takes all six; it bids the least that wins as the dealer, otherwise as high as it is fairly sure
-/// to make, goes Hoss or Double Hoss when that pays better, and passes when even the least bid would lose half a point
-/// or more on average.</item>
+/// partner's best trump) takes all six, over guessed deals that fit the bids made so far (<see cref="Auction"/>: an
+/// opponent's bid means a strong hand there, a pass a weaker one); it bids the least that wins as the dealer, otherwise
+/// the highest it is three times in four sure to make, goes Hoss or Double Hoss when that pays better, and passes when
+/// even the least bid would lose points on average.</item>
 /// <item>Trump: the suit that scores best for the bid it won.</item>
 /// <item>The Hoss exchange: the ask and discard that most often take all six tricks; giving, it gives as Medium does
 /// (the best card of what was asked), which is what a lone player counts on.</item>
@@ -25,14 +26,15 @@ public static class HardBot
   private const int BidSamples = 60;
   private const int ExchangeSamples = 40;
 
-  // The two bidding thresholds were tuned on the seeded matches against Medium (BotStrengthShould): bidding boldly pays,
-  // since only the side that wins the bid scores. Bolder or shyer settings measured a few points lower.
+  // The two bidding thresholds trade wins against sets (BotStrengthShould measures both): a made bid scores the tricks
+  // taken whatever was bid, so bidding higher than needed only shuts the others out, and every set costs the bid. Bolder
+  // settings (-0.5 and 0.6) won a few more games against Medium but were set on a quarter of the bids they won.
 
   /// <summary>Bid a number only when even the least one is worth at least this much on average (a set costs the bid).</summary>
-  private const double WorthBidding = -0.5;
+  private const double WorthBidding = 0;
 
   /// <summary>Bid higher than needed (to shut the others out) only while this sure to make it.</summary>
-  private const double SureToMake = 0.6;
+  private const double SureToMake = 0.75;
 
   public static BotMove Decide(BotView view, Random rng) => view.Decision switch
   {
@@ -59,9 +61,6 @@ public static class HardBot
     var best = outlook.MaxBy(o => o.Expected)!;
     return (Bid(view, outlook), best.Trump, best.Expected);
   }
-
-  private static List<Outlook> Outlooks(BotView view, Random rng) =>
-    [.. Enum.GetValues<Suit>().Select(trump => Outlook.For(view.Seat, view.Hand, trump, rng))];
 
   private static Bid Bid(BotView view, List<Outlook> outlook)
   {
@@ -93,30 +92,50 @@ public static class HardBot
     return sure.Count > 0 ? sure[^1] : least;
   }
 
-  /// <summary>How a hand should do with one trump, from guessed deals of the other 18 cards; it leads the first trick.</summary>
+  /// <summary>Its outlook with each suit as trump, all from the same guessed deals.</summary>
+  private static List<Outlook> Outlooks(BotView view, Random rng)
+  {
+    var deals = Deals(view, rng);
+    return [.. Enum.GetValues<Suit>().Select(trump => Outlook.For(view.Seat, view.Hand, trump, deals))];
+  }
+
+  /// <summary>
+  /// <see cref="BidSamples"/> guesses of the other 18 cards before any is played, each fitting the bids so far as well as
+  /// <see cref="Auction.Deal"/> finds in a few tries.
+  /// </summary>
+  private static int[][] Deals(BotView view, Random rng)
+  {
+    var me = view.Seat.Number;
+    var mine = CardBits.Mask(view.Hand);
+    var auction = Auction.Read(view.Seat, view.Dealer, view.Bids);
+    Span<int> need = stackalloc int[Seat.Count];
+    for (var s = 0; s < Seat.Count; s++)
+      need[s] = s == me ? 0 : view.Hand.Count;
+
+    var deals = new int[BidSamples][];
+    for (var sample = 0; sample < BidSamples; sample++)
+    {
+      deals[sample] = new int[Seat.Count];
+      deals[sample][me] = mine;
+      auction.Deal(deals[sample], CardBits.All & ~mine, need, rng);
+    }
+    return deals;
+  }
+
+  /// <summary>How a hand should do with one trump, over guessed deals of the other 18 cards; it leads the first trick.</summary>
   private sealed record Outlook(Suit Trump, double[] TricksAtLeast, double AllSix)
   {
-    public static Outlook For(Seat seat, IReadOnlyList<Card> hand, Suit trump, Random rng)
+    public static Outlook For(Seat seat, IReadOnlyList<Card> hand, Suit trump, int[][] deals)
     {
       var me = seat.Number;
       var mine = CardBits.Mask(hand);
-      var table = TrumpTable.For(trump);
       var atLeast = new double[HandScore.TricksPerHand + 1];
       var skipWins = 0;
       var askWins = 0;
       var skip = new Exchange.Option(PartnerCardRequest.Skip, null, -1);
       var askTrump = new Exchange.Option(PartnerCardRequest.BestOf, trump, Exchange.Weakest(trump, mine));
-      var hands = new int[Seat.Count];
-      Span<int> need = stackalloc int[Seat.Count];
-      for (var s = 0; s < Seat.Count; s++)
-        need[s] = s == me ? 0 : hand.Count;
-
-      for (var sample = 0; sample < BidSamples; sample++)
+      foreach (var hands in deals)
       {
-        Array.Clear(hands);
-        hands[me] = mine;
-        Guess.Deal(hands, CardBits.All & ~mine, need, new int[Seat.Count], table, rng);
-
         var team = new Playout(trump, me, 1, Playout.NoSeat);
         team.Reset(hands, me, [], 0, 0);
         var tricks = team.PlayOutTricks();
@@ -128,8 +147,8 @@ public static class HardBot
       }
 
       for (var t = 0; t < atLeast.Length; t++)
-        atLeast[t] /= BidSamples;
-      return new(trump, atLeast, (double)Math.Max(skipWins, askWins) / BidSamples);
+        atLeast[t] /= deals.Length;
+      return new(trump, atLeast, (double)Math.Max(skipWins, askWins) / deals.Length);
     }
 
     /// <summary>How many tricks its side takes on average.</summary>

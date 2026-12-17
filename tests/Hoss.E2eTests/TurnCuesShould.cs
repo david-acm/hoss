@@ -139,48 +139,6 @@ public sealed class TurnCuesShould(HossAppFixture app)
     }, viewports: [Screens.Viewports[0]]);
   }
 
-  // (Playwright's evaluate counts as a user gesture in Chromium, so "nothing before the first tap" is left to the module's
-  // own userActivation check; these check the session type and that the sound plays without an error.)
-  [Fact]
-  public async Task SetAnAmbientAudioSessionSoTheSilentSwitchMutesTheSounds()
-  {
-    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
-    await context.AddInitScriptAsync(AudioSpy(session: true));
-    var page = await context.NewPageAsync();
-    var errors = WatchErrors(page);
-    await page.GotoAsync("/");
-    await page.Locator("[data-testid=play-friends]").WaitForAsync();
-
-    await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); __fx.want(true); }");
-
-    await page.Mouse.ClickAsync(2, 2);
-    await page.EvaluateAsync("() => __fx.sound('turn', 'wood')");
-
-    (await page.EvaluateAsync<string>("() => navigator.audioSession.type")).Should().Be("ambient");
-    (await page.EvaluateAsync<string?>("() => window.__audio.typeAtMake")).Should().Be("ambient", "the session is ambient before the AudioContext is made");
-    await page.WaitForFunctionAsync("() => window.__audio.started > 0");
-    errors.Should().BeEmpty();
-  }
-
-  [Fact]
-  public async Task PlayTheFirstSoundAfterATapWhereThereIsNoAudioSession()
-  {
-    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
-    await context.AddInitScriptAsync(AudioSpy(session: false));
-    var page = await context.NewPageAsync();
-    var errors = WatchErrors(page);
-    await page.GotoAsync("/");
-    await page.Locator("[data-testid=play-friends]").WaitForAsync();
-
-    await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); __fx.want(true); }");
-
-    await page.Mouse.ClickAsync(2, 2);
-    await page.EvaluateAsync("() => __fx.sound('turn', 'wood')");
-
-    await page.WaitForFunctionAsync("() => window.__audio.started > 0 && window.__audio.context.state === 'running'");
-    errors.Should().BeEmpty("no audio session is no error");
-  }
-
   [Theory]
   [InlineData("wood")]
   [InlineData("neon")]

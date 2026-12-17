@@ -68,6 +68,28 @@ public class HardBotShould
     BidFor(Bidding("JS JC AS KS QS AH", Me, By(Left, Bid.Hoss)))
       .Should().Be(Bid.DoubleHoss);
 
+  /// <summary>
+  /// A made bid scores the tricks taken whatever was bid, so a higher opening only adds the risk of a set: Hard opens above
+  /// the least only when three times in four sure to make it. This hand is not that sure of Four (at 60% it opened Four).
+  /// </summary>
+  [Theory]
+  [InlineData(1)]
+  [InlineData(2)]
+  [InlineData(3)]
+  public void Open_no_higher_than_it_is_three_quarters_sure_to_make(int seed) =>
+    ((BotMove.Bid)Decide(Bidding("QH JC JD AS KH QC"), seed)).Value.Should().Be(Bid.Three);
+
+  /// <summary>
+  /// With guesses that ignore the bids, this hand overcalls an opponent's Four with Five. Read as a strong hand, the Four
+  /// leaves too little for Hard's side, and it lets the Four stand.
+  /// </summary>
+  [Theory]
+  [InlineData(1)]
+  [InlineData(2)]
+  [InlineData(3)]
+  public void Read_an_opponents_bid_as_a_strong_hand_and_not_overcall_it_on_hope(int seed) =>
+    ((BotMove.Bid)Decide(Bidding("JD 9C AS JS JC JH", Partner, By(Right, Bid.Four)), seed)).Value.Should().Be(Bid.Pass);
+
   [Fact]
   public void Never_make_an_illegal_bid()
   {
