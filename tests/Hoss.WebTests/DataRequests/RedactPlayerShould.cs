@@ -115,7 +115,9 @@ public class RedactPlayerShould(AppFixture fixture) : IntegrationTest(fixture)
     await RedactAsync(Third);
 
     (await SnapshotOf(Second))!.Players.Where(p => p.Id != Zeb).Select(p => p.Name).Should().Equal("Ann", "Bob", "Dee");
-    (await EventsOf(Second)).Should().Equal(before.Select(e => e is V2.PlayerJoinedV2 { PlayerId.Value: 3 } j ? j with { Name = Shown } : e));
+    (await EventsOf(Second)).Should().BeEquivalentTo(
+      before.Select(e => e is V2.PlayerJoinedV2 { PlayerId.Value: 3 } j ? j with { Name = Shown } : e),
+      o => o.WithStrictOrdering().RespectingRuntimeTypes());
     (await RawEventsOf(Elsewhere)).Should().Contain(row => row.Contains("Zebulon"));
     (await SnapshotOf(Elsewhere))!.Player(Zeb)!.Name.Should().Be(Removed);
   }
@@ -187,7 +189,8 @@ public class RedactPlayerShould(AppFixture fixture) : IntegrationTest(fixture)
     }));
     var game = (await SnapshotOf(First))!;
     game.Player(Zeb)!.Name.Should().Be(Shown);
-    game.Version.Should().Be((await FoldOf(First)).Version);
+    await using var session = Store.QuerySession();
+    game.Version.Should().Be((await session.Events.FetchStreamStateAsync(GameId.StreamKeyFor(First)))!.Version);
   }
 
   [Fact]

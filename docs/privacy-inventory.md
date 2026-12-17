@@ -26,7 +26,11 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 | LEARN TO PLAY lesson hold: the game id, the seat, its token and "hold" or "let go" | `GameHub.HoldForLesson` (`src/Hoss/Realtime/GameHub.cs`), checked against the seat's token; only at a table where the caller is the one person (the rest bots) | **Not kept**: an in-memory "held until" time per game (`LessonHolds`, at most 60 s), never stored, never logged, forgotten on restart | Nobody (it only keeps the bots waiting) |
 | Deploy smoke-test games (players `smoke-<run id>-N`) | `infra/scripts/smoke-api.sh`, every deploy | Left in the production database | Not user data |
 
-Nothing deletes games or feedback automatically today.
+Nothing deletes games or feedback automatically: they are kept until someone asks (`OwnerDetails.GameDataRetention`).
+On request ([data-requests.md](data-requests.md)) the `redact-player` command masks a person's name in their join event
+in every game of the rematch chain (to "Player 3", the seat, or "Removed player" when that is taken) and rebuilds the
+snapshots, and `remove-feedback` deletes a note's stream and inbox document for good. Neither prints or logs a name or
+a note's text. Azure SQL's point-in-time backups (7 days on Basic) still hold them until they age out.
 
 ## In the browser
 

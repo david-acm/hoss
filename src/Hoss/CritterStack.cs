@@ -33,6 +33,10 @@ public static class CritterStack
         // The owner's feedback inbox: one document per feedback-{id} stream, paged newest first by its index.
         opts.Projections.Add<FeedbackNoteProjection>(ProjectionLifecycle.Inline);
         opts.Schema.For<FeedbackNote>().Index(n => n.SubmittedAt);
+        // Removing a name on request (docs/data-requests.md): a join's name masked to the removal's placeholder. Applied
+        // only by PlayerRedaction's masking pass, to the one person's joins; outside it the rules change nothing.
+        opts.Events.AddMaskingRuleForProtectedInformation<HossEvents.V1.PlayerJoined>(e => DataRequests.Redaction.Mask(e, DataRequests.Redaction.Current));
+        opts.Events.AddMaskingRuleForProtectedInformation<HossEvents.V2.PlayerJoinedV2>(e => DataRequests.Redaction.Mask(e, DataRequests.Redaction.Current));
       })
       // Polecat does NOT create pc_streams/pc_events lazily on FetchForWriting (unlike Marten), so a
       // [WriteAggregate] on a fresh database fails with "Invalid object name". Build everything at startup.

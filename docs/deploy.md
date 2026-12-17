@@ -431,6 +431,9 @@ az sql db list-usages -g $RG -s <sql-server> -n sqldb-hoss -o table             
 az group delete -n $RG                                                          # remove Hoss entirely
 ```
 
+Removing a player's name or a feedback note on request (the privacy page's promise): the `redact-player` and
+`remove-feedback` commands, run in the container. Runbook: [data-requests.md](data-requests.md).
+
 To query the database yourself: the Entra admin is the deploying service principal, so a
 human has no login by default. To give one, add a line to `infra/sql/grant-app-identity.sql`
 that creates your user the same way (`CREATE USER [you@domain] WITH SID = <your object id as
