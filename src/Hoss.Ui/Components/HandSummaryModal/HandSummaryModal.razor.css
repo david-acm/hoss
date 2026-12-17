@@ -11,7 +11,9 @@
   animation: scrim-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
 }
 
+/* On a tablet held upright the summary is the phone's, scaled up as the table is (--hoss-screen-zoom; 1 elsewhere). */
 .summary {
+  zoom: var(--hoss-screen-zoom);
   width: min(380px, 100%);
   max-height: 100%;
   display: flex;

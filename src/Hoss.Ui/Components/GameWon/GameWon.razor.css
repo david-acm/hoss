@@ -1,4 +1,6 @@
+/* On a tablet held upright the screen is the phone's, scaled up as the table is (--hoss-screen-zoom; 1 elsewhere). */
 .won {
+  zoom: var(--hoss-screen-zoom);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -261,8 +263,9 @@
   .actions button { height: 48px; }
 }
 
-/* Wide screens: the headline, score and buttons on the left, the hand-by-hand table on the right. */
-@media (min-width: 900px) {
+/* Wide screens held sideways: the headline, score and buttons on the left, the hand-by-hand table on the right. A wide
+   screen held upright is a tablet (HossTheme.TabletUpright): it keeps the phone's column, zoomed. */
+@media (min-width: 900px) and (orientation: landscape) {
   .won {
     max-width: 1100px;
     padding: 48px 24px;

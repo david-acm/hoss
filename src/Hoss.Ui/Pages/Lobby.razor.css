@@ -1,4 +1,6 @@
+/* On a tablet held upright the lobby is the phone's, scaled up as the table is (--hoss-screen-zoom; 1 elsewhere). */
 .lobby {
+  zoom: var(--hoss-screen-zoom);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -28,10 +30,12 @@
 }
 
 /* Where the column reaches the corner bar (Layout/CornerBar: Sound, Settings, feedback, fixed top-right), the header
-   keeps its width free, and LOBBY sits centred in what is left. */
-@media (max-width: 1023px) {
+   keeps its width free, and LOBBY sits centred in what is left. The bar's width is the page's zoom (--hoss-zoom); the
+   lobby's own zoom is taken out again, since the spacer is drawn inside it. A tablet held upright (HossTheme.TabletUpright)
+   has the whole width zoomed, so its column reaches the bar too. */
+@media (max-width: 1023px), (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
   .spacer {
-    width: calc(3 * 44px * var(--hoss-zoom) - 6px);
+    width: calc((3 * 44px * var(--hoss-zoom) - 6px) / var(--hoss-screen-zoom));
   }
 }
 

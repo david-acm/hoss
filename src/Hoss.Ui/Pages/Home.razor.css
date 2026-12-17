@@ -1,4 +1,7 @@
+/* On a tablet held upright the page is the phone's, scaled up as the table is (--hoss-screen-zoom, HossTheme.TabletZoom;
+   1 everywhere else). */
 .landing {
+  zoom: var(--hoss-screen-zoom);
   display: flex;
   flex-direction: column;
   align-items: center;
