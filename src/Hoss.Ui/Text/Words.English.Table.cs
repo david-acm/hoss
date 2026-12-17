@@ -328,6 +328,8 @@ public sealed partial record Words
     Unknown = status => $"Something went wrong ({status}).",
     PlayerNameRequired = "Enter your name first.",
     PlayerNameTaken = "Someone at this table already has that name.",
+    PlayerNameTooLong = "Keep your name to 30 characters.",
+    PlayerNameNotAllowed = "Please pick a different name.",
     TeamFull = "That team is full.",
     PlayerNotInGame = "You're not seated in this game.",
     PlayerAlreadyReady = "You're already ready.",
