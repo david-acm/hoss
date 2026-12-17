@@ -20,7 +20,7 @@ public sealed class FakeApi : HttpMessageHandler
   /// <summary>
   /// The game every <c>GET /api/games/{id}</c> returns; tests change it between calls. The server's results (the legal
   /// plays and bids, the winning seat) are filled in as the server would (<see cref="Served"/>) unless
-  /// <see cref="ResultsAsGiven"/>.
+  /// <see cref="ResultsAsGiven"/>; its <see cref="GameResponse.Advice"/> only to a read that asks (<c>?advice=true</c>).
   /// </summary>
   public GameResponse? Game { get; set; }
 
@@ -137,9 +137,13 @@ public sealed class FakeApi : HttpMessageHandler
         await gate.Task.WaitAsync(ct);
       }
 
-      return game is null
-        ? new HttpResponseMessage(HttpStatusCode.NotFound)
-        : new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(ResultsAsGiven ? game : Served.Results(game)) };
+      if (game is null)
+        return new HttpResponseMessage(HttpStatusCode.NotFound);
+      var served = ResultsAsGiven ? game : Served.Results(game);
+      // The advice rides only on a read that asks for it (?advice=true), as on the server.
+      if (!request.RequestUri.Query.Contains("advice=true", StringComparison.Ordinal))
+        served = served with { Advice = null };
+      return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(served) };
     }
 
     return new HttpResponseMessage(HttpStatusCode.NotFound);
