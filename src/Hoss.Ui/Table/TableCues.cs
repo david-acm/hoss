@@ -71,7 +71,7 @@ public enum Pattern
   /// <summary>Your team lost the game: a long falling pattern.</summary>
   Loss,
 
-  /// <summary>Your move has waited: a light tick-tock (the idle reminder).</summary>
+  /// <summary>Your move has waited 15 s: a tick-tock (the idle reminder's first, the lightest).</summary>
   Nudge,
 
   /// <summary>Your team took a trick: a light tap, then a firmer one.</summary>
@@ -100,6 +100,12 @@ public enum Pattern
 
   /// <summary>The right bar slammed on the felt: a heavy thud and its echo.</summary>
   Slam,
+
+  /// <summary>Your move has waited 30 s: three firmer knocks (the idle reminder's second).</summary>
+  NudgeAgain,
+
+  /// <summary>Your move has waited 60 s: two thuds and a long buzz (the idle reminder's last, the strongest).</summary>
+  NudgeLast,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>

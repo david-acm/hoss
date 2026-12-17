@@ -3,12 +3,23 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @* The idle reminder: while your move waits, wwwroot/hoss-reminder.js keeps time (the Schedule; any tap or key starts the
-   wait over, a hidden page never ticks) and calls Nudged; the table turns each into the tick-tock and one breath of the
+   wait over, a hidden page never ticks) and calls Nudged; the table turns each into a tap, firmer at each reminder (PatternOf), and one breath of the
    status banner (Game.razor, StatusLine), never a sound. Renders nothing. docs/sound-and-haptics.md. *@
 
 @code {
   /// <summary>When a move that waits is reminded, from the start of the wait: gentle, rare and capped.</summary>
   public static IReadOnlyList<TimeSpan> Schedule { get; } = [TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60)];
+
+  /// <summary>
+  /// The vibration for reminder <paramref name="reminder"/> (1, 2, 3) of a move: each firmer than the last, as the wait
+  /// grows (owner's ask): a tick-tock at 15 s, three knocks at 30 s, two thuds and a long buzz at 60 s.
+  /// </summary>
+  public static Pattern PatternOf(int reminder) => reminder switch
+  {
+    <= 1 => Pattern.Nudge,
+    2 => Pattern.NudgeAgain,
+    _ => Pattern.NudgeLast,
+  };
 
   /// <summary>
   /// Names the move the table waits on you for (null when it waits on someone else, or you only watch): a new name
