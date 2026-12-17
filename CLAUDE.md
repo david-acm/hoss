@@ -51,6 +51,11 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
                               FeedbackSubmitted (docs/telemetry.md; the funnel queries); VisitScope (the request's visit id,
                               from X-Hoss-Visit), UsageLog (one line per usage event), Tags (span tag names)
+  DataRequests/               removal on request, no HTTP endpoint (docs/data-requests.md): Redaction (pure: the join,
+                              the "Player 3" placeholder, the one-hour guard), PlayerRedaction (masks the person's joins
+                              across the rematch chain with Polecat's masking rules, rebuilds the snapshots), FeedbackRemoval
+                              (tombstones a feedback stream, deletes its note); run by Hoss.Web/DataRequests' JasperFx
+                              commands redact-player and remove-feedback, which print codes, seats and ids, never a name
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at

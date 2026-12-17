@@ -20,8 +20,11 @@ public static class OwnerDetails
   /// <summary>The Azure region the app, its database and its telemetry run in (production runs in Central US).</summary>
   public static readonly string? HostingRegion = "United States (Microsoft Azure, Central US)";
 
-  /// <summary>How long games, player names and feedback are kept (today: until deleted by hand).</summary>
-  public static readonly string? GameDataRetention = "Until deleted on request";
+  /// <summary>
+  /// How long games, player names and feedback are kept: until someone asks (owner decision; nothing deletes them on a
+  /// schedule). Removal on request: docs/data-requests.md.
+  /// </summary>
+  public static readonly string? GameDataRetention = "kept until you ask us to remove them";
 
   /// <summary>How long diagnostics and server logs are kept (the Log Analytics workspace is set to 30 days).</summary>
   public static readonly string? TelemetryRetention = "30 days";
