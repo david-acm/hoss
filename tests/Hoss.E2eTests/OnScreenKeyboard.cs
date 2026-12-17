@@ -23,6 +23,12 @@ public static class OnScreenKeyboard
   {
     var (width, height) = (page.ViewportSize!.Width, page.ViewportSize.Height);
     await page.EvaluateAsync("document.fonts.ready");
+    // A field that moves (the landing's code field slides up under the sign) is measured where it settles, not mid-way.
+    await page.EvaluateAsync("""
+      () => Promise.all(document.getAnimations()
+        .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map(a => a.finished.catch(() => {})))
+      """);
     foreach (var selector in selectors)
     {
       var box = (await page.Locator(selector).BoundingBoxAsync())!;
