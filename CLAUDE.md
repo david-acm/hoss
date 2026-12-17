@@ -161,7 +161,12 @@ visit and 1200 in all (429), else one `UsageLog` line, a customEvent; **never st
 seat's token — the viewer's own cards plus a card count per seat, the trick in progress, the last trick, tricks taken, trump, scores, winner; no `playerId`, no
 cards; for everyone alike, `LastDeal`: the last *scored* hand as dealt plus its swap, never the discard or the hand in
 play (`HossGame.LastDeal`, kept from scoring to the next deal); and in the lobby or once finished, `Series` (tonight's
-series, read back along the stored `RematchStarted` links by `GetGame/RematchChain`: no event or table of its own)).
+series, read back along the stored `RematchStarted` links by `GetGame/RematchChain`: no event or table of its own); with
+`&advice=true` (sent only in Guided mode or LEARN TO PLAY: `GameSession.WantsAdvice`) and the seat's token, on the
+seat's own move, `Advice`: the Hard bot's move from the seat's `BotView` and an `AdviceReason` code the app words
+(`GetGame/Advisor`, pure; `GetGame/AdviceCache`: once per game, version and seat, seeded by them, one at a time, a read
+waits at most 250 ms and then takes Medium's; `AdviceCostShould` measures it nightly); never in the push or to a
+spectator).
 
 Play state lives on `HossGame`: `Trump`, `TrickLeader` + `TrickPlays` (rebuilt into the engine's `Trick`
 as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place that says who plays.
@@ -419,9 +424,11 @@ mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay
 instead: `AddHossUi(..., haptic)` → `Haptics`, `Layout/HostHaptics` registers itself with the module (`useHost`), and the
 shell's `NativeHaptics` plays UIKit impacts/notifications and logs `haptic: <pattern>` at Debug.
-Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`); with the
-`BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
-`HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
+Guided mode tags the legal cards that would beat your partner's winning card PARTNER HAS IT (`BeatsPartner`, from the
+server's `Advice`); with the `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump"
+(`Table/BidHint`, the advice's estimate: your side's tricks with its best trump, worded as an estimate). The coach's
+suggested bid, trump and card are the advice too, worded from its reason code in the view's language (`Text/CoachWords`, English and Spanish); the app works
+none of them out (`ServerResultsShould` guards it). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
 (`GameSession.LearnToPlayAsync`: `POST /api/games/with-bots` with `learn: true`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
 step by step, each step tied to a moment of the hand (`Table/Coach`, pure, from `TableView`): the seating intro (YOUR
@@ -429,7 +436,7 @@ PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, nami
 Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your
 lead, following suit, the hand's score. Info steps wait for GOT IT / NEXT; action steps (`OnMove`) end when the move is
 made; a step whose moment has passed is dropped (`Coach.Fits`). An action step lights one suggested move
-(`data-coach="focus"`: a bid, a suit, a card, DEAL) from `HandStrength`, `BidRules` and `Trumps`, worded as advice;
+(`data-coach="focus"`: a bid, a suit, a card, DEAL) from the server's advice (no advice: nothing lit), worded as advice;
 anything legal still plays. `Components/Coach/CoachBubble` draws the step in its own row between the felt and your name
 (the side panel's top on a desktop; one line on a 375×553 phone), never on the felt; `Components/Coach/Lesson` keeps the
 progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots

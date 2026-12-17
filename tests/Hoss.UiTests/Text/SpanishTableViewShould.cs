@@ -129,7 +129,8 @@ public sealed class SpanishTableViewShould
 
   [Fact]
   public void HintAtYourBidInSpanish() =>
-    BidHint.For(Cards("JS", "JC", "AS", "KS", "QS", "9H"), Words.Spanish).Should().StartWith("≈ ").And.Contain(" manos si ").And.EndWith(" es trump");
+    BidHint.For(new Advice(AdviceReason.WhatYouCanMake) { Bid = Bid.Four, Trump = Suit.Spades, Tricks = 4 }, Words.Spanish)
+      .Should().Be($"≈ 4 manos si {S(Suit.Spades)} es trump");
 
   [Fact]
   public void CoachTheFirstStepInSpanish()
@@ -147,11 +148,24 @@ public sealed class SpanishTableViewShould
   [Fact]
   public void CoachYourLeadInSpanish()
   {
-    var view = View(Playing(["AC", "9H", "10D"], current: 0, leader: 0, plays: [], trump: Suit.Spades));
+    var view = View(Playing(["AC", "9H", "10D"], current: 0, leader: 0, plays: [], trump: Suit.Spades)
+      with { Advice = new Advice(AdviceReason.LeadBoss) { Card = Card.Parse("AC") } });
 
     var line = Coach.Next(view, Enum.GetValues<CoachTip>().Where(t => t != CoachTip.Lead).ToHashSet())!;
 
     line.Title.Should().Be("TU SALIDA");
-    line.Text.Should().Be($"Sales tú. Prueba A{S(Suit.Clubs)}: un as suele ganar la mano.");
+    line.Text.Should().Be($"Sales tú. Prueba A{S(Suit.Clubs)}: nadie más tiene una carta de su palo que le gane.");
+  }
+
+  [Fact]
+  public void CoachTakingTheTrickFromYourPartnerInSpanish()
+  {
+    var view = View(Playing(["KS", "QS", "AH"], current: 0, leader: 2, plays: [(2, "10S"), (3, "9S")], trump: Suit.Spades)
+      with { Advice = new Advice(AdviceReason.OvertakePartner) { Card = Card.Parse("KS"), NextOpponent = new Seat(1) } });
+
+    var line = Coach.Next(view, Enum.GetValues<CoachTip>().Where(t => t != CoachTip.Follow).ToHashSet())!;
+
+    line.Title.Should().Be("SIGUE EL PALO");
+    line.Text.Should().Be($"Salió {S(Suit.Spades)}, así que juega {S(Suit.Spades)}. Cy va ganando, pero Ben juega después de ti: gánala con K{S(Suit.Spades)} para asegurarla.");
   }
 }

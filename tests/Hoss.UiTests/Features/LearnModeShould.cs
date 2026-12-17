@@ -4,6 +4,8 @@ using Hoss.Features.PlayWithBots;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
+using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.BiddingTables;
 using static Hoss.UiTests.Harness.Tables;
@@ -115,11 +117,16 @@ public sealed class LearnModeShould : UiTest
 
   // ---- The coach at the table ----
 
-  private IRenderedComponent<Game> Table(GameResponse game, bool lesson = true)
+  private IRenderedComponent<Game> Table(GameResponse game, bool lesson = true, Words? words = null)
   {
     Api.Game = game;
     Navigation.NavigateTo($"/games/{Code}/play?playerId={Ana}" + (lesson ? "&learn=true" : ""));
-    var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
+    var cut = Render<Game>(p =>
+    {
+      p.Add(g => g.GameId, Code);
+      if (words is not null)
+        p.AddCascadingValue(words);
+    });
     cut.WaitForAssertion(() => cut.Find("[data-testid=status]"));
     return cut;
   }
@@ -195,9 +202,11 @@ public sealed class LearnModeShould : UiTest
   {
     FlagOn();
 
-    var cut = Table(AnasBidToBeatThree());
+    // The lesson's reads ask for the server's advice, which the bubble words and the pad lights up.
+    var cut = Table(AnasBidToBeatThree() with { Advice = new Advice(AdviceReason.TooWeak) { Bid = Bid.Pass, Trump = Suit.Hearts, Tricks = 3 } });
 
     cut.WaitForAssertion(() => Title(cut).Should().Be("YOUR BID"));
+    Api.Requests.Should().Contain(r => r.PathAndQuery.EndsWith("&advice=true", StringComparison.Ordinal));
     cut.FindAll("[data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("bid-Pass");
     cut.Find("[data-testid=bid-Four]").HasAttribute("disabled").Should().BeFalse("anything legal can still be bid");
   }
@@ -218,7 +227,8 @@ public sealed class LearnModeShould : UiTest
   public void LightUpTheStrongestSuitThenConfirm()
   {
     FlagOn();
-    var cut = Table(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(Ana, 0, Bid.Three) });
+    var cut = Table(Dealt(GameStage.SelectingTrump, current: 0, hand: ["AH", "JH", "9C"])
+      with { WinningBid = new BidView(Ana, 0, Bid.Three), Advice = new Advice(AdviceReason.StrongestSuit) { Trump = Suit.Hearts } });
     cut.WaitForAssertion(() => Title(cut).Should().Be("NAME TRUMP"));
     cut.Find("[data-testid=trump-suit-Hearts]").GetAttribute("data-coach").Should().Be("focus");
 
@@ -232,10 +242,37 @@ public sealed class LearnModeShould : UiTest
   {
     FlagOn();
 
-    var cut = Table(AnasTurnToFollowSpades());
+    var cut = Table(AnasTurnToFollowSpades() with { Advice = new Advice(AdviceReason.CantWin) { Card = Card.Parse("10S") } });
 
     cut.WaitForAssertion(() => Title(cut).Should().Be("FOLLOW SUIT"));
     cut.FindAll("[data-testid=hand] [data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("card-10S");
+  }
+
+  private static GameResponse PartnerWinningWithBenStillToPlay() =>
+    Playing(["KS", "QS", "AH"], current: 0, leader: 2, plays: [(2, "10S"), (3, "9S")], trump: Suit.Spades)
+      with { Advice = new Advice(AdviceReason.OvertakePartner) { Card = Card.Parse("KS"), NextOpponent = new Seat(1) } };
+
+  [Fact]
+  public void SayWhyToTakeTheTrickFromAWinningPartner()
+  {
+    FlagOn();
+
+    var cut = Table(PartnerWinningWithBenStillToPlay());
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("FOLLOW SUIT"));
+    cut.Find("[data-testid=coach-text]").TextContent.Should().EndWith($"Cy is winning, but Ben plays after you: take it with K{CardText.Symbol(Suit.Spades)} to keep it.");
+    cut.FindAll("[data-testid=hand] [data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("card-KS");
+  }
+
+  [Fact]
+  public void SayWhyToTakeTheTrickFromAWinningPartnerInSpanish()
+  {
+    FlagOn();
+
+    var cut = Table(PartnerWinningWithBenStillToPlay(), words: Words.Spanish);
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("SIGUE EL PALO"));
+    cut.Find("[data-testid=coach-text]").TextContent.Should().EndWith($"Cy va ganando, pero Ben juega después de ti: gánala con K{CardText.Symbol(Suit.Spades)} para asegurarla.");
   }
 
   [Fact]
