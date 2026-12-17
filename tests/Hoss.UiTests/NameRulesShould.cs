@@ -1,6 +1,8 @@
+using Hoss.Domain;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
+using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests;
 
@@ -37,5 +39,31 @@ public sealed class NameRulesShould : UiTest
     var cut = TriedToPlayWithFriendsAs(name, Words.Spanish);
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Trim().Should().Be(words));
+  }
+
+  [Fact]
+  public async Task OpenNoBotTableForANameTheRulesTurnDown()
+  {
+    Session.Name = new string('a', 31);
+
+    (await Session.PlayWithBotsAsync(BotLevel.Easy)).Should().BeNull();
+
+    Session.Error.Should().Be("Keep your name to 30 characters.");
+    Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
+  }
+
+  [Fact]
+  public void TakeNoSeatInTheLobbyForANameTheRulesTurnDown()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0));
+    Session.Name = "b1tch";
+    Navigation.NavigateTo($"/games/{Code}");
+    var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=join-NorthSouth]"));
+
+    cut.Find("[data-testid=join-NorthSouth]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=error]").TextContent.Trim().Should().Be("Please pick a different name."));
+    Api.Requests.Should().NotContain(r => r.Method == HttpMethod.Post);
   }
 }

@@ -89,6 +89,7 @@ public class PlayerNameShould
   [InlineData("fuck-you")]
   [InlineData("Mr_Asshole")]
   [InlineData("a55hole")]
+  [InlineData("a55h0le")]
   [InlineData("@sshole")]
   [InlineData("dickhead")]
   [InlineData("puta")]
