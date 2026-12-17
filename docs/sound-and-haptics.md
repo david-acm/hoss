@@ -107,8 +107,9 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 - **"Your turn!"** (quick reactions, flag `QuickReactions`): when someone else at the table says it while the table
   waits on you, the next reminder comes at once (`IdleReminder.PokeAsync` → `poke()` in `hoss-reminder.js`), once per
   move however often it is said, and it is one of the three. A quick reaction itself never makes a sound.
-- Pinned by `IdleReminderShould` (bUnit: when it runs, what a reminder does to the table) and the E2E
-  `IdleReminderShould` (the module on Playwright's fake clock: 15/30/60 s, three at most, a tap, a hidden page).
+- Pinned by `IdleReminderShould` (bUnit: when it runs, what a reminder does to the table) and
+  `tests/Hoss.JsTests/reminder.test.mjs` (the module under `node --test` on a fake clock: 15/30/60 s, three at most, a
+  tap or a key, a hidden page, a poke).
 
 ## Celebrations
 
@@ -161,7 +162,8 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
   clock moving; if it is not, `hoss-feedback.js` closes it and drops everything made on it (`revive`), and tells
   `hoss-music.js` (`onRenew`), which starts the music over on a new context: at once where the page may start audio
   itself, else from the next tap. A tune that takes over 20 s to fetch and decode is given up, so a stuck decode never
-  holds the music back for good. `MusicShould` breaks the context both ways in Chromium to pin it.
+  holds the music back for good. `tests/Hoss.JsTests` breaks the context both ways on a fake page to pin it
+  (`feedback.test.mjs`: the replacement; `music.test.mjs`: the music starting over on the new context).
 
 ## Music
 
@@ -301,11 +303,12 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
 - **Tests:** `MusicPlayerShould` (what the page asks of the module), `SettingsKeeperShould` (remembered, on by
   default, a stored off wins, old values), `SettingsSheetShould` (the switch), `CornerBarShould` and `GameSettingsMuteShould` (the corner mute), `MusicFilesShould` (both formats shipped, sizes, the
   loop length the score was rendered to, each carol 40 to 90 s and played through, the module's playlists equal to
-  `ThemeMusic.Carols`), and in a real browser `MusicShould` (on by default but nothing made, fetched or played before
-  the first tap, then plays, swaps with the theme, plays on the
-  landing page once remembered, nothing fetched while off, fades while hidden, ducks under a cue, in season the carols
-  one after another, shuffled, never one twice in a row; the module's `state()` reports what plays, `next()` and
-  `seed(n)` move and fix the shuffle).
+  `ThemeMusic.Carols`), `tests/Hoss.JsTests/music.test.mjs` (the module on a fake page and clock under `node --test`:
+  the first-tap rule, the seam loop, formats and failed files, fades while hidden, the fresh start on a stuck context,
+  ducks under a cue, in season the carols one after another, shuffled, never one twice in a row), and in a real browser
+  `MusicShould` (on by default but nothing made, fetched or played before the first tap, then plays, swaps with the
+  theme, plays on the landing page once remembered, through the ambient session, nothing fetched while off; the
+  module's `state()` reports what plays, `next()` and `seed(n)` move and fix the shuffle).
 - **Regenerating:** `python3 tools/music/render.py` (numpy and scipy in a scratch virtualenv, ffmpeg with libopus; see
   `tools/music/requirements.txt`) rewrites the files and the seams (`--tunes` or `--carols` for one kind only, an
   output folder to try a change without touching the shipped files); the scores are `tools/music/scores.py` and

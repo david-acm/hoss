@@ -5,6 +5,7 @@ using Hoss.Features.CreateGame;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetGame;
 using Hoss.Features.Lessons;
+using Hoss.Features.PlayWithBots;
 using Hoss.Features.QuickReactions;
 using Hoss.Features.Rematch;
 using Hoss.Features.JoinGame;
@@ -30,7 +31,6 @@ public static class AppApiRecorder
   public static readonly IReadOnlySet<string> Composites = new HashSet<string>
   {
     nameof(GameSession.PlayWithFriendsAsync),
-    nameof(GameSession.PlayWithBotsAsync),
   };
 
   public static async Task<AppApiContract> RecordAsync()
@@ -50,6 +50,8 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.CreateGameAsync), () => session.CreateGameAsync());
     await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, playerId: null));
     await handler.As(nameof(GameSession.JoinAsync), () => session.JoinAsync(Team.NorthSouth));
+    await handler.As(nameof(GameSession.PlayWithBotsAsync), () => session.PlayWithBotsAsync(BotLevel.Medium));
+    await handler.As(nameof(GameSession.LearnToPlayAsync), () => session.LearnToPlayAsync());
 
     // Seated, with the seat's token.
     await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, Player, Recorder.Token));
@@ -82,6 +84,7 @@ public static class AppApiRecorder
   [
     ("POST /api/games", typeof(CreateGameResponse)),
     ("POST /api/games/{gameId}/players", typeof(JoinGameResponse)),
+    ("POST " + PlayWithBots.Route, typeof(JoinGameResponse)),
     ("GET /api/games/{gameId}", typeof(GameResponse)),
     ("POST /api/games/{gameId}/players/{playerId}/rematch", typeof(RematchResponse)),
     ("GET /api/feedback", typeof(FeedbackInboxResponse)),
@@ -151,6 +154,7 @@ public static class AppApiRecorder
       ("GET", _) => new HttpResponseMessage(HttpStatusCode.NotFound),
       ("POST", "/api/games") => Ok(new CreateGameResponse(Game)),
       ("POST", "/api/games/{gameId}/players") => Ok(new JoinGameResponse(Game, Player, Team.NorthSouth, 1, Token)),
+      ("POST", PlayWithBots.Route) => Ok(new JoinGameResponse(Game, Player, Team.NorthSouth, 0, Token)),
       _ => Ok(new { }),
     };
 

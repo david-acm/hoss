@@ -11,6 +11,7 @@ using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
+using Hoss.Features.PlayWithBots;
 using Hoss.Features.PlaceBid;
 using Hoss.Features.PlayCard;
 using Hoss.Features.Rematch;
@@ -166,32 +167,43 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
-  /// One tap to a table of bots: opens a game, seats <see cref="Name"/> on North-South, a <paramref name="level"/>
-  /// bot as partner and two on East-West, then readies up. Returns the game code, or null with <see cref="Error"/> set.
+  /// One tap to a table of bots: the server opens a game, seats <see cref="Name"/> on North-South, a <paramref name="level"/>
+  /// bot as partner and two on East-West, and readies up, in one call (<c>POST /api/games/with-bots</c>, all or nothing).
+  /// Returns the game code, or null with <see cref="Error"/> set.
   /// </summary>
-  public Task<int?> PlayWithBotsAsync(BotLevel level, CancellationToken ct = default) => PlayWithBotsAsync(level, Team.NorthSouth, ct);
+  public Task<int?> PlayWithBotsAsync(BotLevel level, CancellationToken ct = default) =>
+    BotTableAsync(new PlayWithBots(Name, level, Team.NorthSouth), ct);
 
   /// <summary>
-  /// The same table with you on <paramref name="team"/>: LEARN TO PLAY seats the learner on East-West, so they sit on
-  /// seat 1, which deals the first hand (rules section 4), and the lesson's first move is theirs.
+  /// LEARN TO PLAY's table, set up by the server (<c>learn: true</c>): Easy bots, the learner on East-West, so on seat 1,
+  /// which deals the first hand and makes the lesson's first move theirs.
   /// </summary>
-  public async Task<int?> PlayWithBotsAsync(BotLevel level, Team team, CancellationToken ct = default)
-  {
-    if (await CreateGameAsync(ct) is not { } gameId)
-      return null;
+  public Task<int?> LearnToPlayAsync(CancellationToken ct = default) =>
+    BotTableAsync(new PlayWithBots(Name, BotLevel.Easy, Team.EastWest, Learn: true), ct);
 
-    GameId = gameId;
-    PlayerId = null;
-    Game = null;
-    if (await JoinAsync(team, ct) is null)
-      return null;
-    var them = team == Team.NorthSouth ? Team.EastWest : Team.NorthSouth;
-    foreach (var bot in (Team[])[team, them, them])
-      if (!await AddBotAsync(bot, level, ct))
+  private async Task<int?> BotTableAsync(PlayWithBots table, CancellationToken ct)
+  {
+    Error = null;
+    for (var attempt = 0; attempt < 3; attempt++)
+    {
+      // 409: the server's random game code was taken, and nothing was written: ask again for a fresh one.
+      using var response = await AnswerOf(() => http.PostAsJsonAsync(PlayWithBots.Route.TrimStart('/'), table, ct));
+      if (response.StatusCode == HttpStatusCode.Conflict)
+        continue;
+      if (response.StatusCode == NoAnswer)
+        return Fail(Unreachable);
+      if (!await Succeeded(response, ct) || await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is not { } joined)
         return null;
 
-    await ReadyAsync(ct);
-    return Error is null ? gameId : null;
+      GameId = joined.GameId;
+      PlayerId = joined.PlayerId;
+      Game = null;
+      UseSeat(joined.SeatToken);
+      await RefreshAsync(ct);
+      return Error is null ? joined.GameId : null;
+    }
+
+    return Fail("Couldn't create a game. Try again.");
   }
 
   /// <summary>

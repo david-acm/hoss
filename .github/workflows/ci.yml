@@ -182,6 +182,15 @@ jobs:
       - name: Script tests (JS coverage)
         run: node --test tests/scripts/js-coverage.test.mjs
 
+      # The wwwroot scripts' own tests (tests/Hoss.JsTests): plain node --test on a fake page and clock, no browser, under
+      # a second. Their V8 coverage joins the E2E shards' in the Coverage gate's JS report (uploaded below).
+      - name: JS unit tests
+        env:
+          NODE_V8_COVERAGE: ${{ github.workspace }}/js-coverage
+        run: |
+          node --version
+          node --test tests/Hoss.JsTests/*.test.mjs
+
       # The "CI result" job (the required check, #121): its verdict, and that it needs every other job.
       - name: Script tests (CI result)
         run: |
@@ -253,9 +262,11 @@ jobs:
 
       - name: Script tests (iOS release)
         run: |
-          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh
+          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh \
+            tests/scripts/ios-workload-set.test.sh
           bash tests/scripts/ios-release.test.sh
           bash tests/scripts/select-xcode.test.sh
+          bash tests/scripts/ios-workload-set.test.sh
 
       # The PR iOS compile on GitHub's scarce xcode-27 runners (docs/ios-release.md#when-no-mac-runner-comes): the wait for
       # this Linux build, the explanation in "iOS shell result" and the one re-run of a compile dropped for want of a runner.
@@ -377,6 +388,15 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      # The JS unit tests' V8 coverage, for the coverage job's JS report (next to the E2E shards' js-coverage-<shard>).
+      - name: Upload JS coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: js-coverage-unit-${{ github.run_id }}
+          path: js-coverage/
+          retention-days: 1
+          if-no-files-found: warn
+
   chaos:
     name: Chaos (${{ matrix.shard }})
     # Category=Chaos (#90), out of Build & test and in parallel shards: the experiments are the slowest WebTests.
@@ -476,7 +496,7 @@ jobs:
   coverage:
     name: Coverage gate
     # After every suite: merges Build & test's three reports and the chaos shards' (EXPECT_REPORTS: 3 + one per chaos
-    # shard; a missing or empty one fails), and reports the E2E shards' JS coverage of src/Hoss.Ui/wwwroot/hoss-*.js
+    # shard; a missing or empty one fails), and reports the JS unit tests' and E2E shards' coverage of src/Hoss.Ui/wwwroot/hoss-*.js
     # (JS_COVERAGE: per script, and the PR's changed JS lines; report only, see coverage-gate.sh). Always: fails on a missing or near-empty report, and writes per-assembly
     # line coverage. On a PR also gates the lines it adds or changes (diff-cover; the threshold is FAIL_UNDER in
     # tests/scripts/coverage-gate.sh). Reproduce locally: bash tests/scripts/coverage.sh
@@ -539,13 +559,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Seconds of tests per shard on CI (#126's run), plus ~30 s of host and browser start-up each.
-          - shard: 1   # ~91 s, plus CelebrationsShould (~33 s locally), SettingsCornerShould and RecoverShould (~10 s locally), BubbleSeatsShould (~50 s locally)
-            e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould CelebrationsShould MusicShould SettingsCornerShould ButtonCornersShould RecoverShould BubbleSeatsShould SpanishTableShould
-          - shard: 2   # ~87 s, plus SeriesAndHandsShould (~108 s locally), QuickReactionsShould (~30 s locally) and RecordCardShould (~43 s locally)
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould IdleReminderShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
-          - shard: 3   # ~92 s, plus ThemeSoundsShould (~15 s locally), LearnToPlayShould (~65 s locally) and SpanishShould
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould SpanishShould
+          # Seconds of tests per shard on CI: each class's median over four runs of main (Dec 2026, from the job logs'
+          # per-test times), after the pure JS checks moved to tests/Hoss.JsTests; plus ~3 min of build, SQL Server and
+          # browser start-up per job. The heaviest: ButtonCornersShould ~160 s, ChristmasShould ~127 s, PhoneFitShould ~94 s.
+          - shard: 1   # ~313 s (#262's own run: ~345 s; ButtonCornersShould took 194 s there), plus SpanishTableShould (~300 s locally)
+            e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould MusicShould ButtonCornersShould RecoverShould SpanishTableShould
+          - shard: 2   # ~327 s (#262's own run: ~345 s)
+            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
+          - shard: 3   # ~328 s, plus SpanishShould (~23 s); #262's own run: ~335 s
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true

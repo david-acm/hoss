@@ -131,7 +131,10 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
-`BotsNeedAHuman`), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
+`BotsNeedAHuman`), `PlayWithBots` (`POST /api/games/with-bots` `{name, level, team, learn?}`: a new game with the
+person seated, a partner bot and two opponents, everyone ready, in one stream append, all or nothing; answers what
+`JoinGame` does, seat token included; `learn: true` is LEARN TO PLAY's table: Easy bots, the learner on East-West, seat 1,
+the first dealer), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
 alone: `PlayingAlone` records the seat that sits out, `HossGame.ActiveSeats` follows it), `SelectTrump`
 (`POST /api/games/{id}/players/{playerId}/trump` `{suit}`; the bid winner, who then leads the first trick),
 `PlayCard` (`POST /api/games/{id}/players/{playerId}/cards` `{card}`; `CardPlayed`, then `TrickWon`, and
@@ -182,7 +185,9 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
 
 A slice may use `Domain/`, `Features/Rejection.cs` and `Features/GameChanged.cs`, never another slice.
 Cross-slice needs go in `Domain/`. **The one exception is `Features/Bots`**, which plays bot moves through the
-other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/decisions/0003-bots.md)).
+other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/decisions/0003-bots.md)), and
+`Features/PlayWithBots`, which builds its table through CreateGame's, JoinGame's, AddBot's and ReadyUp's deciders for
+the same reason ([ADR 0010](docs/decisions/0010-server-sends-results.md)).
 
 ### Bots ([ADR 0003](docs/decisions/0003-bots.md))
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
@@ -203,9 +208,9 @@ the table set from the `HardBot` feature flag (off by default). Because Wolverin
 each `GameChanged` handler its own envelope, slice tests assert the cascade with `tracked.SingleGameChanged()`.
 The landing page offers two tiles ([`docs/ux-research.md`](docs/ux-research.md), ways in): **PLAY WITH BOTS** asks the
 level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; the last level highlighted and tagged LAST TIME through
-`BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: it composes the
-existing calls (create, join the person on North-South, add a partner bot and two East-West bots, ready up) and opens
-the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
+`BotLevelMemory`, MEDIUM the first time), then runs one `GameSession.PlayWithBotsAsync(level)`: one call,
+`POST /api/games/with-bots` (the server creates the game, seats the person on North-South, adds a partner bot and two
+East-West bots and readies up, all or nothing), and opens the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
 then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
 `/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet). The E2E host runs bots
 with short delays (`HossAppFixture`).
@@ -301,6 +306,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Layer | Project | Owns |
 |---|---|---|
 | Unit / decider | `Hoss.Tests` | every game rule: deciders `(command, state) → events`, `Trumps`, `HossGame.Fold`, value types. Arrange state by folding events (`Lobby.Given(...)`). |
+| JS unit | `tests/Hoss.JsTests` (`node --test`, plain Node: no package, no browser) | the logic of `src/Hoss.Ui/wwwroot`'s scripts: the music's unlock, recovery and playlists, the feedback scheduler, patterns and host relay, the idle reminder's timings, the snow's tilt and the blizzard. A fake page and clock (`browser.mjs`: timers, frames, Web Audio, vibrate, visibility) that only moves when the test moves it; `fresh.mjs` imports a new copy of a script per test. Run: `node --test tests/Hoss.JsTests/*.test.mjs` (a glob: Node 22 refuses the folder). In Build & test, `prepush.sh` and `coverage.sh`. |
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
@@ -346,8 +352,8 @@ few decorations: the logo's snow and holly / lights, `Components/Season/Snowfall
 at z-index -1, in three depths, far/mid/near, that `wwwroot/hoss-snow.js` shifts with the phone's tilt: the pointer on a
 desktop, a slow drift without either, nothing with reduced motion; a shake (the phone's `devicemotion`: jolts or twists back and
 forth; owner's decision: on a phone the tilt only leans the snow, it never starts the blizzard) or quick mouse sweeps blow up a blizzard,
-`wwwroot/hoss-blizzard.js` (pure: when and how strong; `BlizzardShould` plays made-up iPhone readings through it,
-`tests/Hoss.E2eTests/BlizzardTraces.js`, shakes that must start it within 2 s and everyday handling that must not; the storm layer's fixed flakes show, the snow speeds up and slants); iOS Safari asks once, from a tap on the page's ground,
+`wwwroot/hoss-blizzard.js` (pure: when and how strong; `tests/Hoss.JsTests/blizzard.test.mjs` plays made-up iPhone readings through it,
+`tests/Hoss.JsTests/BlizzardTraces.js`, shakes that must start it within 2 s and everyday handling that must not, and the E2E `BlizzardShould` shakes the real landing page; the storm layer's fixed flakes show, the snow speeds up and slants); iOS Safari asks once, from a tap on the page's ground,
 and the iOS app grants it and asks for the page as the snow starts, no tap, no prompt: `Platforms/iOS/MotionPermission`, installed after
 MAUI's own UI delegate and keeping it, and `MotionAccess`; the tilt never leaves the device; text with no ground of its
 own gets a soft patch of the page's, `--hoss-xmas-text-ground`), `SnowCap` (a drift lying on the landing
@@ -415,7 +421,7 @@ Guided mode tags the legal cards that would beat your partner's winning card PAR
 `BidHint` flag on it also puts a small chip by YOUR BID, "≈ 3 tricks if ♠ is trump" (`Table/BidHint`, your own hand by
 `HandStrength`, worded as an estimate). **LEARN TO PLAY** (`LearnMode` flag; owner decision: coach words only there): a
 quiet link on the landing page deals an Easy bot table with the learner on East-West, seat 1, the first dealer
-(`PlayWithBotsAsync(level, team)`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
+(`GameSession.LearnToPlayAsync`: `POST /api/games/with-bots` with `learn: true`), turns Guided on and opens `/games/{id}/play?playerId=N&learn=true`. The lesson is
 step by step, each step tied to a moment of the hand (`Table/Coach`, pure, from `TableView`): the seating intro (YOUR
 PARTNER / THEM tags under the badges), DEAL, bidding, your bid, going Hoss, naming trump, the trump ladder (`Components/
 Coach/TrumpLadder` over the felt: the trump suit high to low with RIGHT BAR / LEFT BAR, then NEXT, the other suits), your
@@ -502,7 +508,7 @@ ask (#110: every own-move banner counts).
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
 Run the slow tiers (`Hoss.WebTests`, `Hoss.E2eTests`) **only for what you changed**, with `--filter` on the
 classes you added or touched (the red/green commits still prove the new behaviour locally). One command does all of
-it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, codegen drift, shellcheck on the
+it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, the JS unit tests, codegen drift, shellcheck on the
 scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
 adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
@@ -539,7 +545,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
+`git diff --exit-code`), the JS unit tests, and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test, the chaos shards and the E2E shards, **Flaky test issues** (files
 the retried tests, see Flaky tests above), and last **CI result**. The E2E and Chaos shards
@@ -579,7 +585,7 @@ gate with `EXPECT_REPORTS` (6), so a shard whose report is missing, or covers no
 fails it. **JS coverage:** with `HOSS_JS_COVERAGE` set (CI's E2E shards) the E2E fixture records Chromium's coverage of
 `src/Hoss.Ui/wwwroot/hoss-*.js` (`JsCoverage.cs`: Playwright for .NET has no `page.coverage`, so CDP's precise binary block
 coverage from each page's start, written when its context closes); the Coverage gate job, which then also needs the E2E
-shards, turns every shard's files into one Cobertura report (`tests/scripts/js-coverage.mjs`, plain Node, tested by
+shards, turns every shard's files and the JS unit tests' (`NODE_V8_COVERAGE`, Build & test's `js-coverage-unit`) into one Cobertura report (`tests/scripts/js-coverage.mjs`, plain Node, tested by
 `js-coverage.test.mjs`), adds line coverage per script to the summary and reports the PR's changed JS lines (`js-diff.md`,
 `JS_COVERAGE`): **report only** until `JS_FAIL_UNDER` is set. **Gotcha:** Coverlet takes one comma-separated list per `<Include>`/`<Exclude>` element; repeating the
 element silently drops assemblies or empties the report, which a diff gate reads as "covered". The gate therefore
@@ -680,7 +686,8 @@ components against the new page, so a component's JS call in `DisposeAsync` must
 wooden table's token values as `:where(:root)` defaults for a page the theme never painted (`RecoverShould`, E2E). On
 `Window.Resumed` the app also asks its web view for `document.readyState` and reloads it when there is no answer
 (`MainPage.CheckAfterPauseAsync`).
-The build runs on the `xcode-27` image; `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
+The build runs on the `xcode-27` image; `.github/scripts/ios-workload-set.sh` pins the newest workload set whose iOS SDK
+has its Xcode on the runner (a new iOS SDK can ship before the image's Xcode), and `.github/scripts/select-xcode.sh` selects the Xcode the installed iOS workload
 asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK requires the UIKit scene lifecycle
 (`SceneDelegate` + `UIApplicationSceneManifest`). The scripts' logic is tested on Linux in **Build & test**
 (`tests/scripts/ios-release.test.sh`, `select-xcode.test.sh`; fake `gh`/`xcrun`/`curl`). Build locally:
