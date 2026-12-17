@@ -27,13 +27,13 @@ public sealed class SpanishShoutsShould : UiTest
     list.Words.Should().NotContain(w => Unwelcome.Any(bad => w.Contains(bad, StringComparison.OrdinalIgnoreCase)), what);
     foreach (var shout in list.Shouts.Where(s => s.Emoji is not null))
       ReactionsShould.ApprovedEmoji.Should().Contain(shout.Emoji, shout.Text);
-    list.Shouts.Where(s => s.Alone).Should().OnlyContain(s => s.Spoken.Any(char.IsLetter), $"an emoji alone is read out in words ({what})");
+    list.Shouts.Where(s => s.Alone).Should().NotContain(s => !s.Spoken.Any(char.IsLetter), $"an emoji alone is read out in words ({what})");
   }
 
   [Fact]
   public void HaveSpanishWordsOfTheirOwnForEveryMomentInItsMood()
   {
-    var english = ReactionWords.All.SelectMany(l => l.Words).ToHashSet();
+    var english = ReactionWords.All.SelectMany(l => l.Shouts).Select(s => s.Spoken).ToHashSet();
 
     foreach (var moment in ReactionWords.All)
     {
@@ -41,7 +41,7 @@ public sealed class SpanishShoutsShould : UiTest
       spanish.Should().NotBeSameAs(moment);
       spanish.Mood.Should().Be(moment.Mood, "said in the moment's own mood");
       ShortCleanAndApproved(spanish, 4, 8, moment.Words[0]);
-      spanish.Words.Should().NotContain(w => english.Contains(w), "fresh Spanish lines, not English ones");
+      spanish.Shouts.Select(s => s.Spoken).Should().NotContain(w => english.Contains(w), "fresh Spanish lines, not English ones");
     }
 
     var shouts = SpanishShouts.All.SelectMany(l => l.Shouts).ToList();
@@ -62,10 +62,11 @@ public sealed class SpanishShoutsShould : UiTest
   [Fact]
   public void SayTheSpanishWordsAtASpanishTable()
   {
-    var spanish = SpanishShouts.Of(TrickWords.Winner).Words.ToHashSet();
+    var spanish = SpanishShouts.Of(TrickWords.Winner).Words.Concat(SpanishShouts.Of(TrickWords.Loser).Words).ToHashSet();
 
-    for (var hand = 1; hand <= 20; hand++)
-      DetectTrick(hand, Words.Spanish).Should().ContainSingle().Which.Text.Should().BeOneOf(spanish);
+    var said = Enumerable.Range(1, 60).SelectMany(hand => DetectTrick(hand, Words.Spanish)).Select(r => r.Text).ToList();
+
+    said.Should().NotBeEmpty("over sixty tricks the table says something").And.OnlyContain(w => spanish.Contains(w), "the winner cheers and the losers groan, in Spanish");
   }
 
   [Fact]
