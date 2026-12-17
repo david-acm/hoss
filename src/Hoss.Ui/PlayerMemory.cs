@@ -46,6 +46,13 @@ public sealed class PlayerMemory(IJSRuntime js)
     await WriteAsync(WayInKey, Word(way));
   }
 
+  /// <summary>The player changed the name this device greets (the landing page's greeting); a blank one is not kept.</summary>
+  public async Task RememberNameAsync(string name)
+  {
+    if (!string.IsNullOrWhiteSpace(name))
+      await WriteAsync(NameKey, name.Trim());
+  }
+
   private static string Word(WayIn way) => way.ToString().ToLowerInvariant();
 
   private async Task<string?> ReadAsync(string key)

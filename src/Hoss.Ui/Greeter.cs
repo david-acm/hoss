@@ -55,7 +55,7 @@ public sealed class Greeter(TimeProvider clock, Func<int, int> pick)
   /// <summary>A greeting for now.</summary>
   public Greeting Pick(GreetingWords words)
   {
-    _ = (clock, pick, words);
-    throw new NotImplementedException();
+    var part = PartOf(clock.GetLocalNow().Hour);
+    return new(part, pick(words.At(part).Count));
   }
 }

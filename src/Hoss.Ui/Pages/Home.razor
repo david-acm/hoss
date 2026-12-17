@@ -9,6 +9,7 @@
 @inject GameSettings Settings
 @inject RecordMemory Records
 @inject PlayerMemory Player
+@inject Greeter Greeter
 
 <PageTitle>Hoss</PageTitle>
 
@@ -81,16 +82,29 @@
   }
 
   <div class="form">
-    @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out. *@
-    <label class="read-only-label" for="name">@W.Landing.YourName</label>
-    <MudTextField @bind-Value="Session.Name"
-                  @ref="_nameField"
-                  InputId="name"
-                  Placeholder="@W.Landing.NamePlaceholder"
-                  Variant="Variant.Outlined"
-                  Immediate="true"
-                  MaxLength="30"
-                  Class="field name-field" />
+    @if (_greeting is { } greeting && !_editingName)
+    {
+      @* A name this device remembers is greeted in the name field's place (owner): one line picked once a page, the
+         name in full. A tap (or Enter, Space: it is a button) opens the field again to change it. *@
+      <button type="button" class="greeting name-field" data-testid="greeting" aria-label="@W.Landing.ChangeName" @onclick="EditName">
+        <span class="greeting-text">@greeting.For(W.Landing.Greetings, Session.Name)</span>
+        <svg class="greeting-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+      </button>
+    }
+    else
+    {
+      @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out. *@
+      <label class="read-only-label" for="name">@W.Landing.YourName</label>
+      <MudTextField @bind-Value="Session.Name"
+                    @ref="_nameField"
+                    InputId="name"
+                    Placeholder="@W.Landing.NamePlaceholder"
+                    Variant="Variant.Outlined"
+                    Immediate="true"
+                    MaxLength="30"
+                    OnBlur="NameLeftAsync"
+                    Class="field name-field" />
+    }
     @if (_nameFirst && NoName)
     {
       <p class="name-first" role="alert" data-testid="name-first">@W.Landing.NameFirst</p>
@@ -217,6 +231,9 @@
   private bool _askingLevel;
   private bool _nameFirst;
   private MudTextField<string>? _nameField;
+  private Greeting? _greeting;
+  private bool _editingName;
+  private bool _focusName;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
   private IReadOnlyList<ReleaseNote> _news = [];
   private IReadOnlySet<string>? _seenNotes;
@@ -228,8 +245,12 @@
   {
     Flags.Changed += OnFlagsChanged;
     await RecallTheGameAsync();
-    if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } name)
-      Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
+    if (await Player.RecallNameAsync() is { } name)
+    {
+      if (string.IsNullOrWhiteSpace(Session.Name))
+        Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
+      _greeting = Greeter.Pick(W.Landing.Greetings);   // once a page: a re-render says the same line
+    }
     // New since you last played: only without a way back to a game (one card at a time), and only on a device that
     // can remember the card was seen (WhatsNewMemory), so it is offered once.
     if (_resume is null && Notes.All.Count > 0)
@@ -357,6 +378,29 @@
   }
 
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
+
+  /// <summary>The greeting's tap: the name field again, prefilled, with the focus (OnAfterRenderAsync).</summary>
+  private void EditName()
+  {
+    _editingName = true;
+    _focusName = true;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_focusName && _nameField is not null)
+    {
+      _focusName = false;
+      await _nameField.FocusAsync();
+    }
+  }
+
+  /// <summary>A name changed from the greeting is the one this device greets next time.</summary>
+  private async Task NameLeftAsync(FocusEventArgs _)
+  {
+    if (_greeting is not null)
+      await Player.RememberNameAsync(Session.Name);
+  }
 
   /// <summary>
   /// While a game is going, the strip's RESUME keeps the one filled button and the tiles step back to outlines.

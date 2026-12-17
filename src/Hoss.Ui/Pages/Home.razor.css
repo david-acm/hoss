@@ -143,6 +143,41 @@
   background: var(--hoss-lines);
 }
 
+/* The greeting to a remembered name, in the name field's place and of its height: one warm line, the name in full
+   (it wraps before it is ever cut), and a small pencil that says a tap changes the name. */
+.greeting {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 12px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.greeting-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.greeting-edit {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--hoss-primary);
+}
+
 /* GOT A CODE? under the tiles, always there: the label sits on the field's top edge, on the field's own ground, as an
    outlined field's notched label does, so the pair takes little more height than the old "Have a code? JOIN A GAME"
    line did (the wise men's low pass keeps its ground). The digits are centred and spaced as a code is read out
@@ -580,6 +615,11 @@
   .form ::deep .field .mud-input-outlined input {
     padding-top: 12px;
     padding-bottom: 12px;
+  }
+
+  .greeting {
+    min-height: 44px;
+    font-size: 16px;
   }
 
   .form ::deep .main {
