@@ -10,8 +10,8 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Teams.** Teams read "US" / "THEM", with your own team first. The game screens never say NS/EW. Show
   partner names where they fit.
 - **Top bar (phone).**
-  - Score block "GAME SCORE · FIRST TO 31 / ◆ US 18 · ● THEM 24" (on a phone two short lines, "◆ US 18" over
-    "● THEM 24", the caption left to the info sheet, so all the round buttons fit), plus a round 44 px ⓘ button
+  - Score block "GAME SCORE · FIRST TO 31 / ● US 18 · ○ THEM 24" (on a phone two short lines, "● US 18" over
+    "○ THEM 24", the caption left to the info sheet, so all the round buttons fit), plus a round 44 px ⓘ button
     (aria-label "Game info") and, left of it in the same pill, a round exit button (aria-label "Leave game", only for a
     seated player in a game in play) that asks STAY / LEAVE in a centred dialog before the seat is given up.
   - The button pulls down a **game info sheet** with: the score with partners, hand number, dealer, trump,
@@ -67,7 +67,7 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     - the suit beside the winning bid ("bid 4 ♦") and in the summary line ("Cy bid 2 ♦ · took 6"), and with its glyph
       in the desktop side panel.
     - The suit asked needs no label: the led card's "LED", the follow hint and the dimmed cards say it.
-  - Bottom left: "TRICKS ◆ US 0 · ● THEM 1 · NEED 4" ("NEED ALL 6" in a Hoss).
+  - Bottom left: "TRICKS ● US 0 · ○ THEM 1 · NEED 4" ("NEED ALL 6" in a Hoss).
 - **Unplayable cards.**
   - *Standard* (the default): the card stays in place with a light dim and a dashed edge. Tapping it shows
     a small inline hint ("Follow ♠") and plays nothing.
@@ -248,7 +248,7 @@ Source quality: the platform guidance (W3C, Apple, Google, NN/g, Xbox, Game Acce
 | Score | A persistent compact score bar shows `Team A 18 · Team B 24 / 31` plus the current contract. A full breakdown appears on the hand-summary screen. | Status visibility. |
 
 ### 1.6 Teams and sitting out
-- **Use team colour plus a glyph plus position.** For example, Team A is a cyan diamond-shaped badge and Team B is a magenta round one. Partner is always across the table. Never rely on hue alone (GAG link above).
+- **Use team colour plus a glyph plus position.** For example, Team A is a cyan diamond-shaped badge and Team B is a magenta round one. Partner is always across the table. Never rely on hue alone (GAG link above). **Owner decision (Dec 2026):** a filled dot for your team and a hollow ring for theirs; the first diamond read as the ♦ suit.
 - **Sitting out** (the partner of a player going Hoss): grey the seat badge, add a "SITTING OUT" ribbon, collapse the hand to a single face-down stub, and skip that seat in the trick area so the trick shows 3 cards. Online euchre conventions show the partner's cards face-down while they abstain ([BGA Euchre](https://en.boardgamearena.com/gamepanel?game=euchre); [rules](https://sites.google.com/view/euchrehelper/rules)). The sitting-out player should still see the table as a spectator, and should be able to see their own hand dimmed.
 
 ### 1.7 Real-time feedback, onboarding, sound, motion, accessibility
