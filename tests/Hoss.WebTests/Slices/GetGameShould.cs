@@ -91,6 +91,28 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Advise_the_seat_on_its_move_only_when_asked_and_never_in_the_push()
+  {
+    // docs/decisions/0010-server-sends-results.md, phase 3: Hard's advice rides only on the seat's own read that asks.
+    var table = await Host.ReadyTableAsync();
+    Hub.Clear();
+    await Host.DealAsync(table.GameId, table.Bob.PlayerId);   // Cid bids first
+
+    var asked = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Cid.PlayerId}&advice=true"))!;
+    var plain = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Cid.PlayerId}"))!;
+    var notTheirMove = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Dee.PlayerId}&advice=true"))!;
+    var spectator = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?advice=true"))!;
+
+    asked.Advice.Should().NotBeNull();
+    asked.LegalBids.Should().Contain(asked.Advice!.Bid!.Value);
+    asked.Advice.Tricks.Should().BeInRange(0, 6);
+    plain.Advice.Should().BeNull("the read did not ask");
+    notTheirMove.Advice.Should().BeNull("it is Cid's bid");
+    spectator.Advice.Should().BeNull();
+    Hub.Pushes.Select(p => ((GameResponse)p.Args.Single()!).Advice).Should().AllSatisfy(a => a.Should().BeNull());
+  }
+
+  [Fact]
   public async Task Return_the_hand_by_hand_history()
   {
     var gameId = await Host.SeedGameAsync(424242, Seeded.FirstHandSet);

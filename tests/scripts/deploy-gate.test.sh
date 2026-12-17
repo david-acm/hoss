@@ -243,6 +243,26 @@ t_plan_full_when_a_deploy_variable_changed() {
   plan MIN_REPLICAS=1
   [ "$(output full)" = true ] && out | grep -qi variable
 }
+t_plan_full_when_the_availability_test_is_switched() {
+  prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
+  plan AVAILABILITY_TEST=true
+  [ "$(output full)" = true ] && out | grep -q AVAILABILITY_TEST
+}
+# The prod availability test is off unless AVAILABILITY_TEST is exactly true (owner's decision on #278: it keeps the
+# scale-to-zero app warm). Needs the Bicep CLI (on the hosted runner's PATH); without it the check is skipped.
+availability_test_enabled() { # availability_test_enabled [AVAILABILITY_TEST value | unset]
+  local root; root="$(cd "$HERE/../.." && pwd)"
+  if [ "${1:-unset}" = unset ]; then
+    env -u AVAILABILITY_TEST SQL_ADMIN_CLIENT_ID=0 bicep build-params "$root/infra/env/prod.bicepparam" --stdout
+  else
+    env AVAILABILITY_TEST="$1" SQL_ADMIN_CLIENT_ID=0 bicep build-params "$root/infra/env/prod.bicepparam" --stdout
+  fi 2>/dev/null | jq -r '.parametersJson | fromjson | .parameters.availabilityTestEnabled.value'
+}
+t_prod_availability_test_is_off_unless_turned_on() {
+  command -v bicep > /dev/null || { echo "bicep not on PATH: skipped"; return 0; }
+  [ "$(availability_test_enabled unset)" = false ] && [ "$(availability_test_enabled false)" = false ] &&
+    [ "$(availability_test_enabled '')" = false ] && [ "$(availability_test_enabled true)" = true ]
+}
 t_plan_full_when_the_inbox_key_changed() {
   prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
   plan FEEDBACK_INBOX_KEY=a-new-key-of-at-least-thirty-two-characters

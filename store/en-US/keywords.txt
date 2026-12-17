@@ -1,0 +1,1 @@
+euchre,trick-taking,trump,bidding,spades,partners,teams,bots,friends,pinochle,multiplayer,family

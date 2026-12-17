@@ -35,8 +35,17 @@ public sealed record CoachWords
 
   public required string YourBidTitle { get; init; }
 
-  /// <summary>The dealer after three passes (the least bid allowed): "Everyone passed, so you must bid. Bid 1: the least allowed."</summary>
+  // The bid: each line words one of the server's advice reasons (Features/GetGame/AdviceReason). "About N tricks" is the
+  // server's estimate of what your team takes with that trump (the Hard bot's guesses over your own cards).
+
+  /// <summary>Without advice: "Bid how many of the 6 tricks your team will take, or pass."</summary>
+  public required string YourBidPlain { get; init; }
+
+  /// <summary>(the least bid): "Everyone passed, so you must bid. Bid 1: the least allowed."</summary>
   public required Func<string, string> MustBid { get; init; }
+
+  /// <summary>(the bid): "Everyone passed, so you must bid. Bid 3."</summary>
+  public required Func<string, string> MustBidThis { get; init; }
 
   /// <summary>(who went Hoss): "Ben went Hoss: pass, and try to take one trick."</summary>
   public required Func<string, string> PassOnHoss { get; init; }
@@ -44,17 +53,23 @@ public sealed record CoachWords
   /// <summary>(partner): "Cy has the high bid: pass and let your team play it."</summary>
   public required Func<string, string> PartnerHasTheBid { get; init; }
 
-  /// <summary>(tricks, the high bid): "Your hand takes about 2: not enough to beat 3. Pass."</summary>
+  /// <summary>(tricks, the high bid): "Your team should take about 2 tricks: not enough to beat 3. Pass."</summary>
   public required Func<int, string, string> NotEnough { get; init; }
 
-  /// <summary>(tricks): "Your hand takes about 1: too few to bid. Pass."</summary>
+  /// <summary>(tricks): "Your team should take about 1 trick: too few to bid. Pass."</summary>
   public required Func<int, string> TooFew { get; init; }
 
-  /// <summary>(tricks, trump symbol, bid): "Your hand takes about 3 with ♠ as trump: bid 3, the least that wins."</summary>
-  public required Func<int, string, int, string> DealerBids { get; init; }
+  /// <summary>(tricks, trump symbol, bid): "Your team should take about 3 tricks with ♠ as trump: bid 3, the least that wins."</summary>
+  public required Func<int, string, string, string> DealerBids { get; init; }
 
-  /// <summary>(tricks, trump symbol, bid): "Your hand takes about 3 with ♠ as trump: bid 3."</summary>
-  public required Func<int, string, int, string> Bid { get; init; }
+  /// <summary>(tricks, trump symbol, bid): "Your team should take about 3 tricks with ♠ as trump: bid 3."</summary>
+  public required Func<int, string, string, string> Bid { get; init; }
+
+  /// <summary>(trump symbol): "Your cards can take all 6 alone with ♠ as trump: go Hoss."</summary>
+  public required Func<string, string> GoHoss { get; init; }
+
+  /// <summary>"Your cards can take all 6 alone: go Double Hoss."</summary>
+  public required string GoDoubleHoss { get; init; }
 
   public required string HossNote { get; init; }
 
@@ -78,6 +93,12 @@ public sealed record CoachWords
 
   /// <summary>(the strongest suit's name): "You won the bid, so you name trump. Spades is your strongest."</summary>
   public required Func<string, string> NameTrump { get; init; }
+
+  /// <summary>(the suit's name): "You went Hoss, so you name trump. Spades gives you the best chance at all 6."</summary>
+  public required Func<string, string> NameTrumpForHoss { get; init; }
+
+  /// <summary>Without advice: "You won the bid, so you name trump."</summary>
+  public required string NameTrumpPlain { get; init; }
 
   public required string NameTrumpNote { get; init; }
 
@@ -108,13 +129,22 @@ public sealed record CoachWords
 
   public required string LeadTitle { get; init; }
 
-  /// <summary>(card): "You lead. Your team bid: lead A♠, your top trump, to draw theirs."</summary>
+  /// <summary>Without advice: "You lead: any card you hold."</summary>
+  public required string LeadPlain { get; init; }
+
+  /// <summary>(card): "You lead 9♥: your only card."</summary>
+  public required Func<string, string> LeadOnly { get; init; }
+
+  /// <summary>(card): "You lead. Your team bid: lead J♠ to draw their trumps."</summary>
   public required Func<string, string> LeadTrump { get; init; }
 
-  /// <summary>(card): "You lead. Try A♣: an ace often takes the trick."</summary>
-  public required Func<string, string> LeadAce { get; init; }
+  /// <summary>(card): "You lead. Lead 9♠, a trump."</summary>
+  public required Func<string, string> LeadATrump { get; init; }
 
-  /// <summary>(card): "You lead. Nothing sure to win: lead your lowest, 9♥."</summary>
+  /// <summary>(card): "You lead. Try K♦: nothing anyone else holds in its suit beats it."</summary>
+  public required Func<string, string> LeadBoss { get; init; }
+
+  /// <summary>(card): "You lead. Nothing sure to win: lead 9♥."</summary>
   public required Func<string, string> LeadLowest { get; init; }
 
   public required string FollowTitle { get; init; }
@@ -125,8 +155,14 @@ public sealed record CoachWords
   /// <summary>(the symbol led): "No ♠? Play anything."</summary>
   public required Func<string, string> CantFollow { get; init; }
 
-  /// <summary>(partner, card): "Cy is winning: play low, 9♠."</summary>
+  /// <summary>(card): "9♠ is your only card."</summary>
+  public required Func<string, string> FollowOnly { get; init; }
+
+  /// <summary>(partner, card): "Cy is winning: play 9♠."</summary>
   public required Func<string, string, string> PartnerWinning { get; init; }
+
+  /// <summary>(partner, next opponent, card): "Cy is winning, but Ben plays after you: take it with K♦ to keep it."</summary>
+  public required Func<string, string, string, string> OvertakePartner { get; init; }
 
   /// <summary>(card): "K♠ can take it."</summary>
   public required Func<string, string> CanTake { get; init; }
@@ -134,7 +170,7 @@ public sealed record CoachWords
   /// <summary>(card): "Trump it with 9♦."</summary>
   public required Func<string, string> TrumpIt { get; init; }
 
-  /// <summary>(card): "You can't take it: play low, 9♠."</summary>
+  /// <summary>(card): "You can't take it: play 9♠."</summary>
   public required Func<string, string> CantTake { get; init; }
 
   // The score.
