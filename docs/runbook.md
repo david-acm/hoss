@@ -19,9 +19,14 @@ again when the condition clears:
 | **/api 5xx answers** (`alert-hoss-api-5xx-prod`) | more than 5 server errors on `/api` in 10 minutes | [Errors on the API](#errors-on-the-api) |
 | **server exceptions spike** (`alert-hoss-exceptions-prod`) | more than 10 exceptions in 10 minutes | [Errors on the API](#errors-on-the-api) |
 
+**The site-down alert needs the uptime test, which is off until the repository variable `AVAILABILITY_TEST` is `true`**
+(the owner turns it on before App Store submission; [deploy.md](deploy.md#uptime-and-error-alerts)). While it is off, a
+site that is down sends **no** email: a dead app answers nothing, so it records no 5xx and no exceptions either. The two
+error alerts work either way, for a site that is up but failing.
+
 Also: a player's note in the [feedback inbox](deploy.md#the-feedback-inbox), a red **CD - Deploy** run, or a TestFlight
-tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAIL` is set, `AVAILABILITY_TEST` is not
-`false`, and the action group `ag-hoss-owner-prod` exists (Azure Monitor → Alerts → Action groups).
+tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAIL` is set, `AVAILABILITY_TEST` is
+`true` (unset, the uptime test and the site-down alert are off), and the action group `ag-hoss-owner-prod` exists (Azure Monitor → Alerts → Action groups).
 
 ## The site is down
 

@@ -73,8 +73,9 @@ param alertEmail string = ''
 
 @description('''Run the availability test. A request every few minutes is traffic, so while it runs an app with minReplicas 0 never
 reaches its scale-to-zero cooldown: it costs about what minReplicas 1 does (about $34/month more than an idle app), plus
-the test runs (billed per run per location). false keeps the test and its alert but stops both; the app scales to zero again.''')
-param availabilityTestEnabled bool = true
+the test runs (billed per run per location). Off (the default; prod turns it on with AVAILABILITY_TEST=true) keeps the
+test and its site-down alert but stops both, and the app keeps scaling to zero. The 5xx and exception alerts run either way.''')
+param availabilityTestEnabled bool = false
 
 @description('Seconds between test runs from each location: 300 (5 min) or 900 (15 min).')
 @allowed([ 300, 900 ])

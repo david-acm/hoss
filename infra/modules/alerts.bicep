@@ -4,8 +4,9 @@
 //
 // Scale to zero: prod scales to zero after an hour without traffic. A test every 5 or 15 minutes is traffic, so while
 // the test is enabled the app never scales to zero; it costs about what MIN_REPLICAS=1 does, plus the test runs
-// themselves (docs/deploy.md#uptime-and-error-alerts). availabilityTestEnabled = false keeps the resources and
-// stops the test (and its alert), and the app goes back to scaling to zero.
+// themselves (docs/deploy.md#uptime-and-error-alerts). availabilityTestEnabled = false (prod's default until the
+// repository variable AVAILABILITY_TEST is true) keeps the resources but stops the test and its site-down alert, and the
+// app keeps scaling to zero; the 5xx and exception alerts run either way.
 
 @description('Region of the availability test (alert rules and the action group are global).')
 param location string

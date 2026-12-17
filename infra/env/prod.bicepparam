@@ -31,11 +31,11 @@ param feedbackInboxKey = readEnvironmentVariable('FEEDBACK_INBOX_KEY', '')
 param appConfigLabel = ''
 
 // Uptime and error alerts (docs/runbook.md, docs/deploy.md#uptime-and-error-alerts), emailed to the same owner address
-// as the budget; with BUDGET_ALERT_EMAIL unset nothing is created. The availability test hits /health/ready every
-// 5 minutes from 3 US locations, which keeps the app from ever scaling to zero (about the cost of MIN_REPLICAS=1).
-// The repository variable AVAILABILITY_TEST=false stops the test (and its alert) and lets the app scale to zero again;
-// unset or anything else keeps it running.
+// as the budget; with BUDGET_ALERT_EMAIL unset nothing is created. The 5xx and exception alerts always run. The
+// availability test (and so the site-down alert) is OFF unless the repository variable AVAILABILITY_TEST is `true`
+// (owner's decision, #278): it hits /health/ready every 5 minutes from 3 US locations, which keeps the app from ever
+// scaling to zero (about the cost of MIN_REPLICAS=1, plus the test runs). Turn it on before App Store submission.
 param alertsEnabled = true
 param alertEmail = readEnvironmentVariable('BUDGET_ALERT_EMAIL', '')
-param availabilityTestEnabled = readEnvironmentVariable('AVAILABILITY_TEST', '') != 'false'
+param availabilityTestEnabled = readEnvironmentVariable('AVAILABILITY_TEST', '') == 'true'
 param availabilityTestFrequencySeconds = 300

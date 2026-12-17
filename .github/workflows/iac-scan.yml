@@ -39,7 +39,7 @@ jobs:
       SQL_ADMIN_CLIENT_ID: 00000000-0000-0000-0000-000000000000
       CONTAINER_IMAGE: crhossscan.azurecr.io/hoss-web:scan
       BUDGET_ALERT_EMAIL: owner@example.invalid
-      AVAILABILITY_TEST: 'true'
+      AVAILABILITY_TEST: 'true'   # expands the availability test too (prod's default is off)
       FEEDBACK_INBOX_KEY: placeholder-not-a-secret-placeholder-not-a-secret
     steps:
       - uses: actions/checkout@v7

@@ -58,7 +58,7 @@ param alertsEnabled bool = false
 param alertEmail string = ''
 
 @description('Run the availability test on /health/ready (it keeps a scale-to-zero app warm; see main.bicep).')
-param availabilityTestEnabled bool = true
+param availabilityTestEnabled bool = false
 
 @description('Seconds between availability test runs from each location: 300 or 900.')
 param availabilityTestFrequencySeconds int = 300

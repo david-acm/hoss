@@ -62,7 +62,7 @@ env:
   # infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
   MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
   DATABASE_SKU: ${{ vars.DATABASE_SKU }}
-  # The prod availability test (docs/deploy.md#uptime-and-error-alerts): unset runs it, false stops it.
+  # The prod availability test (docs/deploy.md#uptime-and-error-alerts): off unless true.
   AVAILABILITY_TEST: ${{ vars.AVAILABILITY_TEST }}
   SQL_ADMIN_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
   IMAGE_REPO: hoss-web
