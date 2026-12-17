@@ -753,6 +753,14 @@ builds the same Dockerfile at the rolled commit and scans it with Trivy (HIGH/CR
 `container-image`); report only, never a gate (`continue-on-error`, outside the roll's `needs`; guarded by
 `tests/scripts/image-scan.test.sh`; [`docs/deploy.md`](docs/deploy.md#image-scan)).
 
+**Alerts and incidents** ([`docs/runbook.md`](docs/runbook.md): site down, rollback, database, a bad iOS build, who to
+contact): prod only, `infra/modules/alerts.bicep` (`alertsEnabled` in `infra/env/prod.bicepparam`, created only with
+`BUDGET_ALERT_EMAIL`, which the action group emails): a standard availability test on `/health/ready` from 3 US locations
+every 5 min (alert at 2 failing), and log alerts on `/api` 5xx (> 5 in 10 min) and exceptions (> 10 in 10 min). **The
+test is off unless the repository variable `AVAILABILITY_TEST=true`** (owner's decision, #278: it keeps prod warm, being
+traffic inside the hour's cooldown, about the cost of `MIN_REPLICAS=1` plus the test runs; turn it on before App Store
+submission); without it there is no site-down alert ([`docs/deploy.md`](docs/deploy.md#uptime-and-error-alerts)).
+
 **Feature flags** ([`docs/feature-flags.md`](docs/feature-flags.md)): one Azure App Configuration store (Free tier,
 `rg-hoss-shared`, shared by prod with no label and dev with label `dev`, local auth off, read by the app's managed
 identity as App Configuration Data Reader, endpoint in `AppConfiguration__Endpoint`). Every flag's name and default is in

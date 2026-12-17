@@ -51,6 +51,30 @@ param appConfigName string
 @description('Label this environment reads its feature flags with; empty for no label.')
 param appConfigLabel string = ''
 
+@description('Uptime and error alerts (modules/alerts.bicep, docs/runbook.md). Created only when on and alertEmail is set.')
+param alertsEnabled bool = false
+
+@description('Email the alerts go to. Empty skips the alerts.')
+param alertEmail string = ''
+
+@description('Run the availability test on /health/ready (it keeps a scale-to-zero app warm; see main.bicep).')
+param availabilityTestEnabled bool = false
+
+@description('Seconds between availability test runs from each location: 300 or 900.')
+param availabilityTestFrequencySeconds int = 300
+
+@description('Availability test locations (Application Insights location ids).')
+param availabilityTestLocations array = []
+
+@description('Alert when this many test locations fail together.')
+param availabilityFailedLocations int = 2
+
+@description('Alert when more than this many /api requests answer 5xx in 10 minutes.')
+param apiFailureThreshold int = 5
+
+@description('Alert when more than this many server exceptions are recorded in 10 minutes.')
+param exceptionThreshold int = 10
+
 // ---------------------------------------------------------------------------
 // Naming: CAF abbreviations, "<abbr>-<prefix>-<env>". Globally unique names (registry,
 // SQL server) get a short suffix derived from the resource group.
@@ -355,6 +379,27 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
   dependsOn: [
     identityAcrPull // the first revision pulls the image straight away
   ]
+}
+
+// ---------------------------------------------------------------------------
+// Uptime and error alerts, emailed to the owner (docs/runbook.md, docs/deploy.md#uptime-and-error-alerts).
+// ---------------------------------------------------------------------------
+module alerts 'alerts.bicep' = if (alertsEnabled && !empty(alertEmail)) {
+  name: 'hoss-alerts-${environmentName}'
+  params: {
+    location: location
+    environmentName: environmentName
+    namePrefix: namePrefix
+    appInsightsId: appInsights.id
+    alertEmail: alertEmail
+    webAppFqdn: deployApp ? webApp!.properties.configuration.ingress.fqdn : ''
+    availabilityTestEnabled: availabilityTestEnabled
+    availabilityTestFrequencySeconds: availabilityTestFrequencySeconds
+    availabilityTestLocations: availabilityTestLocations
+    availabilityFailedLocations: availabilityFailedLocations
+    apiFailureThreshold: apiFailureThreshold
+    exceptionThreshold: exceptionThreshold
+  }
 }
 
 // ---------------------------------------------------------------------------
