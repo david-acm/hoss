@@ -1,0 +1,25 @@
+Hoss es un juego de cartas de bazas, rápido, para cuatro jugadores en dos equipos de dos. Di cuántas manos ganará tu equipo, elige el trump y juega la ronda. ¿Te atreves a más? Ve de Hoss: promete ganar las seis manos a solas mientras tu pareja descansa.
+
+JUEGA A TU MANERA
+- Contra bots: toca JUGAR CON BOTS, elige Fácil, Medio o Difícil y en segundos ya tienes cartas. Tu pareja y tus dos rivales son bots.
+- Con amigos: abre una mesa y comparte el enlace o el código de seis cifras. Cada quien elige su equipo, y un bot puede ocupar cualquier asiento libre.
+- Aprende a jugar: una lección corta, en una mesa de bots fáciles, te guía paso a paso por tu primera ronda.
+- Sin registro y sin cuenta. Escribe un nombre y a jugar.
+
+CÓMO SE JUEGA
+- Una baraja de 24 cartas: A, K, Q, J, 10 y 9 de cada palo. Seis cartas para cada quien.
+- Apuesta de 1 a 6 manos, o pasa. Cada apuesta supera a la anterior, y quien reparte apuesta al final.
+- Quien gana la apuesta elige el trump. La J del trump (el bar derecho) es la carta más alta, y la otra J del mismo color (el bar izquierdo) también es trump.
+- Ve de Hoss para jugar a solas por las seis manos; antes puedes cambiar una carta con tu pareja. Solo quien reparte puede superarlo, con un Doble Hoss.
+- Si cumples tu apuesta sumas cada mano que ganaste; si no, pierdes lo apostado. El primer equipo en llegar a 31 gana.
+
+HECHO PARA LA MESA
+- Cada apuesta se pone sobre el paño como una carta, y la carta que va ganando la mano lleva corona.
+- Un aviso sobre tus cartas te dice siempre qué hacer.
+- Dos estilos: una mesa de madera con detalles de latón, o neón.
+- Sonidos de cartas, vibración y música para cada mesa, cada uno con su interruptor.
+- Las grandes jugadas se celebran, y la pantalla final muestra la partida ronda a ronda.
+- Juega en español o en inglés.
+- Tu asiento te espera. Sal y vuelve a tu partida; si tienes que irte a media partida, los demás pueden darle tu asiento a un bot hasta que regreses.
+
+Hoss necesita conexión a internet.
