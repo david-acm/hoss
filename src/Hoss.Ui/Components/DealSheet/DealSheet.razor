@@ -6,7 +6,7 @@
 
 <div class="deal-scrim" data-testid="deal-sheet-scrim">
   <section class="deal" role="dialog" aria-modal="true" aria-labelledby="deal-title" data-testid="deal-sheet" @onkeydown="OnKeyDown">
-    <h2 id="deal-title" class="title" data-testid="deal-title">HAND @Review.HandNumber AS DEALT</h2>
+    <h2 id="deal-title" class="title" data-testid="deal-title">@W.Table.AsDealt(Review.HandNumber)</h2>
 
     @foreach (var row in Review.Rows)
     {
@@ -38,6 +38,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private ElementReference _close;
 
   [Parameter, EditorRequired]

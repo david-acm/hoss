@@ -3,7 +3,7 @@
    dashed. A tap places the bid. The dealer's Double Hoss overcall gets its own full-width button; on a short phone
    the bids that can't be made then step aside, so PASS and DOUBLE HOSS share one row. *@
 
-<div class="bid-pad @(Legal.Contains(Bid.DoubleHoss) ? "overcall" : "")" data-testid="bid-pad" role="group" aria-label="Your bid">
+<div class="bid-pad @(Legal.Contains(Bid.DoubleHoss) ? "overcall" : "")" data-testid="bid-pad" role="group" aria-label="@W.Table.BidPadLabel">
   @foreach (var bid in Grid)
   {
     var legal = Legal.Contains(bid);
@@ -14,11 +14,15 @@
   @if (Legal.Contains(Bid.DoubleHoss))
   {
     <button type="button" class="bid double" data-testid="bid-DoubleHoss" data-coach="@(Suggested == Bid.DoubleHoss ? "focus" : null)" disabled="@Busy" aria-label="@Label(Bid.DoubleHoss)"
-            @onclick="() => OnBid.InvokeAsync(Bid.DoubleHoss)">DOUBLE HOSS ±24</button>
+            @onclick="() => OnBid.InvokeAsync(Bid.DoubleHoss)">@W.Table.DoubleHossButton</button>
   }
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private static readonly Bid[] Grid = [Bid.Pass, Bid.One, Bid.Two, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss];
 
   /// <summary>The bids that may be made now (from the domain's bid rules).</summary>
@@ -36,18 +40,7 @@
   [Parameter]
   public Bid? Suggested { get; set; }
 
-  private static string Text(Bid bid) => bid switch
-  {
-    Bid.Pass => "PASS",
-    Bid.Hoss => "HOSS",
-    _ => ((int)bid).ToString(),
-  };
+  private string Text(Bid bid) => W.Table.BidCard(bid);
 
-  private static string Label(Bid bid) => bid switch
-  {
-    Bid.Pass => "Pass",
-    Bid.Hoss => "Hoss: play alone, 12",
-    Bid.DoubleHoss => "Double Hoss: play alone, 24",
-    _ => $"Bid {(int)bid}",
-  };
+  private string Label(Bid bid) => W.Table.BidButtonLabel(bid);
 }

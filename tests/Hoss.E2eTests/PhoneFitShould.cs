@@ -26,7 +26,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
 
   // What is wrong with the table as laid out now; empty when it fits. Pieces are grouped (a bid or trick spot with its
   // card, tag and name is one group) and two pieces of different groups may not overlap.
-  private const string Problems = """
+  internal const string Problems = """
     () => {
       const W = innerWidth, H = innerHeight, out = [];
       const R = e => e.getBoundingClientRect();
@@ -323,13 +323,13 @@ public sealed class PhoneFitShould(HossAppFixture app)
   }
 
   /// <summary>True once no finite animation (a card arriving, a deal, a scene) is still running.</summary>
-  private const string Settled =
+  internal const string Settled =
     "() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity)";
 
   private static string Table(int code, int playerId) => $"/games/{code}/play?playerId={playerId}";
 
   /// <summary>A new game with Alexandra, Bob, Christopher and Dee seated (seats 0-3) and ready.</summary>
-  private static async Task<(int Code, Dictionary<int, int> Ids)> SeatAsync(HttpClient api)
+  internal static async Task<(int Code, Dictionary<int, int> Ids)> SeatAsync(HttpClient api)
   {
     var code = await CreateGameAsync(api);
     var ids = new Dictionary<int, int>();   // seat → player id
@@ -344,7 +344,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
   }
 
   /// <summary><see cref="SeatAsync"/>, and the first hand dealt.</summary>
-  private static async Task<(int Code, Dictionary<int, int> Ids)> DealAsync(HttpClient api)
+  internal static async Task<(int Code, Dictionary<int, int> Ids)> DealAsync(HttpClient api)
   {
     var (code, ids) = await SeatAsync(api);
     var game = await GameAsync(api, code);
@@ -353,14 +353,14 @@ public sealed class PhoneFitShould(HossAppFixture app)
   }
 
   /// <summary>The seat whose turn it is bids <paramref name="bid"/>.</summary>
-  private static async Task BidAsync(HttpClient api, int code, IReadOnlyDictionary<int, int> ids, string bid)
+  internal static async Task BidAsync(HttpClient api, int code, IReadOnlyDictionary<int, int> ids, string bid)
   {
     var game = await GameAsync(api, code);
     await PostAsync(api, $"/api/games/{code}/players/{ids[game.CurrentSeat!.Value]}/bids", new { bid });
   }
 
   /// <summary>Deals (if needed), bids (North-South one, the others pass), names spades and plays six tricks through the API.</summary>
-  private static async Task PlayHandAsync(HttpClient api, int code, IReadOnlyDictionary<int, int> ids)
+  internal static async Task PlayHandAsync(HttpClient api, int code, IReadOnlyDictionary<int, int> ids)
   {
     for (var step = 0; step < 100; step++)
     {
@@ -390,7 +390,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
   }
 
   /// <summary>Plays the first card of the player's hand that the server accepts (a 400 changes nothing).</summary>
-  private static async Task PlayAnyCardAsync(HttpClient api, int code, int playerId)
+  internal static async Task PlayAnyCardAsync(HttpClient api, int code, int playerId)
   {
     var mine = await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={playerId}"));
     foreach (var card in mine.Hand)
@@ -416,17 +416,17 @@ public sealed class PhoneFitShould(HossAppFixture app)
     throw new InvalidOperationException("Couldn't create a game.");
   }
 
-  private static async Task<GameResponse> GameAsync(HttpClient api, int code) =>
+  internal static async Task<GameResponse> GameAsync(HttpClient api, int code) =>
     await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}"));
 
-  private static async Task<JsonElement> PostAsync(HttpClient api, string path, object? body)
+  internal static async Task<JsonElement> PostAsync(HttpClient api, string path, object? body)
   {
     using var response = body is null ? await api.PostAsync(path, null) : await api.PostAsJsonAsync(path, body);
     response.EnsureSuccessStatusCode();
     return await response.Content.ReadFromJsonAsync<JsonElement>();
   }
 
-  private static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+  internal static async Task<T> ReadAsync<T>(HttpResponseMessage response)
   {
     using (response)
     {

@@ -44,7 +44,7 @@
         <div class="slot @place @(Slamming(slot, _arrivals) ? "slamming" : "")" @key="@($"{place}:{slot.Card}")" data-place="@place" data-testid="trick-@place">
           @if (slot.Placeholder)
           {
-            <span class="placeholder">YOUR<br />CARD</span>
+            <span class="placeholder">@W.Table.YourCardTop<br />@W.Table.YourCardBottom</span>
           }
           else
           {
@@ -62,6 +62,10 @@
 }
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private bool _mounted;
   private string? _seenTaken;
   private string? _collectedKey;

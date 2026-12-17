@@ -27,27 +27,30 @@ public static class CardText
   /// <summary>"K♠", as on the PLAY button.</summary>
   public static string Short(Card card) => Rank(card.Rank) + Symbol(card.Suit);
 
-  /// <summary>"King of spades".</summary>
-  public static string Name(Card card) => $"{card.Rank switch
+  /// <summary>"King of spades" (in English unless words are given: "Rey de picas").</summary>
+  public static string Name(Card card, Text.TableWords? words = null)
   {
-    Domain.Rank.Nine => "Nine",
-    Domain.Rank.Ten => "Ten",
-    _ => card.Rank.ToString(),
-  }} of {card.Suit.ToString().ToLowerInvariant()}";
+    var w = words ?? Text.Words.English.Table;
+    return w.CardName(w.Rank(card.Rank), card.Suit);
+  }
 
   public static bool IsRed(Suit suit) => suit is Suit.Hearts or Suit.Diamonds;
 
-  /// <summary>"R" for the right bar, "L" for the left bar, null otherwise (or before trump is named).</summary>
-  public static string? Bar(Card card, Suit? trump) => trump is not { } t ? null
-    : Trumps.IsRightBar(card, t) ? "R"
-    : Trumps.IsLeftBar(card, t) ? "L"
-    : null;
+  /// <summary>"R" for the right bar, "L" for the left bar ("D" / "I" in Spanish), null otherwise (or before trump is named).</summary>
+  public static string? Bar(Card card, Suit? trump, Text.TableWords? words = null)
+  {
+    var w = words ?? Text.Words.English.Table;
+    return trump is not { } t ? null
+      : Trumps.IsRightBar(card, t) ? w.RightBarMark
+      : Trumps.IsLeftBar(card, t) ? w.LeftBarMark
+      : null;
+  }
 
   /// <summary>"King of spades", plus ", right bar" / ", left bar" when it is one.</summary>
-  public static string Describe(Card card, Suit? trump) => Name(card) + Bar(card, trump) switch
+  public static string Describe(Card card, Suit? trump, Text.TableWords? words = null)
   {
-    "R" => ", right bar",
-    "L" => ", left bar",
-    _ => "",
-  };
+    var w = words ?? Text.Words.English.Table;
+    var bar = trump is { } t ? (Trumps.IsRightBar(card, t) ? w.RightBar : Trumps.IsLeftBar(card, t) ? w.LeftBar : "") : "";
+    return Name(card, w) + bar;
+  }
 }

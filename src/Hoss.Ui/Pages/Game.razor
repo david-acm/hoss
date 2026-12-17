@@ -11,7 +11,7 @@
 @inject ReactionHintMemory HintMemory
 @inject IJSRuntime JS
 
-<PageTitle>Hoss · Game @GameId</PageTitle>
+<PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
@@ -49,7 +49,7 @@
             @if (focus?.Seats == true)
             {
               @* LEARN TO PLAY's seating intro: who is your partner and who is the other team, in the teams' colours. *@
-              <span class="coach-seat-tag @(view.IsUs(seat) ? "us" : "them")" data-testid="coach-seat-tag">@(view.IsUs(seat) ? "YOUR PARTNER" : "THEM")</span>
+              <span class="coach-seat-tag @(view.IsUs(seat) ? "us" : "them")" data-testid="coach-seat-tag">@(view.IsUs(seat) ? W.Coach.YourPartner : W.Coach.Them)</span>
             }
           </SeatBadge>
           @if (view.CanReplace(seat))
@@ -88,7 +88,7 @@
       {
         <TrickArea Slots="view.TrickSlots" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="view.TrumpShown"
                    Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing"
-                   Caption="@(view.ShowingLastTrick ? "LAST TRICK" : null)" />
+                   Caption="@(view.ShowingLastTrick ? W.Table.LastTrick : null)" />
       }
       @* The bids, played like cards into the trick spots while bids go round, then gathered to the winner. Outside the
          stage scene for the same reason as the trick. *@
@@ -122,7 +122,7 @@
           <span class="stage-title">@PlaceholderTitle(view)</span>
           @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
           {
-            <span class="stage-note">This screen comes next.</span>
+            <span class="stage-note">@W.Table.ComesNext</span>
           }
         </div>
       }
@@ -155,7 +155,7 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.Error ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
+                Text="@(Session.ErrorIn(W) ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek" />
     <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
@@ -184,17 +184,17 @@
     <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)" style="@Waits(_actionWait)">
       @if (view.IsAway)
       {
-        <button type="button" class="main" data-testid="come-back" disabled="@_busy" @onclick="ComeBackAsync">COME BACK TO YOUR SEAT</button>
+        <button type="button" class="main" data-testid="come-back" disabled="@_busy" @onclick="ComeBackAsync">@W.Table.ComeBack</button>
       }
       else if (view.Stage == GameStage.Playing)
       {
-        <button type="button" class="quiet" aria-label="Review last trick" data-testid="last-trick" @onclick="ToggleSheet">
+        <button type="button" class="quiet" aria-label="@W.Table.ReviewLastTrick" data-testid="last-trick" @onclick="ToggleSheet">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="7" y="3" width="11" height="15" rx="2" /><path d="M4 7v11a3 3 0 0 0 3 3h8" />
-          </svg>LAST
+          </svg>@W.Table.Last
         </button>
         <button type="button" class="main" data-testid="play" disabled="@(Selected is null || _busy)" @onclick="PlaySelectedAsync">
-          <SuitText Text="@("PLAY" + (Selected is { } card ? $" {CardText.Short(card)}" : ""))" />
+          <SuitText Text="@(W.Table.Play + (Selected is { } card ? $" {CardText.Short(card)}" : ""))" />
         </button>
       }
       else if (view.IsMyBid)
@@ -204,11 +204,11 @@
       else if (view.NamesTrump)
       {
         <button type="button" class="main" data-testid="confirm-trump" data-coach="@(focus?.Suit is not null && _trump is not null ? "focus" : null)" disabled="@(_trump is null || _busy)" @onclick="ConfirmTrumpAsync">
-          CONFIRM
+          @($"{W.Table.Confirm} ")
           @if (_trump is { } suit)
           {
             <span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="16" /></span>
-            @suit.ToString().ToUpperInvariant()
+            @W.Table.SuitName(suit).ToUpperInvariant()
           }
         </button>
       }
@@ -221,16 +221,16 @@
       else if (view.IsGivingCard)
       {
         <button type="button" class="main" data-testid="give" disabled="@(SwapCard(view) is null || _busy)" @onclick="() => GiveAsync(view)">
-          <SuitText Text="@(SwapCard(view) is { } gift ? $"GIVE {CardText.Short(gift)} TO {view.LoneName}" : $"GIVE A CARD TO {view.LoneName}")" />
+          <SuitText Text="@(SwapCard(view) is { } gift ? W.Table.Give(CardText.Short(gift), view.LoneName) : W.Table.GiveACardTo(view.LoneName))" />
         </button>
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
-        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@_busy" @onclick="DealAsync">DEAL</button>
+        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@_busy" @onclick="DealAsync">@W.Table.DealButton</button>
       }
     </div>
 
-    <aside class="side" aria-label="Game info">
+    <aside class="side" aria-label="@W.Table.GameInfo">
       @* LEARN TO PLAY: the coach in its own row, between the felt and your name (the side panel's top on a desktop). *@
       @if (_lesson is not null)
       {
@@ -261,6 +261,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words (Layout/LanguageProvider).</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private (int GameId, int? PlayerId)? _loaded;
 
   /// <summary>What the table animates now, from the last two views shown (see <see cref="TableMotion"/>).</summary>
@@ -297,7 +301,7 @@
   [SupplyParameterFromQuery]
   public bool Learn { get; set; }
 
-  private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId) : null;
+  private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId, W) : null;
 
   /// <summary>This browser sits at this table and the game is not over: leaving it asks first, and it is remembered.</summary>
   private bool InProgress => View is { Stage: not (GameStage.Finished or GameStage.Lobby) } && Session.Me is not null;
@@ -671,7 +675,7 @@
     if (!Settings.Guided)
       return null;
     var beats = view.BeatsPartner;
-    return beats.Count == 0 ? null : card => beats.Contains(card) ? "PARTNER HAS IT" : null;
+    return beats.Count == 0 ? null : card => beats.Contains(card) ? W.Table.PartnerHasIt : null;
   }
 
   /// <summary>Where a seat's dealt cards fly in from (CSS variables), while the deal runs.</summary>
@@ -691,12 +695,12 @@
     if (view.TrumpShown is { } suit)
     {
       <span class="bid-suit @(CardText.IsRed(suit) ? "suit-red" : "suit-black")" data-testid="won-bid-suit" data-suit="@suit" role="img"
-            aria-label="@($"{suit} trump")"><SuitIcon Suit="suit" Size="12" /></span>
+            aria-label="@view.W.TrumpOf(suit)"><SuitIcon Suit="suit" Size="12" /></span>
     }
   };
 
   /// <summary>The bottom seat's name on its winning-bid tag: YOU, or the seat's player for someone watching.</summary>
-  private static string MyName(TableView view) => view.Seated ? "YOU" : view.NameOf(view.MySeat).ToUpperInvariant();
+  private static string MyName(TableView view) => view.Seated ? view.W.YouOnBidTag : view.NameOf(view.MySeat).ToUpperInvariant();
 
   private void Select(Card? card) => _selected = card;
 
@@ -1008,21 +1012,21 @@
     : null;
 
   private string? SwapTag(TableView view, Card card) =>
-    view.IsAskingPartner ? (card == SwapCard(view) ? "GIVE UP" : null)
+    view.IsAskingPartner ? (card == SwapCard(view) ? W.Table.GiveUpTag : null)
     : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
     : null;
 
   private bool SwapReady(TableView view) => Skipping || (SwapAsk(view) is not null && SwapCard(view) is not null);
 
   /// <summary>The banner while the lone player has chosen to skip: there is no card to pick any more.</summary>
-  private string? SwapStatus(TableView view) => view.IsAskingPartner && Skipping ? "NO SWAP · PLAY YOUR 6" : null;
+  private string? SwapStatus(TableView view) => view.IsAskingPartner && Skipping ? W.Table.NoSwapStatus : null;
 
   private string SwapLabel(TableView view) => SwapAsk(view) switch
   {
-    { Request: PartnerCardRequest.Skip } => "NO SWAP · PLAY MY 6",
-    { } ask => $"ASK FOR BEST {(ask.Suit is { } suit ? CardText.Symbol(suit) : "CARD")} & GIVE UP "
-      + (SwapCard(view) is { } card ? CardText.Short(card) : "A CARD"),
-    _ => "SWAP",
+    { Request: PartnerCardRequest.Skip } => W.Table.NoSwapButton,
+    { } ask => W.Table.AskAndGiveUp(ask.Suit is { } suit ? W.Table.BestTag(CardText.Symbol(suit)) : W.Table.BestCardTag,
+      SwapCard(view) is { } card ? CardText.Short(card) : W.Table.ACard),
+    _ => W.Table.Swap,
   };
 
   private async Task SwapAsync(TableView view)
@@ -1076,7 +1080,7 @@
 
   private static string PlaceholderTitle(TableView view) => PlaceholderStage(view) switch
   {
-    nameof(GameStage.ReadyToDeal) => view.IsDealer ? "YOUR DEAL" : "READY TO DEAL",
+    nameof(GameStage.ReadyToDeal) => view.IsDealer ? view.W.YourDeal : view.W.ReadyToDeal,
     _ => "",
   };
 
@@ -1141,7 +1145,7 @@
   /// otherwise null, and the status line is as it always was.
   /// </summary>
   private string? BidHintOf(TableView view) =>
-    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Hand) : null;
+    view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Hand, W) : null;
 
   private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
 

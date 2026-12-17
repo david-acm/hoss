@@ -11,11 +11,11 @@
        speech tail drawn under it) and takes a 44 px tap reaching past the chip, so the row is no taller. *@
     <div class="me-wrap">
       <button type="button" class="me reacts @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "") @(Peek == ReactionPeek.Now ? "peek" : "")" data-testid="my-badge"
-              aria-haspopup="menu" aria-expanded="@(FanOpen ? "true" : "false")" aria-label="@($"{Name}: say something to the table")"
+              aria-haspopup="menu" aria-expanded="@(FanOpen ? "true" : "false")" aria-label="@W.Table.SaySomething(Name)"
               data-peek="@ReactionHint.Attribute(Peek)"
               @onclick="OnBadge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
         {
-          <span class="out-tag">SITS OUT</span>
+          <span class="out-tag">@W.Table.SitsOut</span>
         }<span class="tail" data-testid="speech-tail" aria-hidden="true"></span></button>
       @Fan
     </div>
@@ -24,7 +24,7 @@
   {
     <span class="me @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "")" data-testid="my-badge"><TeamMarker Us="true" /><span class="name">@Name.ToUpperInvariant()</span>@(Out ? " " : "")@if (Out)
     {
-      <span class="out-tag">SITS OUT</span>
+      <span class="out-tag">@W.Table.SitsOut</span>
     }</span>
   }
   <div class="lines">
@@ -49,6 +49,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   /// <summary>Your name (null for a spectator).</summary>
   [Parameter]
   public string? Name { get; set; }

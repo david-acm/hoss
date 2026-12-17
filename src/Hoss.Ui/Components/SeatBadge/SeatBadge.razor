@@ -15,15 +15,19 @@
   @ChildContent
   @if (Left)
   {
-    <span class="out-tag" data-testid="left-tag">LEFT</span>
+    <span class="out-tag" data-testid="left-tag">@W.Table.LeftTag</span>
   }
   else if (Out)
   {
-    <span class="out-tag">OUT</span>
+    <span class="out-tag">@W.Table.OutTag</span>
   }
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter, EditorRequired]
   public int Seat { get; set; }
 
@@ -60,5 +64,5 @@
   [Parameter]
   public RenderFragment? ChildContent { get; set; }
 
-  private string Label => $"{Name}, {(Us ? "your team" : "other team")}{(Bot is { } level ? $", {level} bot" : "")}{(Turn ? ", their turn" : "")}{(Out ? ", sitting out" : "")}{(Left ? ", left the game" : "")}";
+  private string Label => W.Table.SeatLabel(Name, Us, Bot is { } level ? W.Bots.Bot(level) : "", Turn, Out, Left);
 }
