@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
+using Hoss.Ui.Text;
 using Hoss.Ui.Theme;
 
 namespace Hoss.Ui.Table;
@@ -18,10 +19,11 @@ public static class Reactions
   /// What the table says about the change from <paramref name="before"/> to <paramref name="after"/>: at most one
   /// reaction per seat, and when there is a centre burst, only that. <paramref name="lastSaid"/> holds the last word
   /// each seat said (key <see cref="CentreKey"/> for the centre), so nobody says the same word twice in a row. In
-  /// <paramref name="season"/> the moments' word lists carry the season's shouts too (<see cref="ChristmasWords"/>).
+  /// <paramref name="season"/> the moments' word lists carry the season's shouts too (<see cref="ChristmasWords"/>); the
+  /// words are the <paramref name="language"/>'s own lists for the same moments (<see cref="SpanishShouts"/>).
   /// </summary>
   public static IReadOnlyList<Reaction> Detect(TableView? before, TableView after, IReadOnlyDictionary<int, string>? lastSaid = null,
-    Season season = Season.None)
+    Season season = Season.None, Language language = Language.English)
   {
     if (before is null || ReferenceEquals(before.Game, after.Game) || before.Game.GameId != after.Game.GameId)
       return [];
@@ -31,7 +33,7 @@ public static class Reactions
     {
       var seed = Seed(after.Game.GameId, after.Game.HandNumber, moment, seat ?? CentreKey, kind);
       var last = lastSaid is not null && lastSaid.TryGetValue(seat ?? CentreKey, out var word) ? word : null;
-      var list = words.In(season);
+      var list = words.In(season, language);
       said.Add(new Reaction(kind, seat, list.Mood, Pick(list, seed, last)));
     };
 
@@ -41,7 +43,7 @@ public static class Reactions
     if (said.Count == 0 || !Scored(before, after))
     {
       Trick(before.Game, after.Game, say);   // a scored hand outshouts its last trick
-      Voids(before.Game, after.Game, say);
+      Voids(before.Game, after.Game, say, language);
     }
 
     // A centre burst hushes the seats; otherwise each seat keeps its biggest moment.
@@ -153,7 +155,7 @@ public static class Reactions
   /// none of that suit (rule: follow the led card's effective suit if you can), and says so. A card is played once a
   /// hand, so a play already on the table before (in the trick or the last one taken) is never said again.
   /// </summary>
-  private static void Voids(GameResponse before, GameResponse after, Action<ReactionKind, int?, WordList, int> say)
+  private static void Voids(GameResponse before, GameResponse after, Action<ReactionKind, int?, WordList, int> say, Language language)
   {
     if ((after.Trump ?? after.LastHand?.Trump) is not { } trump)
       return;
@@ -167,7 +169,7 @@ public static class Reactions
     {
       var led = Trumps.EffectiveSuit(trick.Plays[0].Card, trump);
       foreach (var play in trick.Plays.Skip(1).Where(p => !seen.Contains(p) && Trumps.IsTrump(p.Card, trump)))
-        say(ReactionKind.Void, play.Seat, VoidWords.For(led), VoidMoment + 10 * (int)play.Card.Suit + (int)play.Card.Rank);
+        say(ReactionKind.Void, play.Seat, VoidWords.For(led, language), VoidMoment + 10 * (int)play.Card.Suit + (int)play.Card.Rank);
     }
   }
 
