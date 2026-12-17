@@ -397,7 +397,7 @@ partner's badge straddles the felt's top edge, the opponents sit on its left and
 while trump is named and during the swap, which need the width), your "bid 4" sits on the bottom edge, and the trick
 spreads between them (`--trick-inset`). The felt's edges carry thin team strips (`--hoss-felt-edge-us` top and bottom,
 `--hoss-felt-edge-them` on the sides). A tablet held upright (`HossTheme.TabletUpright`, iPad mini to iPad Pro 13)
-gets that phone table scaled up (cards from the width, `--hoss-zoom` 1.3). A phone held sideways (short landscape touch
+gets that phone table scaled up (cards from the width, `--hoss-zoom` 1.3). Its landing page, lobby (under its header, centred in the height), hand summary and game-won screen (one column, centred, never the wide screen's two) are the phone's column zoomed by `--hoss-page-zoom` (1.3, 1.55 from 960px wide: `HossTheme.LargeTabletUpright`; 1 elsewhere), with fixed sizes inside the zoom (no `dvh`). A phone held sideways (short landscape touch
 screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, pure CSS over the live page (the iOS app
 never turns on an iPhone: its Info.plist is portrait only there, all four orientations on iPad; `Shell/IosInfoPlistShould`); landing and
 lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).
