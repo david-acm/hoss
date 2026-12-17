@@ -26,10 +26,11 @@ the commit's CI being green.
 | Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. |
 | App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
 | Budget | `hoss-budget-prod` | Emails at 80% and 100% of $20/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
+| Uptime and error alerts | `webtest-hoss-ready-prod`, `alert-hoss-*-prod`, `ag-hoss-owner-prod` | Prod only, only if `BUDGET_ALERT_EMAIL` is set: an availability test on `/health/ready` and three alert rules emailing that address. See [Uptime and error alerts](#uptime-and-error-alerts). |
 
 The files involved:
 - `infra/main.bicep` is the subscription-scope template. It creates the resource group and calls the module.
-- `infra/modules/workload.bicep` holds the resources.
+- `infra/modules/workload.bicep` holds the resources; `infra/modules/alerts.bicep` the uptime and error alerts.
 - `infra/env/prod.bicepparam` holds the parameters. Most of them come from repository variables.
 - `infra/sql/grant-app-identity.sql` creates the app's database user.
 - `Dockerfile` is a multi-stage .NET 10 build of `src/Hoss.Web`.
@@ -125,6 +126,47 @@ again, or it bills for every hour the app runs: set `scaleToZeroAfterSeconds = 3
 `infra/env/prod.bicepparam`. Data is never at risk in either direction: a tier change is an in-place scale,
 and Azure SQL's automatic backups (point-in-time restore, 7 days on Basic) cover any moment before or after
 it (`az sql db restore --dest-name ... --time ...` restores to a **new** database beside the old one).
+
+## Uptime and error alerts
+
+What to do when one fires: [`runbook.md`](runbook.md). The alerts live in `infra/modules/alerts.bicep`, deployed for
+**prod only** (`alertsEnabled` in `infra/env/prod.bicepparam`; dev's file sets it off) and only when
+`BUDGET_ALERT_EMAIL` is set: they email the same owner address as the budget, through one action group
+(`ag-hoss-owner-prod`, Azure's common alert schema). No address is written anywhere in the repo.
+
+| Resource | What it watches | Fires when | Severity |
+|---|---|---|---|
+| `webtest-hoss-ready-prod` | A standard availability test: `GET https://<app>/health/ready` from East US, South Central US and West US every 5 minutes, expecting 200 within 30 s, TLS valid for 7 more days, one retry per failed run | (the test itself; it alerts through the rule below) | |
+| `alert-hoss-down-prod` (metric alert) | The test's results | 2 of the 3 locations fail in the same 5-minute window. `/health/ready` reads the event store, so this covers the app being down, not starting, or not reaching the database. | 1 (error) |
+| `alert-hoss-api-5xx-prod` (log alert) | `requests` whose URL has `/api/` and whose code is 5xx, counted with `itemCount` | More than **5** in 10 minutes, checked every 5 minutes. A database failover gives a few 503 `DatabaseUnavailable`; a broken deploy or a database that is gone gives many. | 2 (warning) |
+| `alert-hoss-exceptions-prod` (log alert) | `exceptions` | More than **10** in 10 minutes, checked every 5 minutes. | 2 (warning) |
+
+Every rule resolves itself when the condition clears, and Azure emails that too. The thresholds are `main.bicep`
+parameters (`apiFailureThreshold`, `exceptionThreshold`, `availabilityFailedLocations`): raise one that fires on noise
+rather than turning the rule off.
+
+**The trade-off: the test keeps prod warm.** Prod scales to zero after an hour without traffic (`MIN_REPLICAS=0`,
+`scaleToZeroAfterSeconds = 3600`). A request every 5 minutes is traffic, so **while the availability test runs the app
+never scales to zero**: it costs about what `MIN_REPLICAS=1` does, about **$34 a month more** than an idle app (see
+the cost worked out above), and no visitor ever meets a cold start. On top of that the test runs are billed per run
+per location: 3 locations × 12 runs an hour is about 26,000 runs a month, roughly **$31 a month** at Azure Monitor's
+list price for standard tests (about $0.0012 a run when this was written: check the
+[pricing page](https://azure.microsoft.com/pricing/details/monitor/)). The two log alerts are about $1.50 a month each,
+the metric alert cents, the emails free. So with the test on, prod runs at roughly **$75-80 a month**, and the $20
+budget's 80% and 100% emails will arrive every month unless the budget is raised (`monthlyBudgetAmount` in
+`infra/env/prod.bicepparam`).
+
+The test is on by default because the App Store readiness review recommends a warm replica through App Review and the
+launch anyway, and an outage nobody hears about is worse. To choose:
+
+- **Stop the test** (and its alert): set the repository variable `AVAILABILITY_TEST=false`; the next deploy runs the
+  infrastructure (the variable is in the deploy fingerprint) and disables both, keeping the resources. The app goes back
+  to scaling to zero, and the error alerts stay on. Delete the variable (or set anything else) to start it again.
+- **Run it less often:** `availabilityTestFrequencySeconds = 900` in `infra/env/prod.bicepparam` (15 minutes; the
+  alert window follows) cuts the test runs to about $10 a month. It still keeps the app warm: any interval under the
+  hour's cooldown does.
+- **Fewer locations:** `availabilityTestLocations` in `main.bicep` (then lower `availabilityFailedLocations` to 1, and
+  expect the odd false alarm from one location's network).
 
 ## How a deploy runs
 
@@ -421,6 +463,8 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
   costs players a few seconds, not their game.
 
 ## Day-two operations
+
+Something is wrong in production: start at [`runbook.md`](runbook.md).
 
 ```bash
 RG=rg-hoss-prod

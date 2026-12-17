@@ -65,6 +65,40 @@ param sharedResourceGroupName string = 'rg-${namePrefix}-shared'
 @description('Label this environment reads its feature flags with (docs/feature-flags.md): empty for no label (prod), dev for the dev site.')
 param appConfigLabel string = ''
 
+@description('Uptime and error alerts (modules/alerts.bicep, docs/runbook.md): an availability test on /health/ready and alert rules for the site being down, /api 5xx answers and a spike of server exceptions, emailed to alertEmail. Off by default; prod turns it on. Nothing is created without an email.')
+param alertsEnabled bool = false
+
+@description('Email the alerts go to (prod: the BUDGET_ALERT_EMAIL repository variable). Empty skips the alerts.')
+param alertEmail string = ''
+
+@description('''Run the availability test. A request every few minutes is traffic, so while it runs an app with minReplicas 0 never
+reaches its scale-to-zero cooldown: it costs about what minReplicas 1 does (about $34/month more than an idle app), plus
+the test runs (billed per run per location). false keeps the test and its alert but stops both; the app scales to zero again.''')
+param availabilityTestEnabled bool = true
+
+@description('Seconds between test runs from each location: 300 (5 min) or 900 (15 min).')
+@allowed([ 300, 900 ])
+param availabilityTestFrequencySeconds int = 300
+
+@description('Availability test locations (Application Insights location ids); each run is billed per location.')
+param availabilityTestLocations array = [
+  'us-va-ash-azr' // East US
+  'us-tx-sn1-azr' // South Central US
+  'us-ca-sjc-azr' // West US
+]
+
+@description('Alert when this many test locations fail in the same window (one failing alone is usually the network).')
+@minValue(1)
+param availabilityFailedLocations int = 2
+
+@description('Alert when more than this many /api requests answer 5xx in 10 minutes. A database failover gives a few 503s; a broken deploy gives many.')
+@minValue(0)
+param apiFailureThreshold int = 5
+
+@description('Alert when more than this many server exceptions are recorded in 10 minutes.')
+@minValue(0)
+param exceptionThreshold int = 10
+
 @description('Current month (yyyy-MM). Only a default: utcNow() is allowed nowhere else.')
 param currentMonth string = utcNow('yyyy-MM')
 
@@ -102,6 +136,14 @@ module workload 'modules/workload.bicep' = {
     appConfigResourceGroupName: sharedRg.name
     appConfigName: appConfigName
     appConfigLabel: appConfigLabel
+    alertsEnabled: alertsEnabled
+    alertEmail: alertEmail
+    availabilityTestEnabled: availabilityTestEnabled
+    availabilityTestFrequencySeconds: availabilityTestFrequencySeconds
+    availabilityTestLocations: availabilityTestLocations
+    availabilityFailedLocations: availabilityFailedLocations
+    apiFailureThreshold: apiFailureThreshold
+    exceptionThreshold: exceptionThreshold
   }
 }
 

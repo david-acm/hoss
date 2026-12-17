@@ -29,3 +29,13 @@ param feedbackInboxKey = readEnvironmentVariable('FEEDBACK_INBOX_KEY', '')
 
 // Feature flags (docs/feature-flags.md): the store prod and dev share, read with no label.
 param appConfigLabel = ''
+
+// Uptime and error alerts (docs/runbook.md, docs/deploy.md#uptime-and-error-alerts), emailed to the same owner address
+// as the budget; with BUDGET_ALERT_EMAIL unset nothing is created. The availability test hits /health/ready every
+// 5 minutes from 3 US locations, which keeps the app from ever scaling to zero (about the cost of MIN_REPLICAS=1).
+// The repository variable AVAILABILITY_TEST=false stops the test (and its alert) and lets the app scale to zero again;
+// unset or anything else keeps it running.
+param alertsEnabled = true
+param alertEmail = readEnvironmentVariable('BUDGET_ALERT_EMAIL', '')
+param availabilityTestEnabled = readEnvironmentVariable('AVAILABILITY_TEST', '') != 'false'
+param availabilityTestFrequencySeconds = 300
