@@ -24,14 +24,20 @@ public sealed class RemoveFeedbackCommand : JasperFxAsyncCommand<RemoveFeedbackI
 {
   public override async Task<bool> Execute(RemoveFeedbackInput input)
   {
+    using var host = input.BuildHost();
+    return await RunAsync(host.Services, input, Console.Out);
+  }
+
+  /// <summary>The command on a host's services: checks the id, runs the removal, reports to <paramref name="output"/>.</summary>
+  public static async Task<bool> RunAsync(IServiceProvider services, RemoveFeedbackInput input, TextWriter output)
+  {
     if (!Guid.TryParse(input.IdFlag, out var id))
     {
-      await Console.Out.WriteLineAsync("Give --id <the note's id>.");
+      await output.WriteLineAsync("Give --id <the note's id>.");
       return false;
     }
 
-    using var host = input.BuildHost();
-    var removal = host.Services.GetRequiredService<FeedbackRemoval>();
-    return await removal.RemoveAsync(id, input.DryRunFlag, Console.Out) is FeedbackRemovalResult.Removed or FeedbackRemovalResult.DryRun;
+    return await services.GetRequiredService<FeedbackRemoval>().RemoveAsync(id, input.DryRunFlag, output)
+      is FeedbackRemovalResult.Removed or FeedbackRemovalResult.DryRun;
   }
 }

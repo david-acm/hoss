@@ -33,15 +33,21 @@ public sealed class RedactPlayerCommand : JasperFxAsyncCommand<RedactPlayerInput
 {
   public override async Task<bool> Execute(RedactPlayerInput input)
   {
+    using var host = input.BuildHost();
+    return await RunAsync(host.Services, input, Console.Out);
+  }
+
+  /// <summary>The command on a host's services: checks the flags, runs the removal, reports to <paramref name="output"/>.</summary>
+  public static async Task<bool> RunAsync(IServiceProvider services, RedactPlayerInput input, TextWriter output)
+  {
     if (input.GameFlag <= 0 || string.IsNullOrWhiteSpace(input.NameFlag))
     {
-      await Console.Out.WriteLineAsync("Give both --game <code> and --name <name>.");
+      await output.WriteLineAsync("Give both --game <code> and --name <name>.");
       return false;
     }
 
-    using var host = input.BuildHost();
-    var redaction = host.Services.GetRequiredService<PlayerRedaction>();
-    var result = await redaction.RedactAsync(input.GameFlag, input.NameFlag, input.DryRunFlag, input.ForceFlag, Console.Out);
+    var result = await services.GetRequiredService<PlayerRedaction>()
+      .RedactAsync(input.GameFlag, input.NameFlag, input.DryRunFlag, input.ForceFlag, output);
     return result is RedactionResult.Removed or RedactionResult.DryRun;
   }
 }
