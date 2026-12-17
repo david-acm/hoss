@@ -45,6 +45,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddSingleton(new FeatureFetch());   // the web: the server keeps the flags
     Services.AddScoped<FeatureMemory>();
     Services.AddSingleton(_ => new SeasonCalendar(Clock));   // the clock reads December: Christmas, where a provider draws it
+    Services.AddSingleton(_ => new Greeter(Clock, count => Pick(count)));   // the landing page's greeting: the line Pick says
     Services.AddSingleton(sp => new SeasonIcons(sp.GetRequiredService<SeasonCalendar>(), Flags));   // the last calendar a test adds
   }
 
@@ -57,6 +58,9 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
 
   /// <summary>The clock the card motion times its queue with; it only moves when a test advances it.</summary>
   protected FakeClock Clock { get; } = new();
+
+  /// <summary>Which greeting line the landing page picks, given how many there are: the first unless a test says.</summary>
+  protected Func<int, int> Pick { get; set; } = _ => 0;
 
   protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 

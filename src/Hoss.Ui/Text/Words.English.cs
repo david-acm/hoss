@@ -91,6 +91,26 @@ public sealed partial record Words
       CodePlaceholder = "6 digits · you join on the last",
       NoSuchGame = code => $"No game {code}. Check the code.",
       CodeUnreachable = "Can't reach the game server. Try again.",
+      Greetings = new()
+      {
+        Morning = [n => $"A morning game, {n}?", n => $"Coffee and cards, {n}?"],
+        Afternoon = [n => $"An afternoon game, {n}?"],
+        Evening = [n => $"An evening game, {n}?"],
+        Night = [n => $"A night game, {n}?", n => $"Up late, {n}?"],
+        Any =
+        [
+          n => $"Back for more, {n}?",
+          n => $"Good to see you, {n}.",
+          n => $"Welcome back, {n}.",
+          n => $"The table missed you, {n}.",
+          n => $"One more game, {n}?",
+          n => $"Feeling lucky, {n}?",
+          n => $"The cards are waiting, {n}.",
+          n => $"Bidding big today, {n}?",
+          n => $"Shall we deal, {n}?",
+        ],
+      },
+      ChangeName = "Change name",
       NewToHoss = "New to Hoss?",
       LearnToPlay = "LEARN TO PLAY",
       WhatsNew = "What's new",

@@ -136,6 +136,12 @@ public sealed record LandingWords
   /// <summary>Under the code field when the server can't say whether the game exists.</summary>
   public required string CodeUnreachable { get; init; }
 
+  /// <summary>The greeting to a player whose name this device remembers, said in place of the name field.</summary>
+  public required GreetingWords Greetings { get; init; }
+
+  /// <summary>The greeting's button, as a screen reader names it: it opens the name field again.</summary>
+  public required string ChangeName { get; init; }
+
   public required string NewToHoss { get; init; }
   public required string LearnToPlay { get; init; }
   public required string WhatsNew { get; init; }
@@ -257,4 +263,31 @@ public sealed record LinkWords
   public required string About { get; init; }
   public required string Privacy { get; init; }
   public required string Support { get; init; }
+}
+
+/// <summary>
+/// The landing page's greetings (owner): short, warm, never gendered, each with the player's name. A part of the day
+/// has its own lines (from the device's local time, <see cref="Hoss.Ui.Greeter"/>), said along with the any-time ones.
+/// Every language has as many lines per part as English (WordsShould).
+/// </summary>
+public sealed record GreetingWords
+{
+  public required IReadOnlyList<Func<string, string>> Any { get; init; }
+  public required IReadOnlyList<Func<string, string>> Morning { get; init; }
+  public required IReadOnlyList<Func<string, string>> Afternoon { get; init; }
+  public required IReadOnlyList<Func<string, string>> Evening { get; init; }
+  public required IReadOnlyList<Func<string, string>> Night { get; init; }
+
+  /// <summary>The lines said in <paramref name="part"/>: its own first, then the any-time ones.</summary>
+  public IReadOnlyList<Func<string, string>> At(DayPart part) =>
+  [
+    .. part switch
+    {
+      DayPart.Morning => Morning,
+      DayPart.Afternoon => Afternoon,
+      DayPart.Evening => Evening,
+      _ => Night,
+    },
+    .. Any,
+  ];
 }

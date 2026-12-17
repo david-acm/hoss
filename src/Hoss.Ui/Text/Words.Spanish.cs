@@ -100,6 +100,26 @@ public sealed partial record Words
       CodePlaceholder = "6 cifras · entras con la última",
       NoSuchGame = code => $"No hay partida {code}. Revisa el código.",
       CodeUnreachable = "No hay conexión con el servidor. Inténtalo otra vez.",
+      Greetings = new()
+      {
+        Morning = [n => $"¿Una partida mañanera, {n}?", n => $"¿Café y cartas, {n}?"],
+        Afternoon = [n => $"¿Una partida por la tarde, {n}?"],
+        Evening = [n => $"¿Una partida esta noche, {n}?"],
+        Night = [n => $"¿Una partida nocturna, {n}?", n => $"¿Desvelándote, {n}?"],
+        Any =
+        [
+          n => $"¿Vienes por más, {n}?",
+          n => $"Qué gusto verte, {n}.",
+          n => $"¡Hola de nuevo, {n}!",
+          n => $"La mesa te extrañaba, {n}.",
+          n => $"¿Otra partida, {n}?",
+          n => $"¿Con suerte hoy, {n}?",
+          n => $"Las cartas te esperan, {n}.",
+          n => $"¿Apostamos fuerte hoy, {n}?",
+          n => $"¿Repartimos, {n}?",
+        ],
+      },
+      ChangeName = "Cambiar nombre",
       NewToHoss = "¿Primera vez?",
       LearnToPlay = "APRENDE A JUGAR",
       WhatsNew = "Novedades",
