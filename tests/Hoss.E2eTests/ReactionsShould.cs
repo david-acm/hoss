@@ -311,6 +311,14 @@ public sealed class ReactionsShould(HossAppFixture app)
       await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('top', 'groan', s[1]); window.__shout('bottom', 'cheer', s[2]); }", seats);
     }, theme, InSpanish, viewports: [Screens.Viewports[0], .. Screens.Phones]);
 
+    // The owner's own lines, the single long words at your own bubble on the small phones.
+    object[] owners = [Staged("¡Pamplinas!"), Staged("¡Grosero!"), Staged("¡Miércoles!")];
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"es-reaction-owner-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('top', 'groan', s[1]); window.__shout('bottom', 'groan', s[2]); }", owners);
+    }, theme, InSpanish, viewports: [Screens.Viewports[0], .. Screens.Phones]);
+
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"es-reaction-burst-{theme}", "/", async page =>
     {
       await StageAsync(api, page);
