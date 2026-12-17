@@ -121,10 +121,10 @@ test('takes no notice of a device without motion sensors', () => {
   assert.equal(b.motion(sky, { acceleration: { x: null, y: 0, z: 0 }, rotationRate: { alpha: NaN, beta: 0, gamma: 0 } }, 0), false);
 });
 
-// The made-up iPhone readings (tests/Hoss.E2eTests/BlizzardTraces.js, a plain script): a firm shake must start the
+// The made-up iPhone readings (BlizzardTraces.js, a plain script): a firm shake must start the
 // blizzard within 2 s of its `from`; everyday handling, a gentle wiggle and brisk tilts never.
 const scope = {};
-vm.runInNewContext(readFileSync(new URL('../Hoss.E2eTests/BlizzardTraces.js', import.meta.url), 'utf8'), scope);
+vm.runInNewContext(readFileSync(new URL('./BlizzardTraces.js', import.meta.url), 'utf8'), scope);
 const traces = scope.blizzardTraces();
 
 const started = trace => {
