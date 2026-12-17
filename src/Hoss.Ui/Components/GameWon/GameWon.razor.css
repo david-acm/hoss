@@ -29,6 +29,12 @@
   gap: 16px;
 }
 
+/* In season the ribbon stands between the top row of stars and GAME OVER (below), so the hero keeps a shallower zone:
+   the room PLAY AGAIN needs above an iPhone's home indicator. :where keeps the short phone's padding below winning. */
+.hero:where(:has(.christmas-ribbon)) {
+  padding-top: 30px;
+}
+
 .over {
   font-family: var(--hoss-font-label);
   font-weight: 500;
