@@ -15,7 +15,7 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 
 | What | Where it comes from | Where it is kept | Who sees it |
 |---|---|---|---|
-| Player name (typed on the landing page, `MaxLength="30"` in the UI; no server limit beyond "not empty, not taken at the table") | `JoinGame` (`src/Hoss/Features/JoinGame`) | `PlayerJoinedV2.Name` in the game's stream (`pc_events`) and the `HossGame` snapshot | Everyone who opens the game by its code: `GetGame` without a seat returns names, scores, played cards (`GameView`) |
+| Player name (typed on the landing page; the server keeps it as `Domain/PlayerName` cleans it: invisible characters dropped, spaces collapsed, at most 30 characters, not on the short blocklist, not taken at the table) | `JoinGame` (`src/Hoss/Features/JoinGame`) | `PlayerJoinedV2.Name` in the game's stream (`pc_events`) and the `HossGame` snapshot | Everyone who opens the game by its code: `GetGame` without a seat returns names, scores, played cards (`GameView`) |
 | Seat token | `JoinGame` returns it once (`Domain/SeatToken.New`) | Only its SHA-256 (`SeatToken.Hash`, `PlayerJoinedV2.SeatTokenHash`); [ADR 0005](decisions/0005-seat-tokens.md) | Nobody; the server compares hashes |
 | Game history: seats, ready, deal, bids, trump, cards, tricks, scores, leaving/returning, bots, rematch | Every slice under `src/Hoss/Features` | Events in the `hoss-{id}` stream with Polecat's timestamp | As above (the public view) |
 | Rematch | `Rematch` | A new stream with the same names and seat-token hashes | As above |

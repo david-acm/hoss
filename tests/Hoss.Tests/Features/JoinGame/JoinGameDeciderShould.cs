@@ -50,6 +50,23 @@ public class JoinGameDeciderShould
       .Should().Equal(new PlayerNameTaken("ann"));
 
   [Fact]
+  public void Store_the_name_cleaned_of_invisible_characters_and_extra_spaces() =>
+    Join(Given(Created), " A\u200Bnn   \u202EMarie ", Team.EastWest).Should().Equal(Took(1, "Ann Marie", Team.EastWest, 1));
+
+  [Fact]
+  public void Reject_a_name_longer_than_thirty_characters() =>
+    Join(Given(Created), new string('a', 31), Team.NorthSouth).Should().Equal(new PlayerNameTooLong(31, 30));
+
+  [Fact]
+  public void Reject_a_name_on_the_blocklist() =>
+    Join(Given(Created), "b1tch", Team.NorthSouth).Should().Equal(new PlayerNameNotAllowed());
+
+  [Fact]
+  public void Reject_a_name_already_at_the_table_once_invisible_characters_are_removed() =>
+    Join(Given(Created, Joined(1, "Ann", Team.NorthSouth, 0)), "A\u200Bnn", Team.EastWest)
+      .Should().Equal(new PlayerNameTaken("Ann"));
+
+  [Fact]
   public void Keep_the_seat_token_hash_on_the_seat() =>
     Given([Created, .. Join(Given(Created), "Ann", Team.NorthSouth)]).Player(new PlayerId(1))!.SeatTokenHash.Should().Be(TokenHash);
 }
