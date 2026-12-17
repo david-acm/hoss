@@ -71,6 +71,15 @@ public class BotSimulationShould
     result.Wins.Should().BeGreaterThan(result.Games / 2, result.ToString());
   }
 
+  /// <summary>A bidding smoke per PR: on the same few games Hard is set on under a quarter of the bids it wins.</summary>
+  [Fact]
+  public void Keep_Hard_from_being_set_on_many_of_a_few_games_bids()
+  {
+    var result = BotMatch.Run(BotLevel.Hard, BotLevel.Medium, QuickHardGames);
+
+    result.SetRate.Should().BeLessThan(0.25, result.Bidding);
+  }
+
   private const int QuickHardGames = 3;
 
   /// <summary>
