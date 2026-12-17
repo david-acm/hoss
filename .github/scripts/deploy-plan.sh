@@ -14,7 +14,7 @@
 # Inputs (env): TARGET (prod|dev), EVENT (github.event_name), FULL (true|false), REPO, RUN_ID (this run), SHA (this
 #   commit; run from the checkout with full history), and the fingerprint's inputs: AZURE_LOCATION,
 #   AZURE_RESOURCE_GROUP, AZURE_SUBSCRIPTION_ID, SQL_ADMIN_CLIENT_ID, MIN_REPLICAS, DATABASE_SKU, BUDGET_ALERT_EMAIL,
-#   FEEDBACK_INBOX_KEY; gh authenticated (GH_TOKEN with actions: read).
+#   AVAILABILITY_TEST, FEEDBACK_INBOX_KEY; gh authenticated (GH_TOKEN with actions: read).
 # Outputs: full=true|false, fingerprint (16 hex characters) on stdout and in $GITHUB_OUTPUT; the reason in the summary.
 # Tested by tests/scripts/deploy-gate.test.sh (fake gh, a throwaway repository).
 set -euo pipefail
@@ -29,7 +29,8 @@ SHA="${SHA:?SHA is required}"
 # What reaches Bicep from outside git. The inbox key goes in only through the hash, never printed.
 fingerprint="$(printf '%s\n' "target=$TARGET" "location=${AZURE_LOCATION:-}" "resource_group=${AZURE_RESOURCE_GROUP:-}" \
   "subscription=${AZURE_SUBSCRIPTION_ID:-}" "sql_admin=${SQL_ADMIN_CLIENT_ID:-}" "min_replicas=${MIN_REPLICAS:-}" \
-  "database_sku=${DATABASE_SKU:-}" "budget_email=${BUDGET_ALERT_EMAIL:-}" "inbox_key=${FEEDBACK_INBOX_KEY:-}" \
+  "database_sku=${DATABASE_SKU:-}" "budget_email=${BUDGET_ALERT_EMAIL:-}" "availability_test=${AVAILABILITY_TEST:-}" \
+  "inbox_key=${FEEDBACK_INBOX_KEY:-}" \
   | sha256sum | cut -c1-16)"
 # The paths whose change means the infrastructure steps must run.
 readonly INFRA_PATHS=(infra .github/workflows/deploy.yml .github/workflows/deploy-azure.yml)
@@ -70,7 +71,7 @@ done < <(jq -r --arg self "$RUN_ID" '.workflow_runs[] | select(.event != "pull_r
 
 [ -n "$last_sha" ] || decide true "no earlier deploy on main recorded the infrastructure it applied."
 [ "$last_fp" = "$fingerprint" ] \
-  || decide true "a deploy variable (MIN_REPLICAS, DATABASE_SKU, BUDGET_ALERT_EMAIL, AZURE_LOCATION, ...) or the inbox key changed since run $last_run."
+  || decide true "a deploy variable (MIN_REPLICAS, DATABASE_SKU, BUDGET_ALERT_EMAIL, AVAILABILITY_TEST, AZURE_LOCATION, ...) or the inbox key changed since run $last_run."
 git cat-file -e "${last_sha}^{commit}" 2>/dev/null || decide true "the last deploy's commit ${last_sha:0:7} is not in this history."
 git merge-base --is-ancestor "$last_sha" "$SHA" 2>/dev/null \
   || decide true "the last deploy's commit ${last_sha:0:7} is not an ancestor of ${SHA:0:7}."

@@ -410,7 +410,8 @@ as in step 1.
 
 | Variable | Default | When to set it |
 |---|---|---|
-| `BUDGET_ALERT_EMAIL` | empty, so **no budget is created** | Recommended. One address; it gets an email at 80% and 100% of $20/month for `rg-hoss-prod`. |
+| `BUDGET_ALERT_EMAIL` | empty, so **no budget and no alerts are created** | Recommended. One address; it gets an email at 80% and 100% of $20/month for `rg-hoss-prod`, and the prod uptime and error alerts ([deploy.md](deploy.md#uptime-and-error-alerts), [runbook.md](runbook.md)). |
+| `AVAILABILITY_TEST` | unset: **off**, no uptime test and no site-down alert (the 5xx and exception alerts still run) | `true` turns on the prod availability test (every 5 minutes) and its site-down alert: do it before App Store submission. While it runs the app never scales to zero: about $34 a month more, plus about $31 a month of test runs ([deploy.md](deploy.md#uptime-and-error-alerts)). |
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
 | `DATABASE_SKU` | unset: `Basic`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |

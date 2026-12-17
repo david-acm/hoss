@@ -106,6 +106,21 @@
     },
     {
       "calls": [
+        "RefreshAsync"
+      ],
+      "method": "GET",
+      "route": "/api/games/{gameId}",
+      "query": [
+        "advice",
+        "playerId"
+      ],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ]
+    },
+    {
+      "calls": [
         "AddBotAsync",
         "AskPartnerCardAsync",
         "DealAsync",
@@ -497,6 +512,17 @@
         "legalPlays": "array(card)",
         "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
         "winningSeat": "integer?",
+        "advice": "object?",
+        "advice.reason": "integer",
+        "advice.bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)?",
+        "advice.trump": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.tricks": "integer?",
+        "advice.card": "card?",
+        "advice.ask": "enum(Skip|BestCard|BestOf)?",
+        "advice.askSuit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.discard": "card?",
+        "advice.beatsPartner": "array(card)",
+        "advice.nextOpponent": "integer?",
         "traceParent": "string?"
       }
     },
@@ -641,6 +667,17 @@
         "legalPlays": "array(card)",
         "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
         "winningSeat": "integer?",
+        "advice": "object?",
+        "advice.reason": "integer",
+        "advice.bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)?",
+        "advice.trump": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.tricks": "integer?",
+        "advice.card": "card?",
+        "advice.ask": "enum(Skip|BestCard|BestOf)?",
+        "advice.askSuit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.discard": "card?",
+        "advice.beatsPartner": "array(card)",
+        "advice.nextOpponent": "integer?",
         "traceParent": "string?"
       }
     },
