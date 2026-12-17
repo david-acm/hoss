@@ -15,7 +15,7 @@
 
 <div class="modal-scrim" data-enter="rise" data-leave="@(Closing ? "fade" : null)" data-testid="hand-summary-scrim">
   <div class="summary @(Summary.Made ? "made" : "set") @(Summary.Ours ? "ours" : "theirs") @(Summary.Big ? "big" : "")" role="dialog" aria-modal="true"
-       aria-label="Hand result: @Summary.Headline @Summary.Points" data-testid="hand-summary">
+       aria-label="@W.Table.HandResult(Summary.Headline, Summary.Points)" data-testid="hand-summary">
     <div class="banner">
       @if (Summary.Ours && Summary.Made)
       {
@@ -23,30 +23,34 @@
       }
       <SeasonSprig TestId="summary-season" Class="corner" />
       <Nativity TestId="summary-nativity" Class="corner-right" />
-      <div class="hand" data-testid="summary-hand">HAND @Summary.HandNumber</div>
+      <div class="hand" data-testid="summary-hand">@W.Table.HandNumber(Summary.HandNumber)</div>
       <div class="headline" data-testid="summary-headline">@Summary.Headline</div>
       <div class="points" data-testid="summary-points">@Summary.Points</div>
       <div class="line" data-testid="summary-line"><SuitText Text="@Summary.TrumpLine" /></div>
     </div>
 
-    <ScoreChange Us="Summary.ScoreUs" Them="Summary.ScoreThem" ChangeUs="Summary.ChangeUs" ChangeThem="Summary.ChangeThem" TestId="summary-score" Count="true" Big="Summary.Big" />
+    <ScoreChange UsLabel="@W.Table.Us" ThemLabel="@W.Table.Them" Us="Summary.ScoreUs" Them="Summary.ScoreThem" ChangeUs="Summary.ChangeUs" ChangeThem="Summary.ChangeThem" TestId="summary-score" Count="true" Big="Summary.Big" />
 
-    <button type="button" class="main" data-testid="next-hand" disabled="@(Busy || Closing || (_cooling && !Continue))" @ref="_next" @onclick="OnNext">@(Continue ? "CONTINUE" : "NEXT HAND")</button>
+    <button type="button" class="main" data-testid="next-hand" disabled="@(Busy || Closing || (_cooling && !Continue))" @ref="_next" @onclick="OnNext">@(Continue ? W.Table.Continue : W.Table.NextHand)</button>
     @if (_cooling && !Closing)
     {
       <div class="cooldown" data-testid="summary-cooldown" style="--cooldown: @(CoolDown.TotalMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture))ms">
         <div class="bar" aria-hidden="true"><span></span></div>
-        <div class="note">@(Continue ? $"{Dealer} can deal in a moment" : "Give the table a moment to read it")</div>
+        <div class="note">@(Continue ? W.Table.CanDealSoon(Dealer ?? "") : W.Table.ReadIt)</div>
       </div>
     }
     @if (SeeHands)
     {
-      <button type="button" class="quiet" data-testid="see-hands" disabled="@Closing" @onclick="OnSeeHands">SEE THE HANDS</button>
+      <button type="button" class="quiet" data-testid="see-hands" disabled="@Closing" @onclick="OnSeeHands">@W.Table.SeeTheHands</button>
     }
   </div>
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   /// <summary>How long everyone gets to read the summary before the dealer can deal the next hand.</summary>
   public static readonly TimeSpan CoolDown = TimeSpan.FromSeconds(5);
 

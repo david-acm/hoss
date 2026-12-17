@@ -198,5 +198,8 @@ public sealed partial record Words
       Privacy = "Privacidad",
       Support = "Ayuda",
     },
+    Table = SpanishTable(),
+    Coach = SpanishCoach(),
+    Errors = SpanishErrors(),
   };
 }

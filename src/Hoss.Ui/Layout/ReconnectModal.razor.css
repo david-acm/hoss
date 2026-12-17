@@ -125,3 +125,17 @@
     transform: scale(.6);
   }
 }
+
+/* Each line is here in every language (lang="en" / lang="es"): only the page's language shows. The page is English
+   unless LanguageProvider has marked it Spanish. */
+.say[lang="es"] {
+  display: none;
+}
+
+:root[lang|="es"] .say[lang="es"] {
+  display: inline;
+}
+
+:root[lang|="es"] .say[lang="en"] {
+  display: none;
+}

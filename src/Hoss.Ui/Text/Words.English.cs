@@ -188,5 +188,8 @@ public sealed partial record Words
       Privacy = "Privacy",
       Support = "Support",
     },
+    Table = EnglishTable(),
+    Coach = EnglishCoach(),
+    Errors = EnglishErrors(),
   };
 }

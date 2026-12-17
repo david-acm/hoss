@@ -10,13 +10,13 @@ namespace Hoss.Ui.Table;
 public static class BidHint
 {
   /// <summary>The hint for <paramref name="hand"/>, or null without cards.</summary>
-  public static string? For(IReadOnlyList<Card> hand)
+  public static string? For(IReadOnlyList<Card> hand, Text.Words? words = null)
   {
     if (hand.Count == 0)
       return null;
 
     var trump = HandStrength.Best(hand, HandStrength.Tricks);
     var tricks = (int)Math.Round(HandStrength.Tricks(hand, trump), MidpointRounding.AwayFromZero);
-    return $"≈ {tricks} trick{(tricks == 1 ? "" : "s")} if {CardText.Symbol(trump)} is trump";
+    return (words ?? Text.Words.English).Table.BidHint(tricks, CardText.Symbol(trump));
   }
 }

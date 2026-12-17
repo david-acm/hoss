@@ -163,7 +163,7 @@
       <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
     }
 
-    @if (Session.Error is { } error)
+    @if (Session.ErrorIn(W) is { } error)
     {
       <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
     }

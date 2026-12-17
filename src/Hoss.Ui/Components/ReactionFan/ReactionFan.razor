@@ -10,7 +10,7 @@
   <div class="fan peek" data-testid="reaction-peek" aria-hidden="true" style="@PeekStyle" @onclick="OnPeekTap">
     @foreach (var id in QuickReactions.All.Take(ReactionHint.Chips))
     {
-      var shout = QuickReactionWords.ShoutOf(id)!;
+      var shout = QuickReactionWords.ShoutOf(id, W.Language)!;
       <span class="quick @(shout.Alone ? "solo" : "")">@shout.Text</span>
     }
   </div>
@@ -18,10 +18,10 @@
 @if (Open)
 {
   <div class="fan-scrim" data-testid="reaction-fan-scrim" @onclick="OnClose"></div>
-  <div class="fan" role="menu" aria-label="Say something to the table" data-testid="reaction-fan" @onkeydown="OnKeyDown">
+  <div class="fan" role="menu" aria-label="@W.Table.SayToTable" data-testid="reaction-fan" @onkeydown="OnKeyDown">
     @foreach (var id in QuickReactions.All)
     {
-      var shout = QuickReactionWords.ShoutOf(id)!;
+      var shout = QuickReactionWords.ShoutOf(id, W.Language)!;
       <button type="button" role="menuitem" class="quick @(shout.Alone ? "solo" : "")" data-testid="quick-@id"
               disabled="@Waiting" aria-label="@shout.Spoken" @onclick="() => OnPick.InvokeAsync(id)">@shout.Text</button>
     }
@@ -29,6 +29,10 @@
 }
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   [Parameter]
   public bool Open { get; set; }
 

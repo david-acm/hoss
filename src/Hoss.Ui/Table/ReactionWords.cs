@@ -110,7 +110,8 @@ public static class GameOverWords
 public static class VoidWords
 {
   /// <summary>The words for having none of <paramref name="led"/>, its glyph drawn in the body face by the bubble.</summary>
-  public static WordList For(Hoss.Domain.Suit led) => BySuit[led];
+  public static WordList For(Hoss.Domain.Suit led, Text.Language language = Text.Language.English) =>
+    language == Text.Language.Spanish ? SpanishShouts.Void(led) : BySuit[led];
 
   private static readonly Dictionary<Hoss.Domain.Suit, WordList> BySuit = Enum.GetValues<Hoss.Domain.Suit>()
     .ToDictionary(suit => suit, suit => new WordList(ReactionMood.Tease, [$"I don't have a {CardText.Symbol(suit)}!"]));

@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Hoss.Domain;
 using Hoss.Features.CreateGame;
+using Hoss.Features.GetFeatures;
+using Hoss.Features.QuickReactions;
 using Hoss.Features.GetGame;
 using Hoss.Features.JoinGame;
 using Hoss.Ui.Table;
@@ -264,6 +266,71 @@ public sealed class ReactionsShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-staged].burst.solo")).ToBeVisibleAsync();
     }, theme);
   }
+
+  /// <summary>
+  /// The shouts in Spanish (Table/SpanishShouts): at a table in Spanish, every shout a seat can say (the moments', the
+  /// season's, the bots' and the quick reactions') fits its bubble at every spot, on the phones too; the frames show the
+  /// longest ones by the seats and an emoji burst, for the owner's review.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepEverySpanishShoutInsideItsBubble(string theme)
+  {
+    using var spanish = app.WithFeature(HossFeatures.Spanish);
+    using var api = app.Api();
+    var said = SeatWords.SelectMany(list => list.In(Hoss.Ui.Theme.Season.Christmas, Hoss.Ui.Text.Language.Spanish).Shouts)
+      .Concat(BotVoices.All.SelectMany(v => v.LinesIn(Hoss.Ui.Text.Language.Spanish).Values).SelectMany(l => l.Shouts))
+      .Concat(QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id, Hoss.Ui.Text.Language.Spanish)!))
+      .Distinct().ToArray();
+    var shouts = said.Select(Staged).ToArray();
+    var longest = said.OrderByDescending(s => s.Text.Length).Take(3).Select(Staged).ToArray();
+    var misses = new List<string>();
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"es-reaction-long-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      (await page.EvaluateAsync<string>("document.documentElement.lang")).Should().Be("es");
+
+      var size = page.ViewportSize!;
+      foreach (var miss in await page.EvaluateAsync<string[]>("s => window.__fits(['left', 'right', 'top', 'bottom'], s)", shouts))
+        misses.Add($"{theme} {size.Width}x{size.Height}: {miss}");
+
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('right', 'tease', s[1]); window.__shout('bottom', 'cheer', s[2]); }", longest);
+    }, theme, InSpanish, viewports: [.. Screens.Viewports, .. Screens.Phones]);
+
+    object[] seats =
+    [
+      Staged(SpanishShouts.Of(TrumpedWords.Victim).Shouts.Single(s => s.Emoji == "😭")),
+      Staged(QuickReactionWords.ShoutOf(QuickReactions.SorryPartner, Hoss.Ui.Text.Language.Spanish)!),
+      Staged(SpanishShouts.Of(TrickWords.Winner).Shouts.Single(s => s.Emoji == "😏")),
+    ];
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"es-reaction-emoji-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('top', 'groan', s[1]); window.__shout('bottom', 'cheer', s[2]); }", seats);
+    }, theme, InSpanish, viewports: [Screens.Viewports[0], .. Screens.Phones]);
+
+    // The owner's own lines, the single long words at your own bubble on the small phones.
+    object[] owners = [Staged("¡Pamplinas!"), Staged("¡Grosero!"), Staged("¡Miércoles!")];
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"es-reaction-owner-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('left', 'groan', s[0]); window.__shout('top', 'groan', s[1]); window.__shout('bottom', 'groan', s[2]); }", owners);
+    }, theme, InSpanish, viewports: [Screens.Viewports[0], .. Screens.Phones]);
+
+    await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"es-reaction-burst-{theme}", "/", async page =>
+    {
+      await StageAsync(api, page);
+      await page.EvaluateAsync("s => { window.__hideLive(); window.__shout('centre', 'cheer', s); }",
+        Staged(SpanishShouts.Of(SetWords.Theirs).Shouts.First()));
+    }, theme, InSpanish, viewports: [Screens.Viewports[0]]);
+
+    string.Join(Environment.NewLine, misses).Should().BeEmpty("a Spanish shout must fit its bubble and the bubble the table");
+  }
+
+  /// <summary>As the Settings row leaves it once Español is picked.</summary>
+  private static readonly Dictionary<string, string> InSpanish = new() { ["hoss-settings"] = """{"language":"es"}""" };
 
   /// <summary>The lists a seat says (in a bubble by the seat); the rest burst out in the centre.</summary>
   private static readonly WordList[] SeatWords =

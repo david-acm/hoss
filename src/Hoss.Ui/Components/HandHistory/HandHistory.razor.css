@@ -67,6 +67,7 @@ tbody .hand { font-weight: 600; }
 .line ::deep .team-marker {
   width: 9px;
   height: 9px;
+  --team-ring: 2.5px;   /* a 2px ring looks faint this small */
 }
 
 /* The bidder's name only where there is room. */

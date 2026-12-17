@@ -4,7 +4,7 @@
    (NEXT) the other suits: the same-colour suit with a gap where its jack was, and one suit of the other colour whole. *@
 
 <div class="ladder" data-testid="coach-ladder" data-part="@Part" role="img" aria-label="@Label">
-  <span class="ends" aria-hidden="true"><span>HIGH</span><span>LOW</span></span>
+  <span class="ends" aria-hidden="true"><span>@W.Coach.High</span><span>@W.Coach.Low</span></span>
   @if (Part == Hoss.Ui.Table.CoachLadder.Trump)
   {
     <div class="row">
@@ -14,7 +14,7 @@
           <PlayingCard Card="card" Trump="Trump" />
           @if (i < 2)
           {
-            <span class="bar-label" data-testid="ladder-bar">@(i == 0 ? "RIGHT BAR" : "LEFT BAR")</span>
+            <span class="bar-label" data-testid="ladder-bar">@(i == 0 ? W.Coach.RightBar : W.Coach.LeftBar)</span>
           }
         </span>
       }
@@ -44,6 +44,10 @@
 </div>
 
 @code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
   private static readonly Rank[] Ranks = [Rank.Ace, Rank.King, Rank.Queen, Rank.Jack, Rank.Ten, Rank.Nine];
 
   [Parameter, EditorRequired]
@@ -61,6 +65,6 @@
   private Suit OtherColour => Enum.GetValues<Suit>().First(s => s != Trump && s != Trumps.SameColour(Trump));
 
   private string Label => Part == Hoss.Ui.Table.CoachLadder.Trump
-    ? $"Trump from high to low: right bar, left bar, then ace, king, queen, ten, nine of {Trump.ToString().ToLowerInvariant()}"
-    : $"Other suits from high to low: ace, king, queen, jack, ten, nine; {Trumps.SameColour(Trump).ToString().ToLowerInvariant()} has no jack";
+    ? W.Coach.TrumpLadderLabel(W.Table.SuitName(Trump).ToLowerInvariant())
+    : W.Coach.OtherSuitsLabel(W.Table.SuitName(Trumps.SameColour(Trump)).ToLowerInvariant());
 }

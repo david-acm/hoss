@@ -1,21 +1,37 @@
+@using Hoss.Ui.Text
 @* Blazor's reconnect UI (the .NET 10 ReconnectModal pattern), themed: Blazor finds #components-reconnect-modal,
    sets a components-reconnect-* class on it and raises components-reconnect-state-changed; the script opens it,
    keeps retrying, and reloads the page when the circuit is gone (the server restarted, a deploy rolled). The
    reloaded table (/games/{id}/play?playerId=N, or the landing page's SeatMemory card) puts the player back in
    their seat. Rendered statically by the host's App, outside the circuit it reports on; the --hoss-* variables
-   are already on the page from HossThemeProvider. *@
+   are already on the page from HossThemeProvider. Outside the circuit there are no page words either, so every line
+   is here in each language (lang="en" / lang="es"), and the CSS shows the one the page's lang attribute names
+   (LanguageProvider keeps it in step while the game runs). *@
 <script type="module" src="_content/Hoss.Ui/Layout/ReconnectModal.razor.js"></script>
 
 <dialog id="components-reconnect-modal" class="hoss-reconnect" data-nosnippet aria-live="polite">
   <div class="reconnect-banner">
     <div class="reconnect-pulse" aria-hidden="true"><span></span><span></span></div>
-    <p class="headline first-attempt-visible retrying-visible" data-testid="reconnecting">RECONNECTING…</p>
-    <p class="detail first-attempt-visible">Hold on, the table is still there.</p>
-    <p class="detail retrying-visible">Trying again in <span id="components-seconds-to-next-attempt"></span> s.</p>
-    <p class="headline failed-visible" data-testid="reconnect-failed">CAN'T REACH THE TABLE</p>
-    <p class="detail failed-visible">Still trying. Your seat is kept.</p>
-    <button id="components-reconnect-button" type="button" class="failed-visible">TRY NOW</button>
-    <p class="headline paused-visible">PAUSED</p>
-    <button id="components-resume-button" type="button" class="paused-visible">RESUME</button>
+    <p class="headline first-attempt-visible retrying-visible" data-testid="reconnecting">@Say(w => w.Reconnecting)</p>
+    <p class="detail first-attempt-visible">@Say(w => w.HoldOn)</p>
+    <p class="detail retrying-visible">@Say(w => w.TryingAgainIn) <span id="components-seconds-to-next-attempt"></span> s.</p>
+    <p class="headline failed-visible" data-testid="reconnect-failed">@Say(w => w.CantReach)</p>
+    <p class="detail failed-visible">@Say(w => w.StillTrying)</p>
+    <button id="components-reconnect-button" type="button" class="failed-visible">@Say(w => w.TryNow)</button>
+    <p class="headline paused-visible">@Say(w => w.Paused)</p>
+    <button id="components-resume-button" type="button" class="paused-visible">@Say(w => w.Resume)</button>
   </div>
 </dialog>
+
+@code {
+  private static readonly Words[] Languages = [Words.English, Words.Spanish];
+
+  /// <summary>One line in every language, each in a span marked with its lang.</summary>
+  private static RenderFragment Say(Func<ErrorWords, string> line) => __builder =>
+  {
+    foreach (var words in Languages)
+    {
+      <span class="say" lang="@words.Tag">@line(words.Errors)</span>
+    }
+  };
+}

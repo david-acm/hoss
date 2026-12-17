@@ -19,6 +19,7 @@ using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
 using Hoss.Features.SubmitFeedback;
 using Hoss.Features.Usage;
+using Hoss.Ui.Text;
 
 namespace Hoss.Ui;
 
@@ -129,8 +130,18 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
 
   public GameResponse? Game { get; private set; }
 
-  /// <summary>The last failure, worded for the player; cleared when the next command (or load) starts.</summary>
-  public string? Error { get; private set; }
+  /// <summary>The last failure, worded for the player in English; cleared when the next command (or load) starts.</summary>
+  public string? Error
+  {
+    get => _problem?.Invoke(Words.English.Errors);
+    private set => _problem = value is null ? null : _ => value;
+  }
+
+  /// <summary>The last failure in <paramref name="words"/>' language (the page's), or null.</summary>
+  public string? ErrorIn(Words words) => _problem?.Invoke(words.Errors);
+
+  /// <summary>The last failure, to be worded in the page's language (<see cref="ErrorIn"/>).</summary>
+  private Func<ErrorWords, string>? _problem;
 
   /// <summary>The <see cref="Error"/> of a command whose answer never arrived: it may have been applied, and the re-read shows it.</summary>
   public const string AnswerLost = "The connection dropped before the answer came. The table shows where things stand.";
@@ -156,13 +167,13 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
         continue;
       // No answer: nothing to show yet, so say the server can't be reached (a game it did create is simply never used).
       if (response.StatusCode == NoAnswer)
-        return Fail(Unreachable);
+        return Fail(w => w.Unreachable);
       if (!await Succeeded(response, ct))
         return null;
       return (await response.Content.ReadFromJsonAsync<CreateGameResponse>(ct))!.GameId;
     }
 
-    return Fail("Couldn't create a game. Try again.");
+    return Fail(w => w.CreateFailed);
   }
 
   /// <summary>
@@ -205,7 +216,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       if (response.StatusCode == NoAnswer)
-        return Fail(Unreachable);
+        return Fail(w => w.Unreachable);
       if (!await Succeeded(response, ct) || await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is not { } joined)
         return null;
 
@@ -217,7 +228,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return Error is null ? joined.GameId : null;
     }
 
-    return Fail("Couldn't create a game. Try again.");
+    return Fail(w => w.CreateFailed);
   }
 
   /// <summary>
@@ -251,7 +262,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     if (response.StatusCode == NoAnswer)
     {
       if (Error is null or Unreachable)
-        Fail(Unreachable);   // a command's error (its answer lost, say) stays: it says more
+        Fail(w => w.Unreachable);   // a command's error (its answer lost, say) stays: it says more
       return;
     }
 
@@ -260,7 +271,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     if (response.StatusCode == HttpStatusCode.NotFound)
     {
       Game = null;
-      Fail($"There's no game {gameId}.");
+      Fail(w => w.NoSuchGame(gameId));
       return;
     }
 
@@ -464,7 +475,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       await RefreshAsync(ct);
-      return Game?.RematchGameId ?? Fail("Couldn't start the rematch. Try again.");
+      return Game?.RematchGameId ?? Fail(w => w.RematchFailed);
     }
 
     if (!await Succeeded(response, ct))
@@ -617,13 +628,13 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return true;
     if (response.StatusCode == NoAnswer)
     {
-      Fail(AnswerLost);
+      Fail(w => w.AnswerLost);
       return false;
     }
 
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
-      Fail("Someone else moved at the same moment. Try again.");
+      Fail(w => w.Conflict);
       return false;
     }
 
@@ -633,45 +644,15 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     // The app's own words first (they stay in the app, for every language); a rule error's plain detail (a 400) only for a
     // title this build does not know (a rule added after it: docs/decisions/0010-server-sends-results.md).
     var detail = response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(problem?.Detail) ? problem.Detail : null;
-    Fail(Describe(problem?.Title) ?? detail ?? $"Something went wrong ({(int)response.StatusCode}).");
+    var title = problem?.Title;
+    var status = (int)response.StatusCode;
+    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status));
     return false;
   }
 
-  /// <summary>The decider's error event names (ProblemDetails titles), in the player's words.</summary>
-  private static string? Describe(string? title) => title switch
+  private int? Fail(Func<ErrorWords, string> problem)
   {
-    nameof(PlayerNameRequired) => "Enter your name first.",
-    nameof(PlayerNameTaken) => "Someone at this table already has that name.",
-    nameof(TeamFull) => "That team is full.",
-    nameof(PlayerNotInGame) => "You're not seated in this game.",
-    nameof(PlayerAlreadyReady) => "You're already ready.",
-    nameof(NotDealer) => "Only the dealer deals.",
-    nameof(NotYourTurn) => "It's not your turn.",
-    nameof(MustFollowSuit) => "Follow the suit that was asked.",
-    nameof(CardNotInHand) => "That card isn't in your hand.",
-    nameof(BidTooLow) => "Bid higher than the high bid.",
-    nameof(DealerMustBid) => "Everyone passed, so you must bid.",
-    nameof(DoubleHossNotAllowed) => "Only the dealer can answer a Hoss with a Double Hoss.",
-    nameof(UnknownBid) => "That's not a bid.",
-    nameof(WrongStage) => "That can't be done right now.",
-    nameof(PartnerCardAlreadyAsked) => "The swap was already asked for.",
-    nameof(InvalidPartnerRequest) => "Pick what to ask for.",
-    nameof(DiscardRequired) => "Pick a card to give up.",
-    nameof(NoDiscardOnSkip) => "No card is given up without a swap.",
-    nameof(GameNotInPlay) => "The game isn't being played right now.",
-    nameof(PlayerLeftTheGame) => "You left this game. Come back to your seat first.",
-    nameof(NotAPerson) => "Only a person at the table can do that.",
-    nameof(SeatNotLeft) => "A bot already took that seat.",
-    nameof(PlayerNotLeft) => "You're already in your seat.",
-    "BotsNeedAHuman" => "A person has to take the last seat.",
-    ProblemTitles.SeatTokenRequired => "That seat was taken on another browser.",
-    ProblemTitles.DatabaseUnavailable => "The game server is busy. Try again in a moment.",
-    _ => null,
-  };
-
-  private int? Fail(string message)
-  {
-    Error = message;
+    _problem = problem;
     Notify();
     return null;
   }
