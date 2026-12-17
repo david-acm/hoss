@@ -14,10 +14,16 @@ public class AdviceCacheShould
   private static readonly Seat SeatOfCid = new(2);
   private static readonly HossGame CidToBid = After();
 
+  /// <summary>
+  /// A cache whose budget no busy machine reaches, for the tests about what is cached and how it is seeded, not the time
+  /// box (a cold first call on a loaded machine can pass the 250 ms default, and then Medium answers).
+  /// </summary>
+  private static AdviceCache Patient() => new(TimeProvider.System) { Budget = TimeSpan.FromMinutes(1) };
+
   [Fact]
   public async Task Work_out_the_advice_once_for_every_read_of_one_version()
   {
-    var cache = new AdviceCache(TimeProvider.System);
+    var cache = Patient();
 
     var first = await cache.ForAsync(CidToBid, SeatOfCid, CancellationToken.None);
     var again = await cache.ForAsync(CidToBid, SeatOfCid, CancellationToken.None);
@@ -29,7 +35,7 @@ public class AdviceCacheShould
   [Fact]
   public async Task Advise_what_hard_advises_seeded_by_the_game_version_and_seat()
   {
-    var cache = new AdviceCache(TimeProvider.System);
+    var cache = Patient();
 
     var advice = await cache.ForAsync(CidToBid, SeatOfCid, CancellationToken.None);
 
@@ -39,7 +45,7 @@ public class AdviceCacheShould
   [Fact]
   public async Task Work_it_out_again_once_the_game_moved_on()
   {
-    var cache = new AdviceCache(TimeProvider.System);
+    var cache = Patient();
     var later = HossGame.Fold(CidToBid, [Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass), Placed(Bob, Bid.Two),
       new HossEvents.V1.BiddingWon(Bob, Bid.Two)]);
 
