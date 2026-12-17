@@ -9,10 +9,10 @@ namespace Hoss.Domain.Bots;
 /// </summary>
 public static class MediumBot
 {
-  /// <summary>What the partner should add to its tricks: unknown yet, passed, or bid.</summary>
-  private const double PartnerUnknown = 0.8;
-  private const double PartnerPassed = 0.5;
-  private const double PartnerBid = 1.0;
+  /// <summary>What the partner should add to its tricks: unknown yet, passed, or bid (Hard reads others' bids by them too).</summary>
+  internal const double PartnerUnknown = 0.8;
+  internal const double PartnerPassed = 0.5;
+  internal const double PartnerBid = 1.0;
 
   public static BotMove Decide(BotView view, Random rng) => view.Decision switch
   {
