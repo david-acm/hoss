@@ -576,10 +576,12 @@ jobs:
           # browser start-up per job. The heaviest: ButtonCornersShould ~160 s, ChristmasShould ~127 s, PhoneFitShould ~94 s.
           - shard: 1   # ~313 s plus JoinByCodeShould and GreetingShould (new; ~20 s and ~40 s); #262's own run: ~345 s, ButtonCornersShould took 194 s there
             e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould MusicShould ButtonCornersShould RecoverShould JoinByCodeShould GreetingShould
-          - shard: 2   # ~327 s (#262's own run: ~345 s), plus SpanishTableShould (CI's cut: Spanish only, phone, short phone, desktop; ~106 s locally, ~300 s uncut)
-            e2e_classes: FeedbackShould LeaveGameShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould SpanishTableShould
-          - shard: 3   # ~328 s, plus SpanishShould (~23 s); #262's own run: ~335 s
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould
+          # Shards 2 and 3 rebalanced when #292's tablet cases took shard 2's test step past its 10-minute limit (612 s;
+          # main's shard 2 already ran 427-598 s against shard 3's 316-406 s). Per-test sums from the job logs.
+          - shard: 2   # ~460 s with #292's tablet cases (DevicesShould ~105 s, ChristmasShould ~170 s, LogoShould ~43 s)
+            e2e_classes: FeedbackShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
+          - shard: 3   # ~450 s: ~327 s plus SpanishTableShould (~87 s; CI's cut: Spanish only, phone, short phone, desktop) and LeaveGameShould (~34 s), from shard 2
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould SpanishTableShould LeaveGameShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
