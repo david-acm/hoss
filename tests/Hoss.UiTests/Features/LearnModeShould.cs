@@ -4,6 +4,8 @@ using Hoss.Features.PlayWithBots;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
+using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.BiddingTables;
 using static Hoss.UiTests.Harness.Tables;
@@ -115,11 +117,16 @@ public sealed class LearnModeShould : UiTest
 
   // ---- The coach at the table ----
 
-  private IRenderedComponent<Game> Table(GameResponse game, bool lesson = true)
+  private IRenderedComponent<Game> Table(GameResponse game, bool lesson = true, Words? words = null)
   {
     Api.Game = game;
     Navigation.NavigateTo($"/games/{Code}/play?playerId={Ana}" + (lesson ? "&learn=true" : ""));
-    var cut = Render<Game>(p => p.Add(g => g.GameId, Code));
+    var cut = Render<Game>(p =>
+    {
+      p.Add(g => g.GameId, Code);
+      if (words is not null)
+        p.AddCascadingValue(words);
+    });
     cut.WaitForAssertion(() => cut.Find("[data-testid=status]"));
     return cut;
   }
@@ -239,6 +246,33 @@ public sealed class LearnModeShould : UiTest
 
     cut.WaitForAssertion(() => Title(cut).Should().Be("FOLLOW SUIT"));
     cut.FindAll("[data-testid=hand] [data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("card-10S");
+  }
+
+  private static GameResponse PartnerWinningWithBenStillToPlay() =>
+    Playing(["KS", "QS", "AH"], current: 0, leader: 2, plays: [(2, "10S"), (3, "9S")], trump: Suit.Spades)
+      with { Advice = new Advice(AdviceReason.OvertakePartner) { Card = Card.Parse("KS"), NextOpponent = new Seat(1) } };
+
+  [Fact]
+  public void SayWhyToTakeTheTrickFromAWinningPartner()
+  {
+    FlagOn();
+
+    var cut = Table(PartnerWinningWithBenStillToPlay());
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("FOLLOW SUIT"));
+    cut.Find("[data-testid=coach-text]").TextContent.Should().EndWith($"Cy is winning, but Ben plays after you: take it with K{CardText.Symbol(Suit.Spades)} to keep it.");
+    cut.FindAll("[data-testid=hand] [data-coach=focus]").Select(e => e.GetAttribute("data-testid")).Should().Equal("card-KS");
+  }
+
+  [Fact]
+  public void SayWhyToTakeTheTrickFromAWinningPartnerInSpanish()
+  {
+    FlagOn();
+
+    var cut = Table(PartnerWinningWithBenStillToPlay(), words: Words.Spanish);
+
+    cut.WaitForAssertion(() => Title(cut).Should().Be("SIGUE EL PALO"));
+    cut.Find("[data-testid=coach-text]").TextContent.Should().EndWith($"Cy va ganando, pero Ben juega después de ti: gánala con K{CardText.Symbol(Suit.Spades)} para asegurarla.");
   }
 
   [Fact]

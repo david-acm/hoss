@@ -33,6 +33,12 @@ public sealed record Advice(AdviceReason Reason)
 
   /// <summary>In play, with the partner winning the trick: the legal cards that would take it from them (Guided mode's tag).</summary>
   public IReadOnlyList<Card> BeatsPartner { get; init; } = [];
+
+  /// <summary>
+  /// With <see cref="AdviceReason.OvertakePartner"/>: the first opponent to play after the viewer, the reason to take the
+  /// trick from a winning partner.
+  /// </summary>
+  public Seat? NextOpponent { get; init; }
 }
 
 /// <summary>Why the advice is what it is: the app words each one. Only append new members.</summary>
@@ -112,4 +118,10 @@ public enum AdviceReason
 
   /// <summary>Nothing legal takes the trick: a card to throw.</summary>
   CantWin,
+
+  /// <summary>
+  /// The partner is winning the trick, but an opponent still plays after the viewer (<see cref="Advice.NextOpponent"/>):
+  /// a card that takes it from the partner, to keep it for the team.
+  /// </summary>
+  OvertakePartner,
 }

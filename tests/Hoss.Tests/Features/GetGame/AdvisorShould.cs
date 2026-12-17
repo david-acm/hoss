@@ -250,6 +250,41 @@ public class AdvisorShould
   }
 
   [Fact]
+  public void Say_why_to_take_the_trick_from_a_winning_partner_while_an_opponent_still_plays()
+  {
+    // Cid led KC, Dee followed 10C: Cid is winning. Ann has no club and trumps it with KS; Bob plays after her.
+    var game = Given([.. PlayingSpades, Played(Cid, "KC"), Played(Dee, "10C")]);
+
+    var advice = Advisor.Explain(BotView.For(game, SeatOfAnn)!, new BotMove.Play(Card.Parse("KS")));
+
+    advice.Reason.Should().Be(AdviceReason.OvertakePartner);
+    advice.NextOpponent.Should().Be(SeatOfBob, "Bob is the first opponent to play after Ann");
+  }
+
+  [Fact]
+  public void Name_no_opponent_when_the_card_leaves_the_trick_to_the_partner()
+  {
+    var game = Given([.. PlayingSpades, Played(Cid, "KC"), Played(Dee, "10C")]);
+
+    var advice = Advisor.Explain(BotView.For(game, SeatOfAnn)!, new BotMove.Play(Card.Parse("9D")));
+
+    advice.Reason.Should().Be(AdviceReason.PartnerWinning);
+    advice.NextOpponent.Should().BeNull();
+  }
+
+  [Fact]
+  public void Say_plainly_to_take_the_trick_from_a_winning_partner_when_no_opponent_plays_after()
+  {
+    // Cid led JD, Dee took it with QD, Ann followed 9D: Bob plays last and may take it from Dee with AD.
+    var game = Given([.. PlayingSpades, Played(Cid, "JD"), Played(Dee, "QD"), Played(Ann, "9D")]);
+
+    var advice = Advisor.Explain(BotView.For(game, SeatOfBob)!, new BotMove.Play(Card.Parse("AD")));
+
+    advice.Reason.Should().Be(AdviceReason.TakeIt);
+    advice.NextOpponent.Should().BeNull();
+  }
+
+  [Fact]
   public void Tag_the_cards_that_would_take_the_trick_from_the_partner()
   {
     // Cid led KC, Dee followed 10C: Cid is winning. Ann (JC 9D KD JH 9S KS) has no club, so may trump it.

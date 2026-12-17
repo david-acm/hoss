@@ -343,6 +343,19 @@ public class CoachShould
   }
 
   [Fact]
+  public void Say_why_to_take_the_trick_from_the_partner_when_an_opponent_plays_after()
+  {
+    // Cy led 10S, Dee followed 9S: Cy is winning, and Ben plays after Ana.
+    var game = Advised(Playing(["KS", "QS", "AH"], current: 0, leader: 2, plays: [(2, "10S"), (3, "9S")], trump: Suit.Spades),
+      new Advice(AdviceReason.OvertakePartner) { Card = Card.Parse("KS"), NextOpponent = new Seat(1) });
+
+    var line = Next(game, AllBut(CoachTip.Follow))!;
+
+    line.Text.Should().Be($"{S(Suit.Spades)} was led, so play a {S(Suit.Spades)}. Cy is winning, but Ben plays after you: take it with K{S(Suit.Spades)} to keep it.");
+    line.Focus!.Cards.Should().BeEquivalentTo(One("KS"));
+  }
+
+  [Fact]
   public void Suggest_the_advised_card_that_takes_the_trick()
   {
     var game = Advised(Playing(["KS", "AS", "10S"], current: 0, leader: 1, plays: [(1, "QS"), (2, "9S"), (3, "JS")]),

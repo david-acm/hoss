@@ -156,4 +156,16 @@ public sealed class SpanishTableViewShould
     line.Title.Should().Be("TU SALIDA");
     line.Text.Should().Be($"Sales tú. Prueba A{S(Suit.Clubs)}: nadie más tiene una carta de su palo que le gane.");
   }
+
+  [Fact]
+  public void CoachTakingTheTrickFromYourPartnerInSpanish()
+  {
+    var view = View(Playing(["KS", "QS", "AH"], current: 0, leader: 2, plays: [(2, "10S"), (3, "9S")], trump: Suit.Spades)
+      with { Advice = new Advice(AdviceReason.OvertakePartner) { Card = Card.Parse("KS"), NextOpponent = new Seat(1) } });
+
+    var line = Coach.Next(view, Enum.GetValues<CoachTip>().Where(t => t != CoachTip.Follow).ToHashSet())!;
+
+    line.Title.Should().Be("SIGUE EL PALO");
+    line.Text.Should().Be($"Salió {S(Suit.Spades)}, así que juega {S(Suit.Spades)}. Cy va ganando, pero Ben juega después de ti: gánala con K{S(Suit.Spades)} para asegurarla.");
+  }
 }

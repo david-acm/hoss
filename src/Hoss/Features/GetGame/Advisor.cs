@@ -34,6 +34,9 @@ public static class Advisor
     return (bid, trump, HandStrength.Tricks(view.Hand, trump));
   }
 
+  /// <summary>The advice for <paramref name="move"/>, the move chosen for <paramref name="view"/>, with its reason.</summary>
+  internal static Advice Explain(BotView view, BotMove move) => From(view, move);
+
   private static Advice From(BotView view, BotMove move) => move switch
   {
     BotMove.NameTrump(var trump) => new Advice(Why(view, move)) { Trump = trump },
