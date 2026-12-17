@@ -1,3 +1,5 @@
+/* Round shapes only: no suit (♠♥♦♣) and no card is a dot or a ring. Filled or empty tells the teams apart without
+   colour. --team-ring is the ring's stroke; the smallest marker (the hand history's) sets it a touch heavier. */
 .team-marker {
   display: inline-block;
   flex: none;
@@ -7,10 +9,11 @@
 
 .team-marker.us {
   background: var(--hoss-team-us);
-  transform: rotate(45deg) scale(.82);
+  border-radius: var(--hoss-radius-pill);
 }
 
 .team-marker.them {
-  background: var(--hoss-team-them);
+  border: var(--team-ring, 2px) solid var(--hoss-team-them);
   border-radius: var(--hoss-radius-pill);
+  box-sizing: border-box;
 }
