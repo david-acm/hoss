@@ -120,6 +120,14 @@ public sealed class SpanishTableViewShould
   }
 
   [Fact]
+  public void MarkTheBarsDerechoAndIzquierdo()
+  {
+    CardText.Bar(Card.Parse("JS"), Suit.Spades, Words.Spanish.Table).Should().Be("D", "the right bar: derecho");
+    CardText.Bar(Card.Parse("JC"), Suit.Spades, Words.Spanish.Table).Should().Be("I", "the left bar: izquierdo");
+    CardText.Bar(Card.Parse("JS"), Suit.Spades, Words.English.Table).Should().Be("R");
+  }
+
+  [Fact]
   public void HintAtYourBidInSpanish() =>
     BidHint.For(Cards("JS", "JC", "AS", "KS", "QS", "9H"), Words.Spanish).Should().StartWith("≈ ").And.Contain(" manos si ").And.EndWith(" es trump");
 
