@@ -40,6 +40,7 @@ declare -A FILES=(
   [actions-bump]=".github/workflows/ci.yml .github/workflows/ios-build.yml .github/workflows/deploy-azure.yml"
   [dockerfile]="Dockerfile"
   [contracts]="contracts/app-live"
+  [store-listing]="store/en-US/description.txt"
   [release-note]="release-notes/2026-12-14-swap-asks-trump.md"
   [release-script]=".github/scripts/release-links.sh"
   [mac-runner-retry]=".github/workflows/mac-runner-retry.yml .github/scripts/mac-runner.sh"
@@ -56,6 +57,7 @@ declare -A CI=(
   [tests]="build-test chaos coverage e2e smoke-scripts sql-image"
   [dockerfile]="image"
   [contracts]="build-test sql-image"
+  [store-listing]="build-test sql-image"
   [release-note]="release-notes build-test sql-image"
   [release-script]=all
   [mac-runner-retry]=all
@@ -72,7 +74,7 @@ declare -A STARTS=(
   # what spends macOS minutes (ios-compile-needed.sh, tested in ios-release.test.sh).
   [ios-shell.yml:pull_request]="${!FILES[*]}"
   [security.yml:pull_request]="server shared ui shell icons infra-bicep infra-scripts ci-workflow deploy-script ios-pipeline
-                               ios-actions compile-needed-script tests nuget-bump actions-bump dockerfile contracts
+                               ios-actions compile-needed-script tests nuget-bump actions-bump dockerfile contracts store-listing
                                release-script mac-runner-retry"
   # The Bicep security scan starts on a PR only when the scan's own files change (none of these kinds); per release it is
   # called by deploy.yml.

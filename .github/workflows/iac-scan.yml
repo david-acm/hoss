@@ -34,11 +34,12 @@ jobs:
       security-events: write   # the SARIF upload to code scanning
     env:
       # What the parameter files read from the environment. Placeholders, so the expansion covers what prod deploys:
-      # a container image (empty skips the app), a budget email (empty skips the budget) and an inbox key (empty
+      # a container image (empty skips the app), a budget email (empty skips the budget and the alerts) and an inbox key (empty
       # leaves its secret out). Nothing is deployed and nothing calls Azure.
       SQL_ADMIN_CLIENT_ID: 00000000-0000-0000-0000-000000000000
       CONTAINER_IMAGE: crhossscan.azurecr.io/hoss-web:scan
       BUDGET_ALERT_EMAIL: owner@example.invalid
+      AVAILABILITY_TEST: 'true'   # expands the availability test too (prod's default is off)
       FEEDBACK_INBOX_KEY: placeholder-not-a-secret-placeholder-not-a-secret
     steps:
       - uses: actions/checkout@v7

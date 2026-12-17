@@ -1,0 +1,25 @@
+Hoss is a fast trick-taking card game for four players in two teams of two. Bid how many tricks your team will take, name trump, and play it out. Feeling bold? Go Hoss: promise to take all six tricks on your own while your partner sits out.
+
+PLAY YOUR WAY
+- Play with bots: tap PLAY WITH BOTS, pick Easy, Medium or Hard, and you're dealt in within seconds. Your partner and both opponents are bots.
+- Play with friends: start a table and share the invite link or the six-digit game code. Everyone picks a team, and any empty seat can take a bot.
+- Learn to play: a short lesson at a table of Easy bots walks you through your first hand, one step at a time.
+- No sign-up and no account. Type a name and play.
+
+HOW HOSS WORKS
+- A 24-card deck: A, K, Q, J, 10 and 9 of each suit. Six cards each.
+- Bid 1 to 6 tricks, or pass. Each bid must beat the last, and the dealer bids last.
+- The bid winner names trump. The Jack of trump (the right bar) is the highest card, and the other Jack of the same colour (the left bar) counts as trump too.
+- Go Hoss to play alone for all six tricks; you may swap a card with your partner first. Only the dealer can top it, with a Double Hoss.
+- Make your bid and score every trick you took; miss it and lose the bid. First team to 31 wins.
+
+MADE FOR THE TABLE
+- Every bid is laid on the felt like a card, and the card winning the trick is crowned.
+- A banner above your cards always says what to do next.
+- Two looks: a polished wooden table with brass trim, or neon.
+- Card sounds, haptics and music for each table, each with its own switch.
+- Big wins get a celebration, and the final screen shows the game hand by hand.
+- Play in English or Spanish.
+- Your seat waits for you. Leave and come back to your game; if you have to go mid-game, the others can hand your seat to a bot until you return.
+
+Hoss needs an internet connection to play.
