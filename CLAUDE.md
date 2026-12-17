@@ -403,7 +403,8 @@ while trump is named and during the swap, which need the width), your "bid 4" si
 spreads between them (`--trick-inset`). The felt's edges carry thin team strips (`--hoss-felt-edge-us` top and bottom,
 `--hoss-felt-edge-them` on the sides). A tablet held upright (`HossTheme.TabletUpright`, iPad mini to iPad Pro 13)
 gets that phone table scaled up (cards from the width, `--hoss-zoom` 1.3). A phone held sideways (short landscape touch
-screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, pure CSS over the live page; landing and
+screen) gets `Layout/RotateHint`, a full-screen "TURN YOUR PHONE UPRIGHT" card, pure CSS over the live page (the iOS app
+never turns on an iPhone: its Info.plist is portrait only there, all four orientations on iPad; `Shell/IosInfoPlistShould`); landing and
 lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD

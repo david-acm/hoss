@@ -1,0 +1,128 @@
+# Device checklist for a release candidate
+
+Run this on real devices for every build that goes to the App Store (or to external testers) (#224). The Linux tests,
+the iOS compile and TestFlight processing can't see what this checks: the app launching on a phone, a real network, a
+real phone's background life, VoiceOver, haptics and the system's own alerts.
+
+Copy the list into the release's issue or PR, tick each box, and note the device, iOS version and build number
+(`CFBundleVersion`, shown in TestFlight) at the top. A failed step is an issue of its own, linked from the release.
+
+**Devices:** at least one iPhone on the newest iOS and one on the oldest iOS the app supports (15), and one iPad.
+**Build:** the TestFlight build of the candidate, installed fresh (delete the app first) for the first step.
+
+| | |
+|---|---|
+| Build | |
+| Devices / iOS | |
+| Tester, date | |
+
+## 1. Cold launch
+
+- [ ] **Do:** delete the app, install the candidate from TestFlight, open it.
+  **Expect:** the splash (the plaque on the wooden ground), then the landing page within a few seconds; no blank white or
+  blank wooden screen, no error banner at the bottom. The status bar text is light and the page fills the screen behind
+  the notch / Dynamic Island and the home indicator, with nothing cut off.
+- [ ] **Do:** turn the iPhone sideways on the landing page, the lobby and the table.
+  **Expect:** nothing turns: an iPhone stays upright (the app is portrait only on iPhone).
+
+## 2. PLAY WITH BOTS to a scored hand
+
+- [ ] **Do:** PLAY WITH BOTS, pick MEDIUM, play until the first hand is scored.
+  **Expect:** the deal animates, YOUR BID / NAME TRUMP / PICK A CARD TO PLAY banners show on your moves, the bots move
+  in about a second, the hand summary opens after the last trick and NEXT HAND / CONTINUE deals the next hand.
+
+## 3. Invite and the share sheet
+
+- [ ] **Do:** PLAY WITH FRIENDS, then INVITE in the lobby.
+  **Expect:** the iOS share sheet opens with the game's link (`/games/{id}`); sending it by Messages works.
+- [ ] **Do:** COPY LINK, paste it in Notes.
+  **Expect:** the same link.
+
+## 4. Join by code
+
+- [ ] **Do:** on a second device (or the web), GOT A CODE? and type the first device's game code.
+  **Expect:** it joins on the sixth digit and opens that lobby; both devices see the seat taken without a refresh.
+- [ ] **Do:** type a code that doesn't exist.
+  **Expect:** a clear message, no crash.
+
+## 5. Coming back after 30+ minutes in the background (#211)
+
+- [ ] **Do:** in a game in play, go to the Home Screen, open a few heavy apps (camera, a game, Safari with many tabs),
+  wait at least 30 minutes, come back to Hoss.
+  **Expect:** the table, or the page reloading itself once and coming back to the same seat; never a blank wooden table
+  with an error banner ([ios-release.md](ios-release.md#coming-back-after-a-long-pause)).
+- [ ] **Do:** the same in the lobby.
+  **Expect:** the lobby, with the seats as they are now.
+
+## 6. Airplane mode and no network
+
+- [ ] **Do:** at the table, turn on Airplane Mode, then make a move.
+  **Expect:** "Can't reach the table right now. Check your connection." (or "The connection dropped before the answer
+  came…"); the table stays on screen, nothing crashes.
+- [ ] **Do:** turn Airplane Mode off.
+  **Expect:** the table catches up on its own within about 30 s (the move shows whether it was applied), no reload needed.
+- [ ] **Do:** open the app cold with Airplane Mode on, then GOT A CODE? / PLAY WITH BOTS.
+  **Expect:** "Can't reach the game server. Try again." or the same connection message; turning the network back on and
+  trying again works.
+
+## 7. IPv6 / NAT64
+
+App Review tests on an IPv6-only network, so the app must work there.
+
+- [ ] **Do:** on a Mac, hold **Option** and open **System Settings → General → Sharing**, click the ⓘ next to **Internet
+  Sharing**, turn on **Create NAT64 Network**, share the Mac's Ethernet (or a second interface) over Wi-Fi, and turn
+  Internet Sharing on. Join that Wi-Fi from the iPhone (it gets only an IPv6 address). Then play steps 2 and 4.
+  **Expect:** everything works as on a normal network: the API calls and the live updates (SignalR) both get through.
+
+## 8. VoiceOver
+
+- [ ] **Do:** turn on VoiceOver (Settings → Accessibility → VoiceOver), swipe through the landing page.
+  **Expect:** every tile and link is read with a name (PLAY WITH BOTS, PLAY WITH FRIENDS, GOT A CODE?, Sound,
+  Settings, Feedback, What's new, privacy, support); double-tap opens each.
+- [ ] **Do:** the lobby with VoiceOver.
+  **Expect:** the seats, the teams, INVITE, + ADD BOT and I'M READY are read and work.
+- [ ] **Do:** the table with VoiceOver: bid, name trump, play a card.
+  **Expect:** the status line, the bid pad, the trump choice and your cards (rank and suit) are read and can be played.
+
+## 9. A Spanish-language device
+
+- [ ] **Do:** set the iPhone's language to Español (Settings → General → Language & Region), open the app.
+  **Expect:** the App Store page and the Home Screen name read "Hoss"; with the `Spanish` flag on, the game is in Spanish
+  ([spanish-glossary.md](spanish-glossary.md)); with it off, English, and nothing broken either way. The app's own
+  system prompts and alerts are in Spanish.
+
+## 10. iPad
+
+- [ ] **Do:** on an iPad, play a hand held upright, then turn it sideways.
+  **Expect:** both orientations work: upright the phone table scaled up, sideways the desktop layout; nothing scrolls.
+- [ ] **Do:** open Hoss in Split View and Slide Over next to another app (⋯ at the top of the window), resize the split.
+  **Expect:** the app follows each size without a blank screen or a cut-off table.
+
+## 11. Haptics
+
+- [ ] **Do:** with **Settings → Sounds & Haptics → System Haptics** on and Vibration on in the game's Settings, play
+  a trick.
+  **Expect:** a light tap per card landing and a stronger pattern when a trick is won or lost
+  ([sound-and-haptics.md](sound-and-haptics.md#the-ios-app)).
+- [ ] **Do:** turn System Haptics off, play a trick.
+  **Expect:** no haptics (iOS's setting wins), nothing else changes.
+- [ ] **Do:** flip the ring/silent switch (or the Action button's silent mode).
+  **Expect:** the sounds and music stop, the haptics go on.
+
+## 12. The Christmas icon alert
+
+- [ ] **Do:** in season (Dec 1 to Jan 6) with the `Christmas` flag on, open the app.
+  **Expect:** iOS shows its one alert "You have changed the icon for Hoss"; the Home Screen shows the Christmas icon.
+  Reopening the app does not show the alert again.
+- [ ] **Do:** out of season (or with the flag off), open the app.
+  **Expect:** the primary icon comes back, with the alert once.
+
+## 13. Reduced motion
+
+- [ ] **Do:** turn on **Settings → Accessibility → Motion → Reduce Motion**, play a hand.
+  **Expect:** cards fade in place of sliding, no celebrations bouncing, the snow (in season) still; the game is fully
+  playable.
+
+## Sign-off
+
+- [ ] Every box above ticked, or its failure filed as an issue and judged not to block the release.

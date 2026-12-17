@@ -15,11 +15,20 @@
     <array>
         <string>arm64</string>
     </array>
+    <!-- English and Spanish (docs/spanish-glossary.md): with an InfoPlist.strings per language in Resources/<lang>.lproj,
+         which MAUI bundles at the app's root, so the App Store lists both languages. -->
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>es</string>
+    </array>
+    <!-- An iPhone stays upright: the table has no phone landscape layout (the web shows TURN YOUR PHONE UPRIGHT,
+         Hoss.Ui's Layout/RotateHint, since a browser still turns). -->
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>
-        <string>UIInterfaceOrientationLandscapeLeft</string>
-        <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <!-- iPad multitasking needs all four orientations. -->
     <key>UISupportedInterfaceOrientations~ipad</key>

@@ -236,6 +236,9 @@ Developer. Those writes only warn: they never fail the check.
 External testers (Beta App Review), the App Privacy answers, the age rating and the App Store release are the
 owner's, by hand in App Store Connect.
 
+Before a build goes to external testers or the App Store, run the [device checklist](device-checklist.md) on a real
+iPhone and iPad and record the result in the release's issue or PR.
+
 6. **When a build goes to the App Store** (or a TestFlight build testers will keep installed), record what it sends as
    the server's baseline ([ADR 0009](decisions/0009-app-api-compatibility.md)), from a checkout of the commit the build
    was made from (its run's commit), and bring the file to `main` in a PR:
