@@ -1,0 +1,3 @@
+/* The app's name under its icon: a name, never translated (docs/spanish-glossary.md). */
+"CFBundleDisplayName" = "Hoss";
+"CFBundleName" = "Hoss";
