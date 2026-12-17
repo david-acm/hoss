@@ -37,6 +37,11 @@ public sealed class WordsShould
           break;
         case Language or System.Globalization.CultureInfo:
           break;
+        case IReadOnlyList<Func<string, string>> templates:   // the greetings: one line per place, so both languages have as many
+          for (var i = 0; i < templates.Count; i++)
+            foreach (var sample in SamplesOf(typeof(string)))
+              yield return ($"{at}[{i}]({sample})", templates[i]((string)sample!));
+          break;
         case IEnumerable:
           throw new InvalidOperationException($"{at}: a list of words needs its own guard.");
         default:

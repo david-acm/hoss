@@ -33,6 +33,8 @@ Nothing deletes games or feedback automatically today.
 | Key | Kind | Code | Holds | Cleared |
 |---|---|---|---|---|
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
+| `hoss-name` | localStorage | `src/Hoss.Ui/PlayerMemory.cs` (written by `Pages/Home` after PLAY WITH FRIENDS / PLAY WITH BOTS / LEARN TO PLAY seat the player, and by `Pages/Lobby` after JOIN, and by `Pages/Home` when the player changes the name from its greeting; read by the home page to greet the player by it and fill the name field, and by the lobby to fill its name field) | the name this device last played under (the same text the player typed, which the game itself stores on the server) | Browser settings |
+| `hoss-way-in` | localStorage | `src/Hoss.Ui/PlayerMemory.cs` (written with `hoss-name`; read once a visit by `Layout/VisitKeeper`) | one word: `bots` (PLAY WITH BOTS or LEARN TO PLAY), `friends` (PLAY WITH FRIENDS) or `joined` (sat down in someone else's lobby, by code or link); reported once a visit as the usage event `LastWayBots` / `LastWayFriends` / `LastWayJoined` (none when the key is absent); no player data | Browser settings |
 | `hoss-bot-level` | localStorage | `src/Hoss.Ui/BotLevelMemory.cs` | `Easy` or `Medium`: the level picked last in the bot level sheet (landing page's PLAY WITH BOTS, lobby's + ADD BOT), marked LAST TIME | Browser settings |
 | `hoss-settings` | localStorage | `src/Hoss.Ui/SettingsMemory.cs` (written by `Layout/SettingsKeeper`, and by `Layout/LanguageProvider` for `language`) | `{"sound":bool,"vibration":bool,"music":bool,"language":"en"/"es"}`: the Sound, Vibration and Music switches, written only when the player flips one; nothing stored means Sound, Vibration and Music on (a value without `music`, stored before there was music, takes that default too; a stored `"music":false` keeps it off). `language` is written only when the player picks English or Español in Settings (the row exists only with the `Spanish` flag on, read by `Layout/LanguageProvider`); a language detected from the browser is not stored. Each write keeps the other fields | Browser settings |
 | `hoss-whats-new` | localStorage | `src/Hoss.Ui/WhatsNewMemory.cs` (written by `Components/WhatsNewList` when the notes are shown, and by the landing page when its "New since you last played" card is dismissed) | the ids of the newest day's release notes seen, space-separated (e.g. `2026-12-14-celebrations 2026-12-14-swap-asks-trump`); no player data | Browser settings |
@@ -80,7 +82,10 @@ Insights browser script.
   spans (`hoss.visit_id`, `session.id`), on the milestone and usage customEvents (`VisitId`, `session_Id`) and on the
   feedback line. Random, never derived from the player, the device or the seat.
 - **Usage events** (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event name (LEARN TO PLAY started, skipped,
-  finished, each coach idea reached; a feature flag seen on or off, with the flag's name) and the visit id. No free text,
+  finished, each coach idea reached; a feature flag seen on or off, with the flag's name; `JoinByCode` when the landing
+  page's code field opened a lobby; `InviteOpened` when the visit began on a lobby the visitor was not seated in;
+  `AppVisit` once a visit in the iOS app; `LastWayBots`/`LastWayFriends`/`LastWayJoined` once a visit from `hoss-way-in`)
+  and the visit id. No free text,
   no name, seat or game; rate-limited (60 a minute per visit); logged as `Hoss.Telemetry.UsageLog` (customEvent
   `Hoss.<Usage>`), **never stored** in the database. Sent from `GameSession` on the web and in the iOS app.
 - **Blazor spans** (.NET 10's `Microsoft.AspNetCore.Components*` sources and meters): circuits, page navigations (route
@@ -101,12 +106,12 @@ server and telemetry holds for it too. What differs:
 
 - **Server address:** `HossApiAddress` in `Hoss.Shell.csproj` (the production site), read by `MauiProgram.ServerAddress`.
   The game's API calls and the game hub (`/hubs/game`) go there; there is no Blazor circuit (`/_blazor`) in the app.
-- **Storage:** `hoss-seat`, `hoss-bot-level`, `hoss-settings`, `hoss-whats-new`, `hoss-reaction-hint`, `hoss-records`, `hoss-theme` and `hoss-features` (the app only) are kept in the web view's localStorage, inside the app's own data; deleting
+- **Storage:** `hoss-seat`, `hoss-name`, `hoss-way-in`, `hoss-bot-level`, `hoss-settings`, `hoss-whats-new`, `hoss-reaction-hint`, `hoss-records`, `hoss-theme` and `hoss-features` (the app only) are kept in the web view's localStorage, inside the app's own data; deleting
   the app removes them. `hoss-recover` is in its sessionStorage while the app runs. `hoss-inbox-key` never exists (the feedback inbox has no link in the app). No antiforgery
   cookie: the pages come from the app itself, not from the server. The HTTP client may keep the platform's affinity
   cookie, as a browser does.
 - **Usage events and the visit id:** as on the web (above): the app makes a new visit id each launch and sends the
-  same fixed usage events from the same code.
+  same fixed usage events from the same code, plus `AppVisit` once a launch (the web never sends it).
 - **Feature flags:** the app reads `GET /api/features` from the server when it opens and when it comes back to the
   foreground (`Layout/FeatureFlagsKeeper`, docs/feature-flags.md); the request carries no seat token and nothing about
   the player, and the answer (which features are on) is kept as `hoss-features`.

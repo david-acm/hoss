@@ -79,7 +79,32 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, "hoss-inbox-key", "hoss-recover"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, "hoss-inbox-key", "hoss-recover"]);
+  }
+
+  [Fact]
+  public void SayTheNameIsKeptToFillTheFieldNextTime()
+  {
+    var item = Render<Privacy>().Find($"[data-key={PlayerMemory.NameKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("name you last played under").And.Contain("only on this device");
+  }
+
+  [Fact]
+  public void SayTheWayInIsOneWordSentOnceAVisit()
+  {
+    var item = Render<Privacy>().Find($"[data-key={PlayerMemory.WayInKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("bots, friends or joined").And.Contain("once a visit");
+  }
+
+  [Fact]
+  public void NameTheWaysInTheUsageEventsReport()
+  {
+    var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
+
+    visit.Should().Contain("joined by typing a code").And.Contain("invite link").And.Contain("iOS app")
+      .And.Contain("how this device came in last time");
   }
 
   [Fact]

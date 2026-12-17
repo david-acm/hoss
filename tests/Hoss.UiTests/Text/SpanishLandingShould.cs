@@ -32,7 +32,6 @@ public sealed class SpanishLandingShould : UiTest
     TextOf(cut.Find("[data-testid=play-friends] .tile-sub")).Should().Be("Mesa nueva · con código");
     TextOf(cut.Find("[data-testid=play-bots] .tile-title")).Should().Be("JUGAR CON BOTS");
     TextOf(cut.Find("[data-testid=play-bots] .tile-sub")).Should().Be("Reparte ya · Fácil o Medio");
-    TextOf(cut.Find("[data-testid=show-join]")).Should().Be("¿Tienes código? ÚNETE A UNA MESA");
     cut.Find("input#name").GetAttribute("placeholder").Should().Be("Tu nombre");
     TextOf(cut.Find("label[for=name]")).Should().Be("Tu nombre");
   }
@@ -52,11 +51,18 @@ public sealed class SpanishLandingShould : UiTest
   {
     var cut = Landing();
 
-    cut.Find("[data-testid=show-join]").Click();
-
     TextOf(cut.Find("label[for=code]")).Should().Be("¿TIENES UN CÓDIGO?");
-    cut.Find("input#code").GetAttribute("placeholder").Should().Be("Código");
-    TextOf(cut.Find("[data-testid=join-by-code]")).Should().Be("Unirme");
+    cut.Find("input#code").GetAttribute("placeholder").Should().Be("6 cifras · entras con la última");
+  }
+
+  [Fact]
+  public void SayInSpanishThatThereIsNoSuchGame()
+  {
+    var cut = Landing();
+
+    cut.Find("input#code").Input("999999");
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=code-error]")).Should().Be("No hay partida 999999. Revisa el código."));
   }
 
   [Fact]
