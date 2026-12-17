@@ -20,7 +20,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
   names it, plus the season's, the bots' and the quick reactions'), held to the English rules (`SpanishShoutsShould`:
   4-8 a list, 18 characters, the approved emoji, family-friendly) and to their bubbles on every phone
   (`ReactionsShould.KeepEverySpanishShoutInsideItsBubble`, E2E: a one-word line needs a space to wrap at). Bah, humbug is
-  **¡Bah, qué lata!**, Ho ho Hoss is **¡Jo jo Hoss!**; "I don't have a ♠!" is **¡No tengo ♠!**.
+  **¡Pamplinas!**, Ho ho Hoss is **¡Jo jo Hoss!**; "I don't have a ♠!" is **¡No tengo ♠!**.
 
 ## Game terms
 

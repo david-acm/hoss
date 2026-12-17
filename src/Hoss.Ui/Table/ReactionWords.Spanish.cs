@@ -14,13 +14,13 @@ public static class SpanishShouts
   private static readonly Dictionary<WordList, WordList> Lists = new(ReferenceEqualityComparer.Instance)
   {
     [TrickWords.Winner] = new(ReactionMood.Cheer,
-      ["¡Ajá!", "¡Mía!", Shout.Say("¡Te lo dije!", "😏"), "¡Para acá!", Shout.Only("😎", "¡Qué estilo!"), Shout.Say("¡Dámela!", "🙌"), "¡Gracias!"]),
+      ["¡Ajá!", "¡Mía!", Shout.Say("¡Te lo dije!", "😏"), "¡Pa' acá!", Shout.Only("😎", "¡Qué estilo!"), Shout.Say("¡Dámela!", "🙌"), "¡Gracias!"]),
     [TrickWords.Loser] = new(ReactionMood.Groan,
-      ["¡No puede ser!", Shout.Say("¡Casi!", "😬"), "¡Rayos!", "¡Caramba!", "¡Ay, no!", Shout.Only("🙈", "¡No quiero ver!"), Shout.Only("🤦", "¡Qué despiste!")]),
+      ["¡No puede ser!", Shout.Say("¡Casi!", "😬"), "¡Miércoles!", "¡Caramba!", "¡Ay, no!", Shout.Only("🙈", "¡No quiero ver!"), Shout.Only("🤦", "¡Qué despiste!")]),
     [TrumpedWords.Winner] = new(ReactionMood.Cheer,
       [Shout.Say("¡Con trump!", "💥"), "¡No tan rápido!", "¡Por encima!", "¡Te la quité!", "¡Te agarré!", "¡Lo siento… no!", Shout.Only("😏", "¡Je!")]),
     [TrumpedWords.Victim] = new(ReactionMood.Groan,
-      ["¡Oye!", "¡Me robaron!", "¡No es justo!", "¿En serio?", "¡Qué descaro!", Shout.Say("¡Pobre carta!", "😭"), Shout.Only("😱", "¡Qué susto!")]),
+      ["¡Oye!", "¡Me robaron!", "¡No es justo!", "¿En serio?", "¡Grosero!", Shout.Say("¡Pobre carta!", "😭"), Shout.Only("😱", "¡Qué susto!")]),
     [HossWords.Opponent] = new(ReactionMood.Tease,
       ["¡Ya veremos!", "¡Qué valiente!", "¡Puro cuento!", Shout.Say("¡A ver!", "🤨"), "¿Ah, sí?", "¡Qué audacia!", Shout.Only("👀", "¡Te estamos viendo!"),
        Shout.Say("¡Arre!", "🐴")]),
@@ -31,7 +31,7 @@ public static class SpanishShouts
     [HandMadeWords.Bidder] = new(ReactionMood.Cheer,
       ["¡Hecho!", Shout.Say("¡Lo dije!", "🎯"), "¡Así se hace!", "¡Clavado!", "¡Facilito!", "¡Te lo advertí!", Shout.Only("💪", "¡Con fuerza!")]),
     [SetWords.Ours] = new(ReactionMood.Groan,
-      ["¡Nos hundieron!", "¡Auch!", "¡Rayos!", "¡Caramba!", Shout.Say("¡Eso dolió!", "🤕"), "¡Por poquito!", Shout.Only("😵", "¡Noqueados!")]),
+      ["¡Nos hundieron!", "¡Auch!", "¡Miércoles!", "¡Caramba!", Shout.Say("¡Eso dolió!", "🤕"), "¡Por poquito!", Shout.Only("😵", "¡Noqueados!")]),
     [SetWords.Theirs] = new(ReactionMood.Cheer,
       ["¡Los agarramos!", "¡Les enseñamos!", "¡Hundidos!", "¡Aquí no pasan!", Shout.Say("¡Equipazo!", "🙌"), "¡Los frenamos!",
        Shout.Only("🎉", "¡A celebrar!")]),
@@ -46,7 +46,7 @@ public static class SpanishShouts
     [GameOverWords.Won] = new(ReactionMood.Cheer,
       ["¡Tómala!", Shout.Say("¡Victoria!", "🏆"), "¡Te lo dije!", "¡Ajá!", Shout.Say("¡Campeones!", "👑"), "¡Pan comido!", Shout.Only("🥳", "¡Fiesta!")]),
     [GameOverWords.Lost] = new(ReactionMood.Groan,
-      ["La próxima…", "¡Revancha!", "¡Por poquito!", "¡No puede ser!", "¡Caramba!", "¡Rayos!", Shout.Only("😩", "¡Ay, no!")]),
+      ["La próxima…", "¡Revancha!", "¡Por poquito!", "¡No puede ser!", "¡Caramba!", "¡Miércoles!", Shout.Only("😩", "¡Ay, no!")]),
   };
 
   /// <summary>The Spanish words for <paramref name="moment"/> (an English list of <see cref="ReactionWords.All"/>).</summary>
@@ -56,17 +56,17 @@ public static class SpanishShouts
   public static IReadOnlyDictionary<WordList, Shout[]> Christmas { get; } = new Dictionary<WordList, Shout[]>(ReferenceEqualityComparer.Instance)
   {
     [TrickWords.Winner] = ["¡Jo jo Hoss!", "¡Jo, jo, jo!"],
-    [TrickWords.Loser] = ["¡Bah, qué lata!"],
+    [TrickWords.Loser] = ["¡Pamplinas!"],
     [TrumpedWords.Winner] = ["¡Jo jo Hoss!"],
-    [TrumpedWords.Victim] = ["¡Carbón para ti!", "¡Bah, qué lata!"],
+    [TrumpedWords.Victim] = ["¡Carbón para ti!", "¡Pamplinas!"],
     [HandMadeWords.Bidder] = ["¡Jo jo Hoss!", "¡Navidad, Navidad!"],
-    [SetWords.Ours] = ["¡Bah, qué lata!"],
+    [SetWords.Ours] = ["¡Pamplinas!"],
     [SetWords.Theirs] = ["¡Se portaron mal!"],
     [CleanSweepWords.Ours] = ["¡En trineo!"],
     [CleanSweepWords.Theirs] = ["¡Milagro navideño!"],
     [SwingWords.Ours] = ["¡Jo jo Hoss!"],
     [GameOverWords.Won] = ["¡Feliz Navidad!", "¡Jo jo Hoss!"],
-    [GameOverWords.Lost] = ["¡Bah, qué lata!"],
+    [GameOverWords.Lost] = ["¡Pamplinas!"],
   };
 
   /// <summary>Every Spanish list as it is said at Christmas.</summary>
