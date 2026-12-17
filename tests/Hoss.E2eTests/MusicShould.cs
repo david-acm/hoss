@@ -1,16 +1,15 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using Hoss.Ui.Theme;
 
 namespace Hoss.E2eTests;
 
 /// <summary>
 /// The background music in a real browser: on by default, but nothing fetched or played before the player's first tap
 /// (browsers require one); then it plays the theme's tune, loops it seamlessly, swaps it with the theme; turned off it
-/// is remembered and nothing is fetched; remembered on it plays on the landing page too, fades out while the page is hidden and comes back (on a new AudioContext when
-/// iOS left the old one stuck) and ducks under a cue; in season the
-/// theme's carols, each played through and then another, shuffled.
-/// hoss-music.js reports what it plays through <c>state()</c>, the hook these tests read.
+/// is remembered and nothing is fetched; remembered on it plays on the landing page too, through the ambient audio
+/// session. How it fades while the page is hidden, starts over on a new AudioContext when iOS left the old one stuck,
+/// ducks under a cue and shuffles the season's carols is hoss-music.js's own logic, pinned without a browser by
+/// tests/Hoss.JsTests/music.test.mjs. hoss-music.js reports what it plays through <c>state()</c>, the hook these tests read.
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -157,105 +156,6 @@ public sealed class MusicShould(HossAppFixture app)
       await page.WaitForFunctionAsync(Playing(tune));
     }, viewports: [Screens.Viewports[0]], theme: theme, storage: MusicOn);
   }
-
-  [Fact]
-  public async Task FadeOutWhileThePageIsHiddenAndComeBack()
-  {
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "62-music-hidden", "/", async page =>
-    {
-      await page.Locator("[data-testid=play-friends]").WaitForAsync();
-      await page.EvaluateAsync(Hook);
-      await page.Mouse.ClickAsync(2, 2);
-      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
-
-      await page.EvaluateAsync(Hidden(true));
-      await page.WaitForFunctionAsync("() => __music.state().track === null");
-
-      await page.EvaluateAsync(Hidden(false));
-      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
-    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
-  }
-
-  // iOS: back from the background, WebKit can leave the app's AudioContext stuck (interrupted for good, a resume that
-  // never settles) or report it running with its clock stopped. Either way the music never came back until the app was
-  // restarted. Chromium does neither, so these tests do it to the context while the page is hidden.
-  [Theory]
-  [InlineData("stuck", "async () => { const ctx = __fx.audioContext(); window.__old = ctx; await ctx.suspend(); ctx.resume = () => new Promise(() => {}); }")]
-  [InlineData("frozen", "() => { const ctx = __fx.audioContext(); window.__old = ctx; const at = ctx.currentTime; Object.defineProperty(ctx, 'currentTime', { get: () => at }); }")]
-  public async Task ComeBackAfterTheAppWasInTheBackgroundEvenWhenItsAudioIsLeftStuck(string how, string breakIt)
-  {
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"65-music-back-{how}", "/", async page =>
-    {
-      await page.Locator("[data-testid=play-friends]").WaitForAsync();
-      await page.EvaluateAsync(Hook);
-      await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); }");
-      await page.Mouse.ClickAsync(2, 2);
-      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
-      await page.EvaluateAsync(Hidden(true));
-      await page.WaitForFunctionAsync("() => __music.state().track === null");
-
-      await page.EvaluateAsync(breakIt);
-      await page.EvaluateAsync(Hidden(false));
-      await page.Mouse.ClickAsync(2, 2);   // iOS lets a new context start only from a tap
-
-      // On a new context: the stuck one is replaced (a frozen one may even have started the tune again first).
-      await page.WaitForFunctionAsync($"() => __fx.audioContext() !== window.__old && ({Playing("brass-rail-waltz")[6..]})", null, new() { Timeout = 10_000 });
-    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
-  }
-
-  [Fact]
-  public async Task DuckUnderACue()
-  {
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "63-music-duck", "/", async page =>
-    {
-      await page.Locator("[data-testid=play-friends]").WaitForAsync();
-      await page.EvaluateAsync(Hook);
-      await page.EvaluateAsync("async () => { window.__fx = await import('./_content/Hoss.Ui/hoss-feedback.js'); __fx.want(true); }");
-      await page.Mouse.ClickAsync(2, 2);
-      await page.WaitForFunctionAsync(Playing("brass-rail-waltz"));
-      (await page.EvaluateAsync<double>("() => __music.state().duck")).Should().Be(1);
-
-      await page.EvaluateAsync("() => __fx.sound('turn', 'wood')");
-
-      await page.WaitForFunctionAsync("() => __music.state().duck < 0.6");
-      await page.WaitForFunctionAsync("() => __music.state().duck > 0.95");
-    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
-  }
-
-  [Fact]
-  public async Task PlayTheThemesCarolsOneAfterAnotherInARandomOrderInSeason()
-  {
-    using var season = app.InSeason(Season.Christmas);
-    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, "64-music-carols", "/", async page =>
-    {
-      await page.Locator("[data-testid=play-friends]").WaitForAsync();
-      await page.EvaluateAsync(Hook);
-      await page.EvaluateAsync("() => __music.seed(7)");   // a fixed shuffle: the test never draws Math.random
-      await page.Mouse.ClickAsync(2, 2);
-
-      var played = new List<string>();
-      for (var i = 0; i < 7; i++)
-      {
-        if (i > 0)
-          await page.EvaluateAsync("() => __music.next()");   // what the end of a carol does, without waiting a minute
-        var previous = played.LastOrDefault() ?? "";
-        await page.WaitForFunctionAsync($"() => __music.state().playing && __music.state().track !== '{previous}' && __music.state().track?.endsWith('-folk')");
-        var state = await page.EvaluateAsync<JsonElement>("() => __music.state()");
-        state.GetProperty("playlist").GetString().Should().Be("christmas-folk");
-        state.GetProperty("loop").GetBoolean().Should().BeFalse("a carol is played through, then the next");
-        played.Add(state.GetProperty("track").GetString()!);
-      }
-
-      string[] carols = ["silent-night-folk", "deck-the-halls-folk", "jingle-bells-folk"];
-      played.Take(3).Should().BeEquivalentTo(carols, "each round plays all three");
-      played.Skip(3).Take(3).Should().BeEquivalentTo(carols, "and is shuffled again");
-      played.Zip(played.Skip(1)).Should().OnlyContain(pair => pair.First != pair.Second, "never the same carol twice in a row");
-    }, viewports: [Screens.Viewports[0]], storage: MusicOn);
-  }
-
-  // document.hidden as the page sees it, then the event a browser sends when it changes.
-  private static string Hidden(bool hidden) =>
-    $"() => {{ Object.defineProperty(document, 'hidden', {{ configurable: true, get: () => {(hidden ? "true" : "false")} }}); document.dispatchEvent(new Event('visibilitychange')); }}";
 
   private static async Task<(int Code, int Player)> DealtAsync(HttpClient api)
   {

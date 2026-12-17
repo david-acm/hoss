@@ -209,28 +209,38 @@ test('waits for a suspended context to come back before it plays', async () => {
   assert.equal(music.state().track, 'night-shift', 'statechange brings it back');
 });
 
-test('starts over on a new context when iOS left the old one stuck in the background', async () => {
-  const { env, music } = await page();
-  music.want('night-shift');
-  env.tap();
-  await env.settle();
-  const old = env.audio.made[0];
-  env.hide();
-  await env.settle();
-  old.freeze();
-  env.show();
-  await env.settle();
-  env.clock.advance(1500);   // hoss-feedback.js replaces the context
-  await env.settle();
-  assert.equal(old.closed, true);
-  globalThis.navigator.userActivation.hasBeenActive = true;
-  env.tap();
-  await env.settle();
-  assert.equal(env.audio.made.length, 2);
-  assert.equal(music.state().track, 'night-shift');
-  assert.equal(music.state().playing, true);
-  assert.equal(env.fetched.length, 2, 'decoded again on the new context');
-});
+// iOS, back from the background: WebKit can leave the app's AudioContext stuck (interrupted for good, a resume that never
+// settles) or report it running with its clock stopped. Either way the music starts over on a new context from the next
+// tap (hoss-feedback.js replaces it), the tune decoded again for it.
+for (const [how, breakIt] of [
+  ['stuck: a resume that never settles', (env, ctx) => { env.audio.stuck = true; ctx.state = 'interrupted'; }],
+  ['frozen: running with its clock stopped', (_, ctx) => ctx.freeze()],
+]) {
+  test(`starts over on a new context when iOS left the old one ${how}`, async () => {
+    const { env, music } = await page();
+    music.want('night-shift');
+    env.tap();
+    await env.settle();
+    const old = env.audio.made[0];
+    env.hide();
+    await env.settle();
+    assert.equal(music.state().track, null, 'faded out while hidden');
+    breakIt(env, old);
+    env.show();
+    await env.settle();
+    env.clock.advance(1500);   // hoss-feedback.js replaces the context
+    await env.settle();
+    assert.equal(old.closed, true);
+    env.audio.stuck = false;
+    env.tap();
+    await env.settle();
+    assert.equal(env.audio.made.length, 2);
+    assert.notEqual(env.audio.made[1], old);
+    assert.equal(music.state().track, 'night-shift');
+    assert.equal(music.state().playing, true);
+    assert.equal(env.fetched.length, 2, 'decoded again on the new context');
+  });
+}
 
 test('plays the season\'s carols through, each round shuffled, never the same twice in a row', async () => {
   const { env, music } = await page();

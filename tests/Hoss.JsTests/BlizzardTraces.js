@@ -1,4 +1,4 @@
-// Made-up phone readings for BlizzardShould: what an iPhone reports (about 60 a second, a little noise) while it is
+// Made-up phone readings for blizzard.test.mjs: what an iPhone reports (about 60 a second, a little noise) while it is
 // handled in a few everyday ways and while it is shaken on purpose. Each sample has the tilt as the page reads it (beta:
 // forward and back, gamma: across; degrees) and the motion (acceleration without gravity, m/s², per device axis; and the
 // rotation rate, degrees a second, around each axis: alpha the screen's normal, beta across, gamma lengthwise).
@@ -8,7 +8,7 @@
 // starts with half a second held still, so the page has found how the phone is held. `shake: true` traces are a person
 // asking for the blizzard: they must start it within 2 s of `from`; the others must never start it.
 //
-// A plain script (no module): it sets blizzardTraces() on the page.
+// A plain script (no module): it sets blizzardTraces() on its scope (blizzard.test.mjs runs it in a vm context).
 (function (scope) {
   const hz = 60;
   const rad = Math.PI / 180;
