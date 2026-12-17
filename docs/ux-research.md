@@ -143,8 +143,8 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     small pencil. Tapping it (a button: "Change name") opens the field, prefilled and focused; a new name is
     remembered when the field is left. A first visit shows the plain field.
   - Typing on a phone (owner's review): while GOT A CODE? has the focus the page keeps only the sign and the field (with
-    its error) at the top, so the on-screen keyboard never hides them; while the name field has it, what is below the
-    code field steps aside. Everything comes back as the field lets go. Focus state plus the phone layout (width under
+    its error) at the top, so the on-screen keyboard never hides them; while the name field has it, only the page's foot
+    steps aside (the name sits high enough, and LEARN TO PLAY stays in reach). Everything comes back as the field lets go. Focus state plus the phone layout (width under
     1024px or a touch screen), so it works the same in iOS Safari, the iOS app and Android; a desktop is unchanged.
   - The tiles are never disabled: a tap without a name focuses the field and says "Your name first".
   - While a game is going, the way back is a slim strip (about 70px) under the logo and its tagline: the game's
