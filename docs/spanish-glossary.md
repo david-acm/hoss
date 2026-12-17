@@ -14,7 +14,8 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 - **The logo line "BID BIG. GO HOSS." stays English**, in every language (it is part of the sign).
 - **The legal pages:** a Spanish summary, with the English policy governing (phase 4).
 - **What's new:** optional Spanish notes, falling back to the English ones (phase 3).
-- **Shouts:** new Spanish lines in the same moods, not literal translations; owner-approved, like the English lists (phase 3).
+- **Static cards** (reconnect): rendered outside the page's words, so they carry each line in both languages (`lang="en"` / `lang="es"`) and the CSS shows the page's.
+- **Shouts:** new Spanish lines in the same moods, not literal translations; owner-approved, like the English lists (phase 2, its own PR).
 
 ## Game terms
 
@@ -22,10 +23,11 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 |---|---|---|
 | Hoss (the game, the bid) | **Hoss** | A name: never translated, never inflected ("ir de Hoss"). |
 | bid (noun) / to bid | **apuesta** / **apostar** | "TU APUESTA", "Supera 4". |
-| high bid | apuesta más alta | |
+| high bid | apuesta más alta; the felt's tag **MAYOR** | "MÁS ALTA" touched the next bid card on a 375-wide phone. |
+| Double Hoss | **Doble Hoss** | On the pad: DOBLE HOSS ±24. |
 | pass | **paso** | On the bid pad: PASO. In a sentence: pasar ("Todos pasaron"). |
 | trump | **trump** | Kept in English: "elige el trump", "♠ es trump". |
-| right bar / left bar | **bar derecho / bar izquierdo** | "bar" kept in English. |
+| right bar / left bar | **bar derecho / bar izquierdo** | "bar" kept in English. The corner mark on a card: **D** / **I** (English R / L). |
 | trick | **mano** | "Ganaste la mano", "manos" for tricks taken. |
 | hand (a deal of six tricks: "Hand 1", the hand's score) | **ronda** | "Ronda 3", NEXT HAND → **SIGUIENTE RONDA**. |
 | hand (the cards you hold) | **tus cartas** | Never "mano", which is a trick. |
@@ -33,7 +35,13 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 | follow suit / suit led | seguir el palo / el palo que salió | |
 | swap (the Hoss swap) | cambio | "cambio de Hoss". |
 | partner | **pareja** | Avoids compañero/compañera. |
-| team / us / them | equipo / **NOSOTROS** / **ELLOS** | |
+| team / us / them | equipo / **NOSOTROS** / **ELLOS** | Where room is short (the felt's trick line, the hand-by-hand columns): **NOS** / **ELLOS**. |
+| need N (tricks the bidders need) | **META N** / SU META N / META LAS 6 | "MANOS ◆ NOS 0 · ● ELLOS 1 · META 4". |
+| your move: pick a card to play / to give up | **JUEGA UNA CARTA** / **DEJA UNA CARTA** | "ELIGE UNA CARTA PARA …" squeezed the name beside the banner. |
+| your own bid spot / X bids next | **TE TOCA** / **X SIGUE** | The dashed spot is narrow: APUESTA overflowed it. |
+| game score · first to 31 | **MARCADOR · A 31** | |
+| contract (hand-by-hand) | **Apuesta 4, 5 manos** / Hoss, 6 de 6 | The row's marker says whose. |
+| card ranks (read out) | Nueve, Diez, Jota, Reina, Rey, As | Card faces keep A K Q J. |
 | game (one game to 31) | partida | "PARTIDA 1234", "Sigues en la partida 1234". |
 | lobby | sala | |
 | table (the place you play) | mesa | "ÚNETE A UNA MESA". |
@@ -56,7 +64,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
   existing `max(var(--hoss-display-min), …)` pattern, never a scroll. Where the words can't shrink (the glossary's
   NOSOTROS / ELLOS), the slot may lay out differently under `:lang(es)` (the way back's score takes its own row), so
   English stays as it was. Every screen is checked in Spanish at 390×844,
-  1280×800 and 1920×1080 (and 375×553 for the landing page and the lobby), in both themes (`SpanishShould`, E2E).
+  1280×800 and 1920×1080 (and 375×553 for the landing page and the lobby), in both themes (`SpanishShould`, and `SpanishTableShould` for every table stage at those sizes plus an upright iPad mini, E2E).
 - **Capitals as in English.** A label the English writes in capitals is in capitals in Spanish too, accents kept
   ("¿QUÉ PASÓ?", "DIFÍCIL"); `ToUpperInvariant` keeps them.
 - **Opening marks:** ¿…? and ¡…! always.
@@ -75,6 +83,6 @@ pure class takes the words as a value. A new line goes into both languages in th
 | Phase | What is in Spanish |
 |---|---|
 | 1 | The plumbing, the flag and the Settings row; the landing page (with the strip back to a game and its question), the lobby, the corner bar, Settings, the feedback dialog, the bot level sheet, the invite links, leaving a game, the legal links' labels. |
-| 2 | The table: status line, bids, trump, the swap, tricks, scores, the hand summary, the game-won screen, the info sheet, errors. |
-| 3 | The coach (LEARN TO PLAY), the shouts, What's new, the bid hint, the rules summary. |
+| 2 | The table: status line, bids, trump, the swap, tricks, scores, the hand summary, SEE THE HANDS, the game-won screen, the side panel and the info sheet, replacing a seat, the sideways-phone card, the reconnect card, errors and "server busy"; the coach (LEARN TO PLAY), Guided mode's tags and the bid hint. Then (its own PR) the shouts. |
+| 3 | What's new, the rules summary (How Hoss works), the records' names, the error card shown after the page stops (HOSS NEEDS A MOMENT). |
 | 4 | The legal pages (a Spanish summary, the English policy governing), the iOS app's languages, the App Store listing. |
