@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fake az for owner-setup.test.sh. Behaviour comes from FAKE_* environment variables.
+# Fake az for owner-setup.test.sh, leave-free-tier.test.sh and custom-domain.test.sh. Behaviour comes from FAKE_* environment variables.
 echo "az $*" >> "$FAKE_LOG"
 args="$*"
 case "$args" in
@@ -32,6 +32,20 @@ case "$args" in
   "role assignment create"*) exit 0 ;;
   "provider show"*) echo "${FAKE_PROVIDER_STATE:-NotRegistered}" ;;
   "provider register"*) exit 0 ;;
+  # custom-domain.test.sh: the app's custom domains in $FAKE_STATE/custom_domains ("name<TAB>bindingType" lines) and
+  # the environment's managed certificates in $FAKE_STATE/managed_certs ("subjectName<TAB>id" lines).
+  "containerapp env certificate list"*)
+    [ -z "${FAKE_NO_ENV:-}" ] || { echo "ResourceNotFound" >&2; exit 3; }
+    want="$(printf '%s\n' "$@" | grep -o "subjectName=='[^']*'" | head -1 | cut -d"'" -f2)"
+    [ -f "$FAKE_STATE/managed_certs" ] && awk -F'\t' -v w="$want" '$1==w{print $2}' "$FAKE_STATE/managed_certs"; exit 0 ;;
+  "containerapp show"*"customDomains"*)
+    want="$(printf '%s\n' "$@" | grep -o "name=='[^']*'" | head -1 | cut -d"'" -f2)"
+    [ -f "$FAKE_STATE/custom_domains" ] && awk -F'\t' -v w="$want" '$1==w{print $2}' "$FAKE_STATE/custom_domains"; exit 0 ;;
+  "containerapp hostname bind"*)
+    [ -z "${FAKE_BIND_FAILS:-}" ] || { echo "ERROR: validation failed" >&2; exit 1; }
+    host="$(printf '%s\n' "$@" | grep -A1 -x -- --hostname | tail -1)"
+    printf '%s\tSniEnabled\n' "$host" > "$FAKE_STATE/custom_domains"
+    printf '%s\t/managedCertificates/mc-%s\n' "$host" "$host" > "$FAKE_STATE/managed_certs" ;;
   "containerapp show"*)
     name="$(printf '%s\n' "$@" | grep -A1 -x -- -n | tail -1)"
     echo "$name.example.eastus2.azurecontainerapps.io" ;;
