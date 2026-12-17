@@ -49,6 +49,10 @@ public static class CritterStack
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
 
+    // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
+    services.AddSingleton<DataRequests.PlayerRedaction>();
+    services.AddSingleton<DataRequests.FeedbackRemoval>();
+
     services.AddSingleton(new Shuffler(Random.Shared));   // the deal's randomness, method-injected into DealHand
 
     // Bots: how long a bot waits before it moves (the "Bots" section; docs/decisions/0003-bots.md).
