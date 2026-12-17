@@ -182,6 +182,8 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// </summary>
   public async Task<int?> PlayWithFriendsAsync(CancellationToken ct = default)
   {
+    if (NameTurnedDown())
+      return null;
     if (await CreateGameAsync(ct) is not { } gameId)
       return null;
 
@@ -209,6 +211,8 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private async Task<int?> BotTableAsync(PlayWithBots table, CancellationToken ct)
   {
     Error = null;
+    if (NameTurnedDown())
+      return null;
     for (var attempt = 0; attempt < 3; attempt++)
     {
       // 409: the server's random game code was taken, and nothing was written: ask again for a fresh one.
@@ -346,6 +350,8 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return null;
 
     Error = null;
+    if (NameTurnedDown())
+      return null;
     using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
     if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is { } joined)
     {
@@ -654,6 +660,20 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     var status = (int)response.StatusCode;
     Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status));
     return false;
+  }
+
+  /// <summary>
+  /// The server's name rules (<see cref="PlayerName"/>), checked here first so a name too long or on the blocklist is
+  /// worded at once and no game is opened for it. A missing name is left to the pages (they ask for it) and the server.
+  /// </summary>
+  private bool NameTurnedDown()
+  {
+    if (PlayerName.Check(PlayerName.Normalize(Name)) is not ({ } rule and (PlayerNameTooLong or PlayerNameNotAllowed)))
+      return false;
+
+    var title = rule.GetType().Name;
+    Fail(w => w.ForTitle(title)!);
+    return true;
   }
 
   private int? Fail(Func<ErrorWords, string> problem)
