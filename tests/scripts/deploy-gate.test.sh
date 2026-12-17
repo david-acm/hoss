@@ -243,6 +243,11 @@ t_plan_full_when_a_deploy_variable_changed() {
   plan MIN_REPLICAS=1
   [ "$(output full)" = true ] && out | grep -qi variable
 }
+t_plan_full_when_the_availability_test_is_switched() {
+  prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
+  plan AVAILABILITY_TEST=false
+  [ "$(output full)" = true ] && out | grep -q AVAILABILITY_TEST
+}
 t_plan_full_when_the_inbox_key_changed() {
   prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
   plan FEEDBACK_INBOX_KEY=a-new-key-of-at-least-thirty-two-characters
