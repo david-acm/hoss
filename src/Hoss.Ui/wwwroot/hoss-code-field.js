@@ -16,7 +16,7 @@
 
 const pages = new WeakMap();
 
-export function start(landing) {
+export function watch(landing) {
   if (!landing || pages.has(landing)) return;
   const field = landing.querySelector('.code-join');
   if (!field) return;
@@ -88,7 +88,7 @@ export function start(landing) {
   });
 }
 
-export function stop(landing) {
+export function unwatch(landing) {
   pages.get(landing)?.();
   pages.delete(landing);
 }

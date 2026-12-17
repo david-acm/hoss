@@ -280,7 +280,7 @@
       return;
     try
     {
-      await _codeField.InvokeVoidAsync("stop", _landing);
+      await _codeField.InvokeVoidAsync("unwatch", _landing);
       await _codeField.DisposeAsync();
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
@@ -444,7 +444,7 @@
     try
     {
       _codeField = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-code-field.js");
-      await _codeField.InvokeVoidAsync("start", _landing);
+      await _codeField.InvokeVoidAsync("watch", _landing);
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
