@@ -20,6 +20,8 @@ public sealed class RuleErrorWordingShould : UiTest
   {
     { nameof(PlayerNameRequired), "Enter your name first." },
     { nameof(PlayerNameTaken), "Someone at this table already has that name." },
+    { nameof(PlayerNameTooLong), "Keep your name to 30 characters." },
+    { nameof(PlayerNameNotAllowed), "Please pick a different name." },
     { nameof(TeamFull), "That team is full." },
     { nameof(PlayerNotInGame), "You're not seated in this game." },
     { nameof(PlayerAlreadyReady), "You're already ready." },

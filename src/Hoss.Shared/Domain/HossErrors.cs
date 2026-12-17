@@ -82,3 +82,15 @@ public record FeedbackMessageRequired : IHossError;
 
 /// <summary>Feedback is kept short: at most <paramref name="Max"/> characters once trimmed.</summary>
 public record FeedbackMessageTooLong(int Length, int Max) : IHossError;
+
+/// <summary>
+/// A name is kept short: at most <paramref name="Max"/> characters as a person counts them (text elements, so an emoji or
+/// an accented letter is one), and at most twice that in UTF-16 code units (<see cref="PlayerName"/>).
+/// </summary>
+public record PlayerNameTooLong(int Length, int Max) : IHossError;
+
+/// <summary>
+/// The name holds a word on <see cref="PlayerName"/>'s short blocklist. Names are shown to everyone with the game code.
+/// Carries nothing: the name is never logged or echoed.
+/// </summary>
+public record PlayerNameNotAllowed : IHossError;
