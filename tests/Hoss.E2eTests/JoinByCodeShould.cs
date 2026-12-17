@@ -73,4 +73,51 @@ public sealed class JoinByCodeShould(HossAppFixture app)
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeInViewportAsync(new() { Ratio = 1 });
     }, Sizes, theme);
+
+  /// <summary>
+  /// On a phone, while the code is typed, the page keeps only the sign and the field (owner, #276): the field and a
+  /// wrong code's error stay above the on-screen keyboard, without a scroll, in both themes.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepTheCodeFieldAndItsErrorAboveTheKeyboard(string theme)
+  {
+    foreach (var (name, width, height, above) in OnScreenKeyboard.Phones)
+    {
+      await using var context = await app.Browser.NewContextAsync(new()
+      {
+        BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = true, IsMobile = true,
+      });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+      var page = await context.NewPageAsync();
+      await page.GotoAsync("/");
+
+      await page.Locator("#code").TapAsync();
+      await page.Locator("#code").PressSequentiallyAsync("100000");
+
+      await Assertions.Expect(page.Locator("[data-testid=code-error]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeHiddenAsync();
+      await OnScreenKeyboard.AssertAboveAsync(page, above, $"32-landing-code-keyboard-{theme}-{name}", "#code", "[data-testid=code-error]");
+
+      await page.Locator("#code").BlurAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeVisibleAsync();
+    }
+  }
+
+  [Fact]
+  public async Task LeaveADesktopLandingAsItIsWhileTheCodeIsTyped()
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+
+    await page.Locator("#code").ClickAsync();
+    await page.Locator("#code").PressSequentiallyAsync("100");
+
+    await Assertions.Expect(page.Locator(".landing.typing-code")).ToHaveCountAsync(1);
+    await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-testid=play-friends]")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-testid=legal-links]")).ToBeVisibleAsync();
+  }
 }

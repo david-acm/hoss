@@ -110,4 +110,32 @@ public sealed class GreetingShould(HossAppFixture app)
     var player = (await joined.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("playerId").GetInt32();
     return $"/games/{code}/play?playerId={player}";
   }
+
+  /// <summary>
+  /// On a phone, the name field the greeting opens stays above the on-screen keyboard while it is typed in (owner, #276),
+  /// in both themes.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepTheNameFieldAboveTheKeyboard(string theme)
+  {
+    foreach (var (name, width, height, above) in OnScreenKeyboard.Phones)
+    {
+      await using var context = await app.Browser.NewContextAsync(new()
+      {
+        BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = true, IsMobile = true,
+      });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}'); localStorage.setItem('hoss-name', 'Dee');");
+      var page = await context.NewPageAsync();
+      await page.GotoAsync("/");
+
+      await page.Locator("[data-testid=greeting]").TapAsync();
+
+      var field = page.Locator("input#name");
+      await Assertions.Expect(field).ToBeFocusedAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeHiddenAsync();
+      await OnScreenKeyboard.AssertAboveAsync(page, above, $"32-landing-name-keyboard-{theme}-{name}", "input#name");
+    }
+  }
 }
