@@ -20,9 +20,20 @@ public sealed class SpanishTableShould(HossAppFixture app)
   /// <summary>As the Settings row leaves it once Español is picked.</summary>
   private static readonly Dictionary<string, string> PickedSpanish = new() { ["hoss-settings"] = """{"language":"es"}""" };
 
-  /// <summary>The three supported sizes, the short phone and the smallest tablet held upright.</summary>
-  private static readonly (string Name, int Width, int Height)[] Sizes =
-    [.. Screens.Viewports, ("se-safari", 375, 553), ("ipad-mini", 744, 1133)];
+  /// <summary>
+  /// Every frame (the owner's side-by-side review) only off CI or with HOSS_E2E_ALL_FRAMES=1: on CI the Spanish frames at
+  /// the phone, the short phone and the desktop, where Spanish is tightest, so the shard keeps inside its time limit.
+  /// </summary>
+  private static readonly bool AllFrames =
+    Environment.GetEnvironmentVariable("CI") != "true" || Environment.GetEnvironmentVariable("HOSS_E2E_ALL_FRAMES") == "1";
+
+  /// <summary>The three supported sizes, the short phone and the smallest tablet held upright (on CI: phone, short phone, desktop).</summary>
+  private static readonly (string Name, int Width, int Height)[] Sizes = AllFrames
+    ? [.. Screens.Viewports, ("se-safari", 375, 553), ("ipad-mini", 744, 1133)]
+    : [Screens.Viewports[0], ("se-safari", 375, 553), Screens.Viewports[1]];
+
+  /// <summary>Spanish, and its English twin for the review (Spanish only on CI).</summary>
+  private static readonly bool[] Languages = AllFrames ? [true, false] : [true];
 
   private static readonly string[] Themes = ["wood", "neon"];
 
@@ -168,7 +179,7 @@ public sealed class SpanishTableShould(HossAppFixture app)
   private async Task CaptureAsync(string step, string path, Func<IPage, bool, Task> ready)
   {
     foreach (var theme in Themes)
-      foreach (var es in new[] { true, false })
+      foreach (var es in Languages)
         await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"{(es ? "es" : "en")}-table-{step}-{theme}", path, async page =>
         {
           await ready(page, es);
