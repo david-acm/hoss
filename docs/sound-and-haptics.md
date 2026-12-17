@@ -43,7 +43,7 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 | Hand scored | `success` (made it, set them) or `fail` (set, they made it) as the summary opens (after the last trick has gone, like the shout); a **big** hand (a Hoss or Double Hoss made or set, the lead swinging) plays `successbig` / `failbig` instead; then `count`: one light ding as the score lands (`+ Count`: a counter bell on wood, a coin on neon) | the hand's rung, as the summary opens: `handwon` / `handlost`, `bigwon` / `biglost`, or `tricklost` when they made their bid; plus `trickwon` at the gather if your team took the last trick | The hand's one big verdict, then a single chime instead of a tick per point. |
 | Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
 | Your move arrives (bid, trump, swap, give, play, deal) | `turn`: a double knock on the tabletop on wood, two notes sliding up (660 → 880 Hz) on neon; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
-| Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge`: a tick-tock (10, 120, 10 ms) | A reminder, not a rush. |
+| Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge` / `nudgeagain` / `nudgelast`: firmer each time (below) | A reminder that grows firmer the longer the table waits. |
 | The page opens, reloads, or comes back with a different game or seat | nothing | nothing | Nothing animates then either. |
 | A reconnect catches up on several changes | only the latest moment (e.g. the new deal and your turn, never every card and bid missed) | same | One change, one cue. A hand the page never saw dealt is not replayed. |
 
@@ -91,8 +91,19 @@ pins the patterns, sounds and times.
 
 ## The idle reminder
 
-**After your move has waited 15 s, then 30 s, then 60 s: a tick-tock (`nudge`, 10, 120, 10 ms; in the iOS app two
-selection ticks 130 ms apart) and one breath of the status banner. Never more than three per move, and no sound.**
+**After your move has waited 15 s, then 30 s, then 60 s: a tap that is firmer each time, and one breath of the
+status banner. Never more than three per move, and no sound.** (Owner's ask: "more emphatic with the vibration each
+time that time passes and the player has not played yet".)
+
+| Reminder | Pattern | Web (`navigator.vibrate`, ms on/off) | iOS app (UIKit) |
+|---|---|---|---|
+| 1st, 15 s | `nudge` | 20, 100, 20 (a tick-tock; 40 ms buzzing) | two light impacts (1.0), 120 ms apart |
+| 2nd, 30 s | `nudgeagain` | 40, 80, 40, 80, 40 (three knocks; 120 ms) | three medium impacts (1.0), 120 ms apart |
+| 3rd, 60 s | `nudgelast` | 80, 60, 80, 60, 200 (two thuds and a long buzz; 360 ms) | the warning notification, then heavy impacts (1.0) at 260 and 400 ms |
+
+The web has no strength, so a firmer reminder is a longer rhythm with longer taps (`IdleReminder.PatternOf` picks it;
+`IdleReminderShould` and the JS test `the idle reminder taps firmer…` pin both). Until this change all three were the
+same 10, 120, 10 ms tick-tock (two selection ticks in the app).
 
 - `Components/IdleReminder` runs while the table waits on you (`IdleReminder.MoveOf`: a bid, trump, the swap, a card,
   the deal or NEXT HAND for the dealer), a spectator never. Each move is named by the table it waits on, so a new move
@@ -100,7 +111,7 @@ selection ticks 130 ms apart) and one breath of the status banner. Never more th
 - **Any tap or key** on the page starts the wait over from 0 (the reminders already given stay given, the rest keep
   their times from the tap). A **hidden page** (`document.hidden`) never ticks: its timers stop, and showing it again
   starts the wait over. In the iOS app the web view's timers stop in the background anyway.
-- The tick-tock follows the **Vibration** switch; the banner breathes either way (it is visual): `StatusLine` carries
+- The taps follow the **Vibration** switch; the banner breathes either way (it is visual): `StatusLine` carries
   `data-nudge="n"` and breathes once per reminder. **Reduced motion:** no breath, a still outline in the sparkle colour
   from the first reminder.
 - **No sound**: with Sound on by default, a sound every 15 s would nag everyone else in the room.
@@ -409,7 +420,7 @@ Vibration switch:
 | `deal` | 12 ms tap per card | `UIImpactFeedbackGenerator` light impact per card |
 | `card` | 12 ms tap | light impact |
 | `turn` | double knock (35, 60, 35 ms) | two medium impacts, 95 ms apart (the knock's tap + pause) |
-| `nudge` | tick-tock (10, 120, 10 ms) | two `UISelectionFeedbackGenerator` ticks, 130 ms apart |
+| `nudge` / `nudgeagain` / `nudgelast` | the idle reminder, firmer each time (above) | two light impacts / three medium / warning notification then two heavy |
 | `trickwon` / `tricklost` | 14, 55, 30 / 45 | light then rigid impact 70 ms later / one soft impact (0.7) |
 | `hoss` / `doublehoss` | the quickening roll / two more taps | medium impacts (0.5) at 0, 90, 160, 215 ms then heavy (0.8) / two more, heavy (1.0) |
 | `handwon` / `handlost` | 16, 60, 22, 60, 40 / 80, 70, 30 | `UINotificationFeedbackGenerator` success / warning |

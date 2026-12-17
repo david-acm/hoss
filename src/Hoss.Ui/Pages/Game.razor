@@ -493,12 +493,15 @@
   /// <summary>The idle reminder given last, and the move it was for: a move made, or a new one, starts from none.</summary>
   private (string? Move, int Count)? _nudge;
 
-  /// <summary>Your move has waited (IdleReminder): the banner breathes once, and with Vibration on a tick-tock; never a sound.</summary>
+  /// <summary>
+  /// Your move has waited (IdleReminder): the banner breathes once, and with Vibration on a tap that is firmer at each
+  /// reminder (<see cref="IdleReminder.PatternOf"/>); never a sound.
+  /// </summary>
   private async Task NudgeAsync(int reminder)
   {
     _nudge = (IdleReminder.MoveOf(View), reminder);
     StateHasChanged();
-    await PlayAsync(new TableCue([], [new Buzz(Pattern.Nudge, TimeSpan.Zero)]));
+    await PlayAsync(new TableCue([], [new Buzz(IdleReminder.PatternOf(reminder), TimeSpan.Zero)]));
   }
 
   // Quick reactions (the QuickReactions flag, docs/feature-flags.md): your badge opens the fan; what anyone at the
