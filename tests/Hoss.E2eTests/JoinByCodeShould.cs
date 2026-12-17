@@ -68,6 +68,8 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     {
       await page.Locator("input[placeholder='Your name']").FillAsync("Alexandra");
       await page.Locator("#code").PressSequentiallyAsync("100000");
+      await Assertions.Expect(page.Locator("[data-testid=code-error]")).ToBeVisibleAsync();
+      await page.Locator("#code").BlurAsync();   // the whole page again, the error kept (typing: KeepTheCodeFieldAndItsErrorAboveTheKeyboard)
       await Assertions.Expect(page.Locator("[data-testid=code-error]")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("#code")).ToBeInViewportAsync(new() { Ratio = 1 });
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeInViewportAsync(new() { Ratio = 1 });
@@ -75,7 +77,7 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     }, Sizes, theme);
 
   /// <summary>
-  /// On a phone, while the code is typed, the page keeps only the sign and the field (owner, #276): the field and a
+  /// On a phone, while the code is typed, the page keeps only the sign and the field (the owner, reviewing the landing page): the field and a
   /// wrong code's error stay above the on-screen keyboard, without a scroll, in both themes.
   /// </summary>
   [Theory]
@@ -83,7 +85,7 @@ public sealed class JoinByCodeShould(HossAppFixture app)
   [InlineData("neon")]
   public async Task KeepTheCodeFieldAndItsErrorAboveTheKeyboard(string theme)
   {
-    foreach (var (name, width, height, above) in OnScreenKeyboard.Phones)
+    foreach (var (name, width, height, above, resized) in OnScreenKeyboard.Phones)
     {
       await using var context = await app.Browser.NewContextAsync(new()
       {
@@ -98,7 +100,7 @@ public sealed class JoinByCodeShould(HossAppFixture app)
 
       await Assertions.Expect(page.Locator("[data-testid=code-error]")).ToBeVisibleAsync();
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeHiddenAsync();
-      await OnScreenKeyboard.AssertAboveAsync(page, above, $"32-landing-code-keyboard-{theme}-{name}", "#code", "[data-testid=code-error]");
+      await OnScreenKeyboard.AssertAboveAsync(page, above, resized, $"32-landing-code-keyboard-{theme}-{name}", "#code", "[data-testid=code-error]");
 
       await page.Locator("#code").BlurAsync();
       await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeVisibleAsync();

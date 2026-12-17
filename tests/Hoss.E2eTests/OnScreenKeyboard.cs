@@ -4,22 +4,22 @@ namespace Hoss.E2eTests;
 /// A phone's on-screen keyboard, which Chromium never shows: the height left above it while a field has the focus, on
 /// an iPhone 15 (390×844 → about 450) and an iPhone SE in Safari (375×553 → about 290). iOS lays the keyboard over the
 /// page (the layout viewport keeps its height; only the visual viewport shrinks), Android resizes the page to what is
-/// left: <see cref="AssertAboveAsync"/> checks both.
+/// left: <see cref="AssertAboveAsync"/> checks both on the phone that can be either, and the iOS way on the iPhone SE.
 /// </summary>
 public static class OnScreenKeyboard
 {
-  public static readonly (string Name, int Width, int Height, int Above)[] Phones =
+  public static readonly (string Name, int Width, int Height, int Above, bool Resized)[] Phones =
   [
-    ("mobile", 390, 844, 450),
-    ("se-safari", 375, 553, 290),
+    ("mobile", 390, 844, 450, true),
+    ("se-safari", 375, 553, 290, false),
   ];
 
   /// <summary>
   /// Every one of <paramref name="selectors"/> lies whole above the keyboard: first with the keyboard over the page (iOS),
-  /// then with the page resized to the space left (Android), where it must not scroll either. A grey band stands for the
-  /// keyboard in the frame saved as <paramref name="step"/>.
+  /// then, where <paramref name="resized"/>, with the page resized to the space left (Android), where it must not scroll
+  /// either. A grey band stands for the keyboard in the frame saved as <paramref name="step"/>.
   /// </summary>
-  public static async Task AssertAboveAsync(IPage page, int above, string step, params string[] selectors)
+  public static async Task AssertAboveAsync(IPage page, int above, bool resized, string step, params string[] selectors)
   {
     var (width, height) = (page.ViewportSize!.Width, page.ViewportSize.Height);
     await page.EvaluateAsync("document.fonts.ready");
@@ -43,6 +43,8 @@ public static class OnScreenKeyboard
       """, height - above);
     await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"{step}.png"), Animations = ScreenshotAnimations.Disabled });
     await page.EvaluateAsync("document.getElementById('test-keyboard').remove()");
+    if (!resized)
+      return;
 
     await page.SetViewportSizeAsync(width, above);
     await page.EvaluateAsync("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");

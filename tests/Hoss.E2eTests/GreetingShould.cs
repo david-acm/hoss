@@ -112,7 +112,7 @@ public sealed class GreetingShould(HossAppFixture app)
   }
 
   /// <summary>
-  /// On a phone, the name field the greeting opens stays above the on-screen keyboard while it is typed in (owner, #276),
+  /// On a phone, the name field the greeting opens stays above the on-screen keyboard while it is typed in (the owner, reviewing the landing page),
   /// in both themes.
   /// </summary>
   [Theory]
@@ -120,7 +120,7 @@ public sealed class GreetingShould(HossAppFixture app)
   [InlineData("neon")]
   public async Task KeepTheNameFieldAboveTheKeyboard(string theme)
   {
-    foreach (var (name, width, height, above) in OnScreenKeyboard.Phones)
+    foreach (var (name, width, height, above, resized) in OnScreenKeyboard.Phones)
     {
       await using var context = await app.Browser.NewContextAsync(new()
       {
@@ -134,8 +134,7 @@ public sealed class GreetingShould(HossAppFixture app)
 
       var field = page.Locator("input#name");
       await Assertions.Expect(field).ToBeFocusedAsync();
-      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeHiddenAsync();
-      await OnScreenKeyboard.AssertAboveAsync(page, above, $"32-landing-name-keyboard-{theme}-{name}", "input#name");
+      await OnScreenKeyboard.AssertAboveAsync(page, above, resized, $"32-landing-name-keyboard-{theme}-{name}", "input#name");
     }
   }
 }

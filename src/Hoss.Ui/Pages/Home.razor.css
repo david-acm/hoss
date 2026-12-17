@@ -1017,3 +1017,35 @@
     --snow-cap-depth: 6px;
   }
 }
+
+/* Typing on a phone (the owner, reviewing the landing page): the on-screen keyboard takes the bottom half of the
+   screen, over the page on iOS, in place of it on Android (the page resized to what is left).
+   - The code field (typing-code): the page keeps only the sign and GOT A CODE? with its error at the top, so both stay
+     in sight above the keyboard with nothing to scroll; everything comes back as the field loses the focus (or the code
+     joins: the page moves on).
+   - The name field (typing-name) already sits high on the page: only what is below GOT A CODE? steps aside, so a page
+     resized above the keyboard still shows the name, the tiles and the code field without a scroll, and nothing above
+     the name moves when the field lets go (a tap on a tile lands where it was aimed).
+   A desktop (wide, with a mouse) keeps its landing as it is. The name field's box only carries the focus events. */
+.name-block {
+  display: contents;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .landing.typing-code .tagline,
+  .landing.typing-code .fan,
+  .landing.typing-code .news,
+  .landing.typing-code .resume,
+  .landing.typing-code .greeting,
+  .landing.typing-code .name-block,
+  .landing.typing-code .name-first,
+  .landing.typing-code .tile,
+  .landing.typing .learn-link,
+  .landing.typing .foot {
+    display: none;
+  }
+
+  .landing.typing-code .form {
+    margin-top: 16px;
+  }
+}

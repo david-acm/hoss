@@ -19,7 +19,7 @@
 
 @* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
    rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
-<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "")">
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "") @TypingClass">
   <h1 class="logo"><Logo /></h1>
   <p class="tagline">@W.Landing.Tagline</p>
 
@@ -93,7 +93,9 @@
     }
     else
     {
-      @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out. *@
+      @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out.
+         A box of its own only for the focus (display: contents): while it is typed in, a phone keeps it above the keyboard. *@
+      <div class="name-block" data-testid="name-block" @onfocusin="() => _typing = Typing.Name" @onfocusout="StopTyping">
       <label class="read-only-label" for="name">@W.Landing.YourName</label>
       <MudTextField @bind-Value="Session.Name"
                     @ref="_nameField"
@@ -104,6 +106,7 @@
                     MaxLength="30"
                     OnBlur="NameLeftAsync"
                     Class="field name-field" />
+      </div>
     }
     @if (_nameFirst && NoName)
     {
@@ -136,7 +139,7 @@
 
     @* GOT A CODE? (owner, landing 1 of 5): always here, and the sixth digit joins (codes are six digits), so a code join is
        two taps. A code that finds no game says so under the field and the page stays. *@
-    <div class="code-join" data-testid="code-join">
+    <div class="code-join" data-testid="code-join" @onfocusin="() => _typing = Typing.Code" @onfocusout="StopTyping">
       <div class="or"><span></span><label for="code">@W.Landing.GotACode</label><span></span></div>
       <MudTextField T="string"
                     Value="_code"
@@ -379,6 +382,21 @@
 
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
 
+  /// <summary>Which landing field has the focus: on a phone the page then keeps only the sign and that field, above
+  /// the on-screen keyboard (the owner, reviewing the landing page; Home.razor.css). A desktop's CSS ignores it.</summary>
+  private enum Typing { None, Code, Name }
+
+  private Typing _typing;
+
+  private string TypingClass => _typing switch
+  {
+    Typing.Code => "typing typing-code",
+    Typing.Name => "typing typing-name",
+    _ => "",
+  };
+
+  private void StopTyping() => _typing = Typing.None;
+
   /// <summary>The greeting's tap: the name field again, prefilled, with the focus (OnAfterRenderAsync).</summary>
   private void EditName()
   {
@@ -521,6 +539,7 @@
   private Task JoinByCodeAsync(int code)
   {
     _ = Session.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
+    _typing = Typing.None;   // the landing comes back as it was, should the lobby send the player back
     Navigation.NavigateTo($"/games/{code}");
     return Task.CompletedTask;
   }

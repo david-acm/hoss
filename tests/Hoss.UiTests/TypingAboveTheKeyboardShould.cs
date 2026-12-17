@@ -5,7 +5,7 @@ using Hoss.UiTests.Harness;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// While a landing field has the focus (owner, #276), the page is marked as typing (<c>typing-code</c> or
+/// While a landing field has the focus (the owner, reviewing the landing page), the page is marked as typing (<c>typing-code</c> or
 /// <c>typing-name</c> on <c>.landing</c>), so on a phone its CSS keeps only the sign and that field, and the on-screen
 /// keyboard never hides the field or its error. The mark goes as the field loses the focus or the code joins; on a
 /// desktop the CSS ignores it (TypingAboveTheKeyboardShould, E2E).
