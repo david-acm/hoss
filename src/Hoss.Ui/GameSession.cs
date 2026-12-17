@@ -67,6 +67,31 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     }
   }
 
+  private readonly HashSet<UsageEvent> _sentOnce = [];
+
+  /// <summary>Reports <paramref name="usage"/> once this visit: a second call sends nothing.</summary>
+  public Task SendUsageOnceAsync(UsageEvent usage)
+  {
+    lock (_sentOnce)
+    {
+      if (!_sentOnce.Add(usage))
+        return Task.CompletedTask;
+    }
+
+    return SendUsageAsync(usage);
+  }
+
+  /// <summary>The page this visit opened on (its path, no query), set once by <see cref="Arrive"/>.</summary>
+  private string? _firstPage;
+
+  /// <summary>Notes the page the visit opened on (<c>Layout/VisitKeeper</c>); later pages change nothing.</summary>
+  public void Arrive(string path) => _firstPage ??= PathOf(path);
+
+  /// <summary>Whether this visit opened on <paramref name="path"/> (an invite link's lobby, say), query aside.</summary>
+  public bool ArrivedAt(string path) => _firstPage is { } first && first == PathOf(path);
+
+  private static string PathOf(string path) => path.Split('?', '#')[0].Trim('/');
+
   private readonly Dictionary<string, bool> _flagsSeen = [];
 
   /// <summary>
@@ -277,6 +302,24 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return null;
     response.EnsureSuccessStatusCode();
     return await response.Content.ReadFromJsonAsync<GameResponse>(ct);
+  }
+
+  /// <summary>
+  /// Whether game <paramref name="gameId"/> exists (the landing page's code field, before it opens the lobby), by the
+  /// public read <c>GET api/games/{id}</c>: true or false, or null when the server can't say (unreachable, or failing).
+  /// Nothing shown changes.
+  /// </summary>
+  public async Task<bool?> GameExistsAsync(int gameId, CancellationToken ct = default)
+  {
+    try
+    {
+      using var response = await http.GetAsync($"api/games/{gameId}", ct);
+      return response.StatusCode == HttpStatusCode.NotFound ? false : response.IsSuccessStatusCode ? true : null;
+    }
+    catch (HttpRequestException)
+    {
+      return null;
+    }
   }
 
   /// <summary>Sits down on <paramref name="team"/> under <see cref="Name"/>. Returns the new player id.</summary>

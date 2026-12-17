@@ -140,6 +140,7 @@ public sealed class JoinByCodeShould : UiTest
   public void JoinOnceTheWrongCodeIsPutRight()
   {
     AGameIsOpen();
+    Api.Reply(HttpMethod.Get, "/api/games/654329", HttpStatusCode.NotFound);
     var cut = Landing();
     cut.Find("input#code").Input("654329");
     cut.WaitForAssertion(() => cut.Find("[data-testid=code-error]"));

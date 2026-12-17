@@ -8,6 +8,8 @@
 <LanguageProvider>
   <MudPopoverProvider />
   <MudSnackbarProvider />
+  @* Before the page, so the page the visit opened on is noted before any page asks (an invite link's lobby). *@
+  <VisitKeeper />
 
   <main class="hoss-page">
     @Body

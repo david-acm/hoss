@@ -90,11 +90,16 @@ as long as the note.
 command records. **Nothing free:** `event` is one of the fixed `UsageEvent` names (`LearnStarted`, `LearnSkipped`,
 `LearnFinished`, one `Coach<Tip>` per LEARN TO PLAY step reached: `CoachSeats`, `CoachDeal`, `CoachBidding`, `CoachYourBid`,
 `CoachHoss`, `CoachTrump`, `CoachBars` (the trump ladder), `CoachOtherSuits`, `CoachLead`, `CoachFollow`, `CoachScoring`; `FlagOn` / `FlagOff` with `flag` the name of a `HossFeatures` flag, reported once a visit
-and again when it changes), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
+and again when it changes; the ways in: `JoinByCode` (the landing page's GOT A CODE? field opened a lobby),
+`InviteOpened` (the visit began on a lobby, `/games/{id}`, and the visitor was not seated there: an invite link),
+`AppVisit` (once a visit, only in the iOS app: `Sharing.ByHost`) and `LastWayBots` / `LastWayFriends` /
+`LastWayJoined` (once a visit, from the device key `hoss-way-in`, how this device came in last time; nothing when the
+key is absent)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
 `FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
-(`SendUsageAsync`, `SeeFlagsAsync`), the landing page's LEARN TO PLAY, `Components/Coach/Lesson` and
+(`SendUsageAsync`, `SendUsageOnceAsync`, `SeeFlagsAsync`), the landing page's LEARN TO PLAY and code field, the
+lobby (`InviteOpened`), `Components/Coach/Lesson`, `Layout/VisitKeeper` (`AppVisit`, `LastWay*`) and
 `Layout/FeatureFlagsKeeper`, the same code on the web and in the iOS app; a failed send is dropped, never retried and
 never shown. Pinned by `Hoss.WebTests/Slices/UsageShould`, `Hoss.Tests/Features/Usage/*` and `Telemetry/UsageLogShould`.
 
@@ -274,6 +279,57 @@ customEvents
 | summarize Visits = dcount(tostring(customDimensions.VisitId)) by Flag = tostring(customDimensions.Flag),
             State = iff(name == "Hoss.FlagOn", "on", "off")
 | order by Flag asc, State desc
+```
+
+**Ways in** (how each visit started playing: PLAY WITH BOTS and its level, PLAY WITH FRIENDS, LEARN TO PLAY, or
+joining someone's table, by code (`JoinByCode`) or by link (`InviteOpened`); with how the device came in last time
+(`LastWay*`, from `hoss-way-in`) and web or iOS app (`AppVisit`). Visits from before those events, or app builds without
+them, show a join as "code or link" and the last time as "first time"; `ways-in.kql`):
+
+```kusto
+// How each visit started playing, over 30 days: the way in (a code and a link told apart), the bot level picked, how
+// this device came in last time (hoss-way-in) and whether the visit was in the iOS app. One row per combination.
+let since = ago(30d);
+let ev = customEvents
+  | where timestamp > since and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           Usage = tostring(customDimensions.Usage), GameId = toint(customDimensions.GameId),
+           Level = tostring(customDimensions.Level)
+  | where isnotempty(VisitId);                                   // curl smoke games send no visit
+let rematches = ev | where Milestone == "RematchStarted" | project GameId = toint(customDimensions.NewGameId);
+let lessons = ev | where Usage == "LearnStarted" | distinct VisitId | extend Lesson = true;
+let bots = ev | where Milestone == "BotSeated"
+  | summarize Bots = count(), Level = take_any(Level), BotsAt = min(timestamp) by VisitId, GameId;
+let created = ev
+  | where Milestone == "GameCreated" and GameId !in (rematches)
+  | project VisitId, GameId, At = timestamp
+  | join kind=leftouter bots on VisitId, GameId
+  | join kind=leftouter lessons on VisitId
+  | extend BotTable = Bots >= 3 and BotsAt - At < 1m           // PLAY WITH BOTS seats three bots at once
+  | extend Way = case(Lesson == true, "Learn to play", BotTable, "Play with bots",
+                      Bots > 0, "Play with friends, bots added in the lobby", "Play with friends"),
+           Level = iff(BotTable and Lesson != true, Level, "")
+  | project VisitId, At, Way, Level;
+let joined = ev
+  | where Milestone == "PlayerJoined"
+  | join kind=leftanti (ev | where Milestone == "GameCreated" | project VisitId, GameId) on VisitId, GameId
+  | summarize At = min(timestamp) by VisitId
+  | extend Way = "Joined someone's table (code or link)", Level = "";
+let firsts = union created, joined | summarize arg_min(At, Way, Level) by VisitId;   // a visit's first way in
+let marks = customEvents
+  | where timestamp > since and name in ("Hoss.JoinByCode", "Hoss.InviteOpened", "Hoss.AppVisit",
+                                          "Hoss.LastWayBots", "Hoss.LastWayFriends", "Hoss.LastWayJoined")
+  | summarize Code = countif(name == "Hoss.JoinByCode"), Link = countif(name == "Hoss.InviteOpened"),
+              App = countif(name == "Hoss.AppVisit"), Last = take_anyif(name, name startswith "Hoss.LastWay")
+              by VisitId = tostring(customDimensions.VisitId);
+firsts
+| join kind=leftouter marks on VisitId
+| extend Way = case(Way startswith "Joined" and Link > 0, "Joined by link", Way startswith "Joined" and Code > 0, "Joined by code", Way),
+         LastTime = case(Last == "Hoss.LastWayBots", "bots", Last == "Hoss.LastWayFriends", "friends",
+                         Last == "Hoss.LastWayJoined", "joined", "first time (or cleared)"),
+         Where = iff(App > 0, "iOS app", "web")
+| summarize Visits = count() by Way, Level, LastTime, Where
+| order by Visits desc
 ```
 
 **Request failures** (server errors; a 400 is a rejection and is counted by the first query; `request-failures.kql`):

@@ -135,13 +135,15 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 
 - **Ways in (landing and lobby).**
   - The landing page asks for a name, then offers exactly two tiles: **PLAY WITH FRIENDS** ("New table ·
-    invite by code") and **PLAY WITH BOTS** ("Deal now · Easy or Medium"). A quiet "Have a code? JOIN A GAME"
-    line under them opens the code field and JOIN in place.
+    invite by code") and **PLAY WITH BOTS** ("Deal now · Easy or Medium"). Under them, always there, **GOT A CODE?**
+    (owner, landing 1 of 5): a six-digit field that joins as the sixth digit is typed (the game is looked up first;
+    a wrong code says so under the field and the page stays), so a code join is two taps. The name field is filled
+    with the name this device last played under (`hoss-name`, owner, landing 2 of 5), still editable.
   - The tiles are never disabled: a tap without a name focuses the field and says "Your name first".
   - While a game is going, the way back is a slim strip (about 70px) under the logo and its tagline: the game's
     code, where the hand is and the score, RESUME (the only filled button; the tiles are outlined) and a quiet ✕ that
     forgets it. The logo keeps its full size at the top; the fan, the name and the two tiles keep their places.
-  - With a game going, PLAY WITH FRIENDS, PLAY WITH BOTS (before the level), JOIN A GAME and LEARN TO PLAY first ask
+  - With a game going, PLAY WITH FRIENDS, PLAY WITH BOTS (before the level), a code typed in GOT A CODE? and LEARN TO PLAY first ask
     "You're still in game N": RESUME goes back to the table, START NEW carries on with what was tapped (its new seat
     then replaces the remembered one). The Leave game question's look (`Components/Ask`); Escape or a tap outside
     closes it and nothing changes.

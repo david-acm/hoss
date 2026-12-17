@@ -124,11 +124,18 @@ public sealed record LandingWords
   public required string FriendsLine { get; init; }
   public required string BotsTitle { get; init; }
   public required string BotsLine { get; init; }
-  public required string HaveACode { get; init; }
+  /// <summary>Over the code field, always on the landing page: "GOT A CODE?".</summary>
+  public required string GotACode { get; init; }
+
+  /// <summary>The code field's placeholder: six digits, and the last one joins.</summary>
   public required string CodePlaceholder { get; init; }
-  public required string Join { get; init; }
-  public required string HaveACodeLink { get; init; }
-  public required string JoinAGame { get; init; }
+
+  /// <summary>Under the code field when no game has that code: "No game 123456. Check the code."</summary>
+  public required Func<int, string> NoSuchGame { get; init; }
+
+  /// <summary>Under the code field when the server can't say whether the game exists.</summary>
+  public required string CodeUnreachable { get; init; }
+
   public required string NewToHoss { get; init; }
   public required string LearnToPlay { get; init; }
   public required string WhatsNew { get; init; }

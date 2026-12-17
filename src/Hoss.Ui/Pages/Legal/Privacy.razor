@@ -54,7 +54,8 @@
       To create or join a game you type a name. It is stored with that game on our server and shown to everyone at
       the table. Anyone who opens the game with its code can see the names, the scores and the cards that have been
       played, so treat a game as public: if you'd rather not show your real name, play under a nickname. When a
-      finished game is played again (a rematch), the new game starts with the same names.
+      finished game is played again (a rematch), the new game starts with the same names. Your browser also keeps the
+      name you last played under, so the name field is filled in next time (see "What your browser keeps" below).
     </p>
   </section>
 
@@ -104,12 +105,23 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps up to seven things in your browser's local storage (the iOS app one more), and nothing else:</p>
+    <p>Hoss keeps up to nine things in your browser's local storage (the iOS app one more), and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
         your seat, your name and your seat's key), so the home page can take you back to it. It is removed when that
         game is over or you press "Forget it".
+      </li>
+      <li>
+        <code data-key="@PlayerMemory.NameKey">@PlayerMemory.NameKey</code>: the name you last played under, so the home
+        page and the lobby fill it in for you next time (you can still change it). It is written when you take a seat,
+        kept only on this device and never sent anywhere until you use it to take a seat again.
+      </li>
+      <li>
+        <code data-key="@PlayerMemory.WayInKey">@PlayerMemory.WayInKey</code>: one word for how this device got into a
+        game last time: bots, friends or joined (someone else's table). It is written when you take a seat, and once a
+        visit the page tells our server that word (see Diagnostics below), so we can see how players come back to Hoss.
+        It holds nothing about you.
       </li>
       <li>
         <code data-key="@BotLevelMemory.StorageKey">@BotLevelMemory.StorageKey</code>: the bot level you picked last
@@ -198,9 +210,11 @@
       diagnostics of one visit can be read together. On the website our server also records which screens you opened
       and which buttons you pressed (the screen and the button's name, never what you typed). The page and the app also
       tell our server a few things it would not otherwise see: that a LEARN TO PLAY lesson was started, skipped or
-      finished, which of the coach's ideas were shown, and which of the game's features were switched on during the
-      visit. These carry the visit id and nothing else about you. Diagnostics are kept 30 days; a visit id sent with
-      feedback is kept with that feedback.
+      finished, which of the coach's ideas were shown, which of the game's features were switched on during the
+      visit, that you joined by typing a code, that the visit began on an invite link you were not seated at, that the
+      visit is in the iOS app, and how this device came in last time (bots, friends or joined, from the word above).
+      These carry the visit id and nothing else about you. Diagnostics are kept 30 days; a visit id sent with feedback
+      is kept with that feedback.
     </p>
   </section>
 

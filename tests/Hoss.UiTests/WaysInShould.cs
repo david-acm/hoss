@@ -204,7 +204,7 @@ public sealed class WaysInShould : UiTest
     Navigation.NavigateTo($"/games/{Code}?playerId=1");
     Render<VisitKeeper>();
 
-    var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code).Add(l => l.PlayerId, 1));
+    var cut = Render<Lobby>(p => p.Add(l => l.GameId, Code));
 
     cut.WaitForElement("[data-testid=game-code]");
     Api.Usage.Should().BeEmpty();

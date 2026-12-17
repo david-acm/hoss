@@ -27,6 +27,7 @@ var panels = [
   { title: 'A game\'s notes (set "Game code")', query: loadTextContent('../../docs/telemetry/game-to-notes.kql'), type: 'table', x: 0, y: 42, w: 24, h: 6 }
   { title: 'Server errors (24 h)', query: loadTextContent('../../docs/telemetry/request-failures.kql'), type: 'table', x: 0, y: 48, w: 12, h: 8 }
   { title: 'Slow requests (24 h)', query: loadTextContent('../../docs/telemetry/slow-requests.kql'), type: 'table', x: 12, y: 48, w: 12, h: 8 }
+  { title: 'Ways in: how visits started playing (30 days)', query: loadTextContent('../../docs/telemetry/ways-in.kql'), type: 'table', x: 0, y: 56, w: 24, h: 9 }
 ]
 
 var datasource = { type: 'grafana-azure-monitor-datasource', uid: '\${ds}' }

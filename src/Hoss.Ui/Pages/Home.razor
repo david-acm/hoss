@@ -8,6 +8,7 @@
 @inject FeatureFlags Flags
 @inject GameSettings Settings
 @inject RecordMemory Records
+@inject PlayerMemory Player
 
 <PageTitle>Hoss</PageTitle>
 
@@ -119,38 +120,32 @@
       <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </button>
 
-    @if (_joining)
-    {
-      <div class="or"><span></span><label for="code">@W.Landing.HaveACode</label><span></span></div>
-      <div class="join-row">
-        <div class="code-field">
-          <MudNumericField T="int?"
-                           @bind-Value="_code"
-                           InputId="code"
-                           Placeholder="@W.Landing.CodePlaceholder"
-                           Variant="Variant.Outlined"
-                           Immediate="true"
-                           HideSpinButtons="true"
-                           Class="field"
-                           Min="0" />
-        </div>
-        <MudButton Variant="Variant.Outlined"
-                   Color="Color.Secondary"
-                   Size="Size.Large"
-                   Class="quiet"
-                   data-testid="join-by-code"
-                   Disabled="@(_code is not > 0)"
-                   OnClick="JoinAsync"><SnowCap Variant="2" />@W.Landing.Join</MudButton>
-      </div>
-    }
-    else
-    {
-      <button type="button" class="join-link" data-testid="show-join" @onclick="() => AskFirstAsync(ShowTheCodeField)">@W.Landing.HaveACodeLink <span class="join-link-action">@W.Landing.JoinAGame</span></button>
-    }
+    @* GOT A CODE? (owner, landing 1 of 5): always here, and the sixth digit joins (codes are six digits), so a code join is
+       two taps. A code that finds no game says so under the field and the page stays. *@
+    <div class="code-join" data-testid="code-join">
+      <div class="or"><span></span><label for="code">@W.Landing.GotACode</label><span></span></div>
+      <MudTextField T="string"
+                    Value="_code"
+                    ValueChanged="CodeTypedAsync"
+                    InputId="code"
+                    Placeholder="@W.Landing.CodePlaceholder"
+                    Variant="Variant.Outlined"
+                    Immediate="true"
+                    MaxLength="6"
+                    InputMode="InputMode.numeric"
+                    Pattern="[0-9]*"
+                    Error="@(_codeError is not null)"
+                    Class="field code-field" />
+      @if (_codeError is { } codeError)
+      {
+        <p class="code-error" role="alert" data-testid="code-error">@codeError</p>
+      }
+    </div>
 
-    @if (Flags.IsOn(HossFeatures.LearnMode))
+    @if (Flags.IsOn(HossFeatures.LearnMode) && _codeError is null)
     {
-      @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. *@
+      @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. A code's error takes its line for the moment,
+         so the page never grows past the screen; the link is back as the code changes. *@
       <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
     }
 
@@ -215,9 +210,10 @@
     (Card.Parse("JH"), "t1"), (Card.Parse("JD"), "t2"), (Card.Parse("AH"), "t3"), (Card.Parse("KS"), "t4"),
   ];
 
-  private int? _code;
+  private string _code = "";
+  private string? _codeError;
+  private int _lookups;
   private bool _busy;
-  private bool _joining;
   private bool _askingLevel;
   private bool _nameFirst;
   private MudTextField<string>? _nameField;
@@ -232,6 +228,8 @@
   {
     Flags.Changed += OnFlagsChanged;
     await RecallTheGameAsync();
+    if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } name)
+      Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
     // New since you last played: only without a way back to a game (one card at a time), and only on a device that
     // can remember the card was seen (WhatsNewMemory), so it is offered once.
     if (_resume is null && Notes.All.Count > 0)
@@ -358,12 +356,6 @@
     await start();
   }
 
-  private Task ShowTheCodeField()
-  {
-    _joining = true;
-    return Task.CompletedTask;
-  }
-
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
 
   /// <summary>
@@ -393,6 +385,7 @@
       if (await Session.PlayWithFriendsAsync() is { } gameId)
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Friends);
         Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
       }
     }
@@ -418,6 +411,7 @@
       if (await Session.PlayWithBotsAsync(level) is { } gameId)
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Bots);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
       }
     }
@@ -443,6 +437,7 @@
       if (await Session.LearnToPlayAsync() is { } gameId)
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Bots);   // a lesson is a bot table too
         Settings.SetGuided(true);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
       }
@@ -453,9 +448,36 @@
     }
   }
 
-  private async Task JoinAsync()
+  /// <summary>
+  /// The code field: digits only, six at most. The sixth looks the game up (the public read, no new endpoint) and opens
+  /// its lobby, which asks for the name and the team as an invite link's does; while a game is going it asks first, as
+  /// every way into a new game does. A lookup the field has moved past since is dropped.
+  /// </summary>
+  private async Task CodeTypedAsync(string? typed)
   {
-    if (await NamedAsync())
-      Navigation.NavigateTo($"/games/{_code}");
+    _code = new string([.. (typed ?? "").Where(char.IsAsciiDigit).Take(6)]);
+    _codeError = null;
+    var lookup = ++_lookups;
+    if (_code.Length < 6)
+      return;
+
+    var code = int.Parse(_code, System.Globalization.CultureInfo.InvariantCulture);
+    var found = await Session.GameExistsAsync(code);
+    if (lookup != _lookups)
+      return;
+    if (found is not true)
+    {
+      _codeError = found is false ? W.Landing.NoSuchGame(code) : W.Landing.CodeUnreachable;
+      return;
+    }
+
+    await AskFirstAsync(() => JoinByCodeAsync(code));
+  }
+
+  private Task JoinByCodeAsync(int code)
+  {
+    _ = Session.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
+    Navigation.NavigateTo($"/games/{code}");
+    return Task.CompletedTask;
   }
 }

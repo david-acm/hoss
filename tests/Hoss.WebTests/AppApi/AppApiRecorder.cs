@@ -43,11 +43,13 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
     await handler.As(nameof(GameSession.SendUsageAsync), () => session.SendUsageAsync(UsageEvent.LearnStarted));
+    await handler.As(nameof(GameSession.SendUsageOnceAsync), () => session.SendUsageOnceAsync(UsageEvent.JoinByCode));
     await handler.As(nameof(GameSession.SeeFlagsAsync),
       () => session.SeeFlagsAsync(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true }));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
     await handler.As(nameof(GameSession.CreateGameAsync), () => session.CreateGameAsync());
+    await handler.As(nameof(GameSession.GameExistsAsync), () => session.GameExistsAsync(Game));
     await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, playerId: null));
     await handler.As(nameof(GameSession.JoinAsync), () => session.JoinAsync(Team.NorthSouth));
     await handler.As(nameof(GameSession.PlayWithBotsAsync), () => session.PlayWithBotsAsync(BotLevel.Medium));
