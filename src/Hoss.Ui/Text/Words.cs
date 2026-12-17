@@ -127,7 +127,11 @@ public sealed record LandingWords
   public required string FriendsTitle { get; init; }
   public required string FriendsLine { get; init; }
   public required string BotsTitle { get; init; }
+  /// <summary>Under PLAY WITH BOTS while the sheet offers Easy and Medium: "Deal now · Easy or Medium".</summary>
   public required string BotsLine { get; init; }
+
+  /// <summary>Under PLAY WITH BOTS while the sheet offers Hard too (the HardBot flag): "Deal now · Easy, Medium or Hard".</summary>
+  public required string BotsLineWithHard { get; init; }
   /// <summary>Over the code field, always on the landing page: "GOT A CODE?".</summary>
   public required string GotACode { get; init; }
 

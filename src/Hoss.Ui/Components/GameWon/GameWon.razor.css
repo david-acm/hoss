@@ -22,11 +22,17 @@
   position: relative;
   margin-top: auto;
   width: 100%;
-  padding: 30px 0 4px;
+  padding: 40px 0 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
+}
+
+/* In season the ribbon stands between the top row of stars and GAME OVER (below), so the hero keeps a shallower zone:
+   the room PLAY AGAIN needs above an iPhone's home indicator. :where keeps the short phone's padding below winning. */
+.hero:where(:has(.christmas-ribbon)) {
+  padding-top: 30px;
 }
 
 .over {
@@ -258,6 +264,9 @@
   .won { padding: 12px 8px; gap: 10px; }
   .hero { padding-top: 4px; gap: 8px; }
   .crown { display: none; }
+  .hero ::deep .sparkles .s1,
+  .hero ::deep .sparkles .s2,
+  .hero ::deep .sparkles .s7 { display: none; }
   .actions button { height: 48px; }
 }
 
@@ -362,6 +371,13 @@
   stroke-width: 1;
   transform: translate(-.5px, -.5px);
 }
+
+/* The top row of stars twinkles in the clear zone above GAME OVER (the hero's top padding), never beside the line: a
+   longer one (Spanish, a late hand) reaches the edges of a phone, and a star at its end reads as touching it. A short
+   phone has no such zone, so it goes without them. */
+.hero ::deep .sparkles .s1 { top: 0; }
+.hero ::deep .sparkles .s2 { top: 4px; }
+.hero ::deep .sparkles .s7 { top: 2px; }
 
 /* In season the ribbon's small cross stands at the top middle: the sparkle that twinkles there steps aside, so the cross
    is never part of a playful animation. */
