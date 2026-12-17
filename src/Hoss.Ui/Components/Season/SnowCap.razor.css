@@ -1,9 +1,11 @@
 /* The drift lies ON the button: its box starts --snow-cap-lift above the button's padding edge (over the top border and
    a little past it) and --snow-cap-overhang past each side, and nothing clips it (the pages that use it let a capped
-   MudButton show what overhangs). Its lower --snow-cap-depth reaches onto the face, above the label. */
+   MudButton show what overhangs). Its lower --snow-cap-depth reaches onto the face, above the label. On a tablet held
+   upright the button and its drift are zoomed with the page (--hoss-screen-zoom), but the drift still lies just over the
+   edge: the lift and the overhang keep their size on screen. */
 .snow-cap {
-  --snow-cap-lift: 6px;
-  --snow-cap-overhang: 4px;
+  --snow-cap-lift: calc(6px / var(--hoss-screen-zoom));
+  --snow-cap-overhang: calc(4px / var(--hoss-screen-zoom));
   position: absolute;
   top: calc(-1 * var(--snow-cap-lift));
   left: calc(-1 * var(--snow-cap-overhang));

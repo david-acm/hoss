@@ -3,11 +3,12 @@
    the bottom-left corner: the riders cross just above it (--above-foot: its 44px row, 4px off the bottom, and a little
    air), the star high on the right, where nothing is. The high pass rides --lift above it (hoss-wise-men.js), so the
    band clips only at the sides, never above. Where the column comes down close to the band hoss-wise-men.js walks the
-   riders smaller (--size, never below --min-size) rather than behind its last line. */
+   riders smaller (--size, never below --min-size) rather than behind its last line. On a tablet held upright the page,
+   its foot included, is zoomed (--hoss-screen-zoom): the band rises with the foot's row. */
 .wise-men {
   --size: 76px;
   --min-size: 40px;
-  --above-foot: 52px;
+  --above-foot: calc(52px * var(--hoss-screen-zoom));
   position: fixed;
   left: 0;
   right: 0;

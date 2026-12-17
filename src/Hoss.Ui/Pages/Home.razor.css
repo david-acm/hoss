@@ -1,14 +1,16 @@
 /* On a tablet held upright the page is the phone's, scaled up as the table is (--hoss-screen-zoom, HossTheme.TabletZoom;
-   1 everywhere else). */
+   1 everywhere else). A zoom scales viewport units too, so the page's heights in dvh go through --landing-vh, a hundredth
+   of the screen's height however the page is zoomed (1dvh wherever the zoom is 1). */
 .landing {
   zoom: var(--hoss-screen-zoom);
+  --landing-vh: calc(1dvh / var(--hoss-screen-zoom));
   display: flex;
   flex-direction: column;
   align-items: center;
   max-width: 420px;
   margin: 0 auto;
   /* No bottom padding: the privacy and support links' 44px row is the page's foot. */
-  padding: clamp(16px, 3dvh, 48px) 24px 0;
+  padding: clamp(16px, 3 * var(--landing-vh), 48px) 24px 0;
   box-sizing: border-box;
 }
 
@@ -24,7 +26,7 @@
 /* The Iron Marker plaque (Components/Logo) as the page's title, sized by its height so each height step below can
    take it down (owner: a bit bigger than it was, about a fifth). */
 .logo {
-  --logo-h: clamp(126px, 19dvh, 176px);
+  --logo-h: clamp(126px, 19 * var(--landing-vh), 176px);
   flex: none;
   height: var(--logo-h);
   aspect-ratio: 272 / 200;
@@ -39,7 +41,7 @@
 /* A tall screen (a large desktop, a tablet) has room for a bigger plaque. */
 @media (min-height: 900px) {
   .logo {
-    --logo-h: clamp(176px, 22.5dvh, 250px);
+    --logo-h: clamp(176px, 22.5 * var(--landing-vh), 250px);
   }
 }
 
@@ -77,7 +79,7 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  margin: clamp(16px, 4dvh, 34px) 0 clamp(16px, 4dvh, 30px);
+  margin: clamp(16px, 4 * var(--landing-vh), 34px) 0 clamp(16px, 4 * var(--landing-vh), 30px);
 }
 
 /* A light overlap only: each card's R/L bar badge (top right) stays clear of the next card. */
@@ -416,7 +418,7 @@
   align-items: center;
   gap: 6px;
   min-height: 64px;
-  margin-top: clamp(6px, calc(2dvh - .12 * var(--inset, 0px)), 20px);
+  margin-top: clamp(6px, calc(2 * var(--landing-vh) - .12 * var(--inset, 0px)), 20px);
   padding: 6px 0 6px 12px;
   box-sizing: border-box;
   border: 2px solid var(--hoss-primary);
@@ -429,7 +431,7 @@
    scrolling. Drawn edge to edge (the iOS app: --inset on a tall phone, at the end of this file) the air above the strip
    and round the fan gives back the insets too, and the fan's cards come a little smaller. */
 .landing.full-sign.resuming .fan {
-  margin: clamp(4px, calc(2.2dvh - .2 * var(--inset, 0px)), 24px) 0 clamp(4px, calc(2.2dvh - .2 * var(--inset, 0px)), 22px);
+  margin: clamp(4px, calc(2.2 * var(--landing-vh) - .2 * var(--inset, 0px)), 24px) 0 clamp(4px, calc(2.2 * var(--landing-vh) - .2 * var(--inset, 0px)), 22px);
 }
 
 .resume-facts {
@@ -595,11 +597,11 @@
    scrolling. Less air first, then a smaller fan and sign, slimmer fields and buttons (still 44px targets). */
 @media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
   .landing {
-    padding-top: clamp(12px, 3dvh, 24px);
+    padding-top: clamp(12px, 3 * var(--landing-vh), 24px);
   }
 
   .logo {
-    --logo-h: clamp(96px, 15.5dvh, 156px);
+    --logo-h: clamp(96px, 15.5 * var(--landing-vh), 156px);
   }
 
   .tagline {
@@ -671,7 +673,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 4px;
   align-items: center;
-  margin: clamp(14px, 3dvh, 30px) 0 clamp(14px, 3dvh, 26px);
+  margin: clamp(14px, 3 * var(--landing-vh), 30px) 0 clamp(14px, 3 * var(--landing-vh), 26px);
   padding: 2px 4px 2px 14px;
   box-sizing: border-box;
   border: 2px solid var(--hoss-brass-edge);
@@ -909,7 +911,7 @@
   }
 
   .landing.full-sign .logo {
-    --logo-h: clamp(112px, calc(18.5dvh - 38px), 176px);
+    --logo-h: clamp(112px, calc(18.5 * var(--landing-vh) - 38px), 176px);
   }
 
   .landing.full-sign .tagline {
@@ -917,7 +919,7 @@
   }
 
   .landing.full-sign .fan {
-    margin: clamp(8px, calc(4dvh - .3 * var(--inset)), 34px) 0 clamp(8px, calc(4dvh - .3 * var(--inset)), 30px);
+    margin: clamp(8px, calc(4 * var(--landing-vh) - .3 * var(--inset)), 34px) 0 clamp(8px, calc(4 * var(--landing-vh) - .3 * var(--inset)), 30px);
   }
 
   .landing.full-sign.resuming .fan {
@@ -925,7 +927,7 @@
   }
 
   .landing.full-sign .news {
-    margin: clamp(8px, calc(3dvh - .2 * var(--inset)), 30px) 0 clamp(8px, calc(3dvh - .2 * var(--inset)), 26px);
+    margin: clamp(8px, calc(3 * var(--landing-vh) - .2 * var(--inset)), 30px) 0 clamp(8px, calc(3 * var(--landing-vh) - .2 * var(--inset)), 26px);
   }
 
   /* Drawn edge to edge, the code field gives back a little of its height. */
@@ -950,7 +952,7 @@
 @media (max-width: 479px) and (max-height: 600px) {
   .landing.full-sign {
     --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
-    padding-top: max(3px, calc(clamp(12px, 3dvh, 24px) - .2 * var(--inset)));
+    padding-top: max(3px, calc(clamp(12px, 3 * var(--landing-vh), 24px) - .2 * var(--inset)));
   }
 
   .landing.full-sign .tagline {
