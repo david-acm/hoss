@@ -107,6 +107,45 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     }
   }
 
+  /// <summary>
+  /// The owner's iPhone: the tap on GOT A CODE? panned the page up to keep the field above the keyboard, the field then
+  /// moved up under the sign, and the screen showed bare wood until it was scrolled back. Now the field rises to just
+  /// below the sign and the page is back at its top: the field is in sight above the keyboard and there is nothing to
+  /// scroll. Done or a tap elsewhere puts the landing back as it was.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task MoveTheCodeFieldBelowTheSignInSightAboveAnIphoneKeyboard(string theme)
+  {
+    foreach (var (name, width, height, above, _) in OnScreenKeyboard.Phones)
+    {
+      await using var context = await app.Browser.NewContextAsync(new()
+      {
+        BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = true, IsMobile = true,
+      });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+      await OnScreenKeyboard.PanLikeIosAsync(context, height, above);
+      var page = await context.NewPageAsync();
+      await page.GotoAsync("/");
+      var place = (await page.Locator("[data-testid=code-join]").BoundingBoxAsync())!;
+
+      await page.Locator("#code").TapAsync();
+
+      await Assertions.Expect(page.Locator(".landing.typing-code")).ToHaveCountAsync(1);
+      await OnScreenKeyboard.AssertInSightAsync(page, above, $"{theme} {name}", "[data-testid=code-join]", "#code");
+      var top = (await page.Locator("[data-testid=code-join]").BoundingBoxAsync())!;
+      top.Y.Should().BeLessThan(place.Y, $"the field moves up towards the sign at {theme} {name}");
+      (await page.EvaluateAsync<int>($"document.documentElement.scrollHeight - ({OnScreenKeyboard.PanHeight})")).Should()
+        .BeLessThanOrEqualTo(height, $"the page is no taller than the screen while the code is typed at {theme} {name}");
+      await OnScreenKeyboard.ShowAsync(page, above, $"33-landing-code-panned-{theme}-{name}");
+
+      await page.Locator("#code").BlurAsync();
+      await Assertions.Expect(page.Locator("[data-testid=play-bots]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator(".landing.typing-code")).ToHaveCountAsync(0);
+    }
+  }
+
   [Fact]
   public async Task LeaveADesktopLandingAsItIsWhileTheCodeIsTyped()
   {
