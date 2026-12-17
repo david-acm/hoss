@@ -31,6 +31,9 @@ internal static class Guess
     throw new InvalidOperationException("No deal fits the card counts.");
   }
 
+  /// <summary>A random guess before any card is played (stub: not written yet).</summary>
+  public static void Deal(int[] hands, int unseen, ReadOnlySpan<int> need, Random rng) => throw new NotImplementedException();
+
   private static bool TryDeal(int[] hands, int[] cards, ReadOnlySpan<int> need, ReadOnlySpan<int> voids, int spare, TrumpTable table, Random rng)
   {
     rng.Shuffle(cards);

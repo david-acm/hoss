@@ -63,6 +63,23 @@ public class BotStrengthShould(ITestOutputHelper output)
     result.WinRate.Should().BeGreaterThan(0.8, result.ToString());
   }
 
+  /// <summary>
+  /// A made bid scores the tricks taken whatever was bid, so bidding higher than it can make only risks a set. Hard was set
+  /// on a quarter of the bids it won against Medium (Medium about one in nine) until it stopped jumping on a 60% chance and
+  /// read the auction.
+  /// </summary>
+  [Fact]
+  public void Keep_Hard_from_being_set_often_against_Medium()
+  {
+    var result = BotMatch.Run(BotLevel.Hard, BotLevel.Medium, HardGames);
+    output.WriteLine(result.ToString());
+    output.WriteLine(result.Bidding);
+
+    result.SetRate.Should().BeLessThan(HardSetBar, result.Bidding);
+  }
+
+  private const double HardSetBar = 0.18;
+
   [Fact]
   public void Split_Hard_against_Hard_about_evenly_between_the_seats()
   {
