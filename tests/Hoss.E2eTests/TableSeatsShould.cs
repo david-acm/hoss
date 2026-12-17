@@ -56,7 +56,7 @@ public sealed class TableSeatsShould(HossAppFixture app)
     () => [...document.querySelectorAll('.team-marker')].filter(m => m.getBoundingClientRect().width > 0).map(m => {
       const s = getComputedStyle(m), r = m.getBoundingClientRect();
       const filled = s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent';
-      const ring = parseFloat(s.borderTopWidth) >= 2 && s.borderTopStyle === 'solid';
+      const ring = parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle === 'solid';   // zoom snaps a border to whole device pixels
       const round = parseFloat(s.borderTopLeftRadius) >= r.width / 2 - 0.5;
       return { team: m.classList.contains('us') ? 'us' : 'them', filled, ring, round, turned: s.transform !== 'none' };
     })
