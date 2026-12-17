@@ -51,6 +51,21 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>How much the chrome is zoomed on a <see cref="TabletUpright"/>, as <c>--hoss-zoom</c>.</summary>
   public const string TabletZoom = "1.3";
 
+  /// <summary>
+  /// A large tablet held upright (iPad Pro 12.9 and 13, 1024 and 1032 wide): its pages (landing, lobby, hand summary,
+  /// game won) are zoomed further than a smaller tablet's, so they take the same share of the wider screen.
+  /// </summary>
+  public const string LargeTabletUpright = TabletUpright + " and (min-width: 960px)";
+
+  /// <summary>
+  /// How much a page's whole column (landing, lobby, hand summary, game won) is zoomed on a <see cref="TabletUpright"/>,
+  /// as <c>--hoss-page-zoom</c> (1 elsewhere): the phone's page, scaled up as the table is.
+  /// </summary>
+  public const string TabletPageZoom = "1.3";
+
+  /// <summary>How much a page's column is zoomed on a <see cref="LargeTabletUpright"/>, as <c>--hoss-page-zoom</c>.</summary>
+  public const string LargeTabletPageZoom = "1.55";
+
   /// <summary>Declarations for a <c>:root</c> rule, one <c>--hoss-{kebab-name}: value;</c> per token.</summary>
   public string CssVariables => Built().Css;
 

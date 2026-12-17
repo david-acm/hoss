@@ -262,3 +262,13 @@
   width: 42px;
   height: auto;
 }
+
+/* A tablet held upright (iPad mini 744×1133 to iPad Pro 13 1032×1376; HossTheme.TabletUpright): the phone's summary
+   zoomed up with the page (--hoss-page-zoom), as the table round it is, so it reads as a card on the felt rather than a
+   note in its middle. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  .summary {
+    zoom: var(--hoss-page-zoom);
+    width: min(420px, 100%);
+  }
+}

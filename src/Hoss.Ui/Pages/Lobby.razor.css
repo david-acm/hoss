@@ -8,6 +8,12 @@
   box-sizing: border-box;
 }
 
+/* On a phone and a desktop the page under the header lays out in the lobby's own column (a tablet: the end of this
+   file). */
+.lobby-body {
+  display: contents;
+}
+
 .lobby-header {
   display: flex;
   align-items: center;
@@ -227,4 +233,38 @@ h1 {
 
 .lobby ::deep .mud-button-root:has(.snow-cap) .mud-ripple-effect {
   display: none;
+}
+
+/* A tablet held upright (iPad mini 744×1133 to iPad Pro 13 1032×1376; HossTheme.TabletUpright): the header zooms like the
+   table's score bar (--hoss-zoom), and the page under it is the phone's column zoomed up (--hoss-page-zoom), centred in
+   the height left under the header, so it no longer sits small at the top of a tall screen. The corner bar zooms with
+   --hoss-zoom too, so the header keeps its width free in the header's own (zoomed) pixels on every tablet. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  .lobby {
+    max-width: none;
+    min-height: calc(100dvh - var(--hoss-safe-top) - var(--hoss-safe-bottom));
+    padding: 0;
+    gap: 0;
+  }
+
+  .lobby-header {
+    zoom: var(--hoss-zoom);
+    padding: 10px 16px 0;
+  }
+
+  .spacer {
+    width: calc(3 * 44px - 6px);
+  }
+
+  .lobby-body {
+    zoom: var(--hoss-page-zoom);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 520px;
+    margin: auto;
+    padding: 16px;
+    box-sizing: border-box;
+  }
 }

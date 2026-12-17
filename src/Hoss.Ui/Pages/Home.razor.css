@@ -1049,3 +1049,47 @@
     margin-top: 16px;
   }
 }
+
+/* A tablet held upright (iPad mini 744×1133 to iPad Pro 13 1032×1376; HossTheme.TabletUpright): the phone's column,
+   zoomed up as the table is (--hoss-page-zoom: 1.3, 1.55 on the 12.9" and 13"), so it takes about two thirds of the
+   width instead of sitting small in the middle. Inside the zoom every length is fixed: a height from the viewport
+   (dvh) would be zoomed too, and browsers differ on that, so the sign and the air round the fan take set sizes that fit
+   the shortest of them (the iPad mini) with the way back to a game, Spanish's longer lines and every link shown. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  .landing {
+    zoom: var(--hoss-page-zoom);
+    max-width: 440px;
+    padding-top: 22px;
+  }
+
+  /* As on a phone, the tiles' titles keep one row (neon's wide face included). */
+  .tile-title {
+    letter-spacing: 0;
+  }
+
+  .logo {
+    --logo-h: 176px;
+  }
+
+  .fan {
+    margin: 26px 0 24px;
+  }
+
+  .landing.full-sign.resuming .fan {
+    margin: 12px 0 10px;
+  }
+
+  .resume {
+    margin-top: 14px;
+  }
+
+  .news {
+    margin: 22px 0 20px;
+  }
+
+  /* The foot is inside the zoom: the safe area (the iPad app's home indicator) is the screen's, so it is not zoomed. */
+  .foot {
+    left: calc(16px + var(--hoss-safe-left) / var(--hoss-page-zoom));
+    bottom: calc(4px + var(--hoss-safe-bottom) / var(--hoss-page-zoom));
+  }
+}

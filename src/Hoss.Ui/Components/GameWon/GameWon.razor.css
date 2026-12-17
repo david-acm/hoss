@@ -368,3 +368,28 @@
 .hero:has(.christmas-ribbon) ::deep .sparkles .s7 {
   display: none;
 }
+
+/* A tablet held upright (iPad mini 744×1133 to iPad Pro 13 1032×1376; HossTheme.TabletUpright): the phone's screen, one
+   column (the headline, the hand-by-hand table, the buttons), zoomed up with the page (--hoss-page-zoom) and centred in
+   the height, never the wide screen's two columns, which left most of a tall screen empty. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  .won {
+    zoom: var(--hoss-page-zoom);
+    display: flex;
+    max-width: 520px;
+    padding: 28px 8px 26px;
+    gap: 18px;
+  }
+
+  .hero {
+    margin-top: auto;
+  }
+
+  /* The buttons follow the table rather than sitting at the foot of a tall screen: the three are one group, in the
+     middle of the height. */
+  .actions {
+    align-self: stretch;
+    margin-top: 6px;
+    margin-bottom: auto;
+  }
+}
