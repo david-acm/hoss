@@ -11,7 +11,7 @@ namespace Hoss.UiTests;
 /// <summary>
 /// The idle reminder: while your move waits, hoss-reminder.js counts 15, 30 and 60 s (resetting on any tap or key,
 /// pausing while the page is hidden) and calls back; each reminder is the tick-tock vibration and one breath of the
-/// status banner, never a sound. What a pattern feels like is hoss-feedback.js's; here: when the reminder runs and what
+/// status banner, never a sound; each tick firmer than the last (nudge, nudgeagain, nudgelast). What a pattern feels like is hoss-feedback.js's; here: when the reminder runs and what
 /// a reminder does to the table.
 /// </summary>
 public sealed class IdleReminderShould : UiTest
@@ -110,6 +110,23 @@ public sealed class IdleReminderShould : UiTest
     var args = feedback.VerifyInvoke("play").Arguments;
     args[0].Should().BeEquivalentTo(Array.Empty<object>(), "a sound every 15 s would nag the room");
     args[1].Should().BeEquivalentTo(new[] { new { Pattern = "nudge", At = 0 } });
+  }
+
+  [Theory]
+  [InlineData(1, "nudge")]
+  [InlineData(2, "nudgeagain")]
+  [InlineData(3, "nudgelast")]
+  public void TapHarderEachTimeYourMoveWaitsLonger(int reminder, string pattern)
+  {
+    var (_, feedback) = Modules();
+    var cut = Open(AnasTurnToFollowSpades());
+
+    Nudge(cut, reminder);
+
+    cut.WaitForAssertion(() => feedback.VerifyInvoke("play"));
+    var args = feedback.VerifyInvoke("play").Arguments;
+    args[0].Should().BeEquivalentTo(Array.Empty<object>(), "still no sound, however long the wait");
+    args[1].Should().BeEquivalentTo(new[] { new { Pattern = pattern, At = 0 } });
   }
 
   [Fact]
