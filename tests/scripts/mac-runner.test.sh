@@ -286,6 +286,11 @@ t_wait_rejects_a_short_sha() {
 t_the_release_job_name_is_the_one_retry_looks_for() {
   setup; wf grep -qF "name: $RELEASE" "$ROOT/.github/workflows/ios-release.yml"
 }
+t_the_ios_simulator_compile_explicitly_disables_code_signing() {
+  setup; local build; build="$(job "$ROOT/.github/workflows/ios-build.yml" compile)"
+  grep -qF -- '-p:RuntimeIdentifier=iossimulator-arm64' <<<"$build" &&
+    grep -qF -- '-p:EnableCodeSigning=false' <<<"$build"
+}
 # ── the workflows wire it as described ───────────────────────────────────────────────────────────────────────────────
 # job <workflow> <job>: the lines of one top-level job.
 job() { awk -v j="  $2:" '$0 == j { on = 1; next } on && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ { on = 0 } on && /^[^ ]/ { on = 0 } on' "$1"; }
