@@ -24,7 +24,7 @@ public sealed class UniversalLinksShould(AppFixture fixture) : IntegrationTest(f
 
     detail.GetProperty("appIDs").EnumerateArray()
       .Select(value => value.GetString())
-      .Should().ContainSingle("6846854536.com.davidacm.hoss");
+      .Should().ContainSingle("S742ZD4BF2.com.davidacm.hoss");
     detail.GetProperty("components").EnumerateArray()
       .Single()
       .GetProperty("/")
