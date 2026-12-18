@@ -418,6 +418,13 @@ t_compile_skipped_for_server_docs_and_other_changes() {
 t_compile_runs_when_the_file_list_is_empty() { setup; : > "$WORK/files"; run ios-compile-needed.sh < "$WORK/files"; [ "$(output compile)" = true ]; }
 t_compile_says_nothing_about_a_render() { setup; compile_needed src/Hoss.Shell/MauiProgram.cs > /dev/null; ! grep -q render "$GITHUB_OUTPUT"; }
 
+# ── iOS shell's production server address ────────────────────────────────────────────────────────────────────────────
+t_shell_uses_the_public_domain_by_default() {
+  setup
+  grep -Eq '<HossApiAddress Condition="[^"]+">https://playhoss\.app</HossApiAddress>' "$HERE/../../src/Hoss.Shell/Hoss.Shell.csproj" &&
+  ! grep -q '<HossApiAddress Condition="[^"]+">https://.*azurecontainerapps\.io' "$HERE/../../src/Hoss.Shell/Hoss.Shell.csproj"
+}
+
 # ── ios-shell.yml: on every PR, one stable check ("iOS shell result"), macOS only when needed ───────────────────────
 SHELL_WORKFLOW="$HERE/../../.github/workflows/ios-shell.yml"
 shell_check() { WORKFLOW="$SHELL_WORKFLOW" workflow_check "$1"; }

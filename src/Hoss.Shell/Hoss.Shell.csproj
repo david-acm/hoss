@@ -30,7 +30,7 @@
 
     <!-- The Hoss server the app plays on: its API, its hub, and the privacy and support pages opened in Safari. The one
          place to change it (or pass -p:HossApiAddress=https://... for a build against the dev site). -->
-    <HossApiAddress Condition="'$(HossApiAddress)' == ''">https://ca-hoss-web-prod.proudriver-b3ea80e9.centralus.azurecontainerapps.io</HossApiAddress>
+    <HossApiAddress Condition="'$(HossApiAddress)' == ''">https://playhoss.app</HossApiAddress>
   </PropertyGroup>
 
   <ItemGroup>
