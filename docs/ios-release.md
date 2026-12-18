@@ -371,6 +371,12 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   network is `GameSession`'s `Unreachable`/`AnswerLost` message, and the hub client reconnects on its own.
 - **Links out:** privacy, support (from the table) and GitHub open in Safari through `Launcher` (the `openLink` of
   `AddHossUi`), at the site's address. From the landing page, privacy and support open inside the app.
+- **Universal Links:** game invitations at `https://playhoss.app/games/<id>` open that lobby in the app. The web
+  host serves `/.well-known/apple-app-site-association` for the public App ID
+  `6846854536.com.davidacm.hoss`; the shell signs with `applinks:playhoss.app` in
+  `Platforms/iOS/Entitlements.plist`. Before a signed release, enable **Associated Domains** for the App ID and
+  regenerate the App Store provisioning profile so it contains that entitlement. The website remains the fallback
+  when the app is not installed.
 - **Vibration:** WKWebView has no `navigator.vibrate`, so the table's vibration cues are UIKit haptics:
   `AddHossUi(..., haptic: NativeHaptics.PlayAsync)`; `hoss-feedback.js` keeps the web's timing and hands each due
   pattern to the app ([sound-and-haptics.md](sound-and-haptics.md#the-ios-app) has the mapping). Haptics need no

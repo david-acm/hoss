@@ -13,6 +13,7 @@
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
     <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <CodesignEntitlements>Platforms/iOS/Entitlements.plist</CodesignEntitlements>
 
     <!-- The MAUI packages must match the installed workload ($(MauiVersion)), not a central pin, so this project opts
          out of Directory.Packages.props. -->

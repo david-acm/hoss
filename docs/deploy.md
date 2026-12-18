@@ -344,6 +344,10 @@ Prod answers on **https://playhoss.app** as well as its `*.azurecontainerapps.io
 `https://playhoss.app` by default for its API, hub and links opened in Safari; `HossApiAddress` can still be overridden
 to build against another site. The domain is registered at Porkbun (owner's account); its DNS is Porkbun's.
 
+The app's Universal Links association is served at
+[`https://playhoss.app/.well-known/apple-app-site-association`](https://playhoss.app/.well-known/apple-app-site-association)
+and matches game links under `/games/`.
+
 DNS records at Porkbun (set once, by hand):
 
 | Type | Host | Value |
