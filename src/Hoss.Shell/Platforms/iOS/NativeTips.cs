@@ -55,7 +55,7 @@ internal static class NativeTips
 
   private static Task<TipResult> PurchaseProductAsync(SKProduct product, TaskCompletionSource<TipResult> completion)
   {
-    var observer = new PurchaseObserver(completion);
+    var observer = new PurchaseObserver(product.ProductIdentifier, completion);
     SKPaymentQueue.DefaultQueue.AddTransactionObserver(observer);
     SKPaymentQueue.DefaultQueue.AddPayment(SKPayment.PaymentWithProduct(product));
     return completion.Task;
@@ -99,7 +99,7 @@ internal static class NativeTips
       {
         lock (Lock)
           Products[product.ProductIdentifier] = product;
-        var observer = new PurchaseObserver(completion);
+        var observer = new PurchaseObserver(product.ProductIdentifier, completion);
         SKPaymentQueue.DefaultQueue.AddTransactionObserver(observer);
         SKPaymentQueue.DefaultQueue.AddPayment(SKPayment.PaymentWithProduct(product));
       }
@@ -113,12 +113,14 @@ internal static class NativeTips
     }
   }
 
-  private sealed class PurchaseObserver(TaskCompletionSource<TipResult> completion) : SKPaymentTransactionObserver
+  private sealed class PurchaseObserver(string productId, TaskCompletionSource<TipResult> completion) : SKPaymentTransactionObserver
   {
     public override void UpdatedTransactions(SKPaymentQueue queue, SKPaymentTransaction[] transactions)
     {
       foreach (var transaction in transactions)
       {
+        if (transaction.Payment?.ProductIdentifier != productId)
+          continue;
         switch (transaction.TransactionState)
         {
           case SKPaymentTransactionState.Purchased:
@@ -134,9 +136,6 @@ internal static class NativeTips
             completion.TrySetResult(cancelled ? TipResult.Cancelled : TipResult.Failed);
             break;
           case SKPaymentTransactionState.Deferred:
-            queue.FinishTransaction(transaction);
-            Remove();
-            completion.TrySetResult(TipResult.Cancelled);
             break;
         }
       }

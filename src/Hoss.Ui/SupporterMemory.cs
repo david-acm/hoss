@@ -7,6 +7,8 @@ public sealed class SupporterMemory(IJSRuntime js)
 {
   public const string StorageKey = "hoss-supporter";
 
+  public event Action? Changed;
+
   public async Task<bool> IsSupporterAsync()
   {
     try
@@ -24,6 +26,7 @@ public sealed class SupporterMemory(IJSRuntime js)
     try
     {
       await js.InvokeVoidAsync("localStorage.setItem", StorageKey, "true");
+      Changed?.Invoke();
     }
     catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {

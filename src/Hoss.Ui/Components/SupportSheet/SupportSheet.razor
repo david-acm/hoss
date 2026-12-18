@@ -23,7 +23,8 @@
       <div class="offers" data-testid="tip-offers">
         @foreach (var offer in _offers)
         {
-          <button type="button" class="offer" data-testid="tip-@offer.Size.ToString().ToLowerInvariant()" @onclick="() => Purchase(offer.Size)">
+          <button type="button" class="offer" data-testid="tip-@offer.Size.ToString().ToLowerInvariant()"
+                  disabled="@_buying" @onclick="() => Purchase(offer.Size)">
             <span>@OfferName(offer.Size)</span>
             <strong>@offer.Price</strong>
           </button>
@@ -57,6 +58,7 @@
   private IReadOnlyList<TipOffer> _offers = [];
   private TipResult? _status;
   private bool _loaded;
+  private bool _buying;
 
   private IReadOnlyDictionary<string, object> LinkAttributes => new Dictionary<string, object>
   {
@@ -74,7 +76,17 @@
 
   private async Task Purchase(TipSize size)
   {
-    _status = await Tips.PurchaseAsync(size);
+    if (_buying)
+      return;
+    _buying = true;
+    try
+    {
+      _status = await Tips.PurchaseAsync(size);
+    }
+    finally
+    {
+      _buying = false;
+    }
     if (_status == TipResult.Thanked)
     {
       await Supporter.ThankAsync();
@@ -97,5 +109,12 @@
     _ => W.Support.Unavailable,
   };
 
-  private Task Close() => OnClose.InvokeAsync();
+  private Task Close()
+  {
+    _loaded = false;
+    _offers = [];
+    _status = null;
+    _buying = false;
+    return OnClose.InvokeAsync();
+  }
 }
