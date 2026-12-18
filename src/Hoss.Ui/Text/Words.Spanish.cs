@@ -41,6 +41,23 @@ public sealed partial record Words
       Wood = "Mesa de madera",
       Neon = "Neón",
       Language = "Idioma",
+      SupportHoss = "Apoya a Hoss",
+      SupportLine = "Las propinas opcionales ayudan a pagar el servidor",
+    },
+    Support = new()
+    {
+      Title = "APOYA A HOSS",
+      Close = "Cerrar apoyo",
+      Line = "Hoss es gratis y no tiene anuncios. Si te alegra, una propina opcional ayuda a mantener la mesa.",
+      Coffee = "CAFÉ",
+      Pizza = "PIZZA",
+      Feast = "FESTÍN",
+      Thanked = "Gracias por mantener a Hoss en la mesa.",
+      Cancelled = "No se realizó ninguna compra.",
+      Failed = "No se pudo completar la propina. Inténtalo otra vez.",
+      Unavailable = "Las propinas no están disponibles ahora.",
+      GameWonLink = "¿Disfrutas Hoss? Apóyalo",
+      WebSupport = "ABRIR PÁGINA DE PROPINA",
     },
     Feedback = new()
     {

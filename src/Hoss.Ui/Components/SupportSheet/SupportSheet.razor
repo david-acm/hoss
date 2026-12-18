@@ -1,0 +1,101 @@
+@namespace Hoss.Ui.Components
+@inject Tips Tips
+@inject ExternalLinks Links
+@inject NavigationManager Navigation
+@inject GameSession Session
+@inject SupporterMemory Supporter
+
+@if (Open)
+{
+  <div class="support-scrim" data-testid="support-scrim" @onclick="Close"></div>
+  <section class="support-sheet" role="dialog" aria-modal="true" aria-labelledby="support-title"
+           data-testid="support-sheet" tabindex="-1">
+    <div class="head">
+      <h2 id="support-title">@W.Support.Title</h2>
+      <button type="button" class="close" aria-label="@W.Support.Close" data-testid="close-support" @onclick="Close">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <p class="line">@W.Support.Line</p>
+
+    @if (Tips.Native)
+    {
+      <div class="offers" data-testid="tip-offers">
+        @foreach (var offer in _offers)
+        {
+          <button type="button" class="offer" data-testid="tip-@offer.Size.ToString().ToLowerInvariant()" @onclick="() => Purchase(offer.Size)">
+            <span>@OfferName(offer.Size)</span>
+            <strong>@offer.Price</strong>
+          </button>
+        }
+      </div>
+    }
+    else if (Tips.WebLink is { } web)
+    {
+      <ExternalLink Href="@web.ToString()" data-testid="web-support" Attributes="@LinkAttributes">
+        @W.Support.WebSupport
+      </ExternalLink>
+    }
+
+    @if (_status is { } status)
+    {
+      <p class="status" role="status" data-testid="tip-status">@StatusText(status)</p>
+    }
+  </section>
+}
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  private IReadOnlyList<TipOffer> _offers = [];
+  private TipResult? _status;
+  private bool _loaded;
+
+  private IReadOnlyDictionary<string, object> LinkAttributes => new Dictionary<string, object>
+  {
+    ["class"] = "web-support",
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!Open || !Tips.Native || _loaded)
+      return;
+    _loaded = true;
+    _offers = await Tips.LoadOffersAsync();
+    StateHasChanged();
+  }
+
+  private async Task Purchase(TipSize size)
+  {
+    _status = await Tips.PurchaseAsync(size);
+    if (_status == TipResult.Thanked)
+    {
+      await Supporter.ThankAsync();
+      await Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipThanked);
+    }
+  }
+
+  private string OfferName(TipSize size) => size switch
+  {
+    TipSize.Coffee => W.Support.Coffee,
+    TipSize.Pizza => W.Support.Pizza,
+    _ => W.Support.Feast,
+  };
+
+  private string StatusText(TipResult status) => status switch
+  {
+    TipResult.Thanked => W.Support.Thanked,
+    TipResult.Cancelled => W.Support.Cancelled,
+    TipResult.Failed => W.Support.Failed,
+    _ => W.Support.Unavailable,
+  };
+
+  private Task Close() => OnClose.InvokeAsync();
+}
