@@ -39,6 +39,11 @@ builder.Services.AddHossUi();
 var app = builder.Build();
 
 app.MapHossHealth();
+app.MapGet("/.well-known/apple-app-site-association", () => Results.Content(
+  """
+  {"applinks":{"details":[{"appIDs":["6846854536.com.davidacm.hoss"],"components":[{"/":"/games/*"}]}]}}
+  """,
+  "application/json"));
 // Each request runs in the visit its X-Hoss-Visit header names; its span gets the visit and the game (docs/telemetry.md).
 app.UseHossVisits();
 // A database fault on an API call is a 503 the page can explain, not a 500 (#96).

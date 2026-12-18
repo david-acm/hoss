@@ -343,6 +343,10 @@ advisories are published after the code was written). It does not run for dev de
 Prod answers on **https://playhoss.app** as well as its `*.azurecontainerapps.io` address (which the iOS app still
 calls). The domain is registered at Porkbun (owner's account); its DNS is Porkbun's.
 
+The app's Universal Links association is served at
+[`https://playhoss.app/.well-known/apple-app-site-association`](https://playhoss.app/.well-known/apple-app-site-association)
+and matches game links under `/games/`.
+
 DNS records at Porkbun (set once, by hand):
 
 | Type | Host | Value |
