@@ -340,8 +340,9 @@ advisories are published after the code was written). It does not run for dev de
 
 ## Custom domain
 
-Prod answers on **https://playhoss.app** as well as its `*.azurecontainerapps.io` address (which the iOS app still
-calls). The domain is registered at Porkbun (owner's account); its DNS is Porkbun's.
+Prod answers on **https://playhoss.app** as well as its `*.azurecontainerapps.io` address. The iOS app uses
+`https://playhoss.app` by default for its API, hub and links opened in Safari; `HossApiAddress` can still be overridden
+to build against another site. The domain is registered at Porkbun (owner's account); its DNS is Porkbun's.
 
 DNS records at Porkbun (set once, by hand):
 
