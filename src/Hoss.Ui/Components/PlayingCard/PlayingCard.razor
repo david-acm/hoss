@@ -1,11 +1,13 @@
 @namespace Hoss.Ui.Components
+@implements IDisposable
+@inject SupporterMemory Supporter
 @* One card: rank and suit in the corner, a big centre suit, the R/L bar badge once trump is named, and a
    tag (WINNING or WON with a crown in the team's colour, FROM CY), a note (PARTNER HAS IT) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
    it takes taps, otherwise plain. Its width comes from --card-w on any ancestor (56px by default). *@
 
 @if (Card is null)
 {
-  <span class="playing-card back" data-testid="card-back" data-motion="@Motion" style="@MotionStyle" aria-hidden="true"></span>
+  <span class="playing-card back @(_supporter ? "supporter" : null)" data-testid="card-back" data-motion="@Motion" style="@MotionStyle" aria-hidden="true"></span>
 }
 else if (OnClick.HasDelegate)
 {
@@ -23,6 +25,29 @@ else
 }
 
 @code {
+  private bool _supporter;
+
+  protected override void OnInitialized()
+  {
+    Supporter.Changed += OnSupporterChanged;
+  }
+
+  private void OnSupporterChanged()
+  {
+    _supporter = true;
+    _ = InvokeAsync(StateHasChanged);
+  }
+
+  public void Dispose() => Supporter.Changed -= OnSupporterChanged;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || Card is not null || _supporter)
+      return;
+    _supporter = await Supporter.IsSupporterAsync();
+    if (_supporter)
+      StateHasChanged();
+  }
   /// <summary>The page's words.</summary>
   [CascadingParameter]
   public Words W { get; set; } = Words.English;

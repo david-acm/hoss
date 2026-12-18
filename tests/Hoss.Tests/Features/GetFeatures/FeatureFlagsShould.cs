@@ -25,6 +25,7 @@ public class FeatureFlagsShould
       ["SeeTheHands"] = false,
       ["HardBot"] = false,
       ["Spanish"] = false,
+      ["TipJar"] = false,
     });
   }
 

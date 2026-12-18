@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject FeatureFlags Flags
 @inject RecordMemory Records
+@inject Tips Tips
+@inject GameSession Session
 @* The end of the game, in place of the table: who won (your side first in the words), the final score (always
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
@@ -76,8 +78,13 @@
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
+    @if (Flags.IsOn(HossFeatures.TipJar) && Tips.Available)
+    {
+      <button type="button" class="quiet" data-testid="support-hoss" @onclick="OpenSupport">@W.Support.GameWonLink</button>
+    }
     <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
   </div>
+  <SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
 </section>
 
 @code {
@@ -87,8 +94,23 @@
   private RecordUpdate? _record;
   private bool _toastClosed;
   private bool _counting;
+  private bool _supportOpen;
 
   private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
+
+  private Task OpenSupport()
+  {
+    _supportOpen = true;
+    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    return Task.CompletedTask;
+  }
+
+  private Task CloseSupport()
+  {
+    _supportOpen = false;
+    StateHasChanged();
+    return Task.CompletedTask;
+  }
 
   protected override void OnInitialized() => Flags.Changed += OnFlagsChanged;
 
@@ -113,6 +135,9 @@
   /// <summary>The season as the page shows it; null out of season.</summary>
   [CascadingParameter]
   public SeasonLook? Season { get; set; }
+
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
 
   [Parameter, EditorRequired]
   public TableView View { get; set; } = null!;

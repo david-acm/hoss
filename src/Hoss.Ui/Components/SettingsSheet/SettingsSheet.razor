@@ -9,6 +9,8 @@
 @inject ThemeService Themes
 @inject FeatureFlags Flags
 @inject UiLanguage Language
+@inject Tips Tips
+@inject GameSession Session
 
 @if (Open)
 {
@@ -54,6 +56,12 @@
         <span class="row-text"><span class="row-title">@W.Settings.Reactions</span><span class="muted">@W.Settings.ReactionsLine</span></span>
         <span class="toggle @(Settings.Reactions ? "on" : "")"><span class="knob"></span></span>
       </button>
+      @if (Flags.IsOn(HossFeatures.TipJar) && Tips.Available)
+      {
+        <button type="button" class="row" data-testid="support-hoss" @onclick="OpenSupport">
+          <span class="row-text"><span class="row-title">@W.Settings.SupportHoss</span><span class="muted">@W.Settings.SupportLine</span></span>
+        </button>
+      }
       <div class="row theme-row" role="radiogroup" aria-label="@W.Settings.Theme" data-testid="switch-theme">
         <span class="row-title">@W.Settings.Theme</span>
         <span class="themes">
@@ -83,8 +91,10 @@
     <div class="handle" aria-hidden="true"></div>
   </section>
 }
+<SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
 
 @code {
+  private bool _supportOpen;
   /// <summary>Each language named in itself, so a player who can't read the page's language still finds their own.</summary>
   private static readonly (Hoss.Ui.Text.Language Language, string Tag, string Name)[] Languages =
   [
@@ -138,6 +148,20 @@
   };
 
   private Task Close() => OnClose.InvokeAsync();
+
+  private Task OpenSupport()
+  {
+    _supportOpen = true;
+    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    return Task.CompletedTask;
+  }
+
+  private Task CloseSupport()
+  {
+    _supportOpen = false;
+    StateHasChanged();
+    return Task.CompletedTask;
+  }
 
   private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
 

@@ -123,4 +123,24 @@ public sealed class GameWonShould : UiTest
 
     cut.Find("[data-testid=play-again]").HasAttribute("disabled").Should().BeTrue();
   }
+
+  [Fact]
+  public void HideSupportAfterTheGameWhenTipJarIsOff()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = false });
+
+    var cut = Open(Won());
+
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OfferSupportAfterTheGameWhenTipJarIsOn()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    var cut = Open(Won());
+
+    cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle();
+  }
 }

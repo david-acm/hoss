@@ -33,6 +33,7 @@ public static class HossFeatures
   public const string BotVoices = nameof(BotVoices);
   public const string SeeTheHands = nameof(SeeTheHands);
   public const string HardBot = nameof(HardBot);
+  public const string TipJar = nameof(TipJar);
 
   /// <summary>
   /// Hoss in Spanish (docs/spanish-glossary.md). Off: every page is English and Settings has no language row, whatever
@@ -55,5 +56,6 @@ public static class HossFeatures
     [SeeTheHands] = false,
     [HardBot] = false,
     [Spanish] = false,
+    [TipJar] = false,
   };
 }
