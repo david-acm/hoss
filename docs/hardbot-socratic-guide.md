@@ -39,7 +39,13 @@ A few basics used throughout:
 ### Build step 2. Play pretend hands
 **Idea:** imagine one possible way the 18 hidden cards could be dealt, then **play the rest of the hand out to the end in your head**. Call this a **pretend hand** (the code calls it a playout). In pretend hands, every player follows MediumBot's simple rules of thumb: draw trumps when your side has the bid, play a card nobody can beat, don't beat your partner's winning card, win as cheaply as you can, otherwise throw your cheapest card.
 
-**What's the problem?** One imagined deal could be lucky or unlucky. And there are **17,153,136** ways to split the 18 hidden cards into three hands of 6. Trying them all is far too slow.
+**What's the problem?** One imagined deal could be lucky or unlucky. And the number of possible deals is huge:
+
+| Hidden cards | Split into | Possible deals |
+| --- | --- | --- |
+| 18 | 3 hands of 6 | **17,153,136** |
+
+Trying them all is far too slow.
 
 **How many pretend deals are enough?**
 
@@ -56,7 +62,13 @@ A few basics used throughout:
 - A pass means "I don't think I can beat the current bid."
 - A Hoss means "my hand can hardly lose a trick."
 
-A number bid is about the whole team, so HardBot subtracts a **partner share**: the tricks the bidder expects from their partner. That share is **0.8** if the partner hasn't spoken yet, **0.5** if the partner passed, and **1.0** if the partner bid.
+A number bid is about the whole team, so HardBot subtracts a **partner share**: the tricks the bidder expects from their partner. 
+
+| The bidder's partner… | Partner share subtracted |
+| --- | --- |
+| hasn't spoken yet | 0.8 |
+| passed | 0.5 |
+| bid | 1.0 |
 
 Some bids say nothing, so HardBot ignores them:
 - a bid by a dealer who was forced to bid (everyone else passed),
@@ -64,18 +76,32 @@ Some bids say nothing, so HardBot ignores them:
 - a pass made when no number bid is left (the high bid is already 6 or more),
 - HardBot's own bids.
 
-**Example:** You bid second. The player before you bid **4**, and their partner hasn't spoken yet. HardBot reads it as: this player's own hand is worth about 4 − 0.8 = **3.2 tricks**.
+**Example:** You bid second. The player before you bid **4**, and their partner hasn't spoken yet.
+
+| Their bid (about the team) | − Partner share | = Their own hand, about |
+| --- | --- | --- |
+| 4 | 0.8 | **3.2 tricks** |
 
 **What's the problem?** Clues on their own don't change anything. The 60 sampled deals are still random.
 
 **How do we make the sampled deals respect these clues?**
 
 ### Build step 5. Fit the deals to the clues
-**Fix:** for each of the 60 deals, deal the hidden cards at random and check whether each hand roughly matches what that player claimed. "Roughly" means within **a quarter of a trick (0.25)**, because people bid by feel. If a deal doesn't fit, reshuffle, **up to 40 tries**. Keep the first deal that fits, or the closest one if none of the 40 fit. If no earlier bid says anything (for example, you're first to bid), every deal fits and no reshuffling is needed.
+**Fix:** for each of the 60 deals, deal the hidden cards at random and check whether each hand roughly matches what that player claimed.
+
+```mermaid
+flowchart TD
+  A["Deal the hidden cards at random"] --> B{"Does every hand match<br/>its bid clue, within<br/>a quarter of a trick (0.25)?"}
+  B -- "Yes" --> K["Keep this deal"]
+  B -- "No, and fewer than 40 tries" --> A
+  B -- "No, and 40 tries used" --> C["Keep the closest fit"]
+```
+
+"Roughly" allows a quarter of a trick because people bid by feel. If no earlier bid says anything (for example, you're first to bid), every deal fits and no reshuffling is needed.
 
 **Example:**
 
-| Try | Guessed strength of the player who bid 4 | Fits (needs ≥ about 2.95 = 3.2 − 0.25)? |
+| Try | Guessed strength of the player who bid 4 | Fits? (needs ≥ about 2.95, which is 3.2 − 0.25) |
 | --- | --- | --- |
 | 1 | 2.1 tricks | No — reshuffle |
 | 2 | 2.6 tricks | No — reshuffle |
@@ -91,7 +117,16 @@ Some bids say nothing, so HardBot ignores them:
 2. Going alone, no swap (did you win all 6?).
 3. Going alone, asking partner for their best trump and discarding your cheapest card (did you win all 6?).
 
-**Example:** 60 deals × 4 suits × 3 pretend hands = **720 pretend hands**. In the pretend bidding hands, HardBot leads the first trick.
+**Example:** count the pretend hands.
+
+```mermaid
+flowchart LR
+  A["60 fitted deals"] --> B["× 4 suits as trump"]
+  B --> C["× 3 pretend hands per deal:<br/>team play, alone no swap,<br/>alone asking best trump"]
+  C --> D["= 720 pretend hands"]
+```
+
+In the pretend bidding hands, HardBot leads the first trick.
 
 **What's the problem?** 720 pretend hands is a pile of results. Nobody can pick a bid by reading them one by one.
 
@@ -106,22 +141,56 @@ Some bids say nothing, so HardBot ignores them:
 
 **Sweep odds (`AllSix`):** the share of pretend hands where going alone wins all 6 tricks. HardBot keeps whichever of the two lone versions (no swap, or asking for best trump) sweeps more often.
 
-**Example — one strong suit, tricks your team won in 60 pretend hands:**
+**Worked example — one strong suit.**
 
-| Tricks won | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Pretend hands | 1 | 3 | 6 | 10 | 18 | 14 | 8 |
+**Imagine that...** HardBot has played out its 60 fitted deals with this suit as trump. Here is what happened, in both kinds of pretend hand.
 
-| Bid | `Making` | `Worth` |
+*Team play (you and your partner together), tricks your team won:*
+
+| Tricks won | Pretend hands | |
 | --- | --- | --- |
-| 3 | 50/60 = 83% | +3.17 |
-| 4 | 40/60 = 67% | +1.83 |
-| 5 | 22/60 = 37% | −1.20 |
-| 6 | 8/60 = 13% | −4.40 |
+| 0 | 1 | █ |
+| 1 | 3 | ███ |
+| 2 | 6 | ██████ |
+| 3 | 10 | ██████████ |
+| 4 | 18 | ██████████████████ |
+| 5 | 14 | ██████████████ |
+| 6 | 8 | ████████ |
 
-For `Worth` of 3: made points 3×10 + 4×18 + 5×14 + 6×8 = 220, set points 10 × −3 = −30, total 190, and 190 ÷ 60 = **+3.17**.
+*Going alone, pretend hands that swept all 6 tricks:*
 
-Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `AllSix` = 28/60 = **46.7%**. A Hoss pays +12 for a sweep and −12 otherwise, so its average points are 12 × (2 × 28/60 − 1) = **−0.8**.
+| Lone version | Sweeps out of 60 | |
+| --- | --- | --- |
+| No swap | 20 | ████████████████████ |
+| Asking partner for best trump | **28** | ████████████████████████████ |
+
+**From those results, you can calculate...** three summary numbers for each bid. These are calculated from the results above; they are not new simulation results.
+
+*Chance of making it (`Making`) and average points (`Worth`):*
+
+| Bid | Made it (won at least the bid) | `Making` | Points from made hands | Points from set hands | `Worth` (total ÷ 60) |
+| --- | --- | --- | --- | --- | --- |
+| 3 | 10 + 18 + 14 + 8 = 50 | 50/60 = **83%** | 3×10 + 4×18 + 5×14 + 6×8 = +220 | 10 × −3 = −30 | 190 ÷ 60 = **+3.17** |
+| 4 | 18 + 14 + 8 = 40 | 40/60 = **67%** | 4×18 + 5×14 + 6×8 = +190 | 20 × −4 = −80 | 110 ÷ 60 = **+1.83** |
+| 5 | 14 + 8 = 22 | 22/60 = **37%** | 5×14 + 6×8 = +118 | 38 × −5 = −190 | −72 ÷ 60 = **−1.20** |
+| 6 | 8 | 8/60 = **13%** | 6×8 = +48 | 52 × −6 = −312 | −264 ÷ 60 = **−4.40** |
+
+*Sweep odds (`AllSix`) and Hoss average points:*
+
+| Calculation | Result |
+| --- | --- |
+| `AllSix` = best lone version ÷ 60 = 28/60 | **46.7%** |
+| Hoss average = 12 × (2 × 28/60 − 1) | **−0.8** |
+
+**As a result...** for this suit:
+
+| Bid | What the numbers say |
+| --- | --- |
+| 3 | Solid: made 83% of the time, averages **+3.17** points |
+| 4 | Made 67% of the time, averages +1.83 points |
+| 5 or 6 | Lose points on average |
+| Hoss | Going alone sweeps less than half the time, averages **−0.8** points |
+
 
 **What's the problem?** We now know how each bid is likely to do, but not which bid to choose. The highest average isn't always the smartest choice.
 
@@ -142,18 +211,71 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 | 6 | Are you the **dealer**? | Bid the **lowest legal bid** (it wins the auction anyway). |
 | 7 | Otherwise | Bid the **highest** bid with `Making` ≥ **75%**; if none reach 75%, bid the lowest legal bid. |
 
-**Worked examples:**
-- **Solid hand.** Legal: Pass, 3–6, Hoss. Not dealer. Hoss −0.8 doesn't beat +2. Partner doesn't hold the bid. Lowest bid (3) is worth +3.17 ≥ 0. `Making` ≥ 75%: only 3 (83%). → **Bid 3.**
-- **Lone-friendly hand.** Tricks won in 60: 2, 6, 12, 16, 14, 7, 3 (for 0–6 tricks). Best 1–6 `Worth` among legal bids 3–6 is +1.62 (bid 3). `AllSix` = 36/60 = 60% → Hoss average = 12 × (1.2 − 1) = **+2.4**, which beats both +1.62 and +2. → **Bid Hoss.**
-- **Weak hand.** Tricks won in 60: 44, 10, 4, 2, 0, 0, 0. Lowest legal bid 1 is made only 16/60 = 26.7% of the time, `Worth` = **−0.33** < 0. → **Pass.**
-- **Stuck dealer.** Everyone passed; you must bid. → **Bid 1.**
+**Worked examples.** Each one walks through the rules in order.
+
+**Solid hand** (the example from step 7). Not dealer. Legal bids: Pass, 3–6, Hoss.
+
+| Check (in order) | Numbers | Result |
+| --- | --- | --- |
+| Hoss better than both the best number bid and +2? | Hoss −0.8 vs best +3.17 and +2 | No |
+| Partner holds the high bid? | No | Continue |
+| Lowest bid (3) worth at least 0? | +3.17 | Yes, keep going |
+| Highest bid made at least 75% of the time? | Bid 3: 83% ✓ · Bid 4: 67% ✗ | **Bid 3** |
+
+**Lone-friendly hand.** Legal bids: Pass, 3–6, Hoss.
+
+*Imagine that...* the team-play results in 60 pretend hands were:
+
+| Tricks won | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pretend hands | 2 | 6 | 12 | 16 | 14 | 7 | 3 |
+
+*...and going alone swept all 6 tricks in 36 of the 60 deals.*
+
+*From those results, you can calculate...*
+
+| Item | Calculation | Result |
+| --- | --- | --- |
+| Best number bid's `Worth` (bids 3–6) | bid 3 | **+1.62** |
+| `AllSix` | 36/60 | **60%** |
+| Hoss average points | 12 × (2 × 36/60 − 1) | **+2.4** |
+
+*As a result...* +2.4 beats both +1.62 and +2, so HardBot bids **Hoss**.
+
+**Weak hand.**
+
+*Imagine that...* the team-play results in 60 pretend hands were:
+
+| Tricks won | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pretend hands | 44 | 10 | 4 | 2 | 0 | 0 | 0 |
+
+*From those results, you can calculate...*
+
+| Item | Calculation | Result |
+| --- | --- | --- |
+| `Making` for the lowest bid, 1 | 16/60 | 26.7% |
+| `Worth` of the lowest bid, 1 | (24 − 44) ÷ 60 | **−0.33** |
+
+*As a result...* even the lowest bid averages below 0, so HardBot **passes**.
+
+**Stuck dealer.** Everyone else passed, so you must bid. → **Bid 1.**
 
 ### Build step 9. Name trump if you win
 **What's the problem?** The bid is chosen, but if HardBot wins it, it must still name trump, and the other players may have bid since.
 
 **Fix:** rerun the sampling and pretend hands with the bids as they now stand. For a **1–6** bid pick the suit with the highest `Worth` for that bid. For **Hoss / Double Hoss** pick the suit with the highest `AllSix`.
 
-**Example:** You won a bid of 3. `Worth` of 3: ♠ 3.17, ♥ 2.40, ♦ 1.90, ♣ 2.10 → **♠**. If you had won a Hoss: `AllSix` ♠ 46.7%, ♥ 55%, ♦ 40%, ♣ 48% → **♥**.
+**Example:**
+
+| Suit | `Worth` of 3 (if you won a bid of 3) | `AllSix` (if you won a Hoss) |
+| --- | --- | --- |
+| ♠ | **3.17** ✓ | 46.7% |
+| ♥ | 2.40 | **55%** ✓ |
+| ♦ | 1.90 | 40% |
+| ♣ | 2.10 | 48% |
+
+So a bid of 3 names **♠**, and a Hoss names **♥**.
 
 **Outputs:** one legal bid (`Pass`, `1`–`6`, `Hoss`, or `Double Hoss`), and, if it won the auction, the trump suit.
 
@@ -174,7 +296,13 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 
 ### Build step 2. List every choice
 **Fix:** compare every legal choice. The lone player can skip the swap, or ask for one card and discard one of its own. There are 5 kinds of ask: **best trump**, **best card overall**, and **best of each of the 3 side suits**. Each ask pairs with any of your 6 cards.
-**Example:** 1 skip + 5 asks × 6 discards = **31 choices**.
+**Example:**
+
+```mermaid
+flowchart LR
+  A["Skip<br/>1 choice"] --> C["31 choices"]
+  B["5 asks × 6 discards<br/>= 30 choices"] --> C
+```
 
 **What's the problem?** A list alone doesn't say which choice is best, and the answer depends on cards HardBot can't see: partner's hand and the opponents' hands.
 
@@ -182,7 +310,13 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 
 ### Build step 3. Test every choice on the same deals
 **Fix:** deal **40 random hidden hands**. They are not fitted to the bids; that keeps this step simple and fast. Then try all 31 choices on each deal. HardBot assumes partner hands over their **strongest card of the requested suit** (or strongest card overall if they have none of it). Partner then sits out, HardBot leads, and all 6 tricks play out with MediumBot's rules.
-**Example:** 31 × 40 = **1,240 pretend hands**. If partner is asked for best hearts and holds ♥9, ♥J, ♥A, partner gives **♥A**.
+**Example:**
+
+| Choices | Deals | Pretend hands |
+| --- | --- | --- |
+| 31 | × 40 | **1,240** |
+
+If partner is asked for best hearts and holds ♥9, ♥J, ♥A, partner gives **♥A**.
 
 **What's the problem?** Each pretend hand ends with a result, but we still need one measure to compare the 31 choices.
 
@@ -191,14 +325,16 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 ### Build step 4. Count the sweeps and pick
 **Fix:** a Hoss wins only by taking all 6, so count **sweeps**. Pick the choice that swept in the most of the 40 deals. Ties go to the earlier choice in this order: **Skip**, then **best trump**, **best card**, then the side suits.
 
-| Choice | Sweeps out of 40 |
-| --- | --- |
-| Skip | 18 |
-| Ask best trump, discard cheapest card | **26** |
-| Ask best card, discard cheapest card | 22 |
-| Ask best of a side suit (best) | 15 |
+| Choice | Sweeps out of 40 | |
+| --- | --- | --- |
+| Skip | 18 | ██████████████████ |
+| Ask best trump, discard cheapest card | **26** ✓ | ██████████████████████████ |
+| Ask best card, discard cheapest card | 22 | ██████████████████████ |
+| Ask best of a side suit (best) | 15 | ███████████████ |
 
-→ **Ask for best trump and discard the cheapest card** (26/40 = 65%). If Skip and best trump had both swept 24, HardBot would **Skip**.
+→ **Ask for best trump and discard the cheapest card**, which swept 26 of 40 (65%).
+
+*Tie example:* if Skip and best trump had both swept 24, HardBot would **Skip**, because Skip comes first in the tie order.
 
 **What's the problem?** So far HardBot is the lone player. Sometimes it is the partner who must give a card.
 
@@ -241,21 +377,36 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 **How can we compare the legal cards on these deals?**
 
 ### Build step 4. Try each legal card
-**Fix:** for each deal, play each legal card (up to 6) next, then finish the hand with MediumBot's rules for every player. With 3 legal cards: 40 × 3 = **120 pretend hands**.
+**Fix:** for each deal, play each legal card (up to 6) next, then finish the hand with MediumBot's rules for every player. 
+
+| Deals | Legal cards | Pretend hands |
+| --- | --- | --- |
+| 40 | × 3 | **120** |
 
 **What's the problem?** Each pretend hand ends with tricks won, but what matters is points, and points depend on who bid and whether the bid was made.
 
 **How should a pretend hand be scored?**
 
 ### Build step 5. Score in net team points
-**Fix:** use **net team points**. **Net team points** means your team's points from the hand minus the other team's. Only the bidding team scores, so:
-- Your team bid 3 and took 4 tricks → **+4**. Your team bid 3 and took 2 → **−3**.
-- Opponents bid 3 and took 4 → **−4** for you. Opponents bid 3 and got set → **+3** for you.
-- A Hoss: your team swept → **+12**; lost a trick → **−12**. Opponents' Hoss swept → **−12** for you; failed → **+12**.
-- A Double Hoss works the same way with **±24**.
+**Fix:** use **net team points**. **Net team points** means your team's points from the hand minus the other team's. Only the bidding team scores, so the sign depends on whose bid it was:
+
+| Winning bid | What happened | Points for the bidding team | Net points for your team if **you** bid | Net points for your team if **opponents** bid |
+| --- | --- | --- | --- | --- |
+| 3 | Made, took 4 tricks | +4 | **+4** | **−4** |
+| 3 | Set, took 2 tricks | −3 | **−3** | **+3** |
+| Hoss | Swept all 6 | +12 | **+12** | **−12** |
+| Hoss | Lost a trick | −12 | **−12** | **+12** |
+| Double Hoss | Swept / lost a trick | ±24 | **±24** | **∓24** |
 
 Sum each card's points over the 40 deals.
-**Example:** 9♣ → +48, K♣ → +36, A♠ → **+52**.
+
+**Example:**
+
+| Legal card | Total net team points over 40 deals | |
+| --- | --- | --- |
+| 9♣ | +48 | ████████████████████████ |
+| K♣ | +36 | ██████████████████ |
+| A♠ | **+52** ✓ | ██████████████████████████ |
 
 **What's the problem?** We have a total for each card, but two cards can tie.
 
@@ -263,7 +414,9 @@ Sum each card's points over the 40 deals.
 
 ### Build step 6. Play the best card
 **Fix:** play the highest total. Ties go to the **cheapest** card.
-**Example:** A♠ has +52 → **play A♠**. If 9♣ and K♣ both totaled +40, HardBot would play the cheaper **9♣**.
+**Example:** A♠ has the highest total, +52 → **play A♠**.
+
+*Tie example:* if 9♣ and K♣ both totaled +40, HardBot would play the cheaper **9♣**.
 
 **Outputs:** one legal card to play.
 
