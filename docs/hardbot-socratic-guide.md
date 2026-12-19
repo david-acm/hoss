@@ -21,7 +21,7 @@ A few basics used throughout:
 | --- | --- | --- | --- |
 | **1. Bidding & naming trump** | Your turn to bid; after winning the bid | Your 6 cards, who is dealer, earlier bids and passes, legal bids | One legal bid (`Pass`, `1`–`6`, `Hoss`, `Double Hoss`); later, the trump suit |
 | **2. Hoss swap** | Only after winning a Hoss / Double Hoss | Your 6 cards, the trump suit | `Skip`, or a request to partner plus one card to discard |
-| **3. Card play** | Every time it's your turn to play a card | Your remaining cards, trump, winning bid, tricks won, cards played, known voids, legal cards | One legal card |
+| **3. Card play** | Every time it's your turn to play a card | Your remaining cards, trump, winning bid, tricks won, cards played, suits players have shown they're out of, legal cards | One legal card |
 
 ---
 
@@ -51,7 +51,7 @@ A few basics used throughout:
 **How can the sample respect what players said when they bid?**
 
 ### Build step 4. Read the bids as clues
-**Idea:** bids hint at **hand strength**, meaning about how many tricks a hand should win. HardBot measures this with the same estimate MediumBot uses.
+**Fix:** bids hint at **hand strength**, meaning about how many tricks a hand should win. HardBot measures this with the same estimate MediumBot uses.
 - A number bid means "I think my side can take about this many tricks."
 - A pass means "I don't think I can beat the current bid."
 - A Hoss means "my hand can hardly lose a trick."
@@ -66,8 +66,12 @@ Some bids say nothing, so HardBot ignores them:
 
 **Example:** You bid second. The player before you bid **4**, and their partner hasn't spoken yet. HardBot reads it as: this player's own hand is worth about 4 − 0.8 = **3.2 tricks**.
 
+**What's the problem?** Clues on their own don't change anything. The 60 sampled deals are still random.
+
+**How do we make the sampled deals respect these clues?**
+
 ### Build step 5. Fit the deals to the clues
-**Idea:** for each of the 60 deals, deal the hidden cards at random and check whether each hand roughly matches what that player claimed. "Roughly" means within **a quarter of a trick (0.25)**, because people bid by feel. If a deal doesn't fit, reshuffle, **up to 40 tries**. Keep the first deal that fits, or the closest one if none of the 40 fit. If no earlier bid says anything (for example, you're first to bid), every deal fits and no reshuffling is needed.
+**Fix:** for each of the 60 deals, deal the hidden cards at random and check whether each hand roughly matches what that player claimed. "Roughly" means within **a quarter of a trick (0.25)**, because people bid by feel. If a deal doesn't fit, reshuffle, **up to 40 tries**. Keep the first deal that fits, or the closest one if none of the 40 fit. If no earlier bid says anything (for example, you're first to bid), every deal fits and no reshuffling is needed.
 
 **Example:**
 
@@ -77,15 +81,25 @@ Some bids say nothing, so HardBot ignores them:
 | 2 | 2.6 tricks | No — reshuffle |
 | 3 | 3.4 tricks | Yes — keep this deal |
 
+**What's the problem?** We now have 60 believable deals, but we still don't know which suit should be trump, or whether going alone would pay better than a normal bid.
+
+**How can one set of deals answer all of those questions?**
+
 ### Build step 6. Try every suit as trump, including going alone
-**Idea:** you don't know yet which suit will be trump, so test all 4. For **each suit as trump**, play **3 pretend hands** per deal:
+**Fix:** you don't know yet which suit will be trump, so test all 4. For **each suit as trump**, play **3 pretend hands** per deal:
 1. Normal team play with your partner (count your team's tricks).
 2. Going alone, no swap (did you win all 6?).
 3. Going alone, asking partner for their best trump and discarding your cheapest card (did you win all 6?).
 
 **Example:** 60 deals × 4 suits × 3 pretend hands = **720 pretend hands**. In the pretend bidding hands, HardBot leads the first trick.
 
+**What's the problem?** 720 pretend hands is a pile of results. Nobody can pick a bid by reading them one by one.
+
+**How can we boil them down into a few numbers that compare bids?**
+
 ### Build step 7. Turn the results into three numbers
+**Fix:** summarize each suit's results with three numbers.
+
 **Chance of making it (`Making`):** out of 60 pretend hands, the share where your team won at least as many tricks as it bid.
 
 **Average points (`Worth`):** score each pretend hand as the game does, then average. This kind of average over possible outcomes is sometimes called *expected value*. A made bid scores the **tricks taken** (extra tricks count). A set bid scores **minus the bid**.
@@ -109,6 +123,10 @@ For `Worth` of 3: made points 3×10 + 4×18 + 5×14 + 6×8 = 220, set points 10 
 
 Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `AllSix` = 28/60 = **46.7%**. A Hoss pays +12 for a sweep and −12 otherwise, so its average points are 12 × (2 × 28/60 − 1) = **−0.8**.
 
+**What's the problem?** We now know how each bid is likely to do, but not which bid to choose. The highest average isn't always the smartest choice.
+
+**How should HardBot turn these numbers into one legal bid?**
+
 ### Build step 8. Pick the bid
 **Simplest idea:** bid whatever has the highest `Worth`.
 
@@ -131,7 +149,9 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 - **Stuck dealer.** Everyone passed; you must bid. → **Bid 1.**
 
 ### Build step 9. Name trump if you win
-**Idea:** rerun the sampling and pretend hands with the bids as they now stand. For a **1–6** bid pick the suit with the highest `Worth` for that bid. For **Hoss / Double Hoss** pick the suit with the highest `AllSix`.
+**What's the problem?** The bid is chosen, but if HardBot wins it, it must still name trump, and the other players may have bid since.
+
+**Fix:** rerun the sampling and pretend hands with the bids as they now stand. For a **1–6** bid pick the suit with the highest `Worth` for that bid. For **Hoss / Double Hoss** pick the suit with the highest `AllSix`.
 
 **Example:** You won a bid of 3. `Worth` of 3: ♠ 3.17, ♥ 2.40, ♦ 1.90, ♣ 2.10 → **♠**. If you had won a Hoss: `AllSix` ♠ 46.7%, ♥ 55%, ♦ 40%, ♣ 48% → **♥**.
 
@@ -153,15 +173,23 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 **How can we compare all the choices fairly?**
 
 ### Build step 2. List every choice
-**Idea:** the lone player can skip the swap, or ask for one card and discard one of its own. There are 5 kinds of ask: **best trump**, **best card overall**, and **best of each of the 3 side suits**. Each ask pairs with any of your 6 cards.
+**Fix:** compare every legal choice. The lone player can skip the swap, or ask for one card and discard one of its own. There are 5 kinds of ask: **best trump**, **best card overall**, and **best of each of the 3 side suits**. Each ask pairs with any of your 6 cards.
 **Example:** 1 skip + 5 asks × 6 discards = **31 choices**.
 
+**What's the problem?** A list alone doesn't say which choice is best, and the answer depends on cards HardBot can't see: partner's hand and the opponents' hands.
+
+**How can we test each choice against the hidden cards?**
+
 ### Build step 3. Test every choice on the same deals
-**Idea:** deal **40 random hidden hands**. They are not fitted to the bids; that keeps this step simple and fast. Then try all 31 choices on each deal. HardBot assumes partner hands over their **strongest card of the requested suit** (or strongest card overall if they have none of it). Partner then sits out, HardBot leads, and all 6 tricks play out with MediumBot's rules.
+**Fix:** deal **40 random hidden hands**. They are not fitted to the bids; that keeps this step simple and fast. Then try all 31 choices on each deal. HardBot assumes partner hands over their **strongest card of the requested suit** (or strongest card overall if they have none of it). Partner then sits out, HardBot leads, and all 6 tricks play out with MediumBot's rules.
 **Example:** 31 × 40 = **1,240 pretend hands**. If partner is asked for best hearts and holds ♥9, ♥J, ♥A, partner gives **♥A**.
 
+**What's the problem?** Each pretend hand ends with a result, but we still need one measure to compare the 31 choices.
+
+**What should count as success for a choice?**
+
 ### Build step 4. Count the sweeps and pick
-**Idea:** a Hoss wins only by taking all 6, so count **sweeps**. Pick the choice that swept in the most of the 40 deals. Ties go to the earlier choice in this order: **Skip**, then **best trump**, **best card**, then the side suits.
+**Fix:** a Hoss wins only by taking all 6, so count **sweeps**. Pick the choice that swept in the most of the 40 deals. Ties go to the earlier choice in this order: **Skip**, then **best trump**, **best card**, then the side suits.
 
 | Choice | Sweeps out of 40 |
 | --- | --- |
@@ -172,8 +200,12 @@ Lone sweeps: no swap swept 20 of 60, asking for best trump swept 28 of 60, so `A
 
 → **Ask for best trump and discard the cheapest card** (26/40 = 65%). If Skip and best trump had both swept 24, HardBot would **Skip**.
 
+**What's the problem?** So far HardBot is the lone player. Sometimes it is the partner who must give a card.
+
+**Should it simulate then too?**
+
 ### Build step 5. When HardBot is the partner giving a card
-It doesn't simulate. It uses MediumBot's rule: give the **strongest card of the requested suit**, or the strongest card overall if it has none. That's exactly what the lone player's pretend hands assume.
+**Fix:** no. It doesn't simulate. It uses MediumBot's rule: give the **strongest card of the requested suit**, or the strongest card overall if it has none. That's exactly what the lone player's pretend hands assume.
 
 **Outputs:** `Skip`, or a partner card request plus one card to discard.
 
@@ -188,23 +220,35 @@ It doesn't simulate. It uses MediumBot's rule: give the **strongest card of the 
 ### Build step 1. Start simple: follow rules of thumb
 **Simplest idea:** play like MediumBot: win cheaply, don't beat your partner, throw low.
 
-**What's the problem?** Rules of thumb ignore the details of this hand: which cards are gone, what the bid is, and how many tricks each team still needs.
+**What's the problem?** MediumBot does notice some details: it leads trumps when its side has the bid, and it doesn't beat a partner who is winning the trick. But it picks its card from fixed rules and never compares the legal cards by playing each one out to see how the hand ends.
 
 **How can we judge each possible card for this exact situation?**
 
 ### Build step 2. Skip the thinking when there's no choice
-If only one card is legal, play it at once.
+**Fix, part one:** if only one card is legal, play it at once. There is nothing to compare.
 **Example:** Hearts are led and you hold only one heart → play it.
 
+**What's the problem?** Usually several cards are legal, and which one is best depends on where the unseen cards are.
+
+**How can we guess where the unseen cards are, using what play has shown?**
+
 ### Build step 3. Deal 40 hidden hands that match what's known
-**Idea:** deal 40 hidden hands of the unseen cards that match each player's **remaining card count** and the **cards already played**. Also use **voids**: you must follow the suit led if you can, so a player who didn't follow it has none of it left. HardBot tries to keep that suit away from that player, retrying up to 19 times. If none of those tries works, the last try ignores voids.
+**Fix:** deal 40 hidden hands of the unseen cards that match each player's **remaining card count** and the **cards already played**. Also use **voids**: you must follow the suit led if you can, so a player who didn't follow it has none of it left. HardBot tries to keep that suit away from that player, retrying up to 19 times. If none of those tries works, the last try ignores voids.
 **Example:** West didn't follow hearts earlier, so the deals try not to give West a heart.
 
+**What's the problem?** Guessed deals alone don't tell us which card to play.
+
+**How can we compare the legal cards on these deals?**
+
 ### Build step 4. Try each legal card
-For each deal, play each legal card (up to 6) next, then finish the hand with MediumBot's rules for every player. With 3 legal cards: 40 × 3 = **120 pretend hands**.
+**Fix:** for each deal, play each legal card (up to 6) next, then finish the hand with MediumBot's rules for every player. With 3 legal cards: 40 × 3 = **120 pretend hands**.
+
+**What's the problem?** Each pretend hand ends with tricks won, but what matters is points, and points depend on who bid and whether the bid was made.
+
+**How should a pretend hand be scored?**
 
 ### Build step 5. Score in net team points
-**Net team points** means your team's points from the hand minus the other team's. Only the bidding team scores, so:
+**Fix:** use **net team points**. **Net team points** means your team's points from the hand minus the other team's. Only the bidding team scores, so:
 - Your team bid 3 and took 4 tricks → **+4**. Your team bid 3 and took 2 → **−3**.
 - Opponents bid 3 and took 4 → **−4** for you. Opponents bid 3 and got set → **+3** for you.
 - A Hoss: your team swept → **+12**; lost a trick → **−12**. Opponents' Hoss swept → **−12** for you; failed → **+12**.
@@ -213,8 +257,12 @@ For each deal, play each legal card (up to 6) next, then finish the hand with Me
 Sum each card's points over the 40 deals.
 **Example:** 9♣ → +48, K♣ → +36, A♠ → **+52**.
 
+**What's the problem?** We have a total for each card, but two cards can tie.
+
+**Which card should HardBot play?**
+
 ### Build step 6. Play the best card
-Play the highest total. Ties go to the **cheapest** card.
+**Fix:** play the highest total. Ties go to the **cheapest** card.
 **Example:** A♠ has +52 → **play A♠**. If 9♣ and K♣ both totaled +40, HardBot would play the cheaper **9♣**.
 
 **Outputs:** one legal card to play.

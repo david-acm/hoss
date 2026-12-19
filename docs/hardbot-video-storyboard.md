@@ -32,17 +32,17 @@ Every number below matches the code (`HardBot.cs`, `Auction.cs`, `Playout.cs`, `
 
 ## Clip 2 — "How would you build a hard bot that bids?" (about 60 s, plus a separate rules segment of about 35 s)
 
-**Hook (0–4 s):** *"Someone bid 4. What does that tell HardBot?"*
+**Hook (0–4 s):** *"How would you build a hard bot that bids? Someone just bid 4. What does that tell us?"*
 
 **Script beats**
-1. (4–11 s) *"Simplest sample: deal the hidden cards at random. Problem: it can give a player who bid 5 a weak hand."*
-2. (11–19 s) *"So read the bids as clues. A bid of 4 suggests a strong hand, about 3.2 tricks of its own. A pass suggests a weaker one."*
-3. (19–31 s) *"Deal, and check each hand matches the clues within a quarter of a trick. If not, reshuffle, up to 40 times. Do this 60 times."*
-4. (31–42 s) *"For each of the 4 suits as trump, play 3 pretend hands per deal: team play, going alone, and going alone after asking for partner's best trump. 720 pretend hands."*
-5. (42–54 s) *"Three numbers come out. Making: how often it makes the bid, 50 of 60 = 83%. Worth: average points, +3.17 for a bid of 3. AllSix: how often going alone wins all 6, 28 of 60 = 46.7%."*
+1. (4–11 s) *"Simplest sample: deal the hidden cards at random. Problem: it can give a player who bid 5 a weak hand. How can the sample respect the bids?"*
+2. (11–19 s) *"Read the bids as clues. A bid of 4 suggests a strong hand: 4 minus a partner share of about 0.8 is about 3.2 tricks of its own. A pass suggests a weaker one. Problem: clues alone don't change the random deals. How do we make the deals match them?"*
+3. (19–31 s) *"Deal, and check each hand matches the clues within a quarter of a trick. If not, reshuffle, up to 40 times. Do this 60 times. Problem: we still don't know which suit should be trump, or if going alone pays better. How can one set of deals answer that?"*
+4. (31–42 s) *"Try every suit. For each of the 4 suits as trump, play 3 pretend hands per deal: team play, going alone, and going alone after asking for partner's best trump. 720 pretend hands. Problem: that's a pile of results. How do we boil them down?"*
+5. (42–54 s) *"Three numbers. Making: how often it makes the bid, 50 of 60 = 83%. Worth: average points, +3.17 for a bid of 3. AllSix: how often going alone wins all 6, 28 of 60 = 46.7%. Problem: knowing how bids do isn't the same as choosing one. How should it choose?"*
 6. (54–60 s) **Recap:** *"Clues, fitted deals, pretend hands, three numbers. Now the bid rules."*
 
-**Rules segment (about 35 s, can be its own short clip):** show the 7 rules one at a time, about 4 s each, in order: *"Double Hoss if AllSix is 50% or more, where it breaks even. Hoss if it beats the best number bid and +2. Stuck dealer bids the lowest. Pass if partner holds the bid or the lowest bid averages below 0. Dealer bids the lowest. Otherwise the highest bid it's 75% sure to make."* End: *"Here: bid 3. If it wins, it reruns this to pick trump."*
+**Rules segment (about 35 s, can be its own short clip):** show the 7 rules one at a time, about 4–5 s each, in order: *"1. Double Hoss, if it's legal: bid it if AllSix is 50% or more, where it breaks even; below 50%, Pass. 2. Hoss if it beats the best number bid and +2. 3. Stuck dealer bids the lowest. 4. Pass if partner holds the bid, or no 1–6 bids are left. 5. Pass if the lowest bid averages below 0. 6. Dealer bids the lowest. 7. Otherwise the highest bid it's 75% sure to make."* (Extend the segment to about 40 s if needed.) End: *"Here: bid 3. If it wins, it reruns this to pick trump."*
 
 **Flow graphic:**
 `Inputs: 6 cards, dealer, earlier bids, legal bids` → `Read bid clues` → `60 deals, each reshuffled up to 40×` → `720 pretend hands` → `Making / Worth / AllSix` → `Bid rules` → `Output: one bid` ⇢ (if won) `Rerun → trump suit`.
@@ -56,10 +56,10 @@ Every number below matches the code (`HardBot.cs`, `Auction.cs`, `Playout.cs`, `
 **Hook (0–4 s):** *"You're going alone. Swap a card with partner, or skip?"*
 
 **Script beats**
-1. (4–11 s) *"Simplest: always ask for partner's best trump. Problem: sometimes skipping, another ask, or another discard is better."*
-2. (11–20 s) *"So list every choice: skip, or one of 5 asks (best trump, best card, or best of each of the 3 side suits), each with one of 6 discards. 31 choices."*
-3. (20–28 s) *"Deal 40 random hands. This time, no fitting to the bids."*
-4. (28–38 s) *"Assume partner gives their strongest matching card, partner sits out, and the hand plays out. 31 × 40 = 1,240 pretend hands."*
+1. (4–11 s) *"How would you build the Hoss swap? Simplest: always ask for partner's best trump. Problem: sometimes skipping, another ask, or another discard is better. How can we compare all the choices fairly?"*
+2. (11–20 s) *"List every choice: skip, or one of 5 asks (best trump, best card, or best of each of the 3 side suits, the suits that aren't trump), each with one of 6 discards. 31 choices. Problem: a list doesn't say which is best, and that depends on hidden cards. How can we test each choice?"*
+3. (20–28 s) *"Deal 40 random hands. This time, no fitting to the bids. Problem: the deals alone say nothing yet. How do we test each choice on them?"*
+4. (28–38 s) *"Try every choice on every deal. Assume partner gives their strongest matching card, partner sits out, and the hand plays out. 31 × 40 = 1,240 pretend hands. Problem: each hand ends with a result. What should count as success?"*
 5. (38–48 s) *"Count sweeps, all 6 tricks won. Skip: 18. Best trump, cheapest discard: 26. Best card: 22. Pick 26. Ties go to skip first."*
 6. (48–55 s) **Recap:** *"List, test, count, pick. And when HardBot gives a card as partner, it gives the strongest matching card."*
 
@@ -75,10 +75,10 @@ Every number below matches the code (`HardBot.cs`, `Auction.cs`, `Playout.cs`, `
 **Hook (0–4 s):** *"Three cards you could play. Which one?"*
 
 **Script beats**
-1. (4–10 s) *"Simplest: follow rules of thumb. Problem: they ignore this hand's details. If only one card is legal, though, just play it."*
-2. (10–20 s) *"Otherwise deal 40 hidden hands that match how many cards each player has left, and try not to give a player a suit they've shown they're out of."* Show a player who didn't follow hearts getting no hearts.
-3. (20–32 s) *"For each deal and each legal card, play that card and finish the hand with MediumBot's rules. Add up net team points: your team's points minus the other team's. A made bid or a set opponent is plus; your team being set is minus. A Hoss is ±12, a Double Hoss ±24."*
-4. (32–40 s) *"Totals: 9♣ +48, K♣ +36, A♠ +52. Play A♠. Ties go to the cheaper card."*
+1. (4–10 s) *"How would you build a card-playing bot? Simplest: follow rules of thumb. Problem: they pick a card from fixed rules and never compare the legal cards by playing each one out. How can we judge each card for this situation?"*
+2. (10–20 s) *"If only one card is legal, just play it. Otherwise, where are the unseen cards? Deal 40 hidden hands that match how many cards each player has left, and try not to give a player a suit they've shown they're out of. Problem: deals alone don't pick a card. How do we compare the cards?"* Show a player who didn't follow hearts getting no hearts.
+3. (20–32 s) *"For each deal and each legal card, play that card and finish the hand with MediumBot's rules. Problem: tricks won aren't points. How should a hand be scored? Use net team points: your team's points from the hand minus the other team's. A made bid or a set opponent is plus; your team being set is minus. A Hoss is ±12, a Double Hoss ±24."*
+4. (32–40 s) *"Totals: 9♣ +48, K♣ +36, A♠ +52. Play the highest, A♠. Ties go to the cheaper card."*
 5. (40–50 s) **Recap:** *"Deal what fits what's known, try each card, add up points, play the best."*
 6. (50–60 s) *"Some numbers are judgment calls, not math: the +2 Hoss bar, the 75% and 0 floors, the 60/40/40 sample counts, assuming partner gives their best card, and ignoring bids during the swap and play. Change them, and the bot plays differently."*
 
