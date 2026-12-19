@@ -124,8 +124,16 @@ public class HardBotShould
 
   // ── Hoss exchange ───────────────────────────────────────────────────────────────────────────────────
 
-  private static BotView Asking(string hand) =>
-    new(Me, BotDecision.AskPartner, Cards(hand)) { Trump = Suit.Spades, LoneSeat = Me, SittingOut = Partner, WinningBid = By(Me, Bid.Hoss) };
+  private static BotView Asking(string hand, Seat? dealer = null, params PlacedBid[] bids) =>
+    new(Me, BotDecision.AskPartner, Cards(hand))
+    {
+      Dealer = dealer ?? Right,
+      Bids = bids,
+      Trump = Suit.Spades,
+      LoneSeat = Me,
+      SittingOut = Partner,
+      WinningBid = bids.LastOrDefault(b => b.Seat == Me) ?? By(Me, Bid.Hoss),
+    };
 
   [Fact]
   public void Skip_the_exchange_with_a_hand_that_cannot_lose_a_trick() =>
@@ -134,6 +142,50 @@ public class HardBotShould
   [Fact]
   public void Ask_for_the_best_trump_and_discard_its_loser_when_missing_a_high_trump() =>
     Decide(Asking("JS AS KS QS AH 9D")).Should().Be(new BotMove.AskPartner(PartnerCardRequest.BestOf, Suit.Spades, Card.Parse("9D")));
+
+  /// <summary>
+  /// The exchange guesses must fit the bids made before the lone player went Hoss: when an opponent bid high and the
+  /// partner passed, the hidden cards are not distributed uniformly, so the chosen ask/discard must respond to the auction
+  /// rather than ignoring <see cref="BotView.Bids"/>.
+  /// </summary>
+  [Fact]
+  public void Read_the_auction_when_choosing_the_hoss_exchange()
+  {
+    var blind = Asking("JS JC AS KS QH 9D");
+    var withBids = Asking("JS JC AS KS QH 9D", Me, By(Left, Bid.Five), By(Partner, Bid.Pass), By(Right, Bid.Pass), By(Me, Bid.Hoss));
+
+    var diffs = Enumerable.Range(1, 20).Count(seed => Decide(withBids, seed) != Decide(blind, seed));
+
+    diffs.Should().BePositive("fitting the 40 exchange deals to the auction should change borderline exchange choices");
+  }
+
+  [Fact]
+  public void Handle_every_hoss_auction_shape_when_asking_its_partner()
+  {
+    BotView[] views =
+    [
+      Asking("JS JC AS KS AH KD"),
+      Asking("JS JC AS KS AH KD", Right, By(Me, Bid.Hoss), By(Left, Bid.Pass), By(Partner, Bid.Pass), By(Right, Bid.Pass)),
+      Asking("JS JC AS KS AH KD", Me, By(Left, Bid.Hoss), By(Partner, Bid.Pass), By(Right, Bid.Pass), By(Me, Bid.DoubleHoss)),
+      Asking("JS JC AS KS AH KD", Left, By(Partner, Bid.Four), By(Right, Bid.Pass), By(Me, Bid.Hoss)),
+    ];
+
+    foreach (var view in views)
+    {
+      var move = Decide(view, seed: 7).Should().BeOfType<BotMove.AskPartner>().Subject;
+      Decide(view, seed: 7).Should().Be(move, "the same seed must give the same exchange move");
+      if (move.Request == PartnerCardRequest.Skip)
+      {
+        move.Suit.Should().BeNull();
+        move.Discard.Should().BeNull();
+      }
+      else
+      {
+        move.Discard.Should().NotBeNull();
+        view.Hand.Should().Contain(move.Discard!);
+      }
+    }
+  }
 
   private static BotView Giving(string hand, PartnerCardRequest request, Suit? suit = null) =>
     new(Partner, BotDecision.GiveCard, Cards(hand))
