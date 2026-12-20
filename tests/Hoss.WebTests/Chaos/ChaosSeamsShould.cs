@@ -142,7 +142,10 @@ public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture
   /// clears the bot gates, just before Polecat's ResetAllData deletes the snapshots and then the events. A turn that
   /// commits in between stores a snapshot built without the game's GameCreated, with null players, and the GameChanged
   /// handlers that reload it fail with ArgumentNullException until they are dead-lettered, which fails whichever
-  /// experiment checks the dead letters next. The reset drops such a turn and lets the turns already playing finish first.
+  /// experiment checks the dead letters next. A turn that commits after the events are gone fails with
+  /// EventStreamUnexpectedMaxEventIdException instead and is discarded. Either way the turn of the previous experiment
+  /// still tried to commit, which Commits counts. The reset drops such a turn and lets the turns already playing finish
+  /// first.
   /// </summary>
   [Fact]
   public async Task Leave_nothing_of_a_bot_turn_waiting_at_its_gate_when_the_next_experiment_resets()
@@ -152,16 +155,19 @@ public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture
     await ann.ReadyAsync();
     await gate.Reached;
     (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(0, "the bot's deal waits at the gate");
-    var commit = Commits.Hold(gameId);
-    gate.Release();
-    await commit.Reached;   // let go from the gate, the deal is fetched and waits just before Polecat writes it
 
-    await Fixture.ResetAsync();   // the next experiment starts, as seed 40016 did after seed 40012
+    // The turn is still waiting at its gate: the reset itself lets it go (Bots.Clear), as seed 40016's reset did after
+    // seed 40012.
+    await Fixture.ResetAsync();
 
-    // Long enough for the let-go turn to commit and for its GameChanged handlers to fail and retry.
-    await Task.Delay(TimeSpan.FromSeconds(3));
+    // A turn the reset let go plays and tries to commit; when that commit fails, Wolverine logs the failure on the
+    // BotTurn chain. A turn the reset dropped never gets there and logs nothing, so this wait runs out its patience.
+    await Fixture.Logs.WaitForAsync(
+      e => e.Category == typeof(Hoss.Features.Bots.BotTurn).FullName && e.Level >= Microsoft.Extensions.Logging.LogLevel.Warning, ChaosHold.Patience);
+
     await using var session = Store.QuerySession();
     var snapshots = await session.AdvancedSql.QueryAsync<string>("select data from hoss.pc_doc_hossgame", default);
+    Commits.AttemptsFor(gameId).Should().Be(0, "the reset drops a bot turn waiting at its gate instead of letting it play");
     snapshots.Should().BeEmpty("the reset deleted every game, and no turn of the previous experiment wrote one back");
     (await SteadyState.DeadLettersAsync(Host)).Should().BeEmpty("no message of the previous experiment fails after the reset");
     Fixture.Logs.All.Should().NotContain(e => e.Properties.Values.Any(v => v != null && v.ToString()!.Contains("ArgumentNullException")),
