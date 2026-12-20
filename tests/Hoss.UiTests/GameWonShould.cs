@@ -143,4 +143,14 @@ public sealed class GameWonShould : UiTest
 
     cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle();
   }
+
+  [Fact]
+  public void NeverOfferSupportAfterALoss()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    var cut = Open(Won(), Ben);
+
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+  }
 }
