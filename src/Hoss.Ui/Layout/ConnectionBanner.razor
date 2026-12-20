@@ -1,24 +1,31 @@
 @namespace Hoss.Ui.Layout
 @implements IAsyncDisposable
 @inject ConnectionStatus Status
+@inject ApiAddress Api
+@inject NavigationManager Navigation
 @inject IJSRuntime JS
 @* The upfront connection status for issue 332, in MainLayout so it is on every screen: when the device has no network or the
    server can't be reached, "You're offline — Hoss will be ready to play once you're back online"; while the server is
    slow to answer, "Trying to connect..."; when the network comes back, "Reconnecting...". It clears by itself once the
-   server answers again (ConnectionStatus). A pill fixed under the top edge, centred, so it adds no scroll and moves
-   nothing; it lets taps through to the page under it. *@
+   server answers again (ConnectionStatus). A pill fixed above the bottom edge, centred, so it adds no scroll and moves
+   nothing; it lets taps through to the page under it.
+   The element is always rendered, hidden while there is nothing to say, because on the web the page runs on the server
+   (Blazor Server): while the browser is offline the circuit cannot send a render, so hoss-connection.js shows and hides
+   this same element by itself, from the same words, and hands it back to Blazor once the browser is online again. *@
 
-@if (Status.Notice != ConnectionNotice.None)
-{
-  <div class="connection-banner @(Status.Notice == ConnectionNotice.Offline ? "offline" : "waiting")" role="status" aria-live="polite" data-testid="connection-status" data-state="@Status.Notice.ToString().ToLowerInvariant()">
-    <span class="connection-dot" aria-hidden="true"></span>
-    <span class="connection-text">@Text</span>
-  </div>
-}
+<div @ref="_banner" class="connection-banner @(OnTable ? "on-table" : "") @(Status.Notice == ConnectionNotice.Offline ? "offline" : "waiting")" role="status" aria-live="polite"
+     hidden="@(Status.Notice == ConnectionNotice.None)" data-testid="@(Status.Notice == ConnectionNotice.None ? null : "connection-status")"
+     data-state="@Status.Notice.ToString().ToLowerInvariant()"
+     data-offline-en="@Words.English.Errors.Offline" data-offline-es="@Words.Spanish.Errors.Offline"
+     data-reconnecting-en="@Words.English.Errors.ReconnectingNow" data-reconnecting-es="@Words.Spanish.Errors.ReconnectingNow">
+  <span class="connection-dot" aria-hidden="true"></span>
+  <span class="connection-text">@Text</span>
+</div>
 
 @code {
   private IJSObjectReference? _module;
   private DotNetObjectReference<ConnectionBanner>? _self;
+  private ElementReference _banner;
 
   /// <summary>The page's words.</summary>
   [CascadingParameter]
@@ -31,7 +38,16 @@
     _ => W.Errors.TryingToConnect,
   };
 
-  protected override void OnInitialized() => Status.Changed += OnChanged;
+  /// <summary>The table (/games/{id}/play): its bottom is the hand and the bid pad.</summary>
+  private bool OnTable => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].TrimEnd('/').EndsWith("/play", StringComparison.Ordinal);
+
+  protected override void OnInitialized()
+  {
+    Status.Changed += OnChanged;
+    Navigation.LocationChanged += OnLocationChanged;
+  }
+
+  private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
 
   private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -45,7 +61,9 @@
     {
       _self = DotNetObjectReference.Create(this);
       _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-connection.js");
-      online = await _module.InvokeAsync<bool?>("watch", _self) ?? true;
+      // The server's address, for the script's own check once the browser is back online.
+      var check = new Uri(Api.For(Navigation), ConnectionStatus.CheckPath).ToString();
+      online = await _module.InvokeAsync<bool?>("watch", _self, _banner, check) ?? true;
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
@@ -69,6 +87,7 @@
   public async ValueTask DisposeAsync()
   {
     Status.Changed -= OnChanged;
+    Navigation.LocationChanged -= OnLocationChanged;
     if (_module is not null)
     {
       try

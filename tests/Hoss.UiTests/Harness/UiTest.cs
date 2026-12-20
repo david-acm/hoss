@@ -26,7 +26,8 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped(_ => new GameSession(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(sp => new ConnectionStatus(Api, ApiAddress.SameOrigin, sp.GetRequiredService<NavigationManager>(), Clock));
-    Services.AddSingleton(new ExternalLinks(ApiAddress.SameOrigin));   // the web: pages outside the game open a new tab
+    Services.AddSingleton(new ExternalLinks(ApiAddress.SameOrigin));
+    Services.AddSingleton(ApiAddress.SameOrigin);   // the web: pages outside the game open a new tab
     Services.AddSingleton(new Haptics());   // the web: the browser vibrates
     Services.AddSingleton(new MotionAccess());   // the web: the browser asks for the tilt itself
     Services.AddScoped(_ => new ThemeService(HossThemes.All));
