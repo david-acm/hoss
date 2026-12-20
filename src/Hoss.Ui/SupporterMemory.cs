@@ -7,22 +7,39 @@ public sealed class SupporterMemory(IJSRuntime js)
 {
   public const string StorageKey = "hoss-supporter";
 
+  private bool? _known;
+  private Task<bool>? _inFlight;
+
   public event Action? Changed;
 
-  public async Task<bool> IsSupporterAsync()
+  public Task<bool> IsSupporterAsync()
+  {
+    if (_known is { } known)
+      return Task.FromResult(known);
+    return _inFlight ??= ReadAsync();
+  }
+
+  private async Task<bool> ReadAsync()
   {
     try
     {
-      return await js.InvokeAsync<string?>("localStorage.getItem", StorageKey) == "true";
+      var value = await js.InvokeAsync<string?>("localStorage.getItem", StorageKey) == "true";
+      _known = value;
+      return value;
     }
     catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
       return false;
     }
+    finally
+    {
+      _inFlight = null;
+    }
   }
 
   public async Task ThankAsync()
   {
+    _known = true;
     try
     {
       await js.InvokeVoidAsync("localStorage.setItem", StorageKey, "true");

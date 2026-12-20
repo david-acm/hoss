@@ -49,7 +49,6 @@ public sealed partial record Words
       Pizza = "PIZZA",
       Feast = "FEAST",
       Thanked = "Thank you for keeping Hoss at the table.",
-      Cancelled = "No purchase was made.",
       Failed = "The tip couldn't be completed. Please try again.",
       Unavailable = "Tips are not available right now.",
       GameWonLink = "Enjoying Hoss? Support it",

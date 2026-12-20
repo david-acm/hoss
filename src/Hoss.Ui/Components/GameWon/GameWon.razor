@@ -78,7 +78,7 @@
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
-    @if (Flags.IsOn(HossFeatures.TipJar) && Tips.Available)
+    @if (Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available)
     {
       <button type="button" class="quiet" data-testid="support-hoss" @onclick="OpenSupport">@W.Support.GameWonLink</button>
     }

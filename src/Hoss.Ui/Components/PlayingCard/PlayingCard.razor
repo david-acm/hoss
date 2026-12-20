@@ -1,13 +1,14 @@
 @namespace Hoss.Ui.Components
 @implements IDisposable
 @inject SupporterMemory Supporter
+@inject FeatureFlags Flags
 @* One card: rank and suit in the corner, a big centre suit, the R/L bar badge once trump is named, and a
    tag (WINNING or WON with a crown in the team's colour, FROM CY), a note (PARTNER HAS IT) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
    it takes taps, otherwise plain. Its width comes from --card-w on any ancestor (56px by default). *@
 
 @if (Card is null)
 {
-  <span class="playing-card back @(_supporter ? "supporter" : null)" data-testid="card-back" data-motion="@Motion" style="@MotionStyle" aria-hidden="true"></span>
+  <span class="playing-card back @(SupporterBack ? "supporter" : null)" data-testid="card-back" data-motion="@Motion" style="@MotionStyle" aria-hidden="true"></span>
 }
 else if (OnClick.HasDelegate)
 {
@@ -26,10 +27,14 @@ else
 
 @code {
   private bool _supporter;
+  private bool _checkedSupporter;
+
+  private bool SupporterBack => Flags.IsOn(HossFeatures.TipJar) && _supporter;
 
   protected override void OnInitialized()
   {
     Supporter.Changed += OnSupporterChanged;
+    Flags.Changed += OnFlagsChanged;
   }
 
   private void OnSupporterChanged()
@@ -38,12 +43,19 @@ else
     _ = InvokeAsync(StateHasChanged);
   }
 
-  public void Dispose() => Supporter.Changed -= OnSupporterChanged;
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    Supporter.Changed -= OnSupporterChanged;
+    Flags.Changed -= OnFlagsChanged;
+  }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (!firstRender || Card is not null || _supporter)
+    if (Card is not null || _supporter || _checkedSupporter || !Flags.IsOn(HossFeatures.TipJar))
       return;
+    _checkedSupporter = true;
     _supporter = await Supporter.IsSupporterAsync();
     if (_supporter)
       StateHasChanged();

@@ -165,4 +165,16 @@ public sealed class SupportSheetShould : UiTest
     cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();
     settingsClosed.Should().Be(0);
   }
+
+  [Theory]
+  [InlineData("https://ko-fi.com/hoss", "https://ko-fi.com/hoss")]
+  [InlineData("http://ko-fi.com/hoss", null)]
+  [InlineData("javascript:alert(1)", null)]
+  [InlineData("/relative", null)]
+  [InlineData("", null)]
+  [InlineData(null, null)]
+  public void ParseOnlyHttpsConfiguredWebLinks(string? configured, string? expected)
+  {
+    Tips.ParseWebLink(configured)?.ToString().Should().Be(expected);
+  }
 }

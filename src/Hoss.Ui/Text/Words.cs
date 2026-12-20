@@ -89,7 +89,6 @@ public sealed record SupportWords
   public required string Pizza { get; init; }
   public required string Feast { get; init; }
   public required string Thanked { get; init; }
-  public required string Cancelled { get; init; }
   public required string Failed { get; init; }
   public required string Unavailable { get; init; }
   public required string GameWonLink { get; init; }

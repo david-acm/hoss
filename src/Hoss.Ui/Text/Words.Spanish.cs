@@ -53,7 +53,6 @@ public sealed partial record Words
       Pizza = "PIZZA",
       Feast = "FESTÍN",
       Thanked = "Gracias por mantener a Hoss en la mesa.",
-      Cancelled = "No se realizó ninguna compra.",
       Failed = "No se pudo completar la propina. Inténtalo otra vez.",
       Unavailable = "Las propinas no están disponibles ahora.",
       GameWonLink = "¿Disfrutas Hoss? Apóyalo",

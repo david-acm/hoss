@@ -59,7 +59,7 @@ h2 {
 }
 
 .offer,
-.web-support {
+.support-sheet ::deep .web-support {
   display: flex;
   align-items: center;
   justify-content: space-between;

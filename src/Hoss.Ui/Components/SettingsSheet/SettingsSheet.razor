@@ -156,14 +156,15 @@
     return Task.CompletedTask;
   }
 
-  private Task CloseSupport()
+  private async Task CloseSupport()
   {
     _supportOpen = false;
     StateHasChanged();
-    return Task.CompletedTask;
+    if (Open)
+      await Focusing.TryAsync(_sheet);
   }
 
-  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" && !_supportOpen ? Close() : Task.CompletedTask;
 
   private void OnChanged() => _ = InvokeAsync(StateHasChanged);
 

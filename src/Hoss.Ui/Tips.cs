@@ -26,9 +26,18 @@ public sealed class Tips(
   Func<TipSize, Task<TipResult>>? purchase = null,
   Uri? webLink = null)
 {
+  private readonly Uri? _webLink = webLink is { IsAbsoluteUri: true } && webLink.Scheme == Uri.UriSchemeHttps
+    ? webLink
+    : null;
+
   public bool Native => loadOffers is not null && purchase is not null;
-  public bool Available => Native || webLink is not null;
-  public Uri? WebLink => webLink;
+  public bool Available => Native || _webLink is not null;
+  public Uri? WebLink => _webLink;
+
+  public static Uri? ParseWebLink(string? value) =>
+    Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+      ? uri
+      : null;
 
   public Task<IReadOnlyList<TipOffer>> LoadOffersAsync() =>
     loadOffers is null
