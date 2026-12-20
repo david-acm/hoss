@@ -1,0 +1,59 @@
+/* The connection status for issue 332: a pill fixed under the top edge, centred, above the page and the hand summary but
+   under the settings sheet and dialogs. It takes no taps, so whatever it lies over stays usable. */
+.connection-banner {
+  position: fixed;
+  top: calc(12px + var(--hoss-safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  zoom: var(--hoss-zoom);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font);
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: left;
+  pointer-events: none;
+  animation: connection-drop var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
+}
+
+.connection-text {
+  min-width: 0;
+}
+
+.connection-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary);
+}
+
+.waiting .connection-dot {
+  animation: connection-blink var(--hoss-motion-breathe) var(--hoss-motion-ease-out) infinite;
+}
+
+@keyframes connection-drop {
+  from { transform: translate(-50%, -16px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+@keyframes connection-blink {
+  50% { opacity: .25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connection-banner,
+  .waiting .connection-dot {
+    animation: none;
+  }
+}
