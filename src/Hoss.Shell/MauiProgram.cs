@@ -69,6 +69,7 @@ public static class MauiProgram
     builder.Services.AddBlazorWebViewDeveloperTools();
 #endif
 
+    NativeTips.Start();
     return builder.Build();
   }
 
