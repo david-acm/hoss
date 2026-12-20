@@ -205,6 +205,13 @@ public sealed class ChaosAppFixture : IAsyncLifetime
     foreach (var instance in _instances)
       await instance.DisposeAsync();
     _instances.Clear();
+    // #294: the previous experiment can leave a bot turn at its gate (ExploreShould's teardown stops the bots with a turn
+    // still waiting there). Clearing the gates lets it go, and if it commits while Polecat's ResetAllData is between
+    // deleting the snapshots and deleting the events, its inline snapshot is built without the game's GameCreated and
+    // stored with null players, and the GameChanged handlers that reload it dead-letter. So from here every bot turn
+    // that reaches its gate is dropped, the gates and held commits are let go, and the turns already playing finish
+    // before anything is deleted. Dropping stays on until the stored envelopes are cleared too.
+    Bots.Dropping = true;
     Pushes.Clear();
     Notifications.Clear();
     Bots.Clear();
@@ -217,9 +224,20 @@ public sealed class ChaosAppFixture : IAsyncLifetime
     Seats.Clear();
     Logs.Clear();
     Deals.Reset();
-    await Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
-    await Host.Services.GetRequiredService<IWolverineRuntime>().Storage.Admin.ClearAllAsync();   // envelopes and dead letters
+    try
+    {
+      await Bots.WaitUntilIdleAsync(DrainPatience);
+      await Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
+      await Host.Services.GetRequiredService<IWolverineRuntime>().Storage.Admin.ClearAllAsync();   // envelopes and dead letters
+    }
+    finally
+    {
+      Bots.Dropping = false;
+    }
   }
+
+  /// <summary>How long a reset waits for the bot turns already playing to finish before it deletes the data (#294).</summary>
+  private static readonly TimeSpan DrainPatience = TimeSpan.FromSeconds(30);
 
   public async Task DisposeAsync()
   {

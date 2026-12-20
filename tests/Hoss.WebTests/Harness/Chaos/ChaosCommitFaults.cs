@@ -17,16 +17,38 @@ namespace Hoss.WebTests.Harness.Chaos;
 public sealed class ChaosCommitFaults : IDocumentSessionListener
 {
   private readonly ConcurrentDictionary<string, ConcurrentQueue<ChaosHold>> _holds = new();
+  private readonly ConcurrentDictionary<string, ChaosHold> _barriers = new();
   private readonly ConcurrentDictionary<string, (ChaosCountdown Countdown, Func<Exception> Create)> _failures = new();
   private readonly ConcurrentDictionary<string, int> _attempts = new();
+
+  // Every hold handed out, reached or not: a reached hold has left its queue, and Clear must still let its commit go,
+  // or it waits for good (#294: the reset lets it finish before deleting anything).
+  private readonly ConcurrentQueue<ChaosHold> _issued = new();
 
   /// <summary>Holds the next commit to the game's stream until released.</summary>
   public ChaosHold Hold(int gameId)
   {
     var hold = new ChaosHold();
+    _issued.Enqueue(hold);
     _holds.GetOrAdd(GameId.StreamKeyFor(gameId), _ => new()).Enqueue(hold);
     return hold;
   }
+
+  /// <summary>
+  /// Holds every commit to the game's stream until released (or failed) and lifted by <see cref="ReleaseAll"/>, rather
+  /// than only the next commit. Used when the host is about to stop mid-commit so a concurrent tap cannot slip past and
+  /// commit on the dying host.
+  /// </summary>
+  public ChaosHold HoldAll(int gameId)
+  {
+    var hold = new ChaosHold();
+    _barriers[GameId.StreamKeyFor(gameId)] = hold;
+    return hold;
+  }
+
+  /// <summary>Stops holding further commits to the game's stream; commits already waiting still see <paramref name="hold"/>'s outcome.</summary>
+  public void ReleaseAll(int gameId, ChaosHold hold) =>
+    _barriers.TryRemove(new KeyValuePair<string, ChaosHold>(GameId.StreamKeyFor(gameId), hold));
 
   /// <summary>The next <paramref name="times"/> commits to the game's stream fail as if SQL Server were unreachable.</summary>
   public void FailWithDatabaseError(int gameId, int times = 1) =>
@@ -44,7 +66,10 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
 
   public void Clear()
   {
-    foreach (var hold in _holds.Values.SelectMany(q => q))
+    foreach (var hold in _barriers.Values)
+      hold.Release();
+    _barriers.Clear();
+    while (_issued.TryDequeue(out var hold))
       hold.Release();
     _holds.Clear();
     _failures.Clear();
@@ -56,6 +81,8 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
     foreach (var key in session.PendingChanges.Streams.Select(s => s.Key).OfType<string>().Distinct())
     {
       _attempts.AddOrUpdate(key, 1, (_, n) => n + 1);
+      if (_barriers.TryGetValue(key, out var barrier))
+        await barrier.WaitAsync(token);
       if (_holds.TryGetValue(key, out var holds) && holds.TryDequeue(out var hold))
         await hold.WaitAsync(token);
       if (_failures.TryGetValue(key, out var failure) && failure.Countdown.TryFire())
