@@ -507,7 +507,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
           _failedReaders.Add(mover.PlayerId!.Value);
           return new(fault);
         case ExploreFaultKind.Restart or ExploreFaultKind.Kill when fault.Length == 1:
-          return new(fault, test.Commits.Hold(Code), StopsTheHost: true);   // the host stops while the step's commit waits
+          return new(fault, test.Commits.HoldAll(Code), StopsTheHost: true);   // the host stops while the step's commit waits
         case ExploreFaultKind.Restart:
           await Fixture.RestartAsync();
           await PagesReloadAsync();
@@ -561,29 +561,30 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
             var answered = Fixture.Responses.All.Count;
             if (held.Fault.Kind == ExploreFaultKind.Kill)
             {
-              // A crash takes the open transaction with it: the held commit must never land (on a disposed host, after
-              // the next host's start), so it fails as the dropped connection would once it is let go.
+              // A crash takes the open transaction with it: no commit from this step (a concurrent double-tap included)
+              // may land on the dying host, so fail the barrier as a dropped connection and lift it once the step exits.
+              var aborted = new ChaosDatabaseException($"Injected: host killed while the commit to game {Code} waited");
               await Fixture.KillAsync();
-              // (If the stop cancelled it instead, the next commit takes the failure: a 503 the person retries, or a bot retry.)
-              test.Commits.FailWithDatabaseError(Code);
-              _dbFaults++;
-              held.Hold.Release();
+              held.Hold.Fail(aborted);
+              await Task.WhenAny(acting, Task.Delay(ChaosHold.Patience));   // the cut-off command answers, or is lost
+              test.Commits.ReleaseAll(Code, held.Hold);
             }
             else
             {
-              // A deploy drains: the request in flight finishes, then the host stops with what the commit cascaded
-              // (push, bot driver) still to do. Stopping first would let the commit land on a host already gone.
+              // A deploy drains: every request in flight finishes, then the host stops with what the commit cascaded
+              // (push, bot driver) still to do. Stopping first would let a commit land on a host already gone.
               var before = (await test.ReadServerAsync(Code)).Version;
+              test.Commits.ReleaseAll(Code, held.Hold);
               held.Hold.Release();
               await Safely(async () =>
               {
                 await SteadyState.BotMovesAsync(() => test.ReadServerAsync(Code), test.Pushes, [], before, ChaosHold.Patience);
                 return this;
               });
+              await Task.WhenAny(acting, Task.Delay(ChaosHold.Patience));   // double-tapped requests finish before the stop
               await Fixture.RestartAsync();
             }
 
-            await Task.WhenAny(acting, Task.Delay(ChaosHold.Patience));   // the cut-off command answers, or is lost
             foreach (var cut in Fixture.Responses.All.Skip(answered).Where(r => (int)r.Status >= 500))
               _cutOff.Add(cut);   // the stopped host's answer: in production nobody receives it
             await PagesReloadAsync();
@@ -596,8 +597,12 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
         {
           Faults.Add($"  {held.Fault.Kind}: not reached by this step, let go");
         }
-
-        held.Hold!.Release();
+        finally
+        {
+          if (held.StopsTheHost)
+            test.Commits.ReleaseAll(Code, held.Hold!);
+          held.Hold!.Release();
+        }
       }
 
       await acting;
