@@ -1,9 +1,10 @@
+using Hoss.Features.GetFeatures;
 using Microsoft.JSInterop;
 
 namespace Hoss.Ui;
 
 /// <summary>The cosmetic Supporter card back, remembered only on this device after a completed tip.</summary>
-public sealed class SupporterMemory(IJSRuntime js)
+public sealed class SupporterMemory(IJSRuntime js, FeatureFlags flags)
 {
   public const string StorageKey = "hoss-supporter";
 
@@ -39,6 +40,9 @@ public sealed class SupporterMemory(IJSRuntime js)
 
   public async Task ThankAsync()
   {
+    // TipJar off (docs/feature-flags.md): hoss-supporter is neither read nor written.
+    if (!flags.IsOn(HossFeatures.TipJar))
+      return;
     _known = true;
     try
     {

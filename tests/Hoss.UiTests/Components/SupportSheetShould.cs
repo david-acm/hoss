@@ -67,6 +67,7 @@ public sealed class SupportSheetShould : UiTest
   [Fact]
   public void ShowThankYouRememberSupporterAndRecordUsageWhenThanked()
   {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });   // the sheet only opens with TipJar on
     Services.AddSingleton(new Tips(
       loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99")]),
       purchase: _ => Task.FromResult(TipResult.Thanked)));

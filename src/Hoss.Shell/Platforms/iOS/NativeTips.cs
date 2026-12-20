@@ -86,7 +86,7 @@ internal static class NativeTips
     if (product is null)
       throw new InvalidOperationException($"StoreKit product '{productId}' is not loaded.");
 
-    SKPaymentQueue.DefaultQueue.AddPayment(SKPayment.PaymentWithProduct(product));
+    SKPaymentQueue.DefaultQueue.AddPayment(SKMutablePayment.PaymentWithProduct(product));
   }
 
   private static void FinishTransaction(TipTransaction transaction)
@@ -161,7 +161,7 @@ internal static class NativeTips
           SKPaymentTransactionState.Deferred => TipTransactionState.Deferred,
           _ => TipTransactionState.Purchasing,
         };
-        var cancelled = transaction.Error?.Code == (nint)SKErrorCode.PaymentCancelled;
+        var cancelled = transaction.Error?.Code == (nint)SKError.PaymentCancelled;
 
         lock (Lock)
           LiveTransactions[key] = transaction;
