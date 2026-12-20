@@ -1,0 +1,62 @@
+@namespace Hoss.Ui.Components
+@* Quick reactions (the QuickReactions flag): the small fan of eight fixed reactions that opens over your own badge
+   (StatusLine). A tap says one to the table and closes the fan; for three seconds after it the fan's reactions wait
+   (the hub refuses sooner ones anyway). Escape or a tap outside closes it. Read out as a menu. *@
+
+@if (Peek && !Open)
+{
+  @* The one-time peek (Table/ReactionHint): the fan opens a little by itself, a few reactions in it, and tucks back into
+     the badge. A glimpse, not a menu: hidden from screen readers, its chips not buttons; a tap on it opens the whole fan. *@
+  <div class="fan peek" data-testid="reaction-peek" aria-hidden="true" style="@PeekStyle" @onclick="OnPeekTap">
+    @foreach (var id in QuickReactions.All.Take(ReactionHint.Chips))
+    {
+      var shout = QuickReactionWords.ShoutOf(id, W.Language)!;
+      <span class="quick @(shout.Alone ? "solo" : "")">@shout.Text</span>
+    }
+  </div>
+}
+@if (Open)
+{
+  <div class="fan-scrim" data-testid="reaction-fan-scrim" @onclick="OnClose"></div>
+  <div class="fan" role="menu" aria-label="@W.Table.SayToTable" data-testid="reaction-fan" @onkeydown="OnKeyDown">
+    @foreach (var id in QuickReactions.All)
+    {
+      var shout = QuickReactionWords.ShoutOf(id, W.Language)!;
+      <button type="button" role="menuitem" class="quick @(shout.Alone ? "solo" : "")" data-testid="quick-@id"
+              disabled="@Waiting" aria-label="@shout.Spoken" @onclick="() => OnPick.InvokeAsync(id)">@shout.Text</button>
+    }
+  </div>
+}
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  /// <summary>Your last reaction was under three seconds ago: the reactions wait.</summary>
+  [Parameter]
+  public bool Waiting { get; set; }
+
+  /// <summary>A reaction id was chosen.</summary>
+  [Parameter]
+  public EventCallback<string> OnPick { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  /// <summary>The fan's one-time peek is showing (<see cref="ReactionHint"/>); the whole fan, open, wins.</summary>
+  [Parameter]
+  public bool Peek { get; set; }
+
+  /// <summary>The peek was tapped: the whole fan opens.</summary>
+  [Parameter]
+  public EventCallback OnPeekTap { get; set; }
+
+  // The peek's one animation lasts as long as the page holds it.
+  private static string PeekStyle => $"--peek-hold: {(int)ReactionHint.Hold.TotalMilliseconds}ms";
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+}

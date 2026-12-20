@@ -1,0 +1,28 @@
+@namespace Hoss.Ui.Components
+@* The trump suit on the felt, like a watermark (design option C): pressed into the felt on wood, a faint outline on
+   neon. It sits in the open felt between the trick spots, sized from them (TrumpMark.razor.css), so the suit stays
+   recognisable with a full trick on the table, and it never competes with the cards, the WINNING crown or the turn
+   ring (its colours are theme tokens, contrast-tested). Shown from the swap to the next deal (TableView.TrumpShown);
+   revealed once when trump is named (TableMotion.TrumpRevealed), never on a first look. *@
+
+<div class="trump-mark @(CardText.IsRed(Suit) ? "suit-red" : "suit-black")" data-testid="trump-mark" data-suit="@Suit"
+     data-reveal="@(Reveal ? "true" : null)" style="@(Reveal && Delay > TimeSpan.Zero ? $"--enter-delay: {(long)Delay.TotalMilliseconds}ms" : null)" role="img" aria-label="@W.Table.SuitIsTrump(Suit)">
+  <div class="room"><SuitIcon Suit="Suit" Size="100%" /></div>
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public Suit Suit { get; set; }
+
+  /// <summary>Trump was just named: the mark scales and fades in once (a plain fade with reduced motion).</summary>
+  [Parameter]
+  public bool Reveal { get; set; }
+
+  /// <summary>How long the reveal waits for what is still leaving the felt (the bids going to the winner).</summary>
+  [Parameter]
+  public TimeSpan Delay { get; set; }
+}

@@ -1,0 +1,5 @@
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.GameCreated", "Hoss.GameWon")
+| summarize Games = count() by Milestone = tostring(customDimensions.Milestone), Day = bin(timestamp, 1d)
+| render columnchart

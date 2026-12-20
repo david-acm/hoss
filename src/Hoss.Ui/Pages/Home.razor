@@ -1,0 +1,585 @@
+@page "/"
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject GameSession Session
+@inject NavigationManager Navigation
+@inject SeatMemory Memory
+@inject ReleaseNotes Notes
+@inject WhatsNewMemory SeenNotes
+@inject FeatureFlags Flags
+@inject GameSettings Settings
+@inject RecordMemory Records
+@inject PlayerMemory Player
+@inject Greeter Greeter
+
+<PageTitle>Hoss</PageTitle>
+
+<Snowfall />
+<WiseMen />
+<SeasonCross TestId="landing-cross" Class="landing-cross" />
+
+@* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
+   rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "") @TypingClass" @ref="_landing">
+  <h1 class="logo"><Logo /></h1>
+  <p class="tagline">@W.Landing.Tagline</p>
+
+  @if (_resume is { } resume)
+  {
+    @* The way back (owner: a slim strip under the sign, not a card above it): which game, where it is, the score, RESUME. *@
+    var us = resume.Game.Players.First(p => p.PlayerId == resume.Seat.PlayerId).Team;
+    <section class="resume" data-testid="resume-strip" aria-label="@W.Landing.BackToYourGame">
+      <div class="resume-facts">
+        <span class="resume-line">
+          <span class="resume-code" data-testid="resume-code">@W.Landing.GameCode(resume.Seat.GameId)</span>
+          <span class="resume-stage" data-testid="resume-stage">@StageWords(resume.Game)</span>
+        </span>
+        @if (resume.Game.Stage != GameStage.Lobby)
+        {
+          <span class="resume-score" data-testid="resume-score">
+            <span class="resume-team"><TeamMarker Us="true" /> @W.Landing.Us @ScoreOf(resume.Game, us) ·</span>
+            <span class="resume-team"><TeamMarker Us="false" /> @W.Landing.Them @ScoreOf(resume.Game, us == Team.NorthSouth ? Team.EastWest : Team.NorthSouth)</span>
+          </span>
+        }
+      </div>
+      <MudButton Variant="Variant.Filled"
+                 Color="Color.Primary"
+                 Class="main"
+                 data-testid="resume-game"
+                 OnClick="Resume"><SnowCap Variant="2" />@W.Landing.Resume</MudButton>
+      <button type="button" class="forget" aria-label="@W.Landing.Forget(resume.Seat.GameId)" data-testid="forget-game" @onclick="ForgetAsync">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </section>
+  }
+
+  @if (_resume is null && _news.Count > 0)
+  {
+    @* New since you last played: once, in the fan's place, while this device has not seen the newest notes. *@
+    <section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
+      <div class="news-head">
+        <h2 class="news-title" id="news-title">@W.Landing.NewSince</h2>
+        <button type="button" class="news-dismiss" aria-label="@W.Landing.DismissNews" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OpenWhatsNew">
+        <span class="news-headline" data-testid="whats-new-headline">@_news[0].Title@if (_news.Count > 1)
+        {
+          <span class="news-more">&nbsp;@W.Landing.More(_news.Count - 1)</span>
+        }</span>
+        <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </section>
+  }
+  else
+  {
+  <div class="fan" aria-hidden="true">
+    @foreach (var (card, turn) in Fan)
+    {
+      <span class="fan-card @turn"><PlayingCard Card="card" Trump="Suit.Hearts" /></span>
+    }
+  </div>
+  }
+
+  <div class="form">
+    @if (_greeting is { } greeting && !_editingName)
+    {
+      @* A name this device remembers is greeted in the name field's place (owner): one line picked once a page, the
+         name in full. A tap (or Enter, Space: it is a button) opens the field again to change it. *@
+      <button type="button" class="greeting name-field" data-testid="greeting" aria-label="@W.Landing.ChangeName" @onclick="EditName">
+        <span class="greeting-text">@greeting.For(W.Landing.Greetings, Session.Name)</span>
+        <svg class="greeting-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+      </button>
+    }
+    else
+    {
+      @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out.
+         A box of its own only for the focus (display: contents): while it is typed in, a phone keeps it above the keyboard. *@
+      <div class="name-block" data-testid="name-block" @onfocusin="() => _typing = Typing.Name" @onfocusout="StopTyping">
+      <label class="read-only-label" for="name">@W.Landing.YourName</label>
+      <MudTextField @bind-Value="Session.Name"
+                    @ref="_nameField"
+                    InputId="name"
+                    Placeholder="@W.Landing.NamePlaceholder"
+                    Variant="Variant.Outlined"
+                    Immediate="true"
+                    MaxLength="@PlayerName.MaxLength"
+                    OnBlur="NameLeftAsync"
+                    Class="field name-field" />
+      </div>
+    }
+    @if (_nameFirst && NoName)
+    {
+      <p class="name-first" role="alert" data-testid="name-first">@W.Landing.NameFirst</p>
+    }
+
+    <button type="button" class="tile @TileLook" data-testid="play-friends" disabled="@_busy" @onclick="() => AskFirstAsync(PlayWithFriendsAsync)">
+      <SnowCap />
+      <span class="tile-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="8" r="3.5" /><circle cx="16.5" cy="9" r="3" /><path d="M1.5 19c0-3.6 3.1-6 7-6s7 2.4 7 6v1h-14z" /><path d="M16.5 13.5c3.4 0 6 2 6 5.2V20h-5.2v-1c0-2.1-.8-3.9-2.3-5.2.5-.2 1-.3 1.5-.3z" /></svg>
+      </span>
+      <span class="tile-text">
+        <span class="tile-title">@W.Landing.FriendsTitle</span>
+        <span class="tile-sub">@W.Landing.FriendsLine</span>
+      </span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+
+    <button type="button" class="tile @TileLook" data-testid="play-bots" disabled="@_busy" @onclick="() => AskFirstAsync(AskTheLevelAsync)">
+      <SnowCap Variant="1" />
+      <span class="tile-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3" /><rect x="4" y="6" width="16" height="13" rx="3" /><path d="M9 11.5v1M15 11.5v1M9.5 16h5" /></svg>
+      </span>
+      <span class="tile-text">
+        <span class="tile-title">@W.Landing.BotsTitle</span>
+        <span class="tile-sub">@(Flags.IsOn(HossFeatures.HardBot) ? W.Landing.BotsLineWithHard : W.Landing.BotsLine)</span>
+      </span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+
+    @* GOT A CODE? (owner, landing 1 of 5): always here, and the sixth digit joins (codes are six digits), so a code join is
+       two taps. A code that finds no game says so under the field and the page stays. *@
+    <div class="code-join" data-testid="code-join" @onfocusin="() => _typing = Typing.Code" @onfocusout="StopTyping">
+      <div class="or"><span></span><label for="code">@W.Landing.GotACode</label><span></span></div>
+      <MudTextField T="string"
+                    Value="_code"
+                    ValueChanged="CodeTypedAsync"
+                    InputId="code"
+                    Placeholder="@W.Landing.CodePlaceholder"
+                    Variant="Variant.Outlined"
+                    Immediate="true"
+                    MaxLength="6"
+                    InputMode="InputMode.numeric"
+                    Pattern="[0-9]*"
+                    Error="@(_codeError is not null)"
+                    Class="field code-field" />
+      @if (_codeError is { } codeError)
+      {
+        <p class="code-error" role="alert" data-testid="code-error">@codeError</p>
+      }
+    </div>
+
+    @if (Flags.IsOn(HossFeatures.LearnMode) && _codeError is null)
+    {
+      @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. A code's error takes its line for the moment,
+         so the page never grows past the screen; the link is back as the code changes. *@
+      <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
+    }
+
+    @if (Session.ErrorIn(W) is { } error)
+    {
+      <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
+    }
+  </div>
+
+  <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "")">
+    @if (Notes.Shown(Flags).All.Count > 0)
+    {
+      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">@W.Landing.WhatsNew</button>
+      <span class="foot-dot" aria-hidden="true">·</span>
+    }
+    @if (Flags.IsOn(HossFeatures.Records))
+    {
+      <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">@W.Landing.Records</button>
+      <span class="foot-dot" aria-hidden="true">·</span>
+    }
+    <LegalLinks data-testid="legal-links" />
+  </footer>
+</div>
+
+@if (_whatsNew)
+{
+  <WhatsNewSheet OnClose="() => _whatsNew = false" />
+}
+
+@if (_records && Flags.IsOn(HossFeatures.Records))
+{
+  <RecordsSheet OnClose="() => _records = false" />
+}
+
+@if (_resume is { } going)
+{
+  <Ask Open="_startingNew is not null"
+       Label="@W.Landing.StillIn(going.Seat.GameId)"
+       Title="@W.Landing.StillIn(going.Seat.GameId)"
+       Line="@W.Landing.StillInLine"
+       StayLabel="@W.Landing.ResumeAnswer" GoLabel="@W.Landing.StartNew"
+       TestId="resume-ask" TitleTestId="resume-ask-title" LineTestId="resume-ask-line"
+       StayTestId="resume-ask-resume" GoTestId="resume-ask-new"
+       OnStay="ResumeFromTheQuestion" OnGo="StartNewAsync" OnDismiss="KeepAsItWas" />
+}
+
+@if (_askingLevel)
+{
+  <BotLevelSheet Title="@W.Bots.PlayTitle" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
+                 Line="@W.Bots.PlayLine"
+                 Busy="_busy"
+                 OnPick="PlayWithBotsAsync"
+                 OnClose="() => _askingLevel = false" />
+}
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private static readonly (Card Card, string Turn)[] Fan =
+  [
+    (Card.Parse("JH"), "t1"), (Card.Parse("JD"), "t2"), (Card.Parse("AH"), "t3"), (Card.Parse("KS"), "t4"),
+  ];
+
+  private string _code = "";
+  private string? _codeError;
+  private int _lookups;
+  private bool _busy;
+  private bool _askingLevel;
+  private bool _nameFirst;
+  private MudTextField<string>? _nameField;
+  private Greeting? _greeting;
+  private bool _editingName;
+  private bool _focusName;
+  private (RememberedSeat Seat, GameResponse Game)? _resume;
+  private IReadOnlyList<ReleaseNote> _news = [];
+  private IReadOnlySet<string>? _seenNotes;
+  private bool _newsDone;
+  private bool _whatsNew;
+  private bool _records;
+
+  protected override async Task OnInitializedAsync()
+  {
+    Flags.Changed += OnFlagsChanged;
+    await RecallTheGameAsync();
+    if (await Player.RecallNameAsync() is { } name)
+    {
+      if (string.IsNullOrWhiteSpace(Session.Name))
+        Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
+      _greeting = Greeter.Pick(W.Landing.Greetings);   // once a page: a re-render says the same line
+    }
+    // New since you last played: only without a way back to a game (one card at a time), and only on a device that
+    // can remember the card was seen (WhatsNewMemory), so it is offered once.
+    if (_resume is null && Notes.All.Count > 0)
+      _seenNotes = await SeenNotes.RecallAsync();
+    FindNews();
+  }
+
+  /// <summary>The notes for the card: those shown now (a note behind a flag that is off is not) this device has not seen.</summary>
+  private void FindNews() =>
+    _news = _newsDone || _resume is not null || _seenNotes is null ? [] : Notes.Shown(Flags).NewSince(_seenNotes);
+
+  /// <summary>A flag switched on can bring a note (and the card) in; switched off, take it away.</summary>
+  private void OnFlagsChanged() => _ = InvokeAsync(() =>
+  {
+    FindNews();
+    StateHasChanged();
+  });
+
+  public async ValueTask DisposeAsync()
+  {
+    Flags.Changed -= OnFlagsChanged;
+    if (_codeField is null)
+      return;
+    try
+    {
+      await _codeField.InvokeVoidAsync("unwatch", _landing);
+      await _codeField.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is already gone.
+    }
+  }
+
+  /// <summary>
+  /// The game this browser was seated in, offered while it is still going. A game that is over or gone, or no longer
+  /// has this player, is forgotten without a word; if the server can't say right now, it is kept for next time.
+  /// </summary>
+  private async Task RecallTheGameAsync()
+  {
+    if (await Memory.RecallAsync() is not { } seat)
+      return;
+
+    GameResponse? game;
+    try
+    {
+      game = await Session.PeekAsync(seat.GameId, seat.PlayerId, seat.Token);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
+    {
+      return;
+    }
+
+    if (game is { Stage: GameStage.Finished } && Flags.IsOn(HossFeatures.Records))
+      await Records.CountAsync(game, seat.PlayerId);   // a game that ended while this device was away still counts, once
+
+    if (game is not { Stage: not GameStage.Finished } || game.Players.All(p => p.PlayerId != seat.PlayerId))
+    {
+      await Memory.ForgetAsync();
+      return;
+    }
+
+    _resume = (seat, game);
+    if (string.IsNullOrWhiteSpace(Session.Name))
+      Session.Name = seat.Name;
+  }
+
+  /// <summary>What's new: the sheet opens and the card is done (the sheet's list remembers the notes as seen).</summary>
+  private void OpenWhatsNew()
+  {
+    _newsDone = true;
+    _news = [];
+    _whatsNew = true;
+  }
+
+  private async Task DismissNewsAsync()
+  {
+    _newsDone = true;
+    _news = [];
+    await SeenNotes.RememberAsync(Notes.Shown(Flags).SeenMark);
+  }
+
+  /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>
+  private string StageWords(GameResponse game) => W.Landing.Stage(game.Stage, game.Stage switch
+  {
+    GameStage.Lobby => game.Players.Count,
+    GameStage.ReadyToDeal => game.HandNumber + 1,
+    _ => game.HandNumber,
+  });
+
+  private static int ScoreOf(GameResponse game, Team team) => team == Team.NorthSouth ? game.Scores.NorthSouth : game.Scores.EastWest;
+
+  private void Resume()
+  {
+    if (_resume is not { } resume)
+      return;
+    var (gameId, playerId) = (resume.Seat.GameId, resume.Seat.PlayerId);
+    Navigation.NavigateTo(resume.Game.Stage == GameStage.Lobby
+      ? $"/games/{gameId}?playerId={playerId}"
+      : $"/games/{gameId}/play?playerId={playerId}");
+  }
+
+  private async Task ForgetAsync()
+  {
+    _resume = null;
+    await Memory.ForgetAsync();
+  }
+
+  /// <summary>What the player tapped while a game is going, held until they answer "You're still in game N".</summary>
+  private Func<Task>? _startingNew;
+
+  /// <summary>
+  /// A new game while one is going asks first (owner): RESUME goes back to the table, START NEW carries on with what was
+  /// tapped (whose new seat then replaces the remembered one, as before). Without a game going it just carries on.
+  /// </summary>
+  private Task AskFirstAsync(Func<Task> start)
+  {
+    if (_resume is null)
+      return start();
+    _startingNew = start;
+    return Task.CompletedTask;
+  }
+
+  private void ResumeFromTheQuestion()
+  {
+    _startingNew = null;
+    Resume();
+  }
+
+  /// <summary>Escape or the scrim: the question goes away and nothing changes.</summary>
+  private void KeepAsItWas() => _startingNew = null;
+
+  private async Task StartNewAsync()
+  {
+    if (_startingNew is not { } start)
+      return;
+    _startingNew = null;
+    await start();
+  }
+
+  private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
+
+  /// <summary>Which landing field has the focus: on a phone the page then keeps only the sign and that field, above
+  /// the on-screen keyboard (the owner, reviewing the landing page; Home.razor.css). A desktop's CSS ignores it.</summary>
+  private enum Typing { None, Code, Name }
+
+  private Typing _typing;
+
+  private string TypingClass => _typing switch
+  {
+    Typing.Code => "typing typing-code",
+    Typing.Name => "typing typing-name",
+    _ => "",
+  };
+
+  private void StopTyping() => _typing = Typing.None;
+
+  /// <summary>The greeting's tap: the name field again, prefilled, with the focus (OnAfterRenderAsync).</summary>
+  private void EditName()
+  {
+    _editingName = true;
+    _focusName = true;
+  }
+
+  /// <summary>
+  /// The landing, which wwwroot/hoss-code-field.js watches: as the code field takes the focus on a phone it moves up to
+  /// just below the sign (and back as it lets go), and the page is kept at its top, so the field stays in sight above
+  /// the keyboard (iOS pans the page as a field takes the focus, which left bare wood showing).
+  /// </summary>
+  private ElementReference _landing;
+
+  private IJSObjectReference? _codeField;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+      await WatchTheCodeFieldAsync();
+    if (_focusName && _nameField is not null)
+    {
+      _focusName = false;
+      await _nameField.FocusAsync();
+    }
+  }
+
+  private async Task WatchTheCodeFieldAsync()
+  {
+    try
+    {
+      _codeField = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-code-field.js");
+      await _codeField.InvokeVoidAsync("watch", _landing);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser (prerendering, a lost circuit): the field still moves up, at once.
+    }
+  }
+
+  /// <summary>A name changed from the greeting is the one this device greets next time.</summary>
+  private async Task NameLeftAsync(FocusEventArgs _)
+  {
+    if (_greeting is not null)
+      await Player.RememberNameAsync(Session.Name);
+  }
+
+  /// <summary>
+  /// While a game is going, the strip's RESUME keeps the one filled button and the tiles step back to outlines.
+  /// </summary>
+  private string TileLook => _resume is null ? "filled" : "outlined";
+
+  /// <summary>Every way in needs a name: without one, a tap points at the field instead of doing nothing.</summary>
+  private async Task<bool> NamedAsync()
+  {
+    if (!NoName)
+      return true;
+    _nameFirst = true;
+    if (_nameField is not null)
+      await _nameField.FocusAsync();
+    return false;
+  }
+
+  /// <summary>A new table with this person seated on US, then its lobby (where the code and the invite are).</summary>
+  private async Task PlayWithFriendsAsync()
+  {
+    if (!await NamedAsync())
+      return;
+    _busy = true;
+    try
+    {
+      if (await Session.PlayWithFriendsAsync() is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Friends);
+        Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
+      }
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task AskTheLevelAsync()
+  {
+    if (await NamedAsync())
+      _askingLevel = true;
+  }
+
+  /// <summary>A table of three <paramref name="level"/> bots (partner and both opponents), straight to the cards.</summary>
+  private async Task PlayWithBotsAsync(BotLevel level)
+  {
+    _askingLevel = false;
+    _busy = true;
+    try
+    {
+      if (await Session.PlayWithBotsAsync(level) is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Bots);
+        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
+      }
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>
+  /// LEARN TO PLAY: an Easy bot table (one call, the server seats the lesson) opened as a one-hand lesson, the coach's bubbles
+  /// on (<c>learn=true</c>) and Guided on, so the cards you can't play are faded. It is a real game: after the lesson it
+  /// plays on as one.
+  /// </summary>
+  private async Task LearnAsync()
+  {
+    if (!await NamedAsync())
+      return;
+    _busy = true;
+    try
+    {
+      _ = Session.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
+      if (await Session.LearnToPlayAsync() is { } gameId)
+      {
+        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Bots);   // a lesson is a bot table too
+        Settings.SetGuided(true);
+        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
+      }
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>
+  /// The code field: digits only, six at most. The sixth looks the game up (the public read, no new endpoint) and opens
+  /// its lobby, which asks for the name and the team as an invite link's does; while a game is going it asks first, as
+  /// every way into a new game does. A lookup the field has moved past since is dropped.
+  /// </summary>
+  private async Task CodeTypedAsync(string? typed)
+  {
+    _code = new string([.. (typed ?? "").Where(char.IsAsciiDigit).Take(6)]);
+    _codeError = null;
+    var lookup = ++_lookups;
+    if (_code.Length < 6)
+      return;
+
+    var code = int.Parse(_code, System.Globalization.CultureInfo.InvariantCulture);
+    var found = await Session.GameExistsAsync(code);
+    if (lookup != _lookups)
+      return;
+    if (found is not true)
+    {
+      _codeError = found is false ? W.Landing.NoSuchGame(code) : W.Landing.CodeUnreachable;
+      return;
+    }
+
+    await AskFirstAsync(() => JoinByCodeAsync(code));
+  }
+
+  private Task JoinByCodeAsync(int code)
+  {
+    _ = Session.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
+    _typing = Typing.None;   // the landing comes back as it was, should the lobby send the player back
+    Navigation.NavigateTo($"/games/{code}");
+    return Task.CompletedTask;
+  }
+}

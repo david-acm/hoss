@@ -1,0 +1,284 @@
+@page "/privacy"
+@using Hoss.Features.SubmitFeedback
+@* The privacy policy, written from what the code does (docs/privacy-inventory.md cites the code for each line).
+   Facts only the owner can give come from OwnerDetails. Any change to what Hoss collects, stores, logs or sends to
+   a third party updates this page and the inventory in the same change (PrivacyInventoryShould guards the browser
+   storage and third-party loads). *@
+
+<PageTitle>Hoss · Privacy policy</PageTitle>
+
+<LegalPage>
+  <h1>Privacy policy</h1>
+  <p class="lead">
+    Effective <OwnerValue Value="@OwnerDetails.EffectiveDate" Label="@OwnerDetails.EffectiveDateLabel" />.
+    Applies to the Hoss website and the Hoss iOS app.
+  </p>
+
+  @if (OwnerDetails.Missing.Count > 0)
+  {
+    <p class="draft" role="note" data-testid="privacy-draft">
+      <strong>Draft.</strong> This policy is not final until the owner provides: @string.Join("; ", OwnerDetails.Missing).
+    </p>
+  }
+
+  <p>
+    Hoss is a card game for four players. It keeps as little as the game needs to work and to fix problems. There
+    are no accounts, no ads, nothing is sold, and nothing follows you to other sites.
+  </p>
+
+  <section data-testid="privacy-app">
+    <h2>The iOS app</h2>
+    <p>
+      The Hoss app for iPhone and iPad is the same game as the website, in an app: it plays on the same server and
+      sends the same things, described below (your name, your moves and any feedback you send). Where this policy
+      says "your browser", in the app it means the app itself. The app keeps the same five things on your device, in
+      its own storage, plus the feature switches it last read from our server (below), and removing the app removes them. It asks for no permissions (no location, contacts, photos,
+      camera or microphone) and contains no advertising, and no analytics code from another company (the few usage events
+      it sends, under Diagnostics below, go only to our server). The privacy policy, support page and GitHub
+      links open in Safari.
+    </p>
+  </section>
+
+  <section data-testid="privacy-who">
+    <h2>Who we are</h2>
+    <p>
+      Hoss is run by <OwnerValue Value="@OwnerDetails.OperatorName" Label="@OwnerDetails.OperatorNameLabel" />.
+      For anything about this policy or your data, email
+      <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />.
+    </p>
+  </section>
+
+  <section data-testid="privacy-names">
+    <h2>The name you play under</h2>
+    <p>
+      To create or join a game you type a name. It is stored with that game on our server and shown to everyone at
+      the table. Anyone who opens the game with its code can see the names, the scores and the cards that have been
+      played, so treat a game as public: if you'd rather not show your real name, play under a nickname. When a
+      finished game is played again (a rematch), the new game starts with the same names. Your browser also keeps the
+      name you last played under, so the name field is filled in next time (see "What your browser keeps" below).
+    </p>
+  </section>
+
+  <section data-testid="privacy-seat">
+    <h2>Your seat's key</h2>
+    <p>
+      When you take a seat, the server gives your browser a random seat key, once. Your browser sends it with every
+      move, so nobody else can play your cards. The server keeps only a SHA-256 hash of the key, never the key
+      itself, and the key is not tied to who you are.
+    </p>
+  </section>
+
+  <section data-testid="privacy-games">
+    <h2>Games you play</h2>
+    <p>
+      Every step of a game (taking a seat, getting ready, dealing, each bid, naming trump, each card played, leaving
+      or returning to a seat, a bot taking a seat, a rematch) is recorded with the time it happened, in a database on
+      Microsoft Azure. That history is the game: every player's screen is built from it. While a game page is open
+      your browser keeps a live connection to our server, which carries the game's updates and your taps on the page.
+    </p>
+    <p data-testid="privacy-quick-reactions">
+      Where quick reactions are switched on, a reaction you pick from your badge ("Nice!", "Oops", 👀 and the like, a
+      fixed list) is sent to the table: our server passes it on to every screen at that game, under your seat, and
+      keeps nothing. It is not recorded in the game, not stored and not written to our logs.
+    </p>
+  </section>
+
+  <section data-testid="privacy-feedback">
+    <h2>Feedback you send</h2>
+    <p>If you use the feedback button, we store, with the time you sent it:</p>
+    <ul>
+      <li data-field="@nameof(SubmitFeedback.Message)">the message you typed (up to 1000 characters);</li>
+      <li data-field="@nameof(SubmitFeedback.Category)">the kind you picked: bug, idea or other;</li>
+      <li data-field="@nameof(SubmitFeedback.Page)">the page you were on (its address without anything after a question mark);</li>
+      <li data-field="@nameof(SubmitFeedback.GameId)">the game's code, if you were at a table;</li>
+      <li data-field="@nameof(SubmitFeedback.Stage)">the stage that game was at (bidding, playing, …);</li>
+      <li data-field="@nameof(SubmitFeedback.Theme)">the look you use (wooden table or neon);</li>
+      <li data-field="@nameof(SubmitFeedback.Viewport)">the size of your browser window;</li>
+      <li data-field="@nameof(SubmitFeedback.UserAgent)">your browser's user agent (the name and version of the browser and operating system);</li>
+      <li data-field="@nameof(SubmitFeedback.VisitId)">the random visit id of the visit you sent it from (see Diagnostics below), so we can see what went wrong just before.</li>
+    </ul>
+    <p>
+      Your name and seat are not sent with it. The message is never written to our logs or diagnostics: only its
+      kind, the game code, the stage and the random visit id are. Please don't put personal details in feedback.
+    </p>
+  </section>
+
+  <section data-testid="privacy-device">
+    <h2>What your browser keeps</h2>
+    <p>Hoss keeps up to nine things in your browser's local storage (the iOS app one more), and nothing else:</p>
+    <ul>
+      <li>
+        <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
+        your seat, your name and your seat's key), so the home page can take you back to it. It is removed when that
+        game is over or you press "Forget it".
+      </li>
+      <li>
+        <code data-key="@PlayerMemory.NameKey">@PlayerMemory.NameKey</code>: the name you last played under, so the home
+        page greets you by it and the lobby fills it in for you next time (you can still change it: tap the greeting).
+        It is written when you take a seat or change it there, kept only on this device and never sent anywhere until
+        you use it to take a seat again.
+      </li>
+      <li>
+        <code data-key="@PlayerMemory.WayInKey">@PlayerMemory.WayInKey</code>: one word for how this device got into a
+        game last time: bots, friends or joined (someone else's table). It is written when you take a seat, and once a
+        visit the page tells our server that word (see Diagnostics below), so we can see how players come back to Hoss.
+        It holds nothing about you.
+      </li>
+      <li>
+        <code data-key="@BotLevelMemory.StorageKey">@BotLevelMemory.StorageKey</code>: the bot level you picked last
+        (Easy or Medium), so the next time you add bots it is marked "last time".
+      </li>
+      <li>
+        <code data-key="@SettingsMemory.StorageKey">@SettingsMemory.StorageKey</code>: whether you turned Sound,
+        Vibration and Music on or off, so the game remembers it on this device. It is only written once you flip one of
+        them. Where Hoss offers Spanish, it also holds the language you picked in Settings (English or Español), only
+        once you pick one; until then the page follows your browser's or device's preferred language, read on the device
+        and never sent anywhere.
+      </li>
+      <li>
+        <code data-key="@WhatsNewMemory.StorageKey">@WhatsNewMemory.StorageKey</code>: which of the "What's new" notes
+        this device has already seen (their names, such as <code>2026-12-14-swap-asks-trump</code>), so the home page
+        shows the "NEW SINCE YOU LAST PLAYED" card only once. It is written when you open What's new or dismiss that card. The
+        notes themselves come with Hoss; reading them sends nothing.
+      </li>
+      <li>
+        <code data-key="@ReactionHintMemory.StorageKey">@ReactionHintMemory.StorageKey</code>: that the reactions you can
+        send from your name at the table have shown themselves once on this device (they peek out by themselves, early in
+        your first game), so they never do it again. It is the word "shown" and nothing about you.
+      </li>
+      <li>
+        <code data-key="@RecordMemory.StorageKey">@RecordMemory.StorageKey</code>: your record, once Records is switched
+        on: how many games you finished and won, the Hosses and Double Hosses you called and made, the sets your side
+        gave, your best comeback and win streak, the feats you earned, and the codes of the games already counted (so
+        none counts twice). It is worked out on your device from the games you played on it, kept only on this device
+        and never sent to us or anyone else; another browser or phone has its own. Clearing this site's data in your
+        browser settings (or deleting the app) removes it.
+      </li>
+      <li>
+        <code data-key="@FeatureMemory.StorageKey">@FeatureMemory.StorageKey</code>: only the iOS app keeps this. It is
+        which of the game's features are switched on (such as the music), as the app last read them from our server, so
+        it works the same when it opens offline. It holds nothing about you; the website keeps nothing like it.
+      </li>
+      <li>
+        <code data-key="@HossThemeProvider.StorageKey">@HossThemeProvider.StorageKey</code>: the look you picked
+        (wooden table or neon).
+      </li>
+    </ul>
+    <p>The Guided and Reactions switches are not stored: they reset when the page is reloaded.</p>
+    <p data-testid="privacy-tilt">
+      In the Christmas season the snow on the home page and in the lobby leans as you tilt your phone (on a computer, it
+      follows your mouse), and a shake of the phone blows up a blizzard. The tilt and the phone's motion are read on your
+      device only, to move the snow: they are never stored and never sent to us or anyone else. Safari on an iPhone asks
+      you first, once, when you tap the page's background.
+    </p>
+    <p>
+      The feedback inbox, a page only the site's operator opens, keeps its access key in that browser tab's session
+      storage (<code data-key="hoss-inbox-key">hoss-inbox-key</code>) until the tab is closed. Players never see it.
+    </p>
+    <p>
+      If the game on the page stops working, the page reloads itself once and notes the time of that reload in the tab's
+      session storage (<code data-key="hoss-recover">hoss-recover</code>), so it never reloads over and over. It is a time
+      and nothing else, and it goes when the tab is closed.
+    </p>
+  </section>
+
+  <section data-testid="privacy-cookies">
+    <h2>Cookies</h2>
+    <p>
+      Hoss sets one cookie, ASP.NET Core's antiforgery cookie (<code>.AspNetCore.Antiforgery.…</code>): a random value
+      that protects the site against forged requests from other sites. It ends when you close the browser. Microsoft
+      Azure, which hosts the site, also sets a cookie that keeps your browser on the same server for the length of a
+      game; the app may keep it too, for the same purpose. The app gets no antiforgery cookie, since its pages come from the app itself.
+      There are no advertising, analytics or tracking cookies.
+    </p>
+  </section>
+
+  <section data-testid="privacy-telemetry">
+    <h2>Diagnostics</h2>
+    <p>
+      To keep the game running, and to see how it is played, we use Microsoft Application Insights. Our server records the requests it handles (the
+      address asked for, the time, how long it took, the result and the browser's or app's user agent), its calls to the
+      database, errors, and a few log lines: a game created, joined, dealt, scored, won or played again, a bot taking a
+      seat, a player leaving or coming back, a move the rules refused (by the rule's name), and feedback sent (by its kind
+      and the note's reference number). These carry the game's code and a seat
+      number, never your name, and never the text of your feedback. Microsoft may receive your IP address with this
+      data and uses it to estimate a rough location (country and city); by default it does not keep the address. The
+      browser sends nothing to Application Insights itself: there is no tracking script in the page.
+    </p>
+    <p data-testid="privacy-visit">
+      Each visit gets a random visit id: a number the page (or the app) makes up when it opens, new each time, not
+      kept on your device and not made from anything about you. It goes with the page's calls to our server, so the
+      diagnostics of one visit can be read together. On the website our server also records which screens you opened
+      and which buttons you pressed (the screen and the button's name, never what you typed). The page and the app also
+      tell our server a few things it would not otherwise see: that a LEARN TO PLAY lesson was started, skipped or
+      finished, which of the coach's ideas were shown, which of the game's features were switched on during the
+      visit, that you joined by typing a code, that the visit began on an invite link you were not seated at, that the
+      visit is in the iOS app, and how this device came in last time (bots, friends or joined, from the word above).
+      These carry the visit id and nothing else about you. Diagnostics are kept 30 days; a visit id sent with feedback
+      is kept with that feedback.
+    </p>
+  </section>
+
+  <section data-testid="privacy-third-parties">
+    <h2>Who else handles data</h2>
+    <ul>
+      <li>
+        <strong>Microsoft Azure</strong> hosts the site, its database and the diagnostics (region:
+        <OwnerValue Value="@OwnerDetails.HostingRegion" Label="@OwnerDetails.HostingRegionLabel" />).
+      </li>
+      <li><strong>Microsoft Application Insights</strong> receives the diagnostics described above.</li>
+    </ul>
+    <p>
+      The page's fonts are served by Hoss itself, as are its scripts and styles, and the music is served by Hoss itself
+      too (fetched after your first tap while Music is on, as it is unless you turn it off; in the iOS app it is part of
+      the app): your browser fetches nothing from
+      a font, script or music service, so no other company sees your visit. GitHub sees your visit only if you follow a link to
+      it. We don't sell or share data with anyone else, except where the law requires it.
+    </p>
+  </section>
+
+  <section data-testid="privacy-not-collected">
+    <h2>What we don't collect</h2>
+    <p>
+      No account, email address or password. No precise location, contacts, photos, microphone or camera, payment
+      details or advertising identifiers. Connections between your browser and our server are encrypted (HTTPS).
+    </p>
+  </section>
+
+  <section data-testid="privacy-retention">
+    <h2>How long we keep it</h2>
+    <p>
+      Games, names and feedback:
+      <OwnerValue Value="@OwnerDetails.GameDataRetention" Label="@OwnerDetails.GameDataRetentionLabel" />.
+      Diagnostics and server logs:
+      <OwnerValue Value="@OwnerDetails.TelemetryRetention" Label="@OwnerDetails.TelemetryRetentionLabel" />.
+    </p>
+  </section>
+
+  <section data-testid="privacy-rights">
+    <h2>Your choices and rights</h2>
+    <p>
+      You can play under any name, and clear what your browser keeps with "Forget it" on the home page or in your
+      browser's settings. To ask what we hold about you, or to have the names in a game or your feedback removed,
+      email <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />
+      with the game's code and the name you played under, so we can find it. Requests are handled by hand: your name
+      is replaced by your seat ("Player 3") in that game and in its rematches, everywhere we store it, and feedback you
+      sent is deleted for good. Our database backups still hold them until they age out, within 7 days. This
+      policy is governed by the law of
+      <OwnerValue Value="@OwnerDetails.Jurisdiction" Label="@OwnerDetails.JurisdictionLabel" />.
+    </p>
+  </section>
+
+  <section data-testid="privacy-children">
+    <h2>Children</h2>
+    <p><OwnerValue Value="@OwnerDetails.Audience" Label="@OwnerDetails.AudienceLabel" /></p>
+  </section>
+
+  <section data-testid="privacy-changes">
+    <h2>Changes to this policy</h2>
+    <p>
+      If what Hoss collects changes, this page and its effective date change with it. Questions? See
+      <a href="/support">Support</a>.
+    </p>
+  </section>
+</LegalPage>

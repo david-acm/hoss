@@ -1,0 +1,31 @@
+@namespace Hoss.Ui.Components
+@* A partnership's names, the viewer first ("Ana & Cy"), each bot marked after its name. *@
+
+@for (var i = 0; i < Players.Count; i++)
+{
+  var player = Players[i];
+  @if (i > 0)
+  {
+    @W.Table.And
+  }
+  @player.Name
+  @if (player.Bot is { } level)
+  {
+    <text> </text><BotMarker Level="level" />
+  }
+}
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  [Parameter, EditorRequired]
+  public Team Team { get; set; }
+
+  private List<PlayerView> Players =>
+    [.. View.Game.Players.Where(p => p.Team == Team).OrderBy(p => p.Seat != View.MySeat)];
+}

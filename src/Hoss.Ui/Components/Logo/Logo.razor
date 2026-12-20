@@ -1,0 +1,102 @@
+@namespace Hoss.Ui.Components
+@* The Hoss logo, "Iron Marker": a cast-iron plaque cut as a Pennsylvania keystone (the route marker's shape, a level top
+   with a square notch at each corner, the shoulders just below, straight sides narrowing to a level bottom), a spade in
+   the crest, HOSS set in a straight line and the line BID BIG. GO HOSS. under a level rule. Drawn without a post, so it
+   floats as a heading. The rim, field and frame are the same keystone, each 9 to 10 units inside the last (mitred), and
+   the text sits high enough that the line clears the frame where the sides narrow.
+   Polished brass: a sheen on the rim, HOSS and the spade in a brass gradient with a thin dark outline, domed rivets. The
+   gradients are this plaque's own (ids unique per instance); their stops, and every other colour, face and size, come
+   from the theme (--hoss-brass-*, --hoss-logo-*, the display and label faces), so neon's flat stops draw it flat. The
+   masters and the app icons are in assets/logo (the masters still show the earlier arched plaque; the icons are
+   unchanged). It fills its box's width unless the page sizes it.
+   In season (the cascaded SeasonLook) the plaque dresses up along the keystone's upper edge: on wood snow rests on its
+   flat top and on both notches' ledges, with a sprig of holly in the left notch; on neon a string of blinking lights is
+   swagged across the top and down into each notch. And the spade in the crest gives way to a Latin cross, in its place
+   and size and lettered like HOSS (brass on wood, the neon tube on neon). *@
+
+<svg class="hoss-logo @Class" data-testid="logo" viewBox="64 56 272 208" role="img" aria-label="Hoss">
+  <defs>
+    <linearGradient id="@(_id)-rim" x1="0" y1="0" x2="0.35" y2="1">
+      <stop class="rim-hi" offset="0" />
+      <stop class="rim-base" offset=".22" />
+      <stop class="rim-lo" offset=".55" />
+      <stop class="rim-base" offset=".8" />
+      <stop class="rim-lo" offset="1" />
+    </linearGradient>
+    <linearGradient id="@(_id)-letter" x1="0" y1="0" x2="0" y2="1">
+      <stop class="brass-hi" offset="0" />
+      <stop class="brass-light" offset=".42" />
+      <stop class="brass" offset=".58" />
+      <stop class="brass-shade" offset="1" />
+    </linearGradient>
+    <radialGradient id="@(_id)-rivet" cx=".38" cy=".32" r=".75">
+      <stop class="brass-hi" offset="0" />
+      <stop class="brass" offset=".35" />
+      <stop class="brass-lo" offset="1" />
+    </radialGradient>
+  </defs>
+  <path class="rim" fill="url(#@(_id)-rim)" d="M82,58 L318,58 L318,74 L334,74 L310,262 L90,262 L66,74 L82,74Z" />
+  <path class="field" d="M91,67 L309,67 L309,83 L323.8,83 L302.1,253 L97.9,253 L76.2,83 L91,83Z" />
+  <path class="frame" d="M101,77 L299,77 L299,93 L312.4,93 L293.3,243 L106.7,243 L87.6,93 L101,93Z" />
+  <circle class="rivet" fill="url(#@(_id)-rivet)" cx="101" cy="107" r="3.2" />
+  <circle class="rivet" fill="url(#@(_id)-rivet)" cx="299" cy="107" r="3.2" />
+  <circle class="rivet" fill="url(#@(_id)-rivet)" cx="117" cy="232" r="3.2" />
+  <circle class="rivet" fill="url(#@(_id)-rivet)" cx="283" cy="232" r="3.2" />
+  @if (Season is { } look)
+  {
+    <g class="season @look.StyleName" data-testid="logo-season" data-season="@look.Name" data-style="@look.StyleName">
+    @if (look.Style == SeasonStyle.Folk)
+    {
+      <path class="snow" d="M79.5,60 Q89.5,49.5 99.6,56 Q109.6,51.5 119.7,56 Q129.7,49.5 139.8,56 Q149.8,51.5 159.8,56 Q169.9,49.5 179.9,56 Q190,51.5 200,56 Q210,49.5 220.1,56 Q230.1,51.5 240.2,56 Q250.2,49.5 260.2,56 Q270.3,51.5 280.3,56 Q290.4,49.5 300.4,56 Q310.5,51.5 320.5,60 L320.5,61.5 L305,61.5 Q300,66 295,61.5 L267,61.5 Q262,66 257,61.5 L229,61.5 Q224,66 219,61.5 L181,61.5 Q176,66 171,61.5 L143,61.5 Q138,66 133,61.5 L105,61.5 Q100,66 95,61.5 L79.5,61.5Z M64.5,75.5 L64.5,73.5 Q65,68.5 70.5,69 Q75,65.5 79.5,68 Q82,66.5 83.5,67 L83.5,75.5Z M335.5,75.5 L335.5,73.5 Q335,68.5 329.5,69 Q325,65.5 320.5,68 Q318,66.5 316.5,67 L316.5,75.5Z" />
+      <g class="holly" transform="translate(53 47) scale(1.2)">
+        <path class="leaf" transform="translate(19 16) rotate(232)" d="@SeasonArt.HollyLeaf" />
+        <path class="leaf dark" transform="translate(21 16) rotate(-12)" d="@SeasonArt.HollyLeaf" />
+        <circle class="berry" cx="17.6" cy="17.4" r="2.7" />
+        <circle class="berry" cx="22.6" cy="17.6" r="2.7" />
+        <circle class="berry" cx="20.1" cy="13.6" r="2.7" />
+      </g>
+    }
+    else
+    {
+      <path class="wire" d="M66,74 Q78,79 82,58 Q96.8,69 111.5,58 Q126.2,69 141,58 Q155.8,69 170.5,58 Q185.2,69 200,58 Q214.8,69 229.5,58 Q244.2,69 259,58 Q273.8,69 288.5,58 Q303.2,69 318,58 Q322,79 334,74" />
+        <ellipse class="bulb b2" cx="76" cy="76.9" rx="3.4" ry="4.9" transform="rotate(-30 76 76.9)" />
+        <ellipse class="bulb b3" cx="96.8" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b4" cx="126.2" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b1" cx="155.8" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b2" cx="185.2" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b3" cx="214.8" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b4" cx="244.2" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b1" cx="273.8" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b2" cx="303.2" cy="67.9" rx="3.4" ry="4.9" />
+        <ellipse class="bulb b3" cx="324" cy="76.9" rx="3.4" ry="4.9" transform="rotate(30 324 76.9)" />
+    }
+    </g>
+  }
+  @if (Season is null)
+  {
+    <path class="spade" fill="url(#@(_id)-letter)" transform="translate(200 88) scale(0.8)"
+          d="M0,-10 C-12,0 -9,7 -3,5.4 C-2,5 -1.2,4.2 -0.8,3.4 L-3,10 L3,10 L0.8,3.4 C1.2,4.2 2,5 3,5.4 C9,7 12,0 0,-10Z" />
+  }
+  else
+  {
+    <path class="cross" fill="url(#@(_id)-letter)" transform="translate(200 88) scale(0.8)"
+          d="M-2.2,-10 L2.2,-10 L2.2,-5.2 L7.4,-5.2 L7.4,-1 L2.2,-1 L2.2,10 L-2.2,10 L-2.2,-1 L-7.4,-1 L-7.4,-5.2 L-2.2,-5.2Z" />
+  }
+  <text class="title" fill="url(#@(_id)-letter)" x="200" y="166">HOSS</text>
+  <line class="rule" x1="129" y1="182" x2="271" y2="182" />
+  <text class="line" data-testid="logo-line" x="200" y="206">BID BIG. GO HOSS.</text>
+</svg>
+
+@code {
+  private static int _plaques;
+
+  // Each plaque's gradients get their own ids: two plaques on one page must not paint from each other's.
+  private readonly string _id = $"hoss-logo-{Interlocked.Increment(ref _plaques)}";
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  /// <summary>Extra classes for the page that places it.</summary>
+  [Parameter] public string? Class { get; set; }
+}

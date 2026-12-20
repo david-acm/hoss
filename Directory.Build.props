@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- NuGet audit: check direct AND transitive packages against the GitHub advisory database on every
+         restore. Advisories are reported as warnings, deliberately NOT errors: a new advisory is published
+         independently of any change here, and with TreatWarningsAsErrors it would turn every build red
+         overnight (Farkle #284). The Security workflow's "Vulnerable NuGet packages" job is where they fail
+         visibly. NU1900 (advisory source unreachable) is kept a warning so a network blip can't fail restore.
+         To fix one: bump the package, or pin the transitive package to its first patched version in
+         Directory.Packages.props with a comment saying why. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

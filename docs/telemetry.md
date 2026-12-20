@@ -1,0 +1,396 @@
+# Telemetry
+
+Hoss sends OpenTelemetry to **Application Insights** (`appi-hoss-prod`, workspace-based on `log-hoss-prod`)
+through the Azure Monitor OpenTelemetry distro. It is switched on by one setting:
+`APPLICATIONINSIGHTS_CONNECTION_STRING`. In Azure the container app gets it as a secret env var
+(`infra/modules/workload.bicep`). Locally, in the tests and in CI it is not set, so nothing is registered and
+the app runs exactly as it does without telemetry: no exporter, no extra threads, no network calls.
+
+The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
+
+## What is collected
+
+| Signal | Source | Where it lands (App Insights / workspace table) |
+|---|---|---|
+| Incoming HTTP requests (API and the Blazor circuit; not the `/health/*` probes nor the long-lived `/hubs/*` connections) | distro (ASP.NET Core) | `requests` / `AppRequests` |
+| SQL Server calls (Polecat, Wolverine's outbox) | distro (SqlClient) | `dependencies` / `AppDependencies` |
+| Outgoing HTTP calls (not the host's own `/hubs/*` negotiate) | distro (HttpClient) | `dependencies` / `AppDependencies` |
+| Blazor: circuits, page navigations and the button a click ran (`HandleEvent`), so a click is the root of the API call it makes | `Microsoft.AspNetCore.Components`, `...Components.Server.Circuits` activity sources (.NET 10) | `dependencies` / `requests`, in the circuit's trace |
+| Blazor metrics (circuits open, render and event durations) | `Microsoft.AspNetCore.Components`, `...Components.Lifecycle`, `...Components.Server.Circuits` meters | `customMetrics` / `AppMetrics` |
+| A game's re-read after a push, under the move's trace (below) | `Hoss.Ui` activity source (`GameHubClient`) | `dependencies`, in the move's trace |
+| Wolverine message handling (outbox → `GameChangedHandler`, bot turns) | `Wolverine` activity source | `dependencies` / `AppDependencies`, in the request's trace |
+| Polecat sessions | `Polecat` activity source (Polecat emits session spans only if `TrackConnections` is turned on, which it is not) | — |
+| Wolverine and Polecat metrics (message counts and timings, append batch size, save duration) | `Wolverine`, `Polecat` meters | `customMetrics` / `AppMetrics` |
+| Standard metrics, performance counters, Live Metrics | distro defaults | `performanceCounters`, Live Metrics blade |
+| Logs: **Warning and above** from everything, **Information and above** from `Hoss.*` | `ILogger` (the `Logging:OpenTelemetry` section of `appsettings.json`) | `traces` / `AppTraces` |
+| Game milestones and usage events (below), as named events `Hoss.<Name>` | `ILogger` + `HossLogProcessor` | `customEvents` / `AppEvents` |
+| Unhandled exceptions | `ILogger` | `exceptions` / `AppExceptions` |
+
+The console logs still go to the Container Apps environment as before (`ContainerAppConsoleLogs_CL`); the
+`OpenTelemetry` log levels only filter what is exported.
+
+### The domain signal
+
+Two kinds of log line carry the game's own story. Both use structured properties (never string
+interpolation), so they arrive in `customDimensions` and can be queried.
+
+- **A rejected command:** one line per request a rule refused (the 400 ProblemDetails), written by
+  `Features/Rejection.From`. Category `Hoss.Features.Rejection`; properties `RuleBroken` (the `IHossError`
+  type, e.g. `NotYourTurn`, `MustFollowSuit`) and `GameId`. A bot move the rules reject is a bug, not a
+  rejection: it is a separate Warning from `BotTurnHandler`.
+- **A game milestone:** one line per committed `GameCreated`, `PlayerJoined`, `BotSeated`, `HandDealt`, `HandScored`,
+  `GameWon`, `RematchStarted`, `PlayerLeft`, `BotTookSeat` and `PlayerReturned`, written by `Telemetry/GameMilestones`, a
+  Polecat session listener that runs after every commit (a request's or a bot's). Category
+  `Hoss.Telemetry.GameMilestones`; properties `Milestone`, `GameId`, and: `Seat` + `Team` (a person joined; never the
+  name), `Seat` + `Level` (bot seated, bot took a seat), `HandNumber` + `Dealer` seat (dealt; never the cards), `Team` +
+  `Points` (hand scored), `Team` (won), `NewGameId` (rematch, logged on the old game), `Seat` (left, returned). These
+  are the steps of the funnel query below. Each line arrives as a **customEvent named `Hoss.<Milestone>`**
+  (`Hoss.GameCreated`, `Hoss.HandDealt`, ...) with the same properties plus `VisitId` (below) when a request made it;
+  a bot's move or a delivered message has none.
+- **Feedback sent:** one line per committed `FeedbackSubmitted` (the in-app feedback button, `POST /api/feedback`),
+  from the same listener: `Milestone` = `FeedbackSubmitted`, `Category` (`Bug`/`Idea`/`Other`), `GameId` and `Stage`
+  (both empty when it was sent away from a table), `VisitId` (the visit it was sent from; empty for a note stored before
+  visits, `FeedbackSubmitted` V1), and `FeedbackId`, the note's random id, which the owner's inbox shows
+  under each note: the key from a note to its telemetry (query below). **Never the text the player typed**; read that from the event
+  store (below).
+
+- **A lost follow-up message:** one Error line when a `GameChanged` (the push or the bot driver) or a `BotTurn` is
+  dead-lettered after its retries (two at once, then after 0.1 s, 0.5 s and 2 s), written by `GameMessageRetries`.
+  Category `Hoss.GameMessageRetries`; properties `MessageType`, `GameId` and `Attempts`, with the last exception. The
+  message itself stays in Wolverine's dead-letter table (`hoss.wolverine_dead_letters`). Pinned by the chaos experiment
+  `GameChangedDeliveryShould.Log_one_error_with_the_game_when_a_push_keeps_failing`.
+- **The database did not answer:** one Warning per API call that a database exception ended (the 503
+  `DatabaseUnavailable` ProblemDetails, #96), written by `Features/DatabaseUnavailable`. Category
+  `Hoss.Features.DatabaseUnavailable`; properties `Method` and `Path`, plus the exception. A burst of these right after
+  an idle spell is the serverless database resuming; a steady stream is an outage.
+- **Bot recovery on start:** one Information line per start, written by `Features/Bots/BotRecovery` once the host
+  has started: category `Hoss.Features.Bots.BotRecovery`, property `BotTurns` (how many games had a bot due and got
+  its turn sent again; docs/decisions/0003-bots.md). Above 0 means a stop left bot tables waiting.
+
+Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, through the real endpoints, and
+`tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
+game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add
+a case to `GameMilestones.Log` and a test next to the others.
+
+### Visits
+
+Each page load (a Blazor circuit on the web, a launch of the iOS app) makes one **visit id**: a random GUID made by
+`GameSession` (`Guid.NewGuid()`), never derived from anything about the player, the device or the seat, and forgotten
+when the page closes (it is in no storage). `GameSession` sends it as the `X-Hoss-Visit` header on every API call
+(`Hoss.Shared/Features/Usage/Visit`). The host's `UseHossVisits` middleware puts it on the request's span
+(`hoss.visit_id`, `session.id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
+commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
+the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
+its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention); a note keeps it
+as long as the note.
+
+### Usage events
+
+`POST /api/usage` `{visitId, event, flag?}` (`Features/Usage/UsageEndpoint`) is how the UI says what a player did that no
+command records. **Nothing free:** `event` is one of the fixed `UsageEvent` names (`LearnStarted`, `LearnSkipped`,
+`LearnFinished`, one `Coach<Tip>` per LEARN TO PLAY step reached: `CoachSeats`, `CoachDeal`, `CoachBidding`, `CoachYourBid`,
+`CoachHoss`, `CoachTrump`, `CoachBars` (the trump ladder), `CoachOtherSuits`, `CoachLead`, `CoachFollow`, `CoachScoring`; `FlagOn` / `FlagOff` with `flag` the name of a `HossFeatures` flag, reported once a visit
+and again when it changes; the ways in: `JoinByCode` (the landing page's GOT A CODE? field opened a lobby),
+`InviteOpened` (the visit began on a lobby, `/games/{id}`, and the visitor was not seated there: an invite link),
+`AppVisit` (once a visit, only in the iOS app: `Sharing.ByHost`) and `LastWayBots` / `LastWayFriends` /
+`LastWayJoined` (once a visit, from the device key `hoss-way-in`, how this device came in last time; nothing when the
+key is absent)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
+60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
+log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
+`FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
+(`SendUsageAsync`, `SendUsageOnceAsync`, `SeeFlagsAsync`), the landing page's LEARN TO PLAY and code field, the
+lobby (`InviteOpened`), `Components/Coach/Lesson`, `Layout/VisitKeeper` (`AppVisit`, `LastWay*`) and
+`Layout/FeatureFlagsKeeper`, the same code on the web and in the iOS app; a failed send is dropped, never retried and
+never shown. Pinned by `Hoss.WebTests/Slices/UsageShould`, `Hoss.Tests/Features/Usage/*` and `Telemetry/UsageLogShould`.
+
+### A move's trace reaches every player
+
+The `GameChanged` push carries the move's W3C `traceparent` (`GameResponse.TraceParent`, set only on pushes:
+`GameChangedHandler.TraceParentOf`, which Wolverine's outbox span inherits from the request that made the move). Each
+client starts its re-read under it (`GameHubClient.RaiseGameChangedAsync`: an activity `GameChanged` of the `Hoss.Ui`
+source, parent = the move), so the four players' `GET /api/games/{id}` join the move's trace in the transaction view. An
+app that does not know the field ignores it (additive; ADR 0009). The push, bot-turn and request spans carry
+`hoss.game_id`.
+
+### Concurrency conflicts (#95)
+
+Two writers on one game's stream at once is routine (four people readying together, a person moving while a bot
+does), and it is not logged at Error:
+
+- **A command that loses the race** gets a 409 with nothing written; Wolverine.HTTP answers it without an Error line,
+  and `GameSession` re-reads and sends it again (up to five more times, a short random pause before each, within
+  about 2 s). It shows as a 409 in `requests` (`resultCode == "409"`).
+- **A bot turn that loses the race** is dropped (the next `GameChanged` sends a new one). Wolverine logs the failed
+  turn at **Warning** (`BotTurnHandler` sets the chain's `FailureLogLevel`; category `Hoss.Features.Bots.BotTurn`,
+  "Failed to process message") and the discard at Information. A bot turn that fails for any other reason still ends
+  in the error queue, logged at **Error** by `Wolverine.Runtime.WolverineRuntime` ("moved to the error queue").
+
+Pinned by `tests/Hoss.WebTests/Chaos/ConcurrencyStormShould` (`Log_*` and `Still_log_*`).
+
+### Cost
+
+- Traces use the distro's default **rate-limited sampling: at most 5 traces a second**. Hoss is far below that,
+  so in practice every request is kept; a burst is capped. Count with `sum(itemCount)`, not `count()`, so a
+  sampled period still adds up.
+- Logs are **not** sampled with the traces (`EnableTraceBasedLogsSampler = false`): every domain line arrives.
+  Volume is held down by the log levels above instead.
+- Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** and 30-day retention cover
+  Application Insights too.
+
+## Saved queries
+
+Each query is a file in [`docs/telemetry/`](telemetry/), shown here verbatim and loaded by the dashboard (below);
+`tests/scripts/telemetry-queries.test.sh` (CI's Build & test) fails when the two differ, so change the `.kql` file and
+paste it here. Run them in Application Insights → **Logs**. Two of them take a value: `$feedbackId` and `$gameCode` are
+the dashboard's text boxes; in Logs, replace them by hand. Milestones and usage events are `customEvents` from this
+change on; lines logged before it are `traces` (`customDimensions.CategoryName == "Hoss.Telemetry.GameMilestones"`) and
+these queries do not count them. Production smoke tests create games on every deploy (`smoke-<run id>-N` players) and
+their milestones are counted too; they are created but never won, so read "created" as an upper bound.
+
+**Rejections by rule** (which rules players run into, i.e. where the UI lets them try something illegal;
+`rejections.kql`):
+
+```kusto
+traces
+| where timestamp > ago(7d)
+| where customDimensions.CategoryName == "Hoss.Features.Rejection"
+| summarize Rejections = count() by RuleBroken = tostring(customDimensions.RuleBroken)
+| order by Rejections desc
+```
+
+**Games created and won per day** (`games-per-day.kql`):
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.GameCreated", "Hoss.GameWon")
+| summarize Games = count() by Milestone = tostring(customDimensions.Milestone), Day = bin(timestamp, 1d)
+| render columnchart
+```
+
+**Feedback by category per day** (the text itself is in the event store, stream `feedback-{id}`; `feedback-per-day.kql`):
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name == "Hoss.FeedbackSubmitted"
+| summarize Feedback = count() by Category = tostring(customDimensions.Category), Day = bin(timestamp, 1d)
+| render columnchart
+```
+
+**The game funnel** (per game: created → a person joined → first deal → first hand scored → won → rematch, split by
+tables with bots and without; `game-funnel.kql`). Every deploy's smoke game (four people, dealt, never scored) counts in
+"without bots" up to the first deal:
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name startswith "Hoss." and isnotempty(customDimensions.Milestone)
+| extend Milestone = tostring(customDimensions.Milestone), GameId = toint(customDimensions.GameId),
+         HandNumber = toint(customDimensions.HandNumber)
+| where isnotnull(GameId)
+| summarize Created = countif(Milestone == "GameCreated"), People = countif(Milestone == "PlayerJoined"),
+            Bots = countif(Milestone == "BotSeated"), Dealt = countif(Milestone == "HandDealt" and HandNumber == 1),
+            Scored = countif(Milestone == "HandScored"), Won = countif(Milestone == "GameWon"),
+            Rematch = countif(Milestone == "RematchStarted"), Left = countif(Milestone == "PlayerLeft") by GameId
+| where Created > 0
+| summarize Games = count(), Joined = countif(People > 0), FirstDeal = countif(Dealt > 0),
+            FirstHandScored = countif(Scored > 0), Won = countif(Won > 0), Rematch = countif(Rematch > 0),
+            SomeoneLeft = countif(Left > 0)
+         by Table = iff(Bots > 0, "with bots", "without bots")
+```
+
+**Where games stop** (the last milestone of each game that never finished, after a day's grace; `where-games-stop.kql`):
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name startswith "Hoss." and isnotempty(customDimensions.Milestone)
+| extend Milestone = tostring(customDimensions.Milestone), GameId = toint(customDimensions.GameId)
+| where isnotnull(GameId)
+| summarize arg_max(timestamp, Milestone), Started = min(timestamp), Finished = countif(Milestone == "GameWon") by GameId
+| where Finished == 0 and Started < ago(1d)
+| summarize Games = count() by LastStep = Milestone
+| order by Games desc
+```
+
+**From a feedback note to its game and its visit** (the id the inbox shows under the note; `note-to-game.kql`). It
+finds the note's event, then lists everything for that game, and everything the same visit did (its usage events,
+milestones and requests), from two hours before the note to ten minutes after:
+
+```kusto
+let feedbackId = "$feedbackId";
+let note = customEvents
+  | where timestamp > ago(30d)
+  | where name == "Hoss.FeedbackSubmitted" and tostring(customDimensions.FeedbackId) == feedbackId
+  | project sentAt = timestamp, operation_Id, gameId = toint(customDimensions.GameId),
+            visitId = tostring(customDimensions.VisitId);
+let sentAt = toscalar(note | project sentAt);
+let gameId = toscalar(note | project gameId);
+let visitId = toscalar(note | project visitId);
+union
+  (customEvents | where toint(customDimensions.GameId) == gameId or (isnotempty(visitId) and tostring(customDimensions.VisitId) == visitId)
+                | project timestamp, kind = "event", what = name, operation_Id),
+  (traces | where toint(customDimensions.GameId) == gameId
+          | project timestamp, kind = "log", what = message, operation_Id),
+  (requests | where url matches regex strcat(@"/api/games/", gameId, @"([/?]|$)")
+                 or (isnotempty(visitId) and tostring(customDimensions["hoss.visit_id"]) == visitId)
+            | project timestamp, kind = "request", what = strcat(name, " ", resultCode), operation_Id),
+  (exceptions | where operation_Id in (note | project operation_Id)
+              | project timestamp, kind = "exception", what = type, operation_Id)
+| where timestamp between ((sentAt - 2h) .. (sentAt + 10m))
+| order by timestamp asc
+```
+
+A note sent away from a table has no game: then its visit is the only link. A note stored before visits (V1) has
+neither, and only its own request (`operation_Id`) and time are known.
+
+**From a game to its feedback** (`game-to-notes.kql`):
+
+```kusto
+let gameCode = toint("$gameCode");
+customEvents
+| where timestamp > ago(30d)
+| where name == "Hoss.FeedbackSubmitted" and toint(customDimensions.GameId) == gameCode
+| project timestamp, Category = tostring(customDimensions.Category), Stage = tostring(customDimensions.Stage),
+          FeedbackId = tostring(customDimensions.FeedbackId), VisitId = tostring(customDimensions.VisitId)
+```
+
+**Learn to play, step by step** (visits that reached each step of the lesson; `learn-funnel.kql`):
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.LearnStarted", "Hoss.CoachSeats", "Hoss.CoachDeal", "Hoss.CoachBidding", "Hoss.CoachYourBid",
+                 "Hoss.CoachHoss", "Hoss.CoachTrump", "Hoss.CoachBars", "Hoss.CoachOtherSuits", "Hoss.CoachLead",
+                 "Hoss.CoachFollow", "Hoss.CoachScoring", "Hoss.LearnSkipped", "Hoss.LearnFinished")
+| summarize Visits = dcount(tostring(customDimensions.VisitId)) by Step = tostring(customDimensions.Usage)
+| extend Order = indexof("LearnStarted CoachSeats CoachDeal CoachBidding CoachYourBid CoachHoss CoachTrump CoachBars CoachOtherSuits CoachLead CoachFollow CoachScoring LearnSkipped LearnFinished", Step)
+| order by Order asc
+| project Step, Visits
+```
+
+**Feature flags seen** (visits that saw each flag on or off; `flags-seen.kql`):
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.FlagOn", "Hoss.FlagOff")
+| summarize Visits = dcount(tostring(customDimensions.VisitId)) by Flag = tostring(customDimensions.Flag),
+            State = iff(name == "Hoss.FlagOn", "on", "off")
+| order by Flag asc, State desc
+```
+
+**Ways in** (how each visit started playing: PLAY WITH BOTS and its level, PLAY WITH FRIENDS, LEARN TO PLAY, or
+joining someone's table, by code (`JoinByCode`) or by link (`InviteOpened`); with how the device came in last time
+(`LastWay*`, from `hoss-way-in`) and web or iOS app (`AppVisit`). Visits from before those events, or app builds without
+them, show a join as "code or link" and the last time as "first time"; `ways-in.kql`):
+
+```kusto
+// How each visit started playing, over 30 days: the way in (a code and a link told apart), the bot level picked, how
+// this device came in last time (hoss-way-in) and whether the visit was in the iOS app. One row per combination.
+let since = ago(30d);
+let ev = customEvents
+  | where timestamp > since and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           Usage = tostring(customDimensions.Usage), GameId = toint(customDimensions.GameId),
+           Level = tostring(customDimensions.Level)
+  | where isnotempty(VisitId);                                   // curl smoke games send no visit
+let rematches = ev | where Milestone == "RematchStarted" | project GameId = toint(customDimensions.NewGameId);
+let lessons = ev | where Usage == "LearnStarted" | distinct VisitId | extend Lesson = true;
+let bots = ev | where Milestone == "BotSeated"
+  | summarize Bots = count(), Level = take_any(Level), BotsAt = min(timestamp) by VisitId, GameId;
+let created = ev
+  | where Milestone == "GameCreated" and GameId !in (rematches)
+  | project VisitId, GameId, At = timestamp
+  | join kind=leftouter bots on VisitId, GameId
+  | join kind=leftouter lessons on VisitId
+  | extend BotTable = Bots >= 3 and BotsAt - At < 1m           // PLAY WITH BOTS seats three bots at once
+  | extend Way = case(Lesson == true, "Learn to play", BotTable, "Play with bots",
+                      Bots > 0, "Play with friends, bots added in the lobby", "Play with friends"),
+           Level = iff(BotTable and Lesson != true, Level, "")
+  | project VisitId, At, Way, Level;
+let joined = ev
+  | where Milestone == "PlayerJoined"
+  | join kind=leftanti (ev | where Milestone == "GameCreated" | project VisitId, GameId) on VisitId, GameId
+  | summarize At = min(timestamp) by VisitId
+  | extend Way = "Joined someone's table (code or link)", Level = "";
+let firsts = union created, joined | summarize arg_min(At, Way, Level) by VisitId;   // a visit's first way in
+let marks = customEvents
+  | where timestamp > since and name in ("Hoss.JoinByCode", "Hoss.InviteOpened", "Hoss.AppVisit",
+                                          "Hoss.LastWayBots", "Hoss.LastWayFriends", "Hoss.LastWayJoined")
+  | summarize Code = countif(name == "Hoss.JoinByCode"), Link = countif(name == "Hoss.InviteOpened"),
+              App = countif(name == "Hoss.AppVisit"), Last = take_anyif(name, name startswith "Hoss.LastWay")
+              by VisitId = tostring(customDimensions.VisitId);
+firsts
+| join kind=leftouter marks on VisitId
+| extend Way = case(Way startswith "Joined" and Link > 0, "Joined by link", Way startswith "Joined" and Code > 0, "Joined by code", Way),
+         LastTime = case(Last == "Hoss.LastWayBots", "bots", Last == "Hoss.LastWayFriends", "friends",
+                         Last == "Hoss.LastWayJoined", "joined", "first time (or cleared)"),
+         Where = iff(App > 0, "iOS app", "web")
+| summarize Visits = count() by Way, Level, LastTime, Where
+| order by Visits desc
+```
+
+**Request failures** (server errors; a 400 is a rejection and is counted by the first query; `request-failures.kql`):
+
+```kusto
+requests
+| where timestamp > ago(24h)
+| where toint(resultCode) >= 500
+| summarize Failures = sum(itemCount) by name, resultCode
+| order by Failures desc
+```
+
+**Slow requests** (p95 by endpoint; the Blazor circuit connections are long-lived, so they are left out, and the hub is
+not recorded; `slow-requests.kql`):
+
+```kusto
+requests
+| where timestamp > ago(24h)
+| where url !contains "/hubs/" and url !contains "/_blazor"
+| summarize Requests = sum(itemCount), P50 = percentile(duration, 50), P95 = percentile(duration, 95) by name
+| order by P95 desc
+```
+
+## The dashboard
+
+`infra/modules/telemetry-dashboard.bicep` deploys **Hoss telemetry**, an [Azure Monitor dashboard with
+Grafana](https://learn.microsoft.com/azure/azure-monitor/visualize/visualize-grafana-overview) (free, in preview; not
+Azure Managed Grafana) with one panel per saved query, into each environment's resource group (`dash-hoss-prod`,
+`dash-hoss-dev`) with every deploy of the workload. Its tag `GrafanaDashboardResourceType=microsoft.insights/components`
+lists it under the Application Insights resource → **Dashboards with Grafana**. The panels query that resource through
+the built-in Azure Monitor data source, each with its own time window (as in Logs, not the dashboard's time picker); the
+text boxes *Feedback id* and *Game code* feed the two lookups. To change a panel's query, change its `.kql` file (and
+the copy above); a panel's title, chart or place is in the module. Viewers need Reader on the dashboard and Monitoring
+Reader on the Application Insights resource. The preview's API (`Microsoft.Dashboard/dashboards@2025-09-01-preview`)
+and the Grafana JSON model are not checked by `bicep build`; the first deploy is where a mistake in them would show.
+
+## Privacy
+
+No personal data is sent beyond what the platform collects on its own:
+
+- **Player names are never logged.** They are typed in by players and show at the table, but the domain lines
+  carry only game codes, seat numbers, teams, bot levels and rule names. Request bodies (where a name travels
+  on join) are not captured; URLs carry the game code and seat-based player ids only.
+- **IP addresses:** the Container Apps ingress and Application Insights see the client's IP. Application
+  Insights uses it to derive a coarse location and does not store it (the stored client IP is `0.0.0.0`).
+- SQL dependencies record the command (Polecat's generated SQL), never parameter values.
+- **Feedback text is stored, not logged.** The feedback button sends what the player types (free text, up to 1000
+  characters; they may type anything, including personal data) with a category and context the app fills in: the
+  page path (no query string), the game code and stage when at a table, the theme, the viewport size and the
+  browser's user agent. No name, seat or player id. It is stored in the **production database** as a
+  `FeedbackSubmitted` event in its own `feedback-{id}` stream (append-only, kept like the game streams), and only
+  category, game code, stage, the note's random id and the visit id reach Application Insights. Since visits, the note
+  also stores the random visit id it was sent from (`FeedbackSubmittedV2`), kept with the note. This is the data inventory until a privacy policy
+  exists; that policy must list it.
+
+- **The visit id** is random per page load or app launch, never stored on the device, never derived from the player,
+  the device or the seat; it is kept 30 days in telemetry, and with a feedback note as long as the note.
+- **Usage events** are fixed names (and a feature flag's name), never free text, never a name, seat or game; logged, not
+  stored.
+- **Blazor spans** name the component and the handler a click ran (e.g. `HandleEvent ... OnClick`) and the page's route
+  template, never what a field contained.
+
+When something new would leave the server (a new property, a new log line with user input, browser
+telemetry), update this section in the same change.

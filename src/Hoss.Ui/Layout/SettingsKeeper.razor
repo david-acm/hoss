@@ -1,0 +1,50 @@
+@namespace Hoss.Ui.Layout
+@implements IDisposable
+@inject GameSettings Settings
+@inject SettingsMemory Memory
+@* Remembers the Sound, Vibration and Music switches on this device (SettingsMemory, docs/sound-and-haptics.md). In
+   MainLayout, so every page reads the stored choice back on its first render, before the table can play a cue (a table
+   plays nothing on its first look) or the music can start (MusicPlayer waits for MarkRecalled, so a player who turned
+   Music off never hears it begin), and every flip of a switch is written. Renders nothing. *@
+
+@code {
+  private bool _loaded;
+  private (bool Sound, bool Vibration, bool Music) _kept;
+
+  private (bool Sound, bool Vibration, bool Music) Current => (Settings.Sound, Settings.Vibration, Settings.Music);
+
+  protected override void OnInitialized()
+  {
+    Settings.Changed += OnChanged;
+    _kept = Current;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender)
+      return;
+    if (await Memory.RecallAsync() is { } stored)
+    {
+      _kept = (stored.Sound ?? Settings.Sound, stored.Vibration ?? Settings.Vibration, stored.Music ?? Settings.Music);
+      if (_kept.Sound != Settings.Sound)
+        Settings.SetSound(_kept.Sound);
+      if (_kept.Vibration != Settings.Vibration)
+        Settings.SetVibration(_kept.Vibration);
+      if (_kept.Music != Settings.Music)
+        Settings.SetMusic(_kept.Music);
+    }
+    _loaded = true;
+    Settings.MarkRecalled();   // the music may start now (MusicPlayer waits for it)
+  }
+
+  // Only a change the player made is written: the choice read back, or Guided / Reactions, changes nothing kept.
+  private void OnChanged()
+  {
+    if (!_loaded || Current == _kept)
+      return;
+    _kept = Current;
+    _ = InvokeAsync(() => Memory.RememberAsync(_kept.Sound, _kept.Vibration, _kept.Music));
+  }
+
+  public void Dispose() => Settings.Changed -= OnChanged;
+}

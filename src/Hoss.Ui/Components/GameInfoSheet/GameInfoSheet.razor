@@ -1,0 +1,169 @@
+@namespace Hoss.Ui.Components
+@* The pull-down game info sheet (opened by the ⓘ in the score bar): score with partners, hand, dealer,
+   trump, trick, bids in order and what the bidders need, tricks per team, the last trick, how Hoss works and what's new
+   (the release notes, folded). Rules live only here. The switches and the theme are the settings sheet's
+   (Components/SettingsSheet, the gear in the top-right corner); leaving the game is the table's own button beside the
+   ⓘ (ScoreBar, LeaveConfirm). Neither is a row here. *@
+@implements IDisposable
+@inject FeatureFlags Flags
+@inject ReleaseNotes Notes
+
+@if (Open)
+{
+  <div class="scrim" data-testid="sheet-scrim" @onclick="Close"></div>
+  <section class="sheet" data-enter="pull-down" role="dialog" aria-modal="true" aria-label="@View.W.GameInfo" data-testid="game-info-sheet" @onkeydown="OnKeyDown"
+           tabindex="-1" @ref="_sheet">
+    <div class="head">
+      <h2>@View.W.GameInfoTitle</h2>
+      <button type="button" class="close" aria-label="@View.W.CloseGameInfo" aria-expanded="true" data-testid="close-game-info" @onclick="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 10.5v7.5M12 6.2h.01" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="block" data-testid="sheet-score">
+      <div class="caption">@View.W.ScoreCaption(ScoreBar.Target)</div>
+      @foreach (var (us, team, score) in new[] { (true, View.Us, View.ScoreUs), (false, View.Them, View.ScoreThem) })
+      {
+        <div class="score-row">
+          <TeamMarker Us="us" />
+          <span class="who @(us ? "us" : "them")">@(us ? View.W.Us : View.W.Them) · <TeamNames View="View" Team="team" /></span>
+          <span class="track"><span class="fill @(us ? "us" : "them")" style="width: @Percent(score)%"></span></span>
+          <span class="points @(us ? "us" : "them")">@score</span>
+        </div>
+      }
+    </div>
+
+    <div class="facts">
+      <div><div class="caption">@View.W.Hand</div><span data-testid="sheet-hand">@(View.Game.HandNumber > 0 ? View.Game.HandNumber : "—")</span></div>
+      <div><div class="caption">@View.W.Dealer</div><span data-testid="sheet-dealer">@(View.Game.Dealer is { } d ? View.NameOf(d) : "—")</span></div>
+      <div><div class="caption">@View.W.Trump</div><span data-testid="sheet-trump">@(View.Trump is { } t ? View.W.SuitName(t) : "—")</span></div>
+      <div><div class="caption">@View.W.Trick</div><span data-testid="sheet-trick">@(View.Stage == GameStage.Playing ? View.W.Of(View.TrickNumber, TableView.TricksPerHand) : "—")</span></div>
+    </div>
+
+    @if (View.Bids.Count > 0)
+    {
+      <div class="block" data-testid="sheet-bids">
+        <div class="caption">@View.W.Bids@(View.BidOrder is { } order ? $" · {order}" : "")</div>
+        <span class="bids">
+          @for (var i = 0; i < View.Bids.Count; i++)
+          {
+            var bid = View.Bids[i];
+            @if (i > 0)
+            {
+              <text> · </text>
+            }
+            <span class="@(bid.High ? "high" : "")">@bid.Name @bid.Bid@(bid.High ? View.W.High : "")</span>
+          }
+        </span>
+        @if (View.NeedSentence is { } need)
+        {
+          <span class="muted" data-testid="sheet-need">@need</span>
+        }
+      </div>
+    }
+
+    <div class="block">
+      <div class="caption">@View.W.Tricks</div>
+      <TricksLine Us="View.TricksUs" Them="View.TricksThem" Need="@View.Need" ShowLabel="false" />
+    </div>
+
+    <div class="last" data-testid="sheet-last-trick">
+      <div class="caption">@View.W.LastTrick</div>
+      @if (View.Game.LastTrick is { } last)
+      {
+        <div class="last-cards">
+          @foreach (var play in last.Plays)
+          {
+            <div class="last-card">
+              <PlayingCard Card="play.Card" Trump="View.Trump" Winning="play.Seat == last.WonBy" />
+              <span class="@(play.Seat == last.WonBy ? "won" : "muted")">@View.NameOf(play.Seat).ToUpperInvariant()</span>
+            </div>
+          }
+        </div>
+      }
+      else
+      {
+        <span class="muted none">@View.W.NoneYet</span>
+      }
+    </div>
+
+    <div class="rows">
+      <button type="button" class="row" aria-expanded="@(_rules ? "true" : "false")" data-testid="how-hoss-works" @onclick="() => _rules = !_rules">
+        <span class="row-title">@View.W.HowHossWorks</span><span class="chevron @(_rules ? "up" : "")" aria-hidden="true">›</span>
+      </button>
+      @if (_rules)
+      {
+        <HowHossWorks />
+      }
+      @if (Notes.Shown(Flags).All.Count > 0)
+      {
+        <button type="button" class="row" aria-expanded="@(_news ? "true" : "false")" data-testid="whats-new-row" @onclick="() => _news = !_news">
+          <span class="row-title">@View.Words.Landing.WhatsNew</span><span class="chevron @(_news ? "up" : "")" aria-hidden="true">›</span>
+        </button>
+        @if (_news)
+        {
+          <div class="news">
+            <WhatsNewList />
+          </div>
+        }
+      }
+    </div>
+    <LegalLinks NewTab="true" data-testid="sheet-legal-links" />
+    <div class="handle" aria-hidden="true"></div>
+  </section>
+}
+
+@code {
+  private bool _rules;
+  private bool _news;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  protected override void OnInitialized()
+  {
+    Flags.Changed += OnChanged;
+  }
+
+  private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
+
+  private ElementReference _sheet;
+  private bool _focused;
+
+  /// <summary>
+  /// The ⓘ keeps the focus when it is clicked, outside the sheet: the sheet takes it once open, so Escape reaches it (and
+  /// a screen reader starts in it). The table gives it back to the ⓘ on close.
+  /// </summary>
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!Open)
+    {
+      _focused = false;
+      return;
+    }
+
+    if (_focused)
+      return;
+    _focused = true;
+    await Focusing.TryAsync(_sheet);
+  }
+
+  private Task Close() => OnClose.InvokeAsync();
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    Flags.Changed -= OnChanged;
+  }
+}

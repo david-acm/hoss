@@ -1,0 +1,56 @@
+name: Chromium for the E2E tests
+description: >
+  Playwright's Chromium (cached per Playwright version) and its OS packages for tests/Hoss.E2eTests, used by ci.yml's
+  E2E shards and deploy-azure.yml's live browser smoke. The OS packages come from a cache of the .debs apt fetched last
+  time (keyed by the runner image and the Playwright version) and are installed by .github/scripts/chromium-deps.sh,
+  bounded and retried: a slow apt mirror once held this step for up to 13 minutes (docs/ci-timeouts.md). Needs the
+  repository checked out and tests/Hoss.E2eTests built in Release.
+inputs:
+  save-debs:
+    description: "'true' to save the .deb cache on a miss (one job of a matrix, so the shards don't race to save it)."
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Playwright version and runner image
+      id: playwright
+      shell: bash
+      run: |
+        echo "version=$(grep -oP 'Include="Microsoft.Playwright" Version="\K[^"]+' Directory.Packages.props)" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Playwright browser cache
+      id: browser-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    # Uses the Playwright package's own script, so the browser always matches the package version. The OS packages are
+    # the next steps', on a hit or a miss.
+    - name: Install Chromium
+      if: steps.browser-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: pwsh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 install chromium
+
+    # A new runner image (weekly) misses once and starts from the previous image's .debs (restore-keys): apt then
+    # fetches only the packages updated since.
+    - name: Cached OS packages
+      id: debs
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/chromium-debs
+        key: chromium-debs-${{ runner.os }}-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}
+        restore-keys: chromium-debs-${{ runner.os }}-
+
+    - name: Install Chromium OS dependencies (bounded, retried)
+      shell: bash
+      run: bash .github/scripts/chromium-deps.sh tests/Hoss.E2eTests/bin/Release/net10.0/playwright.ps1 "$RUNNER_TEMP/chromium-debs"
+
+    - name: Cache the OS packages
+      if: inputs.save-debs == 'true' && steps.debs.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/chromium-debs
+        key: chromium-debs-${{ runner.os }}-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}

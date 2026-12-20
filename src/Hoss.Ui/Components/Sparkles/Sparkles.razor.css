@@ -1,0 +1,56 @@
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star {
+  --twinkle-at: 0;
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  fill: var(--hoss-sparkle);
+  animation: twinkle var(--hoss-motion-twinkle) ease-in-out calc(var(--hoss-motion-twinkle) * var(--twinkle-at)) infinite;
+}
+
+/* Spread around the edge, never over the text in the middle; each twinkles at its own point in the cycle. */
+.s1 { left: 7%; top: 12%; width: 18px; height: 18px; }
+.s2 { left: 87%; top: 16%; --twinkle-at: .25; }
+.s3 { left: 4%; top: 48%; width: 10px; height: 10px; --twinkle-at: .5; }
+.s4 { left: 92%; top: 50%; width: 12px; height: 12px; --twinkle-at: .125; }
+.s5 { left: 10%; top: 80%; width: 10px; height: 10px; --twinkle-at: .375; }
+.s6 { left: 85%; top: 78%; width: 16px; height: 16px; --twinkle-at: .625; }
+.s7 { left: 48%; top: 4%; width: 12px; height: 12px; --twinkle-at: .75; }
+.s8 { left: 28%; top: 20%; width: 10px; height: 10px; --twinkle-at: .19; }
+.s9 { left: 68%; top: 24%; width: 10px; height: 10px; --twinkle-at: .44; }
+
+/* The burst: each star springs out from the middle towards its place, then settles into twinkling. */
+.burst .star {
+  animation: burst var(--hoss-motion-pop-big) var(--hoss-motion-ease-spring) calc(var(--hoss-motion-deal-step) * var(--burst-i, 0)) backwards,
+    twinkle var(--hoss-motion-twinkle) ease-in-out calc(var(--hoss-motion-pop-big) + var(--hoss-motion-twinkle) * var(--twinkle-at)) infinite;
+}
+
+.burst .s2 { --burst-i: 1; }
+.burst .s3 { --burst-i: 2; }
+.burst .s4 { --burst-i: 3; }
+.burst .s5 { --burst-i: 4; }
+.burst .s6 { --burst-i: 5; }
+.burst .s7 { --burst-i: 6; }
+.burst .s8 { --burst-i: 7; }
+.burst .s9 { --burst-i: 8; }
+
+@keyframes twinkle {
+  0%, 100% { opacity: .9; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.8); }
+}
+
+@keyframes burst {
+  from { opacity: 0; transform: scale(0) rotate(-120deg); }
+  60% { opacity: 1; transform: scale(1.6) rotate(10deg); }
+  to { opacity: .9; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .burst .star { animation: none; }
+}

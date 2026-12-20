@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Playwright against the real host (Kestrel) on Testcontainers SQL Server 2025. Every test carries
+       [Trait("Category", "E2E")]; CI runs it in the parallel e2e job. Locally:
+       PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/microsoft-edge dotnet test tests/Hoss.E2eTests -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Testcontainers.MsSql" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="FluentAssertions" />
+    <Using Include="Microsoft.Playwright" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hoss.Web/Hoss.Web.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The SQL Server image, written once in tests/sql/Dockerfile (pinned by digest, bumped by Dependabot). -->
+    <Compile Include="../sql/SqlServerImage.cs" Link="Harness/SqlServerImage.cs" />
+    <None Include="../sql/Dockerfile" Link="sql/Dockerfile" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

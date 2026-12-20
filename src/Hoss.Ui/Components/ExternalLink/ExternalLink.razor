@@ -1,0 +1,26 @@
+@namespace Hoss.Ui.Components
+@inject ExternalLinks Links
+@inject NavigationManager Navigation
+@* A link to a page outside the game (ExternalLinks): a new tab on the web, the host's opener in the iOS app. *@
+@if (Links.InNewTab)
+{
+  <a href="@Href" target="_blank" rel="noopener noreferrer" @attributes="Attributes">@ChildContent</a>
+}
+else
+{
+  <a href="@Address" @onclick="() => Links.OpenAsync(Address)" @onclick:preventDefault="true" @attributes="Attributes">@ChildContent</a>
+}
+
+@code {
+  /// <summary>An absolute address, or a path on the Hoss site (<c>/privacy</c>).</summary>
+  [Parameter, EditorRequired]
+  public string Href { get; set; } = "";
+
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+
+  [Parameter(CaptureUnmatchedValues = true)]
+  public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+  private Uri Address => Links.Resolve(Href, Navigation);
+}

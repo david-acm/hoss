@@ -1,0 +1,46 @@
+@namespace Hoss.Ui.Components
+@* Under the badge of a seat whose player left, for the people still at the table: "Replace with a bot", then the
+   level (Easy / Medium, and Hard when ShowHard: the HardBot feature flag). The first tap at the table wins; the server refuses the rest. *@
+
+<div class="replace-seat" data-testid="replace-@Seat">
+  @if (_choosing)
+  {
+    <div class="levels" role="group" aria-label="@W.Table.BotForSeat(Name)">
+      @foreach (var level in Enum.GetValues<BotLevel>().Where(l => ShowHard || l != BotLevel.Hard))
+      {
+        <button type="button" class="level" data-testid="replace-level" data-level="@level" disabled="@Busy"
+                aria-label="@W.Table.LevelForSeat(W.Bots.Bot(level), Name)" @onclick="() => OnReplace.InvokeAsync(level)">@W.Bots.Level(level)</button>
+      }
+    </div>
+  }
+  else
+  {
+    <button type="button" class="replace" data-testid="replace-seat-@Seat" aria-label="@W.Table.ReplaceLabel(Name)" disabled="@Busy"
+            @onclick="() => _choosing = true">@W.Table.ReplaceWithABot</button>
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private bool _choosing;
+
+  [Parameter, EditorRequired]
+  public int Seat { get; set; }
+
+  /// <summary>The name of the player who left.</summary>
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = "";
+
+  /// <summary>Offer HARD too. Off until the HardBot feature flag turns it on (the flag's one hookup).</summary>
+  [Parameter]
+  public bool ShowHard { get; set; }
+
+  [Parameter]
+  public bool Busy { get; set; }
+
+  [Parameter]
+  public EventCallback<BotLevel> OnReplace { get; set; }
+}

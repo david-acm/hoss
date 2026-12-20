@@ -1,0 +1,389 @@
+/* On a tablet held upright the screen is the phone's, scaled up as the table is (--hoss-screen-zoom; 1 elsewhere). */
+.won {
+  zoom: var(--hoss-screen-zoom);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 8px 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  text-align: center;
+}
+
+/* The headline group sits in the middle of the free space, the buttons at the bottom; the stars stay
+   around the headline, clear of the score panel. */
+.hero {
+  position: relative;
+  margin-top: auto;
+  width: 100%;
+  padding: 40px 0 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* In season the ribbon stands between the top row of stars and GAME OVER (below), so the hero keeps a shallower zone:
+   the room PLAY AGAIN needs above an iPhone's home indicator. :where keeps the short phone's padding below winning. */
+.hero:where(:has(.christmas-ribbon)) {
+  padding-top: 30px;
+}
+
+.over {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(20px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-text-muted);
+}
+
+/* Tonight's series (flag Series): a small brass line under GAME OVER. */
+.series {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  color: var(--hoss-primary);
+}
+
+/* The winners' crown is stroked in brass (its own gradient, the stroke attribute); the losers' stays muted. */
+.crown {
+  flex: none;
+}
+
+.brass-hi { stop-color: var(--hoss-brass-hi); }
+.brass-light { stop-color: var(--hoss-brass-light); }
+.brass { stop-color: var(--hoss-brass); }
+.brass-shade { stop-color: var(--hoss-brass-shade); }
+
+.theirs .crown {
+  stroke: var(--hoss-text-muted);
+}
+
+.headline {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
+  line-height: 1.2;
+  letter-spacing: .05em;
+  text-shadow: var(--hoss-headline-glow);
+}
+
+/* Blazor focuses the page's h1 on navigation (for screen readers); no ring for that. */
+.headline:focus {
+  outline-style: none;
+}
+
+.headline ::deep .team-marker {
+  transform: scale(1.6);
+}
+
+.team {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.final {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(34px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+}
+
+.final .to {
+  font-family: var(--hoss-font);
+  font-weight: 500;
+  font-size: 24px;
+  color: var(--hoss-text-muted);
+}
+
+.us { color: var(--hoss-team-us); }
+.them { color: var(--hoss-team-them); }
+
+.last {
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+/* Our hand in success / error; their hand stays neutral (their good news is not ours). */
+.last { color: var(--hoss-text-muted); }
+.last.made { color: var(--hoss-success); }
+.last.set { color: var(--hoss-error); }
+
+/* Records: NEW BEST under the last hand, small, so the screen keeps its height. */
+.best {
+  margin-top: -6px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  letter-spacing: .1em;
+  color: var(--hoss-primary);
+}
+
+/* Records: a feat earned with this game, once, over the top of the screen, clear of the feedback button in the
+   top-right corner; it fades on its own (a tap closes it sooner) and takes no room in the page. */
+.feat-toast {
+  position: fixed;
+  top: calc(12px + var(--hoss-safe-top));
+  left: 64px;
+  right: 64px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 8px 14px;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+  color: var(--hoss-text);
+  font: inherit;
+  cursor: pointer;
+  animation: feat-toast calc(var(--hoss-motion-breathe) * 3) var(--hoss-motion-ease-out) forwards;
+}
+
+.feat-label {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .14em;
+  color: var(--hoss-primary);
+}
+
+.feat-names {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+@keyframes feat-toast {
+  0% { opacity: 0; transform: translateY(-12px); }
+  6% { opacity: 1; transform: none; }
+  88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; visibility: hidden; }
+}
+
+@keyframes feat-toast-fade {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feat-toast {
+    animation-name: feat-toast-fade;
+  }
+}
+
+.panel {
+  width: 100%;
+  text-align: left;
+}
+
+.actions {
+  margin-top: auto;
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.actions button {
+  height: 58px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.actions .main {
+  flex: 1;
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.actions .main:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
+}
+
+.actions .main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.actions .quiet {
+  width: 120px;
+  flex: none;
+  border-color: var(--hoss-lines);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+}
+
+.actions button:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+@media (max-height: 760px) {
+  .won, .hero { gap: 12px; }
+}
+
+/* A short phone (an iPhone SE in Safari, a 360×640 Android): tighter, without the crown, so PLAY AGAIN stays on screen. */
+@media (max-width: 899px) and (max-height: 700px) {
+  .won { padding: 12px 8px; gap: 10px; }
+  .hero { padding-top: 4px; gap: 8px; }
+  .crown { display: none; }
+  .hero ::deep .sparkles .s1,
+  .hero ::deep .sparkles .s2,
+  .hero ::deep .sparkles .s7 { display: none; }
+  .actions button { height: 48px; }
+}
+
+/* Wide screens held sideways: the headline, score and buttons on the left, the hand-by-hand table on the right. A wide
+   screen held upright is a tablet (HossTheme.TabletUpright): it keeps the phone's column, zoomed. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .won {
+    max-width: 1100px;
+    padding: 48px 24px;
+    display: grid;
+    grid-template-columns: min(440px, 38vw) min(560px, 52vw);
+    grid-template-rows: 1fr auto 1fr;
+    grid-template-areas: ". panel" "hero panel" "actions panel";
+    justify-content: center;
+    align-items: center;
+    column-gap: 64px;
+    row-gap: 18px;
+  }
+
+  /* The top padding keeps a clear zone above GAME OVER for the sparkles. */
+  .hero {
+    grid-area: hero;
+    margin-top: 0;
+  }
+
+  .panel { grid-area: panel; }
+
+  .actions {
+    grid-area: actions;
+    align-self: start;
+    margin-top: 12px;
+  }
+}
+
+/* The entrance: the hero's lines rise in one after another, the crown drops onto the headline, the
+   history and the buttons follow. Reduced motion: one short fade. */
+.hero > *:not(.sparkles),
+.panel,
+.actions {
+  animation: won-rise var(--hoss-motion-enter) var(--hoss-motion-ease-out) calc(var(--hoss-motion-deal-step) * 2 * var(--enter-i, 0)) backwards;
+}
+
+.hero > .over { --enter-i: 0; }
+.hero > .series { --enter-i: 1; }
+.hero > .crown { --enter-i: 2; animation-name: crown-drop; animation-timing-function: var(--hoss-motion-ease-spring); }
+.hero > .headline { --enter-i: 3; animation-name: headline-pop; animation-timing-function: var(--hoss-motion-ease-spring); }
+.hero > .team { --enter-i: 5; }
+.hero > .final { --enter-i: 6; }
+.hero > .last { --enter-i: 7; }
+.hero > .best { --enter-i: 8; }
+.panel { --enter-i: 8; }
+.actions { --enter-i: 10; }
+
+@keyframes won-rise {
+  from { transform: translateY(18px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes crown-drop {
+  from { transform: translateY(-60px) rotate(-25deg) scale(.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes headline-pop {
+  from { transform: scale(.4); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes won-fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero > *:not(.sparkles),
+  .panel,
+  .actions {
+    animation: won-fade var(--hoss-motion-quick) linear backwards;
+  }
+}
+
+/* In season: a snowflake on each side of the crown, outside its box. */
+.crown {
+  overflow: visible;
+}
+
+.crown .season .flake {
+  filter: var(--hoss-xmas-snow-volume);
+}
+
+.crown .season path {
+  fill: var(--hoss-clear);
+  stroke-linecap: round;
+}
+
+.crown .season .body {
+  stroke: var(--hoss-xmas-snow);
+  stroke-width: 2.4;
+}
+
+/* The highlight along the arms, where the light catches them. */
+.crown .season .shine {
+  stroke: var(--hoss-xmas-snow-shine);
+  stroke-width: 1;
+  transform: translate(-.5px, -.5px);
+}
+
+/* The top row of stars twinkles in the clear zone above GAME OVER (the hero's top padding), never beside the line: a
+   longer one (Spanish, a late hand) reaches the edges of a phone, and a star at its end reads as touching it. A short
+   phone has no such zone, so it goes without them. */
+.hero ::deep .sparkles .s1 { top: 0; }
+.hero ::deep .sparkles .s2 { top: 4px; }
+.hero ::deep .sparkles .s7 { top: 2px; }
+
+/* In season the ribbon's small cross stands at the top middle: the sparkle that twinkles there steps aside, so the cross
+   is never part of a playful animation. */
+.hero:has(.christmas-ribbon) ::deep .sparkles .s7 {
+  display: none;
+}

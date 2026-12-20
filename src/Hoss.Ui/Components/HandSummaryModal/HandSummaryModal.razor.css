@@ -1,0 +1,266 @@
+.modal-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--hoss-scrim);
+  animation: scrim-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
+}
+
+/* On a tablet held upright the summary is the phone's, scaled up as the table is (--hoss-screen-zoom; 1 elsewhere). */
+.summary {
+  zoom: var(--hoss-screen-zoom);
+  width: min(380px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  animation: rise var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 34px 20px 26px;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  text-align: center;
+}
+
+.hand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 2px;
+  color: var(--hoss-banner-muted);
+}
+
+.headline,
+.points {
+  font-family: var(--hoss-font-display);
+  letter-spacing: .05em;
+  text-shadow: var(--hoss-headline-glow);
+}
+
+.headline {
+  font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
+  line-height: 1.2;
+}
+
+.points {
+  font-size: max(var(--hoss-display-min), calc(54px * var(--hoss-display-scale)));
+  line-height: 1;
+}
+
+.made .headline,
+.made .points { color: var(--hoss-made); }
+.set .headline,
+.set .points { color: var(--hoss-set); }
+
+/* Their hand: the same facts, quieter and neutral (their good news is not ours). */
+.theirs .headline,
+.theirs .points {
+  color: var(--hoss-banner-text);
+  text-shadow: none;
+}
+
+.theirs .points {
+  font-size: max(var(--hoss-display-min), calc(40px * var(--hoss-display-scale)));
+}
+
+.line {
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.main {
+  height: 56px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-card-shadow);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.main:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
+}
+
+.main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.main:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* The cool-down: a thin bar that runs down while the table reads the result, and one quiet line under it. */
+.cooldown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.cooldown .bar {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-action-disabled-background);
+}
+
+.cooldown .bar span {
+  display: block;
+  height: 100%;
+  background: var(--hoss-primary);
+  transform-origin: left;
+  animation: cool-down var(--cooldown) linear forwards;
+}
+
+.cooldown .note {
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+}
+
+@keyframes cool-down {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* SEE THE HANDS: a quiet text link under the button, nothing like a second action. */
+.quiet {
+  align-self: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: none;
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.quiet:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* The result rises in; then its points pop (bigger for a Hoss swing) and a set lands with a short shake. */
+.points {
+  animation: points-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) var(--hoss-motion-enter) backwards;
+}
+
+.big .points {
+  animation: points-pop-big var(--hoss-motion-pop-big) var(--hoss-motion-ease-spring) var(--hoss-motion-enter) backwards;
+}
+
+.set .banner {
+  animation: shake var(--hoss-motion-move) ease-in-out var(--hoss-motion-enter);
+}
+
+/* The next deal closes it on its own: a quick plain fade that takes no taps, so the deal plays in the clear. */
+.modal-scrim[data-leave] {
+  animation: scrim-out var(--hoss-motion-quick) var(--hoss-motion-ease-in) forwards;
+  pointer-events: none;
+}
+
+@keyframes scrim-in {
+  from { opacity: 0; }
+}
+
+@keyframes scrim-out {
+  to { opacity: 0; }
+}
+
+@keyframes rise {
+  from { transform: translateY(40px) scale(.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes points-pop {
+  from { transform: scale(.3); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes points-pop-big {
+  from { transform: scale(.2) rotate(-12deg); opacity: 0; }
+  55% { transform: scale(1.45) rotate(4deg); opacity: 1; text-shadow: var(--hoss-motion-flare); }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary { animation: scrim-in var(--hoss-motion-quick) linear; }
+  .modal-scrim[data-leave] { animation: scrim-out var(--hoss-motion-quick) linear forwards; }
+  .points,
+  .big .points,
+  .set .banner { animation: none; }
+}
+
+/* Short screens: tighter banner so nothing scrolls. */
+@media (max-height: 700px) {
+  .banner { padding: 20px 16px 16px; gap: 8px; }
+  .points { font-size: max(var(--hoss-display-min), calc(42px * var(--hoss-display-scale))); }
+}
+
+/* In season: a sprig of holly or a neon star tucked in the banner's top-left corner. */
+/* In season: the nativity, small, in the banner's top-right corner, clear of HAND n and the headline. */
+.banner ::deep .nativity.corner-right {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  width: 50px;
+  height: auto;
+}
+
+.banner ::deep .season-sprig.corner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  width: 42px;
+  height: auto;
+}

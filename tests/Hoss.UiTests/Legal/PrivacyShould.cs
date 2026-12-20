@@ -1,0 +1,215 @@
+using Hoss.Features.SubmitFeedback;
+using Hoss.Ui;
+using Hoss.Ui.Pages.Legal;
+using Hoss.Ui.Records;
+using Hoss.Ui.Theme;
+using Hoss.UiTests.Harness;
+
+namespace Hoss.UiTests.Legal;
+
+/// <summary>
+/// The privacy policy at <c>/privacy</c>: written from what the code collects (docs/privacy-inventory.md), with every
+/// fact only the owner can give marked as a placeholder, and a draft notice while any is missing.
+/// </summary>
+public sealed class PrivacyShould : UiTest
+{
+  [Fact]
+  public void NoLongerSayItIsADraftOnceEveryOwnerFactIsGiven()
+  {
+    Render<Privacy>().FindAll("[data-testid=privacy-draft]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void SayAQuickReactionIsSentToTheTableAndNotKept()
+  {
+    var said = TextOf(Render<Privacy>().Find("[data-testid=privacy-quick-reactions]"));
+
+    said.Should().Contain("sent to the table").And.Contain("keeps nothing").And.Contain("not stored");
+  }
+
+  [Fact]
+  public void HaveEveryOwnerFactGiven()
+  {
+    OwnerDetails.Missing.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void MarkEveryMissingOwnerFactWhereItIsUsed()
+  {
+    var placeholders = Render<Privacy>().FindAll("[data-testid=owner-placeholder]").Select(TextOf).ToList();
+
+    foreach (var label in OwnerDetails.Missing)
+      placeholders.Should().Contain(p => p.Contains(label), $"the page must show where the {label} goes");
+  }
+
+  [Theory]
+  [InlineData("privacy-who")]
+  [InlineData("privacy-names")]
+  [InlineData("privacy-seat")]
+  [InlineData("privacy-games")]
+  [InlineData("privacy-feedback")]
+  [InlineData("privacy-device")]
+  [InlineData("privacy-cookies")]
+  [InlineData("privacy-telemetry")]
+  [InlineData("privacy-third-parties")]
+  [InlineData("privacy-not-collected")]
+  [InlineData("privacy-retention")]
+  [InlineData("privacy-rights")]
+  [InlineData("privacy-children")]
+  [InlineData("privacy-app")]
+  [InlineData("privacy-changes")]
+  public void CoverEachPartOfTheInventory(string section)
+  {
+    TextOf(Render<Privacy>().Find($"[data-testid={section}]")).Should().NotBeEmpty();
+  }
+
+  [Fact]
+  public void ListEveryFieldAFeedbackSubmissionCarries()
+  {
+    var feedback = Render<Privacy>().Find("[data-testid=privacy-feedback]");
+    var listed = feedback.QuerySelectorAll("[data-field]").Select(e => e.GetAttribute("data-field")).ToList();
+
+    var fields = typeof(SubmitFeedback).GetConstructors().Single().GetParameters().Select(p => char.ToUpperInvariant(p.Name![0]) + p.Name[1..]);
+    listed.Should().BeEquivalentTo(fields, "a new feedback field must be declared on the privacy page");
+    TextOf(feedback).Should().Contain("never written to our logs");
+  }
+
+  [Fact]
+  public void NameEveryKeyItKeepsInTheBrowser()
+  {
+    var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
+
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, "hoss-inbox-key", "hoss-recover"]);
+  }
+
+  [Fact]
+  public void SayTheNameIsKeptToFillTheFieldNextTime()
+  {
+    var item = Render<Privacy>().Find($"[data-key={PlayerMemory.NameKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("name you last played under").And.Contain("only on this device");
+  }
+
+  [Fact]
+  public void SayTheWayInIsOneWordSentOnceAVisit()
+  {
+    var item = Render<Privacy>().Find($"[data-key={PlayerMemory.WayInKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("bots, friends or joined").And.Contain("once a visit");
+  }
+
+  [Fact]
+  public void NameTheWaysInTheUsageEventsReport()
+  {
+    var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
+
+    visit.Should().Contain("joined by typing a code").And.Contain("invite link").And.Contain("iOS app")
+      .And.Contain("how this device came in last time");
+  }
+
+  [Fact]
+  public void SayTheRecordStaysOnThisDeviceAndHowToClearIt()
+  {
+    var item = Render<Privacy>().Find($"[data-key={RecordMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("only on this device").And.Contain("never sent").And.Contain("Records");
+  }
+
+  [Fact]
+  public void SayTheReactionHintKeyHoldsNothingAboutYou()
+  {
+    var item = Render<Privacy>().Find($"[data-key={ReactionHintMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("once").And.Contain("nothing about you");
+  }
+
+  [Fact]
+  public void SayOnlyTheAppKeepsTheFeatureFlags()
+  {
+    var item = Render<Privacy>().Find($"[data-key={FeatureMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("only the iOS app").And.Contain("nothing about you");
+  }
+
+  [Fact]
+  public void SayTheSettingsKeyRemembersSoundVibrationAndMusic()
+  {
+    var item = Render<Privacy>().Find($"[data-key={SettingsMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("Sound").And.Contain("Vibration").And.Contain("Music");
+  }
+
+  [Fact]
+  public void SayTheSettingsKeyRemembersALanguageOnlyOncePicked()
+  {
+    var item = Render<Privacy>().Find($"[data-key={SettingsMemory.StorageKey}]").ParentElement!;
+
+    TextOf(item).Should().Contain("language you picked").And.Contain("never sent");
+  }
+
+  [Fact]
+  public void SayTheMusicComesFromHossItself()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("music is served by Hoss itself");
+  }
+
+  [Fact]
+  public void SayTheServerKeepsOnlyAHashOfASeatToken()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-seat]")).Should().Contain("SHA-256");
+  }
+
+  [Fact]
+  public void SayDiagnosticsNeverCarryAPlayersName()
+  {
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+
+    telemetry.Should().Contain("Application Insights").And.Contain("never your name");
+  }
+
+  [Fact]
+  public void SayFeedbackCarriesTheVisitButNeverTheNameOrSeat()
+  {
+    var feedback = TextOf(Render<Privacy>().Find("[data-testid=privacy-feedback]"));
+
+    feedback.Should().Contain("Your name and seat are not sent with it").And.Contain("random visit id");
+  }
+
+  [Fact]
+  public void SayDiagnosticsUseARandomVisitIdKeptThirtyDays()
+  {
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+
+    telemetry.Should().Contain("random visit id").And.Contain("new each time").And.Contain("30 days");
+  }
+
+  [Fact]
+  public void SayWhichScreensAndButtonsAndLessonStepsAreRecorded()
+  {
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+
+    telemetry.Should().Contain("which screens you opened and which buttons you pressed")
+      .And.Contain("LEARN TO PLAY").And.Contain("features were switched on");
+  }
+
+  [Fact]
+  public void SayTheFontsComeFromHossItself()
+  {
+    TextOf(Render<Privacy>().Find("[data-testid=privacy-third-parties]")).Should().Contain("fonts are served by Hoss itself");
+  }
+
+  [Fact]
+  public void SayItCoversTheIosAppAndWhatTheAppSends()
+  {
+    var page = Render<Privacy>();
+
+    TextOf(page.Find(".lead")).Should().Contain("the Hoss iOS app");
+    TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("same server").And.Contain("Safari");
+  }
+
+  [Fact]
+  public void LinkToTheSupportPage()
+  {
+    Render<Privacy>().FindAll("a[href='/support']").Should().NotBeEmpty();
+  }
+}

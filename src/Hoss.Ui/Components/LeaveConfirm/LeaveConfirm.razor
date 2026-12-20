@@ -1,0 +1,30 @@
+@namespace Hoss.Ui.Components
+@* The question the table's Leave game button (ScoreBar) asks: what happens to the seat, then STAY / LEAVE (Ask: STAY,
+   the safe answer, has the focus, and Escape or the scrim keeps the player at the table). Leaving is never one tap. *@
+
+<Ask Open="Open" Busy="Busy"
+     Label="@W.Leave.Question"
+     Line="@W.Leave.TableLine"
+     StayLabel="@W.Leave.Stay" GoLabel="@W.Leave.Leave"
+     TestId="leave-confirm-box" LineTestId="leave-confirm-text" StayTestId="leave-cancel" GoTestId="leave-confirm"
+     OnStay="OnStay" OnGo="OnLeave" />
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  /// <summary>A command is on its way: LEAVE waits for it.</summary>
+  [Parameter]
+  public bool Busy { get; set; }
+
+  /// <summary>The player keeps their seat.</summary>
+  [Parameter]
+  public EventCallback OnStay { get; set; }
+
+  /// <summary>The player confirmed leaving the game.</summary>
+  [Parameter]
+  public EventCallback OnLeave { get; set; }
+}

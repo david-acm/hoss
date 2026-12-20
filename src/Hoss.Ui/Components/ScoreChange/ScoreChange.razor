@@ -1,0 +1,64 @@
+@namespace Hoss.Ui.Components
+@* The game score after a hand: one row per team (your team first) with its total, a bar toward 31 that
+   marks this hand's change, and the change itself ("+5", "−4", "±0"). *@
+
+<div class="score-change">
+  <div class="caption">@W.Table.ScoreCaption(ScoreBar.Target)</div>
+  @foreach (var (us, label, score, change) in new[] { (true, UsLabel ?? W.Table.Us, Us, ChangeUs), (false, ThemLabel ?? W.Table.Them, Them, ChangeThem) })
+  {
+    var before = score - change;
+    <div class="row" data-testid="@TestId-@(us ? "us" : "them")">
+      <TeamMarker Us="us" />
+      <span class="who @(us ? "us" : "them")">@label</span>
+      <span class="track" aria-hidden="true">
+        <span class="fill @(us ? "us" : "them")" style="width: @Percent(Math.Min(before, score))%"></span>
+        @if (change != 0)
+        {
+          <span class="delta @(change > 0 ? "gain" : "loss")" style="width: @(Percent(Math.Max(before, score)) - Percent(Math.Min(before, score)))%"></span>
+        }
+      </span>
+      <span class="points @(us ? "us" : "them")"><CountUp Value="score" From="@(Count ? before : null)" Big="Big" /></span>
+      <span class="chip @(change > 0 ? "gain" : change < 0 ? "loss" : "even")">@HandSummary.Signed(change)</span>
+    </div>
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter]
+  public int Us { get; set; }
+
+  [Parameter]
+  public int Them { get; set; }
+
+  [Parameter]
+  public int ChangeUs { get; set; }
+
+  [Parameter]
+  public int ChangeThem { get; set; }
+
+  /// <summary>Count each total up from before this hand (the summary as it opens).</summary>
+  [Parameter]
+  public bool Count { get; set; }
+
+  /// <summary>A Hoss swing: the big pop.</summary>
+  [Parameter]
+  public bool Big { get; set; }
+
+  /// <summary>Our row's name; the page's US when unset.</summary>
+  [Parameter]
+  public string? UsLabel { get; set; }
+
+  /// <summary>Their row's name; the page's THEM when unset.</summary>
+  [Parameter]
+  public string? ThemLabel { get; set; }
+
+  /// <summary>Prefix for each row's data-testid: <c>{TestId}-us</c>, <c>{TestId}-them</c>.</summary>
+  [Parameter]
+  public string TestId { get; set; } = "score-change";
+
+  private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
+}

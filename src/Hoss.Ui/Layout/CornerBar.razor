@@ -1,0 +1,79 @@
+@namespace Hoss.Ui.Layout
+@implements IDisposable
+@inject GameSettings Settings
+@inject FeatureFlags Flags
+@* The top-right corner of every screen (MainLayout): one bar of round buttons, always in the same place on the landing
+   page, the lobby and the table: Sound (one tap silences the game's sounds and the music, the next brings back what was on: GameSettings.Mute /
+   Unmute; it shows muted while nothing is audible, that is Sound off and no music playing, the Music switch off or its
+   flag off), Settings
+   (the gear: opens Components/SettingsSheet) and Send feedback (FeedbackButton). The pages keep this corner free:
+   ScoreBar puts the table's Leave game and ⓘ beside it, the lobby's header and the landing page's cards stop short of
+   it (FeedbackShould and SettingsCornerShould check it covers nothing, at every size, in both themes). *@
+
+<div class="corner-bar" data-testid="corner-bar">
+  <button type="button" class="corner-button sound @(Audible ? "" : "off")" data-testid="sound-button" aria-label="@W.Corner.Sound"
+          aria-pressed="@(Audible ? "true" : "false")" title="@(Audible ? W.Corner.SoundOnHint : W.Corner.MutedHint)"
+          @onclick="Toggle">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M11 5L6.5 9H3v6h3.5l4.5 4z" />
+      @if (Audible)
+      {
+        <path data-testid="sound-on-icon" d="M15 9.2a4 4 0 0 1 0 5.6M18 6.5a8 8 0 0 1 0 11" />
+      }
+      else
+      {
+        <path data-testid="sound-off-icon" d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+      }
+    </svg>
+  </button>
+  <button type="button" class="corner-button settings @(_settings ? "open" : "")" data-testid="settings-button" aria-label="@W.Corner.Settings"
+          aria-haspopup="dialog" aria-expanded="@(_settings ? "true" : "false")" @onclick="() => _settings = true" @ref="_gear">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  </button>
+  <FeedbackButton />
+</div>
+
+<SettingsSheet Open="_settings" OnClose="CloseSettingsAsync" />
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private bool _settings;
+  private ElementReference _gear;
+
+  /// <summary>The sheet closes (✕, the scrim, Escape) and the focus goes back to the gear that opened it.</summary>
+  private Task CloseSettingsAsync()
+  {
+    _settings = false;
+    return Focusing.TryAsync(_gear);
+  }
+
+  // Something can be heard: the game's sounds, or music that is on and shipped.
+  private bool Audible => Settings.Sound || (Settings.Music && Flags.IsOn(HossFeatures.Music));
+
+  private void Toggle()
+  {
+    if (Audible) Settings.Mute();
+    else Settings.Unmute();
+  }
+
+  protected override void OnInitialized()
+  {
+    Settings.Changed += OnChanged;
+    Flags.Changed += OnChanged;
+  }
+
+  private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose()
+  {
+    Settings.Changed -= OnChanged;
+    Flags.Changed -= OnChanged;
+  }
+}

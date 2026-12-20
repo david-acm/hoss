@@ -1,0 +1,40 @@
+.bid-board {
+  position: relative;
+  align-self: stretch;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px 34px;   /* the bid order runs along the bottom; the felt keeps it clear of the seats */
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.order {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  color: var(--hoss-text-muted);
+}
+
+/* A narrow phone: tighter letters, so four long names still make one line. */
+@media (max-width: 400px) {
+  .order {
+    font-size: calc(12px * var(--hoss-label-scale));
+    letter-spacing: .02em;
+  }
+}
+
+/* A short felt (a phone with the bid pad open): the order gives its room to the bid cards; the seats' turn ring and
+   the next bidder's spot still say whose bid it is. */
+@container (max-height: 399px) {
+  .order {
+    display: none;
+  }
+}

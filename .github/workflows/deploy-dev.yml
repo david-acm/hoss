@@ -1,0 +1,30 @@
+name: Deploy to dev
+
+# Deploys the branch you pick (Actions -> Deploy to dev -> Run workflow -> Use workflow from <branch>,
+# or `gh workflow run deploy-dev.yml --ref <branch>`) to the one dev site, rg-hoss-dev. Dev holds
+# whatever was deployed last. Never automatic; production (deploy.yml) is untouched by it.
+# Same steps and smoke tests as production (deploy-azure.yml), in the GitHub environment `dev`, except that dev
+# always runs the infrastructure steps and never waits for CI (the branch may have none).
+# Skipped while the repository variable DEPLOY_ENABLED is not 'true'. See docs/deploy.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read   # required by deploy-azure.yml's plan and CI-wait jobs (dev skips both decisions)
+
+jobs:
+  deploy:
+    name: Dev
+    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    # Two dev deploys queue; the later one wins. Separate from prod's hoss-deploy.
+    concurrency:
+      group: hoss-deploy-dev
+      cancel-in-progress: false
+    uses: ./.github/workflows/deploy-azure.yml
+    with:
+      target: dev
+      resource_group: rg-hoss-dev
+    secrets:
+      FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}

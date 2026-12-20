@@ -1,0 +1,817 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A PR's new push cancels its older run. A run on main is never cancelled, nor replaced while it waits: each commit has
+# its own group, so every merged commit gets a result (the prod roll waits for it).
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# Testcontainers' cleanup container (Ryuk) is the one image the tests pull from Docker Hub, and runners' Docker Hub
+# credentials have been refused ("authentication required"), failing every test that starts SQL Server. A CI runner
+# is thrown away after its job, so nothing is left for Ryuk to clean up.
+env:
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
+jobs:
+  changes:
+    name: What changed
+    # Which jobs this change needs (.github/scripts/ci-scope.sh, docs/ci-scope.md). CI itself always runs, so the
+    # required "CI result" check always appears; each job below runs only when its output here is true, and "CI result"
+    # counts a job skipped as not needed as a pass. A docs-only change runs this job and "CI result" only.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      # The quarantined flaky tests ("<issue>\t<test>" lines; .github/scripts/quarantine.sh): every test step below
+      # leaves them out through test-retry.sh (QUARANTINE), and quarantine-nightly.yml runs them.
+      quarantine: ${{ steps.quarantine.outputs.tests }}
+      build-test: ${{ steps.scope.outputs['build-test'] }}
+      chaos: ${{ steps.scope.outputs['chaos'] }}
+      coverage: ${{ steps.scope.outputs['coverage'] }}
+      e2e: ${{ steps.scope.outputs['e2e'] }}
+      smoke-scripts: ${{ steps.scope.outputs['smoke-scripts'] }}
+      image: ${{ steps.scope.outputs['image'] }}
+      sql-image: ${{ steps.scope.outputs['sql-image'] }}
+      release-notes: ${{ steps.scope.outputs['release-notes'] }}
+    steps:
+      # Two commits: on a PR the merge commit and its first parent (the base it is merged into); on a push, the script
+      # fetches the push's `before` commit itself.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Changed files, jobs needed
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: bash .github/scripts/ci-scope.sh --git
+
+      # Read once here, so every test job of the run leaves out the same tests. A PR that closes a quarantined test's
+      # issue runs it again (its fix); GitHub refusing quarantines nothing (a warning) and never fails CI.
+      - name: Quarantined tests
+        id: quarantine
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          bash .github/scripts/quarantine.sh list quarantine.tsv
+          bash .github/scripts/quarantine.sh summary quarantine.tsv >> "$GITHUB_STEP_SUMMARY"
+          { echo "tests<<QUARANTINE_EOF"; cat quarantine.tsv; echo "QUARANTINE_EOF"; } >> "$GITHUB_OUTPUT"
+
+  sql-image:
+    name: SQL Server image
+    # The SQL Server 2025 image every test job starts (tests/sql/Dockerfile, pinned by digest), cached as a `docker save`
+    # tarball keyed by that exact reference: a hit only checks the cache is there; a miss (a new digest, or the entry
+    # evicted after 7 days unused) pulls it once here, bounded (2 x 12 min, then a ::error:: naming the registry), and
+    # saves it. The jobs that start SQL Server need this one and load the tarball (.github/actions/sql-image), so a slow
+    # mcr.microsoft.com costs one pull per image instead of one per job, and none on most runs. Main's entry is read
+    # by every PR; a PR's own entry (a Dependabot digest bump) only by that PR.
+    # Runs only when one of those jobs does (the `changes` job's `sql-image` output: build-test, chaos, e2e or
+    # smoke-scripts), so a docs-only change does not even look the cache up.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['sql-image'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.image.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            tests/sql
+
+      - name: Image and cache key
+        id: image
+        run: echo "key=$(bash .github/scripts/sql-image.sh key)" >> "$GITHUB_OUTPUT"
+
+      - name: Cached already?
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/sql-image
+          key: ${{ steps.image.outputs.key }}
+          lookup-only: true
+
+      - name: Pull and save the image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash .github/scripts/sql-image.sh pull
+          bash .github/scripts/sql-image.sh save "$RUNNER_TEMP/sql-image/image.tar"
+
+      - name: Cache the image
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/sql-image
+          key: ${{ steps.image.outputs.key }}
+
+  build-test:
+    name: Build & test
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['build-test'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
+      # `flaky-issues` job, which files them as issues (#222).
+      FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
+      # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
+      QUARANTINE: ${{ needs.changes.outputs.quarantine }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
+
+      # The E2E and Chaos shards below list their classes by hand (balanced by measured time); this fails when a
+      # class tagged E2E or Chaos is in no shard, in two, or a listed class no longer exists.
+      - name: Script tests (test shards)
+        run: |
+          shellcheck tests/scripts/test-shards.sh tests/scripts/test-shards.test.sh
+          bash tests/scripts/test-shards.test.sh
+
+      # Fast, and needs no .NET: the owner setup script against fake az/gh (tests/scripts/fakes).
+      - name: Script tests (owner-setup.sh)
+        run: |
+          shellcheck infra/scripts/owner-setup.sh tests/scripts/owner-setup.test.sh tests/scripts/fakes/*
+          bash tests/scripts/owner-setup.test.sh
+
+      # The deploy's free-offer exit (prod's database moving to Basic), against the same fake az.
+      - name: Script tests (leave-free-tier.sh)
+        run: |
+          shellcheck infra/scripts/leave-free-tier.sh tests/scripts/leave-free-tier.test.sh
+          bash tests/scripts/leave-free-tier.test.sh
+
+      # The custom domain's managed certificate (prod: playhoss.app), against the same fake az.
+      - name: Script tests (custom-domain.sh)
+        run: |
+          shellcheck infra/scripts/custom-domain.sh tests/scripts/custom-domain.test.sh
+          bash tests/scripts/custom-domain.test.sh
+
+      # The saved telemetry queries (docs/telemetry/*.kql) are what both docs/telemetry.md and the Grafana dashboard
+      # (infra/modules/telemetry-dashboard.bicep) show; this fails when they drift. Builds the module with bicep if present.
+      - name: Script tests (telemetry queries)
+        run: |
+          shellcheck tests/scripts/telemetry-queries.test.sh
+          bash tests/scripts/telemetry-queries.test.sh
+
+      - name: Script tests (coverage gate)
+        run: |
+          shellcheck tests/scripts/coverage.sh tests/scripts/coverage-gate.sh tests/scripts/coverage-gate.test.sh
+          bash tests/scripts/coverage-gate.test.sh
+
+      # The E2E shards' JS coverage -> Cobertura (tests/scripts/js-coverage.mjs), plain Node.
+      - name: Script tests (JS coverage)
+        run: node --test tests/scripts/js-coverage.test.mjs
+
+      # The wwwroot scripts' own tests (tests/Hoss.JsTests): plain node --test on a fake page and clock, no browser, under
+      # a second. Their V8 coverage joins the E2E shards' in the Coverage gate's JS report (uploaded below).
+      - name: JS unit tests
+        env:
+          NODE_V8_COVERAGE: ${{ github.workspace }}/js-coverage
+        run: |
+          node --version
+          node --test tests/Hoss.JsTests/*.test.mjs
+
+      # The "CI result" job (the required check, #121): its verdict, and that it needs every other job.
+      - name: Script tests (CI result)
+        run: |
+          shellcheck .github/scripts/ci-result.sh tests/scripts/ci-result.test.sh
+          bash tests/scripts/ci-result.test.sh
+
+      # The Chaos nightly's summary (chaos-nightly.yml): a failed or missing seed fails the nightly run.
+      - name: Script tests (chaos nightly summary)
+        run: |
+          shellcheck .github/scripts/chaos-summary.sh tests/scripts/chaos-summary.test.sh
+          bash tests/scripts/chaos-summary.test.sh
+
+      # The prod image scan's report and its report-only wiring in deploy.yml (docs/deploy.md#image-scan).
+      - name: Script tests (image scan)
+        run: |
+          shellcheck .github/scripts/image-scan-summary.sh tests/scripts/image-scan.test.sh
+          bash tests/scripts/image-scan.test.sh
+
+      # What runs for which change (docs/ci-scope.md): the `changes` job's script, ci.yml's wiring, and the path
+      # filters of deploy.yml, ios-release.yml, ios-shell.yml and security.yml.
+      - name: Script tests (CI scope)
+        run: |
+          shellcheck .github/scripts/ci-scope.sh tests/scripts/ci-scope.test.sh
+          bash tests/scripts/ci-scope.test.sh
+
+      # CI's SQL Server image cache (the `sql-image` job and .github/actions/sql-image), against a fake docker.
+      - name: Script tests (sql-image.sh)
+        run: |
+          shellcheck .github/scripts/sql-image.sh tests/scripts/sql-image.test.sh
+          bash tests/scripts/sql-image.test.sh
+
+      # The one pre-push command (CLAUDE.md), against a fake dotnet.
+      - name: Script tests (test-retry.sh)
+        run: |
+          shellcheck tests/scripts/test-retry.sh tests/scripts/test-retry.test.sh
+          bash tests/scripts/test-retry.test.sh
+
+      # The flaky-test and chaos-seed issues CI files (#222), against a fake gh.
+      - name: Script tests (CI issues)
+        run: |
+          shellcheck .github/scripts/ci-issues.sh tests/scripts/ci-issues.test.sh
+          bash tests/scripts/ci-issues.test.sh
+
+      # The flaky-test quarantine: which tests CI leaves out, and the nightly that runs them, against a fake gh.
+      - name: Script tests (quarantine)
+        run: |
+          shellcheck .github/scripts/quarantine.sh tests/scripts/quarantine.test.sh
+          bash tests/scripts/quarantine.test.sh
+
+      # The E2E jobs' bounded, retried, cached Chromium OS packages (.github/actions/chromium), against fake pwsh/dpkg.
+      - name: Script tests (chromium-deps.sh)
+        run: |
+          shellcheck .github/scripts/chromium-deps.sh tests/scripts/chromium-deps.test.sh
+          bash tests/scripts/chromium-deps.test.sh
+
+      - name: Script tests (prepush.sh)
+        run: |
+          shellcheck tests/scripts/prepush.sh tests/scripts/prepush.test.sh tests/scripts/fakes/dotnet
+          bash tests/scripts/prepush.test.sh
+
+      # The App Store listing text (store/README.md): every field of every locale within App Store Connect's limits.
+      - name: Script tests (store listing)
+        run: |
+          shellcheck tests/scripts/store-listing.test.sh
+          bash tests/scripts/store-listing.test.sh
+
+      # The iOS TestFlight pipeline's shell logic against fake gh/xcrun/curl (docs/ios-release.md): no macOS needed.
+      # The release notes (docs/release-notes.md): the note check, the notes since the last release, the previous
+      # released commit, and where a change shipped (PR comments and labels, the TestFlight pre-release, What to Test).
+      - name: Script tests (release notes and links)
+        run: |
+          shellcheck tests/scripts/release-notes.test.sh tests/scripts/release-links.test.sh
+          bash tests/scripts/release-notes.test.sh
+          bash tests/scripts/release-links.test.sh
+
+      - name: Script tests (iOS release)
+        run: |
+          shellcheck .github/scripts/*.sh tests/scripts/ios-release.test.sh tests/scripts/select-xcode.test.sh \
+            tests/scripts/ios-workload-set.test.sh
+          bash tests/scripts/ios-release.test.sh
+          bash tests/scripts/select-xcode.test.sh
+          bash tests/scripts/ios-workload-set.test.sh
+
+      # The PR iOS compile on GitHub's scarce xcode-27 runners (docs/ios-release.md#when-no-mac-runner-comes): the wait for
+      # this Linux build, the explanation in "iOS shell result" and the one re-run of a compile dropped for want of a runner.
+      - name: Script tests (Mac runner retry)
+        run: |
+          shellcheck .github/scripts/mac-runner.sh tests/scripts/mac-runner.test.sh
+          bash tests/scripts/mac-runner.test.sh
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore Hoss.sln
+
+      - name: Build
+        run: dotnet build Hoss.sln --no-restore -c Release
+
+      # Every test step goes through test-retry.sh: a failed test is rerun once, alone; a pass on the rerun is a
+      # warning and a row in the job summary, a second failure fails the job (the flaky-test policy, CLAUDE.md).
+      # Every test step is bounded twice (docs/ci-timeouts.md): --blame-hang-timeout ends the run with a hang dump when no
+      # test finishes for 5 minutes (test-retry.sh never retries a hang: it fails the step), and the step's own
+      # timeout-minutes (the 5-minute hang timeout + the slowest healthy run + room for the dump and a retry) stops
+      # anything else. The dumps are uploaded on failure ("Upload hang dumps").
+      # The bots' strength matches (Category=BotStrength, a minute of Hard games) run nightly: bot-strength-nightly.yml.
+      - name: Unit tests
+        timeout-minutes: 8
+        run: >
+          bash tests/scripts/test-retry.sh unit dotnet test tests/Hoss.Tests --no-build -c Release --filter "Category!=BotStrength" --logger "console;verbosity=normal"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
+          --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      - name: UI component tests (bUnit)
+        timeout-minutes: 8
+        run: >
+          bash tests/scripts/test-retry.sh ui dotnet test tests/Hoss.UiTests --no-build -c Release --logger "console;verbosity=normal"
+          --blame-hang-timeout 5m --blame-hang-dump-type mini
+          --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      # tests/Hoss.E2eTests (Playwright, Category=E2E) runs in the parallel `e2e` job below.
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
+
+      # Category=Chaos runs in the parallel `chaos` shards below; the seeded exploratory run (Category=ChaosExplore,
+      # #98) never runs per PR: it is the nightly chaos-nightly.yml's (and it skips itself without CHAOS_SEED anyway).
+      - name: Integration tests (SQL Server 2025 via Testcontainers)
+        id: integration
+        timeout-minutes: 8
+        env:
+          APP_API_REPORT: ${{ runner.temp }}/app-api-compatibility.md
+        run: >
+          bash tests/scripts/test-retry.sh web dotnet test tests/Hoss.WebTests --no-build -c Release --filter "Category!=Chaos&Category!=ChaosExplore"
+          --logger "console;verbosity=normal" --blame-hang-timeout 5m --blame-hang-dump-type mini
+          --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      # The App API compatibility check (docs/decisions/0009-app-api-compatibility.md) runs in the integration tests above
+      # (tests/Hoss.WebTests/AppApi): every request of the released app build (contracts/app-api.released.json) must still
+      # work on this server. contracts/app-live is the switch: off, a break is reported here and never fails; on, the
+      # test fails the step above. This step publishes the report, and fails if the check did not run.
+      - name: App API compatibility
+        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
+        env:
+          APP_API_REPORT: ${{ runner.temp }}/app-api-compatibility.md
+        run: |
+          if [ ! -f "$APP_API_REPORT" ]; then
+            echo "::error::No App API compatibility report: AppApiCheckShould did not run (see the integration tests)"
+            exit 1
+          fi
+          cat "$APP_API_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          cat "$APP_API_REPORT"
+          if grep -q 'would break on this server' "$APP_API_REPORT"; then
+            echo "::warning title=App API compatibility::$(grep -m1 'would break on this server' "$APP_API_REPORT" | tr -d '*') (see the job summary)"
+          fi
+
+      - name: Generated code is current (codegen write + drift check)
+        env:
+          # codegen never connects; Program.cs only needs a value.
+          ConnectionStrings__Hoss: "Server=localhost;Database=unused;TrustServerCertificate=true"
+        run: |
+          dotnet run --project src/Hoss.Web --no-build -c Release --no-launch-profile -- codegen write
+          git add -N src/Hoss.Web/Internal/Generated
+          git diff --exit-code -- src/Hoss.Web/Internal/Generated || {
+            echo "::error::src/Hoss.Web/Internal/Generated is stale. Run 'dotnet run --project src/Hoss.Web --no-launch-profile -- codegen write' and commit."
+            exit 1
+          }
+
+      # A hang's evidence: the dump of the test host (and its child processes) and VSTest's sequence of the tests run.
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hang-dumps-build-test-${{ github.run_id }}
+          path: |
+            coverage/**/*_hangdump.dmp
+            coverage/**/Sequence_*.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload flaky-test records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flaky-records-build-test-${{ github.run_id }}
+          path: flaky-records/
+          retention-days: 3
+          if-no-files-found: ignore
+
+      # The three reports above (unit, bUnit, non-chaos WebTests) go to the `coverage` job, which gates them together
+      # with the chaos shards' reports.
+      - name: Upload coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-build-test-${{ github.run_id }}
+          path: coverage/
+          retention-days: 1
+          if-no-files-found: error
+
+      # The JS unit tests' V8 coverage, for the coverage job's JS report (next to the E2E shards' js-coverage-<shard>).
+      - name: Upload JS coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: js-coverage-unit-${{ github.run_id }}
+          path: js-coverage/
+          retention-days: 1
+          if-no-files-found: warn
+
+  chaos:
+    name: Chaos (${{ matrix.shard }})
+    # Category=Chaos (#90), out of Build & test and in parallel shards: the experiments are the slowest WebTests.
+    # Each shard is its own ChaosCollection (one SQL Server container, one host), so no class depends on another
+    # having run first. The classes are balanced by their measured time on CI; tests/scripts/test-shards.sh (Build &
+    # test) fails when a Chaos class is in no shard or in two.
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['chaos'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1   # ~107 s
+            chaos_classes: BotTableStallShould
+          - shard: 2   # ~104 s
+            chaos_classes: DatabaseFaultsShould ConnectionsShould
+          - shard: 3   # ~108 s
+            chaos_classes: ConcurrencyStormShould GameChangedDeliveryShould SeatRacesShould OrderingShould ChaosHostShould ChaosPlayerShould ChaosSeamsShould ChaosIsolationShould
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
+      # `flaky-issues` job, which files them as issues (#222).
+      FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
+      # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
+      QUARANTINE: ${{ needs.changes.outputs.quarantine }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build integration tests
+        run: dotnet build tests/Hoss.WebTests -c Release
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
+
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 133 s + the 5-minute hang
+      # timeout + room for the dump and a retry.
+      - name: Chaos experiments (SQL Server 2025 via Testcontainers)
+        timeout-minutes: 10
+        env:
+          CLASSES: ${{ matrix.chaos_classes }}
+        run: |
+          # shellcheck disable=SC2086 # one word per class
+          filter="Category=Chaos&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
+          bash tests/scripts/test-retry.sh chaos dotnet test tests/Hoss.WebTests --no-build -c Release --filter "$filter" --logger "console;verbosity=normal" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini \
+            --collect:"XPlat Code Coverage" --settings coverage.runsettings --results-directory coverage
+
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hang-dumps-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: |
+            coverage/**/*_hangdump.dmp
+            coverage/**/Sequence_*.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload flaky-test records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flaky-records-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: flaky-records/
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Upload coverage data
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-data-chaos-${{ matrix.shard }}-${{ github.run_id }}
+          path: coverage/
+          retention-days: 1
+          if-no-files-found: error
+
+  coverage:
+    name: Coverage gate
+    # After every suite: merges Build & test's three reports and the chaos shards' (EXPECT_REPORTS: 3 + one per chaos
+    # shard; a missing or empty one fails), and reports the JS unit tests' and E2E shards' coverage of src/Hoss.Ui/wwwroot/hoss-*.js
+    # (JS_COVERAGE: per script, and the PR's changed JS lines; report only, see coverage-gate.sh). Always: fails on a missing or near-empty report, and writes per-assembly
+    # line coverage. On a PR also gates the lines it adds or changes (diff-cover; the threshold is FAIL_UNDER in
+    # tests/scripts/coverage-gate.sh). Reproduce locally: bash tests/scripts/coverage.sh
+    needs: [changes, build-test, chaos, e2e]
+    if: ${{ needs.changes.outputs['coverage'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Full history: the gate diffs this branch against the PR's base. The reports name sources by the same
+      # workspace path the test jobs had.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download coverage data
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-data-*-${{ github.run_id }}
+          path: coverage
+
+      - name: Download JS coverage data
+        uses: actions/download-artifact@v8
+        with:
+          pattern: js-coverage-*-${{ github.run_id }}
+          path: js-coverage
+
+      - name: Coverage gate (changed lines)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          EXPECT_REPORTS: 6
+          JS_COVERAGE: js-coverage
+        run: bash tests/scripts/coverage-gate.sh coverage ${BASE_REF:+"origin/$BASE_REF"}
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          for f in summary.md diff.md js-diff.md; do
+            [ ! -f "coverage-report/$f" ] || { cat "coverage-report/$f"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ github.run_id }}
+          path: coverage-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  e2e:
+    name: E2E (Playwright, ${{ matrix.shard }})
+    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
+    # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
+    # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['e2e'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Seconds of tests per shard on CI: each class's median over four runs of main (Dec 2026, from the job logs'
+          # per-test times), after the pure JS checks moved to tests/Hoss.JsTests; plus ~3 min of build, SQL Server and
+          # browser start-up per job. The heaviest: ButtonCornersShould ~160 s, ChristmasShould ~127 s, PhoneFitShould ~94 s.
+          - shard: 1   # ~313 s plus JoinByCodeShould and GreetingShould (new; ~20 s and ~40 s); #262's own run: ~345 s, ButtonCornersShould took 194 s there
+            e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould MusicShould ButtonCornersShould RecoverShould JoinByCodeShould GreetingShould
+          # Shards 2 and 3 rebalanced when #292's tablet cases took shard 2's test step past its 10-minute limit (612 s;
+          # main's shard 2 already ran 427-598 s against shard 3's 316-406 s). Per-test sums from the job logs.
+          - shard: 2   # ~460 s with #292's tablet cases (DevicesShould ~105 s, ChristmasShould ~170 s, LogoShould ~43 s)
+            e2e_classes: FeedbackShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
+          - shard: 3   # ~450 s: ~327 s plus SpanishTableShould (~87 s; CI's cut: Spanish only, phone, short phone, desktop) and LeaveGameShould (~34 s), from shard 2
+            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould SpanishTableShould LeaveGameShould
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # test-retry.sh leaves one record per retried test here; "Upload flaky-test records" hands them to the
+      # `flaky-issues` job, which files them as issues (#222).
+      FLAKY_RECORDS: ${{ github.workspace }}/flaky-records
+      # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
+      QUARANTINE: ${{ needs.changes.outputs.quarantine }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build E2E tests
+        run: dotnet build tests/Hoss.E2eTests -c Release
+
+      # The browser (cached per Playwright version) and its OS packages (cached .debs, installed bounded and retried by
+      # .github/scripts/chromium-deps.sh: a slow apt mirror once held this for 13 min). Shard 1 saves the .deb cache.
+      - name: Chromium and its OS packages
+        uses: ./.github/actions/chromium
+        with:
+          save-debs: ${{ matrix.shard == 1 }}
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
+
+      # PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH is left unset: the fixture then uses the downloaded Chromium.
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 233 s + the 5-minute hang
+      # timeout + room for the dump and a retry. A hang dump lands in test-results/trx, uploaded below.
+      # HOSS_JS_COVERAGE: the fixture records Chromium's coverage of src/Hoss.Ui/wwwroot/hoss-*.js (JsCoverage.cs; binary
+      # block coverage, no measurable cost), uploaded below for the Coverage gate job.
+      - name: E2E tests (SQL Server 2025 via Testcontainers + headless Chromium)
+        timeout-minutes: 10
+        env:
+          CLASSES: ${{ matrix.e2e_classes }}
+          HOSS_JS_COVERAGE: ${{ github.workspace }}/js-coverage
+        run: |
+          # shellcheck disable=SC2086 # one word per class
+          filter="Category=E2E&$(bash tests/scripts/test-shards.sh filter $CLASSES)"
+          bash tests/scripts/test-retry.sh e2e dotnet test tests/Hoss.E2eTests --no-build -c Release --filter "$filter" \
+            --logger "console;verbosity=normal" --logger "trx;LogFileName=e2e.trx" \
+            --blame-hang-timeout 5m --blame-hang-dump-type mini \
+            --results-directory test-results/trx
+
+      - name: Upload flaky-test records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flaky-records-e2e-${{ matrix.shard }}-${{ github.run_id }}
+          path: flaky-records/
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Upload JS coverage data
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: js-coverage-${{ matrix.shard }}-${{ github.run_id }}
+          path: js-coverage/
+          retention-days: 1
+          if-no-files-found: warn
+
+      - name: Upload screenshots and test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results-${{ github.run_id }}-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+  smoke-scripts:
+    name: Deploy smoke scripts
+    # The deploy job's API smoke script (wait-ready.sh + smoke-api.sh) against this build's host on a local SQL Server
+    # 2025. Its own small job, parallel to the rest, so it never waits for a browser test.
+    needs: [changes, sql-image]
+    if: ${{ needs.changes.outputs['smoke-scripts'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The pinned SQL Server image (tests/sql/Dockerfile) from the `sql-image` job's cache, loaded in the background
+      # while restore and build run; "Wait for the SQL Server image" waits for it before the tests.
+      - name: SQL Server image from the cache
+        uses: ./.github/actions/sql-image
+        with:
+          key: ${{ needs.sql-image.outputs.key }}
+
+      - name: NuGet cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build the host
+        run: dotnet build src/Hoss.Web -c Release
+
+      - name: Wait for the SQL Server image
+        run: bash .github/scripts/sql-image.sh wait
+
+      # Healthy runs take 17-28 s; the script's own waits give up after 3 min each. 8 min stops a hang well before the
+      # job's 15 (docs/ci-timeouts.md).
+      - name: Deploy smoke scripts (wait-ready.sh + smoke-api.sh against a local host)
+        timeout-minutes: 8
+        run: |
+          shellcheck infra/scripts/smoke-api.sh infra/scripts/wait-ready.sh tests/scripts/smoke-api.test.sh
+          bash tests/scripts/smoke-api.test.sh
+
+  image:
+    name: Container image
+    # Parallel to the other jobs. Builds the production image exactly as the deploy does and checks
+    # it can serve the Blazor UI: an image without _framework/blazor.web.js renders blank pages.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['image'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t hoss-web:ci .
+
+      - name: The image carries the Blazor framework script
+        run: |
+          set -euo pipefail
+          id=$(docker create hoss-web:ci)
+          trap 'docker rm -f "$id" >/dev/null' EXIT
+          for f in wwwroot/_framework/blazor.web.js Hoss.Web.staticwebassets.endpoints.json; do
+            docker cp "$id:/app/$f" - >/dev/null || { echo "::error::$f is missing from the image"; exit 1; }
+          done
+          # Extract to a file first: grep -q on a pipe can SIGPIPE tar and trip pipefail.
+          docker cp "$id:/app/Hoss.Web.staticwebassets.endpoints.json" - | tar -xO > endpoints.json
+          grep -q '"Route":"_framework/blazor.web.js"' endpoints.json \
+            || { echo "::error::the image does not route _framework/blazor.web.js"; exit 1; }
+          echo "blazor.web.js is in the image and routed"
+
+  release-notes:
+    name: Release notes
+    # Every release-notes/*.md is a note the in-app "What's new" screen and the TestFlight notes can read
+    # (docs/release-notes.md). Seconds, no .NET; runs when a note changes (a note-only PR runs only this) or with every job.
+    needs: [changes]
+    if: ${{ needs.changes.outputs['release-notes'] == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            release-notes
+            src/Hoss.Shared/Features/GetFeatures
+
+      - name: Every note's front matter
+        run: bash .github/scripts/release-notes-check.sh
+
+  flaky-issues:
+    name: Flaky test issues
+    # Files every test test-retry.sh had to rerun as ONE open issue per test (label `flaky`), a comment per retry, and
+    # says when one needed a retry twice in 7 days (CLAUDE.md, flaky tests; .github/scripts/ci-issues.sh, #222). The only
+    # job with issues: write: the test jobs that run the PR's code stay read-only and hand their records over as
+    # artifacts. Pushes to main and same-repo PRs only (a fork's token could not write anyway). Never fails CI: a refused
+    # call is a warning.
+    needs: [changes, build-test, chaos, e2e]
+    if: ${{ always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && (needs.changes.outputs['build-test'] == 'true' || needs.changes.outputs['chaos'] == 'true' || needs.changes.outputs['e2e'] == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The test jobs' records
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: flaky-records-*-${{ github.run_id }}
+          path: flaky-records
+          merge-multiple: true
+
+      - name: File the retried tests as issues
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: bash .github/scripts/ci-issues.sh flaky flaky-records
+
+  result:
+    name: CI result
+    # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
+    # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
+    # skip is one the `changes` job asked for (docs/ci-scope.md).
+    needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes, flaky-issues]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Every CI job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: bash .github/scripts/ci-result.sh

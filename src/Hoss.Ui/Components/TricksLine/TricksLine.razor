@@ -1,0 +1,65 @@
+@namespace Hoss.Ui.Components
+@* "TRICKS ● US 0 · ○ THEM 1 · NEED 4": tricks this hand, your team first, and what the bidders need.
+   When a team's count goes up while the table is open, the old number stays until the taken trick has
+   reached the winner's seat, then the new one pops in (data-ticked). *@
+
+<div class="tricks-line" data-testid="tricks-line" aria-label="@Label">
+  @if (ShowLabel)
+  {
+    <span class="muted">@W.Table.Tricks</span>
+  }
+  <TeamMarker Us="true" /><span class="us">@W.Table.UsShort @Count(Us, _wasUs, "tricks-us")</span>
+  <span class="muted">·</span>
+  <TeamMarker Us="false" /><span class="them">@W.Table.ThemShort @Count(Them, _wasThem, "tricks-them")</span>
+  @if (Need is not null)
+  {
+    <span class="keep"><span class="muted">·</span> <span class="need" data-testid="need">@Need</span></span>
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private int? _lastUs, _lastThem, _wasUs, _wasThem;
+
+  [Parameter]
+  public int Us { get; set; }
+
+  [Parameter]
+  public int Them { get; set; }
+
+  /// <summary>"NEED 4", "NEED ALL 6", "THEY NEED 3", or null before bidding is won.</summary>
+  [Parameter]
+  public string? Need { get; set; }
+
+  /// <summary>Lead with "TRICKS" (off under a TRICKS caption, as in the info sheet).</summary>
+  [Parameter]
+  public bool ShowLabel { get; set; } = true;
+
+  private string Label => W.Table.TricksLabel(Us, Them) + (Need is null ? "" : $". {Need}");
+
+  protected override void OnParametersSet()
+  {
+    _wasUs = Ticked(_lastUs, Us, _wasUs);
+    _wasThem = Ticked(_lastThem, Them, _wasThem);
+    (_lastUs, _lastThem) = (Us, Them);
+  }
+
+  /// <summary>The count before a trick just taken, kept while the count stays; null when there is no tick.</summary>
+  private static int? Ticked(int? last, int now, int? was) =>
+    last is not { } before ? null : now > before ? before : now == before ? was : null;
+
+  private static RenderFragment Count(int now, int? was, string testId) => __builder =>
+  {
+    if (was is { } before)
+    {
+      <span class="count ticking" data-testid="@testId" data-ticked><span class="was" aria-hidden="true">@before</span><span class="now">@now</span></span>
+    }
+    else
+    {
+      <span class="count" data-testid="@testId">@now</span>
+    }
+  };
+}

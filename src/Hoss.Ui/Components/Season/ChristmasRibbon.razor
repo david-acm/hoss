@@ -1,0 +1,18 @@
+@namespace Hoss.Ui.Components
+@* The game-won screen's greeting in season: a MERRY CHRISTMAS ribbon (a red banner with swallowtail ends on wood, a
+   glowing sign between two green tubes on neon), with a small cross standing quietly above it. The cross is still:
+   never animated, never on top of the score. Nothing at all out of season. *@
+
+@if (Season is { } look)
+{
+  <div class="christmas-ribbon @look.StyleName" data-testid="won-ribbon" data-season="@look.Name" data-style="@look.StyleName">
+    <svg class="cross" viewBox="0 0 12 16" aria-hidden="true" data-testid="won-cross"><path d="@SeasonArt.Cross" /></svg>
+    <span class="ribbon">MERRY CHRISTMAS</span>
+  </div>
+}
+
+@code {
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+}

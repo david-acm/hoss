@@ -1,0 +1,196 @@
+using System.Globalization;
+using Hoss.Domain;
+
+namespace Hoss.Ui.Text;
+
+public sealed partial record Words
+{
+  /// <summary>Hoss's own words, exactly as the pages said them before there was a second language.</summary>
+  public static Words English { get; } = new()
+  {
+    Language = Language.English,
+    Tag = "en",
+    Culture = CultureInfo.GetCultureInfo("en"),
+    Corner = new()
+    {
+      Sound = "Sound",
+      SoundOnHint = "Sound on: tap to mute everything",
+      MutedHint = "Muted: tap to turn the sound on",
+      Settings = "Settings",
+      Feedback = "Send feedback",
+    },
+    Settings = new()
+    {
+      Title = "SETTINGS",
+      Close = "Close settings",
+      Sound = "Sound",
+      SoundLine = "Soft sounds for cards, tricks and your turn",
+      Vibration = "Vibration",
+      VibrationLine = "Light taps on a phone as cards land, on your turn and at the end",
+      Music = "Music",
+      MusicLine = "A quiet tune, one for each theme",
+      Guided = "Guided",
+      GuidedLine = "Fade and lock cards you can't play (for new players)",
+      Reactions = "Reactions",
+      ReactionsLine = "Short shouts from the table when something happens",
+      Theme = "Theme",
+      Wood = "Wooden table",
+      Neon = "Neon",
+      Language = "Language",
+    },
+    Feedback = new()
+    {
+      Title = "SEND FEEDBACK",
+      Thanks = "Thanks! Every note is read.",
+      Close = "CLOSE",
+      About = "What is it about?",
+      Category = category => category switch
+      {
+        FeedbackCategory.Bug => "BUG",
+        FeedbackCategory.Idea => "IDEA",
+        _ => "OTHER",
+      },
+      Prompt = "WHAT HAPPENED, OR WHAT WOULD YOU LIKE?",
+      Failed = "Couldn't send it. Your text is still here: try again.",
+      Cancel = "CANCEL",
+      Send = "SEND",
+    },
+    Bots = new()
+    {
+      Close = "Close",
+      LastTime = "LAST TIME",
+      Level = level => level switch
+      {
+        BotLevel.Easy => "EASY",
+        BotLevel.Medium => "MEDIUM",
+        _ => "HARD",
+      },
+      LevelLine = level => level switch
+      {
+        BotLevel.Easy => "Relaxed bots · good for learning",
+        BotLevel.Medium => "Bid and play like a steady player",
+        _ => "Counts every card · plays to win",
+      },
+      Bot = level => $"{level} bot",
+      AddTitle = "ADD A BOT",
+      AddLine = us => $"Sits with {(us ? "US" : "THEM")} · ready at once.",
+      PlayTitle = "PLAY WITH BOTS",
+      PlayLine = "You and a bot partner against two bots.",
+    },
+    Landing = new()
+    {
+      Tagline = "4 PLAYERS · 2 TEAMS · FIRST TO 31",
+      YourName = "Your name",
+      NamePlaceholder = "Your name",
+      NameFirst = "Your name first",
+      FriendsTitle = "PLAY WITH FRIENDS",
+      FriendsLine = "New table · invite by code",
+      BotsTitle = "PLAY WITH BOTS",
+      BotsLine = "Deal now · Easy or Medium",
+      BotsLineWithHard = "Deal now · Easy, Medium or Hard",
+      GotACode = "GOT A CODE?",
+      CodePlaceholder = "6 digits · you join on the last",
+      NoSuchGame = code => $"No game {code}. Check the code.",
+      CodeUnreachable = "Can't reach the game server. Try again.",
+      Greetings = new()
+      {
+        Morning = [n => $"A morning game, {n}?", n => $"Coffee and cards, {n}?"],
+        Afternoon = [n => $"An afternoon game, {n}?"],
+        Evening = [n => $"An evening game, {n}?"],
+        Night = [n => $"A night game, {n}?", n => $"Up late, {n}?"],
+        Any =
+        [
+          n => $"Back for more, {n}?",
+          n => $"Good to see you, {n}.",
+          n => $"Welcome back, {n}.",
+          n => $"The table missed you, {n}.",
+          n => $"One more game, {n}?",
+          n => $"Feeling lucky, {n}?",
+          n => $"The cards are waiting, {n}.",
+          n => $"Bidding big today, {n}?",
+          n => $"Shall we deal, {n}?",
+        ],
+      },
+      ChangeName = "Change name",
+      NewToHoss = "New to Hoss?",
+      LearnToPlay = "LEARN TO PLAY",
+      WhatsNew = "What's new",
+      Records = "Records",
+      NewSince = "NEW SINCE YOU LAST PLAYED",
+      DismissNews = "Dismiss what's new",
+      More = count => $"· and {count} more",
+      BackToYourGame = "Back to your game",
+      GameCode = code => $"GAME {code}",
+      Stage = (stage, number) => stage switch
+      {
+        GameStage.Lobby => $"In the lobby · {number}/4 seated",
+        GameStage.ReadyToDeal => $"Hand {number} · dealing",
+        GameStage.Bidding => $"Hand {number} · bidding",
+        GameStage.SelectingTrump => $"Hand {number} · naming trump",
+        GameStage.Exchanging => $"Hand {number} · Hoss swap",
+        _ => $"Hand {number} · playing",
+      },
+      Us = "US",
+      Them = "THEM",
+      Resume = "Resume",
+      Forget = code => $"Forget game {code}",
+      StillIn = code => $"You're still in game {code}",
+      StillInLine = "Your seat there waits for you; the new game takes its place here.",
+      ResumeAnswer = "RESUME",
+      StartNew = "START NEW",
+    },
+    Lobby = new()
+    {
+      PageTitle = code => $"Hoss · Game {code}",
+      Back = "Leave lobby",
+      Title = "LOBBY",
+      CodeCaption = "GAME CODE · SHARE WITH 3 FRIENDS",
+      YourName = "YOUR NAME",
+      NamePlaceholder = "Your name",
+      NameHelp = "Pick a team to sit down.",
+      EveryoneReady = "Everyone's ready!",
+      WaitingForPlayers = seated => $"Waiting for players · {seated}/4",
+      WaitingForReady = ready => $"Waiting for everyone to ready up · {ready}/4",
+      ReadyButton = "I'm ready",
+      ReadyDone = "You're ready",
+      Us = "US",
+      Them = "THEM",
+      OpenTeam = "OPEN TEAM",
+      Team = names => "TEAM " + names,
+      And = " & ",
+      EmptySeat = "Empty seat",
+      AddBot = "ADD BOT",
+      AddBotTo = team => $"Add a bot to {team}",
+      AddBotToYourTeam = "Add a bot to your team",
+      AddBotToOtherTeam = "Add a bot to the other team",
+      You = " (you)",
+      Join = "Join",
+      Ready = "Ready",
+      NotReady = "Not ready",
+    },
+    Invite = new()
+    {
+      Invite = "INVITE",
+      Copy = "COPY LINK",
+      Copied = "COPIED",
+      ShareTitle = code => $"Join my Hoss table · code {code}",
+    },
+    Leave = new()
+    {
+      Question = "Leave the game?",
+      ComeBack = "You can come back from the home page.",
+      TableLine = "Leave the game? A player at the table can give your seat to a bot; you can come back from the home page.",
+      Stay = "STAY",
+      Leave = "LEAVE",
+    },
+    Links = new()
+    {
+      About = "About Hoss",
+      Privacy = "Privacy",
+      Support = "Support",
+    },
+    Table = EnglishTable(),
+    Coach = EnglishCoach(),
+    Errors = EnglishErrors(),
+  };
+}

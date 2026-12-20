@@ -1,0 +1,72 @@
+@page "/support"
+@* The support page: how to report a problem, what to put in it, the rules, and who to write to. The contact
+   address is an owner fact (OwnerDetails). *@
+
+<PageTitle>Hoss · Support</PageTitle>
+
+<LegalPage>
+  <h1>Support</h1>
+  <p>Stuck, found a bug, or have an idea? Here's how to reach us. You don't need an account for any of it.</p>
+
+  <section data-testid="support-feedback">
+    <h2>Send feedback from the game</h2>
+    <p>
+      Press the feedback button (the speech bubble, last of the round buttons in the top-right corner of every screen),
+      pick "BUG", "IDEA" or "OTHER", write what happened and press "SEND". If you are at a table it adds the game's code and stage, so we can find the
+      game; it never adds your name. What it sends is listed in the <a href="/privacy">privacy policy</a>.
+    </p>
+  </section>
+
+  <section data-testid="support-include">
+    <h2>What to tell us</h2>
+    <ul>
+      <li>what you did, what you expected, and what happened instead;</li>
+      <li>the game code, if it was during a game (it is in the lobby, and on the home page under the sign while the game is going);</li>
+      <li>the device and browser, and which theme you use, "Wooden table" or "Neon" (the gear in the top-right corner
+        opens "Settings").</li>
+    </ul>
+  </section>
+
+  <section data-testid="support-rules">
+    <h2>How Hoss works</h2>
+    <p>The same summary as "How Hoss works" in the game's ⓘ ("Game info") at the table:</p>
+    <HowHossWorks />
+    <p>
+      The full rules, with every decision about the corner cases:
+      <ExternalLink Href="https://github.com/david-acm/hoss/blob/main/docs/rules.md">docs/rules.md</ExternalLink>.
+    </p>
+  </section>
+
+  <section data-testid="support-faq">
+    <h2>Common questions</h2>
+    <h3>How do friends join my game?</h3>
+    <p>
+      Press "PLAY WITH FRIENDS" on the home page: it opens your table's lobby, with the game code. Send them the link
+      ("COPY LINK", or INVITE where your device can share), or give them the code: they type it under "GOT A CODE?" on the home page, and the lobby opens as they type its last
+      digit. In the lobby each of them picks a team and presses "Join" there to sit down.
+    </p>
+    <h3>I closed the page. Is my game gone?</h3>
+    <p>
+      No. Open Hoss again in the same browser: the home page shows your game under the sign. Press "Resume" there
+      and your seat is waiting for you. While
+      you are away, a player at the table can give your seat to a bot, and you can take it back when you return.
+    </p>
+  </section>
+
+  <section data-testid="support-issues">
+    <h2>Report a bug on GitHub</h2>
+    <p>
+      Hoss is open source. You can
+      <ExternalLink Href="https://github.com/david-acm/hoss/issues">open an issue on GitHub</ExternalLink>
+      (a free GitHub account is needed; what you post there is public).
+    </p>
+  </section>
+
+  <section data-testid="support-contact">
+    <h2>Email</h2>
+    <p>
+      For privacy questions, or anything you'd rather not post publicly, email
+      <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />.
+    </p>
+  </section>
+</LegalPage>

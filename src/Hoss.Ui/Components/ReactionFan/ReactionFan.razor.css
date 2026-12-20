@@ -1,0 +1,122 @@
+/* The fan opens upward from your badge, over the felt's bottom edge: the chips wrap into two rows in the banner's
+   colours, each popping in, as wide as their words (never wider than the screen). Above the hand and the felt, below the dialogs. */
+.fan-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+}
+
+.fan {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: min(370px, calc(100vw - 20px));
+  gap: 6px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  transform-origin: bottom left;
+  animation: fan-open var(--hoss-motion-quick) var(--hoss-motion-ease-out) both;
+}
+
+.quick {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: chip-in var(--hoss-motion-pop) var(--hoss-motion-ease-spring) both;
+}
+
+.quick.solo {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.quick:hover:not(:disabled),
+.quick:focus-visible {
+  border-color: var(--hoss-ring-colour);
+  box-shadow: var(--hoss-ring);
+  outline-style: none;
+}
+
+.quick:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+/* A narrow phone: smaller chips, so two rows still fit beside the edge of the screen. */
+@media (max-width: 400px) {
+  .fan {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .quick {
+    min-width: 40px;
+    padding: 4px 5px;
+    font-size: 12px;
+  }
+
+  .quick.solo {
+    font-size: 18px;
+  }
+}
+
+/* The one-time peek: the fan rises a little way out of the badge with its first chips, holds, and tucks back. Its chips
+   are not buttons; a tap anywhere on it opens the whole fan. */
+.fan.peek {
+  flex-wrap: nowrap;
+  cursor: pointer;
+  animation: fan-peek var(--peek-hold) var(--hoss-motion-ease-out) both;
+}
+
+.fan.peek .quick {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  animation-delay: calc(var(--peek-hold) * .08);
+}
+
+@keyframes fan-peek {
+  0% { transform: translateY(10px) scale(.4); opacity: 0; }
+  20% { transform: none; opacity: 1; }
+  72% { transform: none; opacity: 1; }
+  100% { transform: translateY(14px) scale(.3); opacity: 0; }
+}
+
+@keyframes fan-open {
+  from { transform: scale(.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes chip-in {
+  from { transform: translateY(6px) scale(.8); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fan,
+  .quick {
+    animation: none;
+  }
+
+  /* No moving peek: the badge glows still instead (StatusLine). */
+  .fan.peek {
+    display: none;
+  }
+}

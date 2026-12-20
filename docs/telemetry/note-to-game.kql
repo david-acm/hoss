@@ -1,0 +1,21 @@
+let feedbackId = "$feedbackId";
+let note = customEvents
+  | where timestamp > ago(30d)
+  | where name == "Hoss.FeedbackSubmitted" and tostring(customDimensions.FeedbackId) == feedbackId
+  | project sentAt = timestamp, operation_Id, gameId = toint(customDimensions.GameId),
+            visitId = tostring(customDimensions.VisitId);
+let sentAt = toscalar(note | project sentAt);
+let gameId = toscalar(note | project gameId);
+let visitId = toscalar(note | project visitId);
+union
+  (customEvents | where toint(customDimensions.GameId) == gameId or (isnotempty(visitId) and tostring(customDimensions.VisitId) == visitId)
+                | project timestamp, kind = "event", what = name, operation_Id),
+  (traces | where toint(customDimensions.GameId) == gameId
+          | project timestamp, kind = "log", what = message, operation_Id),
+  (requests | where url matches regex strcat(@"/api/games/", gameId, @"([/?]|$)")
+                 or (isnotempty(visitId) and tostring(customDimensions["hoss.visit_id"]) == visitId)
+            | project timestamp, kind = "request", what = strcat(name, " ", resultCode), operation_Id),
+  (exceptions | where operation_Id in (note | project operation_Id)
+              | project timestamp, kind = "exception", what = type, operation_Id)
+| where timestamp between ((sentAt - 2h) .. (sentAt + 10m))
+| order by timestamp asc

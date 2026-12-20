@@ -1,0 +1,107 @@
+# Feature flags
+
+Hoss switches features on and off without a deploy, from one **Azure App Configuration** store. A change reaches a
+running site within about five minutes and the iOS app the next time it is opened or brought back to the front.
+
+## The flags
+
+The names and their defaults live in one place, `src/Hoss.Shared/Features/GetFeatures/HossFeatures.cs`; code reads a
+flag only through `FeatureFlags.IsOn(HossFeatures.<Name>)`. A flag that is not in the store, or a store that can't be
+reached, means the default.
+
+| Flag | Default | When it is off |
+|---|---|---|
+| `ThemeSounds` | on (shipped) | Every theme plays the neon sound set: the wooden table loses its knocks, bell and dulcimer. |
+| `Music` | on (shipped) | The Music switch is hidden from the settings sheet and no music plays (a tune already playing stops). |
+| `Christmas` | on (shipped) | No seasonal layer, even from Dec 1 to Jan 6 (taking it down mid-season removes it from open pages). |
+| `LearnMode` | off | No LEARN TO PLAY link on the landing page and no coach bubbles, even on a lesson's URL (`?learn=true`). |
+| `BidHint` | off | Guided mode shows no "≈ 3 tricks if ♠ is trump" chip by YOUR BID. |
+| `QuickReactions` | off | Your own badge is the plain badge (no fan), and nothing a seat says shows. The hub's `React` exists either way; the page never calls it. |
+| `Series` | off | No series line on a rematch's lobby or game-won screen; PLAY AGAIN keeps its name. (The game reply carries `Series` either way.) |
+| `Records` | off | No Records link on the landing page, no NEW BEST line or feat toast on the game-won screen, and nothing is recorded (`hoss-records` is neither read nor written). On: a record card kept on the device only (`Records/RecordBook`, `RecordMemory`, `Components/RecordsSheet`). |
+| `BotVoices` | off | Bots wear the plain robot mark and say the table's words, as before. |
+| `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
+| `HardBot` | off | The bot level sheet and Replace with a bot offer EASY and MEDIUM only. The server still takes `Hard` if asked. |
+| `Spanish` | off | Every page is English and Settings has no language row, whatever the device's language or an earlier pick. On: the browser's or device's language (any `es-*` is Spanish) or the player's pick in Settings ([`spanish-glossary.md`](spanish-glossary.md)). Phase 1 translates the landing page, the lobby and the chrome around them; the table is still English. |
+
+A new feature adds its name and default to `HossFeatures` and reads it through `FeatureFlags`; nothing else changes.
+
+## The store
+
+- **One store, Free tier**, `appcs-hoss-<suffix>` in the resource group `rg-hoss-shared` (created by either
+  environment's deploy, `infra/modules/appconfig.bicep`). Prod and dev share it:
+  - **prod reads the flags with no label**,
+  - **dev reads the flags with the label `dev`**.
+- **No keys:** local auth is off (`disableLocalAuth: true`). The app reads the store with its user-assigned managed
+  identity, which the Bicep gives **App Configuration Data Reader** on the store. The app finds the store through the
+  setting `AppConfiguration__Endpoint` (and `AppConfiguration__Label` on dev). Public network access stays on: the
+  Free tier has no private endpoints.
+- Each environment sends the store's audit log to its own Log Analytics workspace.
+
+## Switching a flag
+
+To edit flags you need a data-plane role on the store, because keys are off: give yourself **App Configuration Data
+Owner** on it once (portal: the store → Access control (IAM) → Add role assignment; or
+`az role assignment create --assignee <your sign-in> --role "App Configuration Data Owner" --scope <store id>`). Role
+assignments take up to 15 minutes to apply.
+
+**Portal:** the store → **Operations → Feature manager** → **Create** (or pick the flag), name it exactly as in the
+table, set **Label** to `dev` for the dev site or leave it empty for prod, tick **Enable** or clear it, **Apply**.
+
+**CLI:**
+
+```bash
+STORE=$(az appconfig list -g rg-hoss-shared --query "[0].name" -o tsv)
+
+# dev
+az appconfig feature set     --name "$STORE" --feature HardBot --label dev --auth-mode login --yes
+az appconfig feature enable  --name "$STORE" --feature HardBot --label dev --auth-mode login --yes
+az appconfig feature disable --name "$STORE" --feature HardBot --label dev --auth-mode login --yes
+
+# prod (no label: leave --label out)
+az appconfig feature enable  --name "$STORE" --feature HardBot --auth-mode login --yes
+
+# what is set
+az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
+```
+
+`feature set` creates a flag (off); `enable`/`disable` switch it. Deleting a flag
+(`az appconfig feature delete ...`) puts it back to its default.
+
+## How a change arrives
+
+- **Web (Blazor Server):** `src/Hoss.Web/FeatureFlagsSetup.cs` adds the store to the configuration with
+  Microsoft.FeatureManagement (`optional: true`: unreachable or unset means the defaults, and the app starts as usual).
+  `FeatureFlagsRefresh` reads every flag before the host serves anything, then every 30 s asks the provider to refresh,
+  which goes to the store at most every **5 minutes**. A change raises `FeatureFlags.Changed` and open pages re-render:
+  no reload needed.
+- **iOS app:** the app has no server code, so it asks `GET /api/features` (`{ "Music": true, ... }`, the names of
+  `HossFeatures` only, nothing else) when it starts and each time it comes back to the front
+  (`Hoss.Shell/App.xaml.cs` → `FeatureFetch` → `Layout/FeatureFlagsKeeper`). It keeps the last answer on the device
+  (localStorage `hoss-features`, listed in the privacy policy) and uses it while offline; with neither, the defaults.
+  The endpoint answers from the server's in-memory flags, so app launches never reach the store.
+- **Local dev, tests and CI** have no store: set a flag in the `FeatureManagement` configuration section instead,
+  e.g. `FeatureManagement__Music=false` as an environment variable, or `"FeatureManagement": { "HardBot": true }` in
+  `appsettings.Development.json`. The WebTests host does this (`AppFixture`).
+
+## The Free-tier budget
+
+The Free tier allows **1,000 requests a day per store**; past that the store answers 429 until midnight UTC (the app
+then keeps the flags it has and the defaults for any it never read).
+
+- A refresh check costs one request (the flags' page, compared by ETag), at most once per 5 minutes per running app
+  copy: 24 × 60 / 5 = **288 a day** for an environment that never stops.
+- Each start reads the store once more (the `Hoss:*` settings and the flags: about 2 requests).
+- Each environment runs one app copy (`maxReplicas: 1`), and both scale to zero when idle (prod after an hour, dev
+  after 5 minutes), so a real day is less.
+- Worst case, prod and dev both up all day: 2 × 288 = 576, plus about 2 per start: even 100 starts a day stay under
+  800, leaving room for the owner's edits in the portal or CLI (which count too).
+- `GET /api/features` never reaches the store, however many apps call it.
+
+## First deploy
+
+The first deploy creates the store and the app's role assignment together. Azure can take up to 15 minutes to apply a
+role assignment, so the app may start on the defaults and pick the store up at the next restart. The deploy identity
+must be allowed to assign **App Configuration Data Reader**: an identity set up with the least-privilege condition
+before the flags may assign AcrPull only. Rerun `infra/scripts/owner-setup.sh` (it widens the condition in place), or
+see [`azure-setup-walkthrough.md`](azure-setup-walkthrough.md#step-3-give-the-identity-rights-on-the-new-subscription).

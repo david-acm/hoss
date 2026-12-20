@@ -1,0 +1,248 @@
+/* The swap panel sits centred on the felt, below the trump pill; it never grows past the felt. */
+.swap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 440px;
+  padding: 30px 14px 0;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--hoss-text);
+}
+
+.exchange-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+  line-height: 1.3;
+  letter-spacing: .05em;
+  color: var(--hoss-primary);
+}
+
+.exchange-title.big {
+  font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+}
+
+.asks-for {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(24px * var(--hoss-label-scale));
+  line-height: 1;
+}
+
+/* The default ask, the best trump, in words: "ASK CY FOR THE BEST ♠". */
+.ask-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(17px * var(--hoss-label-scale));
+  line-height: 1.1;
+}
+
+/* The quiet way to the other asks (rule 8): a link, not a button that competes with the main one. */
+.other {
+  min-height: 32px;
+  padding: 0 10px;
+  border-width: 0;
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.other:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.swap-line {
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--hoss-text-muted);
+}
+
+.suits {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  height: 50px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.choice.wide {
+  width: 100%;
+  height: 46px;
+}
+
+.choice.skip {
+  border-style: dashed;
+}
+
+.choice.chosen {
+  border-color: var(--hoss-primary);
+  border-style: solid;
+  box-shadow: var(--hoss-ring);
+}
+
+.choice:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.suit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.suit-chip.big {
+  width: 40px;
+  height: 40px;
+}
+
+.suit-chip.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.suit-chip.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+/* Medium and large screens: the felt is much bigger, so the panel and its type grow with it. */
+@media (min-width: 900px) {
+  .swap {
+    max-width: 520px;
+    gap: 12px;
+  }
+
+  .exchange-title {
+    font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
+  }
+
+  .exchange-title.big {
+    font-size: max(var(--hoss-display-min), calc(24px * var(--hoss-display-scale)));
+  }
+
+  .swap-line {
+    font-size: 18px;
+  }
+
+  .ask-line {
+    font-size: calc(20px * var(--hoss-label-scale));
+  }
+
+  .other {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .swap {
+    max-width: 600px;
+  }
+
+  .exchange-title {
+    font-size: max(var(--hoss-display-min), calc(22px * var(--hoss-display-scale)));
+  }
+
+  .exchange-title.big {
+    font-size: max(var(--hoss-display-min), calc(28px * var(--hoss-display-scale)));
+  }
+
+  .choice {
+    height: 58px;
+    font-size: calc(17px * var(--hoss-label-scale));
+  }
+
+  .choice.wide {
+    height: 54px;
+  }
+
+  .swap-line {
+    font-size: 20px;
+  }
+
+  .ask-line {
+    font-size: calc(22px * var(--hoss-label-scale));
+  }
+
+  .other {
+    font-size: 19px;
+  }
+}
+
+/* A short felt (a phone in Safari, an iPhone SE): lower buttons, and BEST CARD beside NO THANKS on one row. */
+@container (max-height: 380px) {
+  .swap {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .swap > :not(.wide) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .suits {
+    justify-self: stretch;
+    gap: 6px;
+  }
+
+  .choice {
+    height: 44px;
+    padding: 0 6px;
+  }
+
+  .choice.wide {
+    height: 44px;
+    font-size: calc(13px * var(--hoss-label-scale));
+    line-height: 1.1;
+  }
+
+  /* The default ask has only NO THANKS left to pair, so it takes the whole row. */
+  .swap.simple .choice.wide {
+    grid-column: 1 / -1;
+  }
+}

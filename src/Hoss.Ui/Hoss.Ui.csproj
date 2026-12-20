@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- The game UI: pages, layout, theme and the two client services. Hosted Interactive Server by
+       Hoss.Web today; an RCL so a MAUI Blazor Hybrid shell can host the same components later
+       (docs/decisions/0001-ui-stack.md). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="MudBlazor" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The request/response records are the slices' own (no generated client), in Hoss.Shared; never Hoss itself,
+         which needs the ASP.NET Core shared framework (docs/decisions/0008-shared-contracts.md, PortableUiShould). -->
+    <ProjectReference Include="../Hoss.Shared/Hoss.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- What's new: the release notes (release-notes/<date>-<slug>.md at the repository root, one per user-facing change)
+         built into the UI, so the web and the iOS app show them with no server call (WhatsNew/ReleaseNotes). -->
+    <EmbeddedResource Include="../../release-notes/*.md" LogicalName="ReleaseNotes/%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
+</Project>

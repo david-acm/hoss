@@ -1,0 +1,311 @@
+.status-line {
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  min-width: 0;
+}
+
+.me {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  flex: none;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* Quick reactions: the badge is a button (same look) that opens the fan above it. */
+.me-wrap {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 0;
+}
+
+button.me {
+  font-family: var(--hoss-font);
+  cursor: pointer;
+}
+
+button.me:focus-visible {
+  outline-style: none;
+  box-shadow: var(--hoss-ring);
+}
+
+/* Something to press, not a label: a raised ground and a deeper bottom edge, and a small speech tail drawn under its
+   left end (no words). The turn ring (a glow round the badge on your move) stays its own thing, on top of this. */
+button.me.reacts {
+  min-width: 44px;
+  border-color: var(--hoss-text-muted);
+  background: var(--hoss-raised);
+  border-bottom-width: 3px;
+  transition: transform var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+/* The tap reaches 44 px tall, above and below the chip, without making the row any taller: over the empty edge of the
+   hand's row, never over a card (a card sits higher still, and E2E checks the reach covers none). */
+button.me.reacts::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: -2px;
+  right: -2px;
+  top: calc(50% - 23px);
+  bottom: calc(50% - 23px);
+}
+
+.tail {
+  position: absolute;
+  left: 9px;
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border-right: 2px solid var(--hoss-text-muted);
+  border-bottom: 2px solid var(--hoss-text-muted);
+  background: var(--hoss-raised);
+  transform: rotate(45deg) skew(-8deg, -8deg);
+  pointer-events: none;
+}
+
+.me.turn .tail {
+  border-color: var(--hoss-ring-colour);
+}
+
+@media (hover: hover) {
+  button.me.reacts:not(.turn):hover,
+  button.me.reacts:not(.turn):hover .tail {
+    border-color: var(--hoss-text);
+  }
+}
+
+button.me.reacts:active {
+  transform: translateY(1px);
+}
+
+/* On a narrow phone your own name gives way (an ellipsis) before the line above your hand does. */
+.name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.out-tag {
+  flex: none;
+  font-weight: 500;
+  color: var(--hoss-text-muted);
+}
+
+.me.turn {
+  border-color: var(--hoss-ring-colour);
+  box-shadow: var(--hoss-ring);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* At most two lines: a long line ("CAROL LEFT · WAITING FOR A BOT" on a phone) wraps instead of losing its end. */
+.text {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.1;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(18px * var(--hoss-label-scale));
+  color: var(--hoss-primary);
+}
+
+.text.error {
+  color: var(--hoss-error);
+}
+
+/* Your move: one filled banner, the only filled thing on the line, so it reads first. */
+.text.your-move {
+  padding: 3px 10px;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  letter-spacing: .04em;
+}
+
+/* Someone else's move: plain text, quieter than a banner, naming whom we wait for. */
+.text.waiting {
+  font-weight: 600;
+  color: var(--hoss-text);
+}
+
+/* The second line: who is winning the trick, or what your move needs. Body face (suit glyphs). */
+.detail {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.15;
+  color: var(--hoss-text-muted);
+}
+
+/* Guided mode's bid hint: a quiet outlined chip on the second line, read as an estimate, never as the move. */
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.hint {
+  flex: none;
+  padding: 0 6px;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--hoss-text);
+}
+
+/* A narrow phone (360px and so): a little smaller, so "PICK A CARD TO PLAY" keeps one line and "GIVE A CARD TO
+   ALEXANDRA" its name, next to a badge that may read "CHRISTOPHER SITS OUT". */
+@media (max-width: 400px) {
+  .status-line {
+    gap: 8px;
+  }
+
+  .me-wrap {
+    flex: 0 1 auto;
+  }
+
+  .me {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .lines {
+    flex: none;
+    max-width: calc(100% - 96px);
+  }
+
+  .text {
+    font-size: calc(16px * var(--hoss-label-scale));
+  }
+
+  .text.your-move {
+    padding: 3px 8px;
+    letter-spacing: .02em;
+  }
+}
+
+/* Your turn: the ring closes in on your badge, the line nudges once, then the ring breathes softly
+   while the turn is yours. */
+.me.turn::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--hoss-radius);
+  box-shadow: var(--hoss-ring);
+  pointer-events: none;
+  opacity: 0;
+  animation: breathe var(--hoss-motion-breathe) ease-in-out infinite;
+}
+
+.me.arrived::after {
+  animation: ring-in calc(var(--hoss-motion-pop) * 1.6) var(--hoss-motion-ease-out),
+    breathe var(--hoss-motion-breathe) ease-in-out calc(var(--hoss-motion-pop) * 1.6) infinite;
+}
+
+.text.cue {
+  animation: nudge var(--hoss-motion-pop) var(--hoss-motion-ease-spring);
+}
+
+@keyframes ring-in {
+  from { transform: scale(1.6, 2.4); opacity: 0; }
+  50% { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.1, 1.3); opacity: 0; }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0; }
+  50% { transform: scale(1.08, 1.2); opacity: .55; }
+}
+
+@keyframes nudge {
+  from { transform: translateX(-8px); opacity: .4; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The idle reminder: the banner breathes once per reminder. Two names for the same breath, so each new reminder
+   starts it again. */
+.text.your-move[data-nudge="1"],
+.text.your-move[data-nudge="3"] {
+  animation: banner-breath var(--hoss-motion-breathe) ease-in-out;
+}
+
+.text.your-move[data-nudge="2"] {
+  animation: banner-breath-again var(--hoss-motion-breathe) ease-in-out;
+}
+
+@keyframes banner-breath {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.06); box-shadow: var(--hoss-ring); }
+}
+
+@keyframes banner-breath-again {
+  0%, 100% { transform: none; }
+  50% { transform: scale(1.06); box-shadow: var(--hoss-ring); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The fan's one-time peek, still: a glow round the badge while it would have peeked (ReactionFan hides the fan). */
+  button.me.peek {
+    outline-style: solid;
+    outline-width: 2px;
+    outline-color: var(--hoss-sparkle);
+    outline-offset: 3px;
+  }
+
+  button.me.reacts {
+    transition: none;
+  }
+
+  .me.turn::after,
+  .me.arrived::after,
+  .text.cue {
+    animation: none;
+  }
+
+  /* No breath: a still outline from the first reminder. */
+  .text.your-move[data-nudge] {
+    animation: none;
+    outline-style: solid;
+    outline-width: 2px;
+    outline-color: var(--hoss-sparkle);
+    outline-offset: 2px;
+  }
+}

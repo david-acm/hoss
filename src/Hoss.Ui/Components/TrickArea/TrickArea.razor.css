@@ -1,0 +1,491 @@
+/* A cross of four card spots, sized in card widths (--card-w): top, left, right, bottom, the side rows
+   overlapping the middle like cards on a real table. */
+.trick-area {
+  --card-w: var(--trick-card-w, 60px);
+  position: relative;
+  flex: none;
+  width: calc(var(--card-w) * 4.4);
+  height: calc(var(--card-w) * 4.5);
+}
+
+.slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: calc(var(--card-w) * 1.4);
+  margin-left: calc(var(--card-w) * -.2);
+}
+
+.slot.top { left: calc(var(--card-w) * 1.7); top: calc(var(--card-w) * .12); }
+.slot.left { left: calc(var(--card-w) * .25); top: calc(var(--card-w) * 1.42); }
+.slot.right { left: calc(var(--card-w) * 3.15); top: calc(var(--card-w) * 1.42); }
+.slot.bottom { left: calc(var(--card-w) * 1.7); top: calc(var(--card-w) * 2.72); }
+
+.caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--card-w) * 2.05);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(12px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+  text-align: center;
+}
+
+.dimmed .slot {
+  opacity: .75;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4);
+  border: 2px dashed var(--hoss-lines);
+  border-radius: var(--hoss-radius-card);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+  text-align: center;
+}
+
+.label {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+  white-space: nowrap;
+}
+
+/* On the table (Fill, at every width): the cards spread to the edges of the felt (inset by --trick-inset, clear of
+   the seats on it), each next to its player's seat: your partner's at the top, the opponents' at the left and
+   right, yours at the bottom. */
+.trick-area.fill {
+  position: absolute;
+  inset: var(--trick-inset, 0);
+  width: auto;
+  height: auto;
+}
+
+.fill .slot {
+  margin-left: 0;
+}
+
+.fill .slot.top { left: 50%; top: 0; transform: translateX(-50%); }
+.fill .slot.bottom { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
+.fill .slot.left { left: 0; top: 50%; transform: translateY(-50%); }
+.fill .slot.right { left: auto; right: 0; top: 50%; transform: translateY(-50%); }
+
+.fill .caption {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* A name never reaches into the next spot: past its card's width it ends in an ellipsis. */
+.fill .label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A short felt (a phone): the names under the cards go; each card already lies by its player's seat. */
+@container (max-height: 399px) {
+  .fill .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- Card motion ------------------------------------------------------------------------------------
+   Timings and easing are theme tokens (--hoss-motion-*). The animations move the .card-motion wrapper with
+   the individual translate / rotate / scale properties, so the slots' own transforms stay as they are.
+   hoss-card-motion.js measures the real seat a card comes from (--from-x/-y) or a trick goes to
+   (--gather-x/-y, --to-x/-y) and sets data-armed; the per-side values below are the fallback. */
+.card-motion {
+  position: relative;   /* the season's sparkle (TrickSparkle) sits round the card */
+  --arrive-delay: 0ms; /* none unless this card waits its turn (set inline) */
+  --from-x: 0px;
+  --from-y: calc(var(--card-w) * 2.6);
+  --from-rot: -8deg;
+  --from-scale: .6;
+  --from-opacity: 0;
+  --gather-x: 0px;
+  --gather-y: 0px;
+  --gather-rot: 0deg;
+  --to-x: 0px;
+  --to-y: 0px;
+}
+
+.card-motion[data-arrive-from=left] { --from-x: calc(var(--card-w) * -2.6); --from-y: 0px; --from-rot: -18deg; }
+.card-motion[data-arrive-from=right] { --from-x: calc(var(--card-w) * 2.6); --from-y: 0px; --from-rot: 18deg; }
+.card-motion[data-arrive-from=top] { --from-x: 0px; --from-y: calc(var(--card-w) * -2.6); --from-rot: 10deg; }
+.card-motion[data-arrive-from=bottom] { --from-scale: 1; --from-opacity: 1; }
+
+/* Gathering to the middle of the felt, then off to the winner's side. */
+.collect .slot.left .card-motion { --gather-x: calc(var(--card-w) * 1.1); --gather-rot: -6deg; }
+.collect .slot.right .card-motion { --gather-x: calc(var(--card-w) * -1.1); --gather-rot: 5deg; }
+.collect .slot.top .card-motion { --gather-y: calc(var(--card-w) * 1); --gather-rot: 3deg; }
+.collect .slot.bottom .card-motion { --gather-y: calc(var(--card-w) * -1); --gather-rot: -2deg; }
+.collect[data-collect-to=left] .card-motion { --to-x: calc(var(--card-w) * -3.5); }
+.collect[data-collect-to=right] .card-motion { --to-x: calc(var(--card-w) * 3.5); }
+.collect[data-collect-to=top] .card-motion { --to-y: calc(var(--card-w) * -3.5); }
+.collect[data-collect-to=bottom] .card-motion { --to-y: calc(var(--card-w) * 3.5); }
+
+.card-motion[data-arrive-from][data-armed] {
+  position: relative;
+  z-index: 2;
+  animation: hoss-card-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay) both;
+}
+
+/* The taken trick: a layer over the felt in the same coordinates as the slots. */
+.collect {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.collect[data-armed] .card-motion {
+  animation: hoss-trick-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
+}
+
+.collect[data-armed] .card-motion[data-arrive-from][data-armed] {
+  animation:
+    hoss-card-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay) both,
+    hoss-trick-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
+}
+
+/* The card that took it rises a little while the trick is held. */
+.collect[data-armed] .won ::deep .playing-card {
+  animation: hoss-trick-won var(--hoss-motion-trick-hold) var(--hoss-motion-card-ease) calc(var(--collect-delay) - var(--hoss-motion-trick-hold)) both;
+}
+
+.collect[data-armed] .label {
+  animation: hoss-trick-label var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+}
+
+/* Over another screen (the hand just ended): out of the layout, centred on the felt. */
+.trick-area.overlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.trick-area.fill.overlay {
+  inset: var(--trick-inset, 0);
+  translate: none;
+}
+
+@keyframes hoss-card-arrive {
+  0% {
+    translate: var(--from-x) var(--from-y);
+    rotate: var(--from-rot);
+    scale: var(--from-scale);
+    opacity: var(--from-opacity);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  /* The arc: the card is lifted off the table on its way, then set down. */
+  62% {
+    translate: calc(var(--from-x) * .18) calc(var(--from-y) * .18 - var(--card-w) * .22);
+    rotate: calc(var(--from-rot) * -.15);
+    scale: 1.07;
+    filter: var(--hoss-motion-card-land);
+  }
+
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes hoss-trick-collect {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+  }
+
+  42% {
+    translate: var(--gather-x) var(--gather-y);
+    rotate: var(--gather-rot);
+    scale: .94;
+    opacity: 1;
+  }
+
+  100% {
+    translate: calc(var(--gather-x) + var(--to-x)) calc(var(--gather-y) + var(--to-y));
+    rotate: var(--gather-rot);
+    scale: .32;
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes hoss-trick-won {
+  0% { scale: 1; }
+  35% { scale: 1.12; }
+  100% { scale: 1.07; }
+}
+
+@keyframes hoss-trick-label {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes hoss-card-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hoss-trick-fade-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* ---- The right bar's slam ---------------------------------------------------------------------------
+   The highest card arrives with a slam (TrickArea marks it data-slam as it lands): the same flight time as any card,
+   but lifted big over its spot (--hoss-motion-slam-lift) and dropped hard (--hoss-motion-slam-drop); on impact the card
+   squashes and flashes, a ring spreads under it and six bits are thrown out (the theme's --hoss-slam-* tokens: sawdust
+   and splinters on wood, a shockwave and pixels on neon), and hoss-card-motion.js jolts the felt. The impact plays
+   over the trick's hold (--hoss-motion-slam-impact), so nothing waits for it; it never catches a tap. */
+.slot.slamming {
+  z-index: 4;
+}
+
+.card-motion[data-slam][data-arrive-from][data-armed] {
+  z-index: 4;
+  animation: hoss-card-slam var(--hoss-motion-card-play) linear var(--arrive-delay) both;
+}
+
+.collect[data-armed] .card-motion[data-slam][data-arrive-from][data-armed] {
+  animation:
+    hoss-card-slam var(--hoss-motion-card-play) linear var(--arrive-delay) both,
+    hoss-trick-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
+}
+
+.slam {
+  transform-origin: 50% 80%;
+}
+
+.card-motion[data-slam][data-armed] .slam {
+  animation: hoss-slam-squash var(--hoss-motion-slam-impact) var(--hoss-motion-ease-out) calc(var(--arrive-delay) + var(--hoss-motion-card-play));
+}
+
+.slam-impact {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  z-index: -1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.slam-impact::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--card-w) * -.7);
+  top: calc(var(--card-w) * -.7);
+  box-sizing: border-box;
+  width: calc(var(--card-w) * 1.4);
+  height: calc(var(--card-w) * 1.4);
+  border-width: var(--hoss-slam-ring);
+  border-style: solid;
+  border-color: var(--hoss-slam-dust);
+  border-radius: var(--hoss-radius-pill);
+  box-shadow: var(--hoss-slam-glow);
+  filter: var(--hoss-slam-blur);
+  opacity: 0;
+}
+
+.slam-impact i {
+  position: absolute;
+  left: calc(var(--hoss-slam-bit-width) / -2);
+  top: calc(var(--hoss-slam-bit-height) / -2);
+  width: var(--hoss-slam-bit-width);
+  height: var(--hoss-slam-bit-height);
+  background: var(--hoss-slam-dust);
+  border-radius: var(--hoss-slam-bit-radius);
+  box-shadow: var(--hoss-slam-glow);
+  opacity: 0;
+  --a: 0deg;
+  --d: 1;
+}
+
+.slam-impact i:nth-child(1) { --a: 18deg; --d: 1.05; }
+.slam-impact i:nth-child(2) { --a: 74deg; --d: .85; }
+.slam-impact i:nth-child(3) { --a: 131deg; --d: 1.15; }
+.slam-impact i:nth-child(4) { --a: 197deg; --d: .95; }
+.slam-impact i:nth-child(5) { --a: 252deg; --d: 1.1; }
+.slam-impact i:nth-child(6) { --a: 310deg; --d: .8; }
+
+.card-motion[data-slam][data-armed] .slam-impact::before {
+  animation: hoss-slam-ring var(--hoss-motion-slam-impact) var(--hoss-motion-ease-out) calc(var(--arrive-delay) + var(--hoss-motion-card-play));
+}
+
+.card-motion[data-slam][data-armed] .slam-impact i {
+  animation: hoss-slam-bit var(--hoss-motion-slam-impact) var(--hoss-motion-ease-out) calc(var(--arrive-delay) + var(--hoss-motion-card-play));
+}
+
+/* Lifted big over its spot, then dropped: the drop's easing starts slow and hits fast. */
+@keyframes hoss-card-slam {
+  0% {
+    translate: var(--from-x) var(--from-y);
+    rotate: var(--from-rot);
+    scale: var(--from-scale);
+    opacity: var(--from-opacity);
+    animation-timing-function: var(--hoss-motion-card-ease);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  66% {
+    translate: 0 calc(var(--card-w) * -.5);
+    rotate: calc(var(--from-rot) * -.3);
+    scale: var(--hoss-motion-slam-lift);
+    opacity: 1;
+    animation-timing-function: var(--hoss-motion-slam-drop);
+  }
+
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* The impact: flattened against the felt with a flash, a bounce back, settled. */
+@keyframes hoss-slam-squash {
+  0% {
+    scale: 1.16 .8;
+    filter: var(--hoss-slam-flash);
+  }
+
+  30% {
+    scale: .95 1.07;
+  }
+
+  60% {
+    scale: 1.03 .98;
+    filter: none;
+  }
+
+  100% {
+    scale: 1;
+    filter: none;
+  }
+}
+
+@keyframes hoss-slam-ring {
+  0% {
+    scale: .75;
+    opacity: 1;
+  }
+
+  45% {
+    opacity: .8;
+  }
+
+  100% {
+    scale: 2.1;
+    opacity: 0;
+  }
+}
+
+@keyframes hoss-slam-bit {
+  0% {
+    transform: rotate(var(--a)) translateY(calc(var(--card-w) * -.5));
+    opacity: 1;
+  }
+
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: rotate(calc(var(--a) + 24deg)) translateY(calc(var(--card-w) * -1.3 * var(--d)));
+    opacity: 0;
+  }
+}
+
+/* Reduced motion's emphasis: the ring shows where the card lies, brightens and fades; nothing moves or grows. */
+@keyframes hoss-slam-glow {
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: .9;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: nothing travels. A card fades in where it lands (still in turn); the taken trick stays
+   readable for the same hold, then fades where it lies. */
+@media (prefers-reduced-motion: reduce) {
+  .card-motion[data-arrive-from][data-armed] {
+    animation: hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) both;
+  }
+
+  .collect[data-armed] .card-motion,
+  .collect[data-armed] .card-motion[data-arrive-from][data-armed] {
+    animation:
+      hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) backwards,
+      hoss-trick-fade-out var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+  }
+
+  .collect[data-armed] .card-motion:not([data-arrive-from]) {
+    animation: hoss-trick-fade-out var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+  }
+
+  .collect[data-armed] .won ::deep .playing-card {
+    animation: none;
+  }
+
+  /* The right bar: it fades in like any card, then the ring glows round it where it lies (no lift, squash, bits or
+     shake: hoss-card-motion.js leaves the felt still). */
+  .card-motion[data-slam][data-arrive-from][data-armed] {
+    animation: hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) both;
+  }
+
+  .collect[data-armed] .card-motion[data-slam][data-arrive-from][data-armed] {
+    animation:
+      hoss-card-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) backwards,
+      hoss-trick-fade-out var(--hoss-motion-card-fade) linear var(--collect-delay) forwards;
+  }
+
+  .card-motion[data-slam][data-armed] .slam {
+    animation: none;
+  }
+
+  .card-motion[data-slam][data-armed] .slam-impact i {
+    animation: none;
+  }
+
+  .card-motion[data-slam][data-armed] .slam-impact::before {
+    scale: 1.2;
+    animation: hoss-slam-glow var(--hoss-motion-slam-impact) linear calc(var(--arrive-delay) + var(--hoss-motion-card-fade));
+  }
+}

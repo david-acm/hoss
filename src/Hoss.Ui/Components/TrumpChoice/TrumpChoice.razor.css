@@ -1,0 +1,124 @@
+.trump-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 460px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.title {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+  color: var(--hoss-primary);
+}
+
+.bid {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(22px * var(--hoss-label-scale));
+  line-height: 1.1;
+  color: var(--hoss-text);
+}
+
+.suits {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.suit {
+  height: 76px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.suit.selected {
+  border-color: var(--hoss-primary);
+  box-shadow: var(--hoss-ring);
+}
+
+.suit:disabled {
+  cursor: default;
+}
+
+.suit:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.tile.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.tile.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+.name {
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: .02em;
+}
+
+/* Medium and large screens: a little more room for the suits. */
+@media (min-width: 900px) {
+  .suit {
+    height: 84px;
+  }
+}
+
+/* A short felt (a phone in Safari, an iPhone SE): the bid winner's own "bid 4" is on the felt's edge already, so
+   only the title stays over their suits, and the suit buttons are lower. */
+@container (max-height: 380px) {
+  .trump-choice {
+    gap: 8px;
+  }
+
+  .title + .bid {
+    display: none;
+  }
+
+  .suits {
+    gap: 6px;
+  }
+
+  .suit {
+    height: 46px;
+  }
+
+  .tile {
+    width: 36px;
+    height: 36px;
+  }
+}

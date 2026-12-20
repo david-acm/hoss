@@ -1,0 +1,48 @@
+name: iOS runner retry
+
+# GitHub's xcode-27 macOS runners are scarce: a job no runner picks up within 15 minutes is dropped ("The job was not
+# acquired by Runner of type hosted even after multiple attempts"), which turns a PR's "iOS shell result" red although
+# nothing is wrong with the change, or leaves a merge on main unreleased to TestFlight
+# (docs/ios-release.md#when-no-mac-runner-comes). When an "iOS shell" run of a PR or an "iOS release (TestFlight)" run of
+# main ends, this re-runs its Mac job ONCE, and only when GitHub dropped it for want of a runner: a real failure (build,
+# signing, upload), a cancel by a newer push or release, a run a newer one replaced, a run off main or a
+# second drop are never re-run; a second drop warns how to re-run it by hand
+# (.github/scripts/mac-runner.sh retry, TARGET compile|release, tested by tests/scripts/mac-runner.test.sh).
+# A separate workflow because a run can only be re-run once it has ended, and the result job runs inside it.
+# workflow_run runs the default branch's copy of this file and checks out main's scripts, never the PR's code. No
+# secrets: a re-run release job uses its own ios-signing environment.
+
+on:
+  workflow_run:
+    workflows: [iOS shell, iOS release (TestFlight)]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: Re-run a Mac job dropped for want of a runner
+    if: >-
+      ${{ github.event.workflow_run.conclusion != 'success' && (
+        (github.event.workflow_run.name == 'iOS shell' && github.event.workflow_run.event == 'pull_request') ||
+        (github.event.workflow_run.name == 'iOS release (TestFlight)' && github.event.workflow_run.head_branch == 'main')
+      ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read  # main's .github/scripts
+      actions: write  # re-run the dropped job
+      checks: read    # the job's annotations
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Re-run the Mac job once if GitHub dropped it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          TARGET: ${{ github.event.workflow_run.name == 'iOS shell' && 'compile' || 'release' }}
+        run: bash .github/scripts/mac-runner.sh retry

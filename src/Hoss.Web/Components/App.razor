@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <base href="/" />
+  @* The Iron Marker icon (masters in assets/logo), the Christmas one in season with the Christmas flag on. *@
+  <IconLinks />
+  <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+  <link href="Hoss.Web.styles.css" rel="stylesheet" />
+  <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+<body>
+  @* The whole router runs Interactive Server (ADR 0001): one circuit per tab, no WASM. No prerender, so
+     a page's first load and its scoped GameSession happen once, inside the circuit. *@
+  <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+  @* Static, outside the circuit it reports on: shown while the circuit reconnects, reloads when it is gone. *@
+  <ReconnectModal />
+  @* Static too: when the game on the page stops, its script reloads the page once, then the card asks. *@
+  <ErrorCard />
+  @* Before Blazor, so it sees the first cards Blazor inserts: measures card flights for the CSS (TrickArea). *@
+  <script src="_content/Hoss.Ui/hoss-card-motion.js"></script>
+  <script src="_framework/blazor.web.js"></script>
+  <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+</body>
+</html>

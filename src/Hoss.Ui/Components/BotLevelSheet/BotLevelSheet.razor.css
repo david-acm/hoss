@@ -1,0 +1,226 @@
+/* The page behind dims; a tap on it cancels. */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--hoss-scrim);
+  animation: sheet-fade var(--hoss-motion-quick) linear;
+}
+
+/* A phone: a bottom sheet in thumb reach, the full width, rounded on top. */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 20px max(20px, var(--hoss-safe-bottom));
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-bottom: 0;
+  border-radius: var(--hoss-radius-large) var(--hoss-radius-large) 0 0;
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+  color: var(--hoss-text);
+  outline-style: none;
+  animation: sheet-up var(--hoss-motion-quick) ease-out;
+}
+
+.grabber {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-lines);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheet-title {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(19px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  color: var(--hoss-primary);
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sheet-line {
+  margin: 0;
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--hoss-text);
+}
+
+.levels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+/* One level: the robot, its name in the display face, one line of what it plays like. */
+.level {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 72px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.level.highlighted {
+  border-color: var(--hoss-primary);
+  box-shadow: var(--hoss-ring);
+}
+
+.level:disabled {
+  cursor: default;
+  opacity: .7;
+}
+
+.level-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  font-size: 22px;
+}
+
+.level-icon ::deep .bot-marker {
+  color: var(--hoss-primary);
+}
+
+.level-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.level-name {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  color: var(--hoss-primary);
+}
+
+.level-words {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(16px * var(--hoss-label-scale));
+  line-height: 1.2;
+  color: var(--hoss-text);
+}
+
+.last-time {
+  position: absolute;
+  top: -12px;
+  right: 14px;
+  padding: 2px 10px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .1em;
+}
+
+.close:focus-visible,
+.level:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* A wide screen (a desktop, a tablet held sideways): a dialog in the middle, not a sheet. */
+@media (min-width: 720px) {
+  .sheet {
+    top: 50%;
+    bottom: auto;
+    width: min(440px, calc(100% - 32px));
+    padding: 18px 22px 22px;
+    border-bottom: 2px solid var(--hoss-primary);
+    border-radius: var(--hoss-radius-large);
+    transform: translateY(-50%);
+    zoom: var(--hoss-zoom);
+    animation: sheet-fade var(--hoss-motion-quick) linear;
+  }
+
+  .grabber {
+    display: none;
+  }
+}
+
+/* Short phones (375×553, 360×640): a little less air, still 44px targets. */
+@media (max-height: 660px) {
+  .sheet {
+    gap: 8px;
+  }
+
+  .level {
+    min-height: 64px;
+    padding: 8px 14px;
+  }
+}
+
+@keyframes sheet-fade {
+  from { opacity: 0; }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-scrim,
+  .sheet {
+    animation: none;
+  }
+}

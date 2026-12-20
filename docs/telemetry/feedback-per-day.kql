@@ -1,0 +1,5 @@
+customEvents
+| where timestamp > ago(30d)
+| where name == "Hoss.FeedbackSubmitted"
+| summarize Feedback = count() by Category = tostring(customDimensions.Category), Day = bin(timestamp, 1d)
+| render columnchart

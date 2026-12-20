@@ -1,0 +1,35 @@
+.hand {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--hand-gap, 6px);
+  padding-top: 32px;
+}
+
+/* Your cards are the control for this move (play, give up, give): an accent bar under the hand marks it. Drawn
+   out of the layout, so the hand doesn't shift when the turn comes and goes. */
+.hand {
+  position: relative;
+}
+
+.hand.active::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -6px;
+  height: 3px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary);
+  animation: hand-ready var(--hoss-motion-pop) var(--hoss-motion-ease-out) backwards;
+}
+
+@keyframes hand-ready {
+  from { transform: scaleX(.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand.active::after {
+    animation: none;
+  }
+}

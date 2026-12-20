@@ -1,0 +1,75 @@
+using Hoss.Ui;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
+
+namespace Hoss.UiTests;
+
+/// <summary>
+/// The real hub client on SignalR's own transport (what the app runs; the chaos harness swaps only the transport). With
+/// nothing listening the page still works, without live updates: the failed connect is logged, never thrown.
+/// </summary>
+public class GameHubClientShould
+{
+  [Fact]
+  public async Task Log_no_live_updates_when_the_hub_cannot_be_reached()
+  {
+    var log = new ListLog();
+    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), log);   // the discard port: refused at once
+    var raised = 0;
+    hub.GameChanged += () => { raised++; return Task.CompletedTask; };
+
+    await hub.ConnectAsync(42);
+
+    log.Entries.Should().ContainSingle().Which.Should().Match<(LogLevel Level, string Message)>(
+      e => e.Level == LogLevel.Information && e.Message.StartsWith("No live updates for game 42"));
+    raised.Should().Be(0);
+  }
+
+  [Fact]
+  public async Task Send_no_reaction_without_a_live_connection()
+  {
+    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog());
+
+    (await hub.ReactAsync(42, 1, "token", "nice")).Should().BeNull("a reaction belongs to its moment: never queued");
+  }
+
+  [Fact]
+  public async Task Hold_no_lesson_without_a_live_connection()
+  {
+    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog());
+
+    (await hub.HoldForLessonAsync(42, 1, "token", hold: true)).Should().BeNull("the bots simply do not wait");
+  }
+
+  [Fact]
+  public void Retry_on_signalrs_schedule_and_then_every_30_seconds_without_giving_up()
+  {
+    var hub = new Schedule();
+
+    Enumerable.Range(0, 6).Select(hub.Delay).Should().Equal(
+      TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    hub.Delay(int.MaxValue).Should().Be(TimeSpan.FromSeconds(30));
+  }
+
+  private sealed class Schedule() : GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog())
+  {
+    public TimeSpan Delay(int retry) => RetryDelay(retry);
+  }
+
+  private sealed class Navigation : NavigationManager
+  {
+    public Navigation(string baseUri) => Initialize(baseUri, baseUri);
+  }
+
+  private sealed class ListLog : ILogger<GameHubClient>
+  {
+    public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+      Entries.Add((logLevel, formatter(state, exception)));
+  }
+}

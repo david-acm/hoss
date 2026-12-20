@@ -1,0 +1,333 @@
+/* The low band, behind everything (like the Snowfall), on ground nothing else uses (the owner: walking behind the
+   foot's links they caught the eye). On a desktop or tablet the column ends well above the foot, which sits fixed in
+   the bottom-left corner: the riders cross just above it (--above-foot: its 44px row, 4px off the bottom, and a little
+   air), the star high on the right, where nothing is. The high pass rides --lift above it (hoss-wise-men.js), so the
+   band clips only at the sides, never above. Where the column comes down close to the band hoss-wise-men.js walks the
+   riders smaller (--size, never below --min-size) rather than behind its last line. On a tablet held upright the page,
+   its foot included, is zoomed (--hoss-screen-zoom): the band rises with the foot's row. */
+.wise-men {
+  --size: 76px;
+  --min-size: 40px;
+  --above-foot: calc(52px * var(--hoss-screen-zoom));
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--hoss-safe-bottom, 0px) + var(--above-foot));
+  height: 150px;
+  z-index: -1;
+  clip-path: inset(-200vh 0 0 0);
+  opacity: var(--hoss-xmas-faded-opacity);
+  color: var(--hoss-xmas-faded);
+  pointer-events: none;
+}
+
+.guiding-star {
+  position: absolute;
+  top: 0;
+  right: 14%;
+  width: 22px;
+  height: 30px;
+}
+
+.guiding-star path {
+  fill: currentColor;
+}
+
+/* The three, walking left to right: across the high pass and out, then in again on the low pass towards the star, and
+   round again. A pass's length is set per screen width so the camels cover about one stride of ground per stride.
+   The lane carries them between the passes: as tall as the climb (--lift, measured by hoss-wise-men.js), lifted its
+   own height for the high pass (a percentage, which follows --lift as it changes; a var() inside keyframes may not),
+   on the same clock as the ride. */
+.lane {
+  --ride-now: var(--ride);
+  --walk: calc(var(--ride-now) * 2);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--lift, 0px);
+  animation: wise-men-lane var(--walk) linear calc(var(--ride-now) * -.4) infinite;
+}
+
+.procession {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--size) * 2.66);
+  height: var(--size);
+  margin-left: calc(var(--size) * -1.33);
+  animation: wise-men-ride var(--walk) linear calc(var(--ride-now) * -.4) infinite;
+}
+
+.king {
+  --gait: calc(var(--stride) * var(--k));
+  position: absolute;
+  left: calc(var(--size) * var(--x));
+  bottom: 0;
+  width: calc(var(--size) * var(--k));
+  height: calc(var(--size) * var(--k));
+  overflow: visible;
+}
+
+.king path {
+  fill: currentColor;
+}
+
+/* The far legs, behind the body, a shade lighter so the near pair reads in front. */
+.far path {
+  fill-opacity: .55;
+}
+
+/* One walk cycle (a stride) for every moving part; each king starts at his own point in it (--phase). The far pair
+   steps half a stride after the near pair: camels pace, both legs of a side together. */
+.leg, .shin, .camel, .neck, .tail, .rider, .cape, .robe, .arm {
+  animation-duration: var(--gait);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-delay: calc(var(--gait) * var(--phase) * -1);
+}
+
+.leg {
+  animation-name: wise-men-step;
+}
+
+.shin {
+  animation-name: wise-men-knee;
+}
+
+.far .leg,
+.far .shin {
+  animation-delay: calc(var(--gait) * (var(--phase) + .5) * -1);
+}
+
+/* Two footfalls a stride: the body rises and rocks twice, the rider follows a moment later. */
+.camel {
+  animation-name: wise-men-bob;
+  transform-origin: 48px 60px;
+}
+
+.neck {
+  animation-name: wise-men-nod;
+  transform-origin: 70px 45px;
+}
+
+.tail {
+  animation-name: wise-men-swish;
+  transform-origin: 23px 46px;
+}
+
+.rider {
+  animation-name: wise-men-sway;
+  transform-origin: 47px 29px;
+}
+
+.cape {
+  animation-name: wise-men-carry;
+  transform-origin: 44px 13px;
+}
+
+.robe {
+  animation-name: wise-men-swing;
+  transform-origin: 47px 28px;
+}
+
+.arm {
+  animation-name: wise-men-carry;
+  transform-origin: 50px 15px;
+}
+
+/* Neon: the same figures as thin glowing outlines. */
+.arcade .king path,
+.arcade .guiding-star path {
+  fill: var(--hoss-clear);
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.arcade .far path {
+  stroke-opacity: .55;
+}
+
+.arcade .procession,
+.arcade .guiding-star {
+  filter: var(--hoss-xmas-glow);
+}
+
+/* While the page is hidden (hoss-card-motion.js marks it) nothing walks. */
+:root[data-page-hidden] .lane,
+:root[data-page-hidden] .procession,
+:root[data-page-hidden] .king * {
+  animation-play-state: paused;
+}
+
+/* A phone: the column runs the page's full width down to its foot, so the only free ground is the strip under the foot,
+   at the screen's bottom edge (into the home indicator's band: decoration may sit there). Smaller riders, the star on
+   their own line ahead of them on the right, and the ride ends short of it, so they come to the star and fade out under
+   it rather than walk through it (a shorter ride: --ride-phone). */
+@media (max-width: 719px) {
+  .wise-men {
+    --size: 64px;
+    bottom: 0;
+    height: var(--size);
+  }
+
+  .guiding-star {
+    right: 6%;
+  }
+
+  .lane {
+    --ride-now: var(--ride-phone);
+    --walk: calc(var(--ride-now) * 1.75);
+    animation-name: wise-men-lane-phone;
+  }
+
+  .procession {
+    --ride-end: calc(44vw - var(--size) * 1.33 - 30px);
+    animation-name: wise-men-ride-phone;
+  }
+}
+
+/* No ground anywhere (hoss-wise-men.js, data-passes="none"): they stay out rather than walk behind the links, still
+   laid out so the page is measured again as it changes. */
+.wise-men[data-passes="none"] {
+  visibility: hidden;
+}
+
+/* A short phone with a game to go back to: its column fills the screen down to the foot, so there is no ground
+   left to cross. They stay out rather than walk behind the links. */
+@media (max-width: 719px) and (max-height: 650px) {
+  :root:has(.landing.resuming) .wise-men {
+    display: none;
+  }
+}
+
+@media (min-width: 1600px) {
+  .lane {
+    --ride-now: var(--ride-wide);
+  }
+}
+
+/* Two passes, half the walk each: the high one (the lane lifted, just below the logo) across and out on the right,
+   then, unseen, down to the low band and in again from the left. */
+@keyframes wise-men-ride {
+  0% { transform: translateX(-60vw); opacity: 0; }
+  4% { opacity: 1; }
+  46% { opacity: 1; }
+  50% { transform: translateX(40vw); opacity: 0; }
+  50.01% { transform: translateX(-60vw); opacity: 0; }
+  54% { opacity: 1; }
+  96% { opacity: 1; }
+  100% { transform: translateX(var(--ride-end, 40vw)); opacity: 0; }
+}
+
+/* No ground for the low band (hoss-wise-men.js, data-passes="high"): both passes walk high, the lane lifted throughout.
+   A phone's star stands on the riders' own line: it rises with them (and the cross under it, SeasonCross). */
+.wise-men[data-passes="high"] .lane {
+  transform: translateY(-100%);   /* where nothing animates, too */
+  animation-name: wise-men-lane-high;
+}
+
+.wise-men[data-passes="high"] .guiding-star {
+  transform: translateY(calc(var(--wise-men-star-lift, 0px) * -1));
+}
+
+@keyframes wise-men-lane-high {
+  0%, 100% { transform: translateY(-100%); }
+}
+
+@keyframes wise-men-lane {
+  0%, 50% { transform: translateY(-100%); }
+  50.01%, 100% { transform: translateY(0); }
+}
+
+/* A phone: the low pass ends short of the star (--ride-end, about three quarters of the way), so the walk is split
+   by distance, 4 to 3, and the feet keep their pace on both. */
+@keyframes wise-men-ride-phone {
+  0% { transform: translateX(-60vw); opacity: 0; }
+  4.5% { opacity: 1; }
+  52.5% { opacity: 1; }
+  57% { transform: translateX(40vw); opacity: 0; }
+  57.01% { transform: translateX(-60vw); opacity: 0; }
+  61% { opacity: 1; }
+  96% { opacity: 1; }
+  100% { transform: translateX(var(--ride-end, 40vw)); opacity: 0; }
+}
+
+@keyframes wise-men-lane-phone {
+  0%, 57% { transform: translateY(-100%); }
+  57.01%, 100% { transform: translateY(0); }
+}
+
+/* A leg: planted forward, pushed back under the body (the stance), then lifted and swung forward. */
+@keyframes wise-men-step {
+  0% { transform: rotate(-17deg); }
+  58% { transform: rotate(15deg); animation-timing-function: ease-in-out; }
+  100% { transform: rotate(-17deg); }
+}
+
+/* The knee folds the hoof back as the leg lifts, and straightens before it lands. */
+@keyframes wise-men-knee {
+  0%, 52% { transform: rotate(0deg); }
+  76% { transform: rotate(48deg); }
+  94%, 100% { transform: rotate(0deg); }
+}
+
+@keyframes wise-men-bob {
+  0%, 50%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-1.6px) rotate(-1deg); }
+  75% { transform: translateY(-1.6px) rotate(1deg); }
+}
+
+@keyframes wise-men-nod {
+  0%, 50%, 100% { transform: rotate(2deg); }
+  25%, 75% { transform: rotate(-3deg); }
+}
+
+@keyframes wise-men-swish {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes wise-men-sway {
+  0%, 50%, 100% { transform: translateY(0) rotate(1.5deg); }
+  30% { transform: translateY(-1.2px) rotate(-2deg); }
+  80% { transform: translateY(-1.2px) rotate(2.5deg); }
+}
+
+@keyframes wise-men-swing {
+  0%, 50%, 100% { transform: skewX(4deg); }
+  25%, 75% { transform: skewX(-5deg); }
+}
+
+@keyframes wise-men-carry {
+  0%, 100% { transform: rotate(3deg); }
+  50% { transform: rotate(-4deg); }
+}
+
+/* Reduced motion: a still procession, caught in mid-stride, standing on the high pass beside the logo where the three
+   fit to its left (--still-x, --still-lift: hoss-wise-men.js), else on the low band. */
+@media (prefers-reduced-motion: reduce) {
+  .lane,
+  .procession,
+  .king * {
+    animation: none;
+  }
+
+  .lane {
+    height: var(--still-lift, 0px);
+    transform: translateY(-100%);
+  }
+
+  .procession {
+    transform: translateX(var(--still-x, 0px));
+  }
+
+  .near .leg {
+    transform: rotate(-9deg);
+  }
+
+  .far .leg {
+    transform: rotate(8deg);
+  }
+}

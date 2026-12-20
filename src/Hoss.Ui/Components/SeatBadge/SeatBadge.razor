@@ -1,0 +1,68 @@
+@namespace Hoss.Ui.Components
+@* A seat at the table, kept minimal: team marker and name (and the bot marker for a bot). Whose turn: the accent ring (it closes in when the turn arrives). Sitting out (the
+   partner of a lone player): dimmed, dashed, OUT. Left (the player left and no bot took the seat yet): dimmed, dashed, LEFT.
+   In season a Santa hat sits on its top-left corner (SantaHat). *@
+
+<div class="seat-badge @(Turn ? "turn" : "") @(Turn && Arrived ? "arrived" : "") @(Out || Left ? "out" : "")" data-testid="seat-badge-@Seat"
+     aria-label="@Label">
+  <SantaHat />
+  <TeamMarker Us="Us" />
+  <span class="name">@Name</span>
+  @if (Bot is { } level)
+  {
+    <BotMarker Level="level" Face="Face" />
+  }
+  @ChildContent
+  @if (Left)
+  {
+    <span class="out-tag" data-testid="left-tag">@W.Table.LeftTag</span>
+  }
+  else if (Out)
+  {
+    <span class="out-tag">@W.Table.OutTag</span>
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public int Seat { get; set; }
+
+  [Parameter, EditorRequired]
+  public string Name { get; set; } = "";
+
+  /// <summary>On the viewer's team.</summary>
+  [Parameter]
+  public bool Us { get; set; }
+
+  [Parameter]
+  public bool Turn { get; set; }
+
+  /// <summary>The turn just came to this seat: the ring closes in on it.</summary>
+  [Parameter]
+  public bool Arrived { get; set; }
+
+  [Parameter]
+  public bool Out { get; set; }
+
+  /// <summary>The player left the game and the seat waits for a bot (or for them).</summary>
+  [Parameter]
+  public bool Left { get; set; }
+
+  /// <summary>The level of the bot in this seat; null for a person.</summary>
+  [Parameter]
+  public BotLevel? Bot { get; set; }
+
+  /// <summary>The bot's own face (the BotVoices flag); null for the plain bot mark.</summary>
+  [Parameter]
+  public BotFace? Face { get; set; }
+
+  /// <summary>A short tag after the name for the stage at hand (the seat's bid while bidding).</summary>
+  [Parameter]
+  public RenderFragment? ChildContent { get; set; }
+
+  private string Label => W.Table.SeatLabel(Name, Us, Bot is { } level ? W.Bots.Bot(level) : "", Turn, Out, Left);
+}

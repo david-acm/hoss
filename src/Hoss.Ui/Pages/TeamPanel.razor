@@ -1,0 +1,107 @@
+@* One partnership and its two seats. Once the viewer sits, the teams are US and THEM; before that each is named by
+   its players ("TEAM ALICE & CAROL", or "OPEN TEAM"). The join button seats you at the team's lowest free seat;
+   + ADD BOT, offered on that seat to a seated player, asks the level (BotLevelSheet) and puts a bot there instead. A bot seat shows its marker and level.
+   The panel's children (name, two seats, join) sit on the lobby's shared grid rows, so seats line up across teams. *@
+
+<div class="team-panel @(Us ? "us" : "them")" data-testid="@($"team-{Team}")">
+  <div class="team-name" data-testid="team-name"><TeamMarker Us="Us" />@Name</div>
+
+  @foreach (var seat in Seat.Of(Team))
+  {
+    var player = Players.FirstOrDefault(p => p.Seat == seat.Number);
+    var firstFree = player is null && seat.Number == FirstFreeSeat;
+    <div class="seat @(player is not null && player.PlayerId == MyPlayerId ? "mine" : "") @(player is null ? "empty" : "")" data-testid="seat-@seat.Number">
+      @if (player is null)
+      {
+        <span class="player-name muted">@W.Lobby.EmptySeat</span>
+        @if (firstFree && ShowAddBot)
+        {
+          <MudButton Variant="Variant.Outlined"
+                     Color="Color.Primary"
+                     Disabled="AddBotDisabled"
+                     Class="add-bot"
+                     aria-label="@BotTarget"
+                     data-testid="@($"add-bot-{Team}")"
+                     OnClick="() => OnAddBot.InvokeAsync()"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>@W.Lobby.AddBot</MudButton>
+        }
+      }
+      else
+      {
+        <span class="player-name">@player.Name@(player.PlayerId == MyPlayerId ? W.Lobby.You : "")</span>
+        <span class="seat-tags">
+          @if (player.Bot is { } level)
+          {
+            <BotMarker Level="level" ShowLevel="true" />
+          }
+          <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? W.Lobby.Ready : W.Lobby.NotReady)</span>
+        </span>
+      }
+    </div>
+  }
+
+  @if (ShowJoin && Players.Count < 2)
+  {
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               FullWidth="true"
+               Disabled="JoinDisabled"
+               Class="join"
+               data-testid="@($"join-{Team}")"
+               OnClick="() => OnJoin.InvokeAsync(Team)"><SnowCap Variant="@(Team == Team.NorthSouth ? 2 : 1)" />@W.Lobby.Join</MudButton>
+  }
+</div>
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public Team Team { get; set; }
+
+  /// <summary>The viewer's team (or, before they sit down, the first team): drawn with the filled ● marker.</summary>
+  [Parameter]
+  public bool Us { get; set; }
+
+  /// <summary>The viewer has a seat: the teams are US and THEM.</summary>
+  [Parameter]
+  public bool Seated { get; set; }
+
+  [Parameter, EditorRequired]
+  public IReadOnlyList<PlayerView> Players { get; set; } = [];
+
+  [Parameter]
+  public int? MyPlayerId { get; set; }
+
+  /// <summary>Offer the join button (when the viewer isn't seated and the team has a free seat).</summary>
+  [Parameter]
+  public bool ShowJoin { get; set; }
+
+  /// <summary>Shown but not clickable yet, e.g. until a name is entered.</summary>
+  [Parameter]
+  public bool JoinDisabled { get; set; }
+
+  [Parameter]
+  public EventCallback<Team> OnJoin { get; set; }
+
+  /// <summary>Offer to fill the team's first free seat with a bot.</summary>
+  [Parameter]
+  public bool ShowAddBot { get; set; }
+
+  [Parameter]
+  public bool AddBotDisabled { get; set; }
+
+  /// <summary>Seat a bot on this team (the lobby asks which level).</summary>
+  [Parameter]
+  public EventCallback OnAddBot { get; set; }
+
+  /// <summary>Where a joiner or a bot would sit: the team's lowest free seat (the server picks the same one).</summary>
+  private int? FirstFreeSeat => Seat.Of(Team).Select(s => (int?)s.Number).FirstOrDefault(n => Players.All(p => p.Seat != n));
+
+  /// <summary>"US" / "THEM" once seated; before that the team's players by seat ("TEAM ALICE &amp; CAROL"), or "OPEN TEAM".</summary>
+  private string Name => Seated ? (Us ? W.Lobby.Us : W.Lobby.Them)
+    : Players.Count == 0 ? W.Lobby.OpenTeam
+    : W.Lobby.Team(string.Join(W.Lobby.And, Players.OrderBy(p => p.Seat).Select(p => p.Name.ToUpperInvariant())));
+
+  /// <summary>+ ADD BOT read out: "Add a bot to your team".</summary>
+  private string BotTarget => Seated ? (Us ? W.Lobby.AddBotToYourTeam : W.Lobby.AddBotToOtherTeam) : W.Lobby.AddBotTo(Name);
+}

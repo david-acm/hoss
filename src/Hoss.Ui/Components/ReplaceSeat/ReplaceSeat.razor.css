@@ -1,0 +1,59 @@
+.replace-seat {
+  zoom: var(--hoss-zoom);   /* grows with the seat badge on a large desktop */
+  display: flex;
+  justify-content: center;
+}
+
+.replace,
+.level {
+  min-height: 44px;
+  padding: 2px 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.levels {
+  display: flex;
+  gap: 6px;
+}
+
+.level {
+  padding: 2px 8px;
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-label);
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .04em;
+}
+
+/* A level that seats a stand-in bot is an action: polished brass while it can be pressed. */
+.level:not(:disabled) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
+}
+
+.replace:disabled,
+.level:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.replace:focus-visible,
+.level:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}

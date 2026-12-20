@@ -1,0 +1,76 @@
+# Dependency updates, kept to a handful of PRs a week (Farkle drowned in ~72 single-package PRs).
+# A dependency joins the FIRST group whose pattern matches, so the order below matters:
+# Microsoft.AspNetCore.Mvc.Testing must land in `aspnetcore`, not `test`, because every ASP.NET
+# package has to stay on one servicing release (bumping them one at a time fails restore with NU1605).
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    # A major version (e.g. an 11.x Microsoft package on a .NET 10 app) is a planned upgrade, not a weekly bump.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # FluentAssertions 8.x and later is under a commercial licence (Xceed); the owner keeps the
+      # Apache-2.0 7.x line, so no 8.x is ever proposed, not even as a minor bump.
+      - dependency-name: "FluentAssertions"
+        versions: [">= 8.0.0"]
+    groups:
+      # CLAUDE.md: keep the Wolverine family on one version; Polecat/JasperFx move with it.
+      critter-stack:
+        patterns: ["WolverineFx*", "Polecat*", "JasperFx*", "Weasel*", "Microsoft.Data.SqlClient*"]
+      aspnetcore:
+        patterns: ["Microsoft.AspNetCore*", "Microsoft.Extensions*"]
+      test:
+        patterns: ["Alba", "Testcontainers*", "FluentAssertions", "Microsoft.NET.Test.Sdk", "xunit*", "bunit*", "Microsoft.Playwright"]
+      other:
+        patterns: ["*"]
+        # Spelled out so a package in a group above can never land here too (#70 swallowed them all).
+        exclude-patterns: ["WolverineFx*", "Polecat*", "JasperFx*", "Weasel*", "Microsoft.Data.SqlClient*",
+                           "Microsoft.AspNetCore*", "Microsoft.Extensions*",
+                           "Alba", "Testcontainers*", "FluentAssertions", "Microsoft.NET.Test.Sdk", "xunit*", "bunit*", "Microsoft.Playwright"]
+      # Security fixes (Dependabot security updates, if switched on) arrive as one PR, not one per advisory.
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # Third-party actions are pinned to a full commit SHA with the release tag in a trailing comment
+  # (`uses: azure/login@<sha> # v3.1.0`); Dependabot bumps the SHA and the comment together.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The Dockerfile's sdk/aspnet base images (floating 10.0 tags today, so this mostly matters once
+  # they are pinned to a patch or digest).
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 2
+    # Patch tags are pinned in the Dockerfile so these PRs show up; a new major (.NET 11) is a
+    # retargeting job (global.json, every project, Wolverine/Polecat/MudBlazor support), not a bump.
+    ignore:
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      dotnet-images:
+        patterns: ["*"]
+
+  # The tests' SQL Server 2025 image (tests/sql/Dockerfile, the one place it is written; docker-compose.yml builds it):
+  # pinned by digest, so a moved 2025-latest arrives here as a PR that CI tests, never silently mid-run.
+  - package-ecosystem: "docker"
+    directory: "/tests/sql"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1

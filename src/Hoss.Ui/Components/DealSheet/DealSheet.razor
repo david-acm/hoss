@@ -1,0 +1,64 @@
+@namespace Hoss.Ui.Components
+@* SEE THE HANDS (flag SeeTheHands): the scored hand as it was dealt, opened from the quiet link under the hand
+   summary and laid over it (never inside it). One row per seat, the viewer first, then their partner, then the
+   opponents: the name with its tags (DEALER, the winning bid, SAT OUT) and the six cards in the hand's trump order;
+   one line for the Hoss swap (what was asked and given, never the discard). BACK returns to the summary. *@
+
+<div class="deal-scrim" data-testid="deal-sheet-scrim">
+  <section class="deal" role="dialog" aria-modal="true" aria-labelledby="deal-title" data-testid="deal-sheet" @onkeydown="OnKeyDown">
+    <h2 id="deal-title" class="title" data-testid="deal-title">@W.Table.AsDealt(Review.HandNumber)</h2>
+
+    @foreach (var row in Review.Rows)
+    {
+      <div class="row @(row.Us ? "us" : "them")" data-testid="deal-row" data-seat="@row.Seat">
+        <div class="who">
+          <TeamMarker Us="row.Us" />
+          <span class="name">@row.Name</span>
+          @foreach (var tag in row.Tags)
+          {
+            <span class="tag">@tag</span>
+          }
+        </div>
+        <div class="cards">
+          @foreach (var card in row.Cards)
+          {
+            <PlayingCard Card="card" Trump="Trump" />
+          }
+        </div>
+      </div>
+    }
+
+    @if (Review.SwapLine is { } swap)
+    {
+      <div class="swap" data-testid="deal-swap"><SuitText Text="@swap" /></div>
+    }
+
+    <button type="button" class="main" data-testid="deal-close" @ref="_close" @onclick="OnClose">BACK</button>
+  </section>
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private ElementReference _close;
+
+  [Parameter, EditorRequired]
+  public DealReview Review { get; set; } = null!;
+
+  /// <summary>The hand's trump, so the trumps carry their band and the bars their mark.</summary>
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+      await _close.FocusAsync();
+  }
+}

@@ -1,0 +1,30 @@
+@namespace Hoss.Ui.Components
+@* The privacy policy and support pages, as a quiet pair of links: at the foot of the landing page and in the game
+   info sheet (there outside the table: a new tab on the web, the system browser in the iOS app, so the table stays
+   open and the LeaveGuard never asks). *@
+<nav class="legal-links" aria-label="@W.Links.About" @attributes="Attributes">
+  @if (NewTab)
+  {
+    <ExternalLink Href="/privacy">@W.Links.Privacy</ExternalLink>
+    <span class="dot" aria-hidden="true">·</span>
+    <ExternalLink Href="/support">@W.Links.Support</ExternalLink>
+  }
+  else
+  {
+    <a href="/privacy">@W.Links.Privacy</a>
+    <span class="dot" aria-hidden="true">·</span>
+    <a href="/support">@W.Links.Support</a>
+  }
+</nav>
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>Open the pages outside the table (from the info sheet).</summary>
+  [Parameter]
+  public bool NewTab { get; set; }
+
+  [Parameter(CaptureUnmatchedValues = true)]
+  public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

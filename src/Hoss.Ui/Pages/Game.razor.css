@@ -1,0 +1,920 @@
+/* The table screen: one column that always fits the viewport (100dvh, no scroll) — score bar, the other
+   three seats, the felt, the status line, your hand and the action bar. Sizes grow on larger screens. */
+.game {
+  /* Six cards and their gaps across the narrowest phone (344px), and a little smaller on a short one. */
+  --hand-card-w: min(56px, calc((100vw - 50px) / 6), calc(100dvh * .085));
+  --trick-card-w: 60px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* The screen less the phone's unsafe bands (MainLayout pads the page by them). */
+  height: calc(100dvh - var(--hoss-safe-top) - var(--hoss-safe-bottom));
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--hoss-text);
+}
+
+.top {
+  flex: none;
+  padding: 8px 0 0 4px;
+}
+
+/* A small painted HOSS sign in the display face (the landing page has the full plaque, Components/Logo); desktop only
+   (the phone's top bar is the score). */
+.top-logo {
+  display: none;
+}
+
+/* The other three seats sit around the felt at every width (the phone grid below, the desktop grid further down). */
+.seats {
+  display: contents;
+}
+
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The card backs and the side panel are desktop-only. */
+.seat ::deep .card-backs,
+.side {
+  display: none;
+}
+
+.felt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--hoss-table-rim);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-table);
+  box-shadow: var(--hoss-table-shadow);
+}
+
+/* The felt's brass frame (wood; none on neon): a band of sheen over the rim and the felt's outer edge, beveled like the
+   brass buttons (a light top edge, a darker foot), the dark inner edge of the table shadow showing inside it. Drawn as a ring (the content box masked out), it never catches a tap. */
+.felt::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 5px;
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-table-frame);
+  box-shadow: var(--hoss-brass-bevel);
+  -webkit-mask: linear-gradient(var(--hoss-text) 0 0) content-box, linear-gradient(var(--hoss-text) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* The felt's content for the stage; positioned like the felt itself, so it lays out as before. */
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tricks {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+}
+
+.stage-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 22px;
+  border: 2px dashed var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-scrim);
+  text-align: center;
+}
+
+.stage-title {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  color: var(--hoss-primary);
+}
+
+.stage-note {
+  font-size: 14px;
+  color: var(--hoss-text-muted);
+}
+
+/* The felt's edges in the team colours: yours along the top and bottom (your partner across, you), theirs along the
+   left and right (the opponents). Thin, inside the rim, short of the corners. */
+.felt-edge {
+  position: absolute;
+  pointer-events: none;
+  border-radius: var(--hoss-radius-pill);
+}
+
+.felt-edge.us {
+  background: var(--hoss-felt-edge-us);
+}
+
+.felt-edge.them {
+  background: var(--hoss-felt-edge-them);
+}
+
+.felt-edge.edge-top,
+.felt-edge.edge-bottom {
+  left: 16%;
+  right: 16%;
+  height: 3px;
+}
+
+.felt-edge.edge-top { top: 7px; }
+.felt-edge.edge-bottom { bottom: 7px; }
+
+.felt-edge.edge-left,
+.felt-edge.edge-right {
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+}
+
+.felt-edge.edge-left { left: 7px; }
+.felt-edge.edge-right { right: 7px; }
+
+/* Your winning bid's small tag, centred on the felt's bottom edge: the seat you sit in. */
+.my-bid {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 4;
+  translate: -50% 50%;
+  display: flex;
+}
+
+.my-bid:empty {
+  display: none;
+}
+
+/* The bid winner's small "bid 4", in a badge (it grows with the badge) or by your seat (it grows on a large desktop). */
+.won-bid {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-primary);
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(12px * var(--hoss-label-scale));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.won-bid .who {
+  color: var(--hoss-text-muted);
+}
+
+/* The trump beside the winning bid, on a small card-face tile (the suit's own colour reads on the face in every theme). */
+.bid-suit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.bid-suit.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.bid-suit.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+.my-bid .won-bid {
+  zoom: var(--hoss-zoom);
+}
+
+.game ::deep .status-line {
+  flex: none;
+}
+
+/* Under the hand summary the line has nothing to add, and on a short phone it would show between the summary's panels. */
+.game[data-summary] ::deep .status-line {
+  visibility: hidden;
+}
+
+.hand-row {
+  --card-w: var(--hand-card-w);
+  position: relative;
+  flex: none;
+  min-height: calc(var(--hand-card-w) * 1.4 + 32px);
+  display: flex;
+  justify-content: center;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  min-height: 56px;
+  padding: 10px 2px 20px;
+}
+
+.actions button {
+  height: 56px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--hoss-radius);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  line-height: 1.35;
+  letter-spacing: .07em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.actions .quiet {
+  width: 120px;
+  flex: none;
+  border-color: var(--hoss-lines);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+}
+
+.actions button svg {
+  flex: none;
+}
+
+.actions .main {
+  flex: 1;
+  border-color: var(--hoss-primary);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.actions .main.swap {
+  border-color: var(--hoss-secondary);
+  background: var(--hoss-secondary);
+  color: var(--hoss-secondary-contrast);
+}
+
+/* Not your move yet (or nothing chosen): the main button stays quiet, an outline only, so the one control that
+   does take the move (your hand, the bid pad) is what stands out. Once it can be pressed it fills and rings. */
+.actions .main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-clear);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
+.actions .main:not(:disabled) {
+  box-shadow: var(--hoss-ring);
+  animation: main-ready var(--hoss-motion-pop) var(--hoss-motion-ease-spring);
+}
+
+.actions .main.swap:not(:disabled) {
+  box-shadow: var(--hoss-ring-discard);
+}
+
+/* The live main button in polished brass: the face and bevel, then the ring standing off it across a dark gap (wood). */
+.actions .main:not(:disabled):not(.swap) {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-ring-live);
+}
+
+@keyframes main-ready {
+  from { transform: scale(.96); }
+  60% { transform: scale(1.03); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions .main:not(:disabled) {
+    animation: none;
+  }
+}
+
+.actions button:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* The game-won screen lays itself out (two columns on a wide screen), so it gets the whole width. */
+.game[data-stage="Finished"] {
+  max-width: none;
+}
+
+/* Phones (< 1024px), and tablets held upright (a tablet step further down scales it up): a table too. The felt fills the middle; your partner's badge straddles its top edge, the
+   opponents sit on its left and right edges (the bid winner's "bid 4" under a badge), your own "bid 4" straddles its bottom
+   edge and your hand is below. The trick spreads over the felt between them, each card by its player's seat. */
+@media (max-width: 1023px), (orientation: portrait) {
+  .game:not([data-stage="Finished"]) {
+    --side-seat-w: clamp(78px, calc(25vw - 16px), 104px);   /* the opponents' badges keep more of a name where there is room */
+    --felt-side-clear: calc(var(--side-seat-w) + 18px);   /* a side card's WINNING tag overhangs its card */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas: "top" "felt" "coach" "status" "hand" "actions";
+  }
+
+  .top { grid-area: top; }
+  /* The side panel's parts join the column: only the coach shows (the game info is the ⓘ sheet here). */
+  .side { display: contents; }
+  .side .info { display: none; }
+  .coach-row { grid-area: coach; margin-bottom: 4px; }
+  .game ::deep .status-line { grid-area: status; }
+  .hand-row { grid-area: hand; }
+  .actions { grid-area: actions; }
+
+  /* Half a badge of margin above the felt and a little below: the top seat and your tag sit on the rim.
+     The felt is a size container: the cards on it (TrickArea, BidCards) are sized from its own height and width, so
+     a short phone (or a tall bid pad) gets smaller cards rather than cards on top of each other. The four spots sit
+     between the insets: top, bottom, and the side seats' width on the left and right. */
+  .felt {
+    --inset-top: 54px;
+    --inset-bottom: 38px;
+    --trick-inset: var(--inset-top) var(--felt-side-clear) var(--inset-bottom);
+    /* Room for the spots, and each spot's name under its card (13px label + gap); on a short felt the names go (the
+       seats say who), so --spot-label is 0 below 400px of felt. */
+    --spot-h: calc(100cqh - var(--inset-top) - var(--inset-bottom));
+    --spot-w: calc(100cqw - 2 * var(--felt-side-clear));
+    --spot-label: clamp(0px, (100cqh - 399px) * 1000, 19px);
+    /* The larger of two layouts that both keep the spots apart: three rows (the side cards between the top and bottom
+       ones, with a tag above any card, and clear of each other), or two rows with the side cards beside the top and
+       bottom ones. */
+    --trick-card-w: clamp(34px, max(
+      min(60px, var(--spot-w) / 2.9, (var(--spot-h) - 3 * var(--spot-label) - 52px) / 4.2),
+      min(60px, var(--spot-w) / 4.5, (var(--spot-h) - 2 * var(--spot-label) - 20px) / 2.8)), 60px);
+    --bid-card-w: var(--trick-card-w);
+    container-type: size;
+    grid-area: felt;
+    margin: 17px 0 13px;
+  }
+
+  /* While a trick is played the tricks line runs along the bottom: the bottom card starts above it. */
+  .game[data-stage="Playing"] .felt {
+    --inset-bottom: calc(36px + var(--spot-label) * 2);   /* the tricks line may take two lines on a narrow felt */
+  }
+
+  .seat {
+    grid-area: felt;
+    z-index: 4;
+  }
+
+  /* In season the partner's hat is a size smaller: it sits just under the score. */
+  .seat-top ::deep .santa-hat {
+    top: -10px;
+    left: -7px;
+    width: 19px;
+    height: 17px;
+  }
+
+  /* The seat across sits on the felt's top edge, above the opponents on the sides: its name has the whole edge. */
+  .seat-top {
+    align-self: start;
+    justify-self: center;
+    max-width: calc(100% - 20px);
+  }
+
+  .seat-left,
+  .seat-right {
+    align-self: center;
+    flex-direction: column;
+    gap: 5px;
+    width: var(--side-seat-w);
+  }
+
+  .seat-left {
+    justify-self: start;
+    margin-left: 6px;
+  }
+
+  .seat-right {
+    justify-self: end;
+    margin-right: 6px;
+  }
+
+  .seat-left ::deep .seat-badge,
+  .seat-right ::deep .seat-badge {
+    max-width: 100%;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  /* The bid winner's "bid 4" hangs under a side badge, so a narrow badge keeps the whole name. */
+  .seat-left .won-bid,
+  .seat-right .won-bid {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    translate: -50% 5px;
+  }
+
+  /* A seat whose player left, for the people at the table: "Replace with a bot" stacks under its badge. */
+  .seat.replaceable {
+    flex-direction: column;
+  }
+
+  /* The stage's own content stays between the side seats and under the top one. */
+  .scene {
+    padding: 24px var(--felt-side-clear) 18px;
+    box-sizing: border-box;
+  }
+
+  /* While bids go round the bid cards sit in the trick spots: the bid order gets the felt's width under your spot
+     (and gives it up on a short felt, where the seats' turn ring and the spots say whose bid is next). */
+  .game[data-stage="Bidding"] .felt {
+    --inset-top: 34px;
+    --inset-bottom: calc(18px + var(--spot-label) * 2);
+  }
+
+  /* A seat that someone left, across the table: "Replace with a bot" hangs under its badge, so the top spot starts lower. */
+  .game .felt.top-replace {
+    --inset-top: 92px;
+  }
+
+  .game[data-stage="Bidding"] .scene {
+    padding: 24px 8px 18px;
+  }
+
+  /* Naming trump and the Hoss swap need the felt's width for their choices: the opponents step down the side
+     edges meanwhile, still facing each other. */
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
+    align-self: end;
+    margin-bottom: 64px;   /* room for the bid winner's "bid 4" under the badge */
+  }
+
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {
+    padding: 24px 8px 116px;
+  }
+
+  .tricks {
+    bottom: 16px;
+  }
+}
+
+/* Short phones (an iPhone SE or a 15 in Safari, a 360×640 Android): a lower action bar leaves the felt more room. */
+@media (max-width: 1023px) and (max-height: 700px) {
+  .actions {
+    min-height: 48px;
+    padding: 6px 2px 10px;
+  }
+
+  .actions button {
+    height: 48px;
+  }
+
+  .felt {
+    margin-bottom: 10px;
+  }
+
+  /* Naming trump and the swap: the opponents step down only to the felt's lower corners, so the choices keep the
+     felt's height (TrumpChoice and SwapPanel compact themselves on a short felt). */
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
+    margin-bottom: 30px;
+  }
+
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {
+    padding-bottom: 62px;
+  }
+}
+
+/* Medium screens (1280×800): bigger cards; height is the binding constraint. */
+@media (min-width: 900px) {
+  .game {
+    --hand-card-w: 72px;
+    --trick-card-w: 70px;
+  }
+}
+
+/* Tablets held upright (iPad mini 744×1133 to iPad Pro 13 1032×1376): the phone's table scaled up, like the phone
+   mockups on a bigger screen. Cards grow with the width (six in the hand with room to spare), the chrome zooms
+   (--hoss-zoom, HossTheme.TabletUpright), the side seats and the felt's insets make room for the bigger badges, and
+   the column takes the whole width, so the ⓘ button sits beside the feedback button as on a phone. */
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) {
+  .game {
+    --hand-card-w: min(112px, calc((100vw - 120px) / 6.6));
+    --trick-card-w: min(128px, calc((100vw - 120px) / 6.4));
+    max-width: none;
+  }
+
+  .game:not([data-stage="Finished"]) {
+    --side-seat-w: 160px;   /* a long name (Christopher) whole at the zoomed size */
+  }
+
+  /* The cards keep the tablet's size: the phone's felt-sized cards (and bid cards) are for phones. */
+  .game .felt {
+    --trick-card-w: min(128px, calc((100vw - 120px) / 6.4));
+    --bid-card-w: initial;
+    --trick-inset: 72px var(--felt-side-clear) 52px;
+    margin: 22px 0 16px;
+  }
+
+  .game[data-stage="Bidding"] .felt {
+    --trick-inset: 72px var(--felt-side-clear) 84px;
+  }
+
+  .game .scene {
+    padding-top: 30px;
+  }
+
+  .game .tricks {
+    bottom: 20px;
+  }
+
+  .hand-row {
+    min-height: calc(var(--hand-card-w) * 1.4 + 40px);
+  }
+}
+
+/* Large screens (1920×1080). */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .game {
+    --hand-card-w: 92px;
+    --trick-card-w: 92px;
+    max-width: 900px;
+  }
+
+  .game[data-stage="Finished"] {
+    max-width: none;
+  }
+}
+
+/* The suit on the CONFIRM button, on a card-face tile. */
+.suit-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-face);
+}
+
+.suit-chip.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.suit-chip.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+/* Desktop (≥ 1024px wide, held sideways): a real table. The felt in the middle with the other three seats around it
+   (badge and card backs), you, your hand and the main button below it, and a side panel on the right
+   keeping the game info in view (the ⓘ sheet still holds the settings, rules and leaving). */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .game:not([data-stage="Finished"]) {
+    --hand-card-w: 76px;
+    --trick-card-w: 76px;
+    --seat-back-w: 26px;
+    --side-w: 300px;
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 4fr) minmax(150px, 1fr) var(--side-w);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "top top top top"
+      "seat-top seat-top seat-top side"
+      "seat-left felt seat-right side"
+      "status status status side"
+      "hand hand hand side"
+      "actions actions actions side";
+    column-gap: 12px;
+    max-width: none;
+    padding: 0;
+  }
+
+  .game:not([data-stage="Finished"]) .top {
+    grid-area: top;
+    padding: 6px 20px;
+    border-bottom: 2px solid var(--hoss-lines);
+    background: var(--hoss-surface);
+  }
+
+  .seat {
+    gap: 10px;
+  }
+
+  .seat ::deep .card-backs {
+    display: flex;
+  }
+
+  .seat-top {
+    grid-area: seat-top;
+    justify-content: center;
+    padding-top: 12px;
+  }
+
+  .seat-left,
+  .seat-right {
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .seat-left {
+    grid-area: seat-left;
+    padding-left: 16px;
+  }
+
+  .seat-right {
+    grid-area: seat-right;
+  }
+
+  .seat ::deep .seat-badge {
+    max-width: 100%;
+  }
+
+  /* The trick spreads over the felt: the top card's tag clears the rim, the bottom card the tricks line. */
+  .felt {
+    --trick-inset: 24px 20px 48px;
+    grid-area: felt;
+    margin: 10px 0;
+  }
+
+  .game ::deep .status-line {
+    grid-area: status;
+    justify-content: center;
+  }
+
+  .hand-row {
+    grid-area: hand;
+  }
+
+  .actions {
+    grid-area: actions;
+    justify-content: center;
+    padding: 6px 0 16px;
+  }
+
+  .actions .main {
+    flex: 0 1 380px;
+  }
+
+  /* The bid pad as wide as the hand above it (six cards and their gaps), centred like the PLAY row. */
+  .actions ::deep .bid-pad {
+    flex: 0 1 calc(var(--hand-card-w) * 6 + 30px);
+  }
+
+  /* The side panel owns the game score here: the top bar keeps only the ⓘ button. */
+  .game:not([data-stage="Finished"]) .top ::deep .score {
+    display: none;
+  }
+
+  .game:not([data-stage="Finished"]) .top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .game:not([data-stage="Finished"]) .top ::deep .score-bar {
+    flex: 1;
+  }
+
+  .top-logo {
+    display: block;
+    padding: 6px 14px 4px 18px;
+    border-top: 3px double var(--hoss-brass-ink);
+    border-bottom: 3px double var(--hoss-brass-ink);
+    font-family: var(--hoss-font-display);
+    font-size: max(var(--hoss-display-min), calc(26px * var(--hoss-display-scale)));
+    line-height: 1;
+    letter-spacing: .12em;
+    /* Brass lettering: the button face clipped to the letters (flat yellow on neon). */
+    background: var(--hoss-brass-face);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: var(--hoss-clear);
+  }
+
+  /* The hand summary sits over the felt (with the seat above it), not the whole window: centred on the
+     felt, clear of the side panel, the top bar and the status line under the felt. */
+  .game ::deep .modal-scrim {
+    grid-row: 2 / 4;
+    grid-column: 1 / 4;
+  }
+
+  /* The last trick is always in the side panel here. */
+  .actions .quiet {
+    display: none;
+  }
+
+  .side .coach-row {
+    margin-bottom: 14px;
+  }
+
+  .side {
+    grid-area: side;
+    display: block;
+    min-height: 0;
+    padding: 18px;
+    box-sizing: border-box;
+    border-left: 2px solid var(--hoss-lines);
+    background: var(--hoss-surface);
+  }
+}
+
+/* A small desktop or a tablet held sideways (iPad mini, 1133px): a slightly wider side panel, so its TRICKS line keeps
+   to one row. */
+@media (min-width: 1024px) and (max-width: 1199px) and (orientation: landscape) {
+  .game:not([data-stage="Finished"]) {
+    --side-w: 332px;
+  }
+}
+
+/* Large desktop (1920×1080). */
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .game:not([data-stage="Finished"]) {
+    --hand-card-w: 96px;
+    --trick-card-w: 108px;
+    --seat-back-w: 32px;
+    --side-w: 360px;
+    --panel-card-w: 50px;
+  }
+}
+
+/* Desktop: the ⓘ sheet drops down from its button on the right instead of across the whole table. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .game ::deep .sheet {
+    left: auto;
+    width: 460px;
+    border-left: 2px solid var(--hoss-primary);
+    border-bottom-left-radius: var(--hoss-radius-large);
+  }
+}
+
+/* ---- Table transitions (TableMotion). Every one has its reduced-motion version at the end. ---- */
+
+/* A new stage slides onto the felt (one table, not a page swap), and the action area rises with it, once what was
+   leaving the table has gone (--enter-delay, Game.razor: the deal, the bids gathered, the swap's card). While it
+   waits it is hidden, so nothing can be tapped before it shows. */
+.scene[data-enter],
+.actions[data-enter] {
+  --enter-delay: 0ms; /* none unless something is still leaving the table (set inline) */
+}
+
+.scene[data-enter] {
+  animation: scene-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) var(--enter-delay) backwards;
+}
+
+.actions[data-enter] {
+  animation: actions-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) calc(var(--enter-delay) + var(--hoss-motion-quick) * .5) backwards;
+}
+
+@keyframes scene-in {
+  from { transform: translateX(7%) scale(.98); opacity: 0; filter: blur(2px); visibility: hidden; }
+  to { transform: none; opacity: 1; filter: none; visibility: visible; }
+}
+
+@keyframes actions-in {
+  from { transform: translateY(22px); opacity: 0; visibility: hidden; }
+  to { transform: none; opacity: 1; visibility: visible; }
+}
+
+/* The lone player's discard leaves from the middle of the hand. */
+.discard-ghost {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* The partner's card crossing the felt, for everyone but the lone player. */
+.handover {
+  --reach-x: min(30vw, 300px);
+  --reach-y: min(22vh, 220px);
+  --card-w: var(--trick-card-w);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  margin: calc(var(--trick-card-w) * -.7) 0 0 calc(var(--trick-card-w) * -.5);
+  pointer-events: none;
+}
+
+.handover[data-from="left"] { --from-x: calc(var(--reach-x) * -1); --from-y: 0px; }
+.handover[data-from="right"] { --from-x: var(--reach-x); --from-y: 0px; }
+.handover[data-from="top"] { --from-x: 0px; --from-y: calc(var(--reach-y) * -1); }
+.handover[data-from="bottom"] { --from-x: 0px; --from-y: var(--reach-y); }
+.handover[data-to="left"] { --to-x: calc(var(--reach-x) * -1); --to-y: 0px; }
+.handover[data-to="right"] { --to-x: var(--reach-x); --to-y: 0px; }
+.handover[data-to="top"] { --to-x: 0px; --to-y: calc(var(--reach-y) * -1); }
+.handover[data-to="bottom"] { --to-x: 0px; --to-y: var(--reach-y); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-enter],
+  .actions[data-enter] {
+    animation: fade-in var(--hoss-motion-quick) linear var(--enter-delay) backwards;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; visibility: hidden; }
+  to { visibility: visible; }
+}
+
+/* In season: a small ornament pinned in the felt's top-left corner, clear of the seats, the trick and the team strips. */
+.felt ::deep .season-sprig.felt-corner {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 1;
+  width: calc(32px * var(--hoss-zoom));
+  height: auto;
+}
+
+/* In season: a small cross in the felt's top-right corner, opposite the ornament, clear of the seats and the trick. */
+.felt ::deep .season-cross.felt-corner-right {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  z-index: 1;
+  width: calc(13px * var(--hoss-zoom));
+  height: calc(17px * var(--hoss-zoom));
+}
+
+/* LEARN TO PLAY (Components/Coach): the coach's own row sits between the felt and your name on the phone (the grid's
+   coach area) and at the top of the side panel on a desktop; nothing of it is on the felt but the trump ladder. */
+.coach-row {
+  min-width: 0;
+}
+
+/* The seating intro's tags, under each badge in the teams' colours. */
+.coach-seat-tag {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 5px;
+  z-index: 6;
+  padding: 1px 8px;
+  border: 2px solid var(--hoss-team-them);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  color: var(--hoss-team-them);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(11px * var(--hoss-label-scale));
+  letter-spacing: .06em;
+  white-space: nowrap;
+  animation: coach-tag-in var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+.coach-seat-tag.us {
+  border-color: var(--hoss-team-us);
+  color: var(--hoss-team-us);
+}
+
+/* The one move the coach suggests glows: a ring in the accent colour, breathing. Advice only: everything legal plays. */
+.game ::deep [data-coach="focus"] {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-primary);
+  outline-offset: 2px;
+  animation: coach-glow var(--hoss-motion-breathe) ease-in-out infinite;
+}
+
+@keyframes coach-glow {
+  0%, 100% { outline-offset: 2px; }
+  50% { outline-offset: 5px; }
+}
+
+@keyframes coach-tag-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game ::deep [data-coach="focus"],
+  .coach-seat-tag { animation: none; }
+}

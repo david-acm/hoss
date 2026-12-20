@@ -1,0 +1,92 @@
+using Hoss.Testing;
+using Alba;
+using Hoss.Features.Bots;
+using Hoss.Features.DealHand;
+using Hoss.Features.FeedbackInbox;
+using Hoss.Realtime;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Polecat;
+using Testcontainers.MsSql;
+using Wolverine;
+
+namespace Hoss.WebTests.Harness;
+
+/// <summary>One SQL Server container and one Alba host per test collection.</summary>
+public sealed class AppFixture : IAsyncLifetime
+{
+  // Polecat uses the native json column type, which needs SQL Server 2025.
+  private readonly MsSqlContainer _sql = new MsSqlBuilder(SqlServerImage.Name).Build();
+
+  /// <summary>Every deal in the tests shuffles with this seed, so a dealt hand is the same on every run.</summary>
+  public const int ShuffleSeed = 2026;
+
+  private readonly SeededRandom _shuffle = new(ShuffleSeed);
+
+  /// <summary>The feedback inbox's key in the tests (a test may switch the inbox off; each test starts with it on).</summary>
+  public const string InboxKey = "inbox-key-of-the-tests-0123456789-abcdefghijklmnopqrstuvwxyz";
+
+  public IAlbaHost Host { get; private set; } = null!;
+
+  /// <summary>What the realtime handler pushed, in place of the real hub context.</summary>
+  public RecordingHubContext Hub { get; } = new();
+
+  /// <summary>The seat tokens the arrange helpers hold; sent with their seats' requests.</summary>
+  public SeatKeys Seats { get; } = new();
+
+  /// <summary>Every log entry the host writes (alongside its normal providers).</summary>
+  public CapturedLogs Logs { get; } = new();
+
+  /// <summary>The lesson hold's clock (<see cref="LessonHolds"/>): it moves only when a test advances it.</summary>
+  public FakeClock LessonClock { get; } = new();
+
+  public async Task InitializeAsync()
+  {
+    await _sql.StartAsync();
+    var connectionString = _sql.GetConnectionString();
+
+    Host = await AlbaHost.For<Program>(builder => builder
+      // Feature flags from configuration, as without App Configuration (docs/feature-flags.md): one shipped feature
+      // switched off, one new one switched on, the rest unset (their defaults).
+      .UseSetting("FeatureManagement:Music", "false")
+      .UseSetting("FeatureManagement:HardBot", "true")
+      .ConfigureServices(services =>
+    {
+      services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
+      services.DisableAllExternalWolverineTransports();
+      services.AddSingleton<IHubContext<GameHub>>(Hub);                       // last registration wins
+      services.AddSingleton<ILoggerProvider>(Logs);                            // one more provider
+      services.AddSingleton(new Shuffler(_shuffle));                           // seeded, reseeded per test
+      services.AddSingleton(Seats);                                            // so the Api helpers can reach it
+      services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
+      services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
+      services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
+      services.Configure<BotSettings>(bots =>                                  // bots move at once
+      {
+        bots.MoveDelay = TimeSpan.Zero;
+        bots.DealDelay = TimeSpan.Zero;
+      });
+    }));
+  }
+
+  public Task ResetAsync()
+  {
+    Hub.Clear();
+    Seats.Clear();
+    Logs.Clear();
+    _shuffle.Reseed();
+    Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = InboxKey;
+    return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
+  }
+
+  public async Task DisposeAsync()
+  {
+    await Host.DisposeAsync();
+    await _sql.DisposeAsync();
+  }
+}
+
+[CollectionDefinition(nameof(IntegrationCollection))]
+public sealed class IntegrationCollection : ICollectionFixture<AppFixture>;

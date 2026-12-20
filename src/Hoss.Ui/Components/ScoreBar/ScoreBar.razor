@@ -1,0 +1,89 @@
+@namespace Hoss.Ui.Components
+@* The game score (your team first), the round Leave game button (only for a seated player in a game in play; it opens
+   the page's LeaveConfirm, never leaves on one tap) and the round ⓘ button that opens and closes the game info sheet.
+   Both sit in one pill (.corners) with the corner bar's look (Layout/CornerBar: Sound, Settings, feedback), just left
+   of it; the bar's right end is kept free for that bar. On a phone the score is two short lines (US, THEM) so all five
+   buttons fit beside it. *@
+
+<div class="score-bar" data-testid="score-bar">
+  <div class="score" role="group" aria-label="@W.Table.ScoreLabel(Us, Them, Target)" data-testid="game-score">
+    <span class="caption">@W.Table.ScoreCaption(Target)</span>
+    <span class="teams">
+      <TeamMarker Us="true" /><span class="team us">@W.Table.Us</span><span class="points us" data-testid="score-us"><CountUp Value="Us" From="UsFrom" Big="Big" AfterTrick="AfterTrick" /></span>
+      <span class="gap"></span>
+      <TeamMarker Us="false" /><span class="team them">@W.Table.Them</span><span class="points them" data-testid="score-them"><CountUp Value="Them" From="ThemFrom" Big="Big" AfterTrick="AfterTrick" /></span>
+    </span>
+  </div>
+  <span class="corners">
+  @if (CanLeave)
+  {
+    <button type="button" class="corner leave @(LeaveOpen ? "open" : "")" data-testid="leave-game" aria-label="@W.Table.LeaveGame"
+            aria-haspopup="dialog" aria-expanded="@(LeaveOpen ? "true" : "false")" @onclick="OnLeave">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 4.5H6a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6 19.5h4" />
+        <path d="M15.5 8l4 4-4 4M19.5 12H9.5" />
+      </svg>
+    </button>
+  }
+  <button type="button" class="corner info @(SheetOpen ? "open" : "")" data-testid="game-info"
+          aria-label="@(SheetOpen ? W.Table.CloseGameInfo : W.Table.GameInfo)" aria-expanded="@(SheetOpen ? "true" : "false")"
+          @onclick="OnToggle" @ref="_info">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 10.5v7.5M12 6.2h.01" />
+    </svg>
+  </button>
+  </span>
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  public const int Target = 31;
+
+  private ElementReference _info;
+
+  /// <summary>Gives the focus back to the ⓘ, once the game info sheet it opened has closed.</summary>
+  public Task FocusInfoAsync() => Focusing.TryAsync(_info);
+
+  [Parameter]
+  public int Us { get; set; }
+
+  [Parameter]
+  public int Them { get; set; }
+
+  /// <summary>Our score before it just changed (it counts up), or null.</summary>
+  [Parameter]
+  public int? UsFrom { get; set; }
+
+  [Parameter]
+  public int? ThemFrom { get; set; }
+
+  /// <summary>The change was a Hoss swing: the big pop.</summary>
+  [Parameter]
+  public bool Big { get; set; }
+
+  /// <summary>The hand's last trick is still being collected: the count waits for it.</summary>
+  [Parameter]
+  public bool AfterTrick { get; set; }
+
+  [Parameter]
+  public bool SheetOpen { get; set; }
+
+  [Parameter]
+  public EventCallback OnToggle { get; set; }
+
+  /// <summary>A seated player in a game in play: the Leave game button shows.</summary>
+  [Parameter]
+  public bool CanLeave { get; set; }
+
+  /// <summary>The leave question is open.</summary>
+  [Parameter]
+  public bool LeaveOpen { get; set; }
+
+  /// <summary>The Leave game button was pressed: ask the question (LeaveConfirm).</summary>
+  [Parameter]
+  public EventCallback OnLeave { get; set; }
+}

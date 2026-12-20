@@ -1,0 +1,68 @@
+@namespace Hoss.Ui.Components
+@* The LEARN TO PLAY coach (owner, 2026-12-16): only on a lesson table. One step at a time in its own row, between the
+   felt and your name and status (at the top of the side panel on a desktop), so it never covers the trick. An info
+   step has GOT IT (NEXT on the trump ladder's first part, PLAY ON on the last step); an action step has no button: it
+   is over when the move is made. SKIP is always there and ends the lesson. With no step due, a small LESSON · SKIP.
+   The lesson's progress (which step, the bots' hold, the usage events) is Components/Coach/Lesson's; this only draws. *@
+
+<div class="coach @(Line is null ? "idle" : "")" data-testid="coach" role="region" aria-label="@W.Coach.Lesson">
+  @if (Line is { } line)
+  {
+    <div class="bubble" data-testid="coach-tip" data-tip="@line.Tip" data-move="@(line.OnMove ? "true" : null)" role="status" aria-live="polite" @key="line.Tip">
+      <span class="head">
+        <span class="title" data-testid="coach-title"><SuitText Text="@line.Title" /></span>
+        <button type="button" class="skip" data-testid="coach-skip" @onclick="OnSkip">@W.Coach.Skip</button>
+        @if (line.ButtonIn(W.Coach) is { } button)
+        {
+          <button type="button" class="ok" data-testid="coach-ok" @onclick="OnOk">@button</button>
+        }
+      </span>
+      <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
+      @if (line.Note is { } note)
+      {
+        <span class="note" data-testid="coach-note"><SuitText Text="@note" /></span>
+      }
+    </div>
+  }
+  else
+  {
+    <div class="lesson" data-testid="coach-lesson">
+      <span class="lesson-label">@W.Coach.Lesson</span>
+      <button type="button" class="skip" data-testid="coach-skip" @onclick="OnSkip">@W.Coach.Skip</button>
+    </div>
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>The step on screen, or null while none is due.</summary>
+  [Parameter]
+  public CoachLine? Line { get; set; }
+
+  /// <summary>GOT IT, NEXT or PLAY ON.</summary>
+  [Parameter]
+  public EventCallback OnOk { get; set; }
+
+  /// <summary>SKIP: the lesson is over.</summary>
+  [Parameter]
+  public EventCallback OnSkip { get; set; }
+
+  /// <summary>The usage event reported when <paramref name="tip"/> is first shown (docs/telemetry.md#usage-events).</summary>
+  public static UsageEvent UsageOf(CoachTip tip) => tip switch
+  {
+    CoachTip.Seats => UsageEvent.CoachSeats,
+    CoachTip.Deal => UsageEvent.CoachDeal,
+    CoachTip.Bidding => UsageEvent.CoachBidding,
+    CoachTip.YourBid => UsageEvent.CoachYourBid,
+    CoachTip.Hoss => UsageEvent.CoachHoss,
+    CoachTip.Trump => UsageEvent.CoachTrump,
+    CoachTip.Ladder => UsageEvent.CoachBars,
+    CoachTip.OtherSuits => UsageEvent.CoachOtherSuits,
+    CoachTip.Lead => UsageEvent.CoachLead,
+    CoachTip.Follow => UsageEvent.CoachFollow,
+    _ => UsageEvent.CoachScoring,
+  };
+}

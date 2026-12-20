@@ -1,0 +1,312 @@
+.playing-card {
+  --w: var(--card-w, 56px);
+  position: relative;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--hoss-card-edge);
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-card-stock);
+  box-shadow: var(--hoss-card-shadow);
+  font-family: var(--hoss-font-rank);
+  font-size: calc(var(--w) * .34);
+  line-height: 1;
+  cursor: default;
+  transition: transform var(--hoss-motion-quick) var(--hoss-motion-ease-out), opacity var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+button.playing-card {
+  cursor: pointer;
+}
+
+.playing-card.suit-black {
+  color: var(--hoss-suit-black);
+}
+
+.playing-card.suit-red {
+  color: var(--hoss-suit-red);
+}
+
+.playing-card.back {
+  border-color: var(--hoss-card-back-edge);
+  background: var(--hoss-card-back);
+}
+
+.corner {
+  position: absolute;
+  left: 7%;
+  top: 4%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.rank {
+  font-weight: var(--hoss-rank-weight);
+  letter-spacing: -.5px;
+}
+
+.pip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10%;
+  display: flex;
+  justify-content: center;
+}
+
+/* A trump card (both bars included): a band along its foot, a position cue as well as a colour, with an edge that
+   stands out from the face (3:1). While trump is being named it previews, dashed, on the cards that would be trump. */
+.trump-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: max(4px, calc(var(--w) * var(--hoss-trump-band-size)));
+  box-sizing: border-box;
+  border-top: 1px solid var(--hoss-trump-band-edge);
+  border-bottom-left-radius: var(--hoss-radius-card);
+  border-bottom-right-radius: var(--hoss-radius-card);
+  background: var(--hoss-trump-band);
+  box-shadow: var(--hoss-trump-band-glow);
+  /* The glow (neon) lights the face above the band only: clipped at the band's sides and rounded foot, it never spills
+     past the card's border and rounded corners (ButtonCornersShould). */
+  clip-path: inset(-100vh 0 0 0 round 0 0 var(--hoss-radius-card) var(--hoss-radius-card));
+  pointer-events: none;
+}
+
+[data-trump="preview"] .trump-band {
+  border-top-style: dashed;
+  opacity: .85;
+}
+
+.bar,
+.tag {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.bar {
+  right: 3px;
+  top: 3px;
+  font-family: var(--hoss-font-rank);
+  font-size: 12px;
+}
+
+.tag {
+  left: 50%;
+  top: -14px;
+  transform: translateX(-50%);
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  z-index: 3;
+  transform: translateX(-50%);
+  padding: 5px 8px;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-text);
+  color: var(--hoss-background);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.lock {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-suit-black);
+  color: var(--hoss-card-face);
+}
+
+.state-selected {
+  transform: translateY(-14px);
+  box-shadow: var(--hoss-ring);
+}
+
+.state-discard {
+  transform: translateY(-14px);
+  box-shadow: var(--hoss-ring-discard);
+}
+
+.state-discard .tag {
+  background: var(--hoss-secondary);
+  color: var(--hoss-secondary-contrast);
+}
+
+.winning {
+  box-shadow: var(--hoss-ring);
+}
+
+/* The card winning the trick (or that won it) glows in its team's colour, its tag filled with that colour. */
+.winning.win-us {
+  box-shadow: var(--hoss-ring-us);
+}
+
+.winning.win-them {
+  box-shadow: var(--hoss-ring-them);
+}
+
+.win-us .tag {
+  background: var(--hoss-team-us);
+  color: var(--hoss-background);
+}
+
+.win-them .tag {
+  background: var(--hoss-team-them);
+  color: var(--hoss-background);
+}
+
+/* Guided mode's "PARTNER HAS IT": two short lines above the card, as wide as the card, so notes on
+   neighbouring cards never overlap. The card stays playable. */
+.note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  width: calc(var(--w) - 4px);
+  transform: translateX(-50%);
+  padding: 1px 2px;
+  box-sizing: border-box;
+  border: 1px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-surface);
+  color: var(--hoss-text-muted);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(10px * var(--hoss-label-scale));
+  line-height: 1.05;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.state-unplayable {
+  opacity: .8;
+  border-style: dashed;
+  border-color: var(--hoss-text-muted);
+}
+
+.state-locked {
+  opacity: .42;
+  filter: grayscale(.75);
+  transform: translateY(7px);
+  cursor: not-allowed;
+}
+
+button.playing-card:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Table motions (TableMotion → data-motion). Entrances fill backwards only, so the card's own state
+   (lifted, lowered) holds once it lands. */
+
+/* The deal: from the dealer's side (--deal-x/--deal-y on the seat, in table units), one card a step. */
+.playing-card[data-motion="dealt"] {
+  animation: card-deal var(--hoss-motion-deal) var(--hoss-motion-ease-out) calc(var(--motion-i, 0) * var(--hoss-motion-deal-step)) backwards;
+}
+
+@keyframes card-deal {
+  from {
+    transform: translate(calc(var(--deal-x, 0) * min(34vw, 320px)), calc(var(--deal-y, -1) * min(32vh, 280px)))
+      rotate(calc(var(--deal-x, 0) * 28deg - 12deg)) scale(.7);
+    opacity: 0;
+  }
+  30% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The partner's card in a Hoss swap: it travels down from across the table and lands, then its tag pops. */
+.playing-card[data-motion="received"] {
+  z-index: 2;
+  animation: card-receive calc(var(--hoss-motion-move) * 1.4) var(--hoss-motion-ease-out) var(--hoss-motion-quick) backwards;
+}
+
+.playing-card[data-motion="received"] .tag {
+  animation: tag-pop var(--hoss-motion-pop) var(--hoss-motion-ease-spring) calc(var(--hoss-motion-quick) + var(--hoss-motion-move) * 1.4) backwards;
+}
+
+@keyframes card-receive {
+  from { transform: translateY(-46vh) rotate(-16deg) scale(.8); opacity: 0; }
+  20% { opacity: 1; }
+  78% { transform: translateY(5px) rotate(2deg) scale(1.03); }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes tag-pop {
+  from { transform: translateX(-50%) scale(.2); opacity: 0; }
+  to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+/* The card the lone player gave up: face down, it slides off the table. */
+.playing-card[data-motion="discarded"] {
+  animation: card-discard var(--hoss-motion-move) var(--hoss-motion-ease-in) forwards;
+}
+
+@keyframes card-discard {
+  from { transform: translateY(-14px); opacity: 1; }
+  to { transform: translate(44vw, 10px) rotate(28deg); opacity: 0; }
+}
+
+/* Everyone else sees a face-down card cross from the partner to the lone player (--from-*/--to-* on its wrapper). */
+.playing-card[data-motion="handover"] {
+  animation: card-handover calc(var(--hoss-motion-move) * 1.4) var(--hoss-motion-ease-out) forwards;
+}
+
+@keyframes card-handover {
+  from { transform: translate(var(--from-x), var(--from-y)) rotate(-10deg); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translate(var(--to-x), var(--to-y)) rotate(8deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-card {
+    transition: none;
+  }
+
+  /* Arrivals simply fade in; departures are not shown. */
+  .playing-card[data-motion="dealt"],
+  .playing-card[data-motion="received"] {
+    animation: card-fade var(--hoss-motion-quick) linear backwards;
+  }
+
+  .playing-card[data-motion="received"] .tag {
+    animation: none;
+  }
+
+  .playing-card[data-motion="discarded"],
+  .playing-card[data-motion="handover"] {
+    animation: none;
+    visibility: hidden;
+  }
+}
+
+@keyframes card-fade {
+  from { opacity: 0; }
+}

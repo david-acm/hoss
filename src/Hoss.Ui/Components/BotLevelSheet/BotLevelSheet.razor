@@ -1,0 +1,132 @@
+@namespace Hoss.Ui.Components
+@implements IDisposable
+@* Which bot? EASY or MEDIUM (and HARD when ShowHard: the HardBot feature flag), one tap picks (and deals, on the landing page). A bottom sheet on a phone, a centred dialog
+   on a wide screen. The level picked last is highlighted and tagged LAST TIME (BotLevelMemory), MEDIUM the first time;
+   it is still asked. Close (✕), a tap outside, Escape or the back button cancel. Shared by the landing page's PLAY WITH
+   BOTS and the lobby's + ADD BOT. *@
+@inject BotLevelMemory Memory
+
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigation" />
+
+<div class="sheet-scrim" data-testid="bot-level-scrim" @onclick="CloseAsync"></div>
+<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="bot-level-title" data-testid="bot-level-sheet"
+         @onkeydown="OnKeyDown" tabindex="-1" @ref="_sheet">
+  <span class="grabber" aria-hidden="true"></span>
+  <div class="sheet-head">
+    <h2 class="sheet-title" id="bot-level-title">@Title</h2>
+    <button type="button" class="close" aria-label="@W.Bots.Close" data-testid="bot-level-close" @onclick="CloseAsync">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  <p class="sheet-line">@Line</p>
+  @if (_recalled)
+  {
+    <div class="levels">
+      @foreach (var level in Offered)
+      {
+        var highlighted = level == Highlighted;
+        <button type="button"
+                class="level @(highlighted ? "highlighted" : "")"
+                data-testid="@($"bot-level-{level}")"
+                data-highlighted="@(highlighted ? "true" : "false")"
+                disabled="@Busy"
+                @onclick="() => PickAsync(level)">
+          <span class="level-icon"><BotMarker Level="level" /></span>
+          <span class="level-text">
+            <span class="level-name">@W.Bots.Level(level)</span>
+            <span class="level-words">@W.Bots.LevelLine(level)</span>
+          </span>
+          @if (level == _remembered)
+          {
+            <span class="last-time" data-testid="last-time">@W.Bots.LastTime</span>
+          }
+        </button>
+      }
+    </div>
+  }
+</section>
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private static readonly BotLevel[] Levels = [BotLevel.Easy, BotLevel.Medium, BotLevel.Hard];
+
+  private ElementReference _sheet;
+  private BotLevel? _remembered;
+  private bool _recalled;
+  private bool _done;
+
+  /// <summary>"PLAY WITH BOTS" or "ADD A BOT".</summary>
+  [Parameter, EditorRequired]
+  public string Title { get; set; } = "";
+
+  /// <summary>One short line under the title: who the bots are.</summary>
+  [Parameter, EditorRequired]
+  public string Line { get; set; } = "";
+
+  /// <summary>Offer HARD too. Off until the HardBot feature flag turns it on (the flag's one hookup).</summary>
+  [Parameter]
+  public bool ShowHard { get; set; }
+
+  /// <summary>A pick is under way: the levels don't take a second tap.</summary>
+  [Parameter]
+  public bool Busy { get; set; }
+
+  [Parameter]
+  public EventCallback<BotLevel> OnPick { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  private IEnumerable<BotLevel> Offered => Levels.Where(l => ShowHard || l != BotLevel.Hard);
+
+  /// <summary>The level picked last when it is still offered (a HARD pick while the flag is off is not), else MEDIUM.</summary>
+  private BotLevel Highlighted => _remembered is { } level && Offered.Contains(level) ? level : BotLevel.Medium;
+
+  protected override async Task OnInitializedAsync()
+  {
+    _remembered = await Memory.RecallAsync();
+    _recalled = true;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender)
+    {
+      try
+      {
+        await _sheet.FocusAsync();   // so Escape reaches the sheet, and a screen reader starts in it
+      }
+      catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+      {
+      }
+    }
+  }
+
+  private async Task PickAsync(BotLevel level)
+  {
+    _done = true;
+    await Memory.RememberAsync(level);
+    await OnPick.InvokeAsync(level);
+  }
+
+  private Task CloseAsync()
+  {
+    _done = true;
+    return OnClose.InvokeAsync();
+  }
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+
+  /// <summary>The back button (or any link) while the sheet is open closes the sheet and stays on the page.</summary>
+  private async Task OnBeforeNavigation(LocationChangingContext context)
+  {
+    if (_done)
+      return;
+    context.PreventNavigation();
+    await CloseAsync();
+  }
+
+  public void Dispose() => _done = true;
+}

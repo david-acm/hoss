@@ -1,0 +1,1092 @@
+/* On a tablet held upright the page is the phone's, scaled up as the table is (--hoss-screen-zoom, HossTheme.TabletZoom;
+   1 everywhere else). A zoom scales viewport units too, so the page's heights in dvh go through --landing-vh, a hundredth
+   of the screen's height however the page is zoomed (1dvh wherever the zoom is 1). */
+.landing {
+  zoom: var(--hoss-screen-zoom);
+  --landing-vh: calc(1dvh / var(--hoss-screen-zoom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+  /* No bottom padding: the privacy and support links' 44px row is the page's foot. */
+  padding: clamp(16px, 3 * var(--landing-vh), 48px) 24px 0;
+  box-sizing: border-box;
+}
+
+/* A tall phone: the plaque would reach the corner bar (Layout/CornerBar, fixed top-right), so the page starts below it
+   (the sign gives that height back, at the end of this file). A short phone has no height to spare: its sign is small
+   and sits in the strip beside the bar. */
+@media (max-width: 479px) and (min-height: 761px) {
+  .landing.full-sign {
+    padding-top: calc(12px + 44px + 8px);
+  }
+}
+
+/* The Iron Marker plaque (Components/Logo) as the page's title, sized by its height so each height step below can
+   take it down (owner: a bit bigger than it was, about a fifth). */
+.logo {
+  --logo-h: clamp(126px, 19 * var(--landing-vh), 176px);
+  flex: none;
+  height: var(--logo-h);
+  aspect-ratio: 272 / 200;
+  margin: 0;
+}
+
+/* The heading takes focus on navigation (for screen readers); it is no control, so no focus ring. */
+.logo:focus {
+  outline-style: none;
+}
+
+/* A tall screen (a large desktop, a tablet) has room for a bigger plaque. */
+@media (min-height: 900px) {
+  .logo {
+    --logo-h: clamp(176px, 22.5 * var(--landing-vh), 250px);
+  }
+}
+
+.logo ::deep .hoss-logo {
+  width: 100%;
+  height: 100%;
+}
+
+.tagline {
+  margin: 16px 0 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: .14em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--hoss-text-muted);
+}
+
+/* A phone keeps the line on one row (neon's wider face too): a second row would push the foot off the screen. */
+@media (max-width: 419px) {
+  .tagline {
+    letter-spacing: .06em;
+  }
+}
+
+@media (max-width: 379px) {
+  .tagline {
+    letter-spacing: .01em;
+  }
+}
+
+.fan {
+  --card-w: 60px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  margin: clamp(16px, 4 * var(--landing-vh), 34px) 0 clamp(16px, 4 * var(--landing-vh), 30px);
+}
+
+/* A light overlap only: each card's R/L bar badge (top right) stays clear of the next card. */
+.fan-card + .fan-card {
+  margin-left: -2px;
+}
+
+.t1 { transform: rotate(-14deg) translateY(11px); }
+.t2 { transform: rotate(-4deg) translateY(1px); }
+.t3 { transform: rotate(4deg) translateY(1px); }
+.t4 { transform: rotate(14deg) translateY(11px); }
+
+.form {
+  --form-gap: 10px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--form-gap);
+}
+
+/* The name field keeps some air above the two tiles (owner): 16px at every size, whatever the form's own gap, with or
+   without a game to go back to. */
+.landing.full-sign .form ::deep .name-field {
+  margin-bottom: calc(16px - var(--form-gap));
+}
+
+/* The name field's label: read out, never shown (the placeholder already says "Your name"). */
+.read-only-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.form ::deep .field {
+  margin-top: 0;
+}
+
+.form ::deep .field .mud-input {
+  background: var(--hoss-surface);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.form ::deep .main {
+  height: 56px;
+  margin-top: 4px;
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(18px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}
+
+.or span {
+  flex: 1;
+  height: 2px;
+  background: var(--hoss-lines);
+}
+
+/* The greeting to a remembered name, in the name field's place and of its height: one warm line, the name in full
+   (it wraps before it is ever cut), and a small pencil that says a tap changes the name. */
+.greeting {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 12px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.greeting-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.greeting-edit {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--hoss-primary);
+}
+
+/* GOT A CODE? under the tiles, always there: the label sits on the field's top edge, on the field's own ground, as an
+   outlined field's notched label does, so the pair takes little more height than the old "Have a code? JOIN A GAME"
+   line did (the wise men's low pass keeps its ground). The digits are centred and spaced as a code is read out
+   ("4 8 2 9"); the placeholder says the last digit joins. An unknown code says so right under it. */
+.code-join {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.code-join .or {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: calc(13px * var(--hoss-label-scale));
+  line-height: 16px;
+  background: var(--hoss-surface);
+}
+
+.code-join .or span {
+  display: none;
+}
+
+.form ::deep .code-field .mud-input-outlined input {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  text-align: center;
+}
+
+.form ::deep .code-field input:not(:placeholder-shown) {
+  letter-spacing: .45em;
+  padding-left: calc(14px + .45em);   /* the spacing after the last digit, given back on the left: the code stays centred */
+}
+
+.form ::deep .code-field input::placeholder {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.code-error {
+  margin: 0;
+  text-align: center;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  color: var(--hoss-primary);
+}
+
+/* The two ways to play: big tiles, an icon, the mode in the display face and one short line. Filled gold, or outlined
+   while the way back's RESUME holds the one filled button. */
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 12px 10px 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile.filled {
+  border-color: var(--hoss-brass-edge);
+  background: var(--hoss-brass-face);
+  color: var(--hoss-primary-contrast);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
+}
+
+.tile.outlined {
+  background: var(--hoss-surface);
+  color: var(--hoss-primary);
+}
+
+.tile:disabled {
+  cursor: default;
+  opacity: .7;
+}
+
+.tile:focus-visible,
+.join-link:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.tile-icon {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+/* A soft disc behind the icon, in the tile's own ink. */
+.tile-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary-contrast);
+  opacity: .14;
+}
+
+.tile.outlined .tile-icon::before {
+  background: var(--hoss-primary);
+}
+
+.tile-icon svg {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+
+.tile-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tile-title {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  line-height: 1.15;
+}
+
+.tile-sub {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(15px * var(--hoss-label-scale));
+  line-height: 1.2;
+}
+
+.tile.outlined .tile-sub {
+  color: var(--hoss-text-muted);
+}
+
+.chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone: the title keeps one row and clears the chevron, neon's wide pixel face included (PLAY WITH FRIENDS is
+   about 240px there at its 14px floor): tighter insets and spacing, and on a narrow tile the chevron steps aside. */
+.tile {
+  container-type: inline-size;
+}
+
+@media (max-width: 419px) {
+  .tile {
+    gap: 10px;
+    padding-left: 10px;
+    padding-right: 6px;
+  }
+
+  .tile-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tile-title {
+    letter-spacing: 0;
+  }
+
+  .chevron {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@container (max-width: 340px) {
+  .chevron {
+    display: none;
+  }
+}
+
+/* "Your name first": a tap on a tile without a name points at the field. */
+.name-first {
+  margin: -4px 0 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(15px * var(--hoss-label-scale));
+  color: var(--hoss-primary);
+}
+
+/* A quiet line with a link in it (New to Hoss? LEARN TO PLAY). */
+.join-link {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.join-link-action {
+  margin-left: 4px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--hoss-primary);
+}
+
+/* Back to your game (owner: a slim strip under the sign): while a remembered game is still going, a band about 70px
+   tall under the tagline says which game, where it is and the score, beside RESUME and a quiet ✕ that forgets it. The
+   sign keeps its full size at the top and the fan and the tiles keep their places below it. */
+.resume {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  margin-top: clamp(6px, calc(2 * var(--landing-vh) - .12 * var(--inset, 0px)), 20px);
+  padding: 6px 0 6px 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+/* The strip's height comes out of the air round the fan, so the name, the tiles and the foot still fit without
+   scrolling. Drawn edge to edge (the iOS app: --inset on a tall phone, at the end of this file) the air above the strip
+   and round the fan gives back the insets too, and the fan's cards come a little smaller. */
+.landing.full-sign.resuming .fan {
+  margin: clamp(4px, calc(2.2 * var(--landing-vh) - .2 * var(--inset, 0px)), 24px) 0 clamp(4px, calc(2.2 * var(--landing-vh) - .2 * var(--inset, 0px)), 22px);
+}
+
+.resume-facts {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The code and where the hand is share a row where there is room (a desktop) and stack on a phone. */
+.resume-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 8px;
+  min-width: 0;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.resume-code {
+  flex: none;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .1em;
+  color: var(--hoss-primary);
+}
+
+.resume-stage {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--hoss-text-muted);
+}
+
+.resume-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 5px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  color: var(--hoss-text);
+}
+
+.resume-team {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.resume ::deep .main {
+  flex: none;
+  height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 10px;
+}
+
+/* A narrow phone (360px wide and less): where the hand is steps out of sight (still read out) and
+   the two scores may take a row each, so the strip keeps three short lines beside RESUME. */
+.resume {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .resume-stage {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Spanish runs longer (NOSOTROS 0 · ELLOS 0, docs/spanish-glossary.md): beside the button the score would wrap ELLOS onto a
+   second line, so in Spanish it takes a row of its own under the code and the button, the ✕ beside both. English keeps
+   the column above. */
+.resume:lang(es) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "line main forget"
+    "score score forget";
+  column-gap: 4px;
+  row-gap: 2px;
+}
+
+.resume-facts:lang(es) {
+  display: contents;
+}
+
+.resume-line:lang(es) {
+  grid-area: line;
+  align-self: center;
+}
+
+.resume-score:lang(es) {
+  grid-area: score;
+  flex-wrap: nowrap;
+}
+
+/* CONTINUAR (the owner's pick) is wider than RESUME: in Spanish the code's letters and the button's sit a little closer,
+   and the columns 4px apart, so PARTIDA 953759 and the stage still end before the button on a 375px phone in neon's pixel face. */
+.resume-code:lang(es) {
+  letter-spacing: .05em;
+}
+
+.resume:lang(es) ::deep .main {
+  grid-area: main;
+  align-self: center;
+  padding: 0 6px;
+  letter-spacing: 0;
+}
+
+.forget:lang(es) {
+  grid-area: forget;
+  align-self: center;
+}
+
+/* RESUME is a filled MudButton, flat Primary by MudBlazor: polished brass like the other main buttons, with
+   MudBlazor's own elevation, so neon (flat brass, an empty bevel) is unchanged. */
+.resume ::deep .main:not(:disabled) {
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--mud-elevation-2);
+}
+
+/* Forget it: a quiet ✕, a full 44px target. */
+.forget {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.forget svg {
+  width: 18px;
+  height: 18px;
+}
+
+.forget:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Short screens (iPhone 15 in Safari 393×659, iPhone SE 375×667 and in Safari 375×553, 360×640, an iPad mini held
+   sideways 1133×744, and a narrow 360×800 phone, where neon's line takes two rows): the page still fits without
+   scrolling. Less air first, then a smaller fan and sign, slimmer fields and buttons (still 44px targets). */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .landing {
+    padding-top: clamp(12px, 3 * var(--landing-vh), 24px);
+  }
+
+  .logo {
+    --logo-h: clamp(96px, 15.5 * var(--landing-vh), 156px);
+  }
+
+  .tagline {
+    margin-top: 10px;
+  }
+
+  .fan {
+    --card-w: 46px;
+    margin: 12px 0 14px;
+  }
+
+  .form {
+    --form-gap: 8px;
+  }
+
+  .form ::deep .field .mud-input-outlined input {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .greeting {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .form ::deep .main {
+    height: 50px;
+    margin-top: 0;
+  }
+
+  .tile {
+    min-height: 64px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .or {
+    margin: 0;
+    font-size: calc(16px * var(--hoss-label-scale));
+  }
+
+  .landing.full-sign.resuming .fan {
+    margin: 10px 0;
+  }
+}
+
+/* The shortest (iPhone SE in Safari, 375×553): the fan steps aside too, and the gaps close up a little more. */
+@media (max-height: 600px) {
+  .fan {
+    display: none;
+  }
+
+  .form {
+    --form-gap: 4px;
+  }
+
+  .tagline {
+    margin-bottom: 14px;
+  }
+}
+
+/* New since you last played (What's new): in the fan's place, once, while this device has not seen the newest notes.
+   A quiet card like the way back's, with a brass edge on wood; the whole line under the title opens the notes. */
+/* A grid: the dismiss button has the top-right cell to itself, and the title and the headline share the column left of
+   it, so a headline of any length wraps clear of the button (and never takes the bottom of its tap target). */
+.news {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 4px;
+  align-items: center;
+  margin: clamp(14px, 3 * var(--landing-vh), 30px) 0 clamp(14px, 3 * var(--landing-vh), 26px);
+  padding: 2px 4px 2px 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+.news-head {
+  display: contents;
+}
+
+.news-title {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+  letter-spacing: .08em;
+  color: var(--hoss-primary);
+}
+
+.news-dismiss {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.news-dismiss svg {
+  width: 18px;
+  height: 18px;
+}
+
+.news-open {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 0 0 4px 0;
+  border: 0;
+  background: var(--hoss-clear);
+  font: inherit;
+  text-align: left;
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.news-headline {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.news-more {
+  font-weight: 600;
+  color: var(--hoss-text-muted);
+}
+
+.news-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--hoss-primary);
+}
+
+.news-dismiss:focus-visible,
+.news-open:focus-visible,
+.whats-new-link:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+/* Short screens: the card's own air goes first, then (the shortest, where the fan steps aside) a smaller sign. */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .news {
+    margin: 10px 0 12px;
+  }
+}
+
+@media (max-height: 600px) {
+  .news {
+    margin: 4px 0 8px;
+  }
+
+  .landing.news-shown .logo {
+    --logo-h: 76px;
+  }
+
+  /* The card says what the tagline would: the line steps out of sight (still read out), and the headline keeps one
+     row (neon's wide face would take two). */
+  .landing.news-shown .tagline {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .news-headline {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* What's new, privacy and support, quietly at the foot. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.whats-new-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.whats-new-link:hover {
+  color: var(--hoss-text);
+}
+
+.foot-dot {
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--hoss-text-muted);
+}
+
+/* With Records (a fourth link) a phone keeps the foot on one row: the links' side padding shrinks (still 44px tall). */
+@media (max-width: 419px) {
+  .foot.with-records {
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  .foot.with-records .whats-new-link,
+  .foot.with-records ::deep .legal-links a {
+    padding: 0 6px;
+  }
+}
+
+/* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
+   the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
+@media (min-width: 720px) {
+  .foot {
+    position: fixed;
+    left: calc(16px + var(--hoss-safe-left));
+    bottom: calc(4px + var(--hoss-safe-bottom));
+    margin: 0;
+  }
+}
+
+/* In season the snow (and the wise men) pass behind the page. Text with no ground of its own gets a soft patch of the
+   page's (--hoss-xmas-text-ground; nothing out of season), so a flake never drifts behind its letters. */
+.tagline,
+.or label,
+.join-link {
+  position: relative;
+  z-index: 0;
+}
+
+/* The foot is already fixed in the corner from 720px wide: only the phone's in-flow foot needs a position for its patch. */
+.foot {
+  z-index: 0;
+}
+
+@media (max-width: 719px) {
+  .foot {
+    position: relative;
+  }
+}
+
+.tagline::before,
+.or label::before,
+.join-link::before,
+.foot::before {
+  content: "";
+  position: absolute;
+  inset: -8px -22px;
+  z-index: -1;
+  background: var(--hoss-xmas-text-ground, none);
+  pointer-events: none;
+}
+
+/* LEARN TO PLAY (LearnMode flag): the join link's quiet look, a touch tighter so the landing still fits a short phone. */
+.learn-link {
+  min-height: 36px;
+  margin-top: -6px;
+}
+
+/* A tall phone: the page starts below the corner bar (top of this file), and the sign gives back that height, so the
+   foot (and the season's small cross below it) stays where it was. Short phones have their own, smaller sign above.
+   Drawn edge to edge (the iOS app under the Dynamic Island and over the home indicator, --inset) the page has that much
+   less height: the air round the fan, the new notes' card and the tagline gives it back, not the sign. */
+@media (max-width: 479px) and (min-height: 761px) {
+  .landing.full-sign {
+    --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
+  }
+
+  .landing.full-sign .logo {
+    --logo-h: clamp(112px, calc(18.5 * var(--landing-vh) - 38px), 176px);
+  }
+
+  .landing.full-sign .tagline {
+    margin-top: max(10px, calc(16px - .07 * var(--inset)));
+  }
+
+  .landing.full-sign .fan {
+    margin: clamp(8px, calc(4 * var(--landing-vh) - .3 * var(--inset)), 34px) 0 clamp(8px, calc(4 * var(--landing-vh) - .3 * var(--inset)), 30px);
+  }
+
+  .landing.full-sign.resuming .fan {
+    --card-w: calc(60px - .1 * var(--inset));
+  }
+
+  .landing.full-sign .news {
+    margin: clamp(8px, calc(3 * var(--landing-vh) - .2 * var(--inset)), 30px) 0 clamp(8px, calc(3 * var(--landing-vh) - .2 * var(--inset)), 26px);
+  }
+
+  /* Drawn edge to edge, the code field gives back a little of its height. */
+  .landing.full-sign .form ::deep .code-field .mud-input-outlined input {
+    padding-top: max(10px, calc(12px - .045 * var(--inset)));
+    padding-bottom: max(10px, calc(12px - .045 * var(--inset)));
+  }
+}
+
+@media (max-width: 479px) and (max-height: 760px) {
+  .landing.full-sign .logo {
+    --logo-h: 62px;
+    margin-right: 28px;   /* a little left of centre, so it keeps a clear gap from the bar */
+  }
+}
+
+/* The shortest phone (375×553). The way back to a game keeps clear air above the name field, as the sections below it
+   do. Drawn edge to edge (under an iPhone's notch and over its home indicator, --inset) the page has that much less
+   height: the air above the sign, round the tagline, inside the strip, under the name and above the foot gives it back,
+   and the tiles lose the extra height their content never used (their 6px over the title stays for the snow cap). The
+   sign keeps its size. With no insets (--inset 0) nothing but the strip's gap changes. */
+@media (max-width: 479px) and (max-height: 600px) {
+  .landing.full-sign {
+    --inset: calc(var(--hoss-safe-top) + var(--hoss-safe-bottom));
+    padding-top: max(3px, calc(clamp(12px, 3 * var(--landing-vh), 24px) - .2 * var(--inset)));
+  }
+
+  .landing.full-sign .tagline {
+    margin-top: max(2px, calc(10px - .1 * var(--inset)));
+    margin-bottom: max(4px, calc(14px - .12 * var(--inset)));
+  }
+
+  .landing.full-sign.resuming .resume {
+    margin-bottom: 10px;
+    padding-top: max(3px, calc(6px - .04 * var(--inset)));
+    padding-bottom: max(3px, calc(6px - .04 * var(--inset)));
+  }
+
+  .landing.full-sign .form ::deep .name-field {
+    margin-bottom: max(8px, calc(16px - var(--form-gap) - .05 * var(--inset)));
+  }
+
+  .landing.full-sign .form ::deep .field .mud-input-outlined input {
+    padding-top: max(10px, calc(12px - .03 * var(--inset)));
+    padding-bottom: max(10px, calc(12px - .03 * var(--inset)));
+  }
+
+  /* GOT A CODE? on its field's edge gives back a little more: a shallower notch and a 44px field (less with insets). */
+  .landing.full-sign .code-join {
+    padding-top: max(3px, calc(5px - .03 * var(--inset)));
+  }
+
+  .landing.full-sign .code-join .or {
+    top: calc(max(3px, calc(5px - .03 * var(--inset))) - 8px);
+  }
+
+  .landing.full-sign .form ::deep .code-field .mud-input-outlined input {
+    padding-top: max(7px, calc(11px - .045 * var(--inset)));
+    padding-bottom: max(7px, calc(11px - .045 * var(--inset)));
+  }
+
+  /* 4px less under the icon, none over it: the title stays where it was, clear of the snow cap. */
+  .landing.full-sign .tile {
+    min-height: max(60px, calc(64px - .05 * var(--inset)));
+    padding-top: min(8px, calc(6px + .03 * var(--inset)));
+    padding-bottom: max(4px, calc(6px - .03 * var(--inset)));
+  }
+
+  .landing.full-sign .foot {
+    margin-top: max(0px, calc(2px - .03 * var(--inset)));
+  }
+}
+
+/* In season a drift of snow (Components/Season/SnowCap) lies on each tile and main button, over its top border and a
+   little past its edge: the button is its containing block. A MudButton clips its content (its ripple), so a capped one
+   shows what overhangs, and its ripple, which would spill past the edge, stays off while the snow is on it. */
+.tile {
+  position: relative;
+}
+
+.landing ::deep .mud-button-root:has(.snow-cap) {
+  overflow: visible;
+}
+
+.landing ::deep .mud-button-root:has(.snow-cap) .mud-ripple-effect {
+  display: none;
+}
+
+/* A short screen's tiles keep only 6px above their title: a shallower cap there. */
+@media (max-height: 760px), (max-width: 379px) and (max-height: 820px) {
+  .tile {
+    --snow-cap-depth: 6px;
+  }
+}
+
+/* Typing on a phone (the owner, reviewing the landing page): the on-screen keyboard takes the bottom half of the
+   screen, over the page on iOS, in place of it on Android (the page resized to what is left).
+   - The code field (typing-code): the page keeps only the sign and GOT A CODE? with its error at the top, so both stay
+     in sight above the keyboard with nothing to scroll; everything comes back as the field loses the focus (or the code
+     joins: the page moves on).
+   - The name field (typing-name) already sits high on the page: only the foot's links step aside, so a page resized
+     above the keyboard still shows the name, the tiles, the code field and LEARN TO PLAY without a scroll, and nothing
+     above them moves when the field lets go (a tap on a tile lands where it was aimed).
+   A desktop (wide, with a mouse) keeps its landing as it is. The name field's box only carries the focus events. */
+.name-block {
+  display: contents;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .landing.typing-code .tagline,
+  .landing.typing-code .fan,
+  .landing.typing-code .news,
+  .landing.typing-code .resume,
+  .landing.typing-code .greeting,
+  .landing.typing-code .name-block,
+  .landing.typing-code .name-first,
+  .landing.typing-code .tile,
+  .landing.typing-code .learn-link,
+  .landing.typing .foot {
+    display: none;
+  }
+
+  .landing.typing-code .form {
+    margin-top: 16px;
+  }
+}
+
+/* The code field's move (wwwroot/hoss-code-field.js): as it takes the focus it rises from where it was to its place
+   just below the sign (data-code-motion="up"); as it lets go it settles back down and the rest of the landing fades
+   back in around it ("back"). The script sets --code-from, where the field was on screen relative to where it is now.
+   With reduced motion the field does not travel: it fades in in its new place, quickly. */
+.landing[data-code-motion] .code-join {
+  animation: code-move var(--hoss-motion-scene) var(--hoss-motion-ease-out);
+}
+
+@keyframes code-move {
+  from {
+    transform: translateY(var(--code-from, 0px));
+  }
+}
+
+.landing[data-code-motion="back"] :is(.tagline, .fan, .news, .resume, .tile, .learn-link, .foot),
+.landing[data-code-motion="back"] .form ::deep .name-field {
+  animation: code-landing-back var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+}
+
+@keyframes code-landing-back {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing[data-code-motion] .code-join {
+    animation: code-landing-back var(--hoss-motion-quick) linear;
+  }
+
+  .landing[data-code-motion="back"] :is(.tagline, .fan, .news, .resume, .tile, .learn-link, .foot),
+  .landing[data-code-motion="back"] .form ::deep .name-field {
+    animation: code-landing-back var(--hoss-motion-quick) linear backwards;
+  }
+}

@@ -1,0 +1,60 @@
+.season-cross {
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.season-cross path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* Wood: brass, edged in the holly's dark green like the sprig beside it. */
+.folk .edge {
+  stroke: var(--hoss-xmas-holly-shade);
+  stroke-width: 3.4;
+}
+
+.folk .beam {
+  stroke: var(--hoss-xmas-star);
+  stroke-width: 2;
+}
+
+/* Neon: a lit tube, the star's colour and glow. */
+.arcade {
+  color: var(--hoss-xmas-star);
+  filter: var(--hoss-xmas-glow);
+}
+
+.arcade .beam {
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+/* The landing page's: standing under the wise men's star (WiseMen's .guiding-star, right 14%), above the riders (their
+   band starts 52px up, zoomed with the page's foot on a tablet held upright; the lead king 76px tall) and clear of the
+   foot's links, behind the page like the snow. On a short screen the page's own content reaches down there: it stays
+   out. */
+.landing-cross {
+  position: fixed;
+  right: calc(14% + 3px);
+  bottom: calc(var(--hoss-safe-bottom, 0px) + 84px + 52px * var(--hoss-screen-zoom));
+  z-index: -1;
+  width: 16px;
+  height: 21px;
+}
+
+/* A phone: the riders cross the strip under the foot, the star on their line at right 6% (64px band at the screen's
+   edge, the star at its top): the cross stands under the star, where the riders stop short of. */
+@media (max-width: 719px) {
+  .landing-cross {
+    right: calc(6% + 3px);
+    bottom: calc(8px + var(--wise-men-star-lift, 0px));
+  }
+}
+
+@media (max-height: 719px) {
+  .landing-cross {
+    display: none;
+  }
+}

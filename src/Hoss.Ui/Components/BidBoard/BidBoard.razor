@@ -1,0 +1,16 @@
+@namespace Hoss.Ui.Components
+@* The middle of the felt while bids go round. The bids themselves are cards in each seat's spot (BidCards, the high
+   bid crowned) and what the bidder must do is on the line above the hand (StatusDetail); here only the bidding order,
+   along the bottom. *@
+
+<div class="bid-board" data-testid="bidding">
+  @if (View.BidOrder is { } order)
+  {
+    <span class="order" data-testid="bid-order">@order</span>
+  }
+</div>
+
+@code {
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+}

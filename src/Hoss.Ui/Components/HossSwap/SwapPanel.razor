@@ -1,0 +1,113 @@
+@namespace Hoss.Ui.Components
+@* The Hoss swap on the table. The lone player asks for the best trump unless they choose otherwise: the card to
+   give up is tapped in the hand and both go in one move. A quiet link opens the other asks (best ♠/♥/♦/♣, best
+   card, rule 8); no swap stays offered. The partner sees what was asked; everyone else sees who plays alone and
+   where the swap stands. *@
+
+@if (View.IsAskingPartner)
+{
+  <div class="swap @(_other ? "" : "simple")" data-testid="exchange-ask" role="group" aria-label="@View.W.SwapGroup">
+    <div class="exchange-title">@View.W.SwapWith(View.SittingOutName.ToUpperInvariant())</div>
+    @if (_other)
+    {
+      <div class="suits">
+        @foreach (var suit in Suits)
+        {
+          var ask = new PartnerAsk(PartnerCardRequest.BestOf, suit);
+          <button type="button" class="choice @(Chosen == ask ? "chosen" : "")" data-testid="ask-@suit"
+                  aria-pressed="@(Chosen == ask ? "true" : "false")" aria-label="@View.W.AskBestLabel(suit)"
+                  @onclick="() => ChooseAsync(ask)">
+            <span>@View.W.AskBest</span><span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")"><SuitIcon Suit="suit" Size="22" /></span>
+          </button>
+        }
+      </div>
+      <button type="button" class="choice wide @(Chosen == BestCard ? "chosen" : "")" data-testid="ask-best-card"
+              aria-pressed="@(Chosen == BestCard ? "true" : "false")" @onclick="() => ChooseAsync(BestCard)">
+        @View.W.BestCardChooses(View.SittingOutName.ToUpperInvariant())
+      </button>
+    }
+    else if (Chosen is { Request: not PartnerCardRequest.Skip } chosen)
+    {
+      <div class="ask-line" data-testid="swap-ask">
+        @if (chosen is { Request: PartnerCardRequest.BestOf, Suit: { } suit })
+        {
+          <span>@View.W.AskForTheBest(View.SittingOutName.ToUpperInvariant())</span>
+          <span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")" role="img"
+                aria-label="@View.W.SuitName(suit).ToLowerInvariant()"><SuitIcon Suit="suit" Size="22" /></span>
+        }
+        else
+        {
+          <span>@View.W.AskForTheBestCard(View.SittingOutName.ToUpperInvariant())</span>
+        }
+      </div>
+      <button type="button" class="other" data-testid="ask-other" @onclick="OpenOther">@View.W.AskOther</button>
+    }
+    <button type="button" class="choice wide skip @(Ask == Skip ? "chosen" : "")" data-testid="ask-skip"
+            aria-pressed="@(Ask == Skip ? "true" : "false")" @onclick="SkipAsync">
+      @View.W.NoThanks
+    </button>
+  </div>
+}
+else if (View.IsGivingCard)
+{
+  <div class="swap" data-testid="exchange-give">
+    <div class="asks-for">@View.W.AsksFor(View.LoneName)</div>
+    <div class="exchange-title big">
+      @if (View.Game.PartnerAsk is { Request: PartnerCardRequest.BestOf, Suit: { } suit })
+      {
+        <span>@View.W.YourBest</span>
+        <span class="suit-chip big @(CardText.IsRed(suit) ? "suit-red" : "suit-black")" role="img"
+              aria-label="@View.W.SuitName(suit).ToLowerInvariant()"><SuitIcon Suit="suit" Size="34" /></span>
+      }
+      else
+      {
+        <span>@View.W.YourBestCard</span>
+      }
+    </div>
+  </div>
+}
+else
+{
+  <div class="swap" data-testid="exchange-waiting">
+    <div class="exchange-title">@View.SwapTitle</div>
+    <div class="swap-line">@View.SwapLine</div>
+  </div>
+}
+
+@code {
+  private static readonly Suit[] Suits = [Suit.Spades, Suit.Hearts, Suit.Diamonds, Suit.Clubs];
+  private static readonly PartnerAsk BestCard = new(PartnerCardRequest.BestCard, null);
+  private static readonly PartnerAsk Skip = new(PartnerCardRequest.Skip, null);
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  /// <summary>The lone player's chosen ask (not sent yet), or null for the default one: the best trump.</summary>
+  [Parameter]
+  public PartnerAsk? Ask { get; set; }
+
+  [Parameter]
+  public EventCallback<PartnerAsk?> AskChanged { get; set; }
+
+  /// <summary>The other asks are open (after "Ask for something else").</summary>
+  private bool _other;
+
+  /// <summary>What the swap asks for now: the choice, else the best trump.</summary>
+  private PartnerAsk? Chosen => Ask ?? View.DefaultAsk;
+
+  private void OpenOther() => _other = true;
+
+  /// <summary>Choosing an ask closes the other asks again; the best trump is the default, so it is no choice.</summary>
+  private Task ChooseAsync(PartnerAsk ask)
+  {
+    _other = false;
+    return AskChanged.InvokeAsync(ask == View.DefaultAsk ? null : ask);
+  }
+
+  /// <summary>A second tap on NO THANKS takes it back, to the best trump.</summary>
+  private Task SkipAsync()
+  {
+    _other = false;
+    return AskChanged.InvokeAsync(Ask == Skip ? null : Skip);
+  }
+}

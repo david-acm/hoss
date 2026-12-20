@@ -1,0 +1,158 @@
+@namespace Hoss.Ui.Components
+@implements IDisposable
+@inject FeatureFlags Flags
+@inject RecordMemory Records
+@* The end of the game, in place of the table: who won (your side first in the words), the final score (always
+   US first, as everywhere else),
+   the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
+   table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle (bursting out
+   as the screen enters); a loss stays plain. After a rematch (flag Series) tonight's series sits under GAME OVER,
+   "GAME 3 · US 2 – THEM 0", and PLAY AGAIN reads PLAY GAME 4. In season a snowflake drifts on each side of the crown and a MERRY CHRISTMAS ribbon, a small cross above it, sits over GAME OVER. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
+
+<section class="won @(Ours ? "ours" : "theirs")" aria-labelledby="won-headline" data-testid="game-won" data-enter="won">
+  <div class="hero">
+  @if (Ours)
+  {
+    <Sparkles Count="7" Burst="true" />
+  }
+  @if (Celebration is { } cue)
+  {
+    <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
+  }
+  <ChristmasRibbon />
+  <div class="over" data-testid="won-over">@View.W.GameOver(HandNumber)</div>
+  @if (Series is { } series)
+  {
+    <div class="series" data-testid="won-series">@SeriesLine.For(series, View.Us, View.Words)</div>
+  }
+  <svg class="crown" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="url(#@(_crown))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <defs>
+      <linearGradient id="@_crown" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="20">
+        <stop class="brass-hi" offset="0" />
+        <stop class="brass-light" offset=".42" />
+        <stop class="brass" offset=".58" />
+        <stop class="brass-shade" offset="1" />
+      </linearGradient>
+    </defs>
+    <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" />
+    @if (Season is { } look)
+    {
+      <g class="season" data-testid="won-season" data-season="@look.Name" data-style="@look.StyleName">
+        <g class="flake" transform="translate(-16 6) scale(.5)"><path class="body" d="@SeasonArt.Snowflake" /><path class="shine" d="@SeasonArt.Snowflake" /></g>
+        <g class="flake" transform="translate(28 6) scale(.5)"><path class="body" d="@SeasonArt.Snowflake" /><path class="shine" d="@SeasonArt.Snowflake" /></g>
+      </g>
+    }
+  </svg>
+  <h1 id="won-headline" class="headline @(Ours ? "us" : "them")" data-testid="won-headline"><TeamMarker Us="Ours" />@(Ours ? View.W.WeWin : View.W.TheyWin)</h1>
+  <div class="team" data-testid="won-team">@(Ours ? View.W.Us : View.W.Them) · @Partners(Ours ? View.Us : View.Them)</div>
+  <div class="final" data-testid="won-score" role="group" aria-label="@View.W.FinalScore(View.ScoreUs, View.ScoreThem)">
+    <span class="us"><CountUp Value="View.ScoreUs" From="@Before(true)" Big="@(Summary?.Big ?? false)" /></span>
+    <span class="to">@View.W.To</span>
+    <span class="them"><CountUp Value="View.ScoreThem" From="@Before(false)" Big="@(Summary?.Big ?? false)" /></span>
+  </div>
+  @if (Summary is { } last)
+  {
+    <div class="last @(last.Ours ? (last.Made ? "made" : "set") : "")" data-testid="won-last-hand">@last.Line.ToUpperInvariant() · @last.Points</div>
+  }
+  @if (RecordsOn && _record is { NewBests.Count: > 0 } best)
+  {
+    <div class="best" data-testid="won-new-best">@View.W.NewBest · @string.Join(" · ", best.NewBests.Select(best.Book.Words))</div>
+  }
+  </div>
+
+  <div class="panel">
+    <HandHistory View="View" />
+  </div>
+
+  @if (RecordsOn && !_toastClosed && _record is { NewFeats.Count: > 0 } feats)
+  {
+    @* A feat earned with this game (Records): once, small, over the screen's top; a tap closes it, else it fades. *@
+    <button type="button" class="feat-toast" data-testid="feat-toast" aria-live="polite" @onclick="() => _toastClosed = true">
+      <span class="feat-label">@View.W.NewFeat</span>
+      <span class="feat-names">@string.Join(" · ", feats.NewFeats.Select(RecordBook.Name))</span>
+    </button>
+  }
+
+  <div class="actions">
+    <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
+            disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
+    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
+  </div>
+</section>
+
+@code {
+  private static int _crowns;
+
+  /// <summary>What this game did to the record on this device (Records on, a seated viewer), once counted.</summary>
+  private RecordUpdate? _record;
+  private bool _toastClosed;
+  private bool _counting;
+
+  private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
+
+  protected override void OnInitialized() => Flags.Changed += OnFlagsChanged;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    // Counted after a render (device storage needs the page), once per screen; RecordMemory keeps a game from counting twice.
+    if (_counting || _record is not null || !RecordsOn || View.Me is not { } me)
+      return;
+    _counting = true;
+    _record = await Records.CountAsync(View.Game, me.PlayerId);
+    if (_record is { Counted: true })
+      StateHasChanged();
+  }
+
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
+
+  public void Dispose() => Flags.Changed -= OnFlagsChanged;
+
+  // The crown's brass gradient (the logo's lettering) is its own: an id unique to this screen.
+  private readonly string _crown = $"hoss-crown-{Interlocked.Increment(ref _crowns)}";
+
+  /// <summary>The season as the page shows it; null out of season.</summary>
+  [CascadingParameter]
+  public SeasonLook? Season { get; set; }
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  /// <summary>Starts the rematch, or joins the one already started.</summary>
+  [Parameter]
+  public EventCallback OnPlayAgain { get; set; }
+
+  [Parameter]
+  public EventCallback OnHome { get; set; }
+
+  [Parameter]
+  public bool Busy { get; set; }
+
+  /// <summary>The game-won celebration to play around the headline (a win seen happen, with Reactions on), or null.</summary>
+  [Parameter]
+  public CelebrationCue? Celebration { get; set; }
+
+  private bool Ours => View.Game.Winner == View.Us;
+
+  private bool Rematched => View.Game.RematchGameId is not null;
+
+  /// <summary>Tonight's series, when the flag is on and this game is a rematch.</summary>
+  private SeriesView? Series => Flags.IsOn(HossFeatures.Series) ? View.Game.Series : null;
+
+  private string PlayAgainLabel => Rematched ? View.W.JoinRematch : Series is { } series ? SeriesLine.PlayNext(series, View.Words) : View.W.PlayAgain;
+
+  /// <summary>Only a seated player starts a rematch; anyone may follow one.</summary>
+  private bool CanPlayAgain => Rematched || View.Me is not null;
+
+  private HandSummary? Summary => HandSummary.For(View);
+
+  /// <summary>A team's total before the winning hand (it counts up to the final), or null if it did not change.</summary>
+  private int? Before(bool us) => Summary is { } last && (us ? last.ChangeUs : last.ChangeThem) is var change and not 0
+    ? (us ? last.ScoreUs : last.ScoreThem) - change
+    : null;
+
+  private int HandNumber => View.Game.LastHand?.HandNumber ?? View.Game.HandNumber;
+
+  /// <summary>"Ana &amp; Cy": the viewer first, then by seat.</summary>
+  private string Partners(Team team) => string.Join(View.W.And,
+    View.Game.Players.Where(p => p.Team == team).OrderBy(p => p.Seat != View.MySeat).ThenBy(p => p.Seat).Select(p => p.Name));
+}

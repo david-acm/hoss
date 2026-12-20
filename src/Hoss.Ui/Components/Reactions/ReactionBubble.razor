@@ -1,0 +1,51 @@
+@namespace Hoss.Ui.Components
+@* One shout from the table: a speech bubble by the seat that says it, or a burst in the centre for a big moment.
+   It pops in (CSS), holds, and fades when TableReactions marks it leaving. A screen reader hears who said it.
+   A shout may carry an emoji after its words, or be an emoji alone (drawn big: "solo"). *@
+
+<div class="reaction @Where @Reaction.Mood.ToString().ToLowerInvariant() @(Leaving ? "leaving" : "") @(Shout.Alone ? "solo" : "") @(Reaction.Kind == ReactionKind.Void ? "aside" : "")" data-testid="reaction"
+     data-spot="@(Spot?.ToString().ToLowerInvariant() ?? "centre")" data-kind="@Reaction.Kind" data-id="@Id">
+  @if (Speaker is not null)
+  {
+    <span class="sr">@Speaker: </span>
+  }
+  @if (Shout.Alone)
+  {
+    @* An emoji alone: a picture named in words ("Ben: Too cool!"), not the emoji's own name. *@
+    <span class="words" role="img" aria-label="@Shout.Spoken">@Shout.Emoji</span>
+  }
+  else if (Shout.Emoji is { } emoji)
+  {
+    @* Words, then the emoji kept on their line by a word joiner, hidden from screen readers (they say the words). *@
+    <span class="words">@Shout.Words@("\u2060")<span class="emoji" aria-hidden="true">@emoji</span></span>
+  }
+  else
+  {
+    @* A suit glyph in the words ("I don't have a ♠!") is drawn in the body face: the display faces have none. *@
+    <span class="words"><SuitText Text="@Shout.Words" /></span>
+  }
+</div>
+
+@code {
+  [Parameter, EditorRequired]
+  public Reaction Reaction { get; set; } = null!;
+
+  /// <summary>Keys the element, so a new shout from the same seat pops in afresh.</summary>
+  [Parameter]
+  public long Id { get; set; }
+
+  /// <summary>The speaker's seat as the viewer sees it; null for a centre-stage burst.</summary>
+  [Parameter]
+  public SeatPosition? Spot { get; set; }
+
+  /// <summary>Who says it, for screen readers ("Ben"); null for the table.</summary>
+  [Parameter]
+  public string? Speaker { get; set; }
+
+  [Parameter]
+  public bool Leaving { get; set; }
+
+  private Shout Shout => Reaction.Shout;
+
+  private string Where => Spot is { } spot ? $"seat {spot.ToString().ToLowerInvariant()}" : Reaction.EndsHand ? "burst high" : "burst";
+}

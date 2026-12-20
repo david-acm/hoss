@@ -1,0 +1,5 @@
+requests
+| where timestamp > ago(24h)
+| where url !contains "/hubs/" and url !contains "/_blazor"
+| summarize Requests = sum(itemCount), P50 = percentile(duration, 50), P95 = percentile(duration, 95) by name
+| order by P95 desc

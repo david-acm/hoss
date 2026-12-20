@@ -1,0 +1,24 @@
+@namespace Hoss.Ui.Layout
+@* A phone held sideways (MainLayout, every screen): the table needs the height a sideways phone does not have, so a
+   full-screen card asks for it upright. Pure CSS (RotateHint.razor.css shows it only on a short landscape touch
+   screen), so it comes and goes the moment the phone turns, and the page underneath stays live: the game keeps
+   going and is there, as it was, once the phone is upright. Tablets and desktops never see it. *@
+
+<div class="rotate-hint" data-testid="rotate-hint" role="alert" aria-labelledby="rotate-title">
+  <svg class="rotate-icon" width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+    <path class="arrow" d="M20 34a32 32 0 0 1 44-16" />
+    <path class="arrow-head" d="M58 10l8 8-10 5" />
+    <g class="phone">
+      <rect x="32" y="22" width="32" height="56" rx="6" />
+      <path d="M44 70h8" />
+    </g>
+  </svg>
+  <p class="rotate-title" id="rotate-title">@W.Table.TurnUpright</p>
+  <p class="rotate-note">@W.Table.KeepsGoing</p>
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+}

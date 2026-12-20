@@ -1,0 +1,124 @@
+@namespace Hoss.Ui.Components
+@* Your cards in one row, in table order (trump first with both bars in it). While you may play, a tap on
+   a playable card selects it and a second tap plays it; a tap on a card you can't play shows the hint
+   (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
+
+<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
+  @foreach (var (card, i) in HandOrder.Sort(Cards, Trump).Select((c, i) => (c, i)))
+  {
+    <PlayingCard Card="card"
+                 Motion="@MotionOf(card)"
+                 MotionIndex="@(Dealt ? i * Seat.Count + DealOrder : null)"
+                 Trump="Trump"
+                 PreviewTrump="PreviewTrump"
+                 State="StateOf(card)"
+                 Tag="@TagOf?.Invoke(card)"
+                 Note="@NoteOf?.Invoke(card)"
+                 Glow="@(Glow?.Contains(card) == true)"
+                 Hint="@(card == _hinted && !Guided ? Hint : null)"
+                 OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private Card? _hinted;
+
+  [Parameter, EditorRequired]
+  public IReadOnlyList<Card> Cards { get; set; } = [];
+
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>The suit the bid winner has tapped while naming trump: its trump cards preview the band (not re-sorted).</summary>
+  [Parameter]
+  public Suit? PreviewTrump { get; set; }
+
+  /// <summary>The cards that may be played now; null while it isn't your turn (no taps).</summary>
+  [Parameter]
+  public IReadOnlySet<Card>? Playable { get; set; }
+
+  [Parameter]
+  public bool Guided { get; set; }
+
+  [Parameter]
+  public Card? Selected { get; set; }
+
+  [Parameter]
+  public EventCallback<Card?> SelectedChanged { get; set; }
+
+  /// <summary>How the selected card shows: <see cref="CardState.Selected"/>, or <see cref="CardState.Discard"/> in a Hoss swap.</summary>
+  [Parameter]
+  public CardState SelectedAs { get; set; } = CardState.Selected;
+
+  /// <summary>A tag above a card ("FROM CY", "BEST ♠", "GIVE UP"), or null.</summary>
+  [Parameter]
+  public Func<Card, string?>? TagOf { get; set; }
+
+  /// <summary>A small note above a card (Guided mode's "PARTNER HAS IT"), or null.</summary>
+  [Parameter]
+  public Func<Card, string?>? NoteOf { get; set; }
+
+  /// <summary>A playable card tapped while selected: play it. Without a handler that tap deselects it.</summary>
+  [Parameter]
+  public EventCallback<Card> OnPlay { get; set; }
+
+  /// <summary>Shown on an unplayable card when tapped (standard mode): "Follow ♠".</summary>
+  [Parameter]
+  public string? Hint { get; set; }
+
+  /// <summary>LEARN TO PLAY: the cards that glow (the suggested card, or your trumps while the ladder shows).</summary>
+  [Parameter]
+  public IReadOnlySet<Card>? Glow { get; set; }
+
+  /// <summary>The hand was just dealt: the cards fly in one by one (see <see cref="DealOrder"/>).</summary>
+  [Parameter]
+  public bool Dealt { get; set; }
+
+  /// <summary>Your place in each round of the deal (0 = first, left of the dealer).</summary>
+  [Parameter]
+  public int DealOrder { get; set; }
+
+  /// <summary>The partner's card that just arrived in a Hoss swap: it lands in the hand.</summary>
+  [Parameter]
+  public Card? Received { get; set; }
+
+  private string? MotionOf(Card card) => card == Received ? "received" : Dealt ? "dealt" : null;
+
+  protected override void OnParametersSet()
+  {
+    if (Playable is null)
+      _hinted = null;
+  }
+
+  private CardState StateOf(Card card) => Playable switch
+  {
+    null => CardState.Normal,
+    _ when !Playable.Contains(card) => Guided ? CardState.Locked : CardState.Unplayable,
+    _ when card == Selected => SelectedAs,
+    _ => CardState.Normal,
+  };
+
+  private async Task TapAsync(Card card)
+  {
+    if (Playable is null)
+      return;
+
+    if (!Playable.Contains(card))
+    {
+      _hinted = Guided || card == _hinted ? null : card;
+      return;
+    }
+
+    _hinted = null;
+    if (card == Selected && OnPlay.HasDelegate)
+      await OnPlay.InvokeAsync(card);
+    else if (card == Selected)
+      await SelectedChanged.InvokeAsync(null);
+    else
+      await SelectedChanged.InvokeAsync(card);
+  }
+}

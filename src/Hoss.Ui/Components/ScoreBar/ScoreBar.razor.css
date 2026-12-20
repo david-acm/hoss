@@ -1,0 +1,122 @@
+.score-bar {
+  zoom: var(--hoss-zoom);   /* larger on a large desktop */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  /* The right end is the corner bar's (Layout/CornerBar: three 44px buttons) + the gap. */
+  padding-right: calc(3 * 44px + 6px);
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.caption {
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+  color: var(--hoss-text-muted);
+}
+
+.teams {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.team {
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: .5px;
+}
+
+.points {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+}
+
+.us {
+  color: var(--hoss-team-us);
+}
+
+.them {
+  color: var(--hoss-team-them);
+}
+
+.gap {
+  width: 12px;
+}
+
+/* The round buttons at the bar's right end (Leave game, ⓘ): one pill with the corner bar's look (Layout/CornerBar),
+   its edge an outline so it takes no width. It takes the free space, so the buttons sit at the right end even when the
+   score itself is hidden (desktop). */
+.corners {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  outline-width: 1.5px;
+  outline-style: solid;
+  outline-color: var(--hoss-lines);
+  outline-offset: -1.5px;
+}
+
+.corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.corner.open {
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+}
+
+.corner:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: -3px;
+}
+
+/* A phone: the caption goes (the info sheet and the won screen say FIRST TO 31) and the score is two short lines, US over
+   THEM, so the score, the Leave game and ⓘ pill and the corner bar fit on one line down to a 344px fold cover screen. */
+@media (max-width: 599px) {
+  .score .caption {
+    display: none;
+  }
+
+  .teams {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 2px;
+  }
+
+  .gap {
+    display: none;
+  }
+}
+
+/* A changing score pops away from its label, not over it. */
+.points ::deep .count {
+  transform-origin: left center;
+}

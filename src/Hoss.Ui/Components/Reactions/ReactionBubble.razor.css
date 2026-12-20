@@ -1,0 +1,386 @@
+/* A shout: a sign-painted speech bubble by its seat (wood: parchment, slab caps, a slight lean) or glowing
+   arcade text on a dark panel (neon), all from theme tokens. Pops in, holds, fades; reduced motion only fades. */
+.reaction {
+  --shift: translateX(0);
+  position: absolute;
+  max-width: 46%;
+  padding: 7px 12px 6px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-card-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
+  line-height: 1.25;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: var(--hoss-headline-glow);
+  transform: var(--shift) rotate(var(--hoss-reaction-tilt));
+  transform-origin: top center;
+  animation: reaction-pop var(--hoss-motion-reaction-in) var(--hoss-motion-reaction-ease) both;
+}
+
+.cheer {
+  color: var(--hoss-made);
+}
+
+.groan {
+  color: var(--hoss-set);
+}
+
+/* A long shout by a seat wraps to two balanced lines inside its bubble rather than running out of it (or off the
+   screen at a side seat). A short one stays on one line, as wide as its words. */
+.reaction.seat {
+  width: max-content;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+/* The narrowest phones (a folded phone's cover screen): a little less padding and spacing, so one long word
+   ("SERIOUSLY?" in neon's wide pixel face) still fits. */
+@media (max-width: 359px) {
+  .reaction.seat {
+    padding-inline: 6px;
+    letter-spacing: .03em;
+  }
+}
+
+/* The tail points at the seat: up to the badges above, down to you. */
+.reaction.seat::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--hoss-banner-edge);
+  border-left: 2px solid var(--hoss-banner-edge);
+  background: var(--hoss-banner-base);
+  transform: rotate(45deg);
+}
+
+.reaction.left::after {
+  left: 18px;
+}
+
+.reaction.right::after {
+  left: auto;
+  right: 18px;
+}
+
+.reaction.bottom::after {
+  top: auto;
+  bottom: -7px;
+  transform: rotate(225deg);
+}
+
+/* Phone: under each seat badge, and above your hand for you. */
+.left {
+  left: 4px;
+  top: 116px;
+  transform-origin: top left;
+}
+
+.right {
+  right: 4px;
+  top: 116px;
+  transform-origin: top right;
+}
+
+/* Placed by their seat, the side seats' bubbles keep to the strip of felt their badge sits on (a long shout wraps),
+   off the trick spots beside it; a single word too long for the strip widens its bubble rather than running out of it. */
+.left[data-placed],
+.right[data-placed] {
+  min-width: min-content;
+}
+
+@media (max-width: 1023px), (orientation: portrait) {
+  .left[data-placed],
+  .right[data-placed] {
+    max-width: calc(var(--felt-side-clear, 46%) + 8px);
+  }
+}
+
+/* Below the side bubbles, so three shouts at once don't collide on a narrow screen. */
+.top {
+  --shift: translateX(-50%);
+  left: 50%;
+  top: 152px;
+}
+
+.bottom {
+  --shift: translateX(-50%);
+  left: 50%;
+  bottom: 236px;
+  transform-origin: bottom center;
+}
+
+/* Your own bubble, centred under the felt: a single word too long for it ("¡MIÉRCOLES!" in neon's wide pixel face on a
+   small phone) widens it rather than running out of it; centred, it stays on the table. */
+.bottom {
+  min-width: min-content;
+}
+
+/* A shout said mid-trick ("I don't have a ♠!"), with the cards still on the felt: the top seat's goes to the felt's
+   top-right corner, beside its card rather than over it, its tail towards the seat. */
+.top.aside {
+  --shift: translateX(0);
+  left: auto;
+  right: 4px;
+  top: 116px;
+  max-width: calc(50% - 44px);
+  transform-origin: top right;
+}
+
+.reaction.top.aside::after {
+  left: 18px;
+}
+
+/* By its seat's badge, wherever the layout has put the badge (hoss-card-motion.js measures it as the bubble comes in
+   and marks the bubble data-placed): above a side seat's badge or yours, the tail pointing down at it; beside the
+   badge across the table (right-of or left-of it), the tail pointing back at it; under that badge when its row has no
+   room. So each bubble reads as said by its own seat, and the side seats' keep to their own edge of the felt, off the
+   trick. */
+.reaction.seat[data-placed] {
+  --shift: translateX(0);
+  left: var(--bubble-left);
+  right: auto;
+  top: auto;
+  bottom: auto;
+}
+
+.reaction.seat[data-placed="above"] {
+  bottom: var(--bubble-bottom);
+  transform-origin: var(--tail-at) bottom;
+}
+
+.reaction.seat:is([data-placed="right-of"], [data-placed="left-of"]) {
+  top: var(--bubble-top);
+  transform-origin: left var(--tail-at);
+}
+
+.reaction.seat[data-placed="left-of"] {
+  transform-origin: right var(--tail-at);
+}
+
+.reaction.seat[data-placed="below"] {
+  top: var(--bubble-top);
+  transform-origin: var(--tail-at) top;
+}
+
+.reaction.seat[data-placed]::after {
+  right: auto;
+  bottom: auto;
+}
+
+.reaction.seat[data-placed="above"]::after {
+  top: auto;
+  bottom: -7px;
+  left: calc(var(--tail-at) - 6px);
+  transform: rotate(225deg);
+}
+
+.reaction.seat[data-placed="right-of"]::after {
+  top: calc(var(--tail-at) - 6px);
+  left: -7px;
+  transform: rotate(-45deg);
+}
+
+.reaction.seat[data-placed="left-of"]::after {
+  top: calc(var(--tail-at) - 6px);
+  left: auto;
+  right: -7px;
+  transform: rotate(135deg);
+}
+
+.reaction.seat[data-placed="below"]::after {
+  top: -7px;
+  left: calc(var(--tail-at) - 6px);
+  transform: rotate(45deg);
+}
+
+/* Centre stage: big, on the felt. */
+.burst {
+  --shift: translate(-50%, -50%);
+  left: 50%;
+  top: 40%;
+  width: max-content;
+  max-width: 86%;
+  padding: 14px 20px 12px;
+  white-space: normal;
+  text-wrap: balance;
+  border-width: 3px;
+  border-radius: var(--hoss-radius-large);
+  box-shadow: var(--hoss-banner-shadow);
+  font-size: max(var(--hoss-display-min), calc(30px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  transform-origin: center;
+}
+
+/* A hand-end burst stays clear of the hand summary coming up in the middle and of the seat badges. On a phone it
+   hangs just under the badge row, in the strip of felt above the summary. */
+.burst.high {
+  --shift: translateX(-50%);
+  top: 114px;
+}
+
+/* Over the game-won screen (no table, no badges) it rises to the top. */
+.game[data-stage="Finished"] .burst.high {
+  top: 4%;
+}
+
+/* An emoji after the words: the system's colour-emoji face, a touch larger than the words (more on neon's small
+   pixel face), upright, unspaced and without neon's glow (which would halo a colour glyph). */
+.emoji {
+  margin-left: .3em;
+  font-family: var(--hoss-font-emoji);
+  font-size: var(--hoss-reaction-emoji-size);
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+/* An emoji alone: big and upright. It is not the display face, so its size doesn't follow --hoss-display-scale
+   (neon's 0.62 would shrink it to a speck). */
+.solo {
+  padding: 2px 10px 0;
+  font-family: var(--hoss-font-emoji);
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+.burst.solo {
+  font-size: 52px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.leaving {
+  animation: reaction-out var(--hoss-motion-reaction-out) ease-in forwards;
+}
+
+@keyframes reaction-pop {
+  0% {
+    opacity: 0;
+    transform: var(--shift) scale(.3) rotate(0deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: var(--shift) scale(1) rotate(var(--hoss-reaction-tilt));
+  }
+}
+
+@keyframes reaction-out {
+  from {
+    opacity: 1;
+    transform: var(--shift) scale(1) rotate(var(--hoss-reaction-tilt));
+  }
+
+  to {
+    opacity: 0;
+    transform: var(--shift) scale(.92) rotate(var(--hoss-reaction-tilt));
+  }
+}
+
+@keyframes reaction-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reaction-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Desktop: by the seats around the felt. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .reaction {
+    font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+    max-width: 30%;
+  }
+
+  /* Placed by their seat, the side seats' bubbles keep to their seat's column beside the felt (a long shout wraps). */
+  .left[data-placed],
+  .right[data-placed] {
+    max-width: calc(max(150px, (100% - 24px) / 6) - 8px);
+  }
+
+  .left {
+    left: 2%;
+    top: 50%;
+  }
+
+  .right {
+    right: 2%;
+    top: 50%;
+  }
+
+  .top {
+    top: 118px;
+  }
+
+  .bottom {
+    bottom: 250px;
+  }
+
+  .solo {
+    font-size: 34px;
+  }
+
+  .burst.solo {
+    font-size: 68px;
+  }
+
+  .burst {
+    top: 42%;
+    max-width: 80%;
+    font-size: max(var(--hoss-display-min), calc(48px * var(--hoss-display-scale)));
+  }
+
+  /* Desktop: under the felt, where the hand was (empty once the hand is over), clear of the top seat and the
+     summary on the felt. */
+  .burst.high {
+    top: auto;
+    bottom: 5%;
+  }
+
+  .game[data-stage="Finished"] .burst.high {
+    top: 4%;
+    bottom: auto;
+  }
+}
+
+/* Reduced motion: no pop, no bounce, a short fade in and out. */
+@media (prefers-reduced-motion: reduce) {
+  .reaction {
+    animation: reaction-fade var(--hoss-motion-quick) linear both;
+  }
+
+  .leaving {
+    animation: reaction-fade-out var(--hoss-motion-quick) linear forwards;
+  }
+}

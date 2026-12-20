@@ -1,0 +1,128 @@
+.hoss-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: var(--hoss-logo-glow);
+}
+
+/* The gradients' stops: polished brass on wood, one flat colour on neon. */
+.rim-hi { stop-color: var(--hoss-logo-rim-hi); }
+.rim-base { stop-color: var(--hoss-logo-rim); }
+.rim-lo { stop-color: var(--hoss-logo-rim-lo); }
+.brass-hi { stop-color: var(--hoss-brass-hi); }
+.brass-light { stop-color: var(--hoss-brass-light); }
+.brass { stop-color: var(--hoss-brass); }
+.brass-shade { stop-color: var(--hoss-brass-shade); }
+.brass-lo { stop-color: var(--hoss-brass-lo); }
+
+/* The rim's fill is its sheen (the fill attribute); a thin dark edge outside it. */
+.rim {
+  stroke: var(--hoss-brass-lo);
+  stroke-width: 2;
+}
+
+.field {
+  fill: var(--hoss-logo-field);
+}
+
+.frame {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-brass-ink);
+  stroke-width: 1.5;
+}
+
+.rivet {
+  stroke: var(--hoss-brass-outline);
+  stroke-width: .6;
+}
+
+/* The crest: the spade, or at Christmas the cross in its place, outlined like HOSS. */
+.spade,
+.cross {
+  stroke: var(--hoss-brass-outline);
+  stroke-width: 1.1;
+  paint-order: stroke;
+}
+
+.rule {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-brass-ink);
+  stroke-width: 2;
+}
+
+.title {
+  stroke: var(--hoss-brass-outline);
+  stroke-width: .9;
+  paint-order: stroke;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: var(--hoss-logo-title-size);
+  text-anchor: middle;
+}
+
+.line {
+  fill: var(--hoss-brass-ink);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: var(--hoss-logo-line-size);
+  letter-spacing: var(--hoss-logo-line-spacing);
+  text-anchor: middle;
+}
+
+/* The season (Christmas): snow along the keystone's top and ledges and a sprig of holly on wood, a string of lights on neon. */
+.season {
+  pointer-events: none;
+}
+
+.snow {
+  fill: var(--hoss-xmas-snow-cap);
+  stroke: var(--hoss-xmas-snow-shade);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.holly .leaf {
+  fill: var(--hoss-xmas-holly);
+  stroke: var(--hoss-xmas-holly-shade);
+  stroke-width: .9;
+  stroke-linejoin: round;
+}
+
+.holly .leaf.dark {
+  fill: var(--hoss-xmas-holly-shade);
+}
+
+.holly .berry {
+  fill: var(--hoss-xmas-berry);
+  stroke: var(--hoss-xmas-holly-shade);
+  stroke-width: .6;
+}
+
+.wire {
+  fill: var(--hoss-clear);
+  stroke: var(--hoss-xmas-wire);
+  stroke-width: 1.8;
+}
+
+/* Each bulb glows in its own colour (the glow follows color); they blink in turn on the theme's twinkle. */
+.bulb {
+  filter: var(--hoss-xmas-glow);
+  animation: bulb-blink var(--hoss-motion-twinkle) steps(1, end) infinite;
+}
+
+.b1 { color: var(--hoss-xmas-bulb1); fill: var(--hoss-xmas-bulb1); }
+.b2 { color: var(--hoss-xmas-bulb2); fill: var(--hoss-xmas-bulb2); animation-delay: calc(var(--hoss-motion-twinkle) * -.5); }
+.b3 { color: var(--hoss-xmas-bulb3); fill: var(--hoss-xmas-bulb3); animation-delay: calc(var(--hoss-motion-twinkle) * -.25); }
+.b4 { color: var(--hoss-xmas-bulb4); fill: var(--hoss-xmas-bulb4); animation-delay: calc(var(--hoss-motion-twinkle) * -.75); }
+
+@keyframes bulb-blink {
+  0% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb {
+    animation: none;
+  }
+}

@@ -1,0 +1,251 @@
+@page "/games/{GameId:int}"
+@implements IAsyncDisposable
+@inject GameSession Session
+@inject GameHubClient Hub
+@inject NavigationManager Navigation
+@inject SeatMemory Memory
+@inject FeatureFlags Flags
+@inject PlayerMemory Player
+
+<PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
+
+<LeaveGuard Active="@(Seated && _botTeam is null)" GameId="GameId" />
+
+<Snowfall />
+
+<div class="lobby" data-testid="lobby">
+  <div class="lobby-header">
+    <a href="/" class="back" aria-label="@W.Lobby.Back">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </a>
+    <h1>@W.Lobby.Title</h1>
+    <span class="spacer"></span>
+  </div>
+
+  <div class="code-panel">
+    @* After a rematch (flag Series): tonight's series, "GAME 2 · US 1 – THEM 0", from the viewer's side. *@
+    @if (Flags.IsOn(HossFeatures.Series) && Session.Game?.Series is { } series)
+    {
+      <span class="series" data-testid="lobby-series">@SeriesLine.For(series, Session.Me?.Team ?? Team.NorthSouth, W)</span>
+    }
+    <span class="caption">@W.Lobby.CodeCaption</span>
+    <span class="code" data-testid="game-code">@GameId</span>
+    <InviteLinks GameId="GameId" />
+  </div>
+
+  @if (Session.Game is { } game)
+  {
+    @if (Session.Me is null && !Full)
+    {
+      <div class="name">
+      <label class="field-label" for="lobby-name">@W.Lobby.YourName</label>
+      <MudTextField @bind-Value="Session.Name"
+                    InputId="lobby-name"
+                    Placeholder="@W.Lobby.NamePlaceholder"
+                    Variant="Variant.Outlined"
+                    Immediate="true"
+                    MaxLength="@PlayerName.MaxLength"
+                    Margin="Margin.Dense"
+                    Class="name-field"
+                    HelperText="@W.Lobby.NameHelp" />
+      </div>
+    }
+
+    <div class="table">
+      @foreach (var team in Teams)
+      {
+        <TeamPanel Team="team"
+                   Us="@(team == (Session.Me?.Team ?? Team.NorthSouth))"
+                   Seated="@(Session.Me is not null)"
+                   Players="@game.Players.Where(p => p.Team == team).ToList()"
+                   MyPlayerId="Session.Me?.PlayerId"
+                   ShowJoin="@(Session.Me is null)"
+                   JoinDisabled="@(string.IsNullOrWhiteSpace(Session.Name) || _busy)"
+                   OnJoin="JoinAsync"
+                   ShowAddBot="@(Session.Me is not null)"
+                   AddBotDisabled="_busy"
+                   OnAddBot="() => _botTeam = team" />
+      }
+    </div>
+  }
+
+  <div class="lobby-status" role="status" data-testid="status">@Status</div>
+
+  @if (Session.Game is not null && Session.Me is { } me)
+  {
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               FullWidth="true"
+               Class="ready"
+               data-testid="ready"
+               Disabled="@(me.Ready || _busy)"
+               OnClick="ReadyAsync"><SnowCap />@(me.Ready ? W.Lobby.ReadyDone : W.Lobby.ReadyButton)</MudButton>
+  }
+
+  @if (Session.ErrorIn(W) is { } error)
+  {
+    <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
+  }
+</div>
+
+@if (_botTeam is { } botTeam)
+{
+  <BotLevelSheet Title="@W.Bots.AddTitle" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
+                 Line="@W.Bots.AddLine(botTeam == Session.Me?.Team)"
+                 Busy="_busy"
+                 OnPick="level => AddBotAsync(botTeam, level)"
+                 OnClose="() => _botTeam = null" />
+}
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>Your team first once you sit; before that the seating order.</summary>
+  private Team[] Teams => Session.Me?.Team == Team.EastWest ? [Team.EastWest, Team.NorthSouth] : [Team.NorthSouth, Team.EastWest];
+
+  private (int GameId, int? PlayerId)? _loaded;
+  private bool _toTable;
+  private int? _listening;
+  private bool _busy;
+
+  /// <summary>The team whose + ADD BOT was tapped: the level sheet is open for it.</summary>
+  private Team? _botTeam;
+
+  [Parameter]
+  public int GameId { get; set; }
+
+  /// <summary>Who this browser is, kept in the URL so a refresh keeps the seat (there is no sign-in).</summary>
+  [SupplyParameterFromQuery]
+  public int? PlayerId { get; set; }
+
+  private bool Full => Session.Game?.Players.Count == 4;
+
+  /// <summary>This browser sits in this lobby: the game is under way for them.</summary>
+  private bool Seated => Session.GameId == GameId && Session.Game is { Stage: GameStage.Lobby } && Session.Me is not null;
+
+  private string Status => Session.Game switch
+  {
+    null => "",
+    { EveryoneReady: true } => W.Lobby.EveryoneReady,
+    { Players.Count: < 4 } g => W.Lobby.WaitingForPlayers(g.Players.Count),
+    var g => W.Lobby.WaitingForReady(g.Players.Count(p => p.Ready)),
+  };
+
+  protected override void OnInitialized()
+  {
+    Session.Changed += OnSessionChanged;
+    Hub.GameChanged += OnGameChangedAsync;
+    Flags.Changed += OnFlagsChanged;
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    if (_loaded == (GameId, PlayerId))
+      return;
+    _loaded = (GameId, PlayerId);
+
+    await Session.LoadAsync(GameId, PlayerId, await Memory.TokenForAsync(GameId, PlayerId));
+    if (GoToTableIfStarted())
+      return;
+    await RememberSeatAsync();
+    if (Session.Me is null)
+    {
+      // An invite link (the visit opened on this lobby) followed by someone not seated here: a usage event, once a visit.
+      if (Session.ArrivedAt($"games/{GameId}"))
+        _ = Session.SendUsageOnceAsync(UsageEvent.InviteOpened);
+      if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } name)
+        Session.Name = name;   // the name this device last played under, still editable
+    }
+
+    // The hub group is per game: sitting down (a new ?playerId) needs no new connection.
+    if (_listening != GameId)
+    {
+      _listening = GameId;
+      await Hub.ConnectAsync(GameId);
+      // A join committed between the read above and joining the group was pushed before this page listened.
+      await Session.RefreshAsync();
+    }
+  }
+
+  private async Task JoinAsync(Team team)
+  {
+    _busy = true;
+    try
+    {
+      if (await Session.JoinAsync(team) is { } playerId)
+      {
+        await RememberSeatAsync();
+        await Player.RememberAsync(Session.Name, WayIn.Joined);
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("playerId", playerId), replace: true);
+      }
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task AddBotAsync(Team team, BotLevel level)
+  {
+    _botTeam = null;
+    _busy = true;
+    try
+    {
+      await Session.AddBotAsync(team, level);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private async Task ReadyAsync()
+  {
+    _busy = true;
+    try
+    {
+      await Session.ReadyAsync();
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  /// <summary>The way back from the landing page, once this browser sits here.</summary>
+  private Task RememberSeatAsync() =>
+    Seated && Session.Me is { } me ? Memory.RememberAsync(GameId, me.PlayerId, me.Name, Session.Token) : Task.CompletedTask;
+
+  /// <summary>Once the four are ready (or a hand is dealt) the game moves on: take everyone to the table.</summary>
+  private bool GoToTableIfStarted()
+  {
+    if (_toTable || Session.Game is not { Stage: not GameStage.Lobby } || Session.GameId != GameId)
+      return _toTable;
+
+    _toTable = true;
+    Navigation.NavigateTo(Session.PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play");
+    return true;
+  }
+
+  private void OnSessionChanged() => _ = InvokeAsync(() =>
+  {
+    if (!GoToTableIfStarted())
+      StateHasChanged();
+  });
+
+  private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
+
+  private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
+
+  public async ValueTask DisposeAsync()
+  {
+    Session.Changed -= OnSessionChanged;
+    Hub.GameChanged -= OnGameChangedAsync;
+    Flags.Changed -= OnFlagsChanged;
+    // Going to the table: the game page takes over the (scoped) hub connection.
+    if (!_toTable)
+      await Hub.DisconnectAsync();
+  }
+}

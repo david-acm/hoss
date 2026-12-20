@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the server and the UI share: the pure domain kernel (Card, Suit, Trumps, BidRules, HandScore, the error
+       records, ...) and each slice's command and response records, which are the wire format. Plain .NET, no package
+       and no framework reference, so the UI can run where ASP.NET Core can't: the iOS app
+       (docs/decisions/0008-shared-contracts.md). Deciders, events, HossGame and endpoints stay in Hoss. -->
+  <ItemGroup>
+    <!-- PlayerName's short blocklist, read once from the assembly (no file on disk, so the iOS app has it too). -->
+    <EmbeddedResource Include="Domain/NameBlocklist.txt" LogicalName="Hoss.Domain.NameBlocklist.txt" />
+  </ItemGroup>
+</Project>

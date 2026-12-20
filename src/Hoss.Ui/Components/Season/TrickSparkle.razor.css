@@ -1,0 +1,44 @@
+/* Over the winning card's box (the slot places it), a star at each corner, just outside it. */
+.trick-sparkle {
+  position: absolute;
+  inset: -6px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  color: var(--hoss-xmas-star);
+  opacity: 0;
+  animation: trick-spark var(--hoss-motion-pop-big) var(--hoss-motion-ease-out) calc(var(--hoss-motion-deal-step) * var(--i) * 2) both;
+}
+
+.arcade .spark {
+  filter: var(--hoss-xmas-glow);
+}
+
+.spark path {
+  fill: currentColor;
+}
+
+.s0 { left: 0; top: 0; }
+.s1 { left: 100%; top: 12%; }
+.s2 { left: 92%; top: 100%; }
+.s3 { left: 6%; top: 86%; }
+
+@keyframes trick-spark {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  35% { transform: scale(1) rotate(45deg); opacity: 1; }
+  100% { transform: scale(.3) rotate(90deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark {
+    animation: none;
+    opacity: .7;
+    transform: scale(.7);
+  }
+}

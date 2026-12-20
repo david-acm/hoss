@@ -1,0 +1,84 @@
+@namespace Hoss.Ui.Components
+@* The desktop side panel: what the phone keeps behind the ⓘ sheet, always in view — the score with
+   partners, hand, dealer, trump and trick, the bids in order with what the bidders need, tricks per team
+   and the last trick laid out as it was played. Settings, rules and leaving stay in the sheet. *@
+
+<div class="table-info" data-testid="side-panel">
+  <section class="block" data-testid="panel-score">
+    <h2>@View.W.GameScore <span class="sub">@View.W.FirstTo(ScoreBar.Target)</span></h2>
+    @foreach (var (us, team, score) in new[] { (true, View.Us, View.ScoreUs), (false, View.Them, View.ScoreThem) })
+    {
+      <div class="score-row">
+        <TeamMarker Us="us" />
+        <span class="who @(us ? "us" : "them")">@(us ? View.W.Us : View.W.Them) · <TeamNames View="View" Team="team" /></span>
+        <span class="points @(us ? "us" : "them")"><CountUp Value="score" From="@(us ? Motion.ScoreUsFrom : Motion.ScoreThemFrom)" Big="Motion.BigSwing" AfterTrick="AfterTrick" /></span>
+        <span class="track"><span class="fill @(us ? "us" : "them")" style="width: @Percent(score)%"></span></span>
+      </div>
+    }
+  </section>
+
+  <section class="facts">
+    <div><span class="caption">@View.W.Hand</span><span data-testid="panel-hand">@(View.Game.HandNumber > 0 ? View.Game.HandNumber : "—")</span></div>
+    <div><span class="caption">@View.W.Dealer</span><span data-testid="panel-dealer">@(View.Game.Dealer is { } d ? View.NameOf(d) : "—")</span></div>
+    <div><span class="caption">@View.W.Trump</span><span class="trump-fact" data-testid="panel-trump">@if (View.Trump is { } trump)
+      {
+        <span class="suit @(CardText.IsRed(trump) ? "suit-red" : "suit-black")"><SuitIcon Suit="trump" Size="14" /></span>@View.W.SuitName(trump)
+      }
+      else
+      {
+        @("—")
+      }</span></div>
+    <div><span class="caption">@View.W.Trick</span><span data-testid="panel-trick">@(View.Stage == GameStage.Playing ? View.W.Of(View.TrickNumber, TableView.TricksPerHand) : "—")</span></div>
+  </section>
+
+  @if (View.Bids.Count > 0)
+  {
+    <section class="block">
+      <h2>@View.W.ThisHand</h2>
+      <ul class="bids" data-testid="panel-bids">
+        @foreach (var bid in View.Bids)
+        {
+          <li class="@(bid.High ? "high" : "")"><span class="name">@bid.Name</span> <span class="bid">@bid.Bid@(bid.High ? " ★" : "")</span></li>
+        }
+      </ul>
+      @if (View.NeedSentence is { } need)
+      {
+        <span class="muted" data-testid="panel-need">@need</span>
+      }
+    </section>
+  }
+
+  <section class="block" data-testid="panel-tricks">
+    <TricksLine Us="View.TricksUs" Them="View.TricksThem" Need="@View.Need" />
+  </section>
+
+  <section class="block last" data-testid="panel-last-trick">
+    <h2>@View.W.LastTrick</h2>
+    @if (View.LastTrickSlots.Count > 0)
+    {
+      <div class="last-table">
+        <TrickArea Slots="View.LastTrickSlots" Trump="View.TrumpShown" Fill="true" />
+      </div>
+      <span class="muted winner" data-testid="panel-last-winner">@View.LastTrickWinner</span>
+    }
+    else
+    {
+      <span class="muted">@View.W.NoneYet</span>
+    }
+  </section>
+</div>
+
+@code {
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  /// <summary>What just changed on the table (the score counts up).</summary>
+  [Parameter]
+  public TableMotion Motion { get; set; } = TableMotion.None;
+
+  /// <summary>The hand's last trick is still being collected: the score's count waits for it.</summary>
+  [Parameter]
+  public bool AfterTrick { get; set; }
+
+  private static int Percent(int score) => Math.Clamp(score * 100 / ScoreBar.Target, 0, 100);
+}

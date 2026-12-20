@@ -1,0 +1,70 @@
+@namespace Hoss.Ui.Components
+@* LEARN TO PLAY's trump ladder (owner, ladder A): a strip of cards laid over the felt while the step is up (the bots
+   wait, Lesson's hold). First the trump suit high to low, its two jacks on top tagged RIGHT BAR and LEFT BAR; then
+   (NEXT) the other suits: the same-colour suit with a gap where its jack was, and one suit of the other colour whole. *@
+
+<div class="ladder" data-testid="coach-ladder" data-part="@Part" role="img" aria-label="@Label">
+  <span class="ends" aria-hidden="true"><span>@W.Coach.High</span><span>@W.Coach.Low</span></span>
+  @if (Part == Hoss.Ui.Table.CoachLadder.Trump)
+  {
+    <div class="row">
+      @foreach (var (card, i) in TrumpOrder.Select((c, i) => (c, i)))
+      {
+        <span class="rung" style="--rung: @i">
+          <PlayingCard Card="card" Trump="Trump" />
+          @if (i < 2)
+          {
+            <span class="bar-label" data-testid="ladder-bar">@(i == 0 ? W.Coach.RightBar : W.Coach.LeftBar)</span>
+          }
+        </span>
+      }
+    </div>
+  }
+  else
+  {
+    @foreach (var suit in new[] { Trumps.SameColour(Trump), OtherColour })
+    {
+      <div class="row">
+        @foreach (var (rank, i) in Ranks.Select((r, i) => (r, i)))
+        {
+          <span class="rung" style="--rung: @i">
+            @if (rank == Rank.Jack && suit == Trumps.SameColour(Trump))
+            {
+              <span class="missing" data-testid="ladder-missing" aria-hidden="true">J</span>
+            }
+            else
+            {
+              <PlayingCard Card="new Card(rank, suit)" />
+            }
+          </span>
+        }
+      </div>
+    }
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private static readonly Rank[] Ranks = [Rank.Ace, Rank.King, Rank.Queen, Rank.Jack, Rank.Ten, Rank.Nine];
+
+  [Parameter, EditorRequired]
+  public Suit Trump { get; set; }
+
+  [Parameter]
+  public Hoss.Ui.Table.CoachLadder Part { get; set; }
+
+  /// <summary>The trump suit high to low: the right bar, the left bar, then A K Q 10 9 (rule 2).</summary>
+  private IEnumerable<Card> TrumpOrder =>
+    [new Card(Rank.Jack, Trump), new Card(Rank.Jack, Trumps.SameColour(Trump)),
+     .. Ranks.Where(r => r != Rank.Jack).Select(r => new Card(r, Trump))];
+
+  /// <summary>A suit of the other colour, shown whole.</summary>
+  private Suit OtherColour => Enum.GetValues<Suit>().First(s => s != Trump && s != Trumps.SameColour(Trump));
+
+  private string Label => Part == Hoss.Ui.Table.CoachLadder.Trump
+    ? W.Coach.TrumpLadderLabel(W.Table.SuitName(Trump).ToLowerInvariant())
+    : W.Coach.OtherSuitsLabel(W.Table.SuitName(Trumps.SameColour(Trump)).ToLowerInvariant());
+}

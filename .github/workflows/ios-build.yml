@@ -1,0 +1,32 @@
+name: iOS build
+
+# Reusable compile check of src/Hoss.Shell for PRs (ios-shell.yml): a simulator build, no secrets, no artifact.
+# The signed store build is the composite action .github/actions/ios-signed-ipa, run by ios-release.yml's one macOS
+# job (docs/ios-release.md).
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PROJECT: src/Hoss.Shell/Hoss.Shell.csproj
+
+jobs:
+  compile:
+    name: Compile (simulator, unsigned)
+    # The current .NET iOS workload builds against the iOS 27 SDK and needs Xcode 27.x; this image ships it.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-maui
+      # Interpreter and no linking: only proves the app compiles and bundles; a full AOT simulator build takes far longer.
+      - name: Build
+        run: >
+          dotnet build "$PROJECT" -f net10.0-ios -c Release
+          -p:RuntimeIdentifier=iossimulator-arm64 -p:UseInterpreter=true -p:MtouchLink=None
+          -p:EnableCodeSigning=false

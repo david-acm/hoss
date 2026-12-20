@@ -1,0 +1,159 @@
+@namespace Hoss.Ui.Components
+@* One card: rank and suit in the corner, a big centre suit, the R/L bar badge once trump is named, and a
+   tag (WINNING or WON with a crown in the team's colour, FROM CY), a note (PARTNER HAS IT) or a hint (Follow ♠) above it. Face-down when there is no card. A button when
+   it takes taps, otherwise plain. Its width comes from --card-w on any ancestor (56px by default). *@
+
+@if (Card is null)
+{
+  <span class="playing-card back" data-testid="card-back" data-motion="@Motion" style="@MotionStyle" aria-hidden="true"></span>
+}
+else if (OnClick.HasDelegate)
+{
+  <button type="button" class="@Classes" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle"
+          data-coach="@(Glow ? "focus" : null)" aria-label="@Label" aria-disabled="@(State == CardState.Locked ? "true" : null)" aria-pressed="@(State is CardState.Selected or CardState.Discard ? "true" : "false")"
+          @onclick="() => OnClick.InvokeAsync(Card)">
+    @Face(Card)
+  </button>
+}
+else
+{
+  <span class="@Classes" role="img" data-testid="card-@Card" data-state="@State.ToString().ToLowerInvariant()" data-trump="@TrumpMark" data-motion="@Motion" style="@MotionStyle" data-coach="@(Glow ? "focus" : null)" aria-label="@Label">
+    @Face(Card)
+  </span>
+}
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>The card, or null for a face-down card.</summary>
+  [Parameter]
+  public Card? Card { get; set; }
+
+  /// <summary>Trump this hand: shows the bar badges and the trump band (on every trump card, both bars included).</summary>
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>The suit the bid winner is about to name: until trump is named, the band previews on what would be trump.</summary>
+  [Parameter]
+  public Suit? PreviewTrump { get; set; }
+
+  /// <summary>"true" on a trump card, "preview" on one that would be trump for the suit being picked, else null.</summary>
+  private string? TrumpMark => Card is not { } card ? null
+    : Trump is { } trump ? (Trumps.IsTrump(card, trump) ? "true" : null)
+    : PreviewTrump is { } preview && Trumps.IsTrump(card, preview) ? "preview"
+    : null;
+
+  [Parameter]
+  public CardState State { get; set; }
+
+  /// <summary>Ringed: the card winning the trick so far (or the one that won it).</summary>
+  [Parameter]
+  public bool Winning { get; set; }
+
+  /// <summary>A small tag above the card: "WINNING", "WON", "FROM CY", "BEST ♠", "GIVE UP".</summary>
+  [Parameter]
+  public string? Tag { get; set; }
+
+  /// <summary>An inline hint above the card, announced politely: "Follow ♠".</summary>
+  /// <summary>A small two-line note above the card (Guided mode's "PARTNER HAS IT"); it stays playable.</summary>
+  [Parameter]
+  public string? Note { get; set; }
+
+  /// <summary>Played by the viewer's team: a winning card glows and is tagged in our colour, else in theirs.</summary>
+  [Parameter]
+  public bool Ours { get; set; }
+
+  /// <summary>LEARN TO PLAY points at this card (data-coach="focus"): the page's glow rule rings it.</summary>
+  [Parameter]
+  public bool Glow { get; set; }
+
+  [Parameter]
+  public string? Hint { get; set; }
+
+  /// <summary>
+  /// A one-off table motion for this card (<c>dealt</c>, <c>received</c>, <c>discarded</c>, <c>handover</c>),
+  /// rendered as <c>data-motion</c>; null when it just sits there.
+  /// </summary>
+  [Parameter]
+  public string? Motion { get; set; }
+
+  /// <summary>Its place in a staggered motion (the deal): the delay is this many motion steps.</summary>
+  [Parameter]
+  public int? MotionIndex { get; set; }
+
+  private string? MotionStyle => Motion is not null && MotionIndex is { } i ? $"--motion-i: {i}" : null;
+
+  /// <summary>Tapped (the card is rendered as a button only when this is set).</summary>
+  [Parameter]
+  public EventCallback<Card> OnClick { get; set; }
+
+  private string Classes => string.Join(' ', new[]
+  {
+    "playing-card",
+    CardText.IsRed(Card!.Suit) ? "suit-red" : "suit-black",
+    $"state-{State.ToString().ToLowerInvariant()}",
+    Winning ? "winning" : null,
+    Winning ? (Ours ? "win-us" : "win-them") : null,
+  }.Where(c => c is not null));
+
+  private string Label => CardText.Describe(Card!, Trump, W.Table) + (TrumpMark == "true" ? W.Table.IsTrump : "") + State switch
+  {
+    CardState.Selected => W.Table.Selected,
+    CardState.Discard => W.Table.ToGiveUp,
+    CardState.Unplayable => W.Table.NotPlayableNow,
+    CardState.Locked => W.Table.NotPlayable,
+    _ when OnClick.HasDelegate => W.Table.Playable,
+    _ => "",
+  } + (Winning && Tag is not null ? $", {Tag.ToLowerInvariant()}" : "") + (Note is not null ? $", {Note.ToLowerInvariant()}" : "");
+
+  private RenderFragment Face(Card card) => __builder =>
+  {
+    <span class="corner">
+      <span class="rank">@CardText.Rank(card.Rank)</span>
+      <SuitIcon Suit="card.Suit" Size=".62em" />
+    </span>
+    <span class="pip"><SuitIcon Suit="card.Suit" Size="1.55em" /></span>
+    @if (TrumpMark is not null)
+    {
+      <span class="trump-band" data-testid="trump-band" aria-hidden="true"></span>
+    }
+    @if (CardText.Bar(card, Trump, W.Table) is { } bar)
+    {
+      <span class="bar" data-testid="bar">@bar</span>
+    }
+    @if (State == CardState.Locked)
+    {
+      <span class="lock">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+      </span>
+    }
+    @if (Tag is not null)
+    {
+      <span class="tag" data-testid="card-tag">@if (Winning)
+        {
+          <Crown />
+        }@Tag</span>
+    }
+    @if (Note is not null)
+    {
+      @* First word on its own line ("PARTNER / HAS IT"), so the note fits the card's width in every face. *@
+      var split = Note.IndexOf(' ');
+      <span class="note" data-testid="card-note">@if (split > 0)
+        {
+          @Note[..split]@(" ")<br />@Note[(split + 1)..]
+        }
+        else
+        {
+          @Note
+        }</span>
+    }
+    @if (Hint is not null)
+    {
+      <span class="hint" role="status" data-testid="card-hint">@Hint</span>
+    }
+  };
+}

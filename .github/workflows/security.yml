@@ -1,0 +1,122 @@
+name: Security
+
+# Kept out of ci.yml so it never lengthens the build-and-test loop. Do not make these jobs required
+# checks: their findings come from advisories published after the code was written (Farkle #284 turned
+# all of main red overnight that way), so they are a report to act on, not a merge gate.
+on:
+  pull_request:
+    branches: [main]
+    # A PR that only changes prose or pictures has no code to scan (GitHub's advice for avoiding unnecessary scans of
+    # pull requests). Pushes to main and the weekly run still scan every commit; neither job is a required check, so
+    # a PR this skips can still merge (docs/ci-scope.md).
+    paths-ignore:
+      - '**.md'
+      - 'docs/**.png'
+      - 'docs/**.jpg'
+      - 'docs/**.svg'
+      - 'assets/**.png'
+      - 'assets/**.svg'
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, so a new advisory or query shows up even when nothing is merged.
+    - cron: "17 6 * * 1"
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: actions
+            build-mode: none
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        if: matrix.language == 'csharp'
+        with:
+          global-json-file: global.json
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-and-quality
+
+      # Manual build: the same solution build CI does, so CodeQL sees every project.
+      - name: Build
+        if: matrix.language == 'csharp'
+        run: dotnet build Hoss.sln -c Release
+
+      # Upload is done below, after filtering, so findings in generated code never reach the Security tab.
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+          upload: never
+          output: sarif-results
+
+      # Drop results in src/Hoss.Web/Internal/Generated (Wolverine codegen; regenerated, never hand-edited).
+      # A config-file `paths-ignore` would not do this: it is ignored for C# built with a build step,
+      # which Farkle learned when CodeQL flagged its regenerated files anyway.
+      - name: Exclude generated code
+        run: |
+          for f in sarif-results/*.sarif; do
+            jq '.runs[].results |= map(select(all(.locations[]?;
+                  (.physicalLocation.artifactLocation.uri // "") | startswith("src/Hoss.Web/Internal/Generated/") | not)))' \
+              "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+          done
+
+      - uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: sarif-results
+          category: /language:${{ matrix.language }}
+
+  vulnerable-packages:
+    name: Vulnerable NuGet packages
+    # NuGet audit warnings (NU1901-NU1904) no longer fail the build (Directory.Build.props); this job
+    # is where they show: it goes red, with the advisories in the summary, while ci.yml stays green.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: List vulnerable packages (direct and transitive)
+        run: |
+          dotnet restore Hoss.sln
+          dotnet list Hoss.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            { echo '## Vulnerable NuGet packages'; echo '```'; cat vulnerable.txt; echo '```'
+              echo 'Fix: bump the package, or pin the transitive one to its first patched version in'
+              echo 'Directory.Packages.props with a comment (see the Microsoft.AspNetCore.Components.Web pin).'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::NuGet audit found vulnerable packages; see the job summary."
+            exit 1
+          fi
+          echo "No known vulnerable packages." >> "$GITHUB_STEP_SUMMARY"

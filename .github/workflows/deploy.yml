@@ -1,0 +1,253 @@
+name: CD - Deploy
+
+# Production: a push to main (or a manual run, a rollback, or the weekly full run) deploys rg-hoss-prod
+# (docs/deploy.md). The steps live in deploy-azure.yml, shared with deploy-dev.yml (Deploy to dev).
+# A push prepares while CI runs and rolls the app only once CI is green on that commit; the infrastructure
+# steps run only when infra/ (or the deploy workflows, or a deploy variable) changed since the last deploy.
+# Pull requests that touch the infrastructure or the deploy scripts only run the credential-free checks.
+# Everything Azure is a no-op until the repository variable DEPLOY_ENABLED is 'true'.
+on:
+  push:
+    branches: [main]
+    # What the image or the infrastructure is built from (docs/ci-scope.md). Not the iOS app (src/Hoss.Shell: not in the
+    # image), docs, tests or CI-only workflows: those never roll prod or run the live smoke.
+    paths:
+      - 'src/**'
+      - '!src/Hoss.Shell/**'
+      - 'infra/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'global.json'
+      - 'NuGet.config'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/deploy-azure.yml'
+      - '.github/scripts/deploy-plan.sh'
+      - '.github/scripts/wait-for-ci.sh'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/deploy-azure.yml'
+      - '.github/workflows/deploy-dev.yml'
+      - '.github/scripts/deploy-plan.sh'
+      - '.github/scripts/wait-for-ci.sh'
+      - 'tests/scripts/deploy-gate.test.sh'
+  # The weekly full deploy: Bicep and the database user even when nothing changed (drift, expired records).
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Roll back: deploy this existing image tag (the full git SHA of a main commit) instead of building one'
+        required: false
+        default: ''
+      full:
+        description: 'Also run the infrastructure steps (Bicep, database user), even when infra/ did not change'
+        type: boolean
+        default: false
+      skip_ci_wait:
+        description: 'Emergency only: roll without waiting for CI to be green on the commit'
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read   # the deploy's plan and CI wait read workflow runs
+
+jobs:
+  validate:
+    name: Bicep build + lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # `bicep build` runs the linter; infra/bicepconfig.json turns the security rules into errors.
+      - name: Build and lint
+        env:
+          SQL_ADMIN_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+        run: |
+          set -euo pipefail
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep build-params --file infra/env/prod.bicepparam --stdout > /dev/null
+          az bicep build-params --file infra/env/dev.bicepparam --stdout > /dev/null
+
+  # The deploy's own decisions (wait-for-ci.sh, deploy-plan.sh) against a fake gh: no credentials.
+  scripts:
+    name: Deploy script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck and tests
+        run: |
+          shellcheck .github/scripts/wait-for-ci.sh .github/scripts/deploy-plan.sh tests/scripts/deploy-gate.test.sh
+          bash tests/scripts/deploy-gate.test.sh
+
+  deploy:
+    name: Production
+    needs: [validate, scripts]
+    if: ${{ github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true' }}
+    # One prod deploy at a time, for the whole run (infrastructure, roll and smoke tests), never cancelled half way.
+    # A newer run queues here; the waiting run steps aside for it while CI is still running (wait-for-ci.sh), and
+    # GitHub keeps only the newest pending run, so the newest commit wins.
+    concurrency:
+      group: hoss-deploy
+      cancel-in-progress: false
+    uses: ./.github/workflows/deploy-azure.yml
+    with:
+      target: prod
+      resource_group: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-hoss-prod' }}
+      image_tag: ${{ inputs.image_tag }}
+      full: ${{ inputs.full == true }}
+      wait_for_ci: ${{ inputs.skip_ci_wait != true }}
+    secrets:
+      FEEDBACK_INBOX_KEY: ${{ secrets.FEEDBACK_INBOX_KEY }}
+
+  # The image just released, scanned for known vulnerabilities (docs/deploy.md#image-scan). Report only, like
+  # security.yml: it starts after the roll (never in its `needs`), and neither findings nor a failed scan turn the
+  # deploy red (continue-on-error, exit-code 0), since new advisories appear after the code was written. It builds the
+  # same Dockerfile at the same commit on the runner rather than pulling `hoss-web:<sha>` from ACR, so it needs no
+  # Azure or registry credentials; the base images are tag-pinned, so this is the image the roll used unless MCR
+  # re-published that tag in between. Findings go to the job summary and to the Security tab (category container-image).
+  # Severities and unfixed findings: the repository variables IMAGE_SCAN_SEVERITY (default HIGH,CRITICAL) and
+  # IMAGE_SCAN_IGNORE_UNFIXED ('true' leaves out findings with no fix yet; default false).
+  image-scan:
+    name: Image vulnerability scan
+    needs: deploy
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.deploy.outputs.fqdn != '' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write   # the SARIF upload
+    env:
+      SEVERITY: ${{ vars.IMAGE_SCAN_SEVERITY || 'HIGH,CRITICAL' }}
+      IGNORE_UNFIXED: ${{ vars.IMAGE_SCAN_IGNORE_UNFIXED == 'true' }}
+    steps:
+      # The commit that was rolled: a rollback rolls its image_tag's commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.image_tag || github.sha }}
+
+      - name: Build the image (the same Dockerfile and commit)
+        run: docker build -t hoss-web:scan .
+
+      # Trivy's own version is pinned by `version` (Dependabot bumps the action's SHA, not this input).
+      - name: Scan with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: 'true'
+          TRIVY_DISABLE_TELEMETRY: 'true'
+        with:
+          version: v0.77.0
+          scan-type: image
+          image-ref: hoss-web:scan
+          scanners: vuln
+          severity: ${{ env.SEVERITY }}
+          ignore-unfixed: ${{ env.IGNORE_UNFIXED }}
+          format: json
+          output: trivy.json
+          exit-code: '0'
+
+      - name: Findings to the job summary
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/image-scan-summary.sh trivy.json
+
+      # The same findings as SARIF, from the JSON (no second scan), for the Security tab.
+      - name: SARIF for code scanning
+        id: sarif
+        if: ${{ hashFiles('trivy.json') != '' }}
+        run: trivy convert --format sarif --output trivy.sarif trivy.json
+
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ steps.sarif.outcome == 'success' }}
+        with:
+          sarif_file: trivy.sarif
+          category: container-image
+
+  # Where each change went (docs/release-notes.md): once prod rolled, every PR merged since the previous prod roll that
+  # changed what the image or the infrastructure is built from gets its Production line in its one where-it-shipped
+  # comment (and the issues it closes), and the released:prod label. Not for a rollback (an older image) or a run that
+  # did not roll (superseded, CI red). A PR that already has the label is left alone. Never fails the deploy: GitHub
+  # refusing a comment is a warning.
+  released:
+    name: Link the shipped PRs
+    needs: deploy
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && inputs.image_tag == '' && needs.deploy.outputs.fqdn != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read          # the earlier deploy runs and their jobs (the previous prod roll)
+      issues: write          # the comment and label on the issues a PR closes
+      pull-requests: write   # ... and on the PRs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The commits since the previous prod roll
+        id: range
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MODE: prod
+          HEAD_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash .github/scripts/release-base.sh
+
+      - name: The PRs in it
+        id: notes
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+          OUT: ${{ runner.temp }}/notes
+          SINCE: ${{ steps.range.outputs.base_from }}
+          # deploy.yml's push paths: what the image or the infrastructure is built from.
+          PATHS: |
+            src
+            :(exclude)src/Hoss.Shell
+            infra
+            Dockerfile
+            .dockerignore
+            global.json
+            NuGet.config
+            Directory.Build.props
+            Directory.Packages.props
+        run: bash .github/scripts/release-notes.sh
+
+      - name: Production line on each PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CHANNEL: prod
+          PRS: ${{ steps.notes.outputs.prs }}
+          SKIP_LABELLED: 'true'
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ROLLED_AT: ${{ needs.deploy.outputs.rolled_at }}
+          SHA: ${{ github.sha }}
+        run: |
+          LINE="deployed by [CD - Deploy run $RUN_NUMBER]($RUN_URL) · ${ROLLED_AT:-$(date -u '+%Y-%m-%d %H:%M UTC')} · \`${SHA:0:7}\`" \
+            bash .github/scripts/release-links.sh
+
+  # The Bicep security scan (iac-scan.yml, docs/deploy.md#bicep-security-scan), once per prod release: after the roll,
+  # on the commit this run deployed. Report only (job summary + code scanning, category `iac`); nothing needs it, and its
+  # result never stops or undoes the deploy, which has already finished.
+  iac-scan:
+    name: Bicep security scan
+    needs: deploy
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.deploy.outputs.fqdn != '' }}
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/iac-scan.yml

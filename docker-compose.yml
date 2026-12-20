@@ -1,0 +1,15 @@
+# Local dev database. Polecat needs SQL Server 2025 (native json column type).
+services:
+  sqlserver:
+    # The tests' pinned image (tests/sql/Dockerfile is only its FROM line, so the build is instant): one place to bump.
+    build: tests/sql
+    image: hoss-sqlserver:pinned
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Hoss_Dev_Passw0rd!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - hoss-sql:/var/opt/mssql
+volumes:
+  hoss-sql:

@@ -1,0 +1,206 @@
+using System.Globalization;
+using Hoss.Domain;
+
+namespace Hoss.Ui.Text;
+
+public sealed partial record Words
+{
+  /// <summary>
+  /// Neutral Latin American Spanish, tú (owner). Game words follow docs/spanish-glossary.md: apuesta (bid), mano (trick),
+  /// ronda (a hand), paso (pass), trump and bar kept in English, Hoss a name. Lines are fitted to their slots (Spanish
+  /// runs 20-30% longer), and a player's gender is never assumed.
+  /// </summary>
+  public static Words Spanish { get; } = new()
+  {
+    Language = Language.Spanish,
+    Tag = "es",
+    Culture = CultureInfo.GetCultureInfo("es-419"),
+    Corner = new()
+    {
+      Sound = "Sonido",
+      SoundOnHint = "Sonido activado: toca para silenciar todo",
+      MutedHint = "Silenciado: toca para activar el sonido",
+      Settings = "Ajustes",
+      Feedback = "Enviar comentarios",
+    },
+    Settings = new()
+    {
+      Title = "AJUSTES",
+      Close = "Cerrar ajustes",
+      Sound = "Sonido",
+      SoundLine = "Sonidos suaves para las cartas, las manos y tu turno",
+      Vibration = "Vibración",
+      VibrationLine = "Toques suaves en el teléfono cuando caen las cartas, en tu turno y al final",
+      Music = "Música",
+      MusicLine = "Una melodía tranquila para cada tema",
+      Guided = "Guiado",
+      GuidedLine = "Atenúa y bloquea las cartas que no puedes jugar (para empezar)",
+      Reactions = "Reacciones",
+      ReactionsLine = "Gritos cortos de la mesa cuando pasa algo",
+      Theme = "Tema",
+      Wood = "Mesa de madera",
+      Neon = "Neón",
+      Language = "Idioma",
+    },
+    Feedback = new()
+    {
+      Title = "ENVIAR COMENTARIOS",
+      Thanks = "¡Gracias! Leemos cada nota.",
+      Close = "CERRAR",
+      About = "¿De qué se trata?",
+      Category = category => category switch
+      {
+        FeedbackCategory.Bug => "ERROR",
+        FeedbackCategory.Idea => "IDEA",
+        _ => "OTRO",
+      },
+      Prompt = "¿QUÉ PASÓ, O QUÉ TE GUSTARÍA?",
+      Failed = "No se pudo enviar. Tu texto sigue aquí: inténtalo de nuevo.",
+      Cancel = "CANCELAR",
+      Send = "ENVIAR",
+    },
+    Bots = new()
+    {
+      Close = "Cerrar",
+      LastTime = "LA ÚLTIMA VEZ",
+      Level = level => level switch
+      {
+        BotLevel.Easy => "FÁCIL",
+        BotLevel.Medium => "MEDIO",
+        _ => "DIFÍCIL",
+      },
+      LevelLine = level => level switch
+      {
+        BotLevel.Easy => "Bots tranquilos · ideales para aprender",
+        BotLevel.Medium => "Apuestan y juegan con calma",
+        _ => "Cuentan cada carta · juegan para ganar",
+      },
+      Bot = level => level switch
+      {
+        BotLevel.Easy => "Bot fácil",
+        BotLevel.Medium => "Bot medio",
+        _ => "Bot difícil",
+      },
+      AddTitle = "AGREGAR UN BOT",
+      AddLine = us => $"Se sienta con {(us ? "NOSOTROS" : "ELLOS")} · listo al instante.",
+      PlayTitle = "JUGAR CON BOTS",
+      PlayLine = "Tú y un bot de pareja contra dos bots.",
+    },
+    Landing = new()
+    {
+      Tagline = "4 JUGADORES · 2 EQUIPOS · A 31",   // "HASTA 31" wrapped on neon at 390 wide
+      YourName = "Tu nombre",
+      NamePlaceholder = "Tu nombre",
+      NameFirst = "Primero tu nombre",
+      FriendsTitle = "JUGAR CON AMIGOS",
+      FriendsLine = "Mesa nueva · con código",
+      BotsTitle = "JUGAR CON BOTS",
+      BotsLine = "Reparte ya · Fácil o Medio",
+      BotsLineWithHard = "Fácil, Medio o Difícil",   // "Reparte ya · " too wrapped on neon at 390 wide
+      GotACode = "¿TIENES UN CÓDIGO?",
+      CodePlaceholder = "6 cifras · entras con la última",
+      NoSuchGame = code => $"No hay partida {code}. Revisa el código.",
+      CodeUnreachable = "No hay conexión con el servidor. Inténtalo otra vez.",
+      Greetings = new()
+      {
+        Morning = [n => $"¿Una partida mañanera, {n}?", n => $"¿Café y cartas, {n}?"],
+        Afternoon = [n => $"¿Una partida por la tarde, {n}?"],
+        Evening = [n => $"¿Una partida esta noche, {n}?"],
+        Night = [n => $"¿Una partida nocturna, {n}?", n => $"¿Desvelándote, {n}?"],
+        Any =
+        [
+          n => $"¿Vienes por más, {n}?",
+          n => $"Qué gusto verte, {n}.",
+          n => $"¡Hola de nuevo, {n}!",
+          n => $"La mesa te extrañaba, {n}.",
+          n => $"¿Otra partida, {n}?",
+          n => $"¿Con suerte hoy, {n}?",
+          n => $"Las cartas te esperan, {n}.",
+          n => $"¿Apostamos fuerte hoy, {n}?",
+          n => $"¿Repartimos, {n}?",
+        ],
+      },
+      ChangeName = "Cambiar nombre",
+      NewToHoss = "¿Primera vez?",
+      LearnToPlay = "APRENDE A JUGAR",
+      WhatsNew = "Novedades",
+      Records = "Récords",
+      NewSince = "NUEVO DESDE TU ÚLTIMA PARTIDA",
+      DismissNews = "Descartar las novedades",
+      More = count => $"· y {count} más",
+      BackToYourGame = "Vuelve a tu partida",
+      GameCode = code => $"PARTIDA {code}",
+      Stage = (stage, number) => stage switch
+      {
+        GameStage.Lobby => $"En la sala · {number}/4 en la mesa",
+        GameStage.ReadyToDeal => $"Ronda {number} · repartiendo",
+        GameStage.Bidding => $"Ronda {number} · apuestas",
+        GameStage.SelectingTrump => $"Ronda {number} · eligiendo trump",
+        GameStage.Exchanging => $"Ronda {number} · cambio de Hoss",
+        _ => $"Ronda {number} · jugando",
+      },
+      Us = "NOSOTROS",
+      Them = "ELLOS",
+      Resume = "Continuar",
+      Forget = code => $"Olvidar la partida {code}",
+      StillIn = code => $"Sigues en la partida {code}",
+      StillInLine = "Tu asiento allá te espera; la nueva partida toma su lugar aquí.",
+      // CONTINUAR (the owner's pick) / NUEVA (owner's review: EMPEZAR OTRA touched its button's edges on a phone).
+      ResumeAnswer = "CONTINUAR",
+      StartNew = "NUEVA",
+    },
+    Lobby = new()
+    {
+      PageTitle = code => $"Hoss · Partida {code}",
+      Back = "Salir de la sala",
+      Title = "SALA",
+      CodeCaption = "CÓDIGO · COMPÁRTELO CON 3 AMIGOS",
+      YourName = "TU NOMBRE",
+      NamePlaceholder = "Tu nombre",
+      NameHelp = "Elige un equipo para sentarte.",
+      EveryoneReady = "¡La mesa está lista!",
+      WaitingForPlayers = seated => $"Esperando jugadores · {seated}/4",
+      WaitingForReady = ready => $"Esperando que todos confirmen · {ready}/4",
+      ReadyButton = "¡A jugar!",
+      ReadyDone = "Confirmado",
+      Us = "NOSOTROS",
+      Them = "ELLOS",
+      OpenTeam = "EQUIPO LIBRE",
+      Team = names => "EQUIPO " + names,
+      And = " Y ",
+      EmptySeat = "Asiento libre",
+      AddBot = "BOT",   // after the button's +: "AGREGAR BOT" overflowed neon's seat at 390 wide
+      AddBotTo = team => $"Agregar un bot a {team}",
+      AddBotToYourTeam = "Agregar un bot a tu equipo",
+      AddBotToOtherTeam = "Agregar un bot al otro equipo",
+      You = " (tú)",
+      Join = "Unirme",
+      Ready = "Confirmado",
+      NotReady = "Por confirmar",
+    },
+    Invite = new()
+    {
+      Invite = "INVITAR",
+      Copy = "COPIAR ENLACE",
+      Copied = "¡COPIADO!",
+      ShareTitle = code => $"Únete a mi mesa de Hoss · código {code}",
+    },
+    Leave = new()
+    {
+      Question = "¿Salir de la partida?",
+      ComeBack = "Puedes volver desde la página de inicio.",
+      TableLine = "¿Salir de la partida? Alguien en la mesa puede darle tu asiento a un bot; puedes volver desde la página de inicio.",
+      Stay = "QUEDARME",
+      Leave = "SALIR",
+    },
+    Links = new()
+    {
+      About = "Acerca de Hoss",
+      Privacy = "Privacidad",
+      Support = "Ayuda",
+    },
+    Table = SpanishTable(),
+    Coach = SpanishCoach(),
+    Errors = SpanishErrors(),
+  };
+}

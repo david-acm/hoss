@@ -1,0 +1,73 @@
+/* Hidden everywhere but on a phone held sideways: a landscape screen too short for the table, under a finger
+   (a short desktop window keeps the page). Above everything, the feedback button and dialogs included. */
+.rotate-hint {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .rotate-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: calc(24px + var(--hoss-safe-top)) calc(24px + var(--hoss-safe-right)) calc(24px + var(--hoss-safe-bottom))
+      calc(24px + var(--hoss-safe-left));
+    box-sizing: border-box;
+    background: var(--hoss-page);
+    color: var(--hoss-text);
+    text-align: center;
+  }
+}
+
+.rotate-icon {
+  width: 96px;
+  height: 96px;
+  fill: none;
+  stroke: var(--hoss-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.phone {
+  transform-box: view-box;
+  transform-origin: 48px 50px;
+  animation: turn-upright var(--hoss-motion-breathe) var(--hoss-motion-ease-spring) infinite;
+}
+
+.phone rect {
+  fill: var(--hoss-surface);
+}
+
+/* Lying on its side, turning upright, a pause upright. */
+@keyframes turn-upright {
+  0%, 15% { transform: rotate(-90deg); }
+  55%, 100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone {
+    animation: none;
+  }
+}
+
+.rotate-title {
+  margin: 8px 0 0;
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(20px * var(--hoss-display-scale)));
+  line-height: 1.3;
+  letter-spacing: .08em;
+  color: var(--hoss-primary);
+}
+
+.rotate-note {
+  margin: 0;
+  font-family: var(--hoss-font-label);
+  font-weight: 600;
+  font-size: calc(16px * var(--hoss-label-scale));
+  color: var(--hoss-text-muted);
+}

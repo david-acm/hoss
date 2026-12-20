@@ -1,0 +1,78 @@
+.score-change {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px 18px;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  color: var(--hoss-text);
+}
+
+.caption {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(16px * var(--hoss-label-scale));
+  letter-spacing: 1px;
+  color: var(--hoss-text-muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.who {
+  min-width: 40px;
+  max-width: 45%;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track {
+  flex: 1;
+  height: 10px;
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-lines);
+}
+
+.fill,
+.delta {
+  display: block;
+  height: 10px;
+}
+
+.fill.us { background: var(--hoss-team-us); }
+.fill.them { background: var(--hoss-team-them); }
+.delta.gain { background: var(--hoss-primary); }
+.delta.loss { background: var(--hoss-error); opacity: .55; }
+.us { color: var(--hoss-team-us); }
+.them { color: var(--hoss-team-them); }
+
+.points {
+  width: 38px;
+  text-align: right;
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  letter-spacing: .05em;
+}
+
+.chip {
+  min-width: 34px;
+  box-sizing: border-box;
+  padding: 4px 7px;
+  border-radius: var(--hoss-radius-card);
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.chip.gain { background: var(--hoss-success); color: var(--hoss-background); }
+.chip.loss { background: var(--hoss-error); color: var(--hoss-background); }
+.chip.even { color: var(--hoss-text-muted); }
