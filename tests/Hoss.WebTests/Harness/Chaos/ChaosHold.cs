@@ -27,6 +27,13 @@ public sealed class ChaosHold : IDisposable
 
   public void Release() => _released.TrySetResult();
 
+  /// <summary>Ends the hold by failing every waiter (and any latecomer while the hold is active) with <paramref name="error"/>.</summary>
+  public void Fail(Exception error)
+  {
+    if (_released.TrySetException(error))
+      _ = _released.Task.Exception;
+  }
+
   public void Dispose() => Release();
 
   internal Task WaitAsync(CancellationToken ct)

@@ -170,6 +170,38 @@ public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture
   }
 
   [Fact]
+  public async Task Hold_all_concurrent_commits_and_abort_them_together_when_failed()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+    var before = await LedgerAsync(gameId);
+    var held = Commits.HoldAll(gameId);
+    Task both;
+    try
+    {
+      both = Task.WhenAll(ann.ReadyAsync(), bob.ReadyAsync());
+      await held.Reached;
+      var deadline = DateTime.UtcNow + ChaosHold.Patience;
+      while (Commits.AttemptsFor(gameId) < 2 && DateTime.UtcNow < deadline)
+        await Task.Delay(10);
+      Commits.AttemptsFor(gameId).Should().BeGreaterThanOrEqualTo(2, "both concurrent commits reached the barrier");
+      SteadyState.NothingAppended(before, await LedgerAsync(gameId));
+
+      held.Fail(new ChaosDatabaseException($"Injected: host killed while the commit to game {gameId} waited"));
+      await both;
+    }
+    finally
+    {
+      Commits.ReleaseAll(gameId, held);
+      held.Release();
+    }
+
+    SteadyState.NothingAppended(before, await LedgerAsync(gameId));
+    await bob.ReadyAsync();
+    (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1);
+    await AssertSteadyStateAsync(gameId, [ann, bob], injectedServerErrors: 2);
+  }
+
+  [Fact]
   public async Task Fail_a_commit_once_with_a_database_error()
   {
     var (gameId, ann, bob) = await LobbyAsync();
