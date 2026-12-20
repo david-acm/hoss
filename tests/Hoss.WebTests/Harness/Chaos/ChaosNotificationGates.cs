@@ -3,6 +3,7 @@ using Hoss.Features;
 using Hoss.Features.Bots;
 using Hoss.Realtime;
 using Polecat;
+using Wolverine;
 using Wolverine.Runtime.Handlers;
 
 namespace Hoss.WebTests.Harness.Chaos;
@@ -54,11 +55,47 @@ public sealed class ChaosBotGates
     _failures.Clear();
   }
 
-  internal async Task BeforeAsync(int gameId, CancellationToken ct)
+  private int _running;
+  private volatile bool _dropping;
+
+  /// <summary>Bot turns inside <c>BotTurnHandler</c>'s middleware, waiting at a gate or playing (#294).</summary>
+  public int Running => Volatile.Read(ref _running);
+
+  public void Enter() => Interlocked.Increment(ref _running);
+
+  public void Exit() => Interlocked.Decrement(ref _running);
+
+  /// <summary>
+  /// While the fixture resets (#294): a bot turn that reaches its gate, or is let go from it, is dropped instead of
+  /// played, so no turn of the previous experiment commits while <c>ResetAllData</c> is deleting the snapshots and then
+  /// the events (a commit in between stores a snapshot built without its <c>GameCreated</c>, whose players are null).
+  /// </summary>
+  public bool Dropping
+  {
+    get => _dropping;
+    set => _dropping = value;
+  }
+
+  /// <summary>Waits until no bot turn is inside the middleware any more.</summary>
+  public async Task WaitUntilIdleAsync(TimeSpan patience)
+  {
+    var deadline = DateTime.UtcNow + patience;
+    while (Running > 0)
+    {
+      if (DateTime.UtcNow > deadline)
+        throw new TimeoutException($"{Running} bot turn(s) still running after {patience.TotalSeconds:0}s");
+      await Task.Delay(5);
+    }
+  }
+
+  internal async Task<bool> BeforeAsync(int gameId, CancellationToken ct)
   {
     await _gates.BeforeAsync(ChaosChain.BotTurn, gameId, ct);
+    if (_dropping)
+      return false;
     if (_failures.TryGetValue(gameId, out var failing) && failing.TryFire())
       throw new ChaosDatabaseException($"Injected: bot turn for game {gameId} failed");
+    return true;
   }
 }
 
@@ -126,12 +163,39 @@ public static class ChaosBotDriverMiddleware
 }
 
 /// <summary>The same on the <see cref="BotTurn"/> chain, plus <see cref="ChaosBotGates"/>' injected failure.</summary>
-public static class ChaosBotTurnMiddleware
+public sealed class ChaosBotTurnMiddleware
 {
-  public static async Task BeforeAsync(BotTurn turn, IDocumentSession session, ChaosBotGates bots, ChaosLoadFaults loads, CancellationToken cancellation)
+  // Wolverine constructs one middleware instance per message, so Before and Finally of the same turn share this flag.
+  // Wolverine generates the Before call outside the try/finally that runs Finally, so a Before that throws
+  // (ChaosBotGates' injected failure) never reaches Finally; Before exits such a turn, and a dropped one, itself (#294).
+  private bool _playing;
+
+  public async Task<HandlerContinuation> BeforeAsync(BotTurn turn, IDocumentSession session, ChaosBotGates bots, ChaosLoadFaults loads, CancellationToken cancellation)
   {
-    await bots.BeforeAsync(turn.GameId, cancellation);
-    loads.Arm(ChaosChain.BotTurn, turn.GameId, session);
+    bots.Enter();
+    try
+    {
+      if (!await bots.BeforeAsync(turn.GameId, cancellation))   // dropped: the fixture is resetting (#294)
+        return HandlerContinuation.Stop;
+      loads.Arm(ChaosChain.BotTurn, turn.GameId, session);
+      _playing = true;
+      return HandlerContinuation.Continue;
+    }
+    finally
+    {
+      if (!_playing)
+        bots.Exit();   // dropped, or threw before the turn was played
+    }
+  }
+
+  /// <summary>Runs after the turn, committed or not, and when the handler threw.</summary>
+  public void Finally(ChaosBotGates bots)
+  {
+    if (_playing)
+    {
+      _playing = false;
+      bots.Exit();
+    }
   }
 
   public static bool AppliesTo(HandlerChain chain) => chain.MessageType == typeof(BotTurn);

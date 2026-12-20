@@ -136,6 +136,38 @@ public class ChaosSeamsShould(ChaosAppFixture fixture) : ChaosExperiment(fixture
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 
+  /// <summary>
+  /// #294: the previous experiment's teardown can end with a bot turn still waiting at its gate (ExploreShould's
+  /// StopBotsAsync leaves it there when it had not arrived yet). The next experiment's reset lets that turn go when it
+  /// clears the bot gates, just before Polecat's ResetAllData deletes the snapshots and then the events. A turn that
+  /// commits in between stores a snapshot built without the game's GameCreated, with null players, and the GameChanged
+  /// handlers that reload it fail with ArgumentNullException until they are dead-lettered, which fails whichever
+  /// experiment checks the dead letters next. The reset drops such a turn and lets the turns already playing finish first.
+  /// </summary>
+  [Fact]
+  public async Task Leave_nothing_of_a_bot_turn_waiting_at_its_gate_when_the_next_experiment_resets()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    var gate = Bots.Hold(gameId);
+    await ann.ReadyAsync();
+    await gate.Reached;
+    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(0, "the bot's deal waits at the gate");
+    var commit = Commits.Hold(gameId);
+    gate.Release();
+    await commit.Reached;   // let go from the gate, the deal is fetched and waits just before Polecat writes it
+
+    await Fixture.ResetAsync();   // the next experiment starts, as seed 40016 did after seed 40012
+
+    // Long enough for the let-go turn to commit and for its GameChanged handlers to fail and retry.
+    await Task.Delay(TimeSpan.FromSeconds(3));
+    await using var session = Store.QuerySession();
+    var snapshots = await session.AdvancedSql.QueryAsync<string>("select data from hoss.pc_doc_hossgame", default);
+    snapshots.Should().BeEmpty("the reset deleted every game, and no turn of the previous experiment wrote one back");
+    (await SteadyState.DeadLettersAsync(Host)).Should().BeEmpty("no message of the previous experiment fails after the reset");
+    Fixture.Logs.All.Should().NotContain(e => e.Properties.Values.Any(v => v != null && v.ToString()!.Contains("ArgumentNullException")),
+      "no GameChanged handler reloads a snapshot without players");
+  }
+
   [Fact]
   public async Task Fail_a_bot_turn_once()
   {
