@@ -21,10 +21,15 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
   private readonly ConcurrentDictionary<string, (ChaosCountdown Countdown, Func<Exception> Create)> _failures = new();
   private readonly ConcurrentDictionary<string, int> _attempts = new();
 
+  // Every hold handed out, reached or not: a reached hold has left its queue, and Clear must still let its commit go,
+  // or it waits for good (#294: the reset lets it finish before deleting anything).
+  private readonly ConcurrentQueue<ChaosHold> _issued = new();
+
   /// <summary>Holds the next commit to the game's stream until released.</summary>
   public ChaosHold Hold(int gameId)
   {
     var hold = new ChaosHold();
+    _issued.Enqueue(hold);
     _holds.GetOrAdd(GameId.StreamKeyFor(gameId), _ => new()).Enqueue(hold);
     return hold;
   }
@@ -64,7 +69,7 @@ public sealed class ChaosCommitFaults : IDocumentSessionListener
     foreach (var hold in _barriers.Values)
       hold.Release();
     _barriers.Clear();
-    foreach (var hold in _holds.Values.SelectMany(q => q))
+    while (_issued.TryDequeue(out var hold))
       hold.Release();
     _holds.Clear();
     _failures.Clear();
