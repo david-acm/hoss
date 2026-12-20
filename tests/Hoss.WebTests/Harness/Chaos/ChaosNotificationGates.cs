@@ -42,6 +42,9 @@ public sealed class ChaosBotGates
 
   public ChaosHold Hold(int gameId) => _gates.Hold(gameId, ChaosChain.BotTurn);
 
+  // Red-commit stub: behaves as the one-shot Hold until the standing hold is implemented.
+  public ChaosHold HoldAll(int gameId) => Hold(gameId);
+
   public void Fail(int gameId, int times = 1) => _failures[gameId] = new ChaosCountdown(times);
 
   public int FailuresFor(int gameId) => _failures.TryGetValue(gameId, out var f) ? f.Fired : 0;
