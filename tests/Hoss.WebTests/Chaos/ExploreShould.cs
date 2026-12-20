@@ -111,7 +111,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
     private readonly Dictionary<ChaosPlayer, long> _away = [];
     private readonly List<object> _staged = [];
     private readonly HashSet<int> _failedReaders = [];
-    private ChaosHold _gate = null!;
+    private ChaosBotStand _gate = null!;
     private (ExploreFault Fault, long Until)? _duplicating;
     private bool _secondInstance;
     private bool _checkDue;
@@ -132,7 +132,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
     public async Task PlayAsync()
     {
       Fixture.Deals.KeyBy(plan.Seed);
-      _gate = test.Bots.Hold(Code);   // every bot turn waits here until the run lets it go
+      _gate = test.Bots.HoldAll(Code);   // every bot turn waits here until the run lets it go
       await SeatTheTableAsync();
 
       for (var step = 0; step < 5_000; step++)
@@ -220,8 +220,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
         return true;
       }
 
-      var held = _gate;
-      _gate = test.Bots.Hold(Code);
+      var held = _gate;   // the standing hold: every other bot turn of the game keeps waiting while the step checks
       await ReturnsDueAsync(server.Version);
       if (_checkDue)
         await CheckAsync($"v{server.Version}, a bot turn at the gate");
