@@ -132,4 +132,36 @@ public sealed class NativeTipStoreShould
     _requestProducts = _ => Task.FromResult<IReadOnlyList<TipProduct>?>(null);
     (await Store().PurchaseAsync(TipSize.Coffee)).Should().Be(TipResult.Failed);
   }
+
+  [Fact]
+  public async Task RefuseASecondPurchaseWhileOneIsStillPending()
+  {
+    var store = Store();
+    var first = store.PurchaseAsync(TipSize.Coffee);
+
+    (await store.PurchaseAsync(TipSize.Pizza)).Should().Be(TipResult.Failed);
+    _paymentsAdded.Should().Equal(NativeTipStore.ProductIds[TipSize.Coffee]);
+
+    store.HandleTransactions([new("tx-first", NativeTipStore.ProductIds[TipSize.Coffee], TipTransactionState.Purchased)]);
+    (await first).Should().Be(TipResult.Thanked);
+  }
+
+  [Fact]
+  public async Task ReturnFailedAndClearThePendingPurchaseWhenAddingThePaymentThrows()
+  {
+    var fail = true;
+    var store = new NativeTipStore(
+      () => _canPay,
+      ids => _requestProducts(ids),
+      id => { if (fail) throw new InvalidOperationException("payment queue refused"); _paymentsAdded.Add(id); },
+      tx => _finished.Add(tx.Id));
+
+    (await store.PurchaseAsync(TipSize.Coffee)).Should().Be(TipResult.Failed);
+
+    fail = false;
+    var next = store.PurchaseAsync(TipSize.Coffee);
+    next.IsCompleted.Should().BeFalse("the failed attempt left nothing pending");
+    store.HandleTransactions([new("tx-next", NativeTipStore.ProductIds[TipSize.Coffee], TipTransactionState.Purchased)]);
+    (await next).Should().Be(TipResult.Thanked);
+  }
 }

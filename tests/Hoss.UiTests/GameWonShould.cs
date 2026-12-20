@@ -153,4 +153,19 @@ public sealed class GameWonShould : UiTest
 
     cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
   }
+
+  [Fact]
+  public void OpenAndCloseTheSupportSheetFromTheGameWonScreen()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    Api.Reply(HttpMethod.Post, "/api/usage", HttpStatusCode.NoContent);
+    var cut = Open(Won());
+
+    cut.Find("[data-testid=support-hoss]").Click();
+    cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
+
+    cut.Find("[data-testid=close-support]").Click();
+    cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();
+    cut.Find("[data-testid=game-won]").Should().NotBeNull();
+  }
 }

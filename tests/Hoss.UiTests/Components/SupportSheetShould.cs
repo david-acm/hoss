@@ -177,4 +177,39 @@ public sealed class SupportSheetShould : UiTest
   {
     Tips.ParseWebLink(configured)?.ToString().Should().Be(expected);
   }
+
+  [Fact]
+  public void ShowUnavailableWhenLoadingTheOffersThrows()
+  {
+    Services.AddSingleton(new Tips(
+      loadOffers: () => Task.FromException<IReadOnlyList<TipOffer>>(new InvalidOperationException("store unreachable")),
+      purchase: _ => Task.FromResult(TipResult.Unavailable)));
+
+    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+
+    cut.WaitForAssertion(() =>
+      TextOf(cut.Find("[data-testid=tip-unavailable]")).Should().Be("Tips are not available right now."));
+  }
+
+  [Fact]
+  public async Task IgnoreASecondTapWhileAPurchaseIsStillWaiting()
+  {
+    var pending = new TaskCompletionSource<TipResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var calls = 0;
+    Services.AddSingleton(new Tips(
+      loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99"), new(TipSize.Pizza, "$4.99")]),
+      purchase: _ => { calls++; return pending.Task; }));
+
+    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
+
+    var first = cut.Find("[data-testid=tip-coffee]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+    cut.WaitForAssertion(() => calls.Should().Be(1));
+    await cut.Find("[data-testid=tip-pizza]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());
+
+    calls.Should().Be(1);
+    pending.SetResult(TipResult.Cancelled);
+    await first;
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").HasAttribute("disabled").Should().BeFalse());
+  }
 }

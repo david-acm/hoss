@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Hoss.Ui;
 using Hoss.Domain;
 using Hoss.Ui.Components;
@@ -138,5 +139,17 @@ public sealed class PlayingCardShould : UiTest
     third.WaitForAssertion(() => third.Find("[data-testid=card-back]").ClassList.Should().Contain("supporter"));
     JSInterop.Invocations.Count(i => i.Identifier == "localStorage.getItem"
       && i.Arguments.Count == 1 && (string?)i.Arguments[0] == SupporterMemory.StorageKey).Should().Be(1);
+  }
+
+  [Fact]
+  public async Task SwitchAFaceDownCardToTheSupporterBackWhenATipCompletes()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    var cut = Render<PlayingCard>();
+    cut.Find("[data-testid=card-back]").ClassList.Should().NotContain("supporter");
+
+    await cut.InvokeAsync(() => Services.GetRequiredService<SupporterMemory>().ThankAsync());
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=card-back]").ClassList.Should().Contain("supporter"));
   }
 }
