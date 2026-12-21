@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
@@ -17,12 +18,14 @@ public static class PlaceBidEndpoint
     int playerId,
     BidRequest request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    TurnMetrics turns,
     ILogger<Rejection> log)
   {
     var events = PlaceBidDecider.Decide(new PlaceBid(new PlayerId(playerId), request.Bid), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
+    turns.Record(game, events);
     var after = HossGame.Fold(game, events);
     return (TypedResults.Ok(new PlaceBidResponse(
         gameId, playerId, request.Bid, after.Stage, after.CurrentSeat!.Value.Number,

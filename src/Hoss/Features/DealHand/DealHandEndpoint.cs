@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -25,12 +26,14 @@ public static class DealHandEndpoint
     DealHand command,
     Shuffler shuffler,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    TurnMetrics turns,
     ILogger<Rejection> log)
   {
     var events = DealHandDecider.Decide(command, shuffler.Shuffle(Deck.All), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
+    turns.Record(game, events);
     var after = HossGame.Fold(game, events);
     return (TypedResults.Ok(new DealHandResponse(gameId, after.HandNumber, after.Dealer!.Value.Number, after.CurrentSeat!.Value.Number)),
       new Events(events), new GameChanged(gameId));

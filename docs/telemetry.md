@@ -21,6 +21,7 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 | Wolverine message handling (outbox → `GameChangedHandler`, bot turns) | `Wolverine` activity source | `dependencies` / `AppDependencies`, in the request's trace |
 | Polecat sessions | `Polecat` activity source (Polecat emits session spans only if `TrackConnections` is turned on, which it is not) | — |
 | Wolverine and Polecat metrics (message counts and timings, append batch size, save duration) | `Wolverine`, `Polecat` meters | `customMetrics` / `AppMetrics` |
+| Per-turn think-time histogram (`hoss.turn.duration`, ms; human vs. bot by stage) | `Hoss.Gameplay` meter (`TurnMetrics`) | `customMetrics` / `AppMetrics` |
 | Standard metrics, performance counters, Live Metrics | distro defaults | `performanceCounters`, Live Metrics blade |
 | Logs: **Warning and above** from everything, **Information and above** from `Hoss.*` | `ILogger` (the `Logging:OpenTelemetry` section of `appsettings.json`) | `traces` / `AppTraces` |
 | Game milestones and usage events (below), as named events `Hoss.<Name>` | `ILogger` + `HossLogProcessor` | `customEvents` / `AppEvents` |
@@ -71,6 +72,34 @@ Both are pinned by tests (`tests/Hoss.WebTests/Telemetry/DomainLogShould`, throu
 `tests/Hoss.Tests/Telemetry/GameMilestonesShould`), so a refactor cannot drop them unnoticed. HotDice lost its
 game-event telemetry silently in a migration; that is the lesson these tests encode. To add a milestone, add
 a case to `GameMilestones.Log` and a test next to the others.
+
+### Turn duration (`hoss.turn.duration`)
+
+`Telemetry/TurnMetrics` emits an aggregated OpenTelemetry histogram **`hoss.turn.duration`** (unit: `ms`) on
+`Meter("Hoss.Gameplay")` (registered in `src/Hoss.Web/Telemetry.cs`) so human and bot pacing can be compared across
+stages before calibrating `BotSettings`.
+
+| Tag | Values | Notes |
+|---|---|---|
+| `actor` | `human` \| `bot` | Whether a person or a bot (including a stand-in bot) made the move |
+| `stage` | `bidding` \| `trump` \| `hoss_swap` \| `play` | Gameplay stage of the move |
+| `bot_level` | `none` \| `easy` \| `medium` \| `hard` | `none` for human turns; the bot's difficulty otherwise |
+| `trick_number` | `1`–`6` | `play` stage only; omitted on other stages |
+| `is_lead` | `true` \| `false` | `play` stage only; `true` when leading a trick |
+| `forced` | `true` \| `false` | `play` stage only; `true` when only one legal card remains |
+
+Measurement is server-side (`now - previousTurnAt`), kept in a bounded in-memory map keyed by game id (cleared when a
+hand scores or a player leaves, and reset on `HandDealt`, `BotTookSeat` and `PlayerReturned` so pauses and restarts
+never skew think time). When a **human** leads trick 2–6 after a completed trick, the default Wood `TakenTrick`
+animation duration (`2268 ms` at `MotionPace.Table = 1.3`, clamped at `0 ms`) is subtracted; bots do not wait for client
+animations and are not adjusted. The server cannot see a player's theme or reduced-motion setting, so the subtraction
+always uses the default Wood timing (Neon is `1924 ms`; reduced motion fades quickly).
+`TurnDurationShould.Keep_the_subtracted_trick_animation_in_step_with_the_default_themes_taken_trick` fails when a pacing
+change moves Wood's `TakenTrick` away from `TurnMetrics.TakenTrickAnimation`. No game code, player id, seat or name is ever tagged.
+
+In Log Analytics workspace queries (instead of the Application Insights Logs blade below), replace `customMetrics`,
+`timestamp`, `name`, `valueCount`, `valueSum`, `value`, and `customDimensions` with `AppMetrics`, `TimeGenerated`,
+`Name`, `ItemCount`, `Sum`, `Sum / ItemCount`, and `Properties`.
 
 ### Visits
 
@@ -366,6 +395,42 @@ requests
 | order by P95 desc
 ```
 
+**Turn duration by stage: human vs. bot** (P50/P75 think time in ms over 14 days; `turn-duration.kql`):
+
+```kusto
+customMetrics
+| where timestamp > ago(14d)
+| where name == "hoss.turn.duration"
+| extend Actor = tostring(customDimensions.actor),
+         Stage = tostring(customDimensions.stage),
+         BotLevel = tostring(customDimensions.bot_level)
+| summarize Turns = sum(valueCount),
+            P50_ms = round(percentile(value, 50), 0),
+            P75_ms = round(percentile(value, 75), 0),
+            Avg_ms = round(sum(valueSum) / sum(valueCount), 0)
+         by Stage, Actor, BotLevel
+| order by Stage asc, Actor asc, BotLevel asc
+```
+
+**Play-stage turn duration by trick, lead and forced** (trick 1–6 breakdown for calibrating forced last cards and
+trick leads; `turn-duration-play.kql`):
+
+```kusto
+customMetrics
+| where timestamp > ago(14d)
+| where name == "hoss.turn.duration"
+| where tostring(customDimensions.stage) == "play"
+| extend Actor = tostring(customDimensions.actor),
+         Trick = toint(customDimensions.trick_number),
+         IsLead = tostring(customDimensions.is_lead),
+         Forced = tostring(customDimensions.forced)
+| summarize Turns = sum(valueCount),
+            P50_ms = round(percentile(value, 50), 0),
+            P75_ms = round(percentile(value, 75), 0)
+         by Actor, Trick, IsLead, Forced
+| order by Actor asc, Trick asc, IsLead desc, Forced asc
+```
+
 ## The dashboard
 
 `infra/modules/telemetry-dashboard.bicep` deploys **Hoss telemetry**, an [Azure Monitor dashboard with
@@ -402,6 +467,9 @@ No personal data is sent beyond what the platform collects on its own:
   the device or the seat; it is kept 30 days in telemetry, and with a feedback note as long as the note.
 - **Usage events** are fixed names (and a feature flag's name), never free text, never a name, seat or game; logged, not
   stored.
+- **Turn duration metrics (`hoss.turn.duration`)** are aggregated numeric histograms with fixed low-cardinality tags only
+  (`actor`, `stage`, `bot_level`, and on `play`: `trick_number`, `is_lead`, `forced`); never a game code, seat, player
+  id, name or visit id.
 - **Blazor spans** name the component and the handler a click ran (e.g. `HandleEvent ... OnClick`) and the page's route
   template, never what a field contained.
 
