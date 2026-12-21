@@ -168,6 +168,13 @@ public sealed partial class GreetingShould
             const r = R(b);
             if (r.height < 44) out.push(`${b.dataset.testid} is ${r.height}px tall`);
             if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.dataset.testid} label overflows`);
+            const lines = new Set(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+            for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+              const range = document.createRange();
+              range.selectNodeContents(t);
+              for (const x of range.getClientRects()) if (x.width > 1) lines.add(Math.round(x.top));
+            }
+            if (lines.size > 1) out.push(`${b.dataset.testid} label wraps onto ${lines.size} lines`);
           }
           if (document.documentElement.scrollHeight > H) out.push(`scrolls ${document.documentElement.scrollHeight} of ${H}`);
           if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways');
@@ -178,7 +185,7 @@ public sealed partial class GreetingShould
       await page.Context.CloseAsync();
     }
 
-    problems.Should().BeEmpty();
+    problems.Should().BeEmpty(string.Join("; ", problems));
   }
 
   private async Task<IPage> PhonePageAsync(int width, int height, string theme, string locale, string storage, string? seatPath = null)
