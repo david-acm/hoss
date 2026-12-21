@@ -179,6 +179,44 @@ public sealed class DevicesShould(HossAppFixture app)
   }
 
   /// <summary>
+  /// Tablets held sideways (iPad 1024×768, iPad mini 1133×744, iPad Air 1180×820, iPad Pro 13 1376×1032):
+  /// the trump watermark stays large and clear (matching portrait scale instead of collapsing on shorter landscape
+  /// felts), the side panel stays trim so the felt claims at least half the width, and the cards scale up from the
+  /// cramped 76px default without overlapping controls or clipping the side panel's facts.
+  /// </summary>
+  [Theory]
+  [InlineData("ipad-1024-landscape", 1024, 768, "wood")]
+  [InlineData("ipad-mini-landscape", 1133, 744, "wood")]
+  [InlineData("ipad-air-landscape", 1180, 820, "neon")]
+  [InlineData("ipad-pro-13-landscape", 1376, 1032, "wood")]
+  public async Task ScaleTheTableUpForATabletHeldSideways(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"13-tablet-landscape-{theme}", $"/games/{code}/play?playerId={viewer}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync("PICK A CARD TO PLAY");
+      var fit = await page.EvaluateAsync<JsonElement>(Measure);
+
+      fit.GetProperty("handCard").GetDouble().Should().BeGreaterThanOrEqualTo(86, "iPad landscape hand cards scale up beyond the cramped 76px default");
+      fit.GetProperty("trickCard").GetDouble().Should().BeGreaterThanOrEqualTo(86, "iPad landscape trick cards scale up beyond the cramped 76px default");
+      if (height >= 1000)
+      {
+        fit.GetProperty("handCard").GetDouble().Should().BeGreaterThanOrEqualTo(104, "a large iPad in landscape gets large hand cards");
+        fit.GetProperty("trickCard").GetDouble().Should().BeGreaterThanOrEqualTo(104, "a large iPad in landscape gets large trick cards");
+      }
+
+      fit.GetProperty("trumpMark").GetDouble().Should().BeGreaterThanOrEqualTo(170, "the trump indicator on the felt matches portrait proportions instead of shrinking");
+      fit.GetProperty("sideWidth").GetDouble().Should().BeLessThanOrEqualTo(280, "the sidebar stays trim so it does not crowd the table");
+      (fit.GetProperty("feltWidth").GetDouble() / width).Should().BeGreaterThanOrEqualTo(0.48, "the play area makes full use of the wider landscape screen");
+      fit.GetProperty("panelTrumpCut").GetBoolean().Should().BeFalse("the sidebar's trump name is not truncated");
+      fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
+      await Screens.AssertTrumpMarkClearAsync(page, $"a trick on a {device}");
+    }, [(device, width, height)], theme);
+  }
+
+  /// <summary>
   /// The screens around the table on a tablet held upright are the phone's, scaled up as the table is: the landing page,
   /// the lobby, the hand summary and the game won are each drawn at least a quarter bigger than on a phone (one control
   /// measured on both), not a phone-sized column in an empty screen. Every one still fits without scrolling, the control
@@ -380,9 +418,16 @@ public sealed class DevicesShould(HossAppFixture app)
           overlaps.push(`${ga} ${a.dataset.testid ?? a.textContent.trim()} over ${gb} ${b.dataset.testid ?? b.textContent.trim()}`);
       }
       const felt = box('[data-testid=table]'), info = box('[data-testid=game-info]'), corner = box('[data-testid=corner-bar]');
+      const trump = box('[data-testid=trump-mark] svg'), side = box('.side');
+      const panelTrump = document.querySelector('[data-testid=panel-trump]');
+      const panelTrumpCut = panelTrump ? [...panelTrump.querySelectorAll('*'), panelTrump].some(x => x.scrollWidth > x.clientWidth + 1) : false;
       return {
         handCard: box('[data-testid=hand] button[data-testid^=card-]').width,
-        trickCard: box('[data-testid=trick-area] .playing-card').width,
+        trickCard: box('.felt [data-testid=trick-area] .playing-card').width,
+        trumpMark: trump ? trump.width : 0,
+        feltWidth: felt.width,
+        sideWidth: side ? side.width : 0,
+        panelTrumpCut,
         feltRatio: felt.width / felt.height,
         overlaps,
         cornerGap: corner.left - info.right,
