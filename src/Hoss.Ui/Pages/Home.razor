@@ -191,6 +191,13 @@
   }
 
   <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "") @(ShowSupport ? "with-support" : "")">
+    @if (ShowSupport)
+    {
+      @* First, with a heart: on a phone it takes a row of its own above the quiet links (its dot hidden), so no row ends
+         on a dot; with room (from 720px) the foot is one row again. *@
+      <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="OpenSupport"><SupportHeart />@W.Settings.SupportHoss</button>
+      <span class="foot-dot support-dot" aria-hidden="true">·</span>
+    }
     @if (Notes.Shown(Flags).All.Count > 0)
     {
       <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">@W.Landing.WhatsNew</button>
@@ -199,11 +206,6 @@
     @if (Flags.IsOn(HossFeatures.Records))
     {
       <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">@W.Landing.Records</button>
-      <span class="foot-dot" aria-hidden="true">·</span>
-    }
-    @if (ShowSupport)
-    {
-      <button type="button" class="whats-new-link" data-testid="support-hoss-landing" @onclick="OpenSupport">@W.Settings.SupportHoss</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
     <LegalLinks data-testid="legal-links" />

@@ -9,7 +9,7 @@
 @* The end of the game, in place of the table: who won (your side first in the words), the final score (always
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
-   table; JOIN REMATCH once someone started it) and HOME. No dead end. A win gets the calm sparkle (bursting out
+   table; JOIN REMATCH once someone started it) and HOME (a corner icon while SUPPORT is offered). No dead end. A win gets the calm sparkle (bursting out
    as the screen enters); a loss stays plain. After a rematch (flag Series) tonight's series sits under GAME OVER,
    "GAME 3 · US 2 – THEM 0", and PLAY AGAIN reads PLAY GAME 4. In season a snowflake drifts on each side of the crown and a MERRY CHRISTMAS ribbon, a small cross above it, sits over GAME OVER. The hero comes in piece by piece and the final score counts up. On a wide screen the table sits to the right of the rest. *@
 
@@ -77,18 +77,33 @@
     </button>
   }
 
+  @* Two buttons at the foot (owner feedback on PR 373). Support offered (TipJar, our win, TipPromptMemory says it is
+     due): PLAY AGAIN + SUPPORT, and HOME moves to an icon in the top-left corner, mirroring the corner bar.
+     Otherwise (a supporter, a loss, no prompt due): PLAY AGAIN + HOME, as ever. *@
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
-    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
-    @if (Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is { } promptIndex)
+    @if (SupportOffered)
     {
-      var links = W.Support.GameWonLinks;
-      <button type="button" class="support-link" data-testid="support-hoss" @onclick="OpenSupport">@links[promptIndex % links.Count]</button>
+      <button type="button" class="quiet support" data-testid="support-hoss" @onclick="OpenSupport"><SupportHeart />@W.Support.GameWonButton</button>
+    }
+    else
+    {
+      <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
     }
   </div>
   <SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
 </section>
+@if (SupportOffered)
+{
+  <button type="button" class="home-corner" data-testid="home-corner" aria-label="@W.Corner.Home" title="@W.Corner.Home" @onclick="OnHome">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 11l9-7 9 7" />
+      <path d="M5 9.5V20h5v-6h4v6h5V9.5" />
+    </svg>
+  </button>
+}
 
 @code {
   private static int _crowns;
@@ -103,6 +118,9 @@
   private bool _supportOpen;
 
   private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
+
+  /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN: TipJar on, tips available, our win, a prompt due.</summary>
+  private bool SupportOffered => Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is not null;
 
   private Task OpenSupport()
   {

@@ -49,6 +49,9 @@ public sealed record CornerWords
   public required string MutedHint { get; init; }
   public required string Settings { get; init; }
   public required string Feedback { get; init; }
+
+  /// <summary>The game-won screen's top-left home icon, when SUPPORT takes HOME's place beside PLAY AGAIN.</summary>
+  public required string Home { get; init; }
 }
 
 /// <summary>The settings sheet (Components/SettingsSheet): each switch's title and line, the theme and the language.</summary>
@@ -91,7 +94,8 @@ public sealed record SupportWords
   public required string Thanked { get; init; }
   public required string Failed { get; init; }
   public required string Unavailable { get; init; }
-  public required IReadOnlyList<string> GameWonLinks { get; init; }
+  /// <summary>The game-won screen's support button, beside PLAY AGAIN: short, so it keeps the buttons' height.</summary>
+  public required string GameWonButton { get; init; }
   public required string WebSupport { get; init; }
 }
 

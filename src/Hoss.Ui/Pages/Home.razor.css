@@ -860,6 +860,23 @@
   }
 }
 
+/* Support Hoss (TipJar) stands a little apart: its heart, the full text colour. On a phone it is a row of its own above
+   the quiet links, so they wrap no further and no row ends on a dot (owner feedback on PR 373). */
+.support-hoss-link {
+  color: var(--hoss-text);
+}
+
+@media (max-width: 719px) {
+  .foot .support-hoss-link {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .foot .support-dot {
+    display: none;
+  }
+}
+
 /* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
    the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
 @media (min-width: 720px) {

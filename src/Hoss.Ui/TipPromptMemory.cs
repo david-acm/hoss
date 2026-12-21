@@ -6,7 +6,7 @@ using Microsoft.JSInterop;
 namespace Hoss.Ui;
 
 /// <summary>
-/// Persisted cadence state for the quiet game-won support link (<c>localStorage["hoss-tip-prompt"]</c>, issue 362).
+/// Persisted cadence state for the game-won SUPPORT button (<c>localStorage["hoss-tip-prompt"]</c>, issue 362).
 /// </summary>
 public sealed record TipPromptState(
   int V,
@@ -37,8 +37,8 @@ public sealed class TipPromptMemory(IJSRuntime js, FeatureFlags flags, Supporter
   private bool _shownThisSession;
 
   /// <summary>
-  /// Counts a team win for <paramref name="gameId"/> once on this device and returns the copy rotation index
-  /// (<c>shownCount</c> before this showing) when the link should render, or <c>null</c> when it stays hidden.
+  /// Counts a team win for <paramref name="gameId"/> once on this device and returns how many times the button was
+  /// shown before (<c>shownCount</c> before this showing) when it should render, or <c>null</c> when it stays hidden.
   /// </summary>
   public async Task<int?> OnWinAsync(int gameId)
   {

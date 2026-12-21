@@ -22,6 +22,7 @@ public sealed partial record Words
       MutedHint = "Silenciado: toca para activar el sonido",
       Settings = "Ajustes",
       Feedback = "Enviar comentarios",
+      Home = "Inicio",
     },
     Settings = new()
     {
@@ -55,15 +56,7 @@ public sealed partial record Words
       Thanked = "Gracias por mantener a Hoss en la mesa.",
       Failed = "No se pudo completar la propina. Inténtalo otra vez.",
       Unavailable = "Las propinas no están disponibles ahora.",
-      GameWonLinks =
-      [
-        "¿Disfrutas Hoss? Apóyalo",
-        "¡Buen juego! Ayuda a mantener a Hoss en la mesa",
-        "Hoss es gratis y no tiene anuncios. Una propina opcional ayuda",
-        "Gracias por jugar. ¿Quieres apoyar a Hoss?",
-        "Ganamos esta juntos. ¿Seguimos con la mesa?",
-        "Si Hoss te alegra, una pequeña propina ayuda",
-      ],
+      GameWonButton = "APOYAR",
       WebSupport = "ABRIR PÁGINA DE PROPINA",
     },
     Feedback = new()

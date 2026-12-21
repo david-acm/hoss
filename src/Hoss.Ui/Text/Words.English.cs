@@ -18,6 +18,7 @@ public sealed partial record Words
       MutedHint = "Muted: tap to turn the sound on",
       Settings = "Settings",
       Feedback = "Send feedback",
+      Home = "Home",
     },
     Settings = new()
     {
@@ -51,15 +52,7 @@ public sealed partial record Words
       Thanked = "Thank you for keeping Hoss at the table.",
       Failed = "The tip couldn't be completed. Please try again.",
       Unavailable = "Tips are not available right now.",
-      GameWonLinks =
-      [
-        "Enjoying Hoss? Support it",
-        "Good game! Help keep Hoss at the table",
-        "Hoss is free and has no ads. An optional tip helps",
-        "Thanks for playing. Want to support Hoss?",
-        "Won this one together. Keep the table going?",
-        "If Hoss brings you joy, a small tip helps",
-      ],
+      GameWonButton = "SUPPORT",
       WebSupport = "OPEN TIP PAGE",
     },
     Feedback = new()
@@ -212,7 +205,7 @@ public sealed partial record Words
     {
       About = "About Hoss",
       Privacy = "Privacy",
-      Support = "Support",
+      Support = "Help",
     },
     Table = EnglishTable(),
     Coach = EnglishCoach(),
