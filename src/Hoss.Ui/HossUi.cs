@@ -45,6 +45,12 @@ public static class HossUi
         BaseAddress = sp.GetRequiredService<ApiAddress>().For(sp.GetRequiredService<NavigationManager>()),
       },
       sp.GetRequiredService<TimeProvider>()));
+    // The upfront connection status for issue 332: its own client on the same connection pool, checking the server's liveness.
+    services.AddScoped(sp => new ConnectionStatus(
+      sp.GetRequiredService<HttpMessageHandler>(),
+      sp.GetRequiredService<ApiAddress>(),
+      sp.GetRequiredService<NavigationManager>(),
+      sp.GetRequiredService<TimeProvider>()));
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
     services.AddScoped<SeatMemory>();

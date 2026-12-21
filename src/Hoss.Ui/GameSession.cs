@@ -62,7 +62,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.PostAsJsonAsync(SendUsage.Route.TrimStart('/'), new SendUsage(VisitId, usage, flag), ct);
       return response.IsSuccessStatusCode;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return false;
     }
@@ -337,7 +337,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.GetAsync($"api/games/{gameId}", ct);
       return response.StatusCode == HttpStatusCode.NotFound ? false : response.IsSuccessStatusCode ? true : null;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return null;
     }
@@ -525,7 +525,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.PostAsJsonAsync("api/feedback", feedback with { VisitId = VisitId }, ct);
       return response.IsSuccessStatusCode;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return false;
     }
@@ -544,7 +544,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.SendAsync(request, ct);
       return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<FeedbackInboxResponse>(ct) : null;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return null;
     }
@@ -561,7 +561,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.GetAsync(HossFeatures.Route.TrimStart('/'), ct);
       return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>(ct) : null;
     }
-    catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+    catch (Exception e) when (Dropped(e) || e is System.Text.Json.JsonException or NotSupportedException)
     {
       return null;
     }
@@ -619,6 +619,13 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
+  /// Whether a call got no answer because the connection dropped or the network let it hang until the client gave up
+  /// (HttpClient's timeout, a <see cref="TaskCanceledException"/>: issue 332), rather than the caller cancelling it.
+  /// </summary>
+  private static bool Dropped(Exception e) =>
+    e is HttpRequestException || (e is TaskCanceledException && e.InnerException is TimeoutException);
+
+  /// <summary>
   /// The response to <paramref name="call"/>, or one with status <see cref="NoAnswer"/> when the connection dropped
   /// (the server may still have done the work), so no <see cref="HttpRequestException"/> reaches the page.
   /// </summary>
@@ -628,7 +635,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     {
       return await call();
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return new HttpResponseMessage(NoAnswer);
     }
