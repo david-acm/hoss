@@ -236,9 +236,8 @@ function start(ctx, name, buffer) {
     if (carol(stopped.name) === carol(name) && tunes[name].carol) {
       const last = Math.max(buffer.duration - NEXT - 0.5, 0); // still before the hand-over to the next carol
       at = Math.min(Math.max(stopped.at, 0), last);
-    } else if (!tunes[name].carol && !tunes[stopped.name].carol) {
-      at = stopped.at % loop;
     } else if (!samePlaylist(stopped.name, name) && !(tunes[name].carol && tunes[stopped.name].carol)) {
+      // Another carol of the round (the next one) starts from its beginning.
       const span = loop ?? Math.max(buffer.duration - NEXT, 1);
       at = stopped.at % span;
     }
