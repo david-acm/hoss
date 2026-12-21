@@ -510,6 +510,34 @@
   }
 }
 
+/* Phones held upright (issue 334): the bots' name tags around the felt are drawn larger, 18px text in a 40px badge
+   (15px in 34px before), so they read comfortably on an iPhone 15. The opponents' badges on the side edges get
+   tighter padding and gaps, and may grow 5px past their seat towards the screen edge (not inwards, where the
+   trick cards and their tags are), so a bot's name with its bot mark (Cleo) still shows whole down to a 344px
+   Fold cover screen. Tablets held upright (700px and wider) already zoom their badges and are left alone. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .seat ::deep .seat-badge {
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .seat-left ::deep .seat-badge,
+  .seat-right ::deep .seat-badge {
+    max-width: calc(100% + 10px);
+    padding: 0 5px;
+    gap: 3px;
+  }
+
+  /* Centred on its seat, a wider badge would spill 5px inwards too: shift it outwards by that half. */
+  .seat-left ::deep .seat-badge {
+    translate: -5px 0;
+  }
+
+  .seat-right ::deep .seat-badge {
+    translate: 5px 0;
+  }
+}
+
 /* Medium screens (1280×800): bigger cards; height is the binding constraint. */
 @media (min-width: 900px) {
   .game {

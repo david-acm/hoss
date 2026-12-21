@@ -235,6 +235,76 @@ public sealed class PhoneFitShould(HossAppFixture app)
     });
   }
 
+  /// <summary>
+  /// Bot name tags on phones (#334): at a table against bots (Ada, Bix, Cleo, Dot) the three bots' seat badges are drawn
+  /// larger on phone screens held upright (iPhone 15 393x852, iPhone SE, a 360x640 Android, a folded Fold's cover screen),
+  /// in both themes: at least 18px text in a badge at least 40px tall. Every bot name, Cleo included, is shown whole
+  /// (none cut to "Cl…"), every badge stays wholly on the screen, and nothing on the felt overlaps
+  /// (<see cref="Problems"/>). Tablets held upright already draw larger badges and keep theirs.
+  /// </summary>
+  [Theory]
+  [InlineData("iphone-15", 393, 852, "wood")]
+  [InlineData("iphone-15", 393, 852, "neon")]
+  [InlineData("iphone-se", 375, 667, "wood")]
+  [InlineData("android-small", 360, 640, "neon")]
+  [InlineData("fold", 344, 882, "wood")]
+  public async Task ShowLargerBotNameTagsOnPhones(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    var (code, player) = await TableAgainstBotsAsync(api);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"48-phone-bot-name-tags-{theme}", Table(code, player), async page =>
+    {
+      await page.Locator("[data-testid=table]").WaitForAsync();
+      await page.EvaluateAsync("document.fonts.ready");
+      await page.WaitForFunctionAsync(Settled);
+      var tags = await page.EvaluateAsync<JsonElement>(BotNameTags);
+      var badges = tags.GetProperty("badges").EnumerateArray().ToList();
+      badges.Should().HaveCount(3, $"the three bots sit around the felt on a {device}");
+      foreach (var badge in badges)
+      {
+        var name = badge.GetProperty("name").GetString();
+        badge.GetProperty("bot").GetBoolean().Should().BeTrue($"{name} is a bot");
+        badge.GetProperty("font").GetDouble().Should().BeGreaterThanOrEqualTo(18, $"{name}'s name tag is comfortably readable on a {device} ({width}x{height}, {theme})");
+        badge.GetProperty("height").GetDouble().Should().BeGreaterThanOrEqualTo(40, $"{name}'s name tag is comfortably readable on a {device} ({width}x{height}, {theme})");
+        badge.GetProperty("cut").GetBoolean().Should().BeFalse($"{name}'s name is shown whole on a {device}");
+        badge.GetProperty("onScreen").GetBoolean().Should().BeTrue($"{name}'s name tag is wholly on the screen of a {device}");
+      }
+      string.Join(Environment.NewLine, await page.EvaluateAsync<string[]>(Problems))
+        .Should().BeEmpty($"the larger bot name tags overlap nothing on a {device} ({theme})");
+    }, [(device, width, height)], theme);
+  }
+
+  // The bots' seat badges around the felt: their name, text size and height as drawn, whether the name is cut short
+  // (ellipsis), and whether the badge is wholly on the screen.
+  private const string BotNameTags = """
+    () => ({
+      badges: [...document.querySelectorAll('.seat .seat-badge')].filter(b => b.getBoundingClientRect().width > 0).map(b => {
+        const r = b.getBoundingClientRect(), n = b.querySelector('.name');
+        return {
+          name: n?.textContent.trim() ?? '',
+          bot: !!b.querySelector('.bot-marker'),
+          font: parseFloat(getComputedStyle(b).fontSize) * (parseFloat(getComputedStyle(b).zoom) || 1),
+          height: r.height,
+          cut: n ? n.scrollWidth > n.clientWidth + 1 : false,
+          onScreen: r.left >= -0.5 && r.right <= innerWidth + 0.5 && r.top >= -0.5 && r.bottom <= innerHeight + 0.5,
+        };
+      }),
+    })
+    """;
+
+  /// <summary>A new table where Alexandra plays against three bots (her partner and both opponents), dealt.</summary>
+  private static async Task<(int Code, int Player)> TableAgainstBotsAsync(HttpClient api)
+  {
+    var code = await CreateGameAsync(api);
+    var me = await PostAsync(api, $"/api/games/{code}/players", new { name = "Alexandra", team = "NorthSouth" });
+    var player = me.GetProperty("playerId").GetInt32();
+    foreach (var team in new[] { "NorthSouth", "EastWest", "EastWest" })
+      await PostAsync(api, $"/api/games/{code}/players/{player}/bots", new { team, level = "Medium" });
+    await PostAsync(api, $"/api/games/{code}/players/{player}/ready", null);
+    return (code, player);
+  }
+
   [Fact]
   public async Task BringTheLeaveConfirmationIntoView()
   {
