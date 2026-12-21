@@ -1,4 +1,4 @@
-Hoss is a fast trick-taking card game for four players in two teams of two. Bid how many tricks your team will take, name trump, and play it out. Feeling bold? Go Hoss: promise to take all six tricks on your own while your partner sits out.
+Hoss is a fast trick-taking card game for four players in two teams of two. If you play euchre, you can play Hoss in one hand. Bid how many tricks your team will take, name trump, and play it out. Feeling bold? Go Hoss: promise to take all six tricks on your own while your partner sits out.
 
 PLAY YOUR WAY
 - Play with bots: tap PLAY WITH BOTS, pick Easy, Medium or Hard, and you're dealt in within seconds. Your partner and both opponents are bots.

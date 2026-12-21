@@ -1,9 +1,14 @@
 using System.Net;
+using System.Text.Json;
 using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Features.Rematch;
+using Hoss.Ui;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests;
@@ -124,10 +129,253 @@ public sealed class GameWonShould : UiTest
     cut.Find("[data-testid=play-again]").HasAttribute("disabled").Should().BeTrue();
   }
 
+  private const string TipPromptKey = "hoss-tip-prompt";
+
+  private void SeedTipPrompt(int winsSinceShown, int shownCount, string? lastShownAt = null, int? lastCountedGame = null)
+  {
+    var json = JsonSerializer.Serialize(new
+    {
+      v = 1,
+      winsSinceShown,
+      shownCount,
+      lastShownAt,
+      lastCountedGame,
+    });
+    JSInterop.Setup<string?>("localStorage.getItem", TipPromptKey).SetResult(json);
+  }
+
+  private JsonElement? LastTipPromptWrite()
+  {
+    var calls = JSInterop.Invocations.Where(i =>
+      i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey)).ToList();
+    if (calls.Count == 0)
+      return null;
+    return JsonDocument.Parse((string)calls[^1].Arguments[1]!).RootElement.Clone();
+  }
+
   [Fact]
-  public void HideSupportAfterTheGameWhenTipJarIsOff()
+  public void HideSupportAfterTheGameWhenTipJarIsOffAndNeverTouchStorage()
   {
     Flags.Set(new Dictionary<string, bool> { ["TipJar"] = false });
+
+    var cut = Open(Won());
+
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+    JSInterop.Invocations.Should().NotContain(i =>
+      (i.Identifier == "localStorage.getItem" || i.Identifier == "localStorage.setItem")
+      && (Equals(i.Arguments[0], TipPromptKey) || Equals(i.Arguments[0], SupporterMemory.StorageKey)));
+  }
+
+  [Fact]
+  public void WaitUntilTheThirdWinBeforeShowingTheFirstSupportPrompt()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    // Win #1 on a fresh device: hidden, records winsSinceShown = 1.
+    var cut1 = Open(Won());
+    cut1.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+    var after1 = LastTipPromptWrite();
+    after1.Should().NotBeNull("win #1 must be recorded in hoss-tip-prompt");
+    after1!.Value.GetProperty("v").GetInt32().Should().Be(1);
+    after1.Value.GetProperty("winsSinceShown").GetInt32().Should().Be(1);
+    after1.Value.GetProperty("shownCount").GetInt32().Should().Be(0);
+    after1.Value.GetProperty("lastCountedGame").GetInt32().Should().Be(Code);
+
+    // Win #2: still hidden.
+    SeedTipPrompt(winsSinceShown: 1, shownCount: 0, lastCountedGame: Code);
+    var game2 = Code + 1;
+    Api.Game = Won() with { GameId = game2 };
+    Navigation.NavigateTo($"/games/{game2}/play?playerId={Ana}");
+    var cut2 = Render<Game>(p => p.Add(g => g.GameId, game2));
+    cut2.WaitForAssertion(() => cut2.Find("[data-testid=game-won]").Should().NotBeNull());
+    cut2.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+    LastTipPromptWrite()!.Value.GetProperty("winsSinceShown").GetInt32().Should().Be(2);
+  }
+
+  [Fact]
+  public void OfferSupportOnTheThirdWinWithTheFirstLineAndRecordTheShowing()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+
+    cut.WaitForAssertion(() =>
+      TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT"));
+    var saved = LastTipPromptWrite();
+    saved.Should().NotBeNull();
+    saved!.Value.GetProperty("winsSinceShown").GetInt32().Should().Be(0);
+    saved.Value.GetProperty("shownCount").GetInt32().Should().Be(1);
+    saved.Value.GetProperty("lastShownAt").GetString().Should().Be(DateOnly.FromDateTime(Clock.GetLocalNow().DateTime).ToString("yyyy-MM-dd"));
+    saved.Value.GetProperty("lastCountedGame").GetInt32().Should().Be(Code);
+  }
+
+  [Theory]
+  [InlineData(4, 13, false)]   // 5th win, but only 13 days elapsed (< 14)
+  [InlineData(3, 20, false)]   // 20 days elapsed, but only 4th win (< 5)
+  [InlineData(4, 14, true)]    // 5th win AND 14 days elapsed -> show
+  public void RequireFiveWinsAndFourteenDaysBeforeShowingAgain(int priorWins, int daysElapsed, bool shouldShow)
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    var today = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    var lastShown = today.AddDays(-daysElapsed).ToString("yyyy-MM-dd");
+    SeedTipPrompt(winsSinceShown: priorWins, shownCount: 1, lastShownAt: lastShown, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+
+    if (shouldShow)
+    {
+      cut.WaitForAssertion(() =>
+        TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT"));
+      var saved = LastTipPromptWrite()!.Value;
+      saved.GetProperty("winsSinceShown").GetInt32().Should().Be(0);
+      saved.GetProperty("shownCount").GetInt32().Should().Be(2);
+    }
+    else
+    {
+      cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+      var saved = LastTipPromptWrite()!.Value;
+      saved.GetProperty("winsSinceShown").GetInt32().Should().Be(priorWins + 1);
+      saved.GetProperty("shownCount").GetInt32().Should().Be(1);
+    }
+  }
+
+  [Fact]
+  public void ShowSupportPromptAtMostOncePerSession()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+
+    var first = Open(Won());
+    first.WaitForAssertion(() => first.FindAll("[data-testid=support-hoss]").Should().ContainSingle());
+
+    // Even if storage satisfies repeat thresholds on a later game in the same session, do not prompt twice.
+    var oldDate = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime).AddDays(-30).ToString("yyyy-MM-dd");
+    SeedTipPrompt(winsSinceShown: 5, shownCount: 1, lastShownAt: oldDate, lastCountedGame: Code);
+    var nextGame = Code + 1;
+    Api.Game = Won() with { GameId = nextGame };
+    Navigation.NavigateTo($"/games/{nextGame}/play?playerId={Ana}");
+    var second = Render<Game>(p => p.Add(g => g.GameId, nextGame));
+    second.WaitForAssertion(() => second.Find("[data-testid=game-won]").Should().NotBeNull());
+
+    second.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+  }
+
+  // Owner feedback on #373: a short label, so the button keeps its height and padding in both languages.
+  [Theory]
+  [InlineData(0)]
+  [InlineData(1)]
+  [InlineData(6)]
+  public void LabelTheSupportButtonShortlyInEnglishAndSpanish(int shownCount)
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true, ["Spanish"] = true });
+    var oldDate = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime).AddDays(-20).ToString("yyyy-MM-dd");
+    SeedTipPrompt(winsSinceShown: 5, shownCount: shownCount, lastShownAt: shownCount == 0 ? null : oldDate, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT"));
+
+    // Redrawing in Spanish keeps the button without counting the game twice.
+    var writesBefore = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
+    var cutEs = Render<Game>(p => p
+      .AddCascadingValue(Words.Spanish)
+      .Add(g => g.GameId, Code));
+    cutEs.WaitForAssertion(() => TextOf(cutEs.Find("[data-testid=support-hoss]")).Should().Be("APOYAR"));
+    var writesAfter = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
+    writesAfter.Should().Be(writesBefore, "redrawing the same game must not count it twice");
+  }
+
+  private static IReadOnlyList<string?> Actions(IRenderedComponent<Game> cut) =>
+    [.. cut.FindAll(".actions button").Select(b => b.GetAttribute("data-testid"))];
+
+  // Owner feedback on #373: two buttons at the foot. Offered support: PLAY AGAIN + SUPPORT HOSS, HOME a corner icon.
+  [Fact]
+  public void PutSupportBesidePlayAgainAndHomeInTheCornerWhenSupportIsOffered()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+
+    cut.WaitForAssertion(() => Actions(cut).Should().Equal("play-again", "support-hoss"));
+    cut.Find("[data-testid=support-hoss] [data-testid=support-heart]").GetAttribute("aria-hidden").Should().Be("true");
+    var home = cut.Find("[data-testid=home-corner]");
+    home.GetAttribute("aria-label").Should().Be("Home");
+    cut.FindAll("[data-testid=home]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void GoHomeFromTheCornerWhenSupportIsOffered()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=home-corner]").Should().NotBeNull());
+
+    cut.Find("[data-testid=home-corner]").Click();
+
+    Navigation.Uri.Should().Be(Navigation.BaseUri);
+  }
+
+  [Fact]
+  public void NameTheCornerHomeButtonInSpanish()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true, ["Spanish"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    Open(Won());
+
+    var es = Render<Game>(p => p.AddCascadingValue(Words.Spanish).Add(g => g.GameId, Code));
+
+    es.WaitForAssertion(() => es.Find("[data-testid=home-corner]").GetAttribute("aria-label").Should().Be("Inicio"));
+  }
+
+  // A supporter (or a win with no prompt due) keeps the two buttons it had: PLAY AGAIN + HOME, and no corner icon.
+  [Fact]
+  public void KeepHomeBesidePlayAgainForSupporters()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    JSInterop.Setup<string?>("localStorage.getItem", SupporterMemory.StorageKey).SetResult("true");
+    SeedTipPrompt(winsSinceShown: 5, shownCount: 0, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+
+    Actions(cut).Should().Equal("play-again", "home");
+    cut.FindAll("[data-testid=home-corner]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task BringHomeBackBesidePlayAgainOncePlayerBecomesASupporter()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=home-corner]").Should().ContainSingle());
+
+    await Services.GetRequiredService<SupporterMemory>().ThankAsync();
+
+    cut.WaitForAssertion(() => Actions(cut).Should().Equal("play-again", "home"));
+    cut.FindAll("[data-testid=home-corner]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task HideSupportLinkOncePlayerBecomesASupporter()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle());
+
+    await Services.GetRequiredService<SupporterMemory>().ThankAsync();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty());
+  }
+
+  [Fact]
+  public void NeverOfferSupportToSupporters()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    JSInterop.Setup<string?>("localStorage.getItem", SupporterMemory.StorageKey).SetResult("true");
+    SeedTipPrompt(winsSinceShown: 5, shownCount: 0, lastCountedGame: Code - 1);
 
     var cut = Open(Won());
 
@@ -135,19 +383,21 @@ public sealed class GameWonShould : UiTest
   }
 
   [Fact]
-  public void OfferSupportAfterTheGameWhenTipJarIsOn()
+  public void HideSupportWhenStorageCannotBeRead()
   {
     Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    JSInterop.Setup<string?>("localStorage.getItem", TipPromptKey).SetException(new JSException("blocked"));
 
     var cut = Open(Won());
 
-    cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle();
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
   }
 
   [Fact]
   public void NeverOfferSupportAfterALoss()
   {
     Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 5, shownCount: 0, lastCountedGame: Code - 1);
 
     var cut = Open(Won(), Ben);
 
@@ -158,9 +408,11 @@ public sealed class GameWonShould : UiTest
   public void OpenAndCloseTheSupportSheetFromTheGameWonScreen()
   {
     Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
     Api.Reply(HttpMethod.Post, "/api/usage", HttpStatusCode.NoContent);
     var cut = Open(Won());
 
+    cut.WaitForAssertion(() => cut.Find("[data-testid=support-hoss]").Should().NotBeNull());
     cut.Find("[data-testid=support-hoss]").Click();
     cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
 

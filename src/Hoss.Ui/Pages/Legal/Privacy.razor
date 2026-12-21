@@ -105,7 +105,7 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps up to nine things in your browser's local storage (the iOS app one more), and nothing else:</p>
+    <p>Hoss keeps up to eleven things in your browser's local storage (the iOS app three more), and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
@@ -155,6 +155,11 @@
         browser settings (or deleting the app) removes it.
       </li>
       <li>
+        <code data-key="@AppVersionMemory.StorageKey">@AppVersionMemory.StorageKey</code>: only the iOS app keeps this. It
+        holds the recommended app version you chose to dismiss (such as <code>1.3.0</code>), so the update notice does
+        not repeat for the same version. It stays on your device and is never sent anywhere.
+      </li>
+      <li>
         <code data-key="@FeatureMemory.StorageKey">@FeatureMemory.StorageKey</code>: only the iOS app keeps this. It is
         which of the game's features are switched on (such as the music), as the app last read them from our server, so
         it works the same when it opens offline. It holds nothing about you; the website keeps nothing like it.
@@ -171,6 +176,12 @@
       <li>
         <code data-key="@SupporterMemory.StorageKey">@SupporterMemory.StorageKey</code>: on this device only, the fact that
         a completed optional tip unlocked the cosmetic Supporter card back. It records no tip amount or transaction id.
+      </li>
+      <li>
+        <code data-key="@TipPromptMemory.StorageKey">@TipPromptMemory.StorageKey</code>: on this device only (when the
+        optional support link is enabled), a small win counter, how many times the game-won SUPPORT button has been
+        shown, the date it was last shown, and the last game code counted, so it stays infrequent. It holds nothing about
+        you and is never sent to us.
       </li>
     </ul>
     <p>The Guided and Reactions switches are not stored: they reset when the page is reloaded.</p>

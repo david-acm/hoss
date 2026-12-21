@@ -27,6 +27,7 @@ public sealed partial record Words
   public required CornerWords Corner { get; init; }
   public required SettingsWords Settings { get; init; }
   public required SupportWords Support { get; init; }
+  public required UpdateWords Update { get; init; }
   public required FeedbackWords Feedback { get; init; }
   public required BotWords Bots { get; init; }
   public required LandingWords Landing { get; init; }
@@ -49,6 +50,9 @@ public sealed record CornerWords
   public required string MutedHint { get; init; }
   public required string Settings { get; init; }
   public required string Feedback { get; init; }
+
+  /// <summary>The game-won screen's top-left home icon, when SUPPORT takes HOME's place beside PLAY AGAIN.</summary>
+  public required string Home { get; init; }
 }
 
 /// <summary>The settings sheet (Components/SettingsSheet): each switch's title and line, the theme and the language.</summary>
@@ -91,7 +95,8 @@ public sealed record SupportWords
   public required string Thanked { get; init; }
   public required string Failed { get; init; }
   public required string Unavailable { get; init; }
-  public required string GameWonLink { get; init; }
+  /// <summary>The game-won screen's support button, beside PLAY AGAIN: short, so it keeps the buttons' height.</summary>
+  public required string GameWonButton { get; init; }
   public required string WebSupport { get; init; }
 }
 
@@ -319,4 +324,16 @@ public sealed record GreetingWords
     },
     .. Any,
   ];
+}
+
+public sealed record UpdateWords
+{
+  public required string RecommendedTitle { get; init; }
+  public required string RecommendedBody { get; init; }
+  public required string RecommendedAction { get; init; }
+  public required string Dismiss { get; init; }
+  public required string Close { get; init; }
+  public required string MandatoryTitle { get; init; }
+  public required string MandatoryBody { get; init; }
+  public required string MandatoryAction { get; init; }
 }

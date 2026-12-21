@@ -22,6 +22,7 @@ public sealed partial record Words
       MutedHint = "Silenciado: toca para activar el sonido",
       Settings = "Ajustes",
       Feedback = "Enviar comentarios",
+      Home = "Inicio",
     },
     Settings = new()
     {
@@ -44,6 +45,17 @@ public sealed partial record Words
       SupportHoss = "Apoya a Hoss",
       SupportLine = "Las propinas opcionales ayudan a pagar el servidor",
     },
+    Update = new()
+    {
+      RecommendedTitle = "ACTUALIZACIÓN DISPONIBLE",
+      RecommendedBody = "Hay una versión más reciente de Hoss en el App Store con las últimas mejoras y correcciones.",
+      RecommendedAction = "ACTUALIZAR AHORA",
+      Dismiss = "AHORA NO",
+      Close = "Cerrar aviso de actualización",
+      MandatoryTitle = "ACTUALIZACIÓN OBLIGATORIA",
+      MandatoryBody = "Esta versión de Hoss ya no es compatible. Actualiza desde el App Store para seguir jugando.",
+      MandatoryAction = "ACTUALIZAR HOSS",
+    },
     Support = new()
     {
       Title = "APOYA A HOSS",
@@ -55,7 +67,7 @@ public sealed partial record Words
       Thanked = "Gracias por mantener a Hoss en la mesa.",
       Failed = "No se pudo completar la propina. Inténtalo otra vez.",
       Unavailable = "Las propinas no están disponibles ahora.",
-      GameWonLink = "¿Disfrutas Hoss? Apóyalo",
+      GameWonButton = "APOYAR",
       WebSupport = "ABRIR PÁGINA DE PROPINA",
     },
     Feedback = new()

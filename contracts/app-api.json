@@ -2,6 +2,17 @@
   "requests": [
     {
       "calls": [
+        "ReadAppVersionAsync"
+      ],
+      "method": "GET",
+      "route": "/api/app-version",
+      "query": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ]
+    },
+    {
+      "calls": [
         "ReadFeaturesAsync"
       ],
       "method": "GET",
@@ -566,6 +577,13 @@
       "from": "GET /api/features",
       "fields": {
         "$": "map(boolean)"
+      }
+    },
+    {
+      "from": "GET /api/app-version",
+      "fields": {
+        "recommended": "string?",
+        "mandatory": "string?"
       }
     },
     {
