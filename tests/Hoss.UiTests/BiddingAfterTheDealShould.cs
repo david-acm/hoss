@@ -156,4 +156,31 @@ public sealed class BiddingAfterTheDealShould : UiTest
     cut.Find("[data-testid=bid-right] .card-motion").GetAttribute("style")
       .Should().Be($"--arrive-delay: {(long)stagger.TotalMilliseconds}ms", "Dee's pass lands a stagger later");
   }
+
+  [Fact]
+  public async Task OpenTheBiddingWhenItsTimerFiresAHairEarly()
+  {
+    // A real timer may fire a little before the wall clock reads its due time (seen under reduced motion: the bidding
+    // then stayed held until the next push).
+    Services.AddSingleton<TimeProvider>(new EarlyTimers(Clock));
+    var cut = Open(BeforeTheDeal(dealer: 3));
+    await PushAsync(cut, JustDealt(dealer: 3, current: 0));
+
+    await AdvanceAsync(cut, Timing.DealSettled(reducedMotion: false) - EarlyTimers.Early);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=bid-pad]"));
+  }
+
+  /// <summary>The test clock, but every timer fires <see cref="Early"/> before its due time.</summary>
+  private sealed class EarlyTimers(FakeClock clock) : TimeProvider
+  {
+    public static readonly TimeSpan Early = TimeSpan.FromMilliseconds(2);
+
+    public override DateTimeOffset GetUtcNow() => clock.GetUtcNow();
+
+    public override TimeZoneInfo LocalTimeZone => clock.LocalTimeZone;
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+      clock.CreateTimer(callback, state, dueTime > Early ? dueTime - Early : dueTime, period);
+  }
 }
