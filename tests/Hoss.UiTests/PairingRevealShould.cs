@@ -116,13 +116,16 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
-  public void KeepDealAndTableControlsAvailableDuringTheReveal()
+  public void HoldTheDealButtonBackUntilThePairingRevealIsOver()
   {
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
-    var deal = cut.Find("[data-testid=deal]");
-    deal.HasAttribute("disabled").Should().BeFalse("the reveal never blocks dealing or play");
+    cut.FindAll("[data-testid=deal]").Should().BeEmpty("the table's actions wait for the pairing reveal");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=deal]").HasAttribute("disabled").Should().BeFalse());
   }
 
   [Fact]

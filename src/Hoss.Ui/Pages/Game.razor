@@ -180,7 +180,7 @@
     <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
-      @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging)
+      @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
       {
         <Hand Cards="view.Hand" Trump="view.Trump"
               Playable="@(SwapCardsOpen(view) && !_busy ? view.Hand.ToHashSet() : null)"
@@ -202,7 +202,11 @@
     </div>
 
     <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)" style="@Waits(_actionWait)">
-      @if (view.IsAway)
+      @if (DealHeld)
+      {
+        @* The table's actions wait for the pairing reveal, so nobody deals or bids blind (issue 337). *@
+      }
+      else if (view.IsAway)
       {
         <button type="button" class="main" data-testid="come-back" disabled="@_busy" @onclick="ComeBackAsync">@W.Table.ComeBack</button>
       }

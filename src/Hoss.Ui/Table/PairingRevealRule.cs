@@ -10,8 +10,12 @@ namespace Hoss.Ui.Table;
 /// </summary>
 public static class PairingRevealRule
 {
-  /// <summary>Fallback dismissal time when no browser JS animation runs (e.g. unit tests or lost JS).</summary>
-  public static TimeSpan FallbackDuration { get; } = TimeSpan.FromMilliseconds(2200);
+  /// <summary>
+  /// Fallback dismissal time when no browser JS animation runs (e.g. unit tests or lost JS). Well above the longest
+  /// reveal the script plays at the table's 1.3 pace (wood, about 2.24 s; reduced motion, about 2.12 s), so it never
+  /// cuts a running reveal short.
+  /// </summary>
+  public static TimeSpan FallbackDuration { get; } = TimeSpan.FromMilliseconds(3500);
 
   public static bool Eligible(TableView view, bool justStarted) =>
     view.Seated
