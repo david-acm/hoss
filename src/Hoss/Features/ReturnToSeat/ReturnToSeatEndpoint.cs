@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
@@ -17,12 +18,14 @@ public static class ReturnToSeatEndpoint
     int gameId,
     int playerId,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    TurnMetrics turns,
     ILogger<Rejection> log)
   {
     var events = ReturnToSeatDecider.Decide(new ReturnToSeat(new PlayerId(playerId)), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
+    turns.Record(game, events);
     var back = events.OfType<V1.PlayerReturned>().Single();
     return (TypedResults.Ok(new ReturnToSeatResponse(gameId, playerId, back.Seat.Number)), new Events(events), new GameChanged(gameId));
   }

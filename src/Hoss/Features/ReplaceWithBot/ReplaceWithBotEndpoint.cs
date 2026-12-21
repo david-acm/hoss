@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
@@ -18,12 +19,14 @@ public static class ReplaceWithBotEndpoint
     int playerId,
     ReplaceWithBotRequest request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    TurnMetrics turns,
     ILogger<Rejection> log)
   {
     var events = ReplaceWithBotDecider.Decide(new ReplaceWithBot(new PlayerId(playerId), request.Seat, request.Level), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
+    turns.Record(game, events);
     var took = events.OfType<V1.BotTookSeat>().Single();
     return (TypedResults.Ok(new ReplaceWithBotResponse(gameId, took.Seat.Number, took.Name, took.Level)), new Events(events),
       new GameChanged(gameId));
