@@ -10,7 +10,7 @@ namespace Hoss.E2eTests;
 /// The landing page's quiet footer "Support Hoss" / "Apoya a Hoss" link (#362) on short phones (EN + ES, wood + neon,
 /// with Records and the App Store button, and during Christmas season): fits without scrolling and opens SupportSheet.
 /// On an iPhone the foot never wraps with a separator left hanging (#373). The game-won screen with support offered:
-/// PLAY AGAIN + SUPPORT HOSS at the foot and HOME as an icon in the top-left corner, clear of the corner bar and the
+/// PLAY AGAIN + a hearted SUPPORT at the foot and HOME as an icon in the top-left corner, clear of the corner bar and the
 /// screen's decorations, without scrolling.
 /// </summary>
 public sealed partial class GreetingShould
@@ -145,7 +145,7 @@ public sealed partial class GreetingShould
     {
       var page = await PhonePageAsync(width, height, theme, "en-US", Prompt, path);
       await page.GotoAsync(path);
-      await Assertions.Expect(page.Locator("[data-testid=support-hoss]")).ToHaveTextAsync("SUPPORT HOSS", new() { Timeout = 10_000 });
+      await Assertions.Expect(page.Locator("[data-testid=support-hoss]")).ToHaveTextAsync("SUPPORT", new() { Timeout = 10_000 });
       await Assertions.Expect(page.Locator(".actions button")).ToHaveCountAsync(2);
       var home = page.Locator("[data-testid=home-corner]");
       await Assertions.Expect(home).ToBeInViewportAsync(new() { Ratio = 1 });

@@ -201,7 +201,7 @@ public sealed class GameWonShould : UiTest
     var cut = Open(Won());
 
     cut.WaitForAssertion(() =>
-      TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT HOSS"));
+      TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT"));
     var saved = LastTipPromptWrite();
     saved.Should().NotBeNull();
     saved!.Value.GetProperty("winsSinceShown").GetInt32().Should().Be(0);
@@ -226,7 +226,7 @@ public sealed class GameWonShould : UiTest
     if (shouldShow)
     {
       cut.WaitForAssertion(() =>
-        TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT HOSS"));
+        TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT"));
       var saved = LastTipPromptWrite()!.Value;
       saved.GetProperty("winsSinceShown").GetInt32().Should().Be(0);
       saved.GetProperty("shownCount").GetInt32().Should().Be(2);
@@ -273,14 +273,14 @@ public sealed class GameWonShould : UiTest
     SeedTipPrompt(winsSinceShown: 5, shownCount: shownCount, lastShownAt: shownCount == 0 ? null : oldDate, lastCountedGame: Code - 1);
 
     var cut = Open(Won());
-    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT HOSS"));
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT"));
 
     // Redrawing in Spanish keeps the button without counting the game twice.
     var writesBefore = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
     var cutEs = Render<Game>(p => p
       .AddCascadingValue(Words.Spanish)
       .Add(g => g.GameId, Code));
-    cutEs.WaitForAssertion(() => TextOf(cutEs.Find("[data-testid=support-hoss]")).Should().Be("APOYA A HOSS"));
+    cutEs.WaitForAssertion(() => TextOf(cutEs.Find("[data-testid=support-hoss]")).Should().Be("APOYAR"));
     var writesAfter = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
     writesAfter.Should().Be(writesBefore, "redrawing the same game must not count it twice");
   }
