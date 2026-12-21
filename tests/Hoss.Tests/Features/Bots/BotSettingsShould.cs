@@ -26,8 +26,8 @@ public class BotSettingsShould
 
   [Fact]
   public void Wait_for_what_is_left_of_the_pairing_reveal_before_the_first_bid_of_a_game_by_default() =>
-    // The reveal (about 2.24 s on wood) starts as the table opens; a bot dealer deals a move delay (at least 1.1 s) later.
-    new BotSettings().RevealDelay.Should().Be(TimeSpan.FromMilliseconds(1500));
+    // The reveal (about 2.24 s on wood) starts as the table opens; a bot dealer deals a move delay (1.1-1.5 s) later.
+    new BotSettings().RevealDelay.Should().Be(TimeSpan.FromMilliseconds(1000));
 
   [Fact]
   public void Bind_the_first_bid_and_reveal_delays_from_the_bots_section()
