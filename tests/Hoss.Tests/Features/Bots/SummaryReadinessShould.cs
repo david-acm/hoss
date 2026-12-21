@@ -170,6 +170,15 @@ public class SummaryReadinessShould
     await waiting.WaitAsync(TimeSpan.FromSeconds(2));
   }
 
+  [Fact]
+  public async Task Return_immediately_from_WaitForDealDelayAsync_when_delay_is_zero()
+  {
+    var readiness = new SummaryReadiness(_clock);
+
+    await readiness.WaitForDealDelayAsync(GameCode, 1, TimeSpan.Zero, CancellationToken.None)
+      .WaitAsync(TimeSpan.FromSeconds(2));
+  }
+
   private sealed class TickingClock : TimeProvider
   {
     private readonly List<Timer> _timers = [];

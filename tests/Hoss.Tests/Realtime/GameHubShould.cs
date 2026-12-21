@@ -1,8 +1,13 @@
+using System.Reflection;
+using System.Security.Claims;
+using Hoss.Domain;
 using Hoss.Features.Bots;
+using Hoss.Features.SummaryReady;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
-using System.Security.Claims;
+using Polecat;
+using static Hoss.Domain.HossEvents;
 
 namespace Hoss.Tests.Realtime;
 
@@ -17,6 +22,87 @@ public class GameHubShould
     await hub.JoinGame(4242);
 
     groups.Added.Should().Equal(("conn-1", "game-4242"));
+  }
+
+  [Fact]
+  public async Task Broadcast_hand_summary_ready_to_the_game_group_once_all_humans_dismiss()
+  {
+    const string token = "anns-token";
+    var cards = Deck.All.ToArray();
+    var hands = new Dictionary<Seat, IReadOnlyList<Card>>
+    {
+      [new Seat(0)] = cards[0..6],
+      [new Seat(1)] = cards[6..12],
+      [new Seat(2)] = cards[12..18],
+      [new Seat(3)] = cards[18..24],
+    };
+    var game = Lobby.Given(
+      Lobby.Created,
+      Lobby.JoinedV2(1, "Ann", Team.NorthSouth, 0, SeatToken.Hash(token)),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy),
+      new V1.BotSeated(new PlayerId(3), "Bix", Team.NorthSouth, new Seat(2), BotLevel.Easy),
+      new V1.BotSeated(new PlayerId(4), "Cleo", Team.EastWest, new Seat(3), BotLevel.Easy),
+      new V1.HandDealt(1, new Seat(0), hands),
+      new V1.HandScored(Team.NorthSouth, 4, new GameScore(4, 0)));
+
+    var sent = new List<(string Group, string Method, object?[] Args)>();
+    var hub = new GameHub(
+      StoreReturning(game),
+      new ReactionThrottle(TimeProvider.System),
+      new LessonHolds(TimeProvider.System),
+      new SummaryReadiness(TimeProvider.System))
+    {
+      Context = new Caller("conn-1"),
+      Clients = ClientsRecording(sent),
+    };
+
+    var outcome = await hub.DismissHandSummary(game.GameId.Value, 1, token, 1);
+
+    outcome.Should().Be(SummaryDismissOutcome.AllReady);
+    sent.Should().ContainSingle(s => s.Group == GameHub.GroupFor(game.GameId.Value)
+      && s.Method == SummaryReady.ReadyMethod
+      && s.Args.Length == 1
+      && Equals(s.Args[0], new SummaryReadyNotice(game.GameId.Value, 1)));
+  }
+
+  private static IDocumentStore StoreReturning(HossGame? game)
+  {
+    var session = DispatchProxy.Create<IQuerySession, StubProxy>();
+    ((StubProxy)session).Answer = (m, _) => m.Name switch
+    {
+      nameof(IQuerySession.LoadAsync) => Task.FromResult(game),
+      nameof(IAsyncDisposable.DisposeAsync) => ValueTask.CompletedTask,
+      _ => null,
+    };
+    var store = DispatchProxy.Create<IDocumentStore, StubProxy>();
+    ((StubProxy)store).Answer = (m, _) => m.Name == nameof(IDocumentStore.QuerySession) ? session : null;
+    return store;
+  }
+
+  private static IHubCallerClients ClientsRecording(List<(string Group, string Method, object?[] Args)> sent)
+  {
+    var clients = DispatchProxy.Create<IHubCallerClients, StubProxy>();
+    ((StubProxy)clients).Answer = (m, args) =>
+    {
+      if (m.Name != nameof(IHubCallerClients.Group))
+        return null;
+      var group = (string)args![0]!;
+      var proxy = DispatchProxy.Create<IClientProxy, StubProxy>();
+      ((StubProxy)proxy).Answer = (pm, pargs) =>
+      {
+        if (pm.Name == nameof(IClientProxy.SendCoreAsync))
+          sent.Add((group, (string)pargs![0]!, (object?[])pargs[1]!));
+        return Task.CompletedTask;
+      };
+      return proxy;
+    };
+    return clients;
+  }
+
+  private class StubProxy : DispatchProxy
+  {
+    public Func<MethodInfo, object?[]?, object?> Answer { get; set; } = (_, _) => null;
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => Answer(targetMethod!, args);
   }
 
   private sealed class RecordingGroups : IGroupManager
