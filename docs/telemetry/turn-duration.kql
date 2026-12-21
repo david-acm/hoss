@@ -1,0 +1,12 @@
+customMetrics
+| where timestamp > ago(14d)
+| where name == "hoss.turn.duration"
+| extend Actor = tostring(customDimensions.actor),
+         Stage = tostring(customDimensions.stage),
+         BotLevel = tostring(customDimensions.bot_level)
+| summarize Turns = sum(valueCount),
+            P50_ms = round(percentile(value, 50), 0),
+            P75_ms = round(percentile(value, 75), 0),
+            Avg_ms = round(sum(valueSum) / sum(valueCount), 0)
+         by Stage, Actor, BotLevel
+| order by Stage asc, Actor asc, BotLevel asc

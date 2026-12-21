@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
@@ -18,12 +19,14 @@ public static class PlayCardEndpoint
     int playerId,
     CardRequest request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    TurnMetrics turns,
     ILogger<Rejection> log)
   {
     var events = PlayCardDecider.Decide(new PlayCard(new PlayerId(playerId), request.Card), game);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 
+    turns.Record(game, events);
     var after = HossGame.Fold(game, events);
     return (TypedResults.Ok(new PlayCardResponse(
         gameId, playerId, request.Card, after.Stage, after.CurrentSeat?.Number,
