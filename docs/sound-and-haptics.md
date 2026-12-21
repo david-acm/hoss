@@ -270,7 +270,7 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   the carol that just ended, so the same carol never plays twice in a row. The module's `seed(n)` makes the shuffle
   repeatable (the tests use it; the game uses `Math.random`).
 - **Everything else as above:** the same level and loudness (-16 LUFS files), ducking, fade on hide (a carol resumes
-  where it was when the page is shown again), the theme cross-fade (each theme's carol keeps its place), the ambient
+  where it was when the page is shown again), the theme cross-fade (the other theme's carol carries on from the same position, #335), the ambient
   iOS session, best effort throughout. Only the carol playing (and, for a moment, the next) is decoded: about 23 to
   30 MB each, so a carol leaves memory once the next has taken over.
 - **Files:** `<carol>-folk` and `<carol>-arcade` (`silent-night`, `deck-the-halls`, `jingle-bells`), Opus 40 kb/s
@@ -295,14 +295,21 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
   no stored choice plays it from the first tap.
 - **Starting:** browsers start audio only after a gesture. A page that has had one (the switch's own tap, a page
   reached by tapping) starts at once; a freshly opened or reloaded page starts on the first tap or key (`pointerdown`,
-  `touchend`, `keydown`): before it no `AudioContext` is made and no file is fetched. Fade in 1.5 s.
+  `touchend`, `keydown`): before it no `AudioContext` is made and no file is fetched. Fade in 0.05 s, just enough to avoid a click (#335; it was 1.5 s).
 - **Level:** one fixed level, no slider: the files are at -16 LUFS and play at a gain of 0.045, about -43 LUFS, the
-  level the owner heard in the prototype (8 to 10 dB under the cues). The device volume does the rest.
+  level the owner heard in the prototype (8 to 10 dB under the cues). The device volume does the rest. Each tune has
+  its own gain over that (`gains` in `hoss-music.js`, #335): the files match at -16 LUFS, but the neon tunes
+  (night-shift, the arcade carols) put most of their energy below 400 Hz, which a phone's or laptop's small speaker
+  hardly plays, so they were heard well under the wooden ones. The gains match what a small speaker plays of each tune
+  (measured through a 4th-order high-pass at 500 Hz) to the wooden waltz: night-shift +5.1 dB, the arcade carols +5.8 to
+  +7.6 dB, the folk carols within half a dB.
 - **Ducking:** under every cue but the card flicks and the bid tok (`deal`, `card`, `collect`, `bid`), the music drops
   to 0.45 (about -7 dB) for the cue's length and comes back over about half a second. The module hears each cue
   through `hoss-feedback.js`'s `onCue`; with Sound off there are no cues and nothing ducks.
-- **Theme change:** the old tune fades out while the new one fades in (1.5 s cross-fade); each tune resumes where it
-  last stopped.
+- **Theme change:** the old tune fades out over 1.5 s while the new one comes in over 0.05 s; the new theme's tune
+  carries on from the playback position the old one had reached (#335; each tune used to resume where it last stopped,
+  so the other theme's tune started from the beginning). The same tune, after Music off and on or the page hidden,
+  resumes where it left off.
 - **Hidden page:** fades out over 0.6 s when the page is hidden (`visibilitychange`: another tab, the app in the
   background) and back in, where it left off, when it is shown.
 - **iPhone:** the music plays through the cues' own `AudioContext` (`hoss-feedback.js` `audioContext()`), made with the

@@ -53,13 +53,13 @@ test('starts at once on a page that already had a tap', async () => {
   assert.equal(music.state().track, 'night-shift');
 });
 
-test('fades in to one quiet level', async () => {
+test('fades in quickly to its quiet level', async () => {
   const { env, music } = await page();
   music.want('night-shift');
   env.tap();
   await env.settle();
   const fade = tunes(env)[0].outputs[0].gain.events;
-  assert.deepEqual(fade, [['set', 0.0001, 0], ['exponential', 0.045, 1.5]]);
+  assert.deepEqual(fade, [['set', 0.0001, 0], ['exponential', 0.045 * 1.79, 0.05]]);   // night-shift's own gain (#335)
 });
 
 test('takes AAC where the browser cannot play Opus, and the other format when one fails', async () => {
@@ -119,7 +119,7 @@ test('takes no notice of a name it does not know, and stops for none', async () 
   assert.ok(playing.stopped > 0, 'faded out, then stopped');
 });
 
-test('cross-fades to the other theme\'s tune and comes back where it left off', async () => {
+test('cross-fades to the other theme\'s tune and carries the playback position on', async () => {
   const { env, music } = await page();
   music.want('brass-rail-waltz');
   env.tap();
@@ -132,7 +132,7 @@ test('cross-fades to the other theme\'s tune and comes back where it left off', 
   env.clock.advance(5000);
   music.want('brass-rail-waltz');
   await env.settle();
-  assert.deepEqual(tunes(env)[2].started, { at: 15, offset: 0.41 + 10 }, 'the waltz resumes 10 s into its loop');
+  assert.deepEqual(tunes(env)[2].started, { at: 15, offset: 0.41 + 15 }, 'the waltz carries on 15 s into its loop, where neon was');
 });
 
 test('fades out while the page is hidden and back in where it left off when it is shown', async () => {
