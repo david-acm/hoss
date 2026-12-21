@@ -31,6 +31,14 @@ limits below are for the next, different hang.
 were never above 71 s. In the slow ones `apt-get update` took 5 s and the rest was downloading ~36 MB (10 new
 packages, 20 upgrades) from `azure.archive.ubuntu.com` at ~115 kB/s.
 
+**The E2E shards outgrew the limit (2026-12-21):** the E2E suite grew from the 156 s median per shard above to up to 552 s
+per shard on main (test steps of runs 819, 825, 829: shard 1 512-552 s, shard 2 369-525 s, shard 3 466-527 s; ~25 min
+of tests in all, ~29 min with #352), so a slower PR had no room left: #352's pacing (bidding waits for the deal plus a 1 s pause) took shard
+1 to 613 s in run 50894984113 and the step limit killed it (shards 2 and 3: 559 s and 565 s; every test that ran
+passed). The limit stays at 10 min; the suite went from three shards to four, balanced on each class's measured time
+(main ~340 s of tests a shard, ~435 s with #352's pacing). When a shard nears ~500 s again, rebalance or add a shard
+rather than raise the limit: the limit is what makes a hang fail in minutes.
+
 ## The limits
 
 - **`--blame-hang-timeout 5m --blame-hang-dump-type mini`** on every `dotnet test` in CI and on the live browser smoke.
