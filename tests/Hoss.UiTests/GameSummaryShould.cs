@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
+using Hoss.Features.SummaryReady;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.Tables;
@@ -324,6 +325,44 @@ public sealed class GameSummaryShould : UiTest
     TextOf(cut.Find("[data-testid=won-score]")).Should().Be("18 TO 36", "your team's score comes first, win or lose");
     cut.Find("[data-testid=won-score]").GetAttribute("aria-label").Should().Be("Final score: us 18, them 36");
     cut.Find("[data-testid=won-last-hand]").TextContent.Should().Be("BEN'S HOSS · TOOK ALL 6 · +12");
+  }
+
+  [Fact]
+  public void HoldTheCoolDownForSevenSeconds() =>
+    CoolDown.Should().Be(TimeSpan.FromSeconds(7));
+
+  [Fact]
+  public void NotifyTheServerWhenAWaitingPlayerTapsContinue()
+  {
+    var cut = Open(Scored(dealer: 3));
+
+    cut.Find("[data-testid=next-hand]").Click();
+
+    Hub.SummaryDismisses.Should().ContainSingle(d => d.GameId == Code && d.PlayerId == Ana && d.HandNumber == 9);
+  }
+
+  [Fact]
+  public async Task UnlockTheHumanDealersNextHandEarlyWhenAllOtherHumansAreReady()
+  {
+    var cut = Open(Scored(dealer: 3), Dee);
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeTrue();
+
+    await cut.InvokeAsync(() => Hub.PushHandSummaryReadyAsync(new SummaryReadyNotice(Code, 9)));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeFalse());
+    cut.FindAll("[data-testid=summary-cooldown]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task IgnoreAStaleHandSummaryReadyNotice()
+  {
+    var cut = Open(Scored(dealer: 3), Dee);
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeTrue();
+
+    await cut.InvokeAsync(() => Hub.PushHandSummaryReadyAsync(new SummaryReadyNotice(Code, 8)));
+
+    cut.Find("[data-testid=next-hand]").HasAttribute("disabled").Should().BeTrue();
+    cut.FindAll("[data-testid=summary-cooldown]").Should().NotBeEmpty();
   }
 
   [Fact]

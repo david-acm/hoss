@@ -28,8 +28,9 @@ public sealed class BotSettings
   }
 
   /// <summary>
-  /// The deal after a scored hand: the last trick's collect (about 1.6 s) and the hand summary's 5 s cool-down
-  /// (HandSummaryModal.CoolDown in Hoss.Ui), with room to spare, so a bot dealer never cuts the summary short.
+  /// The deal after a scored hand: the last trick's collect (~2.2 s), the 3 s completed-hand felt dwell, and the
+  /// 7 s hand summary cool-down (HandSummaryModal.CoolDown in Hoss.Ui), with room to spare, so a bot dealer never
+  /// cuts the dwell or summary short. Wakes early when all seated humans dismiss the summary (<see cref="SummaryReadiness"/>).
   /// </summary>
-  public TimeSpan DealDelay { get; set; } = TimeSpan.FromSeconds(7);
+  public TimeSpan DealDelay { get; set; } = TimeSpan.FromSeconds(15);
 }

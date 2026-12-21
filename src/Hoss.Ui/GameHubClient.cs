@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Hoss.Features.GetGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
+using Hoss.Features.SummaryReady;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.AspNetCore.SignalR;
@@ -38,6 +39,9 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   /// <summary>A quick reaction said at the table (<c>Reacted</c>): every screen in the game's group gets it, the sender's too.</summary>
   public event Func<ReactionSent, Task>? Reacted;
 
+  /// <summary>Every seated human waiting on this hand has dismissed the summary: a human dealer's NEXT HAND unlocks early.</summary>
+  public event Func<SummaryReadyNotice, Task>? HandSummaryReady;
+
   /// <summary>The hub method that says a quick reaction (<c>GameHub.React(gameId, playerId, seatToken, reaction)</c>).</summary>
   public const string ReactMethod = QuickReactions.ReactMethod;
 
@@ -53,6 +57,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
     connection.On<GameResponse>("GameChanged", pushed => RaiseGameChangedAsync(pushed.TraceParent));
     connection.On<ReactionSent>(QuickReactions.ReactedMethod, RaiseReactedAsync);
+    connection.On<SummaryReadyNotice>(SummaryReady.ReadyMethod, RaiseHandSummaryReadyAsync);
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
     // closes anyway (the server closed it for good) is started again the same way, until the page leaves.
     connection.Reconnected += _ => RejoinAsync(connection, gameId, live.Token);
@@ -182,6 +187,9 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   /// <summary>The hub method that holds or releases a lesson's bots (<c>GameHub.HoldForLesson(gameId, playerId, seatToken, hold)</c>).</summary>
   public const string HoldForLessonMethod = LessonHold.Method;
 
+  /// <summary>The hub method that records a seated human closing the hand summary (<c>GameHub.DismissHandSummary</c>).</summary>
+  public const string DismissHandSummaryMethod = SummaryReady.DismissMethod;
+
   /// <summary>
   /// LEARN TO PLAY: asks the server to keep this table's bots waiting (<paramref name="hold"/> true) while the learner
   /// reads, or to let them go on. Null when there is no live connection or the call fails: the bots then simply do not
@@ -201,6 +209,24 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       return null;
     }
   }
+
+  /// <summary>Tells the server that this seated human closed the hand summary for <paramref name="handNumber"/>.</summary>
+  public virtual async Task<SummaryDismissOutcome?> DismissHandSummaryAsync(int gameId, int playerId, string? seatToken, int handNumber, CancellationToken ct = default)
+  {
+    if (_connection is not { State: HubConnectionState.Connected } connection)
+      return null;
+    try
+    {
+      return await connection.InvokeAsync<SummaryDismissOutcome>(DismissHandSummaryMethod, gameId, playerId, seatToken, handNumber, ct);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    {
+      logger.LogInformation("A hand-summary dismiss in game {GameId} was not sent: {Reason}", gameId, ex.Message);
+      return null;
+    }
+  }
+
+  protected Task RaiseHandSummaryReadyAsync(SummaryReadyNotice notice) => HandSummaryReady?.Invoke(notice) ?? Task.CompletedTask;
 
   public virtual async ValueTask DisposeAsync()
   {

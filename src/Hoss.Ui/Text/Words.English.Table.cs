@@ -149,6 +149,7 @@ public sealed partial record Words
     Bids = "BIDS",
     High = " (high)",
     Tricks = "TRICKS",
+    PlusOneTrick = "+1 TRICK",
     TricksLabel = (us, them) => $"Tricks this hand: us {us}, them {them}",
     HowHossWorks = "How Hoss works",
     LeftTag = "LEFT",
