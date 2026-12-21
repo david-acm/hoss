@@ -633,3 +633,22 @@ test('a fresh round after all three carols, across switches, never repeats the c
     played.slice(1).forEach((carol, i) => assert.notEqual(carol, played[i], `seed ${seed}: ${played.join(',')}`));
   }
 });
+
+test('carries the position between a carol and a theme tune when the season starts or ends (#351)', async () => {
+  const a = await season('christmas-folk', 3);
+  a.env.clock.advance(10000);
+  a.music.want('night-shift');   // the season ends
+  await a.env.settle();
+  assert.equal(a.music.state().track, 'night-shift');
+  assert.ok(Math.abs(a.offsets()[1] - (0.495 + 10)) < 1e-9, `neon starts at ${a.offsets()[1]}, expected 10 s into its loop`);
+
+  const { env, music } = await page();
+  music.seed(3);
+  music.want('brass-rail-waltz');
+  env.tap();
+  await env.settle();
+  env.clock.advance(7000);
+  music.want('christmas-arcade');   // the season starts
+  await env.settle();
+  assert.ok(Math.abs(tunes(env)[1].started.offset - 7) < 1e-9, `the carol starts at ${tunes(env)[1].started.offset}, expected 7 s`);
+});

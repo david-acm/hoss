@@ -14,7 +14,9 @@
 // - When iOS left the AudioContext stuck after the app was in the background, hoss-feedback.js replaces it (onRenew)
 //   and the music starts over on the new one: from the next tap, or at once where the page may start audio itself.
 // - In the Christmas season the page asks for a playlist instead (`playlists`): the theme's three carols, each played
-//   through and then another, cross-fading as one ends; shuffled each round, never the same carol twice in a row.
+//   through and then another, cross-fading as one ends; shuffled each round, never the same carol twice in a row. The
+//   two seasonal playlists share the round, so a theme change keeps the same carol, in the other theme's style, and the
+//   carols still to come in the round (#351).
 // Best effort throughout: no audio, a file that will not load or decode, just stays quiet; nothing here throws.
 
 import { audioContext, onCue, onRenew } from './hoss-feedback.js';
@@ -75,7 +77,15 @@ let duckUntil = 0;
 let watched = null;
 const positions = new Map(); // tune -> seconds into its loop when it last stopped
 const buffers = new Map(); // tune -> Promise<AudioBuffer>
-const rounds = new Map(); // playlist -> { playing, left: the rest of this round, in order }
+// The season's round, shared by both playlists (#351): carols by name without the style (`jingle-bells`), each played
+// in the wanted playlist's style.
+const carols = [...new Set(Object.values(playlists).flat().map(carol))];
+let round = null; // { playing, left: the rest of this round, in order }, or null before the first carol
+
+// A carol's name without its style: `jingle-bells-folk` -> `jingle-bells`.
+function carol(name) {
+  return name.replace(/-(folk|arcade)$/, '');
+}
 let random = Math.random; // seed() replaces it, for the tests
 
 /** The tune or playlist to play (a key of `tunes` or `playlists`), or null for none. Starts on the next tap if the page has had none yet. */
@@ -86,9 +96,8 @@ export function want(name) {
 
 /** Moves the playlist on to its next carol now, as the end of a carol does (the tests, MusicShould, and a curious console). */
 export function next() {
-  const round = rounds.get(wanted);
-  if (!round) return;
-  round.playing = draw(round, playlists[wanted]);
+  if (!round || !playlists[wanted]) return;
+  round.playing = draw(round, carols);
   sync();
 }
 
@@ -102,7 +111,7 @@ export function seed(value) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  rounds.clear();
+  round = null;
   sync();
 }
 
@@ -121,15 +130,16 @@ function draw(round, list) {
   return round.left.shift();
 }
 
-// The tune `want`ed names now: itself, or the carol its playlist is on (dealing the first round when it has none).
+// The tune `want`ed names now: itself, or its playlist's carol of the season's round (dealing the first round when
+// there is none), in the playlist's style.
 function track(name) {
   if (!name || tunes[name]) return name;
-  if (!rounds.has(name)) {
-    const round = { playing: null, left: [] };
-    round.playing = draw(round, playlists[name]);
-    rounds.set(name, round);
+  if (!round) {
+    round = { playing: null, left: [] };
+    round.playing = draw(round, carols);
   }
-  return rounds.get(name).playing;
+  const playing = `${round.playing}-`;
+  return playlists[name].find(tune => tune.startsWith(playing));
 }
 
 /** What is playing, for the tests (MusicShould) and a curious console. */
@@ -219,11 +229,19 @@ function start(ctx, name, buffer) {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.connect(gain).connect(output(ctx).duck);
-  // Where it left off; another tune (a theme change) carries on from where the last one stopped (#335).
+  // Where it left off; another tune (a theme change) carries on from where the last one stopped (#335), and the other
+  // theme's arrangement of the same carol from the same spot, or as near its end as it reaches (#351).
   let at = positions.get(name) ?? 0;
-  if (stopped && stopped.name !== name && !samePlaylist(stopped.name, name)) {
-    const span = loop ?? Math.max(buffer.duration - NEXT, 1);
-    at = stopped.at % span;
+  if (stopped && stopped.name !== name) {
+    if (carol(stopped.name) === carol(name) && tunes[name].carol) {
+      const last = Math.max(buffer.duration - NEXT - 0.5, 0); // still before the hand-over to the next carol
+      at = Math.min(Math.max(stopped.at, 0), last);
+    } else if (!tunes[name].carol && !tunes[stopped.name].carol) {
+      at = stopped.at % loop;
+    } else if (!samePlaylist(stopped.name, name) && !(tunes[name].carol && tunes[stopped.name].carol)) {
+      const span = loop ?? Math.max(buffer.duration - NEXT, 1);
+      at = stopped.at % span;
+    }
   }
   if (loop) {
     source.loop = true;
@@ -266,7 +284,7 @@ function stop(fade) {
   clearTimeout(timer);
   const at = now - origin;
   if (tunes[name].loop) positions.set(name, at % tunes[name].loop);
-  else if (at < source.buffer.duration - NEXT && [...rounds.values()].some(r => r.playing === name)) positions.set(name, at);
+  else if (at < source.buffer.duration - NEXT && round?.playing === carol(name)) positions.set(name, at);
   else positions.delete(name); // a carol cut short (hidden, a theme change) resumes where it was; one moved past starts over
   // Where the music was, for the other theme's tune to carry on from (a carol in its last seconds included).
   stopped = { name, at: tunes[name].loop ? at % tunes[name].loop : Math.max(at, 0) };
