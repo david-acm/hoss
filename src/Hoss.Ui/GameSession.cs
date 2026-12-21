@@ -7,6 +7,7 @@ using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
@@ -576,6 +577,25 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>(ct) : null;
     }
     catch (Exception e) when (Dropped(e) || e is System.Text.Json.JsonException or NotSupportedException)
+    {
+      return null;
+    }
+  }
+
+  /// <summary>
+  /// The server's iOS app version thresholds (<c>GET api/app-version</c>, issue 363): what the iOS app reads at launch
+  /// and on resume. Fails open (returns null) on network errors, timeouts, non-success status codes, or invalid JSON.
+  /// </summary>
+  public async Task<AppVersionPolicy?> ReadAppVersionAsync(CancellationToken ct = default)
+  {
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+    try
+    {
+      using var response = await http.GetAsync(AppVersionPolicy.Route.TrimStart('/'), timeout.Token);
+      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AppVersionPolicy>(timeout.Token) : null;
+    }
+    catch (Exception e) when (Dropped(e) || e is OperationCanceledException or System.Text.Json.JsonException or NotSupportedException)
     {
       return null;
     }
