@@ -182,13 +182,21 @@
   private Task OnKeyDown(KeyboardEventArgs e) =>
     !IsMandatory && e.Key == "Escape" ? DismissAsync() : Task.CompletedTask;
 
-  private async Task OnBeforeNavigation(LocationChangingContext context)
+  // Only a mandatory prompt blocks navigation. A recommended one lets it through (an invite opened from a Universal
+  // Link must reach its game) and closes for now without remembering a dismissal, so a later resume may show it again.
+  private void OnBeforeNavigation(LocationChangingContext context)
   {
+    if (IsMandatory)
+    {
+      context.PreventNavigation();
+      return;
+    }
+
     if (_kind == AppUpdateKind.None)
       return;
-    context.PreventNavigation();
-    if (!IsMandatory)
-      await DismissAsync();
+    _kind = AppUpdateKind.None;
+    _targetVersion = null;
+    StateHasChanged();
   }
 
   public void Dispose()
