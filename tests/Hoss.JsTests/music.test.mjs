@@ -429,3 +429,15 @@ test('comes in cleanly, with no long startup ramp, on launch and on a theme chan
   const swap = levelOf(tunes(env)[1]);
   assert.ok(swap[2] - 10 <= 0.1, `theme change fade-in takes ${swap[2] - 10} s, expected 0.1 s at most`);
 });
+
+test('the next carol of a round still starts from its beginning (#335)', async () => {
+  const { env, music } = await page();
+  music.seed(5);
+  music.want('christmas-folk');
+  env.tap();
+  await env.settle();
+  env.clock.advance(20000);
+  music.next();
+  await env.settle();
+  assert.equal(tunes(env)[1].started.offset, 0);
+});

@@ -268,7 +268,8 @@ function stop(fade) {
   if (tunes[name].loop) positions.set(name, at % tunes[name].loop);
   else if (at < source.buffer.duration - NEXT && [...rounds.values()].some(r => r.playing === name)) positions.set(name, at);
   else positions.delete(name); // a carol cut short (hidden, a theme change) resumes where it was; one moved past starts over
-  stopped = { name, at: positions.get(name) ?? 0 };
+  // Where the music was, for the other theme's tune to carry on from (a carol in its last seconds included).
+  stopped = { name, at: tunes[name].loop ? at % tunes[name].loop : Math.max(at, 0) };
   current = null;
   try {
     gain.gain.cancelScheduledValues(now);
