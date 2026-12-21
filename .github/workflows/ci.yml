@@ -560,7 +560,7 @@ jobs:
 
   e2e:
     name: E2E (Playwright, ${{ matrix.shard }})
-    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Three shards, each with
+    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Four shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
     needs: [changes, sql-image]
@@ -571,17 +571,23 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Seconds of tests per shard on CI: each class's median over four runs of main (Dec 2026, from the job logs'
-          # per-test times), after the pure JS checks moved to tests/Hoss.JsTests; plus ~3 min of build, SQL Server and
-          # browser start-up per job. The heaviest: ButtonCornersShould ~160 s, ChristmasShould ~127 s, PhoneFitShould ~94 s.
-          - shard: 1   # ~313 s plus JoinByCodeShould and GreetingShould (new; ~20 s and ~40 s); #262's own run: ~345 s, ButtonCornersShould took 194 s there
-            e2e_classes: PhoneFitShould SmokeShould BlizzardShould PlayWithBotsShould FeedbackInboxShould ResumeGameShould MusicShould ButtonCornersShould RecoverShould JoinByCodeShould GreetingShould
-          # Shards 2 and 3 rebalanced when #292's tablet cases took shard 2's test step past its 10-minute limit (612 s;
-          # main's shard 2 already ran 427-598 s against shard 3's 316-406 s). Per-test sums from the job logs.
-          - shard: 2   # ~460 s with #292's tablet cases (DevicesShould ~105 s, ChristmasShould ~170 s, LogoShould ~43 s)
-            e2e_classes: FeedbackShould DevicesShould HossSwapShould TrumpShould LogoShould MotionSequenceShould WhatsNewShould ChristmasShould SeriesAndHandsShould QuickReactionsShould RecordCardShould
-          - shard: 3   # ~450 s: ~327 s plus SpanishTableShould (~87 s; CI's cut: Spanish only, phone, short phone, desktop) and LeaveGameShould (~34 s), from shard 2
-            e2e_classes: TurnCuesShould ReactionsShould TableSeatsShould ReconnectShould SummaryShould LegalPagesShould BiddingShould DesktopShould ThemeSoundsShould LearnToPlayShould BubbleSeatsShould CelebrationsShould SettingsCornerShould SpanishShould SpanishTableShould LeaveGameShould
+          # Four shards since #352 (bidding waits for the deal plus a 1 s pause, about +1 min of E2E in all) took shard
+          # 1's test step past its 10-minute limit: run 50894984113 killed shard 1 at 613 s (shards 2 and 3: 559 s and
+          # 565 s), and main's three shards already ran 369-552 s each (runs 819-829): ~25 min of tests in all on main,
+          # ~29 min with #352, which no three-way split keeps clear of 600 s. Seconds of tests per shard: each class's
+          # time from the job logs (gap between result lines; the first test's host start-up left out, ~15 s a
+          # shard), as main's median over runs 811, 819, 825 and 829 -> with #352's pacing (its run's own
+          # times; the two classes its shard 1 never finished, main's median + 10%, ButtonCornersShould ~250 s).
+          # Plus ~30 s per step before the first test, and ~3 min of build, SQL Server and browser start-up per job.
+          # The heaviest: ButtonCornersShould ~197 -> ~250 s, ChristmasShould ~131 -> ~181 s, PhoneFitShould ~165 -> ~174 s.
+          - shard: 1   # ~342 s on main -> ~434 s with #352
+            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould
+          - shard: 2   # ~341 s on main -> ~437 s with #352
+            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould
+          - shard: 3   # ~339 s on main -> ~437 s with #352
+            e2e_classes: PhoneFitShould GreetingShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould TrumpShould
+          - shard: 4   # ~345 s on main -> ~433 s with #352
+            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
