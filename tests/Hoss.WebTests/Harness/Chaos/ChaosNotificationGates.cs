@@ -3,6 +3,7 @@ using Hoss.Features;
 using Hoss.Features.Bots;
 using Hoss.Realtime;
 using Polecat;
+using Wolverine;
 using Wolverine.Runtime.Handlers;
 
 namespace Hoss.WebTests.Harness.Chaos;
@@ -41,6 +42,18 @@ public sealed class ChaosBotGates
 
   public ChaosHold Hold(int gameId) => _gates.Hold(gameId, ChaosChain.BotTurn);
 
+  private readonly ConcurrentDictionary<int, ChaosBotStand> _stands = new();
+
+  /// <summary>
+  /// Holds every <see cref="BotTurn"/> for the game, not just the next one, until the stand lets turns go one at a time
+  /// (#314, #165). A one-shot <see cref="Hold"/> catches one turn and then leaves the queue, so a turn cancelled by its
+  /// host stopping used up its hold while the hold still said it had arrived; the turn the new host's recovery sent
+  /// then found no hold and played while a quiet check ran. While a stand is on, a cancelled turn leaves it, so the
+  /// stand no longer says a turn is waiting, and every later turn (recovered or duplicate) waits there.
+  /// Queued one-shot holds are not taken while the stand is on.
+  /// </summary>
+  public ChaosBotStand HoldAll(int gameId) => _stands.GetOrAdd(gameId, _ => new ChaosBotStand());
+
   public void Fail(int gameId, int times = 1) => _failures[gameId] = new ChaosCountdown(times);
 
   public int FailuresFor(int gameId) => _failures.TryGetValue(gameId, out var f) ? f.Fired : 0;
@@ -52,13 +65,58 @@ public sealed class ChaosBotGates
   {
     _gates.Clear();
     _failures.Clear();
+    foreach (var stand in _stands.Values)
+      stand.Open();
+    _stands.Clear();
   }
 
-  internal async Task BeforeAsync(int gameId, CancellationToken ct)
+  private int _running;
+  private volatile bool _dropping;
+
+  /// <summary>Bot turns inside <c>BotTurnHandler</c>'s middleware, waiting at a gate or playing (#294).</summary>
+  public int Running => Volatile.Read(ref _running);
+
+  public void Enter() => Interlocked.Increment(ref _running);
+
+  public void Exit() => Interlocked.Decrement(ref _running);
+
+  /// <summary>
+  /// While the fixture resets (#294): a bot turn that reaches its gate, or is let go from it, is dropped instead of
+  /// played, so no turn of the previous experiment commits while <c>ResetAllData</c> is deleting the snapshots and then
+  /// the events (a commit in between stores a snapshot built without its <c>GameCreated</c>, whose players are null).
+  /// </summary>
+  public bool Dropping
   {
-    await _gates.BeforeAsync(ChaosChain.BotTurn, gameId, ct);
+    get => _dropping;
+    set => _dropping = value;
+  }
+
+  /// <summary>Waits until no bot turn is inside the middleware any more.</summary>
+  public async Task WaitUntilIdleAsync(TimeSpan patience)
+  {
+    var deadline = DateTime.UtcNow + patience;
+    while (Running > 0)
+    {
+      if (DateTime.UtcNow > deadline)
+        throw new TimeoutException($"{Running} bot turn(s) still running after {patience.TotalSeconds:0}s");
+      await Task.Delay(5);
+    }
+  }
+
+  internal async Task<bool> BeforeAsync(int gameId, CancellationToken ct)
+  {
+    if (_stands.TryGetValue(gameId, out var stand))
+    {
+      _gates.CountStarted(ChaosChain.BotTurn, gameId);
+      await stand.WaitAsync(ct);
+    }
+    else
+      await _gates.BeforeAsync(ChaosChain.BotTurn, gameId, ct);
+    if (_dropping)
+      return false;
     if (_failures.TryGetValue(gameId, out var failing) && failing.TryFire())
       throw new ChaosDatabaseException($"Injected: bot turn for game {gameId} failed");
+    return true;
   }
 }
 
@@ -81,6 +139,8 @@ internal sealed class ChaosGateTable
 
   public int StartedFor(int gameId, ChaosChain chain) => _started.GetValueOrDefault((gameId, chain));
 
+  public void CountStarted(ChaosChain chain, int gameId) => _started.AddOrUpdate((gameId, chain), 1, (_, n) => n + 1);
+
   public void Clear()
   {
     while (_issued.TryDequeue(out var hold))
@@ -91,7 +151,7 @@ internal sealed class ChaosGateTable
 
   public Task BeforeAsync(ChaosChain chain, int gameId, CancellationToken ct)
   {
-    _started.AddOrUpdate((gameId, chain), 1, (_, n) => n + 1);
+    CountStarted(chain, gameId);
     return _holds.TryGetValue((gameId, chain), out var holds) && holds.TryDequeue(out var hold)
       ? hold.WaitAsync(ct)
       : Task.CompletedTask;
@@ -126,13 +186,147 @@ public static class ChaosBotDriverMiddleware
 }
 
 /// <summary>The same on the <see cref="BotTurn"/> chain, plus <see cref="ChaosBotGates"/>' injected failure.</summary>
-public static class ChaosBotTurnMiddleware
+public sealed class ChaosBotTurnMiddleware
 {
-  public static async Task BeforeAsync(BotTurn turn, IDocumentSession session, ChaosBotGates bots, ChaosLoadFaults loads, CancellationToken cancellation)
+  // Wolverine constructs one middleware instance per message, so Before and Finally of the same turn share this flag.
+  // Wolverine generates the Before call outside the try/finally that runs Finally, so a Before that throws
+  // (ChaosBotGates' injected failure) never reaches Finally; Before exits such a turn, and a dropped one, itself (#294).
+  private bool _playing;
+
+  public async Task<HandlerContinuation> BeforeAsync(BotTurn turn, IDocumentSession session, ChaosBotGates bots, ChaosLoadFaults loads, CancellationToken cancellation)
   {
-    await bots.BeforeAsync(turn.GameId, cancellation);
-    loads.Arm(ChaosChain.BotTurn, turn.GameId, session);
+    bots.Enter();
+    try
+    {
+      if (!await bots.BeforeAsync(turn.GameId, cancellation))   // dropped: the fixture is resetting (#294)
+        return HandlerContinuation.Stop;
+      loads.Arm(ChaosChain.BotTurn, turn.GameId, session);
+      _playing = true;
+      return HandlerContinuation.Continue;
+    }
+    finally
+    {
+      if (!_playing)
+        bots.Exit();   // dropped, or threw before the turn was played
+    }
+  }
+
+  /// <summary>Runs after the turn, committed or not, and when the handler threw.</summary>
+  public void Finally(ChaosBotGates bots)
+  {
+    if (_playing)
+    {
+      _playing = false;
+      bots.Exit();
+    }
   }
 
   public static bool AppliesTo(HandlerChain chain) => chain.MessageType == typeof(BotTurn);
+}
+
+/// <summary>
+/// A standing hold on every bot turn of one game (<see cref="ChaosBotGates.HoldAll"/>). Turns wait in arrival order;
+/// <see cref="Release"/> lets the turn waiting longest go, and the others keep waiting. A turn whose token is cancelled
+/// (its host stopping) leaves the stand. A release with no turn waiting lets the next turn through instead.
+/// </summary>
+public sealed class ChaosBotStand
+{
+  private readonly object _lock = new();
+  private readonly List<Waiter> _waiting = [];
+  private TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  private int _passes;
+  private bool _open;
+
+  /// <summary>Whether a bot turn is waiting at the stand now (a look, not a wait). A cancelled turn does not count.</summary>
+  public bool HasArrived
+  {
+    get
+    {
+      lock (_lock)
+        return _waiting.Count > 0;
+    }
+  }
+
+  /// <summary>Completes when a bot turn is waiting at the stand; throws <see cref="TimeoutException"/> after <paramref name="patience"/>.</summary>
+  public Task ReachedWithin(TimeSpan patience)
+  {
+    lock (_lock)
+      return _waiting.Count > 0 ? Task.CompletedTask : _arrived.Task.WaitAsync(patience);
+  }
+
+  /// <summary>Lets the bot turn waiting longest go; the others keep waiting. With none waiting, the next turn goes through.</summary>
+  public void Release()
+  {
+    Waiter? next = null;
+    lock (_lock)
+    {
+      if (_open)
+        return;
+      if (_waiting.Count > 0)
+      {
+        next = _waiting[0];
+        _waiting.RemoveAt(0);
+        if (_waiting.Count == 0)
+          _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      }
+      else
+        _passes++;
+    }
+
+    next?.Done.TrySetResult();
+  }
+
+  /// <summary>Lets every waiting turn go, and every later one, until the stand is cleared.</summary>
+  internal void Open()
+  {
+    List<Waiter> waiting;
+    lock (_lock)
+    {
+      _open = true;
+      waiting = [.. _waiting];
+      _waiting.Clear();
+    }
+
+    foreach (var waiter in waiting)
+      waiter.Done.TrySetResult();
+  }
+
+  internal async Task WaitAsync(CancellationToken ct)
+  {
+    Waiter waiter;
+    lock (_lock)
+    {
+      if (_open)
+        return;
+      if (_passes > 0)
+      {
+        _passes--;
+        return;
+      }
+
+      waiter = new Waiter();
+      _waiting.Add(waiter);
+      _arrived.TrySetResult();
+    }
+
+    try
+    {
+      await waiter.Done.Task.WaitAsync(ct);
+    }
+    catch (OperationCanceledException)
+    {
+      lock (_lock)
+      {
+        if (_waiting.Remove(waiter) && _waiting.Count == 0)
+          _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      }
+
+      throw;
+    }
+  }
+
+  private sealed class Waiter
+  {
+    public TaskCompletionSource Done { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  }
 }
