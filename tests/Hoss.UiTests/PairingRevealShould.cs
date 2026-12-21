@@ -147,6 +147,34 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
+  public void DismissImmediatelyWhenBrowserAnimationReportsDone()
+  {
+    var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");
+    module.Setup<string?>("play", _ => true).SetResult("done");
+    module.SetupVoid("stop").SetVoidResult();
+
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
+
+    cut.WaitForAssertion(() => Remembered().Should().BeTrue());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+  }
+
+  [Fact]
+  public void FallBackToTimerWhenJsModuleFailsAndIgnoreStorageWriteErrors()
+  {
+    JSInterop.SetupVoid("localStorage.setItem", i => Equals(i.Arguments[0], StorageKey)).SetException(new JSException("full"));
+    var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");
+    module.Setup<string?>("play", _ => true).SetException(new JSException("offline"));
+    module.SetupVoid("stop").SetException(new JSException("gone"));
+
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    Clock.Advance(TimeSpan.FromSeconds(5));
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+  }
+
+  [Fact]
   public void FollowThemeTokensAndReducedMotionInStyles()
   {
     var cssPath = Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "PairingReveal", "PairingReveal.razor.css");
