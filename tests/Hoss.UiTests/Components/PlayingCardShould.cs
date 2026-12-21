@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Hoss.Ui;
 using Hoss.Domain;
 using Hoss.Ui.Components;
 using Hoss.UiTests.Harness;
@@ -108,5 +110,46 @@ public sealed class PlayingCardShould : UiTest
 
     cut.Find("[data-testid=card-back]").GetAttribute("aria-hidden").Should().Be("true");
     cut.FindAll(".rank").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void NotShowSupporterBackOrReadStorageWhenTipJarIsOff()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = false });
+    JSInterop.Setup<string?>("localStorage.getItem", SupporterMemory.StorageKey).SetResult("true");
+
+    var cut = Render<PlayingCard>();
+
+    cut.Find("[data-testid=card-back]").ClassList.Should().NotContain("supporter");
+    JSInterop.Invocations.Should().NotContain(i => i.Identifier == "localStorage.getItem");
+  }
+
+  [Fact]
+  public void ReadSupporterStorageOnlyOnceAcrossMultipleFaceDownCards()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    JSInterop.Setup<string?>("localStorage.getItem", SupporterMemory.StorageKey).SetResult("true");
+
+    var first = Render<PlayingCard>();
+    var second = Render<PlayingCard>();
+    var third = Render<PlayingCard>();
+
+    first.WaitForAssertion(() => first.Find("[data-testid=card-back]").ClassList.Should().Contain("supporter"));
+    second.WaitForAssertion(() => second.Find("[data-testid=card-back]").ClassList.Should().Contain("supporter"));
+    third.WaitForAssertion(() => third.Find("[data-testid=card-back]").ClassList.Should().Contain("supporter"));
+    JSInterop.Invocations.Count(i => i.Identifier == "localStorage.getItem"
+      && i.Arguments.Count == 1 && (string?)i.Arguments[0] == SupporterMemory.StorageKey).Should().Be(1);
+  }
+
+  [Fact]
+  public async Task SwitchAFaceDownCardToTheSupporterBackWhenATipCompletes()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    var cut = Render<PlayingCard>();
+    cut.Find("[data-testid=card-back]").ClassList.Should().NotContain("supporter");
+
+    await cut.InvokeAsync(() => Services.GetRequiredService<SupporterMemory>().ThankAsync());
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=card-back]").ClassList.Should().Contain("supporter"));
   }
 }

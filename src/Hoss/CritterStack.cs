@@ -54,6 +54,7 @@ public static class CritterStack
     services.AddSingleton<Features.Usage.UsageThrottle>();
     services.AddSingleton<RateLimits.RequestBudget>();       // the rate limits' counts (docs/decisions/0011-rate-limits.md)
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
+    services.AddSingleton<TurnMetrics>();                    // per-turn think-time histogram (docs/telemetry.md)
 
     // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
     services.AddSingleton<DataRequests.PlayerRedaction>();
@@ -66,6 +67,7 @@ public static class CritterStack
     services.AddSingleton(new BotPace(Random.Shared));   // the thinking time's randomness, method-injected into BotDriverHandler
     // LEARN TO PLAY: the tables whose bots wait while the learner reads (Realtime/GameHub.HoldForLesson), in memory.
     services.AddSingleton<LessonHolds>();
+    services.AddSingleton<SummaryReadiness>();
 
     // The feature flags now (docs/feature-flags.md): Hoss.Web keeps them up to date; GET /api/features answers with them.
     services.AddSingleton(new FeatureFlags());

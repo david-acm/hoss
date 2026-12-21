@@ -52,7 +52,7 @@
   public Words W { get; set; } = Words.English;
 
   /// <summary>How long everyone gets to read the summary before the dealer can deal the next hand.</summary>
-  public static readonly TimeSpan CoolDown = TimeSpan.FromSeconds(5);
+  public static readonly TimeSpan CoolDown = TimeSpan.FromSeconds(7);
 
   private readonly CancellationTokenSource _gone = new();
   private ElementReference _next;
@@ -88,7 +88,21 @@
   [Parameter]
   public bool Closing { get; set; }
 
+  /// <summary>All other seated humans have already dismissed this hand's summary: unlock NEXT HAND early.</summary>
+  [Parameter]
+  public bool Unlocked { get; set; }
+
   protected override void OnInitialized() => _ = CoolAsync();
+
+  protected override void OnParametersSet()
+  {
+    if (Unlocked && _cooling)
+    {
+      _cooling = false;
+      _focusNext = true;
+      _gone.Cancel();
+    }
+  }
 
   private async Task CoolAsync()
   {

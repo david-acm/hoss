@@ -12,8 +12,9 @@ namespace Hoss.Domain.Bots;
 /// the highest it is three times in four sure to make, goes Hoss or Double Hoss when that pays better, and passes when
 /// even the least bid would lose points on average.</item>
 /// <item>Trump: the suit that scores best for the bid it won.</item>
-/// <item>The Hoss exchange: the ask and discard that most often take all six tricks; giving, it gives as Medium does
-/// (the best card of what was asked), which is what a lone player counts on.</item>
+/// <item>The Hoss exchange: the ask and discard that most often take all six tricks over guessed deals that fit the
+/// auction; giving, it gives as Medium does (the best card of what was asked), which is what a lone player counts
+/// on.</item>
 /// <item>Play: the legal card that scores best over the guessed deals, counting the cards played and each seat's
 /// voids.</item>
 /// </list>
@@ -179,12 +180,13 @@ public static class HardBot
 
   // ── Hoss exchange ───────────────────────────────────────────────────────────────────────────────────
 
-  /// <summary>The ask and discard (or a skip) that most often takes all six, over guessed deals.</summary>
+  /// <summary>The ask and discard (or a skip) that most often takes all six, over guessed deals that fit the auction.</summary>
   private static BotMove.AskPartner Ask(BotView view, Random rng)
   {
     var trump = view.Trump!.Value;
     var me = view.Seat.Number;
     var mine = CardBits.Mask(view.Hand);
+    var auction = Auction.Read(view.Seat, view.Dealer, view.Bids);
     var options = Exchange.Options(trump, mine);
     var wins = new int[options.Count];
     var hands = new int[Seat.Count];
@@ -196,7 +198,7 @@ public static class HardBot
     {
       Array.Clear(hands);
       hands[me] = mine;
-      Guess.Deal(hands, CardBits.All & ~mine, need, new int[Seat.Count], TrumpTable.For(trump), rng);
+      auction.Deal(hands, CardBits.All & ~mine, need, rng);
       for (var i = 0; i < options.Count; i++)
         wins[i] += Exchange.TakesAllSix(trump, me, hands, options[i]) ? 1 : 0;
     }

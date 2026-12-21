@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Hoss.Shell.Diagnostics;
 using Hoss.Ui;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Hoss.Shell;
@@ -44,6 +46,12 @@ public partial class MainPage : ContentPage
         RenderProbe.Start(e.WebView, Dispatcher);
     };
   }
+
+  internal void StartAt(string path) => blazorWebView.StartPath = path;
+
+  internal Task<bool> NavigateToGameAsync(string path) =>
+    blazorWebView.TryDispatchAsync(services =>
+      services.GetRequiredService<NavigationManager>().NavigateTo(path, replace: true));
 
   /// <summary>
   /// Back in the foreground (App: Window.Resumed): asks the page for one value, and reloads the web view when it gives

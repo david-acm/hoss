@@ -67,7 +67,7 @@ public sealed class ReactionsShould(HossAppFixture app)
 
       await PlayAnyCardAsync(api, code, last);
 
-      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync(new() { Timeout = 15_000 });   // the last trick, then the 3.0s felt dwell
       await Assertions.Expect(page.Locator("[data-testid=reaction]").First).ToBeVisibleAsync();
     });
   }
@@ -87,7 +87,7 @@ public sealed class ReactionsShould(HossAppFixture app)
       await OpenAsAliceAsync(page, code, ids);
       await PlayAHossHandAsync(api, code, ids);
 
-      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync(new() { Timeout = 15_000 });   // the last trick, then the 3.0s felt dwell
       var burst = page.Locator("[data-testid=reaction][data-spot=centre]");
       await Assertions.Expect(burst).ToBeVisibleAsync();
 
@@ -149,7 +149,7 @@ public sealed class ReactionsShould(HossAppFixture app)
       await OpenAsAliceAsync(page, code, ids);
       await PlayAHossHandAsync(api, code, ids, lone: 3, SetTrump);
 
-      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync();
+      await Assertions.Expect(page.Locator("[data-testid=hand-summary]")).ToBeVisibleAsync(new() { Timeout = 15_000 });   // the last trick, then the 3.0s felt dwell
       var burst = page.Locator("[data-testid=reaction][data-spot=centre]");
       await Assertions.Expect(burst).ToBeVisibleAsync();
       await Assertions.Expect(burst).ToHaveAttributeAsync("data-kind", "Set");

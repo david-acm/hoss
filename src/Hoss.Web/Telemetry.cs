@@ -49,7 +49,7 @@ public static class Telemetry
       // spans make a click (HandleEvent) the root of the API call it makes; the UI's own source re-reads a game under
       // the move's traceparent from the GameChanged push (GameHubClient).
       .WithTracing(tracing => tracing.AddSource("Wolverine", "Polecat", Ui.GameHubClient.TraceSource).AddSource(BlazorSources))
-      .WithMetrics(metrics => metrics.AddMeter("Wolverine", "Polecat").AddMeter(BlazorMeters));
+      .WithMetrics(metrics => metrics.AddMeter("Wolverine", "Polecat", TurnMetrics.MeterName).AddMeter(BlazorMeters));
 
     services.Configure<AspNetCoreTraceInstrumentationOptions>(o =>
     {

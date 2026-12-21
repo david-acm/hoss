@@ -1,6 +1,7 @@
 using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests;
@@ -141,12 +142,21 @@ public sealed class LandingShould : UiTest
   }
 
   [Fact]
-  public void LinkToThePrivacyPolicyAndSupportAtTheFoot()
+  public void LinkToThePrivacyPolicyAndHelpAtTheFoot()
   {
     var links = Render<Home>().Find("[data-testid=legal-links]");
 
     links.QuerySelector("a[href='/privacy']")!.TextContent.Should().Be("Privacy");
-    links.QuerySelector("a[href='/support']")!.TextContent.Should().Be("Support");
+    links.QuerySelector("a[href='/support']")!.TextContent.Should().Be("Help");
+  }
+
+  // The /support page is the help page; "Support" read as the tip jar's "Support Hoss" (owner feedback on #373).
+  [Fact]
+  public void CallTheSupportPageHelpInSpanishToo()
+  {
+    var links = Render<Home>(p => p.AddCascadingValue(Words.Spanish)).Find("[data-testid=legal-links]");
+
+    links.QuerySelector("a[href='/support']")!.TextContent.Should().Be("Ayuda");
   }
 
   [Fact]

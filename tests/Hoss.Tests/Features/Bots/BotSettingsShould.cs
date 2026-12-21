@@ -14,9 +14,28 @@ public class BotSettingsShould
   }
 
   [Fact]
-  public void Wait_7_seconds_before_dealing_after_a_scored_hand_by_default() =>
-    // The last trick's collect (about 1.6 s) and the hand summary's 5 s cool-down (HandSummaryModal.CoolDown), with room to spare.
-    new BotSettings().DealDelay.Should().Be(TimeSpan.FromSeconds(7));
+  public void Wait_15_seconds_before_dealing_after_a_scored_hand_by_default() =>
+    // Last trick collect (~2.2 s) + 3 s completed-hand felt dwell + 7 s HandSummaryModal.CoolDown + buffer.
+    new BotSettings().DealDelay.Should().Be(TimeSpan.FromSeconds(15));
+
+  [Fact]
+  public void Wait_for_the_deal_and_a_cool_off_before_the_first_bid_by_default() =>
+    // Game.razor holds the bidding for the deal (wood, the slower theme: 23 x 49 ms + 416 ms, about 1.55 s) and a 1 s
+    // cool-off (StageTiming.BiddingCoolOff): the bot's thinking starts once the bidding is on screen.
+    new BotSettings().FirstBidDelay.Should().Be(TimeSpan.FromMilliseconds(2600));
+
+  [Fact]
+  public void Wait_for_what_is_left_of_the_pairing_reveal_before_the_first_bid_of_a_game_by_default() =>
+    // The reveal (about 2.24 s on wood) starts as the table opens; a bot dealer deals a move delay (1.1-1.5 s) later.
+    new BotSettings().RevealDelay.Should().Be(TimeSpan.FromMilliseconds(1000));
+
+  [Fact]
+  public void Bind_the_first_bid_and_reveal_delays_from_the_bots_section()
+  {
+    var settings = Bind(("FirstBidDelay", "00:00:00.700"), ("RevealDelay", "00:00:00.400"));
+
+    (settings.FirstBidDelay, settings.RevealDelay).Should().Be((TimeSpan.FromMilliseconds(700), TimeSpan.FromMilliseconds(400)));
+  }
 
   [Fact]
   public void Bind_the_move_range_from_the_bots_section()

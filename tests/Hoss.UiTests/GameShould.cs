@@ -60,7 +60,10 @@ public sealed class GameShould : UiTest
     Api.Reply(HttpMethod.Post, $"/api/games/{Code}/hands", new DealHandResponse(Code, 1, 0, 1));
     Api.Game = Dealt(GameStage.Bidding, dealer: 0, current: 1, "JH", "KS");
 
+    Clock.Advance(TimeSpan.FromSeconds(5));   // the pairing reveal plays first; the deal button follows it (#337)
+    cut.WaitForAssertion(() => cut.Find("[data-testid=deal]"));
     cut.Find("[data-testid=deal]").Click();
+    Clock.Advance(TimeSpan.FromSeconds(5));   // the bidding comes in once the dealt cards have landed (#352)
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=bidding]"));
     Api.BodyOf<DealHand>(HttpMethod.Post, $"/api/games/{Code}/hands").Should().Be(new DealHand(new PlayerId(Ana)));

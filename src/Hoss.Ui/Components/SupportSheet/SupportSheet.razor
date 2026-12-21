@@ -1,0 +1,158 @@
+@namespace Hoss.Ui.Components
+@inject Tips Tips
+@inject GameSession Session
+@inject SupporterMemory Supporter
+
+@if (Open)
+{
+  <div class="support-scrim" data-testid="support-scrim" @onclick="Close"></div>
+  <section class="support-sheet" role="dialog" aria-modal="true" aria-labelledby="support-title"
+           data-testid="support-sheet" tabindex="-1" @ref="_sheet"
+           @onkeydown="OnKeyDown" @onkeydown:stopPropagation="true">
+    <div class="head">
+      <h2 id="support-title">@W.Support.Title</h2>
+      <button type="button" class="close" aria-label="@W.Support.Close" data-testid="close-support" @onclick="Close">
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <p class="line">@W.Support.Line</p>
+
+    @if (Tips.Native)
+    {
+      @if (_offers.Count > 0)
+      {
+        <div class="offers" data-testid="tip-offers">
+          @foreach (var offer in _offers)
+          {
+            <button type="button" class="offer" data-testid="tip-@offer.Size.ToString().ToLowerInvariant()"
+                    disabled="@_buying" @onclick="() => Purchase(offer.Size)">
+              <span>@OfferName(offer.Size)</span>
+              <strong>@offer.Price</strong>
+            </button>
+          }
+        </div>
+      }
+      else if (_loaded)
+      {
+        <p class="status" role="status" data-testid="tip-unavailable">@W.Support.Unavailable</p>
+      }
+    }
+    else if (Tips.WebLink is { } web)
+    {
+      <ExternalLink Href="@web.ToString()" class="web-support" data-testid="web-support">
+        @W.Support.WebSupport
+      </ExternalLink>
+    }
+
+    @if (StatusText(_status) is { } message)
+    {
+      <p class="status" role="status" data-testid="tip-status">@message</p>
+    }
+  </section>
+}
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter]
+  public bool Open { get; set; }
+
+  [Parameter]
+  public EventCallback OnClose { get; set; }
+
+  private ElementReference _sheet;
+  private IReadOnlyList<TipOffer> _offers = [];
+  private TipResult? _status;
+  private bool _loaded;
+  private bool _loading;
+  private bool _buying;
+  private bool _focused;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!Open)
+    {
+      _focused = false;
+      _loaded = false;
+      _loading = false;
+      return;
+    }
+
+    if (!_focused)
+    {
+      _focused = true;
+      await Focusing.TryAsync(_sheet);
+    }
+
+    if (!Tips.Native || _loaded || _loading)
+      return;
+    _loading = true;
+    try
+    {
+      _offers = [.. (await Tips.LoadOffersAsync()).OrderBy(o => o.Size)];
+    }
+    catch
+    {
+      _offers = [];
+    }
+    finally
+    {
+      _loaded = true;
+      _loading = false;
+    }
+    StateHasChanged();
+  }
+
+  private async Task Purchase(TipSize size)
+  {
+    if (_buying)
+      return;
+    _buying = true;
+    _status = null;
+    try
+    {
+      _status = await Tips.PurchaseAsync(size);
+    }
+    catch
+    {
+      _status = TipResult.Failed;
+    }
+    finally
+    {
+      _buying = false;
+    }
+    if (_status == TipResult.Thanked)
+    {
+      await Supporter.ThankAsync();
+      await Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipThanked);
+    }
+  }
+
+  private string OfferName(TipSize size) => size switch
+  {
+    TipSize.Coffee => W.Support.Coffee,
+    TipSize.Pizza => W.Support.Pizza,
+    _ => W.Support.Feast,
+  };
+
+  private string? StatusText(TipResult? status) => status switch
+  {
+    TipResult.Thanked => W.Support.Thanked,
+    TipResult.Failed => W.Support.Failed,
+    TipResult.Unavailable => W.Support.Unavailable,
+    _ => null,
+  };
+
+  private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+  private Task Close()
+  {
+    _loaded = false;
+    _loading = false;
+    _focused = false;
+    _offers = [];
+    _status = null;
+    return OnClose.InvokeAsync();
+  }
+}

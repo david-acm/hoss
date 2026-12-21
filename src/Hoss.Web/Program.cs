@@ -39,11 +39,19 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 // The pages' own API calls carry this process's relay key, so the rate limits don't count every web player as this
 // host's one address (docs/decisions/0011-rate-limits.md).
 builder.Services.AddSingleton(RelayKey.New());
-builder.Services.AddHossUi();
+var tipsWebLink = Tips.ParseWebLink(builder.Configuration["Tips:WebLink"]);
+var configuredAppStore = builder.Configuration["AppStore:Url"];
+var appStoreUrl = configuredAppStore is null ? AppStoreListing.DefaultUrl : AppStoreListing.Parse(configuredAppStore);
+builder.Services.AddHossUi(tipsWebLink: tipsWebLink, appStoreUrl: appStoreUrl);
 
 var app = builder.Build();
 
 app.MapHossHealth();
+app.MapGet("/.well-known/apple-app-site-association", () => Results.Content(
+  """
+  {"applinks":{"details":[{"appIDs":["S742ZD4BF2.com.davidacm.hoss"],"components":[{"/":"/games/*"}]}]}}
+  """,
+  "application/json"));
 // Each request runs in the visit its X-Hoss-Visit header names; its span gets the visit and the game (docs/telemetry.md).
 app.UseHossVisits();
 // Opening games, joining, feedback and new page connections are rate limited: a 429 with the RateLimits flag on, a log

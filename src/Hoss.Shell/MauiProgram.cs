@@ -3,6 +3,7 @@ using Hoss.Shell.Diagnostics;
 using Hoss.Ui;
 using Microsoft.AspNetCore.Components.WebView.Maui;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 
 namespace Hoss.Shell;
 
@@ -39,12 +40,26 @@ public static class MauiProgram
     // WKWebView can't play either (no navigator.vibrate), are UIKit haptics (NativeHaptics). The feature flags are read
     // from the server at launch and when the app comes back to the foreground (App: Window.Resumed).
     builder.Services.AddMauiBlazorWebView();
+    builder.ConfigureLifecycleEvents(events => events.AddiOS(ios =>
+    {
+      ios.SceneWillConnect((_, _, options) =>
+      {
+        foreach (var activity in options.UserActivities)
+          if (UniversalLinkActivity.Receive(activity))
+            break;
+      });
+      ios.SceneContinueUserActivity((_, activity) => UniversalLinkActivity.Receive(activity));
+    }));
     builder.Services.AddHossUi(ServerAddress(), uri => Launcher.Default.OpenAsync(uri),
       share: (link, title) => Microsoft.Maui.ApplicationModel.DataTransfer.Share.Default.RequestAsync(
         new Microsoft.Maui.ApplicationModel.DataTransfer.ShareTextRequest { Uri = link.ToString(), Title = title }),
       haptic: NativeHaptics.PlayAsync,
+      loadTips: NativeTips.LoadOffersAsync,
+      tip: NativeTips.PurchaseAsync,
       motion: MotionPermission.AskAsync,   // the season's snow follows the tilt, no tap, no prompt
-      featuresFromApi: true);   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
+      review: NativeReview.RequestAsync,   // Apple's rating prompt, when ReviewAsk asks for it (#303)
+      featuresFromApi: true,   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
+      appVersion: AppInfo.Current.VersionString);
 
     // The web view's UI delegate answers its motion question (MotionPermission). MAUI sets its own UI delegate when one of
     // these mappers starts the web view (after BlazorWebViewInitialized), so it is installed after them, keeping MAUI's.
@@ -56,6 +71,7 @@ public static class MauiProgram
     builder.Services.AddBlazorWebViewDeveloperTools();
 #endif
 
+    NativeTips.Start();
     return builder.Build();
   }
 

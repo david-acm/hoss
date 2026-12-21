@@ -158,6 +158,7 @@ public sealed partial record Words
     Bids = "APUESTAS",
     High = " (la más alta)",
     Tricks = "MANOS",
+    PlusOneTrick = "+1 MANO",
     TricksLabel = (us, them) => $"Manos en esta ronda: nosotros {us}, ellos {them}",
     HowHossWorks = "Cómo se juega Hoss",
     LeftTag = "SALIÓ",
@@ -249,6 +250,10 @@ public sealed partial record Words
       ? $"{bid}, " + (took == 6 ? "6 de 6" : $"{took} {Plural(took, "mano", "manos")}")
       : $"Apuesta {bid}, {took} {Plural(took, "mano", "manos")}",
     TurnUpright = "PON TU TELÉFONO DERECHO",
+    DealingCards = "Repartiendo las cartas…",
+    PairingTitle = "Equipos",
+    PairingVs = "vs.",
+    PairingAnnouncement = (us1, us2, them1, them2) => $"Equipos: {us1} y {us2} vs. {them1} y {them2}",
     KeepsGoing = "Tu partida sigue en marcha.",
   };
 
@@ -350,6 +355,9 @@ public sealed partial record Words
     Resume = "CONTINUAR",
     AnswerLost = "Se cortó la conexión antes de la respuesta. La mesa muestra cómo quedó todo.",
     Unreachable = "No se puede llegar a la mesa ahora. Revisa tu conexión.",
+    Offline = "Estás sin conexión — Hoss estará listo para jugar cuando vuelvas a conectarte",
+    TryingToConnect = "Intentando conectar...",
+    ReconnectingNow = "Reconectando...",
     CreateFailed = "No se pudo crear la partida. Inténtalo de nuevo.",
     NoSuchGame = game => $"No existe la partida {game}.",
     RematchFailed = "No se pudo empezar la revancha. Inténtalo de nuevo.",

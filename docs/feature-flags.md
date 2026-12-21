@@ -22,6 +22,8 @@ reached, means the default.
 | `BotVoices` | off | Bots wear the plain robot mark and say the table's words, as before. |
 | `SeeTheHands` | off | No SEE THE HANDS link under the hand summary. (The game reply carries `LastDeal` either way.) |
 | `HardBot` | off | The bot level sheet and Replace with a bot offer EASY and MEDIUM only. The server still takes `Hard` if asked. |
+| `TipJar` | off | No Support Hoss row in Settings, no "Enjoying Hoss? Support it" link on the game-won screen, and no Supporter card back (`hoss-supporter` is neither read nor written). On: optional consumable tips in the iOS app or a configured `https` tip link on the web (`Tips:WebLink`). |
+| `RatingPrompt` | off | The iOS app never asks for an App Store rating, and nothing about it is kept on the device (`hoss-rating` is neither read nor written). On: after at least 2 games finished on the device, Apple's rating prompt may be asked for on the game-won screen of a won game (once its celebration is over) or while the summary of a hand the player's team made a Hoss bid on is open, at most once in 30 days (#303). The web never asks. |
 | `Spanish` | off | Every page is English and Settings has no language row, whatever the device's language or an earlier pick. On: the browser's or device's language (any `es-*` is Spanish) or the player's pick in Settings ([`spanish-glossary.md`](spanish-glossary.md)). Phase 1 translates the landing page, the lobby and the chrome around them; the table is still English. |
 | `RateLimits` | off | The rate limits only log: a request past a limit still goes through, and the first one per limit, client and window is a `Hoss.RateLimits` Warning. On: it answers 429 with `Retry-After` ([ADR 0011](decisions/0011-rate-limits.md)). |
 

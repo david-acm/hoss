@@ -35,10 +35,10 @@ that), and there is no violence, horror, alcohol, tobacco, drugs, medical or wel
 
 | Question | Suggested answer | Why |
 |---|---|---|
-| Gambling (real money) | No | No money, prizes or purchases. |
+| Gambling (real money) | No | No real-money gambling or prizes. Optional consumable tips support the developer and are not wagers. |
 | **Simulated gambling** | **None** | Hoss is a trick-taking card game. A "bid" is a promise of how many tricks your team will take; nothing is wagered: no chips, coins, stakes, casino games or payouts. Points are the game's score, first to 31. |
 | Contests | No | No prizes or sweepstakes. |
-| Loot boxes | No | No purchases or random rewards. |
+| Loot boxes | No | No loot boxes or random rewards. Optional tips unlock only a cosmetic card back with no randomized outcome. |
 
 ## Other settings on the same page
 

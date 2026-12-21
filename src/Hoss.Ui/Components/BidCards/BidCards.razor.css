@@ -185,6 +185,7 @@
 
 /* ---- Motion: as TrickArea's cards (hoss-card-motion.js measures the seats and arms data-armed). ---- */
 .card-motion {
+  --arrive-delay: 0ms; /* none unless this bid lands after others held with it (set inline) */
   --from-x: 0px;
   --from-y: calc(var(--card-w) * 2.6);
   --from-rot: -8deg;
@@ -202,7 +203,7 @@
 .card-motion[data-arrive-from][data-armed] {
   position: relative;
   z-index: 2;
-  animation: bid-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) both;
+  animation: bid-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay) both;
 }
 
 .collect {
@@ -216,7 +217,7 @@
 
 .collect[data-armed] .card-motion[data-arrive-from][data-armed] {
   animation:
-    bid-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) both,
+    bid-arrive var(--hoss-motion-card-play) var(--hoss-motion-card-ease) var(--arrive-delay) both,
     bid-collect var(--hoss-motion-trick-collect) ease-in var(--collect-delay) forwards;
 }
 
@@ -248,7 +249,7 @@
 /* Reduced motion: nothing travels. A bid fades in where it lands; the gathered bids fade where they lie. */
 @media (prefers-reduced-motion: reduce) {
   .card-motion[data-arrive-from][data-armed] {
-    animation: bid-fade var(--hoss-motion-card-fade) linear both;
+    animation: bid-fade var(--hoss-motion-card-fade) linear var(--arrive-delay) both;
   }
 
   .collect[data-armed] .card-motion,

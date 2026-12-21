@@ -510,6 +510,34 @@
   }
 }
 
+/* Phones held upright (issue 334): the bots' name tags around the felt are drawn larger, 18px text in a 40px badge
+   (15px in 34px before), so they read comfortably on an iPhone 15. The opponents' badges on the side edges get
+   tighter padding and gaps, and may grow 5px past their seat towards the screen edge (not inwards, where the
+   trick cards and their tags are), so a bot's name with its bot mark (Cleo) still shows whole down to a 344px
+   Fold cover screen. Tablets held upright (700px and wider) already zoom their badges and are left alone. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .seat ::deep .seat-badge {
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .seat-left ::deep .seat-badge,
+  .seat-right ::deep .seat-badge {
+    max-width: calc(100% + 10px);
+    padding: 0 5px;
+    gap: 3px;
+  }
+
+  /* Centred on its seat, a wider badge would spill 5px inwards too: shift it outwards by that half. */
+  .seat-left ::deep .seat-badge {
+    translate: -5px 0;
+  }
+
+  .seat-right ::deep .seat-badge {
+    translate: 5px 0;
+  }
+}
+
 /* Medium screens (1280×800): bigger cards; height is the binding constraint. */
 @media (min-width: 900px) {
   .game {
@@ -596,12 +624,12 @@
    keeping the game info in view (the ⓘ sheet still holds the settings, rules and leaving). */
 @media (min-width: 1024px) and (orientation: landscape) {
   .game:not([data-stage="Finished"]) {
-    --hand-card-w: 76px;
-    --trick-card-w: 76px;
+    --hand-card-w: clamp(86px, 11.8dvh, 112px);
+    --trick-card-w: clamp(86px, 11.8dvh, 116px);
     --seat-back-w: 26px;
-    --side-w: 300px;
+    --side-w: 268px;
     display: grid;
-    grid-template-columns: minmax(150px, 1fr) minmax(0, 4fr) minmax(150px, 1fr) var(--side-w);
+    grid-template-columns: minmax(116px, 0.7fr) minmax(0, 5.5fr) minmax(116px, 0.7fr) var(--side-w);
     grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       "top top top top"
@@ -610,7 +638,7 @@
       "status status status side"
       "hand hand hand side"
       "actions actions actions side";
-    column-gap: 12px;
+    column-gap: 8px;
     max-width: none;
     padding: 0;
   }
@@ -633,7 +661,7 @@
   .seat-top {
     grid-area: seat-top;
     justify-content: center;
-    padding-top: 12px;
+    padding-top: 8px;
   }
 
   .seat-left,
@@ -644,7 +672,7 @@
 
   .seat-left {
     grid-area: seat-left;
-    padding-left: 16px;
+    padding-left: 8px;
   }
 
   .seat-right {
@@ -657,9 +685,9 @@
 
   /* The trick spreads over the felt: the top card's tag clears the rim, the bottom card the tricks line. */
   .felt {
-    --trick-inset: 24px 20px 48px;
+    --trick-inset: 18px 18px 42px;
     grid-area: felt;
-    margin: 10px 0;
+    margin: 6px 0;
   }
 
   .game ::deep .status-line {
@@ -671,10 +699,14 @@
     grid-area: hand;
   }
 
+  .hand-row ::deep .hand {
+    padding-top: 22px;
+  }
+
   .actions {
     grid-area: actions;
     justify-content: center;
-    padding: 6px 0 16px;
+    padding: 4px 0 12px;
   }
 
   .actions .main {
@@ -737,26 +769,25 @@
     grid-area: side;
     display: block;
     min-height: 0;
-    padding: 18px;
+    padding: 12px 14px;
     box-sizing: border-box;
     border-left: 2px solid var(--hoss-lines);
     background: var(--hoss-surface);
   }
 }
 
-/* A small desktop or a tablet held sideways (iPad mini, 1133px): a slightly wider side panel, so its TRICKS line keeps
-   to one row. */
-@media (min-width: 1024px) and (max-width: 1199px) and (orientation: landscape) {
+/* Short landscape screens (iPad mini 744px, iPad 768px): trim the sidebar's mini trick so the winner caption never clips. */
+@media (min-width: 1024px) and (max-height: 780px) and (orientation: landscape) {
   .game:not([data-stage="Finished"]) {
-    --side-w: 332px;
+    --panel-card-w: 34px;
   }
 }
 
 /* Large desktop (1920×1080). */
 @media (min-width: 1600px) and (min-height: 1000px) {
   .game:not([data-stage="Finished"]) {
-    --hand-card-w: 96px;
-    --trick-card-w: 108px;
+    --hand-card-w: 108px;
+    --trick-card-w: 112px;
     --seat-back-w: 32px;
     --side-w: 360px;
     --panel-card-w: 50px;
@@ -917,4 +948,192 @@
 @media (prefers-reduced-motion: reduce) {
   .game ::deep [data-coach="focus"],
   .coach-seat-tag { animation: none; }
+}
+
+/* ---- Completed-hand felt dwell (issue 349) ----------------------------------------------------------
+   Holds the unobstructed table for 3.0 s after the final trick so players can read the final trick on
+   the felt, with a compact top outcome ribbon and a subtle countdown bar along the bottom rail. */
+/* Make room for the top outcome ribbon and bottom countdown bar so no card of the final trick is overlapped. */
+.felt.dwelling {
+  --trick-inset: 72px 28px 26px;
+}
+
+@media (max-width: 1023px) {
+  .felt.dwelling {
+    --trick-inset: 100px var(--felt-side-clear) 30px;
+  }
+}
+
+.hand-dwell-ribbon {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  border: 1.5px solid var(--hoss-brass);
+  box-shadow: var(--hoss-banner-shadow);
+  font-family: var(--hoss-font-label);
+  font-size: calc(13px * var(--hoss-label-scale));
+  line-height: 1.2;
+  color: var(--hoss-text);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hoss-dwell-in var(--hoss-motion-quick) var(--hoss-motion-ease-out) both;
+}
+
+.hand-dwell-ribbon.set {
+  border-color: var(--hoss-set);
+}
+
+.hand-dwell-ribbon .dwell-headline {
+  font-weight: 800;
+  letter-spacing: .03em;
+}
+
+.hand-dwell-ribbon .dwell-points {
+  font-weight: 800;
+  color: var(--hoss-brass);
+}
+
+.hand-dwell-ribbon.set .dwell-points {
+  color: var(--hoss-set);
+}
+
+.hand-dwell-ribbon .dwell-sep {
+  opacity: .5;
+}
+
+.hand-dwell-ribbon .dwell-line {
+  color: var(--hoss-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On narrow/phone felt, sit just clear of the top partner seat badge that straddles the felt's top edge. */
+@media (max-width: 1023px) {
+  .hand-dwell-ribbon {
+    top: 38px;
+    padding: 5px 11px;
+    gap: 6px;
+    font-size: calc(12px * var(--hoss-label-scale));
+  }
+}
+
+.hand-dwell-countdown {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 8px;
+  height: 4px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-track);
+  overflow: hidden;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.hand-dwell-countdown span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-brass);
+  transform-origin: left center;
+  animation: hoss-dwell-bar var(--dwell) linear forwards;
+}
+
+@keyframes hoss-dwell-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes hoss-dwell-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ---- Option B winner SeatBadge pop and floating +1 TRICK badge (issue 349) -------------------------- */
+.game ::deep [data-trick-won="pop"] {
+  position: relative;
+  overflow: visible;
+  animation: hoss-badge-pop var(--hoss-motion-pop-big) var(--hoss-motion-ease-spring) both;
+}
+
+.game ::deep [data-trick-won="reduced"] {
+  box-shadow: var(--hoss-trick-badge-burst);
+}
+
+.game ::deep .trick-plus {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-brass);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-label);
+  font-size: calc(11px * var(--hoss-label-scale));
+  font-weight: 800;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  box-shadow: var(--hoss-trick-badge-burst);
+  pointer-events: none;
+  z-index: 20;
+  animation: hoss-trick-plus-float var(--hoss-motion-pop-big) var(--hoss-motion-ease-out) forwards;
+}
+
+@keyframes hoss-badge-pop {
+  0% {
+    transform: scale(1);
+    box-shadow: var(--hoss-card-shadow);
+  }
+
+  30% {
+    transform: scale(1.16);
+    box-shadow: var(--hoss-trick-badge-burst);
+  }
+
+  100% {
+    transform: scale(1);
+    box-shadow: var(--hoss-card-shadow);
+  }
+}
+
+@keyframes hoss-trick-plus-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(.85);
+  }
+
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-dwell-ribbon,
+  .hand-dwell-countdown span,
+  .game ::deep [data-trick-won="pop"],
+  .game ::deep .trick-plus {
+    animation: none;
+  }
 }

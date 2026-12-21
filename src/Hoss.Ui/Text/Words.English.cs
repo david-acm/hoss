@@ -18,6 +18,7 @@ public sealed partial record Words
       MutedHint = "Muted: tap to turn the sound on",
       Settings = "Settings",
       Feedback = "Send feedback",
+      Home = "Home",
     },
     Settings = new()
     {
@@ -37,6 +38,33 @@ public sealed partial record Words
       Wood = "Wooden table",
       Neon = "Neon",
       Language = "Language",
+      SupportHoss = "Support Hoss",
+      SupportLine = "Optional tips help pay for the server",
+    },
+    Update = new()
+    {
+      RecommendedTitle = "UPDATE AVAILABLE",
+      RecommendedBody = "A newer version of Hoss is ready on the App Store with the latest fixes and improvements.",
+      RecommendedAction = "UPDATE NOW",
+      Dismiss = "NOT NOW",
+      Close = "Close update notice",
+      MandatoryTitle = "UPDATE REQUIRED",
+      MandatoryBody = "This version of Hoss is no longer supported. Update from the App Store to keep playing.",
+      MandatoryAction = "UPDATE HOSS",
+    },
+    Support = new()
+    {
+      Title = "SUPPORT HOSS",
+      Close = "Close support",
+      Line = "Hoss is free and has no ads. If it brings you joy, an optional tip helps keep the table running.",
+      Coffee = "COFFEE",
+      Pizza = "PIZZA",
+      Feast = "FEAST",
+      Thanked = "Thank you for keeping Hoss at the table.",
+      Failed = "The tip couldn't be completed. Please try again.",
+      Unavailable = "Tips are not available right now.",
+      GameWonButton = "SUPPORT",
+      WebSupport = "OPEN TIP PAGE",
     },
     Feedback = new()
     {
@@ -114,6 +142,7 @@ public sealed partial record Words
       ChangeName = "Change name",
       NewToHoss = "New to Hoss?",
       LearnToPlay = "LEARN TO PLAY",
+      DownloadInAppStore = "Download in the App Store",
       WhatsNew = "What's new",
       Records = "Records",
       NewSince = "NEW SINCE YOU LAST PLAYED",
@@ -187,7 +216,7 @@ public sealed partial record Words
     {
       About = "About Hoss",
       Privacy = "Privacy",
-      Support = "Support",
+      Support = "Help",
     },
     Table = EnglishTable(),
     Coach = EnglishCoach(),

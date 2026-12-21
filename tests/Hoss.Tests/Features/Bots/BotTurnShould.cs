@@ -12,6 +12,7 @@ public class BotTurnShould
   private static readonly BotSettings Settings = new()
   {
     MoveDelayMin = TimeSpan.FromMilliseconds(1100), MoveDelayMax = TimeSpan.FromMilliseconds(1500), DealDelay = TimeSpan.FromSeconds(4),
+    FirstBidDelay = TimeSpan.FromMilliseconds(2600), RevealDelay = TimeSpan.FromMilliseconds(1500),
   };
 
   private static BotPace Pace() => new(new Random(42));
@@ -45,12 +46,34 @@ public class BotTurnShould
 
   [Fact]
   public void Wait_within_the_move_delay_before_any_other_move() =>
-    Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(Given(Bidding), Settings, Pace()))
+    Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Pass)), Settings, Pace()))
       .Should().AllSatisfy(delay => delay.Should().BeGreaterThanOrEqualTo(Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.MoveDelayMax));
 
   [Fact]
+  public void Wait_for_the_deal_to_land_and_cool_off_before_the_first_bid_of_a_hand() =>
+    Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(Given(Bidding), Settings, Pace()))
+      .Should().AllSatisfy(delay => delay.Should()
+        .BeGreaterThanOrEqualTo(Settings.FirstBidDelay + Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.FirstBidDelay + Settings.MoveDelayMax));
+
+  [Fact]
+  public void Wait_for_the_pairing_reveal_too_before_the_first_bid_of_a_game_a_bot_dealt()
+  {
+    // Ada (a bot, seat 1) dealt the first hand: the table opened on the pairing reveal, which holds the deal back.
+    var game = Given([.. AnnAndThreeBots, Dealt]);
+
+    BotTurn.DelayFor(game, Settings, Pace()).Should()
+      .BeGreaterThanOrEqualTo(Settings.RevealDelay + Settings.FirstBidDelay + Settings.MoveDelayMin)
+      .And.BeLessThanOrEqualTo(Settings.RevealDelay + Settings.FirstBidDelay + Settings.MoveDelayMax);
+  }
+
+  [Fact]
+  public void Not_wait_for_the_pairing_reveal_after_the_first_hand() =>
+    BotTurn.DelayFor(Given([.. AnnAndThreeBots, Dealt]) with { HandNumber = 2 }, Settings, Pace()).Should()
+      .BeLessThanOrEqualTo(Settings.FirstBidDelay + Settings.MoveDelayMax);
+
+  [Fact]
   public void Wait_a_fixed_move_delay_when_the_old_setting_is_used() =>
-    BotTurn.DelayFor(Given(Bidding), new BotSettings { MoveDelay = TimeSpan.Zero }, Pace()).Should().Be(TimeSpan.Zero);
+    BotTurn.DelayFor(After(Placed(Cid, Bid.Pass)), new BotSettings { MoveDelay = TimeSpan.Zero }, Pace()).Should().Be(TimeSpan.Zero);
 
   [Fact]
   public void Roll_the_same_dice_for_the_same_turn() =>

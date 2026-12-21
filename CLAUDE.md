@@ -211,7 +211,9 @@ the same reason ([ADR 0010](docs/decisions/0010-server-sends-results.md)).
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
 `BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
 `Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
-`Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down) on its own `bots` queue, and sends `BotTurn`. Wolverine's
+`Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down;
+`Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1 s, more again on a first
+hand a bot dealt: the page holds the bidding until the deal has landed and rested, `StageTiming.DealSettled`, #352) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
@@ -492,7 +494,7 @@ deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its see
 per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
 (`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
-The test host sets `Bots:MoveDelay` (a fixed delay) and `Bots:DealDelay` to 0, so a tracked request runs every bot move
+The test host sets `Bots:MoveDelay` (a fixed delay), `Bots:DealDelay`, `Bots:FirstBidDelay` and `Bots:RevealDelay` to 0, so a tracked request runs every bot move
 it triggers before it returns.
 
 Seat tokens in the tests: the Alba harness's `Harness/SeatKeys` remembers the token of every seat `Api.JoinAsync`
@@ -574,7 +576,7 @@ kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path f
 ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
 `git diff --exit-code`), the JS unit tests, and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
-**Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-3)**, **Deploy smoke scripts**,
+**Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-4)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test, the chaos shards and the E2E shards, **Flaky test issues** (files
 the retried tests, see Flaky tests above), and last **CI result**. The E2E and Chaos shards
 list their classes by hand in the job's matrix (`e2e_classes` / `chaos_classes`), balanced by each class's measured
@@ -621,7 +623,7 @@ fails when a report is missing, near-empty, or lacks an assembly from the Includ
 tests/scripts/coverage.sh` (`FAST=1` skips WebTests/Docker, `FAIL_UNDER=80` overrides; reports in `coverage-report/`).
 
 The separate **`e2e`** job in the same workflow runs `tests/Hoss.E2eTests` (`--filter Category=E2E`) in
-parallel with build/test, in three shards (each its own host, SQL Server container and Chromium), so it never
+parallel with build/test, in four shards (each its own host, SQL Server container and Chromium), so it never
 lengthens that loop. It installs Chromium with the Playwright
 package's own `playwright.ps1` (cached per Playwright version, alongside NuGet), leaves
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` unset so the fixture uses that download, and on every run uploads

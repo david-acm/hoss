@@ -9,6 +9,8 @@
   const handCards = '[data-testid=hand] > [data-testid^="card-"]';
   const handRects = new Map();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Asked by the table (Game.razor) once: under reduced motion a deal only fades in, so the bidding waits less.
+  window.hossMotion = { reduced: () => reduced.matches };
 
   const shown = el => (el && el.getBoundingClientRect().width > 0 ? el : null);
   const centre = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width });
@@ -61,6 +63,41 @@
     felt.animate([at(0, 0), at(0, 1), at(-.7, -.45), at(.5, .3), at(-.25, -.1), at(0, 0)], { duration, delay, easing: 'ease-out' });
   }
 
+  function winnerBadge(place) {
+    if (place === 'bottom')
+      return shown(document.querySelector('[data-testid=my-badge]'));
+    return shown(document.querySelector(`[data-testid=table-seat-${place}] [data-testid^="seat-badge-"]`));
+  }
+
+  function celebrateWinnerBadge(layer) {
+    const place = layer.dataset.collectTo;
+    const badge = winnerBadge(place);
+    if (!badge) return;
+    const delay = parseFloat(getComputedStyle(layer).getPropertyValue('--collect-delay')) || 0;
+    const collectMs = parseFloat(token('trick-collect')) || 0;
+    const arriveAt = reduced.matches ? delay : delay + collectMs;
+    const plusText = layer.dataset.trickPlus || '+1 TRICK';
+
+    setTimeout(() => {
+      if (reduced.matches) {
+        badge.setAttribute('data-trick-won', 'reduced');
+        setTimeout(() => badge.removeAttribute('data-trick-won'), 680);
+        return;
+      }
+      badge.setAttribute('data-trick-won', 'pop');
+      const plus = document.createElement('span');
+      plus.className = 'trick-plus';
+      plus.setAttribute('data-testid', 'trick-plus');
+      plus.setAttribute('aria-hidden', 'true');
+      plus.textContent = plusText;
+      badge.appendChild(plus);
+      setTimeout(() => {
+        badge.removeAttribute('data-trick-won');
+        plus.remove();
+      }, 680);
+    }, arriveAt);
+  }
+
   function collect(layer) {
     const area = centre(layer.getBoundingClientRect());
     const target = seat(layer.dataset.collectTo);
@@ -73,11 +110,22 @@
       motion.style.setProperty('--gather-y', px(area.y - at.y + fan * at.w * .04));
       motion.style.setProperty('--gather-rot', `${(fan * 7).toFixed(1)}deg`);
       if (to) {
-        motion.style.setProperty('--to-x', px(to.x - area.x));
-        motion.style.setProperty('--to-y', px(to.y - area.y));
+        const dx = to.x - area.x;
+        const dy = to.y - area.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        // Curved arc midpoint bowed gently upward/outward perpendicular to the travel vector.
+        const bend = Math.min(34, Math.max(18, dist * .14));
+        const nx = -dy / dist;
+        const ny = dx / dist;
+        const sign = ny <= 0 ? 1 : -1;
+        motion.style.setProperty('--to-x', px(dx));
+        motion.style.setProperty('--to-y', px(dy));
+        motion.style.setProperty('--arc-x', px(dx * .55 + nx * bend * sign));
+        motion.style.setProperty('--arc-y', px(dy * .55 + ny * bend * sign));
       }
     });
     layer.setAttribute('data-armed', '');
+    celebrateWinnerBadge(layer);
   }
 
   // Your hand after a card left it: each card starts where it was and slides into its new place.

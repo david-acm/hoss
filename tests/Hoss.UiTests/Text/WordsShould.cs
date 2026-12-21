@@ -42,6 +42,10 @@ public sealed class WordsShould
             foreach (var sample in SamplesOf(typeof(string)))
               yield return ($"{at}[{i}]({sample})", templates[i]((string)sample!));
           break;
+        case IReadOnlyList<string> lines:
+          for (var i = 0; i < lines.Count; i++)
+            yield return ($"{at}[{i}]", lines[i]);
+          break;
         case IEnumerable:
           throw new InvalidOperationException($"{at}: a list of words needs its own guard.");
         default:
@@ -94,6 +98,8 @@ public sealed class WordsShould
   private static readonly HashSet<string> SameInBoth =
   [
     "Feedback.Category(Idea)",
+    "Support.Pizza",
+    "Table.PairingVs",
     // Hoss is a name and trump is kept in English (docs/spanish-glossary.md); a Hoss bid's tag is the bid alone.
     "Table.Bid(Hoss)", "Table.BidCard(Hoss)", "Table.Trump", "Table.IsTrump",
     "Table.BidRowTag(Maximiliana Fernández, True)", "Table.BidRowTag(Al, True)",

@@ -1,0 +1,69 @@
+/* The connection status for issue 332: a pill fixed above the bottom edge, centred, above the page and the hand summary but
+   under the settings sheet and dialogs. It takes no taps, so whatever it lies over stays usable. */
+.connection-banner {
+  position: fixed;
+  bottom: calc(16px + var(--hoss-safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  zoom: var(--hoss-zoom);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font);
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+  animation: connection-drop var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
+}
+
+.connection-text {
+  min-width: 0;
+}
+
+.connection-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-primary);
+}
+
+.waiting .connection-dot {
+  animation: connection-blink var(--hoss-motion-breathe) var(--hoss-motion-ease-out) infinite;
+}
+
+@keyframes connection-drop {
+  from { transform: translate(-50%, 16px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+@keyframes connection-blink {
+  50% { opacity: .25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connection-banner,
+  .waiting .connection-dot {
+    animation: none;
+  }
+}
+
+/* Always rendered, hidden while there is nothing to say (the display above would override the hidden attribute). */
+.connection-banner[hidden] {
+  display: none;
+}
+
+/* At the table the bottom of the screen is the hand and the bid pad: there the pill lies on the lower felt instead. */
+.connection-banner.on-table {
+  bottom: calc(250px + var(--hoss-safe-bottom));
+}

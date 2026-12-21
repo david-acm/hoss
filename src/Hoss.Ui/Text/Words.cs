@@ -26,6 +26,8 @@ public sealed partial record Words
 
   public required CornerWords Corner { get; init; }
   public required SettingsWords Settings { get; init; }
+  public required SupportWords Support { get; init; }
+  public required UpdateWords Update { get; init; }
   public required FeedbackWords Feedback { get; init; }
   public required BotWords Bots { get; init; }
   public required LandingWords Landing { get; init; }
@@ -48,6 +50,9 @@ public sealed record CornerWords
   public required string MutedHint { get; init; }
   public required string Settings { get; init; }
   public required string Feedback { get; init; }
+
+  /// <summary>The game-won screen's top-left home icon, when SUPPORT takes HOME's place beside PLAY AGAIN.</summary>
+  public required string Home { get; init; }
 }
 
 /// <summary>The settings sheet (Components/SettingsSheet): each switch's title and line, the theme and the language.</summary>
@@ -74,6 +79,25 @@ public sealed record SettingsWords
 
   /// <summary>The language row's title. Its two choices are each written in their own language, in no language's words.</summary>
   public required string Language { get; init; }
+  public required string SupportHoss { get; init; }
+  public required string SupportLine { get; init; }
+}
+
+/// <summary>The optional tip/support sheet and game-won link.</summary>
+public sealed record SupportWords
+{
+  public required string Title { get; init; }
+  public required string Close { get; init; }
+  public required string Line { get; init; }
+  public required string Coffee { get; init; }
+  public required string Pizza { get; init; }
+  public required string Feast { get; init; }
+  public required string Thanked { get; init; }
+  public required string Failed { get; init; }
+  public required string Unavailable { get; init; }
+  /// <summary>The game-won screen's support button, beside PLAY AGAIN: short, so it keeps the buttons' height.</summary>
+  public required string GameWonButton { get; init; }
+  public required string WebSupport { get; init; }
 }
 
 /// <summary>The feedback dialog (Layout/FeedbackButton).</summary>
@@ -152,6 +176,8 @@ public sealed record LandingWords
 
   public required string NewToHoss { get; init; }
   public required string LearnToPlay { get; init; }
+  /// <summary>The App Store download button on iOS mobile web: "Download in the App Store".</summary>
+  public required string DownloadInAppStore { get; init; }
   public required string WhatsNew { get; init; }
   public required string Records { get; init; }
 
@@ -298,4 +324,16 @@ public sealed record GreetingWords
     },
     .. Any,
   ];
+}
+
+public sealed record UpdateWords
+{
+  public required string RecommendedTitle { get; init; }
+  public required string RecommendedBody { get; init; }
+  public required string RecommendedAction { get; init; }
+  public required string Dismiss { get; init; }
+  public required string Close { get; init; }
+  public required string MandatoryTitle { get; init; }
+  public required string MandatoryBody { get; init; }
+  public required string MandatoryAction { get; init; }
 }

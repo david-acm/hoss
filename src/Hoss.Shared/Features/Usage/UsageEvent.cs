@@ -75,4 +75,13 @@ public enum UsageEvent
 
   /// <summary>Last time, this device joined someone's table, by code or link (<c>hoss-way-in</c>, once a visit).</summary>
   LastWayJoined,
+
+  /// <summary>The player opened the tip/support sheet.</summary>
+  TipSheetOpened,
+
+  /// <summary>The player completed a tip and thanked Hoss.</summary>
+  TipThanked,
+
+  /// <summary>The App Store rating prompt was asked for in the iOS app (<c>RatingPrompt</c>, issue 303).</summary>
+  RatingAsked,
 }

@@ -234,6 +234,16 @@ public sealed record StageTiming(CardMotion Cards, TimeSpan Quick, TimeSpan Move
   /// <summary>The whole deal: 24 cards a deal step apart, the last one landing a flight later.</summary>
   public TimeSpan Dealt => DealStep * (Seat.Count * TableView.TricksPerHand - 1) + Deal;
 
+  /// <summary>How long the table rests after the last dealt card lands before the bidding comes in (issue 352).</summary>
+  public static TimeSpan BiddingCoolOff { get; } = TimeSpan.FromSeconds(1);
+
+  /// <summary>
+  /// When a new hand's bidding may come in, from the deal: the last card landed (<see cref="Dealt"/>; under reduced
+  /// motion the cards only fade in, <see cref="Quick"/>) and the table has rested (<see cref="BiddingCoolOff"/>).
+  /// The bots' first bid waits as long on the server (BotSettings.FirstBidDelay, sized from the slower theme).
+  /// </summary>
+  public TimeSpan DealSettled(bool reducedMotion) => (reducedMotion ? Quick : Dealt) + BiddingCoolOff;
+
   /// <summary>The partner's card crossing the table, as everyone else sees it.</summary>
   public TimeSpan Crossing => Move * CrossingScale;
 

@@ -22,6 +22,7 @@ public sealed partial record Words
       MutedHint = "Silenciado: toca para activar el sonido",
       Settings = "Ajustes",
       Feedback = "Enviar comentarios",
+      Home = "Inicio",
     },
     Settings = new()
     {
@@ -41,6 +42,33 @@ public sealed partial record Words
       Wood = "Mesa de madera",
       Neon = "Neón",
       Language = "Idioma",
+      SupportHoss = "Apoya a Hoss",
+      SupportLine = "Las propinas opcionales ayudan a pagar el servidor",
+    },
+    Update = new()
+    {
+      RecommendedTitle = "ACTUALIZACIÓN DISPONIBLE",
+      RecommendedBody = "Hay una versión más reciente de Hoss en el App Store con las últimas mejoras y correcciones.",
+      RecommendedAction = "ACTUALIZAR AHORA",
+      Dismiss = "AHORA NO",
+      Close = "Cerrar aviso de actualización",
+      MandatoryTitle = "ACTUALIZACIÓN OBLIGATORIA",
+      MandatoryBody = "Esta versión de Hoss ya no es compatible. Actualiza desde el App Store para seguir jugando.",
+      MandatoryAction = "ACTUALIZAR HOSS",
+    },
+    Support = new()
+    {
+      Title = "APOYA A HOSS",
+      Close = "Cerrar apoyo",
+      Line = "Hoss es gratis y no tiene anuncios. Si te alegra, una propina opcional ayuda a mantener la mesa.",
+      Coffee = "CAFÉ",
+      Pizza = "PIZZA",
+      Feast = "FESTÍN",
+      Thanked = "Gracias por mantener a Hoss en la mesa.",
+      Failed = "No se pudo completar la propina. Inténtalo otra vez.",
+      Unavailable = "Las propinas no están disponibles ahora.",
+      GameWonButton = "APOYAR",
+      WebSupport = "ABRIR PÁGINA DE PROPINA",
     },
     Feedback = new()
     {
@@ -123,6 +151,7 @@ public sealed partial record Words
       ChangeName = "Cambiar nombre",
       NewToHoss = "¿Primera vez?",
       LearnToPlay = "APRENDE A JUGAR",
+      DownloadInAppStore = "Descargar en el App Store",
       WhatsNew = "Novedades",
       Records = "Récords",
       NewSince = "NUEVO DESDE TU ÚLTIMA PARTIDA",

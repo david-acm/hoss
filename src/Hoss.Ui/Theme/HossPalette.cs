@@ -336,6 +336,18 @@ public sealed record HossPalette
   /// <summary>The impact ring's softness (filter): dust is blurred, a shockwave crisp.</summary>
   public required string SlamBlur { get; init; }
 
+  /// <summary>Option B winning-card double spotlight rim + elevated shadow during the trick hold.</summary>
+  public required string TrickSpotlight { get; init; }
+
+  /// <summary>Option B winning-card static rim under prefers-reduced-motion.</summary>
+  public required string TrickSpotlightReduced { get; init; }
+
+  /// <summary>Option B subtle sheen gradient sweeping across the winning card.</summary>
+  public required string TrickSheen { get; init; }
+
+  /// <summary>Option B gold ring burst shadow on the winning seat's badge when the trick arrives.</summary>
+  public required string TrickBadgeBurst { get; init; }
+
   /// <summary>The impact ring's width.</summary>
   public required string SlamRing { get; init; }
 

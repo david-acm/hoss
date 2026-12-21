@@ -149,6 +149,7 @@ public sealed partial record Words
     Bids = "BIDS",
     High = " (high)",
     Tricks = "TRICKS",
+    PlusOneTrick = "+1 TRICK",
     TricksLabel = (us, them) => $"Tricks this hand: us {us}, them {them}",
     HowHossWorks = "How Hoss works",
     LeftTag = "LEFT",
@@ -234,6 +235,10 @@ public sealed partial record Words
       : $"{(ours ? "We" : "They")} bid {bid}, took {took}",
     TurnUpright = "TURN YOUR PHONE UPRIGHT",
     KeepsGoing = "Your game keeps going.",
+    DealingCards = "Dealing the cards…",
+    PairingTitle = "Teams",
+    PairingVs = "vs.",
+    PairingAnnouncement = (us1, us2, them1, them2) => $"Teams: {us1} & {us2} vs. {them1} & {them2}",
   };
 
   private static CoachWords EnglishCoach() => new()
@@ -321,6 +326,9 @@ public sealed partial record Words
     Paused = "PAUSED",
     Resume = "RESUME",
     Unreachable = GameSession.Unreachable,
+    Offline = "You're offline — Hoss will be ready to play once you're back online",
+    TryingToConnect = "Trying to connect...",
+    ReconnectingNow = "Reconnecting...",
     CreateFailed = "Couldn't create a game. Try again.",
     NoSuchGame = game => $"There's no game {game}.",
     RematchFailed = "Couldn't start the rematch. Try again.",

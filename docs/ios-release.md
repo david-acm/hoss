@@ -277,6 +277,19 @@ they update ([ADR 0009](decisions/0009-app-api-compatibility.md); #137 broke Tes
   period-separated integers.
 - The app shows both on its screen: "Version 1.0 (build 12)".
 
+### Update prompts (#363)
+
+The app asks players to update when `Hoss:IosVersion:Recommended` (a dismissible UPDATE AVAILABLE) or
+`Hoss:IosVersion:Mandatory` (a blocking UPDATE REQUIRED) in Azure App Configuration is above its installed version
+(`GET /api/app-version`, read at launch and on resume; unset means no prompt).
+
+> **Warning: ship the version before you ask for it.** The app compares its own `CFBundleShortVersionString`
+> (`AppInfo.Current.VersionString` = `IOS_MARKETING_VERSION`, default `1.0` for every TestFlight build) with
+> `Hoss:IosVersion:Recommended` / `Hoss:IosVersion:Mandatory`. Raise `IOS_MARKETING_VERSION` and ship that build
+> **before** setting a threshold above it: a `Mandatory` above the newest released version locks **every** player out,
+> even on the newest build. The way out is to unset the key in Azure App Configuration; it takes effect within the
+> store refresh (about 5 min) plus the next app resume.
+
 ## Rotation
 
 - **Distribution certificate** (expires after a year): create a new one, then a new profile with it; replace
@@ -371,6 +384,12 @@ made `Hoss.Ui` independent of the server core, which has no iOS runtime).
   network is `GameSession`'s `Unreachable`/`AnswerLost` message, and the hub client reconnects on its own.
 - **Links out:** privacy, support (from the table) and GitHub open in Safari through `Launcher` (the `openLink` of
   `AddHossUi`), at the site's address. From the landing page, privacy and support open inside the app.
+- **Universal Links:** game invitations at `https://playhoss.app/games/<id>` open that lobby in the app. The web
+  host serves `/.well-known/apple-app-site-association` for the App ID
+  `S742ZD4BF2.com.davidacm.hoss` (the Team ID prefix, not the app's Apple ID); the shell signs with
+  `applinks:playhoss.app` in `Platforms/iOS/Entitlements.plist`. Before a signed release, enable **Associated Domains** for the App ID and
+  regenerate the App Store provisioning profile so it contains that entitlement. The website remains the fallback
+  when the app is not installed.
 - **Vibration:** WKWebView has no `navigator.vibrate`, so the table's vibration cues are UIKit haptics:
   `AddHossUi(..., haptic: NativeHaptics.PlayAsync)`; `hoss-feedback.js` keeps the web's timing and hands each due
   pattern to the app ([sound-and-haptics.md](sound-and-haptics.md#the-ios-app) has the mapping). Haptics need no

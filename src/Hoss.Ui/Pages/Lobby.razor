@@ -225,6 +225,7 @@
       return _toTable;
 
     _toTable = true;
+    Session.MarkJustStarted(GameId);
     Navigation.NavigateTo(Session.PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play");
     return true;
   }

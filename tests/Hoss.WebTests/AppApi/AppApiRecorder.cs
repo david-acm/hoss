@@ -7,8 +7,10 @@ using Hoss.Features.GetGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.PlayWithBots;
 using Hoss.Features.QuickReactions;
+using Hoss.Features.SummaryReady;
 using Hoss.Features.Rematch;
 using Hoss.Features.JoinGame;
+using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.SubmitFeedback;
 using Hoss.Features.Usage;
@@ -41,6 +43,7 @@ public static class AppApiRecorder
 
     // Not seated yet: the landing page (the iOS app reads the flags at launch).
     await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
+    await handler.As(nameof(GameSession.ReadAppVersionAsync), () => session.ReadAppVersionAsync());
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
     await handler.As(nameof(GameSession.SendUsageAsync), () => session.SendUsageAsync(UsageEvent.LearnStarted));
     await handler.As(nameof(GameSession.SendUsageOnceAsync), () => session.SendUsageOnceAsync(UsageEvent.JoinByCode));
@@ -76,7 +79,7 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.ReturnToSeatAsync), () => session.ReturnToSeatAsync());
     await handler.As(nameof(GameSession.RematchAsync), () => session.RematchAsync());
 
-    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"]), new HubCall(GameHubClient.HoldForLessonMethod, ["integer", "integer", "string?", "boolean"])]),
+    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"]), new HubCall(GameHubClient.HoldForLessonMethod, ["integer", "integer", "string?", "boolean"]), new HubCall(GameHubClient.DismissHandSummaryMethod, ["integer", "integer", "string?", "integer"])]),
       [.. ReadTypes.Select(r => new AppRead(r.From, JsonShape.TreeOf(r.Type)))]);
   }
 
@@ -94,11 +97,14 @@ public static class AppApiRecorder
     ("POST /api/games/{gameId}/players/{playerId}/rematch", typeof(RematchResponse)),
     ("GET /api/feedback", typeof(FeedbackInboxResponse)),
     ("GET " + HossFeatures.Route, typeof(Dictionary<string, bool>)),
+    ("GET " + AppVersionPolicy.Route, typeof(AppVersionPolicy)),
     ("problem", ProblemType),
     ("push GameChanged", typeof(GameResponse)),
     ("push " + QuickReactions.ReactedMethod, typeof(ReactionSent)),
     ("hub " + GameHubClient.ReactMethod, typeof(ReactOutcome)),
     ("hub " + GameHubClient.HoldForLessonMethod, typeof(LessonHoldOutcome)),
+    ("push " + SummaryReady.ReadyMethod, typeof(SummaryReadyNotice)),
+    ("hub " + GameHubClient.DismissHandSummaryMethod, typeof(SummaryDismissOutcome)),
   ];
 
   /// <summary>The record <see cref="GameSession"/> reads an error's ProblemDetails into (private to it).</summary>

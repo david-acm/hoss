@@ -7,6 +7,7 @@ using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
@@ -62,7 +63,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.PostAsJsonAsync(SendUsage.Route.TrimStart('/'), new SendUsage(VisitId, usage, flag), ct);
       return response.IsSuccessStatusCode;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return false;
     }
@@ -127,6 +128,20 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// Every call sends it (<see cref="UseSeat"/>).
   /// </summary>
   public string? Token { get; private set; }
+
+  private int? _justStartedGameId;
+
+  /// <summary>Marks <paramref name="gameId"/> as just started from the lobby or landing page, for the pairing reveal at game start.</summary>
+  public void MarkJustStarted(int gameId) => _justStartedGameId = gameId;
+
+  /// <summary>Returns true once if <paramref name="gameId"/> was just started by this session.</summary>
+  public bool ConsumeJustStarted(int gameId)
+  {
+    if (_justStartedGameId != gameId)
+      return false;
+    _justStartedGameId = null;
+    return true;
+  }
 
   public GameResponse? Game { get; private set; }
 
@@ -337,7 +352,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.GetAsync($"api/games/{gameId}", ct);
       return response.StatusCode == HttpStatusCode.NotFound ? false : response.IsSuccessStatusCode ? true : null;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return null;
     }
@@ -525,7 +540,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.PostAsJsonAsync("api/feedback", feedback with { VisitId = VisitId }, ct);
       return response.IsSuccessStatusCode;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return false;
     }
@@ -544,7 +559,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.SendAsync(request, ct);
       return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<FeedbackInboxResponse>(ct) : null;
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return null;
     }
@@ -561,7 +576,26 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       using var response = await http.GetAsync(HossFeatures.Route.TrimStart('/'), ct);
       return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>(ct) : null;
     }
-    catch (Exception e) when (e is HttpRequestException or System.Text.Json.JsonException or NotSupportedException)
+    catch (Exception e) when (Dropped(e) || e is System.Text.Json.JsonException or NotSupportedException)
+    {
+      return null;
+    }
+  }
+
+  /// <summary>
+  /// The server's iOS app version thresholds (<c>GET api/app-version</c>, issue 363): what the iOS app reads at launch
+  /// and on resume. Fails open (returns null) on network errors, timeouts, non-success status codes, or invalid JSON.
+  /// </summary>
+  public async Task<AppVersionPolicy?> ReadAppVersionAsync(CancellationToken ct = default)
+  {
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+    try
+    {
+      using var response = await http.GetAsync(AppVersionPolicy.Route.TrimStart('/'), timeout.Token);
+      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AppVersionPolicy>(timeout.Token) : null;
+    }
+    catch (Exception e) when (Dropped(e) || e is OperationCanceledException or System.Text.Json.JsonException or NotSupportedException)
     {
       return null;
     }
@@ -619,6 +653,13 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
+  /// Whether a call got no answer because the connection dropped or the network let it hang until the client gave up
+  /// (HttpClient's timeout, a <see cref="TaskCanceledException"/>: issue 332), rather than the caller cancelling it.
+  /// </summary>
+  private static bool Dropped(Exception e) =>
+    e is HttpRequestException || (e is TaskCanceledException && e.InnerException is TimeoutException);
+
+  /// <summary>
   /// The response to <paramref name="call"/>, or one with status <see cref="NoAnswer"/> when the connection dropped
   /// (the server may still have done the work), so no <see cref="HttpRequestException"/> reaches the page.
   /// </summary>
@@ -628,7 +669,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     {
       return await call();
     }
-    catch (HttpRequestException)
+    catch (Exception e) when (Dropped(e))
     {
       return new HttpResponseMessage(NoAnswer);
     }
