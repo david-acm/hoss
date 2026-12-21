@@ -2,7 +2,7 @@
   zoom: var(--hoss-zoom);   /* larger on a large desktop */
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: clamp(8px, 1.5dvh, 16px);
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -87,8 +87,8 @@ h2 {
 .facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 8px;
-  padding: 12px 0;
+  gap: 6px;
+  padding: 10px 0;
   border-top: 1px solid var(--hoss-lines);
   border-bottom: 1px solid var(--hoss-lines);
 }
@@ -189,7 +189,8 @@ h2 {
   transform-origin: right center;
 }
 
-/* The tricks line keeps to one row in the panel (Game.razor.css widens the narrowest one a little): closer gaps. */
+/* The tricks line keeps to one row in the trim side panel: closer gaps and compact label size. */
 .block ::deep .tricks-line {
   gap: 4px;
+  font-size: calc(13px * var(--hoss-label-scale));
 }

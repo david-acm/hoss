@@ -44,11 +44,26 @@
   filter: var(--hoss-trump-mark-glow);
 }
 
+/* Landscape tablets and desktops: the felt is wide rather than tall, so squeezing .room between the top and bottom
+   spots collapses the watermark on shorter landscape screens (iPad mini 744px, iPad 768px, laptop 800px). Span the
+   trick area and scale the suit from its container so it matches portrait proportions while keeping >= 60% clear. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .room {
+    top: 0;
+    bottom: 0;
+  }
+
+  .room ::deep .suit-icon {
+    width: min(56cqw, 64cqh, 260px);
+    height: min(56cqw, 64cqh, 260px);
+  }
+}
+
 /* A large desktop: the room grows with the cards, the suit a little with it. */
 @media (min-width: 1600px) and (min-height: 1000px) {
   .room ::deep .suit-icon {
-    width: min(calc(100cqw + 32px), 160cqh, 320px);
-    height: min(calc(100cqw + 32px), 160cqh, 320px);
+    width: min(56cqw, 64cqh, 320px);
+    height: min(56cqw, 64cqh, 320px);
   }
 }
 

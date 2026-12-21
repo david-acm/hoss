@@ -596,12 +596,12 @@
    keeping the game info in view (the ⓘ sheet still holds the settings, rules and leaving). */
 @media (min-width: 1024px) and (orientation: landscape) {
   .game:not([data-stage="Finished"]) {
-    --hand-card-w: 76px;
-    --trick-card-w: 76px;
+    --hand-card-w: clamp(86px, 11.8dvh, 112px);
+    --trick-card-w: clamp(86px, 11.8dvh, 116px);
     --seat-back-w: 26px;
-    --side-w: 300px;
+    --side-w: 268px;
     display: grid;
-    grid-template-columns: minmax(150px, 1fr) minmax(0, 4fr) minmax(150px, 1fr) var(--side-w);
+    grid-template-columns: minmax(116px, 0.7fr) minmax(0, 5.5fr) minmax(116px, 0.7fr) var(--side-w);
     grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       "top top top top"
@@ -610,7 +610,7 @@
       "status status status side"
       "hand hand hand side"
       "actions actions actions side";
-    column-gap: 12px;
+    column-gap: 8px;
     max-width: none;
     padding: 0;
   }
@@ -633,7 +633,7 @@
   .seat-top {
     grid-area: seat-top;
     justify-content: center;
-    padding-top: 12px;
+    padding-top: 8px;
   }
 
   .seat-left,
@@ -644,7 +644,7 @@
 
   .seat-left {
     grid-area: seat-left;
-    padding-left: 16px;
+    padding-left: 8px;
   }
 
   .seat-right {
@@ -657,9 +657,9 @@
 
   /* The trick spreads over the felt: the top card's tag clears the rim, the bottom card the tricks line. */
   .felt {
-    --trick-inset: 24px 20px 48px;
+    --trick-inset: 18px 18px 42px;
     grid-area: felt;
-    margin: 10px 0;
+    margin: 6px 0;
   }
 
   .game ::deep .status-line {
@@ -671,10 +671,14 @@
     grid-area: hand;
   }
 
+  .hand-row ::deep .hand {
+    padding-top: 22px;
+  }
+
   .actions {
     grid-area: actions;
     justify-content: center;
-    padding: 6px 0 16px;
+    padding: 4px 0 12px;
   }
 
   .actions .main {
@@ -737,26 +741,25 @@
     grid-area: side;
     display: block;
     min-height: 0;
-    padding: 18px;
+    padding: 12px 14px;
     box-sizing: border-box;
     border-left: 2px solid var(--hoss-lines);
     background: var(--hoss-surface);
   }
 }
 
-/* A small desktop or a tablet held sideways (iPad mini, 1133px): a slightly wider side panel, so its TRICKS line keeps
-   to one row. */
-@media (min-width: 1024px) and (max-width: 1199px) and (orientation: landscape) {
+/* Short landscape screens (iPad mini 744px, iPad 768px): trim the sidebar's mini trick so the winner caption never clips. */
+@media (min-width: 1024px) and (max-height: 780px) and (orientation: landscape) {
   .game:not([data-stage="Finished"]) {
-    --side-w: 332px;
+    --panel-card-w: 34px;
   }
 }
 
 /* Large desktop (1920×1080). */
 @media (min-width: 1600px) and (min-height: 1000px) {
   .game:not([data-stage="Finished"]) {
-    --hand-card-w: 96px;
-    --trick-card-w: 108px;
+    --hand-card-w: 108px;
+    --trick-card-w: 112px;
     --seat-back-w: 32px;
     --side-w: 360px;
     --panel-card-w: 50px;
