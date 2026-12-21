@@ -171,12 +171,8 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: NuGet cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
+      # No NuGet cache here, on purpose: this job builds and runs whatever commit `ref` names, so it neither restores
+      # nor saves a cache the default branch's jobs share (cache poisoning). The restore costs a minute.
 
       # Built before the window opens, so the metrics' window is the run.
       - name: Build the runner

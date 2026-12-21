@@ -505,7 +505,9 @@ jobs:
   live-smoke:
     name: Browser smoke test (live site)
     needs: roll
-    if: ${{ !cancelled() && inputs.live_smoke && needs.roll.result != 'skipped' && needs.roll.outputs.fqdn != '' }}
+    # Never with inputs.ref: this job saves and restores caches, so it only ever runs the workflow's own commit (prod and
+    # dev pass no ref; staging turns the job off).
+    if: ${{ !cancelled() && inputs.live_smoke && inputs.ref == '' && needs.roll.result != 'skipped' && needs.roll.outputs.fqdn != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -516,9 +518,6 @@ jobs:
       HOSS_BASE_URL: https://${{ needs.roll.outputs.fqdn }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          # Empty: the run's own commit (prod, dev); load-test.yml passes the commit it was asked to measure.
-          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v6
         with:
