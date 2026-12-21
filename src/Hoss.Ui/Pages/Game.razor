@@ -283,6 +283,9 @@
   /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
   private int? _handsOpen;
   private int? _summaryHand;
+  /// <summary>How long the unobstructed completed felt stays visible after the final trick before HandSummaryModal opens.</summary>
+  public static readonly TimeSpan HandDwell = TimeSpan.Zero;
+
   private bool _summaryWaits;
   // The next deal closes it: it fades out with the button it had (CONTINUE stays CONTINUE), then goes.
   private bool _summaryClosing;
