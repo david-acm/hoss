@@ -13,7 +13,7 @@ public sealed class HubMetrics : IDisposable
   public const string ConnectionsName = "hoss.hub.connections";
   public const string Unit = "{connection}";
 
-  private long _connections = 0;
+  private long _connections;
 
   public HubMetrics() =>
     Meter.CreateObservableGauge(ConnectionsName, () => Connections, Unit, "Connections open to the game hub (/hubs/game).");
@@ -24,9 +24,9 @@ public sealed class HubMetrics : IDisposable
   /// <summary>The connections open now.</summary>
   public long Connections => Interlocked.Read(ref _connections);
 
-  public void Connected() { }
+  public void Connected() => Interlocked.Increment(ref _connections);
 
-  public void Disconnected() { }
+  public void Disconnected() => Interlocked.Decrement(ref _connections);
 
   public void Dispose() => Meter.Dispose();
 }

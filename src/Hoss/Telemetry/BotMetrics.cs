@@ -49,8 +49,12 @@ public sealed class BotMetrics : IDisposable
   /// <summary>Now, by the injected clock.</summary>
   public DateTimeOffset Now => _clock.GetUtcNow();
 
-  /// <summary>Records <see cref="QueueWaitName"/>: now minus <paramref name="sentAt"/>, at least 0.</summary>
-  public void QueueWaited(string message, DateTimeOffset sentAt) { }
+  /// <summary>Records <see cref="QueueWaitName"/>: now minus <paramref name="sentAt"/>, at least 0 (nothing without a send time).</summary>
+  public void QueueWaited(string message, DateTimeOffset sentAt)
+  {
+    if (sentAt != default)
+      _queueWait.Record(Milliseconds(Now - sentAt), new TagList { { "message", message } });
+  }
 
   /// <summary>
   /// Records <see cref="LatenessName"/> for a bot turn starting now, meant to start at <paramref name="dueAt"/> (nothing
@@ -59,6 +63,15 @@ public sealed class BotMetrics : IDisposable
   /// </summary>
   public void TurnStarted(DateTimeOffset? dueAt, HossGame game, Seat seat, bool stale)
   {
+    if (dueAt is not { } due)
+      return;
+
+    _lateness.Record(Milliseconds(Now - due), new TagList
+    {
+      { "bot_level", BotLevelTag(game.Players.FirstOrDefault(p => p.Seat == seat)?.Bot) },
+      { "stage", StageTag(game.Stage) },
+      { "stale", stale ? "true" : "false" },
+    });
   }
 
   private static double Milliseconds(TimeSpan elapsed) => Math.Max(0.0, elapsed.TotalMilliseconds);
