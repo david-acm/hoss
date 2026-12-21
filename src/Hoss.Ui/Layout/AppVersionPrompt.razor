@@ -86,6 +86,7 @@
   private AppUpdateKind _kind = AppUpdateKind.None;
   private string? _targetVersion;
   private string? _dismissedVersion;
+  private int _checkGeneration;
   private bool _shouldFocus;
   private bool _disposed;
 
@@ -130,34 +131,33 @@
     if (_disposed || !Check.Enabled)
       return;
 
+    var generation = ++_checkGeneration;
     var policy = await Session.ReadAppVersionAsync();
-    if (_disposed || policy is null)
-      return;   // fail open on offline, timeout, or server error
+    if (_disposed || generation != _checkGeneration || policy is null)
+      return;   // fail open on offline, timeout, server error, or superseded check
 
+    var (nextKind, nextTarget) = ResolvePrompt(policy);
+    if (nextKind == _kind && nextTarget == _targetVersion)
+      return;
+
+    var wasClosed = _kind == AppUpdateKind.None;
+    _kind = nextKind;
+    _targetVersion = nextTarget;
+    if (wasClosed && _kind != AppUpdateKind.None)
+      _shouldFocus = true;
+    StateHasChanged();
+  }
+
+  private (AppUpdateKind Kind, string? TargetVersion) ResolvePrompt(AppVersionPolicy policy)
+  {
     var evaluated = AppVersion.Evaluate(Check.InstalledVersion, policy);
-    var nextKind = evaluated;
-    var nextTarget = evaluated switch
+    return evaluated switch
     {
-      AppUpdateKind.Mandatory => policy.Mandatory,
-      AppUpdateKind.Recommended => policy.Recommended,
-      _ => null,
+      AppUpdateKind.Mandatory => (AppUpdateKind.Mandatory, policy.Mandatory),
+      AppUpdateKind.Recommended when !AppVersion.SameVersion(_dismissedVersion, policy.Recommended) =>
+        (AppUpdateKind.Recommended, policy.Recommended),
+      _ => (AppUpdateKind.None, null),
     };
-
-    if (nextKind == AppUpdateKind.Recommended && AppVersion.SameVersion(_dismissedVersion, nextTarget))
-    {
-      nextKind = AppUpdateKind.None;
-      nextTarget = null;
-    }
-
-    if (nextKind != _kind || nextTarget != _targetVersion)
-    {
-      var wasClosed = _kind == AppUpdateKind.None;
-      _kind = nextKind;
-      _targetVersion = nextTarget;
-      if (wasClosed && _kind != AppUpdateKind.None)
-        _shouldFocus = true;
-      StateHasChanged();
-    }
   }
 
   private Task OpenStoreAsync() => Links.OpenAsync(AppStoreListing.DefaultUrl);

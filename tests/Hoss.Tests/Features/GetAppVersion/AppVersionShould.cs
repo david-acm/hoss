@@ -1,4 +1,5 @@
 using Hoss.Features.GetAppVersion;
+using Microsoft.Extensions.Configuration;
 
 namespace Hoss.Tests.Features.GetAppVersion;
 
@@ -37,6 +38,7 @@ public sealed class AppVersionShould
   [InlineData("", "1.2.0", "1.1.0")]
   [InlineData("not-a-version", "1.2.0", "1.1.0")]
   [InlineData("1..2", "1.2.0", "1.1.0")]
+  [InlineData("1.2.3.4.5", "1.2.0", "1.1.0")]
   [InlineData("1.0.0", "bad", "also-bad")]
   public void Fail_open_on_missing_or_malformed_versions(string? installed, string? recommended, string? mandatory) =>
     AppVersion.Evaluate(installed, new AppVersionPolicy(recommended, mandatory)).Should().Be(AppUpdateKind.None);
@@ -57,4 +59,21 @@ public sealed class AppVersionShould
   [InlineData("bad", "bad", false)]
   public void Compare_version_equality_by_numeric_segments(string? left, string? right, bool expected) =>
     AppVersion.SameVersion(left, right).Should().Be(expected);
+
+  [Fact]
+  public void Endpoint_reads_trimmed_thresholds_and_normalizes_blank_to_null()
+  {
+    var configured = new ConfigurationBuilder()
+      .AddInMemoryCollection(new Dictionary<string, string?>
+      {
+        [AppVersionPolicy.RecommendedKey] = " 1.4.0 ",
+        [AppVersionPolicy.MandatoryKey] = "   ",
+      })
+      .Build();
+
+    var policy = GetAppVersionEndpoint.Get(configured);
+
+    policy.Recommended.Should().Be("1.4.0");
+    policy.Mandatory.Should().BeNull();
+  }
 }

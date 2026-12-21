@@ -195,4 +195,108 @@ public sealed class AppVersionPromptShould : UiTest
 
     layout.Should().Contain("<AppVersionPrompt />");
   }
+
+  [Fact]
+  public void Dismiss_recommended_modal_via_close_button_and_scrim_click()
+  {
+    var check = InIosApp("1.2.0");
+    Dismissed(null);
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+
+    var cut = Render<AppVersionPrompt>();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-close']").Should().NotBeNull());
+
+    cut.Find("[data-testid='app-version-close']").Click();
+    cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty();
+
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.4.0", null));
+    check.Request();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-scrim']").Should().NotBeNull());
+
+    cut.Find("[data-testid='app-version-scrim']").Click();
+    cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Render_spanish_recommended_copy_when_ui_language_is_spanish()
+  {
+    InIosApp("1.2.0");
+    Dismissed(null);
+    Services.GetRequiredService<UiLanguage>().Use(Language.Spanish);
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+
+    var cut = Render<AppVersionPrompt>();
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid='app-version-title']")).Should().Be(Words.Spanish.Update.RecommendedTitle));
+    TextOf(cut.Find("[data-testid='app-version-body']")).Should().Be(Words.Spanish.Update.RecommendedBody);
+    TextOf(cut.Find("[data-testid='app-version-action']")).Should().Be(Words.Spanish.Update.RecommendedAction);
+    TextOf(cut.Find("[data-testid='app-version-dismiss']")).Should().Be(Words.Spanish.Update.Dismiss);
+  }
+
+  [Fact]
+  public void Keep_working_in_session_when_local_storage_is_unavailable()
+  {
+    var check = InIosApp("1.2.0");
+    JSInterop.Setup<string?>("localStorage.getItem", AppVersionMemory.StorageKey).SetException(new Microsoft.JSInterop.JSException("blocked"));
+    JSInterop.SetupVoid("localStorage.setItem", AppVersionMemory.StorageKey, "1.3.0").SetException(new Microsoft.JSInterop.JSException("blocked"));
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+
+    var cut = Render<AppVersionPrompt>();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-dismiss']").Should().NotBeNull());
+
+    cut.Find("[data-testid='app-version-dismiss']").Click();
+    cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty();
+
+    // Still suppressed for this session on resume.
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+    check.Request();
+    cut.WaitForAssertion(() => Reads().Should().Be(2));
+    cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void Update_copy_when_language_changes_while_modal_is_open()
+  {
+    InIosApp("1.2.0");
+    Dismissed(null);
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+
+    var cut = Render<AppVersionPrompt>();
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid='app-version-title']")).Should().Be(Words.English.Update.RecommendedTitle));
+
+    Services.GetRequiredService<UiLanguage>().Use(Language.Spanish);
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid='app-version-title']")).Should().Be(Words.Spanish.Update.RecommendedTitle));
+  }
+
+  [Fact]
+  public async Task Prevent_navigation_while_mandatory_and_dismiss_on_navigation_while_recommended()
+  {
+    var check = InIosApp("1.2.0");
+    Dismissed(null);
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+
+    var cut = Render<AppVersionPrompt>();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-modal']").Should().NotBeNull());
+
+    await cut.InvokeAsync(() => Navigation.NavigateTo("/settings"));
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty());
+    Navigation.Uri.Should().NotEndWith("/settings");
+
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.4.0", "1.3.0"));
+    check.Request();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-modal']").GetAttribute("data-kind").Should().Be("mandatory"));
+
+    await cut.InvokeAsync(() => Navigation.NavigateTo("/settings"));
+    cut.FindAll("[data-testid='app-version-modal']").Should().ContainSingle();
+    Navigation.Uri.Should().NotEndWith("/settings");
+  }
+
+  [Fact]
+  public async Task Ignore_blank_version_when_remembering_dismissal()
+  {
+    var memory = new AppVersionMemory(JSInterop.JSRuntime);
+    await memory.RememberAsync("   ");
+
+    DismissWrites().Should().BeEmpty();
+  }
 }
