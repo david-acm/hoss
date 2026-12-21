@@ -10,6 +10,7 @@
 @inject SeatMemory Memory
 @inject ReactionHintMemory HintMemory
 @inject IJSRuntime JS
+@using Hoss.Features.SummaryReady
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
@@ -62,7 +63,7 @@
       }
     </div>
 
-    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "")" data-testid="table">
+    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "") @(_handDwell ? "dwelling" : "")" data-testid="table">
       @* In season: a few snowflakes falling inside the felt, first, so everything on it (the trump mark too) paints over. *@
       <FeltSnow />
       @* Trump, pressed into the felt behind everything else, from the swap until the next deal (option C). Outside the
@@ -86,9 +87,23 @@
          Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
       {
-        <TrickArea Slots="view.TrickSlots" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="view.TrumpShown"
-                   Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing"
+        <TrickArea Slots="@(_handDwell ? view.LastTrickSlots : view.TrickSlots)" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="view.TrumpShown"
+                   Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing" HoldForDwell="_handDwell"
                    Caption="@(view.ShowingLastTrick ? W.Table.LastTrick : null)" />
+      }
+      @if (_handDwell && _summary is { } dwellSummary)
+      {
+        <div class="hand-dwell-ribbon @(dwellSummary.Made ? "made" : "set") @(dwellSummary.Ours ? "ours" : "theirs")"
+             data-testid="hand-dwell-ribbon" role="status" aria-live="polite">
+          <span class="dwell-headline">@dwellSummary.Headline</span>
+          <span class="dwell-points">@dwellSummary.Points</span>
+          <span class="dwell-sep" aria-hidden="true">·</span>
+          <span class="dwell-line"><SuitText Text="@dwellSummary.TrumpLine" /></span>
+        </div>
+        <div class="hand-dwell-countdown" data-testid="hand-dwell-countdown" aria-hidden="true"
+             style="--dwell: @(HandDwell.TotalMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture))ms">
+          <span></span>
+        </div>
       }
       @* The bids, played like cards into the trick spots while bids go round, then gathered to the winner. Outside the
          stage scene for the same reason as the trick. *@
@@ -245,6 +260,7 @@
     @if (_summary is { } summary && !_summaryWaits)
     {
       <HandSummaryModal Summary="summary" Busy="_busy" OnNext="NextHandAsync" Closing="_summaryClosing"
+                        Unlocked="@(_summaryUnlockedHand == summary.HandNumber)"
                         Continue="@(_summaryClosing ? _summaryContinued : view.Stage == GameStage.ReadyToDeal && !view.IsDealer)"
                         Dealer="@(view.Game.Dealer is { } dealer ? view.NameOf(dealer) : null)"
                         SeeHands="@(HandsOf(view, summary) is not null)" OnSeeHands="() => _handsOpen = summary.HandNumber" />
@@ -257,7 +273,7 @@
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
+  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick + HandDwell : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -283,7 +299,12 @@
   /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
   private int? _handsOpen;
   private int? _summaryHand;
+  /// <summary>How long the unobstructed completed felt stays visible after the final trick before HandSummaryModal opens.</summary>
+  public static readonly TimeSpan HandDwell = TimeSpan.FromSeconds(3);
+
   private bool _summaryWaits;
+  private bool _handDwell;
+  private int? _summaryUnlockedHand;
   // The next deal closes it: it fades out with the button it had (CONTINUE stays CONTINUE), then goes.
   private bool _summaryClosing;
   private bool _summaryContinued;
@@ -317,6 +338,7 @@
     Hub.GameChanged += OnGameChangedAsync;
     Flags.Changed += OnFlagsChanged;
     Hub.Reacted += OnReactedAsync;
+    Hub.HandSummaryReady += OnHandSummaryReadyAsync;
   }
 
   /// <summary>
@@ -841,6 +863,8 @@
       _summaryHand = hand.HandNumber;
       _summary = HandSummary.For(view);
       _summaryClosing = false;
+      _handDwell = false;
+      _summaryUnlockedHand = null;
       _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
       _countAfterTrick = _summaryWaits;
       // A big win celebrates first, as the summary would open, and holds the hand's shout until the summary does.
@@ -869,6 +893,7 @@
   {
     if (_summaryWaits)
     {
+      _handDwell = false;
       _summary = null;
       return;
     }
@@ -901,11 +926,12 @@
   private async Task OpenSummaryAfterTheLastTrickAsync(int hand)
   {
     await Task.Delay(CardMotion.For(Themes.Current.Palette).TakenTrick, Clock);
+    var shouldDwell = false;
     try
     {
       await InvokeAsync(() =>
       {
-        if (_summaryHand != hand)
+        if (_summaryHand != hand || _summary is null)
           return;
         if (_celebrationPending is { } big && big.Hand == hand)
         {
@@ -913,7 +939,23 @@
           _celebrationPending = null;
         }
         else
-          _summaryWaits = false;
+        {
+          _handDwell = true;
+          shouldDwell = true;
+        }
+        StateHasChanged();
+      });
+
+      if (!shouldDwell)
+        return;
+
+      await Task.Delay(HandDwell, Clock);
+      await InvokeAsync(() =>
+      {
+        if (_summaryHand != hand || !_handDwell)
+          return;
+        _handDwell = false;
+        _summaryWaits = false;
         StateHasChanged();
       });
     }
@@ -956,12 +998,23 @@
     StateHasChanged();
   }
 
-  /// <summary>Closes the summary; the dealer deals the next hand from it.</summary>
+  private Task OnHandSummaryReadyAsync(SummaryReadyNotice notice) => InvokeAsync(() =>
+  {
+    if (notice.GameId != GameId || notice.HandNumber != _summaryHand)
+      return;
+    _summaryUnlockedHand = notice.HandNumber;
+    StateHasChanged();
+  });
+
+  /// <summary>Closes the summary; the dealer deals the next hand from it, and waiting humans signal readiness.</summary>
   private async Task NextHandAsync()
   {
+    var hand = _summary?.HandNumber ?? _summaryHand;
     _summary = null;
     if (View is { Stage: GameStage.ReadyToDeal, IsDealer: true })
       await DealAsync();
+    else if (View is { Stage: GameStage.ReadyToDeal } && Session.PlayerId is { } playerId && hand is { } h)
+      _ = Hub.DismissHandSummaryAsync(GameId, playerId, Session.Token, h);
   }
 
   /// <summary>
@@ -1178,6 +1231,7 @@
     Hub.GameChanged -= OnGameChangedAsync;
     Flags.Changed -= OnFlagsChanged;
     Hub.Reacted -= OnReactedAsync;
+    Hub.HandSummaryReady -= OnHandSummaryReadyAsync;
     await Hub.DisconnectAsync();
     if (_feedback is not null)
     {
