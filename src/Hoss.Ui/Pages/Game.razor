@@ -498,7 +498,11 @@
     _ = Task.Delay(_biddingAt - now, Clock, wait.Token).ContinueWith(t =>
     {
       if (!t.IsCanceled)
-        _ = InvokeAsync(() => ReleaseBidding(hand));
+        _ = InvokeAsync(() =>
+        {
+          if (!wait.IsCancellationRequested)   // a later hold (the deal the reveal released) replaced this one
+            ReleaseBidding(hand);
+        });
     }, TaskScheduler.Default);
   }
 
@@ -507,6 +511,7 @@
   {
     if (View is not { Stage: GameStage.Bidding } view || view.Game.HandNumber != hand || DealHeld)
       return;
+    _biddingAt = Clock.GetUtcNow();   // over now, even when the timer fired a hair before the clock reads its due time
     _motion = _motion with
     {
       SceneEntered = true,
