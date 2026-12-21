@@ -12,13 +12,15 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Hoss.Features.Bots.BotPace _botPace;
         private readonly Hoss.Features.Bots.LessonHolds _lessonHolds;
+        private readonly Hoss.Features.Bots.SummaryReadiness _summaryReadiness;
         private readonly Microsoft.Extensions.Options.IOptions<Hoss.Features.Bots.BotSettings> _optionsOfBotSettings;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
 
-        public BotDriverHandlerHandler592487283(Hoss.Features.Bots.BotPace botPace, Hoss.Features.Bots.LessonHolds lessonHolds, Microsoft.Extensions.Options.IOptions<Hoss.Features.Bots.BotSettings> optionsOfBotSettings, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
+        public BotDriverHandlerHandler592487283(Hoss.Features.Bots.BotPace botPace, Hoss.Features.Bots.LessonHolds lessonHolds, Hoss.Features.Bots.SummaryReadiness summaryReadiness, Microsoft.Extensions.Options.IOptions<Hoss.Features.Bots.BotSettings> optionsOfBotSettings, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
         {
             _botPace = botPace;
             _lessonHolds = lessonHolds;
+            _summaryReadiness = summaryReadiness;
             _optionsOfBotSettings = optionsOfBotSettings;
             _outboxedSessionFactory = outboxedSessionFactory;
         }
@@ -34,7 +36,7 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "Hoss.Features.Bots.BotDriverHandler");
             
             // The actual message execution
-            var outgoing1 = await Hoss.Features.Bots.BotDriverHandler.Handle(gameChanged, ((Polecat.IQuerySession)documentSession), _optionsOfBotSettings, _botPace, _lessonHolds, cancellation).ConfigureAwait(false);
+            var outgoing1 = await Hoss.Features.Bots.BotDriverHandler.Handle(gameChanged, ((Polecat.IQuerySession)documentSession), _optionsOfBotSettings, _botPace, _lessonHolds, _summaryReadiness, cancellation).ConfigureAwait(false);
 
             
             // Outgoing, cascaded message

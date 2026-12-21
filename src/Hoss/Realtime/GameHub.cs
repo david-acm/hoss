@@ -2,6 +2,7 @@ using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
+using Hoss.Features.SummaryReady;
 using Microsoft.AspNetCore.SignalR;
 using Polecat;
 
@@ -14,7 +15,7 @@ namespace Hoss.Realtime;
 /// quick reaction (<see cref="React"/>): ephemeral, relayed to the group, never stored; and a learner alone with bots may
 /// hold them while they read the coach (<see cref="HoldForLesson"/>): in memory, never stored.
 /// </summary>
-public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds) : Hub
+public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness) : Hub
 {
   public static string GroupFor(int gameId) => $"game-{gameId}";
 
@@ -65,5 +66,23 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
     }
     holds.Hold(gameId);
     return LessonHoldOutcome.Held;
+  }
+
+  /// <summary>
+  /// Ephemeral hand-summary dismiss (<see cref="SummaryReady"/>): records that a seated human closed the hand summary
+  /// for <paramref name="handNumber"/>. Once all waiting seated humans have dismissed, wakes a waiting bot dealer
+  /// immediately and notifies the table group (<see cref="SummaryReady.ReadyMethod"/>) so a human dealer's NEXT HAND
+  /// button unlocks early.
+  /// </summary>
+  public async Task<SummaryDismissOutcome> DismissHandSummary(int gameId, int playerId, string? seatToken, int handNumber)
+  {
+    HossGame? game;
+    await using (var session = store.QuerySession())
+      game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(gameId), Context.ConnectionAborted);
+
+    var outcome = readiness.RecordDismiss(game, new PlayerId(playerId), seatToken, handNumber);
+    if (outcome == SummaryDismissOutcome.AllReady)
+      await Clients.Group(GroupFor(gameId)).SendAsync(SummaryReady.ReadyMethod, new SummaryReadyNotice(gameId, handNumber), Context.ConnectionAborted);
+    return outcome;
   }
 }

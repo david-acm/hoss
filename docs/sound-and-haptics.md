@@ -269,8 +269,14 @@ the flag off, the theme's tune as above. Music stays behind the `Music` flag and
 - **Random order:** each round plays all three in a shuffled order, then reshuffles; a new round never starts with
   the carol that just ended, so the same carol never plays twice in a row. The module's `seed(n)` makes the shuffle
   repeatable (the tests use it; the game uses `Math.random`).
+- **Theme change in season:** both playlists share one round of carols, so switching between the wooden table and neon
+  keeps the same carol playing, in the other theme's style (`jingle-bells-folk` becomes `jingle-bells-arcade`), from
+  the same playback position; if the other arrangement is shorter, from as near its end as it reaches before it hands
+  over (0.5 s before `duration - 2.5 s`). The carols still to come in the round stay the same, so the next carol is one
+  not yet played in the round and starts from its beginning. This holds across switching back and forth, Music off and
+  on, and the page hidden and shown (#351).
 - **Everything else as above:** the same level and loudness (-16 LUFS files), ducking, fade on hide (a carol resumes
-  where it was when the page is shown again), the theme cross-fade (the other theme's carol carries on from the same position, #335), the ambient
+  where it was when the page is shown again), the theme cross-fade (the other theme's arrangement of the same carol carries on from the same position, #335, #351), the ambient
   iOS session, best effort throughout. Only the carol playing (and, for a moment, the next) is decoded: about 23 to
   30 MB each, so a carol leaves memory once the next has taken over.
 - **Files:** `<carol>-folk` and `<carol>-arcade` (`silent-night`, `deck-the-halls`, `jingle-bells`), Opus 40 kb/s

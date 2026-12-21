@@ -1,0 +1,13 @@
+customMetrics
+| where timestamp > ago(14d)
+| where name == "hoss.turn.duration"
+| where tostring(customDimensions.stage) == "play"
+| extend Actor = tostring(customDimensions.actor),
+         Trick = toint(customDimensions.trick_number),
+         IsLead = tostring(customDimensions.is_lead),
+         Forced = tostring(customDimensions.forced)
+| summarize Turns = sum(valueCount),
+            P50_ms = round(percentile(value, 50), 0),
+            P75_ms = round(percentile(value, 75), 0)
+         by Actor, Trick, IsLead, Forced
+| order by Actor asc, Trick asc, IsLead desc, Forced asc

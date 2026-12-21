@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Domain.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Telemetry;
 using JasperFx;
 using Microsoft.Extensions.Logging;
 using Wolverine.ErrorHandling;
@@ -32,6 +33,7 @@ public static class BotTurnHandler
     BotTurn turn,
     [WriteAggregate(nameof(BotTurn.StreamKey))] HossGame game,
     Shuffler shuffler,
+    TurnMetrics turns,
     ILogger<BotTurn> logger)
   {
     System.Diagnostics.Activity.Current?.SetTag(Telemetry.Tags.GameId, turn.GameId);   // find a game's bot turns in its traces
@@ -48,6 +50,7 @@ public static class BotTurnHandler
       return (new Events(), null);
     }
 
+    turns.Record(game, events);
     return (new Events(events), new GameChanged(turn.GameId));
   }
 }

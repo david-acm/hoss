@@ -1,6 +1,7 @@
 using System.Reflection;
 using Hoss.Features.GetGame;
 using Hoss.Features.QuickReactions;
+using Hoss.Features.SummaryReady;
 using JasperFx.CodeGeneration.Frames;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
@@ -36,6 +37,7 @@ public sealed record ServerApi(IReadOnlyList<ServerRoute> Routes, IReadOnlyList<
   {
     [Hoss.Realtime.GameChangedHandler.Method] = typeof(GameResponse),
     [QuickReactions.ReactedMethod] = typeof(ReactionSent),
+    [SummaryReady.ReadyMethod] = typeof(SummaryReadyNotice),
   };
 
   public static ServerApi From(EndpointDataSource endpoints)

@@ -1,5 +1,6 @@
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
+using Hoss.Features.SummaryReady;
 using Hoss.Ui;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -60,4 +61,16 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
 
   /// <summary>The hub relays a reaction to this page.</summary>
   public Task PushReactedAsync(ReactionSent sent) => RaiseReactedAsync(sent);
+
+  /// <summary>The hand-summary dismisses the page sent: (game, player, token, handNumber).</summary>
+  public List<(int GameId, int PlayerId, string? Token, int HandNumber)> SummaryDismisses { get; } = [];
+
+  public override Task<SummaryDismissOutcome?> DismissHandSummaryAsync(int gameId, int playerId, string? seatToken, int handNumber, CancellationToken ct = default)
+  {
+    SummaryDismisses.Add((gameId, playerId, seatToken, handNumber));
+    return Task.FromResult<SummaryDismissOutcome?>(SummaryDismissOutcome.Recorded);
+  }
+
+  /// <summary>The hub notifies the table that all waiting humans dismissed the hand summary.</summary>
+  public Task PushHandSummaryReadyAsync(SummaryReadyNotice notice) => RaiseHandSummaryReadyAsync(notice);
 }

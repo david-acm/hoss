@@ -158,6 +158,7 @@ public sealed partial record Words
     Bids = "APUESTAS",
     High = " (la más alta)",
     Tricks = "MANOS",
+    PlusOneTrick = "+1 MANO",
     TricksLabel = (us, them) => $"Manos en esta ronda: nosotros {us}, ellos {them}",
     HowHossWorks = "Cómo se juega Hoss",
     LeftTag = "SALIÓ",
