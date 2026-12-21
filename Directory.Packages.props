@@ -3,11 +3,11 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup Label="Critter Stack (keep the Wolverine family on one version)">
-    <PackageVersion Include="Polecat" Version="6.1.0" />
-    <PackageVersion Include="WolverineFx.Polecat" Version="7.1.1" />
+    <PackageVersion Include="Polecat" Version="6.2.0" />
+    <PackageVersion Include="WolverineFx.Polecat" Version="7.2.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient.Extensions.Azure" Version="7.1.2" />
-    <PackageVersion Include="WolverineFx.Http" Version="7.1.1" />
-    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.1.1" />
+    <PackageVersion Include="WolverineFx.Http" Version="7.2.0" />
+    <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.2.0" />
   </ItemGroup>
   <ItemGroup Label="Telemetry">
     <!-- OpenTelemetry -> Application Insights, only when APPLICATIONINSIGHTS_CONNECTION_STRING is set (docs/telemetry.md). -->
