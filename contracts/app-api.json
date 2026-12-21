@@ -381,6 +381,15 @@
           "string?",
           "boolean"
         ]
+      },
+      {
+        "method": "DismissHandSummary",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "integer"
+        ]
       }
     ]
   },
@@ -700,6 +709,19 @@
     },
     {
       "from": "hub HoldForLesson",
+      "fields": {
+        "$": "integer"
+      }
+    },
+    {
+      "from": "push HandSummaryReady",
+      "fields": {
+        "gameId": "integer",
+        "handNumber": "integer"
+      }
+    },
+    {
+      "from": "hub DismissHandSummary",
       "fields": {
         "$": "integer"
       }

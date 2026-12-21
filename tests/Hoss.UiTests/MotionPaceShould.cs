@@ -25,7 +25,7 @@ public sealed class MotionPaceShould
   [Fact]
   public void RunEveryThemeAtTheOwnersPace()
   {
-    MotionPace.Table.Should().BeApproximately(1.2, 1e-9);
+    MotionPace.Table.Should().BeApproximately(1.3, 1e-9);
     foreach (var theme in HossThemes.All)
       theme.Pace.Should().BeApproximately(MotionPace.Table, 1e-9, theme.Name);
   }
