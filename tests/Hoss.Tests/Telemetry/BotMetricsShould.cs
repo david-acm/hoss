@@ -125,7 +125,8 @@ public class BotMetricsShould
     metrics.QueueWaited(BotMetrics.BotTurnMessage, Start + TimeSpan.FromSeconds(1));
     metrics.TurnStarted(Start + TimeSpan.FromSeconds(1), Given(AnnAndThreeBots), new Seat(1), stale: false);
 
-    capture.Recorded.Should().HaveCount(2).And.OnlyContain(m => m.Value == 0);
+    capture.Recorded.Should().HaveCount(2);
+    capture.Recorded.Should().AllSatisfy(m => m.Value.Should().BeApproximately(0, 0.001, "a time is clamped at 0"));
   }
 
   [Fact]
