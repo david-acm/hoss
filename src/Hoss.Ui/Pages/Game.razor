@@ -109,7 +109,8 @@
          stage scene for the same reason as the trick. *@
       @if (!BiddingHeld && view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
       {
-        <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" />
+        <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised"
+                  Order="@(view.Game.Bids.Select(b => b.Seat).ToList())" />
       }
       @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in, once what was
          leaving it has gone (--enter-delay). *@
