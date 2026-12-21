@@ -41,6 +41,17 @@ public sealed partial record Words
       SupportHoss = "Support Hoss",
       SupportLine = "Optional tips help pay for the server",
     },
+    Update = new()
+    {
+      RecommendedTitle = "UPDATE AVAILABLE",
+      RecommendedBody = "A newer version of Hoss is ready on the App Store with the latest fixes and improvements.",
+      RecommendedAction = "UPDATE NOW",
+      Dismiss = "NOT NOW",
+      Close = "Close update notice",
+      MandatoryTitle = "UPDATE REQUIRED",
+      MandatoryBody = "This version of Hoss is no longer supported. Update from the App Store to keep playing.",
+      MandatoryAction = "UPDATE HOSS",
+    },
     Support = new()
     {
       Title = "SUPPORT HOSS",

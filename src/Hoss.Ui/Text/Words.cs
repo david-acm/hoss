@@ -27,6 +27,7 @@ public sealed partial record Words
   public required CornerWords Corner { get; init; }
   public required SettingsWords Settings { get; init; }
   public required SupportWords Support { get; init; }
+  public required UpdateWords Update { get; init; }
   public required FeedbackWords Feedback { get; init; }
   public required BotWords Bots { get; init; }
   public required LandingWords Landing { get; init; }
@@ -323,4 +324,16 @@ public sealed record GreetingWords
     },
     .. Any,
   ];
+}
+
+public sealed record UpdateWords
+{
+  public required string RecommendedTitle { get; init; }
+  public required string RecommendedBody { get; init; }
+  public required string RecommendedAction { get; init; }
+  public required string Dismiss { get; init; }
+  public required string Close { get; init; }
+  public required string MandatoryTitle { get; init; }
+  public required string MandatoryBody { get; init; }
+  public required string MandatoryAction { get; init; }
 }

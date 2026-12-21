@@ -57,7 +57,8 @@ public static class MauiProgram
       loadTips: NativeTips.LoadOffersAsync,
       tip: NativeTips.PurchaseAsync,
       motion: MotionPermission.AskAsync,   // the season's snow follows the tilt, no tap, no prompt
-      featuresFromApi: true);   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
+      featuresFromApi: true,
+      appVersion: AppInfo.Current.VersionString);   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
 
     // The web view's UI delegate answers its motion question (MotionPermission). MAUI sets its own UI delegate when one of
     // these mappers starts the web view (after BlazorWebViewInitialized), so it is installed after them, keeping MAUI's.

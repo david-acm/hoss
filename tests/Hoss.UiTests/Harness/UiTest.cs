@@ -50,6 +50,8 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddSingleton(Flags);   // the defaults until a test sets a flag
     Services.AddSingleton(new FeatureFetch());   // the web: the server keeps the flags
     Services.AddScoped<FeatureMemory>();
+    Services.AddSingleton(new AppVersionCheck());
+    Services.AddScoped<AppVersionMemory>();
     Services.AddSingleton(_ => new SeasonCalendar(Clock));   // the clock reads December: Christmas, where a provider draws it
     Services.AddSingleton(_ => new Greeter(Clock, count => Pick(count)));   // the landing page's greeting: the line Pick says
     Services.AddSingleton(sp => new SeasonIcons(sp.GetRequiredService<SeasonCalendar>(), Flags));   // the last calendar a test adds
