@@ -41,7 +41,7 @@
         var seat = view.SeatAt(position);
         var place = Place(position);
         <div class="seat seat-@place @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@place" style="@DealFrom(view, seat)">
-          <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat)" Arrived="_motion.TurnArrived == seat"
+          <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat) && !BiddingHeld" Arrived="_motion.TurnArrived == seat"
                      Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot" Face="@FaceOf(view, seat)">
             @if (view.WinningBidTag(seat) is { } won)
             {
@@ -521,6 +521,8 @@
     };
     (_sceneWait, _actionWait) = (TimeSpan.Zero, TimeSpan.Zero);
     _moveArrived = view.IsMyMove;
+    if (view.Game.CurrentSeat is { } seat && view.IsTurn(seat))
+      _motion = _motion with { TurnArrived = seat };   // the first bidder's ring closes in now, not during the deal
     StateHasChanged();
   }
 
