@@ -250,6 +250,10 @@ public sealed partial record Words
       ? $"{bid}, " + (took == 6 ? "6 de 6" : $"{took} {Plural(took, "mano", "manos")}")
       : $"Apuesta {bid}, {took} {Plural(took, "mano", "manos")}",
     TurnUpright = "PON TU TELÉFONO DERECHO",
+    DealingCards = "Repartiendo las cartas…",
+    PairingTitle = "Equipos",
+    PairingVs = "vs.",
+    PairingAnnouncement = (us1, us2, them1, them2) => $"Equipos: {us1} y {us2} vs. {them1} y {them2}",
     KeepsGoing = "Tu partida sigue en marcha.",
   };
 
