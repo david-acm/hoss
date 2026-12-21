@@ -68,6 +68,19 @@ public sealed class BiddingAfterTheDealShould : UiTest
   }
 
   [Fact]
+  public async Task RingTheFirstBiddersSeatOnlyOnceTheDealHasSettled()
+  {
+    var cut = Open(BeforeTheDeal(dealer: 2));
+
+    // Cy deals; Dee (seat 3) bids first: her badge gets the turn ring once the bidding comes in, not during the deal.
+    await PushAsync(cut, JustDealt(dealer: 2, current: 3));
+    cut.Find("[data-testid=seat-badge-3]").ClassList.Should().NotContain("turn");
+
+    await AdvanceAsync(cut, Timing.DealSettled(reducedMotion: false));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=seat-badge-3]").ClassList.Should().Contain("turn"));
+  }
+
+  [Fact]
   public void WaitAboutASecondAfterTheLastCardLands() =>
     StageTiming.BiddingCoolOff.Should().Be(TimeSpan.FromSeconds(1));
 
