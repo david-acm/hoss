@@ -154,7 +154,8 @@ public sealed class TableTransitionsShould : UiTest
 
     cut.Find("[data-testid=score-us] .count").ClassList.Should().Contain(["counting", "after-trick"]);
     cut.Find("[data-testid=panel-score] .points.us .count").ClassList.Should().Contain("after-trick");
-    await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(3)));
+    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Table.CardMotion.For(Hoss.Ui.Theme.HossThemes.Default.Palette).TakenTrick));
+    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
     cut.WaitForElement("[data-testid=hand-summary]");
     cut.Find("[data-testid=score-us] .count").ClassList.Should().Contain("after-trick", "the count keeps the timing it started with");
   }

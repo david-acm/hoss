@@ -14,7 +14,7 @@ namespace Hoss.E2eTests;
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
-public sealed class GreetingShould(HossAppFixture app)
+public sealed partial class GreetingShould(HossAppFixture app)
 {
   private const string LongName = "Maximiliana";
 

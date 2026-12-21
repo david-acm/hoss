@@ -1,4 +1,4 @@
-Hoss es un juego de cartas de bazas, rápido, para cuatro jugadores en dos equipos de dos. Di cuántas manos ganará tu equipo, elige el trump y juega la ronda. ¿Te atreves a más? Ve de Hoss: promete ganar las seis manos a solas mientras tu pareja descansa.
+Hoss es un juego de cartas de bazas, rápido, para cuatro jugadores en dos equipos de dos. Si juegas euchre, puedes jugar Hoss en una sola ronda. Di cuántas manos ganará tu equipo, elige el trump y juega la ronda. ¿Te atreves a más? Ve de Hoss: promete ganar las seis manos a solas mientras tu pareja descansa.
 
 JUEGA A TU MANERA
 - Contra bots: toca JUGAR CON BOTS, elige Fácil, Medio o Difícil y en segundos ya tienes cartas. Tu pareja y tus dos rivales son bots.

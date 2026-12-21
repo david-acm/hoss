@@ -12,8 +12,8 @@ namespace Hoss.Ui.Theme;
 /// </summary>
 public static class MotionPace
 {
-  /// <summary>The pace of both themes: 1.2 times their designed durations.</summary>
-  public const double Table = 1.2;
+  /// <summary>The pace of both themes: 1.3 times their designed durations (+8.3% over 1.2).</summary>
+  public const double Table = 1.3;
 
   /// <summary><paramref name="theme"/> with its event motion <paramref name="pace"/> times as long.</summary>
   public static HossTheme Paced(this HossTheme theme, double pace)

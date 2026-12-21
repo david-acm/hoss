@@ -23,7 +23,7 @@ public static class BotDriverHandler
 {
   public const string Queue = "bots";
 
-  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, LessonHolds holds, CancellationToken ct)
+  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, LessonHolds holds, SummaryReadiness readiness, CancellationToken ct)
   {
     var game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(message.GameId), ct);
     if (game is null || BotTurn.Due(game) is not { } turn)
@@ -31,7 +31,12 @@ public static class BotDriverHandler
 
     var delay = BotTurn.DelayFor(game, settings.Value, pace);
     if (delay > TimeSpan.Zero)
-      await Task.Delay(delay, ct);
+    {
+      if (game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0)
+        await readiness.WaitForDealDelayAsync(message.GameId, game.HandNumber, delay, ct);
+      else
+        await Task.Delay(delay, ct);
+    }
     await holds.WaitAsync(message.GameId, ct);   // a learner reading the coach holds the bots (LessonHolds)
     return turn;
   }
