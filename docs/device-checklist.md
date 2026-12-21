@@ -123,6 +123,17 @@ App Review tests on an IPv6-only network, so the app must work there.
   **Expect:** cards fade in place of sliding, no celebrations bouncing, the snow (in season) still; the game is fully
   playable.
 
+## 14. Optional tips (with `TipJar` on)
+
+- [ ] **Do:** with a Sandbox tester signed in, open **Settings → Support Hoss** and complete one tip of each size (Coffee, Pizza, Feast).
+  **Expect:** localized prices from the store (never hard-coded), the thank-you message appears, face-down cards show the Supporter card back, and buying the same tip size a second time works (consumable).
+- [ ] **Do:** tap a tip, then cancel the Apple payment sheet.
+  **Expect:** no error or cancellation text is shown, and the tip buttons work again.
+- [ ] **Do:** trigger Ask to Buy (pending/deferred) on a sandbox account.
+  **Expect:** the sheet stays usable (resolves cleanly as cancelled without hanging); approving the purchase later finishes cleanly at next launch without falsely showing a thank-you on a later tip.
+- [ ] **Do:** turn on Airplane Mode and open **Settings → Support Hoss**.
+  **Expect:** the unavailable message appears, no crash.
+
 ## Sign-off
 
 - [ ] Every box above ticked, or its failure filed as an issue and judged not to block the release.

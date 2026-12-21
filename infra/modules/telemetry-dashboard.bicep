@@ -28,6 +28,7 @@ var panels = [
   { title: 'Server errors (24 h)', query: loadTextContent('../../docs/telemetry/request-failures.kql'), type: 'table', x: 0, y: 48, w: 12, h: 8 }
   { title: 'Slow requests (24 h)', query: loadTextContent('../../docs/telemetry/slow-requests.kql'), type: 'table', x: 12, y: 48, w: 12, h: 8 }
   { title: 'Ways in: how visits started playing (30 days)', query: loadTextContent('../../docs/telemetry/ways-in.kql'), type: 'table', x: 0, y: 56, w: 24, h: 9 }
+  { title: 'Optional tips: sheet opened and thanked (30 days)', query: loadTextContent('../../docs/telemetry/tip-funnel.kql'), type: 'barchart', x: 0, y: 65, w: 12, h: 8 }
 ]
 
 var datasource = { type: 'grafana-azure-monitor-datasource', uid: '\${ds}' }

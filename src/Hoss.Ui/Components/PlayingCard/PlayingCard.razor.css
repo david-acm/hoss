@@ -36,6 +36,24 @@ button.playing-card {
   background: var(--hoss-card-back);
 }
 
+.playing-card.back.supporter {
+  border-color: var(--hoss-brass);
+  box-shadow: var(--hoss-card-shadow), 0 0 0 2px var(--hoss-brass);
+}
+
+.playing-card.back.supporter::after {
+  content: "★";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hoss-brass-hi);
+  font-family: var(--hoss-font-display);
+  font-size: calc(var(--w) * .32);
+  text-shadow: var(--hoss-headline-glow);
+}
+
 .corner {
   position: absolute;
   left: 7%;

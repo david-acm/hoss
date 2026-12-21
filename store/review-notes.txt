@@ -15,7 +15,7 @@ THINGS TO KNOW
 - A player's typed name is shown only to the people at that table, who joined by its code. There is no public lobby, matchmaking or profile.
 - The speech-bubble button at the top right sends optional feedback to the developer only. Nothing typed there is shown to other players.
 - The game needs an internet connection: games are played on our server over HTTPS, so all four seats stay in step.
-- No ads, no in-app purchases, no tracking, and the app asks the player for no permissions.
+- No ads, no tracking, and the app asks the player for no permissions. Optional consumable tips ("Support Hoss") are available when enabled; they are completely optional and unlock nothing except a cosmetic Supporter card back. Nothing in the game is locked behind a purchase.
 - Privacy and Support links are on the first screen.
 - From December 1 to January 6 the table shows Christmas decorations; that is intended.
 

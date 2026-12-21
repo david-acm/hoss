@@ -1,0 +1,7 @@
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.TipSheetOpened", "Hoss.TipThanked")
+| summarize Visits = dcount(tostring(customDimensions.VisitId)) by Step = tostring(customDimensions.Usage)
+| extend Order = indexof("TipSheetOpened TipThanked", Step)
+| order by Order asc
+| project Step, Visits
