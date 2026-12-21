@@ -960,7 +960,7 @@
 
 @media (max-width: 1023px) {
   .felt.dwelling {
-    --trick-inset: 78px var(--felt-side-clear) 30px;
+    --trick-inset: 100px var(--felt-side-clear) 30px;
   }
 }
 
