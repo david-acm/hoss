@@ -841,14 +841,39 @@
 
 /* With Records (a fourth link) a phone keeps the foot on one row: the links' side padding shrinks (still 44px tall). */
 @media (max-width: 419px) {
-  .foot.with-records {
+  .foot.with-records:not(.with-support) {
     flex-wrap: nowrap;
     gap: 0;
   }
 
+  .foot.with-support {
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: 0;
+  }
+
   .foot.with-records .whats-new-link,
-  .foot.with-records ::deep .legal-links a {
+  .foot.with-records ::deep .legal-links a,
+  .foot.with-support .whats-new-link,
+  .foot.with-support ::deep .legal-links a {
     padding: 0 6px;
+  }
+}
+
+/* Support Hoss (TipJar) stands a little apart: its heart, the full text colour. On a phone it is a row of its own above
+   the quiet links, so they wrap no further and no row ends on a dot (owner feedback on PR 373). */
+.support-hoss-link {
+  color: var(--hoss-text);
+}
+
+@media (max-width: 719px) {
+  .foot .support-hoss-link {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+
+  .foot .support-dot {
+    display: none;
   }
 }
 

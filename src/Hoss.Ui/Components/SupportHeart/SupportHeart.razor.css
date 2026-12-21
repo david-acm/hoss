@@ -1,0 +1,8 @@
+.support-heart {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  margin-right: .35em;
+  vertical-align: -.12em;
+  fill: var(--hoss-suit-red);
+}

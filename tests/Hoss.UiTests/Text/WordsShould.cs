@@ -42,6 +42,10 @@ public sealed class WordsShould
             foreach (var sample in SamplesOf(typeof(string)))
               yield return ($"{at}[{i}]({sample})", templates[i]((string)sample!));
           break;
+        case IReadOnlyList<string> lines:
+          for (var i = 0; i < lines.Count; i++)
+            yield return ($"{at}[{i}]", lines[i]);
+          break;
         case IEnumerable:
           throw new InvalidOperationException($"{at}: a list of words needs its own guard.");
         default:
