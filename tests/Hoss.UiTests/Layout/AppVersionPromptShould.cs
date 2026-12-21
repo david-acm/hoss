@@ -269,7 +269,7 @@ public sealed class AppVersionPromptShould : UiTest
   }
 
   [Fact]
-  public async Task Prevent_navigation_while_mandatory_and_dismiss_on_navigation_while_recommended()
+  public async Task Prevent_navigation_while_mandatory_and_let_it_through_without_dismissing_while_recommended()
   {
     var check = InIosApp("1.2.0");
     Dismissed(null);
@@ -278,9 +278,12 @@ public sealed class AppVersionPromptShould : UiTest
     var cut = Render<AppVersionPrompt>();
     cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-modal']").Should().NotBeNull());
 
-    await cut.InvokeAsync(() => Navigation.NavigateTo("/settings"));
+    // A Universal Link (an invite tapped in Messages) navigates while UPDATE AVAILABLE shows: the invite goes through,
+    // the prompt closes for now, and nothing is remembered as dismissed, so it may show again on a later resume.
+    await cut.InvokeAsync(() => Navigation.NavigateTo("/games/1234"));
     cut.WaitForAssertion(() => cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty());
-    Navigation.Uri.Should().NotEndWith("/settings");
+    Navigation.Uri.Should().EndWith("/games/1234");
+    DismissWrites().Should().BeEmpty();
 
     Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.4.0", "1.3.0"));
     check.Request();
@@ -289,6 +292,23 @@ public sealed class AppVersionPromptShould : UiTest
     await cut.InvokeAsync(() => Navigation.NavigateTo("/settings"));
     cut.FindAll("[data-testid='app-version-modal']").Should().ContainSingle();
     Navigation.Uri.Should().NotEndWith("/settings");
+  }
+
+  [Fact]
+  public async Task Show_the_recommended_prompt_again_on_resume_after_a_navigation_closed_it()
+  {
+    var check = InIosApp("1.2.0");
+    Dismissed(null);
+    Api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+
+    var cut = Render<AppVersionPrompt>();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-modal']").Should().NotBeNull());
+
+    await cut.InvokeAsync(() => Navigation.NavigateTo("/games/1234"));
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid='app-version-modal']").Should().BeEmpty());
+
+    check.Request();
+    cut.WaitForAssertion(() => cut.Find("[data-testid='app-version-modal']").GetAttribute("data-kind").Should().Be("recommended"));
   }
 
   [Fact]
