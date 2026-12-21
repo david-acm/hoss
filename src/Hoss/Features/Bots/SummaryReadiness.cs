@@ -100,18 +100,23 @@ public sealed class SummaryReadiness(TimeProvider clock)
 
     if (_entries.Count >= Prune)
     {
-      foreach (var key in _entries.Where(kv => kv.Value.AllReady.Task.IsCompleted).Select(kv => kv.Key).ToList())
+      var now = clock.GetUtcNow();
+      // Completed hands, and hands nobody finished dismissing that are past their time (abandoned or left games).
+      foreach (var key in _entries.Where(kv => kv.Value.AllReady.Task.IsCompleted || kv.Value.ExpiresAt <= now).Select(kv => kv.Key).ToList())
         _entries.Remove(key);
     }
 
-    var created = new HandEntry(handNumber);
+    var created = new HandEntry(handNumber, clock.GetUtcNow() + KeepFor);
     _entries[gameId] = created;
     return created;
   }
 
-  private sealed class HandEntry(int handNumber)
+  private sealed class HandEntry(int handNumber, DateTimeOffset expiresAt)
   {
     public int HandNumber { get; } = handNumber;
+
+    /// <summary>Past this time the entry holds nothing anyone still waits on, so it may be dropped.</summary>
+    public DateTimeOffset ExpiresAt { get; } = expiresAt;
     public HashSet<int> DismissedSeats { get; } = [];
     public TaskCompletionSource AllReady { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
   }

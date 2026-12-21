@@ -955,7 +955,7 @@
    the felt, with a compact top outcome ribbon and a subtle countdown bar along the bottom rail. */
 /* Make room for the top outcome ribbon and bottom countdown bar so no card of the final trick is overlapped. */
 .felt.dwelling {
-  --trick-inset: 54px 28px 26px;
+  --trick-inset: 72px 28px 26px;
 }
 
 @media (max-width: 1023px) {
