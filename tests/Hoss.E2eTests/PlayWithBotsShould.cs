@@ -96,19 +96,19 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=pairing-chip-left]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-testid=pairing-chip-right]")).ToBeVisibleAsync();
 
-    // Remembered in localStorage, and unmounts cleanly once the reveal finishes.
+    // Nothing is remembered in localStorage, and the reveal unmounts cleanly once it finishes.
     var stored = await page.EvaluateAsync<string?>("() => localStorage.getItem('hoss-pairing-reveal')");
-    stored.Should().Be("shown");
+    stored.Should().BeNull();
     await Assertions.Expect(reveal).ToBeHiddenAsync(new() { Timeout = 8_000 });
 
-    // A returning player starting a second game skips the reveal.
+    // A returning player starting a second game sees the pairing reveal again.
     await page.GotoAsync("/");
     await page.ClickAsync("[data-testid=play-bots]");
     await page.ClickAsync("[data-testid=resume-ask-new]");
     await page.ClickAsync("[data-testid=bot-level-Easy]");
     await page.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
     await Assertions.Expect(page.Locator("[data-testid=table]")).ToBeVisibleAsync();
-    await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
   }
 
   [Fact]
@@ -164,14 +164,15 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(6, new() { Timeout = 8_000 });
     await Assertions.Expect(page.Locator("[data-testid=hand] [data-motion=dealt]")).ToHaveCountAsync(6);
 
-    // Returning player: no reveal, the deal plays straight away.
+    // Returning player: the reveal plays again, and the deal follows it.
     await page.GotoAsync("/");
     await page.ClickAsync("[data-testid=play-bots]");
     await page.ClickAsync("[data-testid=resume-ask-new]");
     await page.ClickAsync("[data-testid=bot-level-Easy]");
     await page.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
     await Assertions.Expect(page.Locator("[data-testid=table]")).ToBeVisibleAsync();
-    await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToBeVisibleAsync(new() { Timeout = 5_000 });
+    await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToBeHiddenAsync(new() { Timeout = 8_000 });
     await Assertions.Expect(page.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(6, new() { Timeout = 8_000 });
   }
 }

@@ -10,10 +10,10 @@ using static Hoss.UiTests.Harness.Tables;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The newcomer pairing reveal at game start (issue 337): when a seated newcomer starts their first game,
+/// The pairing reveal at game start (issue 337): when a seated player starts a game, new or returning,
 /// a brief overlay announces both partnerships in their team colours ("Ana &amp; Cy vs. Ben &amp; Dee") and animates
-/// each player's name chip into its seat around the table. Remembered in localStorage (hoss-pairing-reveal),
-/// so returning players go straight into play.
+/// each player's name chip into its seat around the table. Nothing is remembered on the device, so it plays
+/// at the start of every game.
 /// </summary>
 public sealed partial class PairingRevealShould : UiTest
 {
@@ -41,7 +41,7 @@ public sealed partial class PairingRevealShould : UiTest
     JSInterop.Invocations["localStorage.setItem"].Any(i => Equals(i.Arguments[0], StorageKey));
 
   [Fact]
-  public void ShowThePairingRevealToANewcomerAtGameStart()
+  public void ShowThePairingRevealToASeatedPlayerAtGameStart()
   {
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
 
@@ -70,7 +70,7 @@ public sealed partial class PairingRevealShould : UiTest
     TextOf(cut.Find("[data-testid=pairing-chip-right]")).Should().Contain("Dee");
     cut.Find("[data-testid=pairing-chip-right]").GetAttribute("data-seat-spot").Should().Be("right");
 
-    cut.WaitForAssertion(() => Remembered().Should().BeTrue("newcomer pairing reveal is remembered once per device"));
+    Remembered().Should().BeFalse("the pairing reveal is not remembered on the device");
   }
 
   [Fact]
@@ -85,24 +85,23 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
-  public void NeverShowThePairingRevealToAReturningPlayer()
+  public void ShowThePairingRevealToAReturningPlayerToo()
   {
-    SeenOnThisDevice();
+    SeenOnThisDevice();   // a device that saw the reveal in an earlier version
 
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
 
-    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
-    Remembered().Should().BeFalse();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
   }
 
   [Fact]
-  public void NeverShowThePairingRevealWhenStorageIsUnavailable()
+  public void ShowThePairingRevealWhenStorageIsUnavailable()
   {
     JSInterop.Setup<string?>("localStorage.getItem", StorageKey).SetException(new JSException("no storage"));
 
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
 
-    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
   }
 
   [Fact]
@@ -158,14 +157,13 @@ public sealed partial class PairingRevealShould : UiTest
 
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
 
-    cut.WaitForAssertion(() => Remembered().Should().BeTrue());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=table]"));
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
   }
 
   [Fact]
-  public void FallBackToTimerWhenJsModuleFailsAndIgnoreStorageWriteErrors()
+  public void FallBackToTimerWhenJsModuleFails()
   {
-    JSInterop.SetupVoid("localStorage.setItem", i => Equals(i.Arguments[0], StorageKey)).SetException(new JSException("full"));
     var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");
     module.Setup<string?>("play", _ => true).SetException(new JSException("offline"));
     module.SetupVoid("stop").SetException(new JSException("gone"));
@@ -249,28 +247,33 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
-  public void NeverHoldTheDealForAReturningPlayer()
+  public void HoldTheDealForAReturningPlayerToo()
   {
     SeenOnThisDevice();
     Session.MarkJustStarted(Code);
 
     var cut = Open(BiddingDealt());
 
-    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
-    HandCards(cut).Should().Be(6, "a returning player sees the table at once");
-    Backs(cut).Should().Be(18);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    HandCards(cut).Should().Be(0, "a returning player's cards wait for the pairing reveal too");
+    Backs(cut).Should().Be(0);
   }
 
   [Fact]
-  public async Task DealAtOnceForAReturningPlayerWhenTheDealerDeals()
+  public async Task HoldADealForAReturningPlayerUntilThePairingRevealIsOver()
   {
     SeenOnThisDevice();
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
 
     await PushAsync(cut, BiddingDealt());
 
-    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
-    DealtCards(cut).Should().Be(24, "a returning player's deal animates straight away");
+    cut.Find("[data-testid=pairing-reveal]");
+    HandCards(cut).Should().Be(0, "a returning player's deal waits for the pairing reveal");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => DealtCards(cut).Should().Be(24, "the held deal plays once the reveal is over"));
   }
 
   [Fact]
@@ -328,14 +331,18 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
-  public void ShowTheDealButtonAtOnceForAReturningPlayer()
+  public void HoldTheDealButtonBackForAReturningPlayerToo()
   {
     SeenOnThisDevice();
 
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
 
-    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
-    cut.Find("[data-testid=deal]");
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    cut.FindAll("[data-testid=deal]").Should().BeEmpty("a returning player's table actions wait for the pairing reveal too");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=deal]"));
   }
 
   [Fact]

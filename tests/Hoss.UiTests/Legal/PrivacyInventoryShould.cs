@@ -19,7 +19,6 @@ public sealed class PrivacyInventoryShould
     Path.Combine("src", "Hoss.Ui", "SettingsMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "WhatsNewMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "ReactionHintMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "PairingRevealMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "FeatureMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "SupporterMemory.cs"),
     Path.Combine("src", "Hoss.Ui", "Records", "RecordMemory.cs"),
