@@ -17,14 +17,41 @@ let checking = 0;
 
 const tell = () => {
   const online = navigator.onLine !== false;
-  if (!online) showLocally("offline");
-  else if (showing) reconnected();
+  if (!online) {
+    stopRetrying();
+    showLocally("offline");
+  } else if (showing) reconnected();
   banner?.invokeMethodAsync("BrowserOnlineChanged", online).catch(() => {});
 };
 
 const visible = () => {
-  if (!document.hidden) banner?.invokeMethodAsync("PageVisible").catch(() => {});
+  if (document.hidden) return;
+  // Back in view while the network is back but the server was not reached: check it now.
+  if (retryTimer) retryNow();
+  banner?.invokeMethodAsync("PageVisible").catch(() => {});
 };
+
+// The network is back but the server did not answer the check: the script holds the offline notice and checks again
+// every few seconds, and when the page is visible again, until the server answers; then it hands the element back.
+const retryEvery = 5000;
+let retryTimer = 0;
+
+function stopRetrying() {
+  clearTimeout(retryTimer);
+  retryTimer = 0;
+}
+
+function retryLater() {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(retryNow, retryEvery);
+}
+
+function retryNow() {
+  clearTimeout(retryTimer);
+  retryTimer = 0;
+  if (showing && navigator.onLine !== false) reconnected();
+  else if (showing) retryLater();
+}
 
 function words(kind) {
   const spanish = (document.documentElement.lang || "").toLowerCase().startsWith("es");
@@ -56,14 +83,6 @@ function showLocally(kind) {
   observer ??= new MutationObserver(applyLocally);
   observer.observe(element, { attributes: true, childList: true, subtree: true, characterData: true });
   applyLocally();
-  return;
-  
-  element.hidden = false;
-  element.setAttribute("data-testid", "connection-status");
-  element.dataset.state = kind;
-  element.classList.toggle("offline", kind === "offline");
-  element.classList.toggle("waiting", kind !== "offline");
-  element.querySelector(".connection-text").textContent = words(kind);
 }
 
 /** Back online: say it is reconnecting, and hand the element back to Blazor once the server answers. */
@@ -84,9 +103,11 @@ async function reconnected() {
   if (attempt !== checking || !showing || !element) return;
   if (!answered) {
     showLocally("offline");
+    retryLater();
     return;
   }
   // The server is there. Blazor renders the banner again once its circuit is back; until then nothing is waiting.
+  stopRetrying();
   showing = false;
   localKind = null;
   observer?.disconnect();
@@ -113,6 +134,7 @@ export function unwatch() {
   window.removeEventListener("online", tell);
   window.removeEventListener("offline", tell);
   document.removeEventListener("visibilitychange", visible);
+  stopRetrying();
   banner = null;
   element = null;
   showing = false;

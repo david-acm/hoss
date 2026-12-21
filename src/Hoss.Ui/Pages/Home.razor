@@ -303,7 +303,7 @@
     {
       game = await Session.PeekAsync(seat.GameId, seat.PlayerId, seat.Token);
     }
-    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+    catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException || (ex is TaskCanceledException && ex.InnerException is TimeoutException))
     {
       return;
     }
