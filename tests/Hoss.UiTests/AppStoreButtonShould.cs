@@ -3,6 +3,7 @@ using Hoss.Ui.Pages;
 using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace Hoss.UiTests;
 
@@ -71,5 +72,46 @@ public sealed class AppStoreButtonShould : UiTest
     var cut = Render<Home>();
 
     cut.FindAll("[data-testid=app-store-button]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void HideDownloadButtonWhenJsDetectionFails()
+  {
+    var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-app-store.js");
+    module.Setup<bool>("isIosMobile").SetException(new JSException("disconnected"));
+
+    var cut = Render<Home>();
+
+    cut.FindAll("[data-testid=app-store-button]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void HideDownloadButtonWhenListingIsUnavailable()
+  {
+    Services.AddSingleton(new AppStoreListing(null));
+    EmulateIosMobile(true);
+
+    var cut = Render<Home>();
+
+    cut.FindAll("[data-testid=app-store-button]").Should().BeEmpty();
+  }
+
+  [Theory]
+  [InlineData(null, null)]
+  [InlineData("", null)]
+  [InlineData("   ", null)]
+  [InlineData("not-a-url", null)]
+  [InlineData("http://apps.apple.com/app/id6846854536", null)]
+  [InlineData("https://example.com/app/id6846854536", null)]
+  [InlineData("https://apps.apple.com/", null)]
+  [InlineData("6846854536", "https://apps.apple.com/app/id6846854536")]
+  [InlineData("https://apps.apple.com/us/app/hoss/id6846854536", "https://apps.apple.com/us/app/hoss/id6846854536")]
+  public void ValidateConfiguredAppStoreLinks(string? configured, string? expected)
+  {
+    var parsed = AppStoreListing.Parse(configured);
+    var listing = new AppStoreListing(parsed);
+
+    listing.Url?.ToString().Should().Be(expected);
+    listing.Available.Should().Be(expected is not null);
   }
 }
