@@ -99,6 +99,7 @@ public sealed class WordsShould
   [
     "Feedback.Category(Idea)",
     "Support.Pizza",
+    "Table.PairingVs",
     // Hoss is a name and trump is kept in English (docs/spanish-glossary.md); a Hoss bid's tag is the bid alone.
     "Table.Bid(Hoss)", "Table.BidCard(Hoss)", "Table.Trump", "Table.IsTrump",
     "Table.BidRowTag(Maximiliana Fernández, True)", "Table.BidRowTag(Al, True)",

@@ -450,4 +450,16 @@ public sealed record TableWords
   public required string TurnUpright { get; init; }
 
   public required string KeepsGoing { get; init; }
+
+  /// <summary>The status line while a new hand's cards are still landing, before the bidding opens ("Dealing the cards…").</summary>
+  public required string DealingCards { get; init; }
+
+  /// <summary>Pairing reveal heading ("Teams").</summary>
+  public required string PairingTitle { get; init; }
+
+  /// <summary>Between the two teams in the pairing reveal ("vs.").</summary>
+  public required string PairingVs { get; init; }
+
+  /// <summary>Screen-reader announcement for the pairing reveal ("Teams: Ana &amp; Cy vs. Ben &amp; Dee").</summary>
+  public required Func<string, string, string, string, string> PairingAnnouncement { get; init; }
 }

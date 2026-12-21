@@ -194,7 +194,8 @@ public sealed class LearnModeShould : UiTest
     cut.WaitForAssertion(() => Title(cut).Should().Be("DEAL"));
     cut.FindAll("[data-testid=coach-ok]").Should().BeEmpty("an action step moves on when the move is made");
     cut.FindAll("[data-testid=coach-seat-tag]").Should().BeEmpty();
-    cut.Find("[data-testid=deal]").GetAttribute("data-coach").Should().Be("focus");
+    Clock.Advance(TimeSpan.FromSeconds(5));   // the pairing reveal plays first; the deal button follows it (#337)
+    cut.WaitForAssertion(() => cut.Find("[data-testid=deal]").GetAttribute("data-coach").Should().Be("focus"));
   }
 
   [Fact]
