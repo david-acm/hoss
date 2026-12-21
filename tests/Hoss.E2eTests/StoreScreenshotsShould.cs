@@ -94,7 +94,7 @@ public sealed class StoreScreenshotsShould(HossAppFixture app)
     {
       await page.Locator("[data-testid=hand-summary]").WaitForAsync();
       await Assertions.Expect(page.Locator("[data-testid=next-hand]")).ToBeEnabledAsync(new() { Timeout = 15_000 });
-      await page.WaitForTimeoutAsync(5_500);   // the summary's cool-down bar runs out (HandSummaryModal.CoolDown)
+      await page.WaitForTimeoutAsync(7_500);   // the summary's cool-down bar runs out (HandSummaryModal.CoolDown)
     });
 
     // 05: the lobby with its invite: Ana hosts, Ben joined the other team, a bot is Ana's partner.

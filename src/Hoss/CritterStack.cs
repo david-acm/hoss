@@ -66,6 +66,7 @@ public static class CritterStack
     services.AddSingleton(new BotPace(Random.Shared));   // the thinking time's randomness, method-injected into BotDriverHandler
     // LEARN TO PLAY: the tables whose bots wait while the learner reads (Realtime/GameHub.HoldForLesson), in memory.
     services.AddSingleton<LessonHolds>();
+    services.AddSingleton<SummaryReadiness>();
 
     // The feature flags now (docs/feature-flags.md): Hoss.Web keeps them up to date; GET /api/features answers with them.
     services.AddSingleton(new FeatureFlags());
