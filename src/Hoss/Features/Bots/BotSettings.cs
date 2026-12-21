@@ -44,8 +44,9 @@ public sealed class BotSettings
 
   /// <summary>
   /// Added too before the first bid of a game whose first hand a bot dealt: the page held that deal back behind the
-  /// pairing reveal (about 2.24 s on wood), which starts as the table opens, a move delay (at least 1.1 s) before the
-  /// bot dealt. What is left of it, with room for the page to open. A person deals only once their reveal is over.
+  /// pairing reveal (about 2.24 s on wood, 1.65 s on neon), which starts as the table opens, a move delay (1.1-1.5 s)
+  /// before the bot dealt: about what is left of it. A bid that still comes early is held by the page until the deal
+  /// has landed. A person deals only once their reveal is over, so their first hand never waits for it.
   /// </summary>
-  public TimeSpan RevealDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
+  public TimeSpan RevealDelay { get; set; } = TimeSpan.FromMilliseconds(1000);
 }

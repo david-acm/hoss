@@ -208,7 +208,7 @@ A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After
 `BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
 `Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
 `Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down;
-`Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1.5 s, more again on a first
+`Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1 s, more again on a first
 hand a bot dealt: the page holds the bidding until the deal has landed and rested, `StageTiming.DealSettled`, #352) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
