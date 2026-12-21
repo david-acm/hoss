@@ -9,12 +9,14 @@ namespace Hoss.Shell;
 public partial class App : Application
 {
   private readonly FeatureFetch _features;
+  private readonly AppVersionCheck _versionCheck;
   private readonly SeasonIcons _icons;
   private string? _pendingGameRoute;
 
-  public App(FeatureFetch features, FeatureFlags flags, SeasonIcons icons)
+  public App(FeatureFetch features, AppVersionCheck versionCheck, FeatureFlags flags, SeasonIcons icons)
   {
     _features = features;
+    _versionCheck = versionCheck;
     _icons = icons;
     // The Christmas flag read from the server (FeatureFlagsKeeper) can switch the icon back, or on.
     flags.Changed += () => NativeAppIcon.Follow(_icons);
@@ -36,6 +38,7 @@ public partial class App : Application
     window.Resumed += async (_, _) =>
     {
       _features.Request();
+      _versionCheck.Request();
       if (window.Page is MainPage page)
         await page.CheckAfterPauseAsync();
     };

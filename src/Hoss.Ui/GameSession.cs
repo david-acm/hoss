@@ -568,8 +568,24 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     }
   }
 
-  /// <summary>The server's iOS app version thresholds (<c>GET api/app-version</c>, issue #363). Null on any failure.</summary>
-  public Task<AppVersionPolicy?> ReadAppVersionAsync(CancellationToken ct = default) => Task.FromResult<AppVersionPolicy?>(null);
+  /// <summary>
+  /// The server's iOS app version thresholds (<c>GET api/app-version</c>, issue 363): what the iOS app reads at launch
+  /// and on resume. Fails open (returns null) on network errors, timeouts, non-success status codes, or invalid JSON.
+  /// </summary>
+  public async Task<AppVersionPolicy?> ReadAppVersionAsync(CancellationToken ct = default)
+  {
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    timeout.CancelAfter(TimeSpan.FromSeconds(5));
+    try
+    {
+      using var response = await http.GetAsync(AppVersionPolicy.Route.TrimStart('/'), timeout.Token);
+      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AppVersionPolicy>(timeout.Token) : null;
+    }
+    catch (Exception e) when (Dropped(e) || e is OperationCanceledException or System.Text.Json.JsonException or NotSupportedException)
+    {
+      return null;
+    }
+  }
 
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)

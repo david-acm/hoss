@@ -1,2 +1,200 @@
 @namespace Hoss.Ui.Layout
-@* iOS recommended and mandatory app version update prompt (issue #363). *@
+@using Hoss.Features.GetAppVersion
+@using Hoss.Ui.Text
+@implements IDisposable
+@inject AppVersionCheck Check
+@inject AppVersionMemory Memory
+@inject ExternalLinks Links
+@inject GameSession Session
+@inject UiLanguage UiLanguage
+
+@* Server-driven iOS app version prompt (issue 363). Runs only inside the iOS shell (when AppVersionCheck.Enabled is
+   true); the web client never checks or renders anything. Recommended updates show a dismissible modal and remember the
+   dismissed version; mandatory updates show a non-dismissible blocking modal directing the player to the App Store. *@
+
+@if (_kind != AppUpdateKind.None)
+{
+  <NavigationLock OnBeforeInternalNavigation="OnBeforeNavigation" />
+
+  <div class="update-scrim @(IsMandatory ? "mandatory" : "")"
+       data-testid="app-version-scrim"
+       @onclick="OnScrimClick"></div>
+
+  <section class="update-modal @(IsMandatory ? "mandatory" : "recommended")"
+           role="@(IsMandatory ? "alertdialog" : "dialog")"
+           aria-modal="true"
+           aria-labelledby="app-version-title"
+           aria-describedby="app-version-body"
+           data-testid="app-version-modal"
+           data-kind="@(_kind == AppUpdateKind.Mandatory ? "mandatory" : "recommended")"
+           tabindex="-1"
+           @onkeydown="OnKeyDown"
+           @ref="_modal">
+    <div class="update-head">
+      <div class="update-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M5 20h14" />
+        </svg>
+      </div>
+      @if (!IsMandatory)
+      {
+        <button type="button"
+                class="update-close"
+                aria-label="@Copy.Close"
+                data-testid="app-version-close"
+                @onclick="DismissAsync">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      }
+    </div>
+
+    <h2 class="update-title" id="app-version-title" data-testid="app-version-title">
+      @(IsMandatory ? Copy.MandatoryTitle : Copy.RecommendedTitle)
+    </h2>
+
+    <p class="update-body" id="app-version-body" data-testid="app-version-body">
+      @(IsMandatory ? Copy.MandatoryBody : Copy.RecommendedBody)
+    </p>
+
+    <div class="update-actions">
+      <button type="button"
+              class="update-primary"
+              data-testid="app-version-action"
+              @onclick="OpenStoreAsync">
+        @(IsMandatory ? Copy.MandatoryAction : Copy.RecommendedAction)
+      </button>
+
+      @if (!IsMandatory)
+      {
+        <button type="button"
+                class="update-secondary"
+                data-testid="app-version-dismiss"
+                @onclick="DismissAsync">
+          @Copy.Dismiss
+        </button>
+      }
+    </div>
+  </section>
+}
+
+@code {
+  private ElementReference _modal;
+  private AppUpdateKind _kind = AppUpdateKind.None;
+  private string? _targetVersion;
+  private string? _dismissedVersion;
+  private bool _shouldFocus;
+  private bool _disposed;
+
+  private bool IsMandatory => _kind == AppUpdateKind.Mandatory;
+  private UpdateWords Copy => UiLanguage.Words.Update;
+
+  protected override void OnInitialized()
+  {
+    UiLanguage.Changed += OnLanguageChanged;
+    if (Check.Enabled)
+      Check.Requested += OnRequested;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender && Check.Enabled)
+    {
+      _dismissedVersion = await Memory.RecallAsync();
+      await CheckVersionAsync();
+      return;
+    }
+
+    if (_shouldFocus && _kind != AppUpdateKind.None)
+    {
+      _shouldFocus = false;
+      try
+      {
+        await _modal.FocusAsync();
+      }
+      catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+      {
+      }
+    }
+  }
+
+  private void OnLanguageChanged() => _ = InvokeAsync(StateHasChanged);
+
+  private void OnRequested() => _ = InvokeAsync(CheckVersionAsync);
+
+  private async Task CheckVersionAsync()
+  {
+    if (_disposed || !Check.Enabled)
+      return;
+
+    var policy = await Session.ReadAppVersionAsync();
+    if (_disposed || policy is null)
+      return;   // fail open on offline, timeout, or server error
+
+    var evaluated = AppVersion.Evaluate(Check.InstalledVersion, policy);
+    var nextKind = evaluated;
+    var nextTarget = evaluated switch
+    {
+      AppUpdateKind.Mandatory => policy.Mandatory,
+      AppUpdateKind.Recommended => policy.Recommended,
+      _ => null,
+    };
+
+    if (nextKind == AppUpdateKind.Recommended && AppVersion.SameVersion(_dismissedVersion, nextTarget))
+    {
+      nextKind = AppUpdateKind.None;
+      nextTarget = null;
+    }
+
+    if (nextKind != _kind || nextTarget != _targetVersion)
+    {
+      var wasClosed = _kind == AppUpdateKind.None;
+      _kind = nextKind;
+      _targetVersion = nextTarget;
+      if (wasClosed && _kind != AppUpdateKind.None)
+        _shouldFocus = true;
+      StateHasChanged();
+    }
+  }
+
+  private Task OpenStoreAsync() => Links.OpenAsync(AppStoreListing.DefaultUrl);
+
+  private async Task DismissAsync()
+  {
+    if (IsMandatory)
+      return;
+
+    var dismissed = _targetVersion;
+    _dismissedVersion = dismissed;
+    _kind = AppUpdateKind.None;
+    _targetVersion = null;
+    StateHasChanged();
+
+    if (!string.IsNullOrWhiteSpace(dismissed))
+      await Memory.RememberAsync(dismissed);
+  }
+
+  private Task OnScrimClick() => IsMandatory ? Task.CompletedTask : DismissAsync();
+
+  private Task OnKeyDown(KeyboardEventArgs e) =>
+    !IsMandatory && e.Key == "Escape" ? DismissAsync() : Task.CompletedTask;
+
+  private async Task OnBeforeNavigation(LocationChangingContext context)
+  {
+    if (_kind == AppUpdateKind.None)
+      return;
+    context.PreventNavigation();
+    if (!IsMandatory)
+      await DismissAsync();
+  }
+
+  public void Dispose()
+  {
+    _disposed = true;
+    UiLanguage.Changed -= OnLanguageChanged;
+    Check.Requested -= OnRequested;
+  }
+}

@@ -2,7 +2,7 @@ namespace Hoss.Ui;
 
 /// <summary>
 /// Carries the native iOS app's installed version and resume notifications into <c>Layout/AppVersionPrompt</c>
-/// (issue #363). On the web host <see cref="InstalledVersion"/> is null, so no version check runs.
+/// (issue 363). On the web host <see cref="InstalledVersion"/> is null, so no version check runs.
 /// </summary>
 public sealed class AppVersionCheck(string? installedVersion = null)
 {
