@@ -19,7 +19,7 @@
   }
   @if (Celebration is { } cue)
   {
-    <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" @key="cue" />
+    <Celebration Cue="cue" TestId="game-celebration" Anchor="[data-testid=won-headline]" OnDone="CelebrationDone" @key="cue" />
   }
   <ChristmasRibbon />
   <div class="over" data-testid="won-over">@View.W.GameOver(HandNumber)</div>
@@ -155,6 +155,10 @@
   /// <summary>The game-won celebration to play around the headline (a win seen happen, with Reactions on), or null.</summary>
   [Parameter]
   public CelebrationCue? Celebration { get; set; }
+
+  /// <summary>The game-won celebration is over (its time, or a tap).</summary>
+  [Parameter]
+  public EventCallback CelebrationDone { get; set; }
 
   private bool Ours => View.Game.Winner == View.Us;
 

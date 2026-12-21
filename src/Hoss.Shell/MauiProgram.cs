@@ -57,6 +57,7 @@ public static class MauiProgram
       loadTips: NativeTips.LoadOffersAsync,
       tip: NativeTips.PurchaseAsync,
       motion: MotionPermission.AskAsync,   // the season's snow follows the tilt, no tap, no prompt
+      review: NativeReview.RequestAsync,   // Apple's rating prompt, when ReviewAsk asks for it (#303)
       featuresFromApi: true);   // the feature flags come from the server's GET /api/features (docs/feature-flags.md)
 
     // The web view's UI delegate answers its motion question (MotionPermission). MAUI sets its own UI delegate when one of

@@ -82,6 +82,6 @@ public enum UsageEvent
   /// <summary>The player completed a tip and thanked Hoss.</summary>
   TipThanked,
 
-  /// <summary>Stub for #303.</summary>
+  /// <summary>The App Store rating prompt was asked for in the iOS app (<c>RatingPrompt</c>, issue 303).</summary>
   RatingAsked,
 }

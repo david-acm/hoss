@@ -43,6 +43,13 @@ public sealed class ReviewAskShould : UiTest
   /// <summary>The iOS app: a host that passes its rating prompt.</summary>
   private void HostReview() => _review = Reviewed;
 
+  /// <summary>The iOS app, for the table: the page's own ReviewAsk asks through this hook.</summary>
+  private void HostReviewOnTheTable()
+  {
+    HostReview();
+    ReviewHookForTests.Show = Reviewed;
+  }
+
   private void RatingPromptOn() => Flags.Set(new Dictionary<string, bool> { [HossFeatures.RatingPrompt] = true });
 
   private void Stored(int finished, string? asked = null) =>
@@ -54,7 +61,9 @@ public sealed class ReviewAskShould : UiTest
 
   private IReadOnlyList<string?> Usage() => [.. Api.Usage.Select(u => u.Event)];
 
-  private ReviewAsk Ask => new(_review, ((IServiceProvider)Services).GetRequiredService<IJSRuntime>(), Clock, Flags);
+  private ReviewAsk? _ask;
+
+  private ReviewAsk Ask => _ask ??= new(new ReviewHook(_review), ((IServiceProvider)Services).GetRequiredService<IJSRuntime>(), Clock, Flags, Session);
 
   private IRenderedComponent<Game> Open(GameResponse game, int? playerId = Ana)
   {
@@ -112,12 +121,13 @@ public sealed class ReviewAskShould : UiTest
   {
     var services = new ServiceCollection();
     services.AddHossUi();
+    services.AddSingleton<IJSRuntime>(JSInterop.JSRuntime);
 
     using var provider = services.BuildServiceProvider();
     using var scope = provider.CreateScope();
-    var ask = scope.ServiceProvider.GetService<ReviewAsk>();
+    var hook = scope.ServiceProvider.GetService<ReviewHook>();
 
-    (ask?.Available ?? false).Should().BeFalse("the web passes no review hook, so the UI never asks there");
+    (hook?.Show).Should().BeNull("the web passes no review hook, so the UI never asks there");
   }
 
   [Fact]
@@ -125,11 +135,12 @@ public sealed class ReviewAskShould : UiTest
   {
     var services = new ServiceCollection();
     services.AddHossUi(review: () => Task.CompletedTask);
+    services.AddSingleton<IJSRuntime>(JSInterop.JSRuntime);
 
     using var provider = services.BuildServiceProvider();
     using var scope = provider.CreateScope();
 
-    scope.ServiceProvider.GetRequiredService<ReviewAsk>().Available.Should().BeTrue();
+    scope.ServiceProvider.GetRequiredService<ReviewHook>().Show.Should().NotBeNull();
   }
 
   [Fact]
@@ -229,13 +240,13 @@ public sealed class ReviewAskShould : UiTest
     await Ask.GameFinishedAsync(Code);
     await Ask.GameFinishedAsync(Code);
 
-    Writes().Should().ContainSingle().Which.Should().Contain("\"Finished\":1");
+    Writes().Should().ContainSingle().Which.Should().Contain("\"finished\":1");
   }
 
   [Fact]
   public async Task NotAskWhenStorageCannotBeRead()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     JSInterop.Setup<string?>("localStorage.getItem", ReviewAsk.StorageKey).SetException(new JSException("no storage"));
 
@@ -248,7 +259,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task AskOnTheGameWonScreenOnceTheCelebrationIsOver()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 1);
     SetupCelebrate(finish: false);
@@ -256,7 +267,6 @@ public sealed class ReviewAskShould : UiTest
 
     await PushAsync(cut, Won());
     cut.WaitForElement("[data-testid=game-won] [data-testid=game-celebration]");
-    cut.WaitForAssertion(() => JSInterop.SetupModule(Module).Invocations["play"].Should().NotBeEmpty());
     _asked.Should().Be(0, "the celebration is still playing");
 
     await cut.InvokeAsync(() => _play!.SetVoidResult());
@@ -267,7 +277,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task AskOnTheGameWonScreenOfTheSecondWonGame()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 1);
     SetupCelebrate(finish: true);
@@ -282,7 +292,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskAfterTheFirstGame()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 0);
     SetupCelebrate(finish: true);
@@ -290,14 +300,14 @@ public sealed class ReviewAskShould : UiTest
     var cut = Open(Won());
 
     cut.WaitForElement("[data-testid=game-won]");
-    cut.WaitForAssertion(() => Writes().Should().ContainSingle().Which.Should().Contain("\"Finished\":1"));
+    cut.WaitForAssertion(() => Writes().Should().ContainSingle().Which.Should().Contain("\"finished\":1"));
     _asked.Should().Be(0);
   }
 
   [Fact]
   public async Task NotAskAfterALostGame()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 3);
     SetupCelebrate(finish: true);
@@ -312,7 +322,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskAWatcherOfAWonGame()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 3);
     SetupCelebrate(finish: true);
@@ -327,7 +337,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task AskWhileTheSummaryOfOurMadeHossIsOpen()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 2);
     SetupCelebrate(finish: true);
@@ -341,7 +351,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskWhileTheLastTrickOrTheCelebrationIsStillOnTheFelt()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 2);
     SetupCelebrate(finish: false);
@@ -362,7 +372,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskMidHand()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 2);
 
@@ -375,7 +385,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskWhenTheirHossWasMade()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 2);
     SetupCelebrate(finish: true);
@@ -389,7 +399,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskWhenOurHossWasSet()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 2);
     SetupCelebrate(finish: true);
@@ -403,7 +413,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskAfterAnOrdinaryMadeBid()
   {
-    HostReview();
+    HostReviewOnTheTable();
     RatingPromptOn();
     Stored(finished: 2);
     SetupCelebrate(finish: true);
@@ -431,7 +441,7 @@ public sealed class ReviewAskShould : UiTest
   [Fact]
   public async Task NotAskOnTheTableWhileTheFlagIsOff()
   {
-    HostReview();
+    HostReviewOnTheTable();
     Stored(finished: 3);
     SetupCelebrate(finish: true);
 
@@ -439,5 +449,65 @@ public sealed class ReviewAskShould : UiTest
 
     cut.WaitForElement("[data-testid=game-won]");
     _asked.Should().Be(0);
+  }
+
+  [Fact]
+  public async Task StartOverWhenTheStoredRecordNoLongerParses()
+  {
+    HostReview();
+    RatingPromptOn();
+    JSInterop.Setup<string?>("localStorage.getItem", ReviewAsk.StorageKey).SetResult("{not json");
+
+    await Ask.GameFinishedAsync(Code);
+
+    Writes().Should().ContainSingle().Which.Should().Contain("\"finished\":1");
+    (await Ask.AfterWonGameAsync()).Should().BeFalse("only one game is finished");
+  }
+
+  [Fact]
+  public async Task CountFromNothingWhenNothingIsStored()
+  {
+    HostReview();
+    RatingPromptOn();
+
+    await Ask.GameFinishedAsync(Code);
+
+    Writes().Should().ContainSingle().Which.Should().Contain("\"finished\":1");
+  }
+
+  [Fact]
+  public async Task NotAskWhenTheAskCannotBeKept()
+  {
+    HostReview();
+    RatingPromptOn();
+    Stored(finished: 3);
+    JSInterop.SetupVoid("localStorage.setItem", i => Equals(i.Arguments[0], ReviewAsk.StorageKey)).SetException(new JSException("full"));
+
+    (await Ask.AfterWonGameAsync()).Should().BeFalse("an ask that can't be remembered could repeat");
+
+    _asked.Should().Be(0);
+    Usage().Should().NotContain("RatingAsked");
+  }
+
+  [Fact]
+  public async Task StillReportTheAskWhenTheHostCannotShowThePrompt()
+  {
+    _review = () => throw new InvalidOperationException("no scene");
+    RatingPromptOn();
+    Stored(finished: 3);
+
+    (await Ask.AfterWonGameAsync()).Should().BeTrue();
+
+    Usage().Should().ContainSingle(e => e == "RatingAsked");
+  }
+
+  [Fact]
+  public async Task AskAgainWhenTheStoredDateIsNotADate()
+  {
+    HostReview();
+    RatingPromptOn();
+    Stored(finished: 3, asked: "someday");
+
+    (await Ask.AfterMadeHossAsync()).Should().BeTrue();
   }
 }

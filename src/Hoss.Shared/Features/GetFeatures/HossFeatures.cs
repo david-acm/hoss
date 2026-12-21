@@ -35,7 +35,10 @@ public static class HossFeatures
   public const string HardBot = nameof(HardBot);
   public const string TipJar = nameof(TipJar);
 
-  /// <summary>Stub for #303.</summary>
+  /// <summary>
+  /// Apple's rating prompt in the iOS app, after a won game or a hand this player's team made a Hoss bid on (issue 303). Off:
+  /// never asked, and nothing about it is kept on the device (<c>hoss-rating</c> is neither read nor written).
+  /// </summary>
   public const string RatingPrompt = nameof(RatingPrompt);
 
   /// <summary>

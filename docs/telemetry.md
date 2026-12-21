@@ -95,7 +95,7 @@ and again when it changes; the ways in: `JoinByCode` (the landing page's GOT A C
 `AppVisit` (once a visit, only in the iOS app: `Sharing.ByHost`) and `LastWayBots` / `LastWayFriends` /
 `LastWayJoined` (once a visit, from the device key `hoss-way-in`, how this device came in last time; nothing when the
 key is absent); optional tips: `TipSheetOpened` (the Support Hoss sheet opened from Settings or the game-won screen) and
-`TipThanked` (a tip completed; no amount or transaction id)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
+`TipThanked` (a tip completed; no amount or transaction id); `RatingAsked` (the App Store rating prompt was asked for in the iOS app, #303)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
 `FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
