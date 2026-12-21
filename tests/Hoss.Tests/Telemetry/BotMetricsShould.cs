@@ -52,6 +52,59 @@ public class BotMetricsShould
     late.Tags.Should().Equal(new Dictionary<string, object?> { ["bot_level"] = "easy", ["stage"] = "deal", ["stale"] = "false" });
   }
 
+  [Theory]
+  [InlineData(GameStage.ReadyToDeal, "deal")]
+  [InlineData(GameStage.Bidding, "bidding")]
+  [InlineData(GameStage.SelectingTrump, "trump")]
+  [InlineData(GameStage.Exchanging, "hoss_swap")]
+  [InlineData(GameStage.Playing, "play")]
+  [InlineData(GameStage.Finished, "other")]
+  public void Tag_the_stage_the_turn_found_the_game_in(GameStage stage, string tag)
+  {
+    using var metrics = new BotMetrics(new StoppedClock(Start));
+    using var capture = new Capture(metrics.Meter);
+
+    metrics.TurnStarted(Start, Given(AnnAndThreeBots) with { Stage = stage }, new Seat(1), stale: false);
+
+    capture.Single(BotMetrics.LatenessName).Tags["stage"].Should().Be(tag);
+  }
+
+  [Theory]
+  [InlineData(0, "easy")]
+  [InlineData(1, "medium")]
+  [InlineData(2, "hard")]
+  public void Tag_the_bots_level(int seat, string tag)
+  {
+    using var metrics = new BotMetrics(new StoppedClock(Start));
+    using var capture = new Capture(metrics.Meter);
+
+    metrics.TurnStarted(Start, Given(FourBots(BotLevel.Easy, BotLevel.Medium, BotLevel.Hard, BotLevel.Easy)), new Seat(seat), stale: false);
+
+    capture.Single(BotMetrics.LatenessName).Tags["bot_level"].Should().Be(tag);
+  }
+
+  [Fact]
+  public void Tag_a_seat_a_person_took_back_as_no_bot()
+  {
+    using var metrics = new BotMetrics(new StoppedClock(Start));
+    using var capture = new Capture(metrics.Meter);
+
+    metrics.TurnStarted(Start, Given(AnnAndThreeBots), new Seat(0), stale: true);
+
+    capture.Single(BotMetrics.LatenessName).Tags["bot_level"].Should().Be("none");
+  }
+
+  [Fact]
+  public void Record_no_queue_wait_for_an_envelope_without_a_send_time()
+  {
+    using var metrics = new BotMetrics(new StoppedClock(Start));
+    using var capture = new Capture(metrics.Meter);
+
+    metrics.QueueWaited(BotMetrics.BotTurnMessage, default);
+
+    capture.Recorded.Should().BeEmpty();
+  }
+
   [Fact]
   public void Record_no_lateness_for_a_turn_sent_without_a_due_time()
   {
