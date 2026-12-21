@@ -9,6 +9,7 @@
 @inject TimeProvider Clock
 @inject SeatMemory Memory
 @inject ReactionHintMemory HintMemory
+@inject PairingRevealMemory PairingMemory
 @inject IJSRuntime JS
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
@@ -256,6 +257,11 @@
   }
   }
 
+  @if (_pairingReveal && View is { } pairingView)
+  {
+    <PairingReveal View="pairingView" OnDone="PairingRevealDone" />
+  }
+
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
   <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick : TimeSpan.Zero)" />
 </div>
@@ -437,6 +443,7 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await WantSoundAsync();
+    await WatchForPairingRevealAsync();
     await WatchForPeekAsync();
     if (_cue is not { } cue)
       return;
@@ -547,7 +554,35 @@
   private CancellationTokenSource? _peekWait;
 
   /// <summary>Calm enough to peek, apart from what passes by itself (the table moving, a shout).</summary>
-  private bool PeekSettled => View is { } view && CanReact(view) && ReactionHint.Calm(view) && !Learn
+  private bool _pairingChecked;
+  private bool _pairingReveal;
+
+  /// <summary>Shows the one-time newcomer pairing reveal at game start and remembers it on this device.</summary>
+  private async Task WatchForPairingRevealAsync()
+  {
+    if (_pairingChecked || View is not { } view)
+      return;
+    var justStarted = Session.ConsumeJustStarted(GameId);
+    if (!PairingRevealRule.Eligible(view, justStarted))
+    {
+      _pairingChecked = true;
+      return;
+    }
+    _pairingChecked = true;
+    if (await PairingMemory.SeenAsync())
+      return;
+    await PairingMemory.RememberAsync();
+    _pairingReveal = true;
+    StateHasChanged();
+  }
+
+  private void PairingRevealDone()
+  {
+    _pairingReveal = false;
+    StateHasChanged();
+  }
+
+  private bool PeekSettled => View is { } view && CanReact(view) && ReactionHint.Calm(view) && !Learn && !_pairingReveal
     && _summary is null && _celebrating is null && _celebrationPending is null && !_fanOpen && !_sheetOpen && !_confirmLeave;
 
   /// <summary>The table is still moving (a deal, a trick being collected) or a shout is up.</summary>

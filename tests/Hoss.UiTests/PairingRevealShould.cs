@@ -74,6 +74,17 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
+  public void ShowThePairingRevealWhenArrivingFromLobbyOrHomeEvenIfBotsAlreadyDealt()
+  {
+    Session.MarkJustStarted(Code);
+
+    var cut = Open(Dealt(GameStage.Bidding, dealer: 1, current: 2, "JH", "JD", "AH", "KS", "10S", "9C"));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    Session.ConsumeJustStarted(Code).Should().BeFalse("the just-started flag is consumed once");
+  }
+
+  [Fact]
   public void NeverShowThePairingRevealToAReturningPlayer()
   {
     SeenOnThisDevice();

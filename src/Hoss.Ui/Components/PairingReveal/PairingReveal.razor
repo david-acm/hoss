@@ -1,0 +1,128 @@
+@namespace Hoss.Ui.Components
+@using Hoss.Ui.Table
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject TimeProvider Clock
+@* Newcomer pairing reveal at game start (issue 337): displays both teams in their team colours
+   ("David & Kit vs. Ada & Vix") and animates each player's name chip directly to its seat around
+   the table. Non-blocking (pointer-events: none) so controls remain tappable, and any tap or Escape
+   dismisses it immediately. Under prefers-reduced-motion it fades in and out without sliding. *@
+
+<div class="pairing-reveal"
+     data-testid="pairing-reveal"
+     data-phase="hold"
+     role="status"
+     aria-live="polite"
+     aria-label="@Announcement"
+     @ref="_layer">
+  <div class="pairing-scrim" aria-hidden="true"></div>
+  <div class="pairing-card">
+    <span class="pairing-title" data-testid="pairing-title">@W.Table.PairingTitle</span>
+    <div class="pairing-team us" data-testid="pairing-team-us">
+      <span class="pairing-chip us" data-testid="pairing-chip-bottom" data-seat-spot="bottom">
+        <TeamMarker Us="true" /><span class="chip-name">@BottomName</span>
+      </span>
+      <span class="pairing-and" aria-hidden="true">@W.Table.And.Trim()</span>
+      <span class="pairing-chip us" data-testid="pairing-chip-top" data-seat-spot="top">
+        <TeamMarker Us="true" /><span class="chip-name">@TopName</span>
+      </span>
+    </div>
+    <span class="pairing-vs" data-testid="pairing-vs">@W.Table.PairingVs</span>
+    <div class="pairing-team them" data-testid="pairing-team-them">
+      <span class="pairing-chip them" data-testid="pairing-chip-left" data-seat-spot="left">
+        <TeamMarker Us="false" /><span class="chip-name">@LeftName</span>
+      </span>
+      <span class="pairing-and" aria-hidden="true">@W.Table.And.Trim()</span>
+      <span class="pairing-chip them" data-testid="pairing-chip-right" data-seat-spot="right">
+        <TeamMarker Us="false" /><span class="chip-name">@RightName</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  [Parameter]
+  public EventCallback OnDone { get; set; }
+
+  private ElementReference _layer;
+  private IJSObjectReference? _module;
+  private CancellationTokenSource? _fallback;
+  private bool _started;
+  private bool _done;
+
+  private string BottomName => SeatName(SeatPosition.Bottom);
+  private string TopName => SeatName(SeatPosition.Top);
+  private string LeftName => SeatName(SeatPosition.Left);
+  private string RightName => SeatName(SeatPosition.Right);
+
+  private string Announcement => W.Table.PairingAnnouncement(BottomName, TopName, LeftName, RightName);
+
+  private string SeatName(SeatPosition position) => View.At(View.SeatAt(position))?.Name ?? "—";
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || _started)
+      return;
+    _started = true;
+
+    StartFallbackTimer();
+
+    string? outcome = null;
+    try
+    {
+      _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-pairing-reveal.js");
+      outcome = await _module.InvokeAsync<string?>("play", _layer);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser JS available: the fallback timer closes the reveal cleanly.
+    }
+
+    // In a real browser hoss-pairing-reveal.js resolves with "done" or "dismissed".
+    // In a mocked/loose JS runtime (bUnit), outcome is null and the Clock fallback timer drives dismissal.
+    if (outcome is not null)
+      await FinishAsync();
+  }
+
+  private void StartFallbackTimer()
+  {
+    var cts = _fallback = new CancellationTokenSource();
+    _ = Task.Delay(PairingRevealRule.FallbackDuration, Clock, cts.Token).ContinueWith(t =>
+    {
+      if (!t.IsCanceled)
+        _ = InvokeAsync(FinishAsync);
+    }, TaskScheduler.Default);
+  }
+
+  private async Task FinishAsync()
+  {
+    if (_done)
+      return;
+    _done = true;
+    _fallback?.Cancel();
+    await OnDone.InvokeAsync();
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    _fallback?.Cancel();
+    _fallback?.Dispose();
+    if (_module is null)
+      return;
+    try
+    {
+      await _module.InvokeVoidAsync("stop");
+      await _module.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+    {
+      // The page is gone, and the reveal with it.
+    }
+  }
+}

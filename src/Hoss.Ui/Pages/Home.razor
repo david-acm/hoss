@@ -513,6 +513,7 @@
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Bots);
+        Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
       }
     }
@@ -540,6 +541,7 @@
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Bots);   // a lesson is a bot table too
         Settings.SetGuided(true);
+        Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
       }
     }

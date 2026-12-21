@@ -128,6 +128,20 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// </summary>
   public string? Token { get; private set; }
 
+  private int? _justStartedGameId;
+
+  /// <summary>Marks <paramref name="gameId"/> as just started from the lobby or landing page, for the one-time pairing reveal.</summary>
+  public void MarkJustStarted(int gameId) => _justStartedGameId = gameId;
+
+  /// <summary>Returns true once if <paramref name="gameId"/> was just started by this session.</summary>
+  public bool ConsumeJustStarted(int gameId)
+  {
+    if (_justStartedGameId != gameId)
+      return false;
+    _justStartedGameId = null;
+    return true;
+  }
+
   public GameResponse? Game { get; private set; }
 
   /// <summary>The last failure, worded for the player in English; cleared when the next command (or load) starts.</summary>

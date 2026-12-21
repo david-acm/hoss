@@ -1,0 +1,172 @@
+/* Newcomer pairing reveal at game start (issue 337):
+   Shows both teams in their team colours, then glides each player's name chip straight into its seat badge
+   around the table. Every colour and duration comes from the theme's CSS custom properties. */
+
+.pairing-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: none;
+}
+
+.pairing-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--hoss-scrim);
+  animation: pairing-fade-in var(--hoss-motion-enter) var(--hoss-motion-ease-out) both;
+}
+
+.pairing-reveal[data-phase="fly"] .pairing-scrim {
+  animation: pairing-fade-out var(--hoss-motion-move) var(--hoss-motion-ease-in) both;
+}
+
+.pairing-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 440px);
+  padding: 20px 24px;
+  animation: pairing-card-in var(--hoss-motion-enter) var(--hoss-motion-ease-out) both;
+}
+
+.pairing-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-banner);
+  border: 1px solid var(--hoss-banner-edge);
+  box-shadow: var(--hoss-banner-shadow);
+  z-index: -1;
+  transition: opacity var(--hoss-motion-quick) var(--hoss-motion-ease-in);
+}
+
+.pairing-reveal[data-phase="fly"] .pairing-card::before {
+  opacity: 0;
+}
+
+.pairing-title {
+  font-family: var(--hoss-font-label);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hoss-brass-ink);
+}
+
+.pairing-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pairing-and,
+.pairing-vs {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  color: var(--hoss-banner-muted);
+}
+
+.pairing-vs {
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+}
+
+.pairing-reveal[data-phase="fly"] .pairing-title,
+.pairing-reveal[data-phase="fly"] .pairing-and,
+.pairing-reveal[data-phase="fly"] .pairing-vs {
+  opacity: 0;
+  transition: opacity var(--hoss-motion-quick) var(--hoss-motion-ease-in);
+}
+
+.pairing-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--hoss-radius-pill);
+  font-family: var(--hoss-font);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--hoss-text);
+  background: var(--hoss-seat);
+  will-change: transform, opacity;
+}
+
+.pairing-chip.us {
+  border: 2px solid var(--hoss-team-us);
+  box-shadow: var(--hoss-ring-us);
+}
+
+.pairing-chip.them {
+  border: 2px solid var(--hoss-team-them);
+  box-shadow: var(--hoss-ring-them);
+}
+
+.chip-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pairing-reveal[data-phase="fly"] .pairing-chip {
+  animation: pairing-chip-fly calc(var(--hoss-motion-move) * 2) var(--hoss-motion-ease-out) both;
+}
+
+@keyframes pairing-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pairing-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes pairing-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pairing-chip-fly {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(var(--to-x, 0px), var(--to-y, 0px), 0) scale(var(--to-scale, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--to-x, 0px), var(--to-y, 0px), 0) scale(var(--to-scale, 1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pairing-card {
+    animation: pairing-fade-in var(--hoss-motion-enter) var(--hoss-motion-ease-out) both;
+  }
+
+  .pairing-reveal[data-phase="fly"] .pairing-card,
+  .pairing-reveal[data-phase="fly"] .pairing-chip {
+    animation: pairing-fade-out var(--hoss-motion-enter) var(--hoss-motion-ease-in) both;
+    transform: none;
+  }
+}

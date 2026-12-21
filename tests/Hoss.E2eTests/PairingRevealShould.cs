@@ -57,6 +57,7 @@ public sealed class PairingRevealShould(HossAppFixture app)
     // A returning player starting a second game skips the reveal.
     await page.GotoAsync("/");
     await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=resume-ask-new]");
     await page.ClickAsync("[data-testid=bot-level-Easy]");
     await page.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
     await Assertions.Expect(page.Locator("[data-testid=table]")).ToBeVisibleAsync();

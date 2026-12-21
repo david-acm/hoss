@@ -59,6 +59,7 @@ public static class HossUi
     services.AddScoped<SettingsMemory>();
     services.AddScoped<WhatsNewMemory>();
     services.AddScoped<ReactionHintMemory>();
+    services.AddScoped<PairingRevealMemory>();
     services.AddScoped<SupporterMemory>();
     services.AddScoped<Records.RecordMemory>();
     services.AddScoped<FeatureMemory>();

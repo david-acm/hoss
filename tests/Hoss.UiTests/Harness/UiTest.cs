@@ -40,6 +40,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<SettingsMemory>();
     Services.AddScoped<WhatsNewMemory>();
     Services.AddScoped<ReactionHintMemory>();
+    Services.AddScoped<PairingRevealMemory>();
     Services.AddScoped<SupporterMemory>();
     Services.AddScoped<Hoss.Ui.Records.RecordMemory>();
     Services.AddSingleton(_ => new Hoss.Ui.WhatsNew.ReleaseNotes([]));   // no notes unless a test gives some (WhatsNewShould)
