@@ -1,6 +1,7 @@
 using Hoss.Testing;
 using Alba;
 using Hoss.Features.Bots;
+using Hoss.Features.GetAppVersion;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Realtime;
@@ -52,6 +53,8 @@ public sealed class AppFixture : IAsyncLifetime
       // switched off, one new one switched on, the rest unset (their defaults).
       .UseSetting("FeatureManagement:Music", "false")
       .UseSetting("FeatureManagement:HardBot", "true")
+      .UseSetting(AppVersionPolicy.RecommendedKey, "1.3.0")
+      .UseSetting(AppVersionPolicy.MandatoryKey, "1.1.0")
       .ConfigureServices(services =>
     {
       services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
@@ -67,6 +70,8 @@ public sealed class AppFixture : IAsyncLifetime
       {
         bots.MoveDelay = TimeSpan.Zero;
         bots.DealDelay = TimeSpan.Zero;
+        bots.FirstBidDelay = TimeSpan.Zero;
+        bots.RevealDelay = TimeSpan.Zero;
       });
     }));
   }

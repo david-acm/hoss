@@ -1,0 +1,161 @@
+/* High z-index so mandatory updates block the entire viewport above CornerBar, ConnectionBanner, and sheets. */
+.update-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--hoss-scrim);
+  animation: update-fade var(--hoss-motion-quick) linear;
+}
+
+.update-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 91;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 22px 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-banner);
+  box-shadow: var(--hoss-banner-shadow);
+  color: var(--hoss-banner-text);
+  font-family: var(--hoss-font);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transform: translate(-50%, -50%);
+  outline-style: none;
+  animation: update-rise var(--hoss-motion-enter) var(--hoss-motion-ease-spring) backwards;
+}
+
+.update-head {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.update-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  border: 1.5px solid var(--hoss-banner-edge);
+  color: var(--hoss-primary);
+}
+
+.update-badge svg {
+  width: 24px;
+  height: 24px;
+}
+
+.update-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.update-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.update-close:focus-visible,
+.update-primary:focus-visible,
+.update-secondary:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-banner-text);
+  outline-offset: 2px;
+}
+
+.update-title {
+  margin: 0;
+  font-family: var(--hoss-font-display);
+  font-weight: 400;
+  font-size: max(var(--hoss-display-min), calc(21px * var(--hoss-display-scale)));
+  letter-spacing: .06em;
+  line-height: 1.25;
+  color: var(--hoss-banner-text);
+  text-shadow: var(--hoss-headline-glow);
+}
+
+.update-body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--hoss-banner-muted);
+}
+
+.update-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.update-primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.update-secondary {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--hoss-banner-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(15px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+@keyframes update-fade {
+  from { opacity: 0; }
+}
+
+@keyframes update-rise {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 14px)) scale(.97); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-scrim,
+  .update-modal {
+    animation: none;
+  }
+}

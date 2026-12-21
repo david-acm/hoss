@@ -31,10 +31,21 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// <summary>
   /// How long to wait before this game's due bot moves: the deal after a scored hand waits
   /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits a time
-  /// <paramref name="pace"/> draws between <see cref="BotSettings.MoveDelayMin"/> and <see cref="BotSettings.MoveDelayMax"/>.
+  /// <paramref name="pace"/> draws between <see cref="BotSettings.MoveDelayMin"/> and <see cref="BotSettings.MoveDelayMax"/>,
+  /// the first bid of a hand after the deal has landed on screen too (<see cref="BotSettings.FirstBidDelay"/>), and the
+  /// first bid of a game a bot dealt after the pairing reveal as well (<see cref="BotSettings.RevealDelay"/>).
   /// </summary>
-  public static TimeSpan DelayFor(HossGame game, BotSettings settings, BotPace pace) =>
-    game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0
-      ? settings.DealDelay
-      : pace.Between(settings.MoveDelayMin, settings.MoveDelayMax);
+  public static TimeSpan DelayFor(HossGame game, BotSettings settings, BotPace pace)
+  {
+    if (game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0)
+      return settings.DealDelay;
+    var move = pace.Between(settings.MoveDelayMin, settings.MoveDelayMax);
+    if (game.Stage != GameStage.Bidding || game.Bids.Count > 0)
+      return move;
+    return move + settings.FirstBidDelay + (FirstDealByABot(game) ? settings.RevealDelay : TimeSpan.Zero);
+  }
+
+  /// <summary>The game's first hand, dealt by a bot: the people at the table watched the pairing reveal meanwhile.</summary>
+  private static bool FirstDealByABot(HossGame game) =>
+    game.HandNumber == 1 && game.Dealer is { } dealer && game.Players.Any(p => p.Seat == dealer && p.Bot is not null);
 }

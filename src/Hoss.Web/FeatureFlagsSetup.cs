@@ -1,5 +1,6 @@
 using Azure.Core;
 using Azure.Identity;
+using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.FeatureManagement;
@@ -39,7 +40,13 @@ public static class FeatureFlagsSetup
       builder.Configuration.AddAzureAppConfiguration(options =>
       {
         options.Connect(store, credential())
-          .Select("Hoss:*", label)   // settings, if the owner ever keeps any there; none today
+          .Select("Hoss:*", label)
+          .ConfigureRefresh(refresh =>
+          {
+            refresh.Register(AppVersionPolicy.RecommendedKey, label);
+            refresh.Register(AppVersionPolicy.MandatoryKey, label);
+            refresh.SetRefreshInterval(StoreRefresh);
+          })
           .UseFeatureFlags(flags =>
           {
             flags.Select(KeyFilter.Any, label);

@@ -2,6 +2,17 @@
   "requests": [
     {
       "calls": [
+        "ReadAppVersionAsync"
+      ],
+      "method": "GET",
+      "route": "/api/app-version",
+      "query": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ]
+    },
+    {
+      "calls": [
         "ReadFeaturesAsync"
       ],
       "method": "GET",
@@ -350,7 +361,7 @@
       ],
       "body": {
         "visitId": "uuid",
-        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked)",
+        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked|RatingAsked)",
         "flag": "string?"
       }
     }
@@ -566,6 +577,13 @@
       "from": "GET /api/features",
       "fields": {
         "$": "map(boolean)"
+      }
+    },
+    {
+      "from": "GET /api/app-version",
+      "fields": {
+        "recommended": "string?",
+        "mandatory": "string?"
       }
     },
     {

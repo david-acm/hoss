@@ -9,6 +9,8 @@
   const handCards = '[data-testid=hand] > [data-testid^="card-"]';
   const handRects = new Map();
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Asked by the table (Game.razor) once: under reduced motion a deal only fades in, so the bidding waits less.
+  window.hossMotion = { reduced: () => reduced.matches };
 
   const shown = el => (el && el.getBoundingClientRect().width > 0 ? el : null);
   const centre = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width });

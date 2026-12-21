@@ -235,6 +235,10 @@ public sealed partial record Words
       : $"{(ours ? "We" : "They")} bid {bid}, took {took}",
     TurnUpright = "TURN YOUR PHONE UPRIGHT",
     KeepsGoing = "Your game keeps going.",
+    DealingCards = "Dealing the cards…",
+    PairingTitle = "Teams",
+    PairingVs = "vs.",
+    PairingAnnouncement = (us1, us2, them1, them2) => $"Teams: {us1} & {us2} vs. {them1} & {them2}",
   };
 
   private static CoachWords EnglishCoach() => new()

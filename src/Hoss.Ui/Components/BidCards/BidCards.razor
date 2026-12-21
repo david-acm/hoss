@@ -81,7 +81,14 @@ else if (_collecting.Count > 0)
   [Parameter]
   public IReadOnlySet<int> Placed { get; set; } = new HashSet<int>();
 
-  /// <summary>The high bid just changed: its crown pops.</summary>
+  /// <summary>
+  /// The seats in the order they bid this hand. Bids landing together (held while the deal landed) land in that order,
+  /// a card stagger apart (<c>--arrive-delay</c>).
+  /// </summary>
+  [Parameter]
+  public IReadOnlyList<int> Order { get; set; } = [];
+
+    /// <summary>The high bid just changed: its crown pops.</summary>
   [Parameter]
   public bool Raised { get; set; }
 
@@ -121,7 +128,7 @@ else if (_collecting.Count > 0)
       slot.High ? $"high {(slot.Us ? "us" : "them")}" : null,
       words ? "words" : null,
     }.Where(c => c is not null));
-    <div class="card-motion" data-arrive-from="@(Placed.Contains(slot.Seat) ? Place(slot.Position) : null)">
+    <div class="card-motion" data-arrive-from="@(Placed.Contains(slot.Seat) ? Place(slot.Position) : null)" style="@ArriveDelay(slot.Seat)">
       <div class="@classes" role="img" aria-label="@Label(slot)">
         @if (slot.High)
         {
@@ -156,5 +163,22 @@ else if (_collecting.Count > 0)
   private static string Sentence(string upper) =>
     System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(upper.ToLowerInvariant());
 
-  private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
+  /// <summary>A landing bid's wait for the ones made before it that land with it, or null for none.</summary>
+  private string? ArriveDelay(int seat)
+  {
+    if (!Placed.Contains(seat) || Placed.Count < 2)
+      return null;
+    int Last(int who)
+    {
+      for (var i = Order.Count - 1; i >= 0; i--)
+        if (Order[i] == who)
+          return i;
+      return -1;
+    }
+    var before = Placed.Count(other => other != seat && Last(other) < Last(seat));
+    var wait = CardMotion.For(Themes.Current.Palette).Stagger * before;
+    return before > 0 ? $"--arrive-delay: {(long)wait.TotalMilliseconds}ms" : null;
+  }
+
+    private static string Place(SeatPosition position) => position.ToString().ToLowerInvariant();
 }
