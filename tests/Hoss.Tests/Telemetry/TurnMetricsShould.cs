@@ -128,7 +128,7 @@ public class TurnMetricsShould
 
     listener.Recorded.Clear();
 
-    // Trick 2 lead: if human leads after 3000 ms, subtract TakenTrickAnimation (1872 ms) -> 1128 ms.
+    // Trick 2 lead: if human leads after 3000 ms, subtract TakenTrickAnimation (2268 ms) -> 732 ms.
     // Make sure we test both human (clamped + subtracted) and bot (no deduction).
     var leaderSeat = game.CurrentSeat!.Value;
     var leader = game.Players.Single(p => p.Seat == leaderSeat);
@@ -363,8 +363,7 @@ public class TurnMetricsShould
     var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, NullLogger<BotTurn>.Instance);
     game = HossGame.Fold(game, botEvents);
 
-    var (_, returnEvents, _) = ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);
-    game = HossGame.Fold(game, returnEvents);
+    ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);
 
     listener.Recorded.Should().HaveCount(7);
     listener.Recorded[^1].Value.Should().Be(1400);

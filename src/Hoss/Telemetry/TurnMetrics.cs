@@ -17,11 +17,12 @@ public sealed class TurnMetrics : IDisposable
   public const string Unit = "ms";
 
   /// <summary>
-  /// Default Wood <c>CardMotion.TakenTrick</c> duration at <c>MotionPace.Table = 1.20</c>
-  /// (<c>(420 + 700 + 440) * 1.20 = 1872 ms</c>), subtracted from a human's trick-lead duration after a completed trick.
-  /// Bots do not wait for client CSS animations, so their trick leads are not adjusted.
+  /// Default Wood <c>CardMotion.TakenTrick</c> duration at <c>MotionPace.Table = 1.3</c>
+  /// (<c>round(420 × 1.3) + round(885 × 1.3) + round(440 × 1.3) = 546 + 1150 + 572 = 2268 ms</c>), subtracted from a
+  /// human's trick-lead duration after a completed trick. Bots do not wait for client CSS animations, so their trick
+  /// leads are not adjusted. <c>TurnDurationShould</c> (Hoss.WebTests) pins this to the paced Wood <c>TakenTrick</c>.
   /// </summary>
-  public static readonly TimeSpan TakenTrickAnimation = TimeSpan.FromMilliseconds(1872);
+  public static readonly TimeSpan TakenTrickAnimation = TimeSpan.FromMilliseconds(2268);
 
   /// <summary>Abandoned game clocks older than this are pruned once <see cref="MaxEntries"/> is reached.</summary>
   public static readonly TimeSpan StaleAfter = TimeSpan.FromHours(1);
