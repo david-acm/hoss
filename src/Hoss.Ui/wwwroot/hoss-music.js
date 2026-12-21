@@ -8,8 +8,9 @@
 //   audio session is ambient: the ring/silent switch mutes the music like the cues, and it mixes with the player's
 //   own audio instead of stopping it.
 // - Starts only after a tap or key (browsers require it); a page that already had one starts at once.
-// - One fixed level, well under the cues; ducks under every cue but the card flicks and the bid tok (onCue); fades out
-//   while the page is hidden and back in, where it left off, when it is shown; a theme change cross-fades.
+// - One quiet level, well under the cues, with a gain per tune so the themes are heard at the same level (gains);
+//   ducks under every cue but the card flicks and the bid tok (onCue); fades out while the page is hidden and back in,
+//   where it left off, when it is shown; a theme change cross-fades, the new tune carrying on from the same position.
 // - When iOS left the AudioContext stuck after the app was in the background, hoss-feedback.js replaces it (onRenew)
 //   and the music starts over on the new one: from the next tap, or at once where the page may start audio itself.
 // - In the Christmas season the page asks for a playlist instead (`playlists`): the theme's three carols, each played
@@ -44,7 +45,22 @@ const seams = {
   'night-shift': 0.495, // seam
 };
 const LEVEL = 0.045; // the files are at -16 LUFS: about -43 LUFS playing, 8 to 10 dB under the cues
-const FADE = 1.5; // in, out and the theme cross-fade
+// Each tune's gain over LEVEL (#335): the files match at -16 LUFS, but the neon tunes (night-shift, the arcade carols)
+// put most of their energy in the bass, which a phone's or laptop's small speaker hardly plays, so they were heard
+// well under the wooden ones. These match what a small speaker plays of each tune (a 4th-order high-pass at 500 Hz)
+// to the wooden waltz; the wooden tunes stay within half a dB of LEVEL.
+const gains = {
+  'brass-rail-waltz': 1,
+  'night-shift': 1.79,
+  'silent-night-folk': 1.06,
+  'deck-the-halls-folk': 0.99,
+  'jingle-bells-folk': 1.05,
+  'silent-night-arcade': 2.4,
+  'deck-the-halls-arcade': 2.37,
+  'jingle-bells-arcade': 1.96,
+};
+const FADE = 1.5; // out, and the outgoing half of the theme cross-fade
+const START = 0.05; // in: just enough to avoid a click, so the music comes in cleanly (#335)
 const HIDE = 0.6; // out when the page is hidden
 const DUCK = 0.45; // about -7 dB under a cue
 const CALM = new Set(['deal', 'card', 'collect', 'bid']); // too small and too frequent to duck for
@@ -53,7 +69,8 @@ const LOADING = 20000; // ms a tune may take to fetch and decode before it is gi
 
 let wanted = null; // the tune or playlist Layout/MusicPlayer asked for, or null
 let bus = null; // { ctx, duck: GainNode } -> ctx.destination
-let current = null; // { name, source, gain, origin } playing (origin: context time at the loop's start)
+let current = null; // { name, source, gain, origin } playing (origin: context time at the tune's start)
+let stopped = null; // { name, at } the tune that last stopped and where it was (seconds into it)
 let duckUntil = 0;
 let watched = null;
 const positions = new Map(); // tune -> seconds into its loop when it last stopped
@@ -187,16 +204,27 @@ function output(ctx) {
   return bus;
 }
 
+// Whether two carols belong to the same playlist (the next carol of a round starts from its own beginning).
+function samePlaylist(a, b) {
+  return Object.values(playlists).some(list => list.includes(a) && list.includes(b));
+}
+
 function start(ctx, name, buffer) {
   const { loop } = tunes[name];
   const now = ctx.currentTime;
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(LEVEL, now + FADE);
+  const level = LEVEL * (gains[name] ?? 1);
+  gain.gain.exponentialRampToValueAtTime(level, now + START);
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.connect(gain).connect(output(ctx).duck);
-  const at = positions.get(name) ?? 0;
+  // Where it left off; another tune (a theme change) carries on from where the last one stopped (#335).
+  let at = positions.get(name) ?? 0;
+  if (stopped && stopped.name !== name && !samePlaylist(stopped.name, name)) {
+    const span = loop ?? Math.max(buffer.duration - NEXT, 1);
+    at = stopped.at % span;
+  }
   if (loop) {
     source.loop = true;
     source.loopStart = seams[name];
@@ -240,6 +268,8 @@ function stop(fade) {
   if (tunes[name].loop) positions.set(name, at % tunes[name].loop);
   else if (at < source.buffer.duration - NEXT && [...rounds.values()].some(r => r.playing === name)) positions.set(name, at);
   else positions.delete(name); // a carol cut short (hidden, a theme change) resumes where it was; one moved past starts over
+  // Where the music was, for the other theme's tune to carry on from (a carol in its last seconds included).
+  stopped = { name, at: tunes[name].loop ? at % tunes[name].loop : Math.max(at, 0) };
   current = null;
   try {
     gain.gain.cancelScheduledValues(now);
