@@ -280,6 +280,62 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
+  public async Task HideTheDealButtonWhileThePairingRevealIsUpAndShowItRightAfter()
+  {
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    cut.FindAll("[data-testid=deal]").Should().BeEmpty("the dealer can't deal blind while the pairing reveal is up");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=deal]").HasAttribute("disabled").Should().BeFalse());
+  }
+
+  [Fact]
+  public async Task HideTheBidPadWhileThePairingRevealIsUpAndShowItRightAfterItIsDismissed()
+  {
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    // Ana (seat 0, left of dealer Dee) is to bid once the hand is dealt.
+    await PushAsync(cut, Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "JD", "AH", "KS", "10S", "9C"));
+
+    cut.Find("[data-testid=pairing-reveal]");
+    cut.FindAll("[data-testid=bid-pad]").Should().BeEmpty("a newcomer can't bid blind while the pairing reveal is up");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=bid-pad]"));
+  }
+
+  [Fact]
+  public async Task HideTheSwapHandWhileThePairingRevealIsUp()
+  {
+    Session.MarkJustStarted(Code);
+    var cut = Open(Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "JD", "AH", "KS", "10S", "9C"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, HossSwap(["JH", "JD", "AH", "KS", "10S", "9C"]));
+
+    cut.Find("[data-testid=pairing-reveal]");
+    HandCards(cut).Should().Be(0, "the swap hand waits for the pairing reveal too");
+  }
+
+  [Fact]
+  public void ShowTheDealButtonAtOnceForAReturningPlayer()
+  {
+    SeenOnThisDevice();
+
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 0));
+
+    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
+    cut.Find("[data-testid=deal]");
+  }
+
+  [Fact]
   public void FollowThemeTokensAndReducedMotionInStyles()
   {
     var cssPath = Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "PairingReveal", "PairingReveal.razor.css");
