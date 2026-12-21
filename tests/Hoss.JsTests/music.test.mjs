@@ -441,3 +441,195 @@ test('the next carol of a round still starts from its beginning (#335)', async (
   await env.settle();
   assert.equal(tunes(env)[1].started.offset, 0);
 });
+
+// Issue #351: switching between the season's playlists (christmas-folk and christmas-arcade) keeps the same carol at the
+// same playback position, and the round's remaining carols.
+
+const styleOf = playlist => (playlist === 'christmas-folk' ? 'folk' : 'arcade');
+const otherStyle = playlist => (playlist === 'christmas-folk' ? 'christmas-arcade' : 'christmas-folk');
+const carolOf = track => track.replace(/-(folk|arcade)$/, '');
+
+// Starts a season playlist on a tapped page and returns helpers to read what plays and where it started.
+async function season(playlist, seed, durations) {
+  const { env, music } = await page();
+  if (durations) env.audio.durations = durations;
+  music.seed(seed);
+  music.want(playlist);
+  env.tap();
+  await env.settle();
+  const offsets = () => tunes(env).map(s => s.started.offset);
+  return { env, music, offsets, track: () => music.state().track };
+}
+
+for (const from of ['christmas-folk', 'christmas-arcade']) {
+  test(`keeps the same carol at the same position when switching from ${from} (#351)`, async () => {
+    // Every seed, so an independent shuffle of the other playlist cannot pass by chance.
+    for (let seed = 1; seed <= 12; seed++) {
+      const p = await season(from, seed);
+      const carol = p.track();
+      p.env.clock.advance(20000);
+      p.music.want(otherStyle(from));
+      await p.env.settle();
+      const expected = `${carolOf(carol)}-${styleOf(otherStyle(from))}`;
+      assert.equal(p.track(), expected, `seed ${seed}: ${carol} at 20 s, switched to ${otherStyle(from)}`);
+      assert.ok(Math.abs(p.offsets()[1] - 20) < 1e-9, `seed ${seed}: starts at ${p.offsets()[1]}, expected 20 s`);
+    }
+  });
+}
+
+test('clamps the carried position when the other theme\'s arrangement is shorter (#351)', async () => {
+  const p = await season('christmas-folk', 1, {
+    'silent-night-arcade.ogg': 15, 'deck-the-halls-arcade.ogg': 15, 'jingle-bells-arcade.ogg': 15,
+  });
+  const carol = carolOf(p.track());
+  p.env.clock.advance(20000);   // 20 s in, past the arcade arrangement's 15 s
+  p.music.want('christmas-arcade');
+  await p.env.settle();
+  assert.equal(p.track(), `${carol}-arcade`);
+  const at = p.offsets()[1];
+  assert.ok(at >= 0 && at < 15 - 2.5, `arcade starts at ${at}, expected inside its 15 s before the 2.5 s hand-over`);
+  p.env.clock.advance(100);
+  await p.env.settle();
+  assert.equal(p.track(), `${carol}-arcade`, 'the same carol is still playing a moment later');
+});
+
+test('hands over to the next carol from a clamped position in a shorter arrangement (#351)', async () => {
+  const p = await season('christmas-folk', 1, {
+    'silent-night-arcade.ogg': 15, 'deck-the-halls-arcade.ogg': 15, 'jingle-bells-arcade.ogg': 15,
+  });
+  const carol = carolOf(p.track());
+  p.env.clock.advance(20000);
+  p.music.want('christmas-arcade');
+  await p.env.settle();
+  const at = p.offsets()[1];
+  p.env.clock.advance(Math.max(15 - 2.5 - at, 0) * 1000 + 100);
+  await p.env.settle();
+  assert.notEqual(p.track(), `${carol}-arcade`, 'the next carol takes over as the clamped one fades');
+  assert.equal(p.offsets().at(-1), 0, 'the next carol starts from its beginning');
+});
+
+for (const from of ['christmas-folk', 'christmas-arcade']) {
+  test(`keeps the round's remaining carols after switching from ${from} (#351)`, async () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      // The round as it plays without a switch.
+      const plain = await season(from, seed);
+      const round = [carolOf(plain.track())];
+      for (let i = 0; i < 2; i++) {
+        plain.music.next();
+        await plain.env.settle();
+        round.push(carolOf(plain.track()));
+      }
+
+      const p = await season(from, seed);
+      const to = otherStyle(from);
+      p.env.clock.advance(20000);
+      p.music.want(to);
+      await p.env.settle();
+      const played = [carolOf(p.track())];
+      for (let i = 0; i < 2; i++) {
+        p.music.next();
+        await p.env.settle();
+        played.push(carolOf(p.track()));
+        assert.equal(p.offsets().at(-1), 0, `seed ${seed}: carol ${i + 2} of the round starts from its beginning`);
+        assert.ok(p.track().endsWith(`-${styleOf(to)}`), `seed ${seed}: ${p.track()} is in the ${to} style`);
+      }
+      assert.deepEqual(played, round, `seed ${seed}: the round after the switch`);
+      assert.equal(new Set(played).size, 3, `seed ${seed}: no carol twice in the round`);
+    }
+  });
+}
+
+test('switching back and forth keeps the carol, the position and the rest of the round (#351)', async () => {
+  const p = await season('christmas-folk', 2);
+  const carol = carolOf(p.track());
+  p.env.clock.advance(10000);
+  p.music.want('christmas-arcade');
+  await p.env.settle();
+  assert.equal(p.track(), `${carol}-arcade`);
+  p.env.clock.advance(5000);
+  p.music.want('christmas-folk');
+  await p.env.settle();
+  assert.equal(p.track(), `${carol}-folk`);
+  p.env.clock.advance(5000);
+  p.music.want('christmas-arcade');
+  await p.env.settle();
+  assert.equal(p.track(), `${carol}-arcade`);
+  const offsets = p.offsets();
+  [10, 15, 20].forEach((expected, i) =>
+    assert.ok(Math.abs(offsets[i + 1] - expected) < 1e-9, `switch ${i + 1} starts at ${offsets[i + 1]}, expected ${expected}`));
+
+  // The rest of the round, as folk plays it without switches.
+  const plain = await season('christmas-folk', 2);
+  plain.music.next();
+  await plain.env.settle();
+  const second = carolOf(plain.track());
+  plain.music.next();
+  await plain.env.settle();
+  const third = carolOf(plain.track());
+  p.music.next();
+  await p.env.settle();
+  assert.equal(carolOf(p.track()), second);
+  assert.equal(p.offsets().at(-1), 0);
+  p.music.want('christmas-folk');
+  await p.env.settle();
+  assert.equal(p.track(), `${second}-folk`, 'a later switch keeps the carol the round moved on to');
+  p.music.next();
+  await p.env.settle();
+  assert.equal(carolOf(p.track()), third);
+});
+
+test('keeps the carol and position across Music off, a theme change and Music on (#351)', async () => {
+  const p = await season('christmas-folk', 7);
+  const carol = carolOf(p.track());
+  p.env.clock.advance(12000);
+  p.music.want(null);   // Music off
+  await p.env.settle();
+  p.music.want('christmas-arcade');   // the theme changed meanwhile; Music on again
+  await p.env.settle();
+  assert.equal(p.track(), `${carol}-arcade`);
+  assert.ok(Math.abs(p.offsets()[1] - 12) < 1e-9, `starts at ${p.offsets()[1]}, expected 12 s`);
+  p.music.next();
+  await p.env.settle();
+  assert.notEqual(carolOf(p.track()), carol, 'the round moves on to another carol');
+  assert.equal(p.offsets().at(-1), 0);
+});
+
+test('a carol cut short by hiding the page, then shown in the other theme, resumes the same carol where it was (#351)', async () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const p = await season('christmas-arcade', seed);
+    const carol = carolOf(p.track());
+    p.env.clock.advance(9000);
+    p.env.hide();
+    await p.env.settle();
+    p.music.want('christmas-folk');
+    await p.env.settle();
+    p.env.show();
+    await p.env.settle();
+    assert.equal(p.track(), `${carol}-folk`, `seed ${seed}`);
+    assert.ok(Math.abs(p.offsets()[1] - 9) < 1e-9, `seed ${seed}: starts at ${p.offsets()[1]}, expected 9 s`);
+  }
+});
+
+test('a fresh round after all three carols, across switches, never repeats the carol just played (#351)', async () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const p = await season('christmas-folk', seed);
+    const played = [carolOf(p.track())];
+    let playlist = 'christmas-folk';
+    for (let i = 0; i < 8; i++) {
+      p.env.clock.advance(3000);
+      if (i % 2 === 0) {
+        playlist = otherStyle(playlist);
+        p.music.want(playlist);
+        await p.env.settle();
+        assert.equal(carolOf(p.track()), played.at(-1), `seed ${seed}: switch ${i} keeps the carol`);
+      }
+      p.music.next();
+      await p.env.settle();
+      played.push(carolOf(p.track()));
+    }
+    for (const start of [0, 3, 6]) {
+      assert.equal(new Set(played.slice(start, start + 3)).size, 3, `seed ${seed}: round ${played.slice(start, start + 3)}`);
+    }
+    played.slice(1).forEach((carol, i) => assert.notEqual(carol, played[i], `seed ${seed}: ${played.join(',')}`));
+  }
+});
