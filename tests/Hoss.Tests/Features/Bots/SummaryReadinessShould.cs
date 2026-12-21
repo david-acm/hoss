@@ -179,6 +179,42 @@ public class SummaryReadinessShould
       .WaitAsync(TimeSpan.FromSeconds(2));
   }
 
+  [Fact]
+  public void Evict_expired_entries_that_never_became_all_ready_once_the_table_is_full()
+  {
+    var readiness = new SummaryReadiness(_clock);
+    var game = ScoredHand(TwoHumansTwoBots, dealerSeat: 1);
+
+    // 1,024 hands nobody finishes dismissing (players never tap CONTINUE, or leave): none becomes AllReady.
+    for (var i = 0; i < 1024; i++)
+    {
+      _ = readiness.WaitForDealDelayAsync(100_000 + i, 1, TimeSpan.FromSeconds(15), CancellationToken.None);
+    }
+    readiness.TrackedGames.Should().Be(1024);
+
+    _clock.Advance(SummaryReadiness.KeepFor + TimeSpan.FromSeconds(1));
+    _ = readiness.WaitForDealDelayAsync(200_000, 1, TimeSpan.FromSeconds(15), CancellationToken.None);
+
+    readiness.TrackedGames.Should().Be(1, "expired hands nobody finished dismissing are dropped, so abandoned games never pile up");
+  }
+
+  [Fact]
+  public void Keep_a_partly_dismissed_hand_while_it_is_still_within_its_time()
+  {
+    var readiness = new SummaryReadiness(_clock);
+    var game = ScoredHand(TwoHumansTwoBots, dealerSeat: 1);
+
+    for (var i = 0; i < 1024; i++)
+      _ = readiness.WaitForDealDelayAsync(100_000 + i, 1, TimeSpan.FromSeconds(15), CancellationToken.None);
+    readiness.RecordDismiss(game, new PlayerId(1), AnnsToken, 1).Should().Be(SummaryDismissOutcome.Recorded);
+
+    _clock.Advance(TimeSpan.FromSeconds(20));
+    _ = readiness.WaitForDealDelayAsync(200_000, 1, TimeSpan.FromSeconds(15), CancellationToken.None);
+
+    readiness.RecordDismiss(game, new PlayerId(3), CidsToken, 1).Should().Be(SummaryDismissOutcome.AllReady,
+      "Ann's dismiss is still remembered while the hand is recent");
+  }
+
   private sealed class TickingClock : TimeProvider
   {
     private readonly List<Timer> _timers = [];

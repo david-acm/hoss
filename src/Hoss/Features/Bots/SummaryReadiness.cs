@@ -16,6 +16,15 @@ public sealed class SummaryReadiness(TimeProvider clock)
 {
   private const int Prune = 1024;
 
+  /// <summary>How long a hand's readiness is remembered before it can be dropped.</summary>
+  internal static readonly TimeSpan KeepFor = TimeSpan.FromMinutes(2);
+
+  /// <summary>How many games' readiness entries are held in memory.</summary>
+  internal int TrackedGames
+  {
+    get { lock (_gate) return _entries.Count; }
+  }
+
   private readonly Lock _gate = new();
   private readonly Dictionary<int, HandEntry> _entries = [];
 
