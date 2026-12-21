@@ -202,7 +202,7 @@ public sealed partial class PairingRevealShould : UiTest
 
     HandCards(cut).Should().Be(0, "the deal waits for the pairing reveal");
     Backs(cut).Should().Be(0, "the deal waits for the pairing reveal");
-    cut.FindAll("[data-testid=bid-board]").Should().BeEmpty("bidding waits for the deal, which waits for the reveal");
+    cut.FindAll("[data-testid=bidding]").Should().BeEmpty("bidding waits for the deal, which waits for the reveal");
 
     Clock.Advance(TimeSpan.FromSeconds(5));
 

@@ -57,8 +57,8 @@
           {
             <ReplaceSeat Seat="seat" ShowHard="Flags.IsOn(HossFeatures.HardBot)" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
           }
-          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
-                     Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, seat, 0)" />
+          <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(DealHeld ? 0 : view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
+                     Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, seat, 0)" />
         </div>
       }
     </div>
@@ -93,7 +93,7 @@
       }
       @* The bids, played like cards into the trick spots while bids go round, then gathered to the winner. Outside the
          stage scene for the same reason as the trick. *@
-      @if (view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
+      @if (!DealHeld && view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
       {
         <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" />
       }
@@ -103,6 +103,10 @@
       @if (view.Stage == GameStage.Playing)
       {
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
+      }
+      else if (DealHeld)
+      {
+        @* The deal waits for the pairing reveal: the felt stays as it is before the deal. *@
       }
       else if (view.Stage == GameStage.Bidding)
       {
@@ -173,12 +177,12 @@
           <div class="discard-ghost" data-testid="discard-ghost" @key="discarded"><PlayingCard Motion="discarded" /></div>
         }
       }
-      else if (view.Hand.Count > 0)
+      else if (view.Hand.Count > 0 && !DealHeld)
       {
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
               Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
-              Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
+              Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
       }
     </div>
 
@@ -355,6 +359,8 @@
       // listened (e.g. the dealer dealing as everyone arrives at the table): read once more to catch up.
       await Session.RefreshAsync();
     }
+    // Decided before the first paint (no prerender), so a newcomer's deal never flashes in before the pairing reveal.
+    await DecidePairingRevealAsync();
   }
 
   private void BackToLobbyIfNotStarted()
@@ -443,7 +449,6 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await WantSoundAsync();
-    await WatchForPairingRevealAsync();
     await WatchForPeekAsync();
     if (_cue is not { } cue)
       return;
@@ -557,28 +562,33 @@
   private bool _pairingChecked;
   private bool _pairingReveal;
 
+  /// <summary>The deal animation held back until the pairing reveal ended, played once the cards are on the table.</summary>
+  private bool _dealAfterReveal;
+
+  /// <summary>The pairing reveal is up: the deal (and the bidding on the felt) waits for it.</summary>
+  private bool DealHeld => _pairingReveal;
+
+  /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
+  private bool DealMotion => !DealHeld && (_motion.Dealt || (_dealAfterReveal && View is { Stage: GameStage.Bidding }));
+
   /// <summary>Shows the one-time newcomer pairing reveal at game start and remembers it on this device.</summary>
-  private async Task WatchForPairingRevealAsync()
+  private async Task DecidePairingRevealAsync()
   {
     if (_pairingChecked || View is not { } view)
       return;
-    var justStarted = Session.ConsumeJustStarted(GameId);
-    if (!PairingRevealRule.Eligible(view, justStarted))
-    {
-      _pairingChecked = true;
-      return;
-    }
     _pairingChecked = true;
-    if (await PairingMemory.SeenAsync())
+    var justStarted = Session.ConsumeJustStarted(GameId);
+    if (!PairingRevealRule.Eligible(view, justStarted) || await PairingMemory.SeenAsync())
       return;
     await PairingMemory.RememberAsync();
     _pairingReveal = true;
-    StateHasChanged();
   }
 
+  /// <summary>The pairing reveal is over (finished, tapped or Escaped away): the held deal, if any, plays now.</summary>
   private void PairingRevealDone()
   {
     _pairingReveal = false;
+    _dealAfterReveal = View is { } view && (view.Hand.Count > 0 || view.Game.Players.Any(p => p.Cards > 0));
     StateHasChanged();
   }
 
@@ -717,7 +727,7 @@
   /// <summary>Where a seat's dealt cards fly in from (CSS variables), while the deal runs.</summary>
   private string? DealFrom(TableView view, int seat)
   {
-    if (!_motion.Dealt)
+    if (!DealMotion)
       return null;
     var (x, y) = TableMotion.DealFrom(view, seat);
     return FormattableString.Invariant($"--deal-x: {x:0.##}; --deal-y: {y:0.##}");
