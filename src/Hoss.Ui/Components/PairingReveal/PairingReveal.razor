@@ -3,7 +3,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject TimeProvider Clock
-@* Newcomer pairing reveal at game start (issue 337): displays both teams in their team colours
+@* Pairing reveal at game start (issue 337): displays both teams in their team colours
    ("David & Kit vs. Ada & Vix") and animates each player's name chip directly to its seat around
    the table. Non-blocking (pointer-events: none) so controls remain tappable, and any tap or Escape
    dismisses it immediately. Under prefers-reduced-motion it fades in and out without sliding. *@

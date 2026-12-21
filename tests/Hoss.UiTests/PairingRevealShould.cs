@@ -309,7 +309,7 @@ public sealed partial class PairingRevealShould : UiTest
     await PushAsync(cut, Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "JD", "AH", "KS", "10S", "9C"));
 
     cut.Find("[data-testid=pairing-reveal]");
-    cut.FindAll("[data-testid=bid-pad]").Should().BeEmpty("a newcomer can't bid blind while the pairing reveal is up");
+    cut.FindAll("[data-testid=bid-pad]").Should().BeEmpty("a seated player can't bid blind while the pairing reveal is up");
 
     Clock.Advance(TimeSpan.FromSeconds(5));
 

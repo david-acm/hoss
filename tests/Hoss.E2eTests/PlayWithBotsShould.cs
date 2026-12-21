@@ -60,7 +60,7 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
   }
 
   [Fact]
-  public async Task RevealPartnershipsForANewcomerAfterReadyAndSkipForReturningPlayers()
+  public async Task RevealPartnershipsForEverySeatedPlayerAfterReady()
   {
     await using var context = await app.Browser.NewContextAsync(new()
     {

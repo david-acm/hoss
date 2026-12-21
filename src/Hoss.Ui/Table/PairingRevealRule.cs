@@ -3,7 +3,7 @@ using Hoss.Domain;
 namespace Hoss.Ui.Table;
 
 /// <summary>
-/// When the newcomer pairing reveal (issue 337) should run on the table: only for a seated player at a full
+/// When the pairing reveal (issue 337) should run on the table: for every seated player, new or returning, at a full
 /// four-player table at the very start of a game (no scored hand yet), either on a fresh ReadyToDeal table
 /// (hand 0) or right after arriving from the lobby or landing page (justStarted, even if a bot dealer already
 /// dealt hand 1 into Bidding). Pure.

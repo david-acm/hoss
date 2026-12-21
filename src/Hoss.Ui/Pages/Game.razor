@@ -9,7 +9,6 @@
 @inject TimeProvider Clock
 @inject SeatMemory Memory
 @inject ReactionHintMemory HintMemory
-@inject PairingRevealMemory PairingMemory
 @inject IJSRuntime JS
 @using Hoss.Features.SummaryReady
 
@@ -385,7 +384,7 @@
       // listened (e.g. the dealer dealing as everyone arrives at the table): read once more to catch up.
       await Session.RefreshAsync();
     }
-    // Decided before the first paint (no prerender), so a newcomer's deal never flashes in before the pairing reveal.
+    // Decided before the first paint (no prerender), so a seated player's deal never flashes in before the pairing reveal.
     await DecidePairingRevealAsync();
   }
 
@@ -597,16 +596,15 @@
   /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
   private bool DealMotion => !DealHeld && (_motion.Dealt || (_dealAfterReveal && View is { Stage: GameStage.Bidding }));
 
-  /// <summary>Shows the one-time newcomer pairing reveal at game start and remembers it on this device.</summary>
+  /// <summary>Shows the pairing reveal at game start to every seated player, new or returning.</summary>
   private async Task DecidePairingRevealAsync()
   {
     if (_pairingChecked || View is not { } view)
       return;
     _pairingChecked = true;
     var justStarted = Session.ConsumeJustStarted(GameId);
-    if (!PairingRevealRule.Eligible(view, justStarted) || await PairingMemory.SeenAsync())
+    if (!PairingRevealRule.Eligible(view, justStarted))
       return;
-    await PairingMemory.RememberAsync();
     _pairingReveal = true;
   }
 

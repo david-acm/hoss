@@ -1,4 +1,4 @@
-// Newcomer pairing reveal (issue 337): holds the two teams in the centre of the table, then measures each
+// Pairing reveal at game start (issue 337): holds the two teams in the centre of the table, then measures each
 // player's final seat badge around the table and writes --to-x / --to-y / --to-scale onto each chip before
 // switching data-phase to "fly". Any tap or Escape dismisses immediately without swallowing the tap.
 let activeStop = null;

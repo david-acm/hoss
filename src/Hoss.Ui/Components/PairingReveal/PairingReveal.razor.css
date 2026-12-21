@@ -1,4 +1,4 @@
-/* Newcomer pairing reveal at game start (issue 337):
+/* Pairing reveal at game start (issue 337):
    Shows both teams in their team colours, then glides each player's name chip straight into its seat badge
    around the table. Every colour and duration comes from the theme's CSS custom properties. */
 
