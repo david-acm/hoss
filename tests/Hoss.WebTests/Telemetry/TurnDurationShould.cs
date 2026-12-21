@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using Hoss.Domain;
+using Hoss.Telemetry;
+using Hoss.Ui.Table;
+using Hoss.Ui.Theme;
 using Hoss.Web;
 using Hoss.WebTests.Harness;
 using Microsoft.Extensions.Configuration;
@@ -32,6 +35,11 @@ public class TurnDurationShould(AppFixture fixture) : IntegrationTest(fixture)
     var histogram = meter.CreateHistogram<double>("hoss.turn.duration", "ms");
     histogram.Enabled.Should().BeTrue("AddHossTelemetry must subscribe the MeterProvider to Meter(\"Hoss.Gameplay\")");
   }
+
+  [Fact]
+  public void Keep_the_subtracted_trick_animation_in_step_with_the_default_themes_taken_trick() =>
+    TurnMetrics.TakenTrickAnimation.Should().Be(CardMotion.For(HossThemes.Default.Palette).TakenTrick,
+      "human trick-lead durations subtract the paced Wood TakenTrick, so a pacing change must update the constant too");
 
   [Fact]
   public async Task Record_human_turns_across_bidding_trump_hoss_swap_and_play_without_pii()
