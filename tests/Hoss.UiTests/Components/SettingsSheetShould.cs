@@ -42,6 +42,22 @@ public sealed class SettingsSheetShould : UiTest
   }
 
   [Fact]
+  public void HideSupportWhenTipJarIsOff()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = false });
+
+    Sheet().FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OfferSupportWhenTipJarIsOn()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    Sheet().FindAll("[data-testid=support-hoss]").Should().ContainSingle();
+  }
+
+  [Fact]
   public void SwitchSoundOffFromOn()
   {
     var cut = Sheet();

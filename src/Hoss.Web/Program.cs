@@ -34,7 +34,8 @@ builder.Services.AddHossHealth();
 
 // The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-builder.Services.AddHossUi();
+var tipsWebLink = Tips.ParseWebLink(builder.Configuration["Tips:WebLink"]);
+builder.Services.AddHossUi(tipsWebLink: tipsWebLink);
 
 var app = builder.Build();
 

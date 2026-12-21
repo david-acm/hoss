@@ -123,4 +123,49 @@ public sealed class GameWonShould : UiTest
 
     cut.Find("[data-testid=play-again]").HasAttribute("disabled").Should().BeTrue();
   }
+
+  [Fact]
+  public void HideSupportAfterTheGameWhenTipJarIsOff()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = false });
+
+    var cut = Open(Won());
+
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OfferSupportAfterTheGameWhenTipJarIsOn()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    var cut = Open(Won());
+
+    cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle();
+  }
+
+  [Fact]
+  public void NeverOfferSupportAfterALoss()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    var cut = Open(Won(), Ben);
+
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OpenAndCloseTheSupportSheetFromTheGameWonScreen()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    Api.Reply(HttpMethod.Post, "/api/usage", HttpStatusCode.NoContent);
+    var cut = Open(Won());
+
+    cut.Find("[data-testid=support-hoss]").Click();
+    cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
+
+    cut.Find("[data-testid=close-support]").Click();
+    cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();
+    cut.Find("[data-testid=game-won]").Should().NotBeNull();
+  }
 }

@@ -94,7 +94,8 @@ and again when it changes; the ways in: `JoinByCode` (the landing page's GOT A C
 `InviteOpened` (the visit began on a lobby, `/games/{id}`, and the visitor was not seated there: an invite link),
 `AppVisit` (once a visit, only in the iOS app: `Sharing.ByHost`) and `LastWayBots` / `LastWayFriends` /
 `LastWayJoined` (once a visit, from the device key `hoss-way-in`, how this device came in last time; nothing when the
-key is absent)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
+key is absent); optional tips: `TipSheetOpened` (the Support Hoss sheet opened from Settings or the game-won screen) and
+`TipThanked` (a tip completed; no amount or transaction id)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
 `FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
@@ -266,6 +267,18 @@ customEvents
                  "Hoss.CoachFollow", "Hoss.CoachScoring", "Hoss.LearnSkipped", "Hoss.LearnFinished")
 | summarize Visits = dcount(tostring(customDimensions.VisitId)) by Step = tostring(customDimensions.Usage)
 | extend Order = indexof("LearnStarted CoachSeats CoachDeal CoachBidding CoachYourBid CoachHoss CoachTrump CoachBars CoachOtherSuits CoachLead CoachFollow CoachScoring LearnSkipped LearnFinished", Step)
+| order by Order asc
+| project Step, Visits
+```
+
+**Optional tips, step by step** (visits that opened Support Hoss and visits that completed a tip; `tip-funnel.kql`):
+
+```kusto
+customEvents
+| where timestamp > ago(30d)
+| where name in ("Hoss.TipSheetOpened", "Hoss.TipThanked")
+| summarize Visits = dcount(tostring(customDimensions.VisitId)) by Step = tostring(customDimensions.Usage)
+| extend Order = indexof("TipSheetOpened TipThanked", Step)
 | order by Order asc
 | project Step, Visits
 ```

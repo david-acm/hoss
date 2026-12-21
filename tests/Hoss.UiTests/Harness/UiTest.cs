@@ -30,6 +30,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddSingleton(ApiAddress.SameOrigin);   // the web: pages outside the game open a new tab
     Services.AddSingleton(new Haptics());   // the web: the browser vibrates
     Services.AddSingleton(new MotionAccess());   // the web: the browser asks for the tilt itself
+    Services.AddSingleton(new Tips(webLink: new Uri("https://example.test/support")));   // the tip link in component tests
     Services.AddScoped(_ => new ThemeService(HossThemes.All));
     Services.AddScoped<Hoss.Ui.Text.UiLanguage>();
     Services.AddScoped<GameSettings>();
@@ -39,6 +40,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<SettingsMemory>();
     Services.AddScoped<WhatsNewMemory>();
     Services.AddScoped<ReactionHintMemory>();
+    Services.AddScoped<SupporterMemory>();
     Services.AddScoped<Hoss.Ui.Records.RecordMemory>();
     Services.AddSingleton(_ => new Hoss.Ui.WhatsNew.ReleaseNotes([]));   // no notes unless a test gives some (WhatsNewShould)
     Services.AddSingleton(new Sharing());   // the web: the browser's own share sheet, where it has one

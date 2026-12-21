@@ -37,6 +37,22 @@ public sealed partial record Words
       Wood = "Wooden table",
       Neon = "Neon",
       Language = "Language",
+      SupportHoss = "Support Hoss",
+      SupportLine = "Optional tips help pay for the server",
+    },
+    Support = new()
+    {
+      Title = "SUPPORT HOSS",
+      Close = "Close support",
+      Line = "Hoss is free and has no ads. If it brings you joy, an optional tip helps keep the table running.",
+      Coffee = "COFFEE",
+      Pizza = "PIZZA",
+      Feast = "FEAST",
+      Thanked = "Thank you for keeping Hoss at the table.",
+      Failed = "The tip couldn't be completed. Please try again.",
+      Unavailable = "Tips are not available right now.",
+      GameWonLink = "Enjoying Hoss? Support it",
+      WebSupport = "OPEN TIP PAGE",
     },
     Feedback = new()
     {

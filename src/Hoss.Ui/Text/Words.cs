@@ -26,6 +26,7 @@ public sealed partial record Words
 
   public required CornerWords Corner { get; init; }
   public required SettingsWords Settings { get; init; }
+  public required SupportWords Support { get; init; }
   public required FeedbackWords Feedback { get; init; }
   public required BotWords Bots { get; init; }
   public required LandingWords Landing { get; init; }
@@ -74,6 +75,24 @@ public sealed record SettingsWords
 
   /// <summary>The language row's title. Its two choices are each written in their own language, in no language's words.</summary>
   public required string Language { get; init; }
+  public required string SupportHoss { get; init; }
+  public required string SupportLine { get; init; }
+}
+
+/// <summary>The optional tip/support sheet and game-won link.</summary>
+public sealed record SupportWords
+{
+  public required string Title { get; init; }
+  public required string Close { get; init; }
+  public required string Line { get; init; }
+  public required string Coffee { get; init; }
+  public required string Pizza { get; init; }
+  public required string Feast { get; init; }
+  public required string Thanked { get; init; }
+  public required string Failed { get; init; }
+  public required string Unavailable { get; init; }
+  public required string GameWonLink { get; init; }
+  public required string WebSupport { get; init; }
 }
 
 /// <summary>The feedback dialog (Layout/FeedbackButton).</summary>
