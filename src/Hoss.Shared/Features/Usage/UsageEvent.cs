@@ -81,4 +81,7 @@ public enum UsageEvent
 
   /// <summary>The player completed a tip and thanked Hoss.</summary>
   TipThanked,
+
+  /// <summary>Stub for #303.</summary>
+  RatingAsked,
 }

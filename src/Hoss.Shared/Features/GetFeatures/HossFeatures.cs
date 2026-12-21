@@ -35,6 +35,9 @@ public static class HossFeatures
   public const string HardBot = nameof(HardBot);
   public const string TipJar = nameof(TipJar);
 
+  /// <summary>Stub for #303.</summary>
+  public const string RatingPrompt = nameof(RatingPrompt);
+
   /// <summary>
   /// Hoss in Spanish (docs/spanish-glossary.md). Off: every page is English and Settings has no language row, whatever
   /// the device's language or an earlier pick. On: the device's language (any <c>es-*</c> is Spanish) or the player's pick.
@@ -57,5 +60,6 @@ public static class HossFeatures
     [HardBot] = false,
     [Spanish] = false,
     [TipJar] = false,
+    [RatingPrompt] = false,
   };
 }

@@ -24,7 +24,7 @@ public static class HossUi
   public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress = null, Func<Uri, Task>? openLink = null,
     Func<Uri, string, Task>? share = null, Func<string, Task>? haptic = null, bool featuresFromApi = false,
     Func<Task>? motion = null, Func<Task<IReadOnlyList<TipOffer>>>? loadTips = null,
-    Func<TipSize, Task<TipResult>>? tip = null, Uri? tipsWebLink = null, Uri? appStoreUrl = null)
+    Func<TipSize, Task<TipResult>>? tip = null, Uri? tipsWebLink = null, Uri? appStoreUrl = null, Func<Task>? review = null)
   {
     services.AddMudServices();
     var api = new ApiAddress(apiAddress);
