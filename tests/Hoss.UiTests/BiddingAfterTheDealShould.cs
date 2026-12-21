@@ -138,4 +138,22 @@ public sealed class BiddingAfterTheDealShould : UiTest
     await AdvanceAsync(cut, Timing.DealSettled(reducedMotion: false));
     cut.WaitForAssertion(() => cut.Find("[data-testid=bid-pad]"));
   }
+
+  [Fact]
+  public async Task LandTheBidsMadeDuringTheDealInTheOrderTheyWereMade()
+  {
+    var cut = Open(BeforeTheDeal(dealer: 1));
+    // Ben deals; Cy (seat 2, across) and then Dee (seat 3, Ana's right) pass while the cards are still landing.
+    await PushAsync(cut, JustDealt(dealer: 1, current: 2));
+    await PushAsync(cut, JustDealt(dealer: 1, current: 3, (2, Bid.Pass)));
+    await PushAsync(cut, JustDealt(dealer: 1, current: 0, (2, Bid.Pass), (3, Bid.Pass)));
+
+    await AdvanceAsync(cut, Timing.DealSettled(reducedMotion: false));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=bid-pad]"));
+    var stagger = Timing.Cards.Stagger;
+    cut.Find("[data-testid=bid-top] .card-motion").GetAttribute("style").Should().BeNull("Cy's pass lands first");
+    cut.Find("[data-testid=bid-right] .card-motion").GetAttribute("style")
+      .Should().Be($"--arrive-delay: {(long)stagger.TotalMilliseconds}ms", "Dee's pass lands a stagger later");
+  }
 }
