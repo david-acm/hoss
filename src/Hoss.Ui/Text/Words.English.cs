@@ -130,6 +130,7 @@ public sealed partial record Words
       ChangeName = "Change name",
       NewToHoss = "New to Hoss?",
       LearnToPlay = "LEARN TO PLAY",
+      DownloadInAppStore = "Download in the App Store",
       WhatsNew = "What's new",
       Records = "Records",
       NewSince = "NEW SINCE YOU LAST PLAYED",
