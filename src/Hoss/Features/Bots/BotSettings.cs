@@ -34,9 +34,18 @@ public sealed class BotSettings
   /// </summary>
   public TimeSpan DealDelay { get; set; } = TimeSpan.FromSeconds(15);
 
-  /// <summary>Stub (red).</summary>
-  public TimeSpan FirstBidDelay { get; set; }
+  /// <summary>
+  /// Added to the bot's move delay before the first bid of a hand: the page holds the bidding until the dealt cards
+  /// have landed (the slower theme, wood: 23 deal steps of 49 ms and a 416 ms flight, about 1.55 s) and the table has
+  /// rested a second (StageTiming.DealSettled in Hoss.Ui), so the bot starts thinking only once the bidding is on
+  /// screen and nobody sees a bid while the cards are still flying (#352).
+  /// </summary>
+  public TimeSpan FirstBidDelay { get; set; } = TimeSpan.FromMilliseconds(2600);
 
-  /// <summary>Stub (red).</summary>
-  public TimeSpan RevealDelay { get; set; }
+  /// <summary>
+  /// Added too before the first bid of a game whose first hand a bot dealt: the page held that deal back behind the
+  /// pairing reveal (about 2.24 s on wood), which starts as the table opens, a move delay (at least 1.1 s) before the
+  /// bot dealt. What is left of it, with room for the page to open. A person deals only once their reveal is over.
+  /// </summary>
+  public TimeSpan RevealDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
 }

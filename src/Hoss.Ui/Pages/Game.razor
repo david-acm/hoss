@@ -107,20 +107,20 @@
       }
       @* The bids, played like cards into the trick spots while bids go round, then gathered to the winner. Outside the
          stage scene for the same reason as the trick. *@
-      @if (!DealHeld && view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
+      @if (!BiddingHeld && view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing)
       {
         <BidCards Slots="view.BidSlots" GatherTo="view.BidsGatherTo" Placed="_motion.BidsPlaced" Raised="_motion.HighBidRaised" />
       }
       @* One scene per stage, keyed by it: a new stage slides onto the felt instead of swapping in, once what was
          leaving it has gone (--enter-delay). *@
-      <div class="scene" @key="view.Stage" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)" style="@Waits(_sceneWait)">
+      <div class="scene" @key="SceneKey(view)" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)" style="@Waits(_sceneWait)">
       @if (view.Stage == GameStage.Playing)
       {
         <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
       }
-      else if (DealHeld)
+      else if (BiddingHeld)
       {
-        @* The deal waits for the pairing reveal: the felt stays as it is before the deal. *@
+        @* The deal waits for the pairing reveal, and the bidding for the deal to land (issue 352): the felt stays clear. *@
       }
       else if (view.Stage == GameStage.Bidding)
       {
@@ -172,11 +172,12 @@
     </div>
 
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
-    <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove" Arrived="_moveArrived"
+    <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove && !BiddingHeld" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.ErrorIn(W) ?? SwapStatus(view) ?? view.Status)" Detail="@view.StatusDetail" Hint="@BidHintOf(view)" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == IdleReminder.MoveOf(view) ? n.Count : 0)"
+                Text="@(Session.ErrorIn(W) ?? SwapStatus(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
+                Detail="@(BiddingHeld ? null : view.StatusDetail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek" />
-    <IdleReminder @ref="_reminder" Move="@IdleReminder.MoveOf(view)" OnNudge="NudgeAsync" />
+    <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
@@ -200,10 +201,11 @@
       }
     </div>
 
-    <div class="actions" @key="TableMotion.ActionOf(view)" data-enter="@(_motion.ActionEntered ? "true" : null)" style="@Waits(_actionWait)">
-      @if (DealHeld)
+    <div class="actions" @key="(BiddingHeld ? TableAction.None : TableMotion.ActionOf(view))" data-enter="@(_motion.ActionEntered ? "true" : null)" style="@Waits(_actionWait)">
+      @if (BiddingHeld)
       {
-        @* The table's actions wait for the pairing reveal, so nobody deals or bids blind (issue 337). *@
+        @* The table's actions wait for the pairing reveal, so nobody deals or bids blind (issue 337), and the bid pad
+           for the dealt cards to land (issue 352). *@
       }
       else if (view.IsAway)
       {
@@ -462,6 +464,58 @@
       _trumpWait = wait;
     if (TableMotion.JustReceived(before, view))
       _receivedUntil = now + timing.Received;
+    if (_motion.Dealt && view.Game.HandNumber != before.Game.HandNumber)
+      HoldBidding(view.Game.HandNumber);
+  }
+
+  // The bidding waits for the deal (issue 352): a new hand's bids, bid pad and YOUR BID come in once the dealt cards have
+  // landed and the table has rested (StageTiming.DealSettled); a bid that arrived meanwhile lands then. The bots' first
+  // bid waits as long on the server (BotSettings.FirstBidDelay), so normally there is none.
+  private int? _biddingHand;
+  private DateTimeOffset _biddingAt;
+  private CancellationTokenSource? _biddingWait;
+
+  // prefers-reduced-motion (hoss-card-motion.js): the deal only fades in, so the bidding waits a fade, not a deal.
+  private bool _reducedMotion;
+
+  /// <summary>The pairing reveal is up, or this hand's bidding waits for its deal to land.</summary>
+  private bool BiddingHeld => DealHeld
+    || View is { Stage: GameStage.Bidding } view && view.Game.HandNumber == _biddingHand && Clock.GetUtcNow() < _biddingAt;
+
+  private object SceneKey(TableView view) => BiddingHeld ? $"{view.Stage}-held" : view.Stage;
+
+  private string? MoveOf(TableView view) => BiddingHeld ? null : IdleReminder.MoveOf(view);
+
+  private void HoldBidding(int hand)
+  {
+    var now = Clock.GetUtcNow();
+    (_biddingHand, _biddingAt) = (hand, now + StageTiming.For(Themes.Current).DealSettled(_reducedMotion));
+    if (_biddingAt > _tableFreeAt)
+      _tableFreeAt = _biddingAt;
+    _biddingWait?.Cancel();
+    var wait = _biddingWait = new CancellationTokenSource();
+    _ = Task.Delay(_biddingAt - now, Clock, wait.Token).ContinueWith(t =>
+    {
+      if (!t.IsCanceled)
+        _ = InvokeAsync(() => ReleaseBidding(hand));
+    }, TaskScheduler.Default);
+  }
+
+  /// <summary>The deal has settled: the bidding comes in, the bids made meanwhile landing in the order they were made.</summary>
+  private void ReleaseBidding(int hand)
+  {
+    if (View is not { Stage: GameStage.Bidding } view || view.Game.HandNumber != hand || DealHeld)
+      return;
+    _motion = _motion with
+    {
+      SceneEntered = true,
+      ActionEntered = TableMotion.ActionOf(view) != TableAction.None,
+      BidsPlaced = view.Game.Bids.Select(b => b.Seat).ToHashSet(),
+      HighBidRaised = view.HighBid is not null,
+    };
+    (_sceneWait, _actionWait) = (TimeSpan.Zero, TimeSpan.Zero);
+    _moveArrived = view.IsMyMove;
+    StateHasChanged();
   }
 
   private static string? Waits(TimeSpan wait) => wait > TimeSpan.Zero ? $"--enter-delay: {(long)wait.TotalMilliseconds}ms" : null;
@@ -473,6 +527,8 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
+    if (firstRender)
+      await ReadReducedMotionAsync();
     await WantSoundAsync();
     await WatchForPeekAsync();
     if (_cue is not { } cue)
@@ -482,6 +538,18 @@
   }
 
   private bool _soundWanted;
+
+  private async Task ReadReducedMotionAsync()
+  {
+    try
+    {
+      _reducedMotion = await JS.InvokeAsync<bool>("hossMotion.reduced");
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No script (or no page): the full deal's wait, the longer one, is the safe side.
+    }
+  }
 
   /// <summary>
   /// Tells hoss-feedback.js whether sound is wanted, whenever that changes (Sound is on from the start): browsers start
@@ -613,6 +681,8 @@
   {
     _pairingReveal = false;
     _dealAfterReveal = View is { } view && (view.Hand.Count > 0 || view.Game.Players.Any(p => p.Cards > 0));
+    if (_dealAfterReveal && View is { Stage: GameStage.Bidding } dealt)
+      HoldBidding(dealt.Game.HandNumber);   // the deal the reveal held back lands now; the bidding waits for it
     StateHasChanged();
   }
 
@@ -1272,6 +1342,7 @@
   {
     _lesson?.End();
     _peekWait?.Cancel();
+    _biddingWait?.Cancel();
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
     Flags.Changed -= OnSessionChanged;
