@@ -24,7 +24,7 @@ public static class HossUi
   public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress = null, Func<Uri, Task>? openLink = null,
     Func<Uri, string, Task>? share = null, Func<string, Task>? haptic = null, bool featuresFromApi = false,
     Func<Task>? motion = null, Func<Task<IReadOnlyList<TipOffer>>>? loadTips = null,
-    Func<TipSize, Task<TipResult>>? tip = null, Uri? tipsWebLink = null)
+    Func<TipSize, Task<TipResult>>? tip = null, Uri? tipsWebLink = null, Uri? appStoreUrl = null)
   {
     services.AddMudServices();
     var api = new ApiAddress(apiAddress);
@@ -34,6 +34,7 @@ public static class HossUi
     services.AddSingleton(new Haptics(haptic));
     services.AddSingleton(new MotionAccess(motion));
     services.AddSingleton(new Tips(loadTips, tip, tipsWebLink));
+    services.AddSingleton(new AppStoreListing(openLink is null ? appStoreUrl : null));
     services.TryAddSingleton(new FeatureFlags());   // the web host registers its own first and keeps it up to date
     services.AddSingleton(new FeatureFetch(featuresFromApi));
     // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
