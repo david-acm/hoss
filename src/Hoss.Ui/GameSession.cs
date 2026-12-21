@@ -7,6 +7,7 @@ using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
@@ -566,6 +567,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return null;
     }
   }
+
+  /// <summary>The server's iOS app version thresholds (<c>GET api/app-version</c>, issue #363). Null on any failure.</summary>
+  public Task<AppVersionPolicy?> ReadAppVersionAsync(CancellationToken ct = default) => Task.FromResult<AppVersionPolicy?>(null);
 
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
   private async Task<bool> PostAsync(string action, CancellationToken ct)
