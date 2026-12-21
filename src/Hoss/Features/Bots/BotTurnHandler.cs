@@ -4,6 +4,7 @@ using Hoss.Features.DealHand;
 using Hoss.Telemetry;
 using JasperFx;
 using Microsoft.Extensions.Logging;
+using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.Polecat;
 using Wolverine.Runtime.Handlers;
@@ -34,10 +35,15 @@ public static class BotTurnHandler
     [WriteAggregate(nameof(BotTurn.StreamKey))] HossGame game,
     Shuffler shuffler,
     TurnMetrics turns,
+    BotMetrics bots,
+    Envelope envelope,
     ILogger<BotTurn> logger)
   {
     System.Diagnostics.Activity.Current?.SetTag(Telemetry.Tags.GameId, turn.GameId);   // find a game's bot turns in its traces
-    if (game.Version != turn.Version || BotTurn.Due(game) is not { } due || due.Seat != turn.Seat)
+    bots.QueueWaited(BotMetrics.BotTurnMessage, envelope.SentAt);
+    var stale = game.Version != turn.Version || BotTurn.Due(game) is not { } due || due.Seat != turn.Seat;
+    bots.TurnStarted(turn.DueAt, game, turn.Seat, stale);
+    if (stale)
       return (new Events(), null);
 
     var bot = game.Players.Single(p => p.Seat == turn.Seat);
