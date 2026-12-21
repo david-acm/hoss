@@ -73,4 +73,30 @@ public sealed class LandingSupportShould : UiTest
     cut.Find("[data-testid=close-support]").Click();
     cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();
   }
+
+  // Owner feedback on #373: the link stands out a little, a small heart in the theme's red before its words.
+  [Fact]
+  public void MarkTheFooterSupportLinkWithAHeart()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+
+    var link = Render<Home>().Find("[data-testid=support-hoss-landing]");
+
+    var heart = link.QuerySelector("[data-testid=support-heart]");
+    heart.Should().NotBeNull();
+    heart!.GetAttribute("aria-hidden").Should().Be("true");
+  }
+
+  // On a phone the link takes a row of its own, so the quiet links never wrap with a dot left hanging (#373).
+  [Fact]
+  public void KeepTheSupportLinkOutOfTheDottedRow()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true, [HossFeatures.Records] = true });
+
+    var foot = Render<Home>().Find("footer.foot");
+
+    var link = foot.QuerySelector("[data-testid=support-hoss-landing]")!;
+    link.ClassList.Should().Contain("support-hoss-link");
+    link.NextElementSibling!.ClassList.Should().Contain("support-dot", "its separator shows only where the foot is one row");
+  }
 }

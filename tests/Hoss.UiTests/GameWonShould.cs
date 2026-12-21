@@ -201,7 +201,7 @@ public sealed class GameWonShould : UiTest
     var cut = Open(Won());
 
     cut.WaitForAssertion(() =>
-      TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("Enjoying Hoss? Support it"));
+      TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT HOSS"));
     var saved = LastTipPromptWrite();
     saved.Should().NotBeNull();
     saved!.Value.GetProperty("winsSinceShown").GetInt32().Should().Be(0);
@@ -226,7 +226,7 @@ public sealed class GameWonShould : UiTest
     if (shouldShow)
     {
       cut.WaitForAssertion(() =>
-        TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("Good game! Help keep Hoss at the table"));
+        TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT HOSS"));
       var saved = LastTipPromptWrite()!.Value;
       saved.GetProperty("winsSinceShown").GetInt32().Should().Be(0);
       saved.GetProperty("shownCount").GetInt32().Should().Be(2);
@@ -261,31 +261,100 @@ public sealed class GameWonShould : UiTest
     second.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
   }
 
+  // Owner feedback on #373: a short label, so the button keeps its height and padding in both languages.
   [Theory]
-  [InlineData(0, "Enjoying Hoss? Support it", "¿Disfrutas Hoss? Apóyalo")]
-  [InlineData(1, "Good game! Help keep Hoss at the table", "¡Buen juego! Ayuda a mantener a Hoss en la mesa")]
-  [InlineData(2, "Hoss is free and has no ads. An optional tip helps", "Hoss es gratis y no tiene anuncios. Una propina opcional ayuda")]
-  [InlineData(3, "Thanks for playing. Want to support Hoss?", "Gracias por jugar. ¿Quieres apoyar a Hoss?")]
-  [InlineData(4, "Won this one together. Keep the table going?", "Ganamos esta juntos. ¿Seguimos con la mesa?")]
-  [InlineData(5, "If Hoss brings you joy, a small tip helps", "Si Hoss te alegra, una pequeña propina ayuda")]
-  [InlineData(6, "Enjoying Hoss? Support it", "¿Disfrutas Hoss? Apóyalo")]
-  public void RotateGameWonSupportCopyDeterministicallyInEnglishAndSpanish(int shownCount, string english, string spanish)
+  [InlineData(0)]
+  [InlineData(1)]
+  [InlineData(6)]
+  public void LabelTheSupportButtonShortlyInEnglishAndSpanish(int shownCount)
   {
     Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true, ["Spanish"] = true });
     var oldDate = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime).AddDays(-20).ToString("yyyy-MM-dd");
     SeedTipPrompt(winsSinceShown: 5, shownCount: shownCount, lastShownAt: shownCount == 0 ? null : oldDate, lastCountedGame: Code - 1);
 
     var cut = Open(Won());
-    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be(english));
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=support-hoss]")).Should().Be("SUPPORT HOSS"));
 
-    // Redrawing in Spanish keeps the exact same rotated line index without double-counting.
+    // Redrawing in Spanish keeps the button without counting the game twice.
     var writesBefore = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
     var cutEs = Render<Game>(p => p
       .AddCascadingValue(Words.Spanish)
       .Add(g => g.GameId, Code));
-    cutEs.WaitForAssertion(() => TextOf(cutEs.Find("[data-testid=support-hoss]")).Should().Be(spanish));
+    cutEs.WaitForAssertion(() => TextOf(cutEs.Find("[data-testid=support-hoss]")).Should().Be("APOYA A HOSS"));
     var writesAfter = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
     writesAfter.Should().Be(writesBefore, "redrawing the same game must not count it twice");
+  }
+
+  private static IReadOnlyList<string?> Actions(IRenderedComponent<Game> cut) =>
+    [.. cut.FindAll(".actions button").Select(b => b.GetAttribute("data-testid"))];
+
+  // Owner feedback on #373: two buttons at the foot. Offered support: PLAY AGAIN + SUPPORT HOSS, HOME a corner icon.
+  [Fact]
+  public void PutSupportBesidePlayAgainAndHomeInTheCornerWhenSupportIsOffered()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+
+    cut.WaitForAssertion(() => Actions(cut).Should().Equal("play-again", "support-hoss"));
+    cut.Find("[data-testid=support-hoss] [data-testid=support-heart]").GetAttribute("aria-hidden").Should().Be("true");
+    var home = cut.Find("[data-testid=home-corner]");
+    home.GetAttribute("aria-label").Should().Be("Home");
+    cut.FindAll("[data-testid=home]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void GoHomeFromTheCornerWhenSupportIsOffered()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=home-corner]").Should().NotBeNull());
+
+    cut.Find("[data-testid=home-corner]").Click();
+
+    Navigation.Uri.Should().Be(Navigation.BaseUri);
+  }
+
+  [Fact]
+  public void NameTheCornerHomeButtonInSpanish()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true, ["Spanish"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    Open(Won());
+
+    var es = Render<Game>(p => p.AddCascadingValue(Words.Spanish).Add(g => g.GameId, Code));
+
+    es.WaitForAssertion(() => es.Find("[data-testid=home-corner]").GetAttribute("aria-label").Should().Be("Inicio"));
+  }
+
+  // A supporter (or a win with no prompt due) keeps the two buttons it had: PLAY AGAIN + HOME, and no corner icon.
+  [Fact]
+  public void KeepHomeBesidePlayAgainForSupporters()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    JSInterop.Setup<string?>("localStorage.getItem", SupporterMemory.StorageKey).SetResult("true");
+    SeedTipPrompt(winsSinceShown: 5, shownCount: 0, lastCountedGame: Code - 1);
+
+    var cut = Open(Won());
+
+    Actions(cut).Should().Equal("play-again", "home");
+    cut.FindAll("[data-testid=home-corner]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task BringHomeBackBesidePlayAgainOncePlayerBecomesASupporter()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=home-corner]").Should().ContainSingle());
+
+    await Services.GetRequiredService<SupporterMemory>().ThankAsync();
+
+    cut.WaitForAssertion(() => Actions(cut).Should().Equal("play-again", "home"));
+    cut.FindAll("[data-testid=home-corner]").Should().BeEmpty();
   }
 
   [Fact]
