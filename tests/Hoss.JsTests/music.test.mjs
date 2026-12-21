@@ -53,13 +53,13 @@ test('starts at once on a page that already had a tap', async () => {
   assert.equal(music.state().track, 'night-shift');
 });
 
-test('fades in to one quiet level', async () => {
+test('fades in quickly to its quiet level', async () => {
   const { env, music } = await page();
   music.want('night-shift');
   env.tap();
   await env.settle();
   const fade = tunes(env)[0].outputs[0].gain.events;
-  assert.deepEqual(fade, [['set', 0.0001, 0], ['exponential', 0.045, 1.5]]);
+  assert.deepEqual(fade, [['set', 0.0001, 0], ['exponential', 0.045 * 1.79, 0.05]]);   // night-shift's own gain (#335)
 });
 
 test('takes AAC where the browser cannot play Opus, and the other format when one fails', async () => {
@@ -119,7 +119,7 @@ test('takes no notice of a name it does not know, and stops for none', async () 
   assert.ok(playing.stopped > 0, 'faded out, then stopped');
 });
 
-test('cross-fades to the other theme\'s tune and comes back where it left off', async () => {
+test('cross-fades to the other theme\'s tune and carries the playback position on', async () => {
   const { env, music } = await page();
   music.want('brass-rail-waltz');
   env.tap();
@@ -132,7 +132,7 @@ test('cross-fades to the other theme\'s tune and comes back where it left off', 
   env.clock.advance(5000);
   music.want('brass-rail-waltz');
   await env.settle();
-  assert.deepEqual(tunes(env)[2].started, { at: 15, offset: 0.41 + 10 }, 'the waltz resumes 10 s into its loop');
+  assert.deepEqual(tunes(env)[2].started, { at: 15, offset: 0.41 + 15 }, 'the waltz carries on 15 s into its loop, where neon was');
 });
 
 test('fades out while the page is hidden and back in where it left off when it is shown', async () => {
@@ -334,4 +334,110 @@ test('a change of wish while a tune loads plays the newer wish', async () => {
   release();
   await env.settle();
   assert.equal(music.state().track, 'brass-rail-waltz');
+});
+
+// Issue #335: the music's level across the themes, the playback position across a theme change, and the startup ramp.
+
+// The gain a started tune's own GainNode ends its fade-in at (its level).
+const levelOf = source => source.outputs[0].gain.events.filter(e => e[0] === 'exponential').at(-1);
+
+async function started(name, options) {
+  const p = await page(options);
+  p.music.seed(11);
+  p.music.want(name);
+  p.env.tap();
+  await p.env.settle();
+  return p;
+}
+
+test('plays the neon tune at the level the wooden tune is heard at (#335)', async () => {
+  const wood = await started('brass-rail-waltz');
+  const neon = await started('night-shift');
+  const woodLevel = levelOf(tunes(wood.env)[0])[1];
+  const neonLevel = levelOf(tunes(neon.env)[0])[1];
+  assert.equal(woodLevel, 0.045, 'the wooden tune keeps the level the owner set');
+  // night-shift is heard about 5 dB under the waltz on a small speaker (its energy sits in the bass): +5.1 dB.
+  assert.ok(Math.abs(20 * Math.log10(neonLevel / woodLevel) - 5.1) < 0.3,
+    `neon plays ${(20 * Math.log10(neonLevel / woodLevel)).toFixed(2)} dB over wood, expected about +5.1 dB`);
+});
+
+test('plays the neon carols at the level the wooden carols are heard at (#335)', async () => {
+  const level = async name => {
+    const p = await started(name);
+    return levelOf(tunes(p.env)[0])[1];
+  };
+  const folk = await level('christmas-folk');
+  const arcade = await level('christmas-arcade');
+  assert.ok(Math.abs(20 * Math.log10(folk / 0.045)) < 0.6, 'the folk carols stay within 0.6 dB of the wooden level');
+  assert.ok(20 * Math.log10(arcade / folk) > 4.5,
+    `arcade carols play ${(20 * Math.log10(arcade / folk)).toFixed(2)} dB over the folk carols, expected over 4.5 dB`);
+});
+
+test('keeps the playback position when switching themes, both ways (#335)', async () => {
+  const { env, music } = await page();
+  music.want('brass-rail-waltz');
+  env.tap();
+  await env.settle();
+  env.clock.advance(10000);
+  music.want('night-shift');
+  await env.settle();
+  assert.equal(music.state().track, 'night-shift');
+  assert.ok(Math.abs(tunes(env)[1].started.offset - (0.495 + 10)) < 1e-9,
+    `neon starts at ${tunes(env)[1].started.offset}, expected 10 s into its loop`);
+  env.clock.advance(5000);
+  music.want('brass-rail-waltz');
+  await env.settle();
+  assert.ok(Math.abs(tunes(env)[2].started.offset - (0.41 + 15)) < 1e-9,
+    `wood starts at ${tunes(env)[2].started.offset}, expected 15 s into its loop`);
+});
+
+test('wraps the carried position into a shorter loop (#335)', async () => {
+  const { env, music } = await page();
+  music.want('night-shift');
+  env.tap();
+  await env.settle();
+  env.clock.advance(36000);   // 36 s into the 40 s neon loop
+  music.want('brass-rail-waltz');
+  await env.settle();
+  const into = tunes(env)[1].started.offset - 0.41;
+  assert.ok(Math.abs(into - (36 - 32.75)) < 1e-6, `wood starts ${into} s into its 32.75 s loop, expected 3.25 s`);
+});
+
+test('keeps the playback position when switching themes in the Christmas season (#335)', async () => {
+  const { env, music } = await page();
+  music.seed(5);
+  music.want('christmas-folk');
+  env.tap();
+  await env.settle();
+  env.clock.advance(20000);
+  music.want('christmas-arcade');
+  await env.settle();
+  assert.ok(['silent-night-arcade', 'deck-the-halls-arcade', 'jingle-bells-arcade'].includes(music.state().track));
+  assert.ok(Math.abs(tunes(env)[1].started.offset - 20) < 1e-9,
+    `the arcade carol starts at ${tunes(env)[1].started.offset}, expected 20 s`);
+});
+test('comes in cleanly, with no long startup ramp, on launch and on a theme change (#335)', async () => {
+  const { env, music } = await page();
+  music.want('brass-rail-waltz');
+  env.tap();
+  await env.settle();
+  const launch = levelOf(tunes(env)[0]);
+  assert.ok(launch[2] <= 0.1, `launch fade-in takes ${launch[2]} s, expected 0.1 s at most`);
+  env.clock.advance(10000);
+  music.want('night-shift');
+  await env.settle();
+  const swap = levelOf(tunes(env)[1]);
+  assert.ok(swap[2] - 10 <= 0.1, `theme change fade-in takes ${swap[2] - 10} s, expected 0.1 s at most`);
+});
+
+test('the next carol of a round still starts from its beginning (#335)', async () => {
+  const { env, music } = await page();
+  music.seed(5);
+  music.want('christmas-folk');
+  env.tap();
+  await env.settle();
+  env.clock.advance(20000);
+  music.next();
+  await env.settle();
+  assert.equal(tunes(env)[1].started.offset, 0);
 });
