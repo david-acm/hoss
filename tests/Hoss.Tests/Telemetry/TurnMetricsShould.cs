@@ -1,6 +1,7 @@
 using System.Diagnostics.Metrics;
 using Hoss.Domain;
 using Hoss.Features.AskPartnerCard;
+using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.LeaveGame;
@@ -10,6 +11,7 @@ using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.ReturnToSeat;
 using Hoss.Features.SelectTrump;
 using Hoss.Telemetry;
+using Microsoft.Extensions.Logging.Abstractions;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.Tests.Telemetry;
@@ -313,6 +315,64 @@ public class TurnMetricsShould
     listener.Recorded.Should().BeEmpty("game 1's stale clock was pruned");
   }
 
+  [Fact]
+  public void Wire_every_turn_endpoint_and_bot_handler_to_turn_metrics()
+  {
+    var clock = new StoppedClock();
+    using var metrics = new TurnMetrics(clock);
+    using var listener = new Capture(metrics);
+    var shuffler = new Shuffler(new Random(42));
+    var log = NullLogger<Hoss.Features.Rejection>.Instance;
+
+    var game = ReadyTable(100008);
+    var (_, dealEvents, _) = DealHandEndpoint.Post(100008, new DealHand(new PlayerId(2)), shuffler, game, metrics, log);
+    game = HossGame.Fold(game, dealEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1000));
+    var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, log);
+    game = HossGame.Fold(game, bidEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1000));
+    var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, 2, new BidRequest(Bid.Pass), game, metrics, log);
+    game = HossGame.Fold(game, passEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1000));
+    var (_, trumpEvents, _) = SelectTrumpEndpoint.Post(100008, 3, new TrumpRequest(Suit.Hearts), game, metrics, log);
+    game = HossGame.Fold(game, trumpEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1000));
+    var (_, askEvents, _) = AskPartnerCardEndpoint.Post(100008, 3, new PartnerCardBody(PartnerCardRequest.BestCard, null, game.Hands[new Seat(2)][0]), game, metrics, log);
+    game = HossGame.Fold(game, askEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1000));
+    var (_, giveEvents, _) = GivePartnerCardEndpoint.Post(100008, 1, new GiveCardBody(game.Hands[new Seat(0)][0]), game, metrics, log);
+    game = HossGame.Fold(game, giveEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1000));
+    var (_, playEvents, _) = PlayCardEndpoint.Post(100008, 3, new CardRequest(game.Hands[new Seat(2)][0]), game, metrics, log);
+    game = HossGame.Fold(game, playEvents);
+
+    // Seat 3 (Dee) leaves, is replaced by a Hard bot (which plays via BotTurnHandler), then returns.
+    var (_, leaveEvents, _) = LeaveGameEndpoint.Post(100008, 4, game, metrics, log);
+    game = HossGame.Fold(game, leaveEvents);
+
+    var (_, replaceEvents, _) = ReplaceWithBotEndpoint.Post(100008, 1, new ReplaceWithBotRequest(3, BotLevel.Hard), game, metrics, log);
+    game = HossGame.Fold(game, replaceEvents);
+
+    clock.Advance(TimeSpan.FromMilliseconds(1400));
+    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, NullLogger<BotTurn>.Instance);
+    game = HossGame.Fold(game, botEvents);
+
+    var (_, returnEvents, _) = ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);
+    game = HossGame.Fold(game, returnEvents);
+
+    listener.Recorded.Should().HaveCount(7);
+    listener.Recorded[^1].Value.Should().Be(1400);
+    listener.Recorded[^1].Tags["actor"].Should().Be("bot");
+    listener.Recorded[^1].Tags["bot_level"].Should().Be("hard");
+    listener.Recorded[^1].Tags["stage"].Should().Be("play");
+  }
+
   private static void AssertNonPlay(Captured m, double expectedMs, string actor, string stage, string botLevel)
   {
     m.Value.Should().Be(expectedMs);
@@ -328,10 +388,10 @@ public class TurnMetricsShould
   {
     var players = new[]
     {
-      new SeatedPlayer(new PlayerId(1), "Ann", new Seat(0), true) { Bot = botSeats?.GetValueOrDefault(new Seat(0)) is var b0 && botSeats?.ContainsKey(new Seat(0)) == true ? b0 : null },
-      new SeatedPlayer(new PlayerId(2), "Bob", new Seat(1), true) { Bot = botSeats?.GetValueOrDefault(new Seat(1)) is var b1 && botSeats?.ContainsKey(new Seat(1)) == true ? b1 : null },
-      new SeatedPlayer(new PlayerId(3), "Cid", new Seat(2), true) { Bot = botSeats?.GetValueOrDefault(new Seat(2)) is var b2 && botSeats?.ContainsKey(new Seat(2)) == true ? b2 : null },
-      new SeatedPlayer(new PlayerId(4), "Dee", new Seat(3), true) { Bot = botSeats?.GetValueOrDefault(new Seat(3)) is var b3 && botSeats?.ContainsKey(new Seat(3)) == true ? b3 : null },
+      SeatPlayer(1, "Ann", 0, botSeats),
+      SeatPlayer(2, "Bob", 1, botSeats),
+      SeatPlayer(3, "Cid", 2, botSeats),
+      SeatPlayer(4, "Dee", 3, botSeats),
     };
     return new HossGame(GameId.StreamKeyFor(gameId), new GameId(gameId), players)
     {
@@ -340,6 +400,9 @@ public class TurnMetricsShould
       CurrentSeat = new Seat(1),
     };
   }
+
+  private static SeatedPlayer SeatPlayer(int id, string name, int seat, IReadOnlyDictionary<Seat, BotLevel>? bots) =>
+    new(new PlayerId(id), name, new Seat(seat), true) { Bot = bots is not null && bots.TryGetValue(new Seat(seat), out var b) ? b : null };
 
   private static IReadOnlyList<object> Deal(HossGame game) =>
     DealHandDecider.Decide(new DealHand(new PlayerId(2)), [.. Deck.All], game);
