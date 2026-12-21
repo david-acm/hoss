@@ -80,12 +80,12 @@
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
+    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
     @if (Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is { } promptIndex)
     {
       var links = W.Support.GameWonLinks;
-      <button type="button" class="quiet" data-testid="support-hoss" @onclick="OpenSupport">@links[promptIndex % links.Count]</button>
+      <button type="button" class="support-link" data-testid="support-hoss" @onclick="OpenSupport">@links[promptIndex % links.Count]</button>
     }
-    <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
   </div>
   <SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
 </section>

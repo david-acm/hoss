@@ -7,6 +7,7 @@ using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using static Hoss.UiTests.Harness.Tables;
 
@@ -285,6 +286,19 @@ public sealed class GameWonShould : UiTest
     cutEs.WaitForAssertion(() => TextOf(cutEs.Find("[data-testid=support-hoss]")).Should().Be(spanish));
     var writesAfter = JSInterop.Invocations.Count(i => i.Identifier == "localStorage.setItem" && Equals(i.Arguments[0], TipPromptKey));
     writesAfter.Should().Be(writesBefore, "redrawing the same game must not count it twice");
+  }
+
+  [Fact]
+  public async Task HideSupportLinkOncePlayerBecomesASupporter()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle());
+
+    await Services.GetRequiredService<SupporterMemory>().ThankAsync();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty());
   }
 
   [Fact]

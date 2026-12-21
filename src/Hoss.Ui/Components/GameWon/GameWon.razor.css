@@ -204,6 +204,7 @@
   margin-top: auto;
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -248,6 +249,28 @@
   background: var(--hoss-raised);
   color: var(--hoss-text);
   font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+}
+
+/* One quiet underlined link below PLAY AGAIN / HOME (issue 362), so longer rotating EN/ES lines breathe on their own row. */
+.actions .support-link {
+  flex: 1 0 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0;
+  color: var(--hoss-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: center;
+}
+
+.actions .support-link:hover {
+  color: var(--hoss-text);
 }
 
 .actions button:focus-visible {
