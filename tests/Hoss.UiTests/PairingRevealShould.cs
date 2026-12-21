@@ -174,6 +174,111 @@ public sealed partial class PairingRevealShould : UiTest
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
   }
 
+  private static GameResponse BiddingDealt() =>
+    Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "JD", "AH", "KS", "10S", "9C") with
+    {
+      Players = [.. Four.Select(p => p with { Cards = 6 })],
+    };
+
+  private async Task PushAsync(IRenderedComponent<Game> cut, GameResponse next)
+  {
+    Api.Game = next;
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+  }
+
+  private static int HandCards(IRenderedComponent<Game> cut) => cut.FindAll("[data-testid=hand] .playing-card").Count;
+
+  private static int Backs(IRenderedComponent<Game> cut) => cut.FindAll("[data-testid^=card-backs-] .playing-card").Count;
+
+  private static int DealtCards(IRenderedComponent<Game> cut) =>
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count + cut.FindAll("[data-testid^=card-backs-] [data-motion=dealt]").Count;
+
+  [Fact]
+  public void HoldBackCardsAlreadyDealtUntilThePairingRevealIsOverThenDealThemIn()
+  {
+    Session.MarkJustStarted(Code);
+    var cut = Open(BiddingDealt());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    HandCards(cut).Should().Be(0, "the deal waits for the pairing reveal");
+    Backs(cut).Should().Be(0, "the deal waits for the pairing reveal");
+    cut.FindAll("[data-testid=bid-board]").Should().BeEmpty("bidding waits for the deal, which waits for the reveal");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => HandCards(cut).Should().Be(6));
+    Backs(cut).Should().Be(18);
+    DealtCards(cut).Should().Be(24, "once the reveal is over the cards are dealt in with the deal animation");
+  }
+
+  [Fact]
+  public async Task HoldBackADealMadeWhileThePairingRevealIsUpUntilItIsOver()
+  {
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, BiddingDealt());
+
+    cut.Find("[data-testid=pairing-reveal]");
+    HandCards(cut).Should().Be(0, "a deal during the reveal is held back");
+    Backs(cut).Should().Be(0, "a deal during the reveal is held back");
+    DealtCards(cut).Should().Be(0);
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => DealtCards(cut).Should().Be(24, "the held deal plays once the reveal is over"));
+  }
+
+  [Fact]
+  public void DealAtOnceWhenThePairingRevealIsDismissedEarly()
+  {
+    var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");
+    module.Setup<string?>("play", _ => true).SetResult("dismissed");
+    module.SetupVoid("stop").SetVoidResult();
+    Session.MarkJustStarted(Code);
+
+    var cut = Open(BiddingDealt());
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => DealtCards(cut).Should().Be(24, "a tap or Escape ends the reveal and releases the deal"));
+  }
+
+  [Fact]
+  public void NeverHoldTheDealForAReturningPlayer()
+  {
+    SeenOnThisDevice();
+    Session.MarkJustStarted(Code);
+
+    var cut = Open(BiddingDealt());
+
+    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
+    HandCards(cut).Should().Be(6, "a returning player sees the table at once");
+    Backs(cut).Should().Be(18);
+  }
+
+  [Fact]
+  public async Task DealAtOnceForAReturningPlayerWhenTheDealerDeals()
+  {
+    SeenOnThisDevice();
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+
+    await PushAsync(cut, BiddingDealt());
+
+    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
+    DealtCards(cut).Should().Be(24, "a returning player's deal animates straight away");
+  }
+
+  [Fact]
+  public void NeverHoldTheCardsForASpectator()
+  {
+    var cut = Open(BiddingDealt(), playerId: null);
+
+    cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty();
+    Backs(cut).Should().BeGreaterThan(0, "a spectator is not held");
+  }
+
   [Fact]
   public void FollowThemeTokensAndReducedMotionInStyles()
   {

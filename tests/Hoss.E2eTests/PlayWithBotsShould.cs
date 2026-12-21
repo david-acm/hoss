@@ -133,4 +133,45 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     await Assertions.Expect(reveal).ToHaveAttributeAsync("data-reduced-motion", "true");
     await Assertions.Expect(reveal).ToBeHiddenAsync(new() { Timeout = 8_000 });
   }
+
+  [Fact]
+  public async Task DealTheCardsOnlyAfterThePairingRevealIsOver()
+  {
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl,
+      ViewportSize = new() { Width = 393, Height = 659 },
+      HasTouch = true,
+    });
+    var page = await context.NewPageAsync();
+
+    await page.GotoAsync("/");
+    await page.Locator("input[placeholder='Your name']").FillAsync("David");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=bot-level-Easy]");
+    await page.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
+
+    var reveal = page.Locator("[data-testid=pairing-reveal]");
+    await Assertions.Expect(reveal).ToBeVisibleAsync(new() { Timeout = 5_000 });
+    var cards = page.Locator("[data-testid=hand] .playing-card, [data-testid^=card-backs-] .playing-card");
+
+    // The bot dealer deals while the reveal is up: no card shows until the reveal is over.
+    await page.WaitForTimeoutAsync(1_200);
+    await Assertions.Expect(reveal).ToBeVisibleAsync();
+    await Assertions.Expect(cards).ToHaveCountAsync(0);
+
+    await Assertions.Expect(reveal).ToBeHiddenAsync(new() { Timeout = 8_000 });
+    await Assertions.Expect(page.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(6, new() { Timeout = 8_000 });
+    await Assertions.Expect(page.Locator("[data-testid=hand] [data-motion=dealt]")).ToHaveCountAsync(6);
+
+    // Returning player: no reveal, the deal plays straight away.
+    await page.GotoAsync("/");
+    await page.ClickAsync("[data-testid=play-bots]");
+    await page.ClickAsync("[data-testid=resume-ask-new]");
+    await page.ClickAsync("[data-testid=bot-level-Easy]");
+    await page.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
+    await Assertions.Expect(page.Locator("[data-testid=table]")).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToHaveCountAsync(0);
+    await Assertions.Expect(page.Locator("[data-testid=hand] .playing-card")).ToHaveCountAsync(6, new() { Timeout = 8_000 });
+  }
 }
