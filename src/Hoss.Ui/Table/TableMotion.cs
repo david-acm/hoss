@@ -234,6 +234,12 @@ public sealed record StageTiming(CardMotion Cards, TimeSpan Quick, TimeSpan Move
   /// <summary>The whole deal: 24 cards a deal step apart, the last one landing a flight later.</summary>
   public TimeSpan Dealt => DealStep * (Seat.Count * TableView.TricksPerHand - 1) + Deal;
 
+  /// <summary>Stub (red).</summary>
+  public static TimeSpan BiddingCoolOff => throw new NotImplementedException();
+
+  /// <summary>Stub (red).</summary>
+  public TimeSpan DealSettled(bool reducedMotion) => throw new NotImplementedException();
+
   /// <summary>The partner's card crossing the table, as everyone else sees it.</summary>
   public TimeSpan Crossing => Move * CrossingScale;
 

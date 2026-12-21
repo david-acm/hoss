@@ -451,6 +451,9 @@ public sealed record TableWords
 
   public required string KeepsGoing { get; init; }
 
+  /// <summary>The status line while a new hand's cards are still landing, before the bidding opens ("Dealing the cards…").</summary>
+  public required string DealingCards { get; init; }
+
   /// <summary>Pairing reveal heading ("Teams").</summary>
   public required string PairingTitle { get; init; }
 

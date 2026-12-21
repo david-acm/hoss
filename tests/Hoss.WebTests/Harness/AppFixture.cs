@@ -67,6 +67,8 @@ public sealed class AppFixture : IAsyncLifetime
       {
         bots.MoveDelay = TimeSpan.Zero;
         bots.DealDelay = TimeSpan.Zero;
+        bots.FirstBidDelay = TimeSpan.Zero;
+        bots.RevealDelay = TimeSpan.Zero;
       });
     }));
   }

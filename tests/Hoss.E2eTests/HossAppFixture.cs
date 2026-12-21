@@ -206,6 +206,8 @@ public sealed class HossAppFixture : IAsyncLifetime
         {
           bots.MoveDelay = TimeSpan.FromMilliseconds(150);
           bots.DealDelay = TimeSpan.FromMilliseconds(500);
+          bots.FirstBidDelay = TimeSpan.Zero;   // the page holds an early bid until its deal has landed
+          bots.RevealDelay = TimeSpan.Zero;
         });
       });
     }

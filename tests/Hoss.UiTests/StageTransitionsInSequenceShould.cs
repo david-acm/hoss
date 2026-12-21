@@ -102,16 +102,25 @@ public sealed class StageTransitionsInSequenceShould : UiTest
   }
 
   [Fact]
-  public async Task BringTheBiddingInOnlyOnceTheDealHasLanded()
+  public async Task BringTheBiddingInOnlyOnceTheDealHasLandedAndTheTableHasRested()
   {
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3) with { HandNumber = 9 });
 
     await PushAsync(cut, Bidding(dealer: 3, current: 0) with { HandNumber = 10, Players = [.. Four.Select(p => p with { Cards = 6 })] });
 
-    // 24 cards, one a deal step after the other; the last lands a flight later.
+    // 24 cards, one a deal step after the other; the last lands a flight later; then the table rests (#352).
     var dealt = Token(Theme.Motion.DealStep) * (Seat.Count * TableView.TricksPerHand - 1) + Token(Theme.Motion.Deal);
-    cut.Find(".felt .scene").GetAttribute("style").Should().Be(Waits(dealt));
-    cut.Find(".actions").GetAttribute("style").Should().Be(Waits(dealt));
+    StageTiming.For(Theme).DealSettled(reducedMotion: false).Should().Be(dealt + StageTiming.BiddingCoolOff);
+    cut.FindAll("[data-testid=bidding]").Should().BeEmpty("the bidding is held while the cards land");
+
+    await cut.InvokeAsync(() => Clock.Advance(dealt + StageTiming.BiddingCoolOff));
+
+    // It comes in then, at once: the wait is over, so no --enter-delay is left on it.
+    cut.WaitForAssertion(() => cut.Find("[data-testid=bidding]"));
+    cut.Find(".felt .scene").GetAttribute("data-enter").Should().Be("true");
+    cut.Find(".felt .scene").GetAttribute("style").Should().BeNull();
+    cut.Find(".actions").GetAttribute("data-enter").Should().Be("true");
+    cut.Find(".actions").GetAttribute("style").Should().BeNull();
   }
 
   [Fact]

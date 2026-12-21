@@ -2,8 +2,11 @@ using System.Text.RegularExpressions;
 using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Pages;
+using Hoss.Ui.Table;
 using Hoss.Ui.Text;
+using Hoss.Ui.Theme;
 using Hoss.UiTests.Harness;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using static Hoss.UiTests.Harness.Tables;
 
@@ -300,7 +303,7 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
-  public async Task HideTheBidPadWhileThePairingRevealIsUpAndShowItRightAfterItIsDismissed()
+  public async Task HideTheBidPadWhileThePairingRevealIsUpAndShowItOnceTheReleasedDealHasSettled()
   {
     var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
     cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
@@ -311,9 +314,12 @@ public sealed partial class PairingRevealShould : UiTest
     cut.Find("[data-testid=pairing-reveal]");
     cut.FindAll("[data-testid=bid-pad]").Should().BeEmpty("a seated player can't bid blind while the pairing reveal is up");
 
-    Clock.Advance(TimeSpan.FromSeconds(5));
+    Clock.Advance(PairingRevealRule.FallbackDuration);
 
     cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.FindAll("[data-testid=bid-pad]").Should().BeEmpty("the held deal lands first, then the table rests (#352)");
+
+    Clock.Advance(StageTiming.For(Services.GetRequiredService<ThemeService>().Current).DealSettled(reducedMotion: false));
     cut.WaitForAssertion(() => cut.Find("[data-testid=bid-pad]"));
   }
 

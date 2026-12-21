@@ -33,4 +33,10 @@ public sealed class BotSettings
   /// cuts the dwell or summary short. Wakes early when all seated humans dismiss the summary (<see cref="SummaryReadiness"/>).
   /// </summary>
   public TimeSpan DealDelay { get; set; } = TimeSpan.FromSeconds(15);
+
+  /// <summary>Stub (red).</summary>
+  public TimeSpan FirstBidDelay { get; set; }
+
+  /// <summary>Stub (red).</summary>
+  public TimeSpan RevealDelay { get; set; }
 }
