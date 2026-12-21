@@ -8,9 +8,7 @@ namespace Hoss.E2eTests;
 /// the Hoss App Store URL (Apple ID 6846854536), hidden on desktop and Android, and fitting cleanly without overlapping
 /// controls or causing unwanted scrolling (including during the Christmas season).
 /// </summary>
-[Collection(nameof(E2eCollection))]
-[Trait("Category", "E2E")]
-public sealed class AppStoreButtonShould(HossAppFixture app)
+public sealed partial class GreetingShould
 {
   private const string ExpectedUrl = "https://apps.apple.com/app/id6846854536";
 
