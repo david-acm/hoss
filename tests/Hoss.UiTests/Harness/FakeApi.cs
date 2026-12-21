@@ -62,6 +62,10 @@ public sealed class FakeApi : HttpMessageHandler
   public void Reply(HttpMethod method, string path, HttpStatusCode status) =>
     _replies[(method, path)] = () => new HttpResponseMessage(status);
 
+  /// <summary>Requests to <paramref name="path"/> hang until the client gives up: the call ends as HttpClient's timeout does.</summary>
+  public void TimesOut(HttpMethod method, string path) =>
+    _replies[(method, path)] = () => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout", new TimeoutException());
+
   /// <summary>Requests to <paramref name="path"/> never reach a server: the call throws, as when the network is down.</summary>
   public void Unreachable(HttpMethod method, string path) =>
     _replies[(method, path)] = () => throw new HttpRequestException("The server can't be reached.");
