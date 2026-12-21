@@ -841,13 +841,21 @@
 
 /* With Records (a fourth link) a phone keeps the foot on one row: the links' side padding shrinks (still 44px tall). */
 @media (max-width: 419px) {
-  .foot.with-records {
+  .foot.with-records:not(.with-support) {
     flex-wrap: nowrap;
     gap: 0;
   }
 
+  .foot.with-support {
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: 0;
+  }
+
   .foot.with-records .whats-new-link,
-  .foot.with-records ::deep .legal-links a {
+  .foot.with-records ::deep .legal-links a,
+  .foot.with-support .whats-new-link,
+  .foot.with-support ::deep .legal-links a {
     padding: 0 6px;
   }
 }

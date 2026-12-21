@@ -3,6 +3,8 @@
 @inject FeatureFlags Flags
 @inject RecordMemory Records
 @inject Tips Tips
+@inject TipPromptMemory TipPrompt
+@inject SupporterMemory Supporters
 @inject GameSession Session
 @* The end of the game, in place of the table: who won (your side first in the words), the final score (always
    US first, as everywhere else),
@@ -78,9 +80,10 @@
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
-    @if (Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available)
+    @if (Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is { } promptIndex)
     {
-      <button type="button" class="quiet" data-testid="support-hoss" @onclick="OpenSupport">@W.Support.GameWonLink</button>
+      var links = W.Support.GameWonLinks;
+      <button type="button" class="quiet" data-testid="support-hoss" @onclick="OpenSupport">@links[promptIndex % links.Count]</button>
     }
     <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
   </div>
@@ -94,6 +97,9 @@
   private RecordUpdate? _record;
   private bool _toastClosed;
   private bool _counting;
+  private bool _checkingTipPrompt;
+  private int? _tipPromptGameId;
+  private int? _tipPromptIndex;
   private bool _supportOpen;
 
   private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
@@ -112,9 +118,19 @@
     return Task.CompletedTask;
   }
 
-  protected override void OnInitialized() => Flags.Changed += OnFlagsChanged;
+  protected override void OnInitialized()
+  {
+    Flags.Changed += OnFlagsChanged;
+    Supporters.Changed += OnSupporterChanged;
+  }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await CountRecordAsync();
+    await CheckTipPromptAsync();
+  }
+
+  private async Task CountRecordAsync()
   {
     // Counted after a render (device storage needs the page), once per screen; RecordMemory keeps a game from counting twice.
     if (_counting || _record is not null || !RecordsOn || View.Me is not { } me)
@@ -125,9 +141,40 @@
       StateHasChanged();
   }
 
+  private async Task CheckTipPromptAsync()
+  {
+    if (_checkingTipPrompt || _tipPromptGameId == View.Game.GameId || !Ours || !Flags.IsOn(HossFeatures.TipJar) || !Tips.Available)
+      return;
+    _checkingTipPrompt = true;
+    try
+    {
+      var index = await TipPrompt.OnWinAsync(View.Game.GameId);
+      _tipPromptGameId = View.Game.GameId;
+      if (index != _tipPromptIndex)
+      {
+        _tipPromptIndex = index;
+        StateHasChanged();
+      }
+    }
+    finally
+    {
+      _checkingTipPrompt = false;
+    }
+  }
+
   private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
 
-  public void Dispose() => Flags.Changed -= OnFlagsChanged;
+  private void OnSupporterChanged()
+  {
+    _tipPromptIndex = null;
+    _ = InvokeAsync(StateHasChanged);
+  }
+
+  public void Dispose()
+  {
+    Flags.Changed -= OnFlagsChanged;
+    Supporters.Changed -= OnSupporterChanged;
+  }
 
   // The crown's brass gradient (the logo's lettering) is its own: an id unique to this screen.
   private readonly string _crown = $"hoss-crown-{Interlocked.Increment(ref _crowns)}";

@@ -51,7 +51,15 @@ public sealed partial record Words
       Thanked = "Thank you for keeping Hoss at the table.",
       Failed = "The tip couldn't be completed. Please try again.",
       Unavailable = "Tips are not available right now.",
-      GameWonLink = "Enjoying Hoss? Support it",
+      GameWonLinks =
+      [
+        "Enjoying Hoss? Support it",
+        "Good game! Help keep Hoss at the table",
+        "Hoss is free and has no ads. An optional tip helps",
+        "Thanks for playing. Want to support Hoss?",
+        "Won this one together. Keep the table going?",
+        "If Hoss brings you joy, a small tip helps",
+      ],
       WebSupport = "OPEN TIP PAGE",
     },
     Feedback = new()

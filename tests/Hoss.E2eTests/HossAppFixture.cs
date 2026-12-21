@@ -194,12 +194,13 @@ public sealed class HossAppFixture : IAsyncLifetime
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       // Last, so it wins: where WithFlags switches flags on for a test.
-      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?> { ["Tips:WebLink"] = "https://ko-fi.com/hoss" }));
+      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
         services.AddSingleton(new SeasonCalendar(TimeProvider.System) { Forced = DefaultSeason });   // InSeason forces one
+        services.AddSingleton(new Hoss.Ui.Tips(webLink: new Uri("https://ko-fi.com/hoss")));   // TipJar web link in E2E (flag stays off by default)
         services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly

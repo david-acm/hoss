@@ -91,7 +91,7 @@ public sealed record SupportWords
   public required string Thanked { get; init; }
   public required string Failed { get; init; }
   public required string Unavailable { get; init; }
-  public required string GameWonLink { get; init; }
+  public required IReadOnlyList<string> GameWonLinks { get; init; }
   public required string WebSupport { get; init; }
 }
 
