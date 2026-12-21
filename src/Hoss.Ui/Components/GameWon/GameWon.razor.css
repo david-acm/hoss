@@ -135,13 +135,16 @@
   color: var(--hoss-primary);
 }
 
-/* Records: a feat earned with this game, once, over the top of the screen, clear of the feedback button in the
-   top-right corner; it fades on its own (a tap closes it sooner) and takes no room in the page. */
+/* Records: a feat earned with this game, once, over the top of the screen; it fades on its own (a tap closes it sooner)
+   and takes no room in the page. It never meets the corners' buttons (RecordCardShould): on a phone or a tablet held
+   upright the row between the corner bar (Layout/CornerBar: 3 × 44px, 10px from the edge) and a top-left icon (44px)
+   is too narrow for it, so it sits just below that row (12px + 44px + 8px); from 900px it sits in the row, as far
+   from either side as the corner bar is wide. */
 .feat-toast {
   position: fixed;
-  top: calc(12px + var(--hoss-safe-top));
-  left: 64px;
-  right: 64px;
+  top: calc(64px + var(--hoss-safe-top));   /* zoomed with .won on a tablet held upright, as the bar is */
+  left: calc(10px + var(--hoss-safe-left));
+  right: calc(10px + var(--hoss-safe-right));
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -173,6 +176,14 @@
   font-weight: 700;
   font-size: 16px;
   line-height: 1.2;
+}
+
+@media (min-width: 900px) {
+  .feat-toast {
+    top: calc(12px + var(--hoss-safe-top));
+    left: calc(20px + 3 * 44px * var(--hoss-zoom) + 8px + var(--hoss-safe-left));
+    right: calc(20px + 3 * 44px * var(--hoss-zoom) + 8px + var(--hoss-safe-right));
+  }
 }
 
 @keyframes feat-toast {
