@@ -13,6 +13,7 @@
 @inject Greeter Greeter
 @inject AppStoreListing AppStore
 @inject ExternalLinks Links
+@inject Tips Tips
 
 <PageTitle>Hoss</PageTitle>
 
@@ -189,7 +190,14 @@
     </a>
   }
 
-  <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "")">
+  <footer class="foot @(Flags.IsOn(HossFeatures.Records) ? "with-records" : "") @(ShowSupport ? "with-support" : "")">
+    @if (ShowSupport)
+    {
+      @* First, with a heart: on a phone it takes a row of its own above the quiet links (its dot hidden), so no row ends
+         on a dot; with room (from 720px) the foot is one row again. *@
+      <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="OpenSupport"><SupportHeart />@W.Settings.SupportHoss</button>
+      <span class="foot-dot support-dot" aria-hidden="true">·</span>
+    }
     @if (Notes.Shown(Flags).All.Count > 0)
     {
       <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">@W.Landing.WhatsNew</button>
@@ -213,6 +221,8 @@
 {
   <RecordsSheet OnClose="() => _records = false" />
 }
+
+<SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
 
 @if (_resume is { } going)
 {
@@ -260,6 +270,23 @@
   private bool _newsDone;
   private bool _whatsNew;
   private bool _records;
+  private bool _supportOpen;
+
+  private bool ShowSupport => Flags.IsOn(HossFeatures.TipJar) && Tips.Available;
+
+  private Task OpenSupport()
+  {
+    _supportOpen = true;
+    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    return Task.CompletedTask;
+  }
+
+  private Task CloseSupport()
+  {
+    _supportOpen = false;
+    StateHasChanged();
+    return Task.CompletedTask;
+  }
   private bool _showAppStore;
 
   protected override async Task OnInitializedAsync()
@@ -552,6 +579,7 @@
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Bots);
+        Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
       }
     }
@@ -579,6 +607,7 @@
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Bots);   // a lesson is a bot table too
         Settings.SetGuided(true);
+        Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
       }
     }

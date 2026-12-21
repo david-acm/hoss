@@ -280,6 +280,8 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   {
     bots.MoveDelay = _botDelay;
     bots.DealDelay = _dealDelay;
+    bots.FirstBidDelay = TimeSpan.Zero;   // the first bid of a hand waits the move delay, like any move
+    bots.RevealDelay = TimeSpan.Zero;
   }
 
   /// <summary>

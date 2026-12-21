@@ -42,17 +42,25 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<WhatsNewMemory>();
     Services.AddScoped<ReactionHintMemory>();
     Services.AddScoped<SupporterMemory>();
+    Services.AddScoped<TipPromptMemory>();
     Services.AddScoped<Hoss.Ui.Records.RecordMemory>();
+    Services.AddSingleton(ReviewHookForTests);   // the web: no rating prompt unless a test plays the iOS app
+    Services.AddScoped(sp => new ReviewAsk(sp.GetRequiredService<ReviewHook>(), sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), Clock, Flags, sp.GetRequiredService<GameSession>()));   // the web: no rating prompt
     Services.AddSingleton(_ => new Hoss.Ui.WhatsNew.ReleaseNotes([]));   // no notes unless a test gives some (WhatsNewShould)
     Services.AddSingleton(new Sharing());   // the web: the browser's own share sheet, where it has one
     Services.AddSingleton<TimeProvider>(Clock);
     Services.AddSingleton(Flags);   // the defaults until a test sets a flag
     Services.AddSingleton(new FeatureFetch());   // the web: the server keeps the flags
     Services.AddScoped<FeatureMemory>();
+    Services.AddSingleton(new AppVersionCheck());
+    Services.AddScoped<AppVersionMemory>();
     Services.AddSingleton(_ => new SeasonCalendar(Clock));   // the clock reads December: Christmas, where a provider draws it
     Services.AddSingleton(_ => new Greeter(Clock, count => Pick(count)));   // the landing page's greeting: the line Pick says
     Services.AddSingleton(sp => new SeasonIcons(sp.GetRequiredService<SeasonCalendar>(), Flags));   // the last calendar a test adds
   }
+
+  /// <summary>The rating prompt's host hook: none, as on the web, unless a test sets one (ReviewAskShould).</summary>
+  internal ReviewHook ReviewHookForTests { get; } = new();
 
   protected FakeApi Api { get; } = new();
 

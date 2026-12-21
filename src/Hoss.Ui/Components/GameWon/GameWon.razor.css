@@ -261,6 +261,57 @@
   font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
 }
 
+/* SUPPORT in HOME's place (owner feedback on PR 373): HOME's quiet button, its short label and heart on one line, so
+   PLAY AGAIN keeps the room it had beside HOME. */
+.actions .support {
+  width: auto;
+  min-width: 120px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* HOME while SUPPORT is offered: one round 44px button in the top-left corner, the corner bar's look and offsets
+   mirrored (Layout/CornerBar), fixed, so it takes no room in the screen and adds no scroll. */
+.home-corner {
+  position: fixed;
+  top: calc(12px + var(--hoss-safe-top));
+  left: calc(10px + var(--hoss-safe-left));
+  z-index: 40;
+  zoom: var(--hoss-zoom);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  outline-width: 1.5px;
+  outline-style: solid;
+  outline-color: var(--hoss-lines);
+  outline-offset: -1.5px;
+  color: var(--hoss-text);
+  cursor: pointer;
+}
+
+.home-corner:focus-visible {
+  outline-width: 3px;
+  outline-color: var(--hoss-text);
+  outline-offset: -3px;
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .home-corner {
+    top: calc(6px + 4px * var(--hoss-zoom) + var(--hoss-safe-top));
+    left: calc(20px + var(--hoss-safe-left));
+  }
+}
+
 .actions button:focus-visible {
   outline-width: 3px;
   outline-style: solid;
