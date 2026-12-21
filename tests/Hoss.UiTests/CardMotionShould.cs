@@ -194,7 +194,8 @@ public sealed partial class CardMotionShould : UiTest
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the last trick goes to Dee first");
     cut.FindAll("[data-testid=stage-placeholder]").Should().BeEmpty("the felt shows only the trick being taken");
 
-    await cut.InvokeAsync(() => Clock.Advance(CardMotion.For(HossThemes.Default.Palette).TakenTrick + Hoss.Ui.Pages.Game.HandDwell));
+    await cut.InvokeAsync(() => Clock.Advance(CardMotion.For(HossThemes.Default.Palette).TakenTrick));
+    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
 
     cut.WaitForElement("[data-testid=hand-summary]");
   }
@@ -335,7 +336,7 @@ public sealed partial class CardMotionShould : UiTest
     var motion = CardMotion.For(HossThemes.All.Single(t => t.Name == name).Palette);
 
     motion.Slam.Should().BePositive();
-    (motion.Play + motion.Slam).Should().BeLessThan(TimeSpan.FromSeconds(1), "the whole slam, flight and impact, well under a second");
+    (motion.Play + motion.Slam).Should().BeLessThan(TimeSpan.FromMilliseconds(1100), "at 1.3x pace the whole slam, flight and impact, stays around a second");
     motion.Slam.Should().BeLessThan(motion.Hold, "the impact is over before a taken trick is gathered: it never delays the trick");
   }
 
@@ -392,10 +393,10 @@ public sealed partial class CardMotionShould : UiTest
   {
     var motion = CardMotion.For(HossThemes.All.Single(t => t.Name == name).Palette);
 
-    // At the owner's pace (1.2) a card's flight is still about the 100–500 ms of UI motion (docs/ux-research.md).
-    motion.Play.TotalMilliseconds.Should().BeInRange(250, 520, "a single card move is quick, never slowing the game");
-    motion.Collect.TotalMilliseconds.Should().BeInRange(250, 540);
-    motion.Hold.TotalMilliseconds.Should().BeInRange(600, 900, "the taken trick stays readable for under a second");
+    // At the owner's pace (1.3, issue #349) + Option B winning-card spotlight beat (~1,150 ms hold).
+    motion.Play.TotalMilliseconds.Should().BeInRange(250, 560, "a single card move stays crisp at 1.3x pace");
+    motion.Collect.TotalMilliseconds.Should().BeInRange(250, 580);
+    motion.Hold.TotalMilliseconds.Should().BeInRange(900, 1200, "Option B holds the spotlight beat (~1,150 ms)");
     motion.Stagger.Should().BeLessThan(motion.Play);
   }
 

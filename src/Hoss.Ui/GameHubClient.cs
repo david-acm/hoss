@@ -57,6 +57,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
     connection.On<GameResponse>("GameChanged", pushed => RaiseGameChangedAsync(pushed.TraceParent));
     connection.On<ReactionSent>(QuickReactions.ReactedMethod, RaiseReactedAsync);
+    connection.On<SummaryReadyNotice>(SummaryReady.ReadyMethod, RaiseHandSummaryReadyAsync);
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
     // closes anyway (the server closed it for good) is started again the same way, until the page leaves.
     connection.Reconnected += _ => RejoinAsync(connection, gameId, live.Token);
@@ -210,8 +211,20 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   }
 
   /// <summary>Tells the server that this seated human closed the hand summary for <paramref name="handNumber"/>.</summary>
-  public virtual Task<SummaryDismissOutcome?> DismissHandSummaryAsync(int gameId, int playerId, string? seatToken, int handNumber, CancellationToken ct = default) =>
-    Task.FromResult<SummaryDismissOutcome?>(null);
+  public virtual async Task<SummaryDismissOutcome?> DismissHandSummaryAsync(int gameId, int playerId, string? seatToken, int handNumber, CancellationToken ct = default)
+  {
+    if (_connection is not { State: HubConnectionState.Connected } connection)
+      return null;
+    try
+    {
+      return await connection.InvokeAsync<SummaryDismissOutcome>(DismissHandSummaryMethod, gameId, playerId, seatToken, handNumber, ct);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    {
+      logger.LogInformation("A hand-summary dismiss in game {GameId} was not sent: {Reason}", gameId, ex.Message);
+      return null;
+    }
+  }
 
   protected Task RaiseHandSummaryReadyAsync(SummaryReadyNotice notice) => HandSummaryReady?.Invoke(notice) ?? Task.CompletedTask;
 

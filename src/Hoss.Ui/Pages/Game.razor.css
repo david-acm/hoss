@@ -949,3 +949,180 @@
   .game ::deep [data-coach="focus"],
   .coach-seat-tag { animation: none; }
 }
+
+/* ---- Completed-hand felt dwell (issue 349) ----------------------------------------------------------
+   Holds the unobstructed table for 3.0 s after the final trick so players can read the final trick on
+   the felt, with a compact top outcome ribbon and a subtle countdown bar along the bottom rail. */
+.hand-dwell-ribbon {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  border: 1.5px solid var(--hoss-brass);
+  box-shadow: var(--hoss-banner-shadow);
+  font-family: var(--hoss-font-label);
+  font-size: calc(13px * var(--hoss-label-scale));
+  line-height: 1.2;
+  color: var(--hoss-text);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hoss-dwell-in var(--hoss-motion-quick) var(--hoss-motion-ease-out) both;
+}
+
+.hand-dwell-ribbon.set {
+  border-color: var(--hoss-set);
+}
+
+.hand-dwell-ribbon .dwell-headline {
+  font-weight: 800;
+  letter-spacing: .03em;
+}
+
+.hand-dwell-ribbon .dwell-points {
+  font-weight: 800;
+  color: var(--hoss-brass);
+}
+
+.hand-dwell-ribbon.set .dwell-points {
+  color: var(--hoss-set);
+}
+
+.hand-dwell-ribbon .dwell-sep {
+  opacity: .5;
+}
+
+.hand-dwell-ribbon .dwell-line {
+  color: var(--hoss-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On narrow/phone felt, sit just clear of the top partner seat badge that straddles the felt's top edge. */
+@media (max-width: 1023px) {
+  .hand-dwell-ribbon {
+    top: 38px;
+    padding: 5px 11px;
+    gap: 6px;
+    font-size: calc(12px * var(--hoss-label-scale));
+  }
+}
+
+.hand-dwell-countdown {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 8px;
+  height: 4px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-track);
+  overflow: hidden;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.hand-dwell-countdown span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-brass);
+  transform-origin: left center;
+  animation: hoss-dwell-bar var(--dwell) linear forwards;
+}
+
+@keyframes hoss-dwell-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes hoss-dwell-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ---- Option B winner SeatBadge pop and floating +1 TRICK badge (issue 349) -------------------------- */
+.game ::deep [data-trick-won="pop"] {
+  position: relative;
+  overflow: visible;
+  animation: hoss-badge-pop var(--hoss-motion-pop-big) var(--hoss-motion-ease-spring) both;
+}
+
+.game ::deep [data-trick-won="reduced"] {
+  box-shadow: var(--hoss-trick-badge-burst);
+}
+
+.game ::deep .trick-plus {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-brass);
+  color: var(--hoss-brass-ink);
+  font-family: var(--hoss-font-label);
+  font-size: calc(11px * var(--hoss-label-scale));
+  font-weight: 800;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  box-shadow: var(--hoss-trick-badge-burst);
+  pointer-events: none;
+  z-index: 20;
+  animation: hoss-trick-plus-float var(--hoss-motion-pop-big) var(--hoss-motion-ease-out) forwards;
+}
+
+@keyframes hoss-badge-pop {
+  0% {
+    transform: scale(1);
+    box-shadow: var(--hoss-card-shadow);
+  }
+
+  30% {
+    transform: scale(1.16);
+    box-shadow: var(--hoss-trick-badge-burst);
+  }
+
+  100% {
+    transform: scale(1);
+    box-shadow: var(--hoss-card-shadow);
+  }
+}
+
+@keyframes hoss-trick-plus-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(.85);
+  }
+
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.06);
+  }
+
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-dwell-ribbon,
+  .hand-dwell-countdown span,
+  .game ::deep [data-trick-won="pop"],
+  .game ::deep .trick-plus {
+    animation: none;
+  }
+}

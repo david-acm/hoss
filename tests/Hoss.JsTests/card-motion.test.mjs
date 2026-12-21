@@ -64,7 +64,7 @@ async function setupMotion({ reducedMotion = false } = {}) {
     hidden: false,
     documentElement: docEl,
     addEventListener: () => {},
-    querySelector: sel => (sel === '[data-testid=table-seat-right]' ? spot : null),
+    querySelector: sel => (sel === '[data-testid=table-seat-right]' ? spot : sel.includes('seat-badge-') ? badge : null),
     querySelectorAll: () => [],
     createElement: tag => {
       const node = makeElement({ rect: { left: 0, top: 0, width: 60, height: 20 } });

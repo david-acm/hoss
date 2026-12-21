@@ -12,7 +12,7 @@ public class GameHubShould
   public async Task Add_the_connection_to_the_game_group()
   {
     var groups = new RecordingGroups();
-    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System)) { Context = new Caller("conn-1"), Groups = groups };
+    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System)) { Context = new Caller("conn-1"), Groups = groups };
 
     await hub.JoinGame(4242);
 

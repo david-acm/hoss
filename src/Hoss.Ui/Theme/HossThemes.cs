@@ -3,7 +3,7 @@ namespace Hoss.Ui.Theme;
 /// <summary>
 /// The registry of themes; the first is the default. Add a theme by adding a palette here
 /// (docs/decisions/0002-ui-themes.md). Every pair that carries text is checked at WCAG AA by ThemeShould. The motion
-/// durations written here are the designed ones; each theme runs them at <see cref="MotionPace.Table"/> (1.2).
+/// durations written here are the designed ones; each theme runs them at <see cref="MotionPace.Table"/> (1.3).
 /// </summary>
 public static class HossThemes
 {
@@ -215,7 +215,7 @@ public static class HossThemes
     MotionCardEase = "cubic-bezier(.2, .75, .3, 1)",
     MotionCardLand = "none",
     MotionCardFade = "140ms",
-    MotionTrickHold = "700ms",
+    MotionTrickHold = "885ms",
     MotionTrickCollect = "440ms",
     MotionTrickTick = "360ms",
     MotionHandClose = "280ms",
@@ -227,6 +227,10 @@ public static class HossThemes
     SlamGlow = "0 0 5px #F3E2BC",
     SlamFlash = "brightness(1.08) contrast(1.05)",
     SlamBlur = "blur(1px)",
+    TrickSpotlight = "0 18px 28px rgba(0, 0, 0, .42), 0 0 0 3px #f5c84c, 0 0 0 6px #d4a34a, 0 0 20px rgba(245, 200, 76, .55)",
+    TrickSpotlightReduced = "0 0 0 3px #f5c84c, 0 0 0 5px #d4a34a",
+    TrickSheen = "linear-gradient(115deg, transparent 22%, rgba(255, 245, 200, .42) 48%, transparent 74%)",
+    TrickBadgeBurst = "0 0 0 3px #f5c84c, 0 0 18px rgba(245, 200, 76, .75)",
     SlamRing = "9px",
     SlamBitWidth = "4px",
     SlamBitHeight = "13px",
@@ -348,7 +352,7 @@ public static class HossThemes
     MotionCardEase = "cubic-bezier(.25, .9, .25, 1.06)",
     MotionCardLand = "brightness(1.35) drop-shadow(0 0 6px #FF2D6B)",
     MotionCardFade = "110ms",
-    MotionTrickHold = "650ms",
+    MotionTrickHold = "840ms",
     MotionTrickCollect = "340ms",
     MotionTrickTick = "240ms",
     MotionHandClose = "200ms",
@@ -360,6 +364,10 @@ public static class HossThemes
     SlamGlow = "0 0 8px #00E5FF, 0 0 20px #FF2D6B",
     SlamFlash = "brightness(1.5) drop-shadow(0 0 10px #00E5FF)",
     SlamBlur = "none",
+    TrickSpotlight = "0 18px 30px rgba(0, 0, 0, .55), 0 0 0 3px #ffd84d, 0 0 0 6px #00e5ff, 0 0 24px rgba(255, 216, 77, .65)",
+    TrickSpotlightReduced = "0 0 0 3px #ffd84d, 0 0 0 5px #00e5ff",
+    TrickSheen = "linear-gradient(115deg, transparent 22%, rgba(255, 248, 210, .48) 48%, transparent 74%)",
+    TrickBadgeBurst = "0 0 0 3px #ffd84d, 0 0 22px rgba(255, 216, 77, .85)",
     SlamRing = "4px",
     SlamBitWidth = "6px",
     SlamBitHeight = "6px",
