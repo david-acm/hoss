@@ -53,6 +53,7 @@ public static class CritterStack
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
+    services.AddSingleton<TurnMetrics>();                    // per-turn think-time histogram (docs/telemetry.md)
 
     // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
     services.AddSingleton<DataRequests.PlayerRedaction>();
