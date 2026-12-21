@@ -1,0 +1,76 @@
+using System.Net;
+using Hoss.Features.GetFeatures;
+using Hoss.Ui;
+using Hoss.Ui.Pages;
+using Hoss.Ui.Text;
+using Hoss.UiTests.Harness;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Hoss.UiTests;
+
+/// <summary>The quiet "Support Hoss" link in the landing page footer (#362).</summary>
+public sealed class LandingSupportShould : UiTest
+{
+  [Fact]
+  public void HideFooterSupportLinkWhenTipJarIsOff()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = false });
+
+    var cut = Render<Home>();
+
+    cut.FindAll("[data-testid=support-hoss-landing]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void HideFooterSupportLinkWhenTipsAreUnavailable()
+  {
+    Services.AddSingleton(new Tips());
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+
+    var cut = Render<Home>();
+
+    cut.FindAll("[data-testid=support-hoss-landing]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void ShowFooterSupportLinkInEnglishAndSpanishWhenTipJarIsOnAndAvailable()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+
+    var en = Render<Home>();
+    TextOf(en.Find("[data-testid=support-hoss-landing]")).Should().Be("Support Hoss");
+
+    var es = Render<Home>(p => p.AddCascadingValue(Words.Spanish));
+    TextOf(es.Find("[data-testid=support-hoss-landing]")).Should().Be("Apoya a Hoss");
+  }
+
+  [Fact]
+  public void KeepFooterSupportLinkVisibleForSupportersWithoutTouchingPromptStorage()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    JSInterop.Setup<string?>("localStorage.getItem", SupporterMemory.StorageKey).SetResult("true");
+
+    var cut = Render<Home>();
+
+    TextOf(cut.Find("[data-testid=support-hoss-landing]")).Should().Be("Support Hoss");
+    JSInterop.Invocations.Should().NotContain(i =>
+      (i.Identifier == "localStorage.getItem" || i.Identifier == "localStorage.setItem")
+      && Equals(i.Arguments[0], "hoss-tip-prompt"));
+  }
+
+  [Fact]
+  public void OpenSupportSheetAndSendUsageEventWhenFooterLinkIsTapped()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    Api.Reply(HttpMethod.Post, "/api/usage", HttpStatusCode.NoContent);
+
+    var cut = Render<Home>();
+    cut.Find("[data-testid=support-hoss-landing]").Click();
+
+    cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
+    Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/usage");
+
+    cut.Find("[data-testid=close-support]").Click();
+    cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();
+  }
+}

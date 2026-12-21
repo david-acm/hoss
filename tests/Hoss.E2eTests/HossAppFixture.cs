@@ -194,7 +194,7 @@ public sealed class HossAppFixture : IAsyncLifetime
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       // Last, so it wins: where WithFlags switches flags on for a test.
-      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection());
+      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?> { ["Tips:WebLink"] = "https://ko-fi.com/hoss" }));
       builder.ConfigureServices(services =>
       {
         services.ConfigurePolecat(opts => opts.Connection(connectionString));   // last Connection() wins

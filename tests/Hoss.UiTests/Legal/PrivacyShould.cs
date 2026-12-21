@@ -79,7 +79,7 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, SupporterMemory.StorageKey, "hoss-inbox-key", "hoss-recover"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, SupporterMemory.StorageKey, "hoss-tip-prompt", "hoss-inbox-key", "hoss-recover"]);
   }
 
   [Fact]
