@@ -139,50 +139,54 @@ public sealed partial class GreetingShould
     var problems = new List<string>();
 
     foreach (var season in new[] { Season.None, Season.Christmas })
-    using (app.InSeason(season))
-    foreach (var theme in new[] { "wood", "neon" })
-    foreach (var (name, width, height) in Screens.Viewports)
     {
-      var page = await PhonePageAsync(width, height, theme, "en-US", Prompt, path);
-      await page.GotoAsync(path);
-      await Assertions.Expect(page.Locator("[data-testid=support-hoss]")).ToHaveTextAsync("SUPPORT", new() { Timeout = 10_000 });
-      await Assertions.Expect(page.Locator(".actions button")).ToHaveCountAsync(2);
-      var home = page.Locator("[data-testid=home-corner]");
-      await Assertions.Expect(home).ToBeInViewportAsync(new() { Ratio = 1 });
-      await Assertions.Expect(home).ToHaveAttributeAsync("aria-label", "Home");
-      await page.WaitForTimeoutAsync(2500);   // the screen's entrance and the sparkles' burst settle
+      using var inSeason = app.InSeason(season);
+      foreach (var theme in new[] { "wood", "neon" })
+      {
+        foreach (var (name, width, height) in Screens.Viewports)
+        {
+          var page = await PhonePageAsync(width, height, theme, "en-US", Prompt, path);
+          await page.GotoAsync(path);
+          await Assertions.Expect(page.Locator("[data-testid=support-hoss]")).ToHaveTextAsync("SUPPORT", new() { Timeout = 10_000 });
+          await Assertions.Expect(page.Locator(".actions button")).ToHaveCountAsync(2);
+          var home = page.Locator("[data-testid=home-corner]");
+          await Assertions.Expect(home).ToBeInViewportAsync(new() { Ratio = 1 });
+          await Assertions.Expect(home).ToHaveAttributeAsync("aria-label", "Home");
+          await page.WaitForTimeoutAsync(2500);   // the screen's entrance and the sparkles' burst settle
 
-      var found = await page.EvaluateAsync<string[]>("""
-        () => {
-          const out = [], H = innerHeight;
-          const R = e => e.getBoundingClientRect();
-          const home = R(document.querySelector('[data-testid=home-corner]'));
-          const near = ['[data-testid=corner-bar]', '[data-testid=sparkles] .star', '[data-testid=won-ribbon]', '.crown', '[data-testid=won-over]'];
-          for (const sel of near) for (const e of document.querySelectorAll(sel)) {
-            const r = R(e), s = getComputedStyle(e);
-            if (r.width === 0 || s.display === 'none' || s.visibility === 'hidden') continue;
-            const w = Math.min(r.right, home.right) - Math.max(r.left, home.left), h = Math.min(r.bottom, home.bottom) - Math.max(r.top, home.top);
-            if (w > 0 && h > 0) out.push(`home overlaps ${sel}`);
-          }
-          for (const b of document.querySelectorAll('.actions button')) {
-            const r = R(b);
-            if (r.height < 44) out.push(`${b.dataset.testid} is ${r.height}px tall`);
-            if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.dataset.testid} label overflows`);
-            const lines = new Set(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
-            for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-              const range = document.createRange();
-              range.selectNodeContents(t);
-              for (const x of range.getClientRects()) if (x.width > 1) lines.add(Math.round(x.top));
+          var found = await page.EvaluateAsync<string[]>("""
+            () => {
+              const out = [], H = innerHeight;
+              const R = e => e.getBoundingClientRect();
+              const home = R(document.querySelector('[data-testid=home-corner]'));
+              const near = ['[data-testid=corner-bar]', '[data-testid=sparkles] .star', '[data-testid=won-ribbon]', '.crown', '[data-testid=won-over]'];
+              for (const sel of near) for (const e of document.querySelectorAll(sel)) {
+                const r = R(e), s = getComputedStyle(e);
+                if (r.width === 0 || s.display === 'none' || s.visibility === 'hidden') continue;
+                const w = Math.min(r.right, home.right) - Math.max(r.left, home.left), h = Math.min(r.bottom, home.bottom) - Math.max(r.top, home.top);
+                if (w > 0 && h > 0) out.push(`home overlaps ${sel}`);
+              }
+              for (const b of document.querySelectorAll('.actions button')) {
+                const r = R(b);
+                if (r.height < 44) out.push(`${b.dataset.testid} is ${r.height}px tall`);
+                if (b.scrollWidth > b.clientWidth + 1) out.push(`${b.dataset.testid} label overflows`);
+                const lines = new Set(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+                for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+                  const range = document.createRange();
+                  range.selectNodeContents(t);
+                  for (const x of range.getClientRects()) if (x.width > 1) lines.add(Math.round(x.top));
+                }
+                if (lines.size > 1) out.push(`${b.dataset.testid} label wraps onto ${lines.size} lines`);
+              }
+              if (document.documentElement.scrollHeight > H) out.push(`scrolls ${document.documentElement.scrollHeight} of ${H}`);
+              if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways');
+              return out;
             }
-            if (lines.size > 1) out.push(`${b.dataset.testid} label wraps onto ${lines.size} lines`);
-          }
-          if (document.documentElement.scrollHeight > H) out.push(`scrolls ${document.documentElement.scrollHeight} of ${H}`);
-          if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways');
-          return out;
+            """);
+          problems.AddRange(found.Select(p => $"{season} {theme} {name}: {p}"));
+          await page.Context.CloseAsync();
         }
-        """);
-      problems.AddRange(found.Select(p => $"{season} {theme} {name}: {p}"));
-      await page.Context.CloseAsync();
+      }
     }
 
     problems.Should().BeEmpty(string.Join("; ", problems));
