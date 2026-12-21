@@ -105,7 +105,7 @@
 
   <section data-testid="privacy-device">
     <h2>What your browser keeps</h2>
-    <p>Hoss keeps up to eleven things in your browser's local storage (the iOS app two more), and nothing else:</p>
+    <p>Hoss keeps up to eleven things in your browser's local storage (the iOS app three more), and nothing else:</p>
     <ul>
       <li>
         <code data-key="@SeatMemory.StorageKey">@SeatMemory.StorageKey</code>: the game you are seated in (its code,
@@ -167,6 +167,11 @@
       <li>
         <code data-key="@HossThemeProvider.StorageKey">@HossThemeProvider.StorageKey</code>: the look you picked
         (wooden table or neon).
+      </li>
+      <li>
+        <code data-key="@ReviewAsk.StorageKey">@ReviewAsk.StorageKey</code>: only the iOS app keeps this, once the rating
+        prompt is switched on: how many games this device finished and the date it last asked for an App Store rating,
+        so it asks at most once in 30 days and never before two games are finished. It holds nothing about you.
       </li>
       <li>
         <code data-key="@SupporterMemory.StorageKey">@SupporterMemory.StorageKey</code>: on this device only, the fact that

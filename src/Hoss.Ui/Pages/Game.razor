@@ -10,6 +10,7 @@
 @inject SeatMemory Memory
 @inject ReactionHintMemory HintMemory
 @inject IJSRuntime JS
+@inject ReviewAsk Review
 @using Hoss.Features.SummaryReady
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
@@ -19,7 +20,8 @@
 <div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? (_summaryClosing ? "closing" : "open") : null)">
   @if (View is { Stage: GameStage.Finished } won)
   {
-    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration" />
+    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration"
+             CelebrationDone="GameCelebrationDone" />
   }
   else
   {
@@ -535,6 +537,7 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
+    await ConsiderRatingAsync();
     if (firstRender)
       await ReadReducedMotionAsync();
     await WantSoundAsync();
@@ -1112,6 +1115,56 @@
     }
     else
       _celebrationNext = cue;
+  }
+
+  /// <summary>The game-won celebration is over (its time, or a tap): a rating ask may follow (ReviewAsk, issue 303).</summary>
+  private void GameCelebrationDone()
+  {
+    _gameCelebrationDone = true;
+    StateHasChanged();
+  }
+
+  // The App Store rating prompt (ReviewAsk, issue 303), in the iOS app with RatingPrompt on: a finished game is counted once
+  // on this device, as a seated player saw it. Then the prompt may be asked for on the game-won screen of a won game,
+  // once its celebration is over, or while the summary of a hand this player's team made a Hoss bid on is open. Never
+  // mid-hand, never after a loss, and never for someone watching.
+  private int? _finishedCounted;
+  private (int Game, int Hand)? _madeHossAsked;
+  private bool _wonGameAsked;
+  private bool _gameCelebrationDone;
+  private bool _ratingBusy;
+
+  private async Task ConsiderRatingAsync()
+  {
+    if (_ratingBusy || !Review.Available || View is not { Seated: true } view)
+      return;
+    _ratingBusy = true;
+    try
+    {
+      if (view is { Stage: GameStage.Finished, Game.Winner: { } winner })
+      {
+        if (_finishedCounted != view.Game.GameId)
+        {
+          _finishedCounted = view.Game.GameId;
+          await Review.GameFinishedAsync(view.Game.GameId);
+        }
+        if (!_wonGameAsked && winner == view.Us && (_gameCelebration is null || _gameCelebrationDone))
+        {
+          _wonGameAsked = true;
+          await Review.AfterWonGameAsync();
+        }
+      }
+      else if (_summary is { Ours: true, Made: true, Big: true } summary && !_summaryWaits && !_summaryClosing
+               && view.Stage == GameStage.ReadyToDeal && _madeHossAsked != (view.Game.GameId, summary.HandNumber))
+      {
+        _madeHossAsked = (view.Game.GameId, summary.HandNumber);
+        await Review.AfterMadeHossAsync();
+      }
+    }
+    finally
+    {
+      _ratingBusy = false;
+    }
   }
 
   /// <summary>The big win's celebration is over (its time, or a tap): the summary opens and the shout bursts out.</summary>

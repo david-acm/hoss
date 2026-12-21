@@ -361,7 +361,7 @@
       ],
       "body": {
         "visitId": "uuid",
-        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked)",
+        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked|RatingAsked)",
         "flag": "string?"
       }
     }

@@ -152,6 +152,15 @@ App Review tests on an IPv6-only network, so the app must work there.
 - [ ] **Do:** turn on Airplane Mode and launch the app.
   **Expect:** the version check fails open with no update modal blocking play.
 
+## 16. The App Store rating prompt (with `RatingPrompt` on)
+
+- [ ] **Do:** with the `RatingPrompt` flag on, install the candidate fresh and play PLAY WITH BOTS games to their end until the second game is won.
+  **Expect:** on the game-won screen of a won game, once its celebration is over (or while the hand summary of a hand your team made a Hoss bid on is open, after 2 finished games), Apple's "Enjoying Hoss?" stars prompt may appear; it never appears mid-hand, after a loss, or during the first game.
+- [ ] **Do:** play another won game within 30 days.
+  **Expect:** no second prompt.
+- [ ] **Do:** with the flag off, play the same.
+  **Expect:** no prompt. On playhoss.app in a browser, no prompt either way.
+
 ## Sign-off
 
 - [ ] Every box above ticked, or its failure filed as an issue and judged not to block the release.
