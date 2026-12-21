@@ -953,6 +953,17 @@
 /* ---- Completed-hand felt dwell (issue 349) ----------------------------------------------------------
    Holds the unobstructed table for 3.0 s after the final trick so players can read the final trick on
    the felt, with a compact top outcome ribbon and a subtle countdown bar along the bottom rail. */
+/* Make room for the top outcome ribbon and bottom countdown bar so no card of the final trick is overlapped. */
+.felt.dwelling {
+  --trick-inset: 54px 28px 26px;
+}
+
+@media (max-width: 1023px) {
+  .felt.dwelling {
+    --trick-inset: 78px var(--felt-side-clear) 30px;
+  }
+}
+
 .hand-dwell-ribbon {
   position: absolute;
   top: 10px;
@@ -1067,7 +1078,7 @@
   padding: 2px 8px;
   border-radius: var(--hoss-radius-pill);
   background: var(--hoss-brass);
-  color: var(--hoss-brass-ink);
+  color: var(--hoss-primary-contrast);
   font-family: var(--hoss-font-label);
   font-size: calc(11px * var(--hoss-label-scale));
   font-weight: 800;

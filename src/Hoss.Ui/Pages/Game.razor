@@ -63,7 +63,7 @@
       }
     </div>
 
-    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "")" data-testid="table">
+    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "") @(_handDwell ? "dwelling" : "")" data-testid="table">
       @* In season: a few snowflakes falling inside the felt, first, so everything on it (the trump mark too) paints over. *@
       <FeltSnow />
       @* Trump, pressed into the felt behind everything else, from the swap until the next deal (option C). Outside the
