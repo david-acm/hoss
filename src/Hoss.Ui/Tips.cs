@@ -35,8 +35,8 @@ public sealed class Tips(
   public Uri? WebLink => _webLink;
 
   /// <summary>
-  /// The website's outside tip link: shown only by a host that sells no tips itself (the web), never in the iOS app,
-  /// which must not show an outside payment link (issue 305).
+  /// The website's outside tip link, for the support page: shown only by a host that sells no tips itself (the web),
+  /// never in the iOS app, which must not show an outside payment link (issue 305).
   /// </summary>
   public Uri? OutsideLink => Native ? null : _webLink;
 

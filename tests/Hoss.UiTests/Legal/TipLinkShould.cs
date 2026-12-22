@@ -1,16 +1,15 @@
 using Hoss.Ui;
-using Hoss.Ui.Components;
 using Hoss.Ui.Pages.Legal;
-using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Hoss.UiTests.Legal;
 
 /// <summary>
-/// The website's Ko-fi tip link (issue 305): "Support Hoss" at the foot of the landing page and a short paragraph on
-/// /support, only when the web host has a tip link and never in the iOS app, which must not show an outside payment
-/// link. The harness's <see cref="Tips"/> is the web host's, with a link.
+/// The website's Ko-fi tip link (issue 305): a short Support Hoss paragraph on /support, only when the web host has a
+/// tip link and never in the iOS app, which must not show an outside payment link. The harness's <see cref="Tips"/> is
+/// the web host's, with a link. The landing page's foot keeps its TipJar entry (the Support Hoss sheet) and adds no
+/// link: a phone's foot has no room for one more.
 /// </summary>
 public sealed class TipLinkShould : UiTest
 {
@@ -22,39 +21,6 @@ public sealed class TipLinkShould : UiTest
     webLink: Link));
 
   private void NoLink() => Services.AddSingleton(new Tips());
-
-  [Fact]
-  public void OfferSupportHossAtTheFootInANewTab()
-  {
-    var link = Render<LegalLinks>().Find("a[data-testid=tip-link]");
-
-    link.GetAttribute("href").Should().Be(Link.ToString());
-    link.TextContent.Should().Be("Support Hoss");
-    link.GetAttribute("target").Should().Be("_blank");
-  }
-
-  [Fact]
-  public void SaySupportHossInSpanishToo()
-  {
-    Render<LegalLinks>(p => p.AddCascadingValue(Words.Spanish))
-      .Find("a[data-testid=tip-link]").TextContent.Should().Be("Apoya a Hoss");
-  }
-
-  [Fact]
-  public void LeaveTheFootAloneWithoutALink()
-  {
-    NoLink();
-
-    Render<LegalLinks>().FindAll("[data-testid=tip-link]").Should().BeEmpty();
-  }
-
-  [Fact]
-  public void NeverShowTheFootLinkInTheApp()
-  {
-    NativeHost();
-
-    Render<LegalLinks>().FindAll("[data-testid=tip-link]").Should().BeEmpty();
-  }
 
   [Fact]
   public void SayOnTheSupportPageThatTipsPayForTheServer()
