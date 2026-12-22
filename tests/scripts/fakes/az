@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fake az for owner-setup.test.sh, leave-free-tier.test.sh and custom-domain.test.sh. Behaviour comes from FAKE_* environment variables.
+# Fake az for owner-setup.test.sh (and its --staging), leave-free-tier.test.sh and custom-domain.test.sh. Behaviour comes from FAKE_* environment variables.
 echo "az $*" >> "$FAKE_LOG"
 args="$*"
 case "$args" in
@@ -55,5 +55,9 @@ case "$args" in
   "sql db show"*) [ -f "$FAKE_STATE/use_free_limit" ] || exit 3; cat "$FAKE_STATE/use_free_limit"; echo ;;
   "sql db update"*"--use-free-limit false"*)
     [ -n "${FAKE_FREE_LIMIT_STICKS:-}" ] || printf false > "$FAKE_STATE/use_free_limit" ;;
+  # owner-setup.sh --staging: the subscription's staging budget exists when FAKE_STAGING_BUDGET is set.
+  "rest --method get --url "*"/budgets/hoss-budget-staging"*) [ -n "${FAKE_STAGING_BUDGET:-}" ] || exit 3 ;;
+  "rest --method put --url "*"/budgets/hoss-budget-staging"*)
+    body="$(printf '%s\n' "$@" | grep -A1 -x -- --body | tail -1)"; cp "${body#@}" "$FAKE_STATE/staging-budget.json" ;;
   *) echo "fake az: unexpected: $*" >&2; exit 99 ;;
 esac

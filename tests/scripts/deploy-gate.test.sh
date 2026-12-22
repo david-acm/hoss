@@ -190,6 +190,10 @@ t_plan_dev_always_deploys_the_infrastructure() {
   setup; make_repo; run deploy-plan.sh TARGET=dev EVENT=workflow_dispatch FULL=false RUN_ID=77 SHA="$(head_sha)"
   [ "$(exit_code)" = 0 ] && [ "$(output full)" = true ] && [ ! -s "$FAKE_LOG" ]
 }
+t_plan_staging_always_deploys_the_infrastructure_and_says_so() {
+  setup; make_repo; run deploy-plan.sh TARGET=staging EVENT=workflow_dispatch FULL=false RUN_ID=77 SHA="$(head_sha)"
+  [ "$(exit_code)" = 0 ] && [ "$(output full)" = true ] && [ ! -s "$FAKE_LOG" ] && out | grep -q 'staging always deploys'
+}
 t_plan_the_weekly_run_is_full() {
   prod_setup; earlier_runs "[{\"id\":60,\"head_sha\":\"$BASE\",\"event\":\"push\"}]"; applied 60 "$BASE"
   plan EVENT=schedule
