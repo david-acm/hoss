@@ -4,6 +4,7 @@ using Hoss.Domain;
 using Hoss.Features.Bots;
 using Hoss.Features.SummaryReady;
 using Hoss.Realtime;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 using Polecat;
@@ -17,11 +18,25 @@ public class GameHubShould
   public async Task Add_the_connection_to_the_game_group()
   {
     var groups = new RecordingGroups();
-    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System)) { Context = new Caller("conn-1"), Groups = groups };
+    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System), new HubMetrics()) { Context = new Caller("conn-1"), Groups = groups };
 
     await hub.JoinGame(4242);
 
     groups.Added.Should().Equal(("conn-1", "game-4242"));
+  }
+
+  [Fact]
+  public async Task Count_a_connection_from_connect_until_disconnect()
+  {
+    using var metrics = new HubMetrics();
+    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System), metrics) { Context = new Caller("conn-1") };
+
+    await hub.OnConnectedAsync();
+    var open = metrics.Connections;
+    await hub.OnDisconnectedAsync(null);
+
+    open.Should().Be(1);
+    metrics.Connections.Should().Be(0);
   }
 
   [Fact]
@@ -50,7 +65,7 @@ public class GameHubShould
       StoreReturning(game),
       new ReactionThrottle(TimeProvider.System),
       new LessonHolds(TimeProvider.System),
-      new SummaryReadiness(TimeProvider.System))
+      new SummaryReadiness(TimeProvider.System), new HubMetrics())
     {
       Context = new Caller("conn-1"),
       Clients = ClientsRecording(sent),

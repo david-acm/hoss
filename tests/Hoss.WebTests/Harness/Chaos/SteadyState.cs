@@ -35,6 +35,13 @@ public sealed record Ledger(int GameId, IReadOnlyList<IEvent> Events)
 
   public int Count<TEvent>() => Events.Count(e => e.Data is TEvent);
 
+  /// <summary>
+  /// How many times hand <paramref name="hand"/> was dealt: once, however often its deal was retried or delivered. Count
+  /// one hand, not every deal: on a bot table the bots can deal on with nobody acting (Ann's bot partner hosses, skips
+  /// the card ask, Ann sits out, the bots play and deal the next hand; #355), which is a next hand, not a second deal.
+  /// </summary>
+  public int Deals(int hand) => Events.Count(e => e.Data is HossEvents.V1.HandDealt d && d.HandNumber == hand);
+
   public override string ToString() => string.Join(", ", Events.Select(e => $"{e.Version}:{e.Data.GetType().Name}"));
 }
 

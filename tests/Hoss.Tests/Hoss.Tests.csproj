@@ -16,5 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Hoss/Hoss.csproj" />
+    <!-- The load runner's pure parts: the production guard, its options, plans, move picking and summary (tests/Hoss.Tests/Load). -->
+    <ProjectReference Include="../../tools/Hoss.Load/Hoss.Load.csproj" />
   </ItemGroup>
 </Project>

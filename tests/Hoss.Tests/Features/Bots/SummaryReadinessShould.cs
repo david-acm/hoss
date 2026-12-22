@@ -143,6 +143,66 @@ public class SummaryReadinessShould
   }
 
   [Fact]
+  public async Task Wake_the_waiting_dealer_even_while_the_callers_context_is_busy()
+  {
+    // #366/#367: xUnit runs async tests on a context with one thread per core; when other tests hold those threads,
+    // a continuation posted back to it waits its turn and the 2 s wait below ran out. The handler's own wait must
+    // not need its caller's context to finish (Wolverine and SignalR have none, a test runner does).
+    var readiness = new SummaryReadiness(_clock);
+    var game = ScoredHand(SoloAnnWithThreeBots, dealerSeat: 1);
+    var busy = new BusyContext();
+    var before = SynchronizationContext.Current;
+
+    Task waiting;
+    SynchronizationContext.SetSynchronizationContext(busy);
+    try
+    {
+      waiting = readiness.WaitForDealDelayAsync(game.GameId.Value, 1, TimeSpan.FromSeconds(15), CancellationToken.None);
+      readiness.RecordDismiss(game, new PlayerId(1), AnnsToken, 1).Should().Be(SummaryDismissOutcome.AllReady);
+    }
+    finally
+    {
+      SynchronizationContext.SetSynchronizationContext(before);
+    }
+
+    await waiting.WaitAsync(TimeSpan.FromSeconds(2));
+    busy.Posted.Should().Be(0, "nothing waits for the caller's context");
+  }
+
+  [Fact]
+  public async Task Wake_the_waiting_dealer_when_the_delay_runs_out_even_while_the_callers_context_is_busy()
+  {
+    var readiness = new SummaryReadiness(_clock);
+    var game = ScoredHand(TwoHumansTwoBots, dealerSeat: 1);
+    var busy = new BusyContext();
+    var before = SynchronizationContext.Current;
+
+    Task waiting;
+    SynchronizationContext.SetSynchronizationContext(busy);
+    try
+    {
+      waiting = readiness.WaitForDealDelayAsync(game.GameId.Value, 1, TimeSpan.FromSeconds(15), CancellationToken.None);
+      _clock.Advance(TimeSpan.FromSeconds(15));
+    }
+    finally
+    {
+      SynchronizationContext.SetSynchronizationContext(before);
+    }
+
+    await waiting.WaitAsync(TimeSpan.FromSeconds(2));
+    busy.Posted.Should().Be(0, "nothing waits for the caller's context");
+  }
+
+  /// <summary>A context whose threads are all taken: what is posted to it never runs.</summary>
+  private sealed class BusyContext : SynchronizationContext
+  {
+    private int _posted;
+    public int Posted => Volatile.Read(ref _posted);
+    public override void Post(SendOrPostCallback d, object? state) => Interlocked.Increment(ref _posted);
+    public override void Send(SendOrPostCallback d, object? state) => Interlocked.Increment(ref _posted);
+  }
+
+  [Fact]
   public async Task Return_immediately_from_WaitForDealDelayAsync_if_all_ready_arrived_first()
   {
     var readiness = new SummaryReadiness(_clock);
