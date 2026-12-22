@@ -88,6 +88,6 @@ pure class takes the words as a value. A new line goes into both languages in th
 | Phase | What is in Spanish |
 |---|---|
 | 1 | The plumbing, the flag and the Settings row; the landing page (with the strip back to a game and its question), the lobby, the corner bar, Settings, the feedback dialog, the bot level sheet, the invite links, leaving a game, the legal links' labels. |
-| 2 | The table: status line, bids, trump, the swap, tricks, scores, the hand summary, SEE THE HANDS, the game-won screen, the side panel and the info sheet, replacing a seat, the sideways-phone card, the reconnect card, errors and "server busy"; the coach (LEARN TO PLAY), Guided mode's tags and the bid hint. Then (its own PR) the shouts: the moments', the season's, the bots' lines and the quick reactions. |
-| 3 | What's new, the rules summary (How Hoss works), the records' names, the error card shown after the page stops (HOSS NEEDS A MOMENT). |
+| 2 | The table: status line, bids, trump, the swap, tricks, scores, the hand summary, SEE THE HANDS, the game-won screen, the side panel and the info sheet, replacing a seat, the sideways-phone card, the reconnect card, errors and "server busy"; the coach (LEARN TO PLAY), Guided mode's tags and the bid hint. The rules summary (How Hoss works) came early, with the public guide (`/como-jugar`), which is in Spanish whatever the flag says. Then (its own PR) the shouts: the moments', the season's, the bots' lines and the quick reactions. |
+| 3 | What's new, the records' names, the error card shown after the page stops (HOSS NEEDS A MOMENT). |
 | 4 | The legal pages (a Spanish summary, the English policy governing), the iOS app's languages, the App Store listing. |

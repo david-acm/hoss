@@ -221,6 +221,8 @@ public sealed partial record Words
     Links = new()
     {
       About = "About Hoss",
+      HowToPlay = "How to play",
+      HowToPlayPath = "/how-to-play",
       Privacy = "Privacy",
       Support = "Help",
     },
@@ -236,5 +238,41 @@ public sealed partial record Words
     Table = EnglishTable(),
     Coach = EnglishCoach(),
     Errors = EnglishErrors(),
+    Rules = new()
+    {
+      Lines =
+      [
+        "Four players in two teams; partners sit across. 24 cards, 9 to A; six each.",
+        "Bid once each, starting left of the dealer: pass, 1–6 tricks, or Hoss (play alone for all 6). If everyone passes, the dealer must bid.",
+        "The high bidder names trump and leads the first trick. The jack of trump (right bar) is highest, then the other jack of that colour (left bar, which counts as trump), then A K Q 10 9 of trump.",
+        "Follow the suit that was asked if you can. Highest trump wins, otherwise the highest card of the suit asked.",
+        "Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. The hand ends as soon as they can no longer make it. Hoss is ±12 (Double Hoss ±24), so the first trick the other team takes ends it. First to 31 wins.",
+      ],
+    },
+    HowToPlay = new()
+    {
+      PageTitle = "How to play Hoss: bidding, trump and the bars",
+      Description = "Hoss is a trick-taking card game for two teams of two. Learn how to bid, how trump and its two bars rank, how to go Hoss, and how to score to 31.",
+      Title = "How to play Hoss",
+      Lead = "Hoss is a trick-taking card game for two teams of two. Every hand, the team that bids highest names trump and tries to take the tricks it bid.",
+      OtherLanguage = "Leer en español",
+      ShortTitle = "The rules in short",
+      TrumpTitle = "Trump and the two bars",
+      Trump = "Say the bid winner names spades. The jack of spades is the right bar, the highest card of all. The other black jack, the jack of clubs, is the left bar: the second highest. After them come the ace, king, queen, ten and nine of spades.",
+      LeftBar = "The left bar is a spade for the whole hand. It follows when spades are led, and it does not follow clubs.",
+      OtherSuits = "The other suits run ace, king, queen, jack, ten, nine. Clubs have no jack this time: it went to trump. Any trump beats any card that isn't trump, and a card of another suit can't win the trick.",
+      BiddingTitle = "Bidding",
+      Bidding = "A bid is how many of the six tricks your team will take. You pass, or you bid higher than every bid before yours. The dealer bids last. If the first three players pass, the dealer must bid at least 1.",
+      Example = "Bid 3 and take 4, and your team scores 4. Take fewer than 3, and it loses 3. The other team scores nothing either way.",
+      HossTitle = "Going Hoss",
+      Alone = "A Hoss is a bid to take all six tricks alone, while your partner sits the hand out. It ends the bidding, except when the dealer is on the other team: the dealer may still call a Double Hoss. That cancels the Hoss, and the dealer plays alone instead.",
+      Swap = "Whoever goes alone may swap one card once trump is named: they pick a card to give up, then ask their partner for their best card, or for their best card of one suit. The partner may give any card they hold.",
+      EndTitle = "Hands and the game",
+      End = "The bid winner leads the first trick, and whoever wins a trick leads the next. A team that has made its bid plays on, because extra tricks count. The deal then moves one seat clockwise. Scores can go below zero, and the first team to reach 31 or more wins.",
+      PlayTitle = "Play a hand",
+      Play = "You can play in your browser, with friends or with bots. Easy bots are good for learning.",
+      PlayLink = "Play Hoss",
+      FullRules = "The full rules, with every decision about the corner cases:",
+    },
   };
 }

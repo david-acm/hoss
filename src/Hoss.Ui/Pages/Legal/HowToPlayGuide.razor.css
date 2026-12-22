@@ -1,0 +1,34 @@
+/* The coach's ladder lies over the felt at a table; here it is a picture in the text: a strip of the table's own ground,
+   as tall as its cards, sized from the column. */
+.cards {
+  container-type: inline-size;
+  margin: 10px 0;
+}
+
+.cards ::deep .ladder {
+  position: static;
+  border-radius: var(--hoss-radius-large);
+  --card-w: clamp(28px, calc((100cqw - 60px) / 7), 60px);
+}
+
+/* The two bars' labels are wider than a phone's card ("BAR IZQUIERDO"): their places widen to hold whole words, and the
+   cards give the width back. */
+.cards ::deep .ladder[data-part="Trump"] {
+  --bar-w: max(54px, var(--card-w));
+  --card-w: clamp(28px, calc((100cqw - 166px) / 5), 60px);
+}
+
+.cards ::deep .rung:has(.bar-label) {
+  width: var(--bar-w);
+}
+
+.cards ::deep .bar-label {
+  overflow-wrap: normal;
+  letter-spacing: 0;
+}
+
+.guide ::deep .rules {
+  color: var(--hoss-text);
+  font-size: 16px;
+  line-height: 1.55;
+}

@@ -877,6 +877,13 @@
   }
 }
 
+/* A phone's foot has no room for one more link (a second row would make a short phone scroll): Help leads to the guide. */
+@media (max-width: 719px) {
+  .foot .guide-link {
+    display: none;
+  }
+}
+
 /* With room beside the centred column (a tablet, a desktop), the links sit in the bottom-left corner instead, out of
    the column's flow, so a short window (1280×800 with the resume card) never scrolls for them. */
 @media (min-width: 720px) {
