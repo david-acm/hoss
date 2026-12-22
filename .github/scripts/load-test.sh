@@ -118,7 +118,29 @@ capture_metrics() {
   app="$(az containerapp show -g "$group" -n "$STAGING_APP" --query id -o tsv 2>/dev/null || true)"
   [ -n "$db" ] || warn "no database $STAGING_DATABASE in $group: no SQL metrics"
   [ -n "$app" ] || warn "no container app $STAGING_APP in $group: no app metrics"
-  for m in $SQL_METRICS; do
+  # Which metrics Azure offers depends on the database (load run 51072619090 on S2 was refused five of them), so record
+  # its tier and that list, ask only for what it offers and name the rest. Without the list, ask for every one.
+  local offered="" sql_metrics="$SQL_METRICS" skipped="" sku=""
+  if [ -n "$db" ]; then
+    az resource show --ids "$db" --query sku -o json > "$out/sql-sku.json" 2>/dev/null || rm -f "$out/sql-sku.json"
+    [ -f "$out/sql-sku.json" ] && sku="$(jq -r '"\(.tier // "?") \(.name // "?"), \(.capacity // "?")"' "$out/sql-sku.json" 2>/dev/null || true)"
+    echo "database: ${sku:-tier unknown}"
+    if az monitor metrics list-definitions --resource "$db" -o json > "$out/sql-definitions.json" 2> "$out/sql-definitions.err"; then
+      offered=" $(jq -r '[.[].name.value] | join(" ")' "$out/sql-definitions.json" 2>/dev/null || true) "
+    else
+      warn "the database's metric list could not be read: $(az_reason "$out/sql-definitions.err")"
+      rm -f "$out/sql-definitions.json"
+    fi
+    rm -f "$out/sql-definitions.err"
+  fi
+  if [ -n "${offered// /}" ]; then
+    sql_metrics=""
+    for m in $SQL_METRICS; do
+      if [[ "$offered" == *" $m "* ]]; then sql_metrics="$sql_metrics $m"; else skipped="$skipped $m"; fi
+    done
+    [ -z "$skipped" ] || warn "SQL metrics not offered for this database (${sku:-tier unknown}):$skipped"
+  fi
+  for m in $sql_metrics; do
     [ -n "$db" ] || break
     az monitor metrics list --resource "$db" --metric "$m" --start-time "$start" --end-time "$end" \
       --interval PT1M --aggregation Average Maximum Total -o json > "$out/sql-$m.json" 2> "$out/sql-$m.err" \

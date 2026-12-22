@@ -211,6 +211,15 @@ JSON
   out | grep -qx '| GET /api/games/{id} | 80 | 1200 |' &&
   out | grep -qx '| sql-dtu_consumption_percent | 95.5 | 20 |'
 }
+# The database's tier and metric list sit beside the series: counted and tabled as neither.
+t_summary_names_the_database_and_tables_only_the_series() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  out | grep -q 'metrics: 13 series' || return 1
+  lt summary "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && out | grep -qx 'Database: Standard S2, 50' &&
+  out | grep -qx '| sql-cpu_percent | 95.5 | 20 |' &&
+  [ "$(out | grep -c '^| sql-\|^| app-')" = 13 ]
+}
 t_summary_says_so_when_the_runner_left_no_summary() {
   setup; lt summary "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && out | grep -qF "No \`summary.json\`"
