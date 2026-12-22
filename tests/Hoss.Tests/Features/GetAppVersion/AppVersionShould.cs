@@ -1,5 +1,6 @@
 using Hoss.Features.GetAppVersion;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Hoss.Tests.Features.GetAppVersion;
 
@@ -66,14 +67,14 @@ public sealed class AppVersionShould
     var configured = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
       {
-        [AppVersionPolicy.RecommendedKey] = " 1.4.0 ",
+        [AppVersionPolicy.RecommendedKey] = " 1.0 ",
         [AppVersionPolicy.MandatoryKey] = "   ",
       })
       .Build();
 
-    var policy = GetAppVersionEndpoint.Get(configured);
+    var policy = GetAppVersionEndpoint.Get(configured, new AppVersionCeiling(NullLogger<AppVersionCeiling>.Instance));
 
-    policy.Recommended.Should().Be("1.4.0");
+    policy.Recommended.Should().Be("1.0");
     policy.Mandatory.Should().BeNull();
   }
 }
