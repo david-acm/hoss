@@ -539,7 +539,7 @@ it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, 
 scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
 adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
-only (the container image vulnerability scan runs once per prod release, below): CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
+only (the container image vulnerability scan runs once per prod release, below): CI repeats everything on a clean machine against the merged state (the PR's run already tests that tree: see the push to `main` below), and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
 crashed Docker and filled the disk. A PR's verification section says which tests ran locally (with counts and
 filters) and that the rest is left to CI; it never reports a suite as run when only CI ran it.
@@ -598,7 +598,11 @@ tested by `tests/scripts/chromium-deps.test.sh`). The iOS app has its own workfl
 only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
 out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
-per commit), so every merged commit gets a result. The prod deploy and the TestFlight release likewise start only for
+per commit), so every merged commit gets a result. **A push to `main` reruns nothing its PR proved:** `ci-scope.sh`
+skips every job but SQL Server image when the commit is one PR's squash merge whose tree is the PR head's tree (the head
+contained the previous main) and ci.yml's newest `pull_request` run on that head passed with `CI result` green; `CI result`
+on `main` is then green and names that PR and run. Any doubt (a direct push, a fork, a mismatch, a run not green, an API
+error, another event) runs the normal scope ([`docs/ci-scope.md`](docs/ci-scope.md#a-merge-ci-already-proved)). The prod deploy and the TestFlight release likewise start only for
 their own paths: no deploy for docs, tests, CI-only or `src/Hoss.Shell` changes; no release for docs, server code, infra,
 tests or non-iOS workflows (`src/Hoss.Shared` counts whole: the app compiles all of it; [`docs/ci-scope.md`](docs/ci-scope.md)).
 
