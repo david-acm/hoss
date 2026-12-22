@@ -167,6 +167,10 @@ public sealed partial record Words
       StillInLine = "Your seat there waits for you; the new game takes its place here.",
       ResumeAnswer = "RESUME",
       StartNew = "START NEW",
+      TablesFull = "All tables are full",
+      TablesFullLine = "Please try again in a few minutes. You can still join a friend's table with a code.",
+      TablesFullOk = "OK",
+      TablesFullRetry = "TRY AGAIN",
     },
     Lobby = new()
     {

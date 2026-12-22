@@ -149,8 +149,18 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   public string? Error
   {
     get => _problem?.Invoke(Words.English.Errors);
-    private set => _problem = value is null ? null : _ => value;
+    private set
+    {
+      _problem = value is null ? null : _ => value;
+      TablesFull = false;
+    }
   }
+
+  /// <summary>
+  /// The last failure was a new table turned away because every table is taken (docs/table-limits.md): the landing page offers
+  /// to try again. Cleared with <see cref="Error"/>.
+  /// </summary>
+  public bool TablesFull { get; private set; }
 
   /// <summary>The last failure in <paramref name="words"/>' language (the page's), or null.</summary>
   public string? ErrorIn(Words words) => _problem?.Invoke(words.Errors);
@@ -699,7 +709,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     var detail = response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(problem?.Detail) ? problem.Detail : null;
     var title = problem?.Title;
     var status = (int)response.StatusCode;
-    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status));
+    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status), tablesFull: title == ProblemTitles.TablesFull);
     return false;
   }
 
@@ -717,9 +727,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     return true;
   }
 
-  private int? Fail(Func<ErrorWords, string> problem)
+  private int? Fail(Func<ErrorWords, string> problem, bool tablesFull = false)
   {
     _problem = problem;
+    TablesFull = tablesFull;
     Notify();
     return null;
   }

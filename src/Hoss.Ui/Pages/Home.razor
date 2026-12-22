@@ -170,7 +170,7 @@
       <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
     }
 
-    @if (Session.ErrorIn(W) is { } error)
+    @if (!Session.TablesFull && Session.ErrorIn(W) is { } error)
     {
       <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
     }
@@ -235,6 +235,14 @@
        StayTestId="resume-ask-resume" GoTestId="resume-ask-new"
        OnStay="ResumeFromTheQuestion" OnGo="StartNewAsync" OnDismiss="KeepAsItWas" />
 }
+
+@* No new table for a while (docs/table-limits.md): a card over the page, whatever was tapped, so nothing moves under it. *@
+<Ask Open="_turnedAway is not null"
+     Label="@W.Landing.TablesFull" Title="@W.Landing.TablesFull" Line="@W.Landing.TablesFullLine"
+     StayLabel="@W.Landing.TablesFullOk" GoLabel="@W.Landing.TablesFullRetry"
+     TestId="tables-full" TitleTestId="tables-full-title" LineTestId="tables-full-line"
+     StayTestId="tables-full-ok" GoTestId="tables-full-retry"
+     OnStay="() => _turnedAway = null" OnGo="TryAgainAsync" />
 
 @if (_askingLevel)
 {
@@ -439,6 +447,17 @@
     await start();
   }
 
+  /// <summary>The start the server turned away because every table is taken, held for TRY AGAIN.</summary>
+  private Func<Task>? _turnedAway;
+
+  private async Task TryAgainAsync()
+  {
+    if (_turnedAway is not { } start)
+      return;
+    _turnedAway = null;
+    await start();
+  }
+
   private bool NoName => string.IsNullOrWhiteSpace(Session.Name);
 
   /// <summary>Which landing field has the focus: on a phone the page then keeps only the sign and that field, above
@@ -555,6 +574,8 @@
         await Player.RememberAsync(Session.Name, WayIn.Friends);
         Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
       }
+      else if (Session.TablesFull)
+        _turnedAway = PlayWithFriendsAsync;
     }
     finally
     {
@@ -582,6 +603,8 @@
         Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
       }
+      else if (Session.TablesFull)
+        _turnedAway = () => PlayWithBotsAsync(level);
     }
     finally
     {
@@ -610,6 +633,8 @@
         Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
       }
+      else if (Session.TablesFull)
+        _turnedAway = LearnAsync;
     }
     finally
     {

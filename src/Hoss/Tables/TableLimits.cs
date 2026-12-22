@@ -35,5 +35,24 @@ public sealed record TableLimits(int Bots, int Friends)
   /// is no limit. Bot tables always wait first: with a friends limit, a bot limit that is higher or missing counts as
   /// the friends limit.
   /// </summary>
-  public static TableLimits From(string? bots, string? friends) => throw new NotImplementedException();
+  public static TableLimits From(string? bots, string? friends)
+  {
+    var problems = new List<string>();
+    var limits = new TableLimits(Parse(BotsKey, bots, problems), Parse(FriendsKey, friends, problems));
+    if (limits.Friends > 0 && limits.Bots > limits.Friends)
+      problems.Add($"{BotsKey} is above {FriendsKey}, so bot tables stop at {FriendsKey} too");
+    if (limits.Friends > 0 && (limits.Bots == 0 || limits.Bots > limits.Friends))
+      limits = limits with { Bots = limits.Friends };
+    return limits with { Problem = problems.Count == 0 ? null : string.Join("; ", problems) };
+  }
+
+  private static int Parse(string key, string? written, List<string> problems)
+  {
+    if (string.IsNullOrWhiteSpace(written))
+      return 0;
+    if (int.TryParse(written, NumberStyles.Integer, CultureInfo.InvariantCulture, out var limit) && limit >= 0)
+      return limit;
+    problems.Add($"{key} is not a whole number of 0 or more, so it counts as no limit");
+    return 0;
+  }
 }

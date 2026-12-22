@@ -40,6 +40,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
+  Features/TablesFull.cs      the door for a new table (CreateGame, PlayWithBots only): 400 TablesFull + Retry-After + one log line
+  Tables/                     TableLimits (Hoss:TableLimits:Bots/Friends, unset = no limit), TablesInPlay (the count, in memory, fed
+                              by a session listener), TablesRestore (recounts after a restart); docs/table-limits.md
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its

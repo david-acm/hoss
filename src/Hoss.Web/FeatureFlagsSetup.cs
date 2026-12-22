@@ -1,6 +1,5 @@
 using Azure.Core;
 using Azure.Identity;
-using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
 using Microsoft.FeatureManagement;
@@ -43,8 +42,9 @@ public static class FeatureFlagsSetup
           .Select("Hoss:*", label)
           .ConfigureRefresh(refresh =>
           {
-            refresh.Register(AppVersionPolicy.RecommendedKey, label);
-            refresh.Register(AppVersionPolicy.MandatoryKey, label);
+            // Every Hoss:* setting, whether it is in the store yet or not (the table limits are usually not), for one
+            // request; registering keys one by one costs a request each and never notices a key added later.
+            refresh.RegisterAll();
             refresh.SetRefreshInterval(StoreRefresh);
           })
           .UseFeatureFlags(flags =>
