@@ -83,7 +83,7 @@ public sealed class DealPacingShould(HossAppFixture app)
     var row = pacing.Row(variant);
     var directory = MotionCapture.DirectoryOf(Check, variant);
     Directory.CreateDirectory(directory);
-    await File.WriteAllTextAsync(Path.Combine(directory, "timing.md"), Header + row + "\n");
+    await File.WriteAllTextAsync(Path.Join(directory, "timing.md"), Header + row + "\n");
     await capture.WriteAsync(app.Browser, directory, pacing.DealStart!.Value,
       new[] { pacing.FirstBid, pacing.BidPad, pacing.BiddingOpen }.Max()!.Value, pacing.Moments());
     await WriteTableAsync();
@@ -105,10 +105,10 @@ public sealed class DealPacingShould(HossAppFixture app)
   {
     var root = Path.GetDirectoryName(MotionCapture.DirectoryOf(Check, "x"))!;
     var rows = Directory.GetDirectories(root).Order()
-      .Select(d => Path.Combine(d, "timing.md"))
+      .Select(d => Path.Join(d, "timing.md"))
       .Where(File.Exists)
       .Select(f => File.ReadAllLines(f).Last(l => l.StartsWith("| ", StringComparison.Ordinal)));
-    await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(root)!, $"{Check}.md"),
+    await File.WriteAllTextAsync(Path.Join(Path.GetDirectoryName(root)!, $"{Check}.md"),
       "### Deal and first bids at 390×844 (ms from the first dealt card, DealPacingShould)\n\n" + Header + string.Join("\n", rows) + "\n");
   }
 

@@ -20,7 +20,7 @@ public sealed class MotionCapture : IAsyncDisposable
 
   /// <summary>The folder a check's capture goes in: <c>test-results/motion/&lt;check&gt;/&lt;variant&gt;</c>, uploaded with the E2E results.</summary>
   public static string DirectoryOf(string check, string variant) =>
-    Path.Combine(Screens.RepositoryRoot(), "test-results", "motion", check, variant);
+    Path.Join(Screens.RepositoryRoot(), "test-results", "motion", check, variant);
 
   /// <summary>Starts recording <paramref name="page"/> at its viewport's size (one CSS pixel a frame pixel).</summary>
   public static async Task<MotionCapture> StartAsync(IPage page)
@@ -58,18 +58,18 @@ public sealed class MotionCapture : IAsyncDisposable
     IReadOnlyList<(string Name, double At)> moments, int count = 24)
   {
     var frames = Between(zero - 300, until + 800).ToList();
-    var folder = Path.Combine(directory, "frames");
+    var folder = Path.Join(directory, "frames");
     if (Directory.Exists(folder))
       Directory.Delete(folder, recursive: true);
     Directory.CreateDirectory(folder);
     foreach (var (at, jpeg) in frames)
-      await File.WriteAllBytesAsync(Path.Combine(folder, $"{Offset(at - zero)}.jpg"), jpeg);
+      await File.WriteAllBytesAsync(Path.Join(folder, $"{Offset(at - zero)}.jpg"), jpeg);
     if (frames.Count == 0)
       return;
 
     // Evenly spread frames, plus the first frame painted at or after each moment: the moment itself is always in the strip.
     var picked = Enumerable.Range(0, Math.Min(count, frames.Count))
-      .Select(i => frames.Count <= count ? i : (int)Math.Round(i * (frames.Count - 1) / (double)(count - 1)))
+      .Select(i => frames.Count <= count ? i : (int)Math.Round(i * (double)(frames.Count - 1) / (count - 1)))
       .ToHashSet();
     var tags = new Dictionary<int, List<string>>();
     foreach (var (name, at) in moments)
@@ -102,7 +102,7 @@ public sealed class MotionCapture : IAsyncDisposable
     var page = await context.NewPageAsync();
     await page.SetContentAsync(html.ToString());
     await page.WaitForFunctionAsync("() => [...document.images].every(i => i.complete)");
-    await page.ScreenshotAsync(new() { Path = Path.Combine(directory, "strip.png"), FullPage = true });
+    await page.ScreenshotAsync(new() { Path = Path.Join(directory, "strip.png"), FullPage = true });
   }
 
   /// <summary>Milliseconds as a signed, zero-padded, sortable label: +0420, -0120.</summary>
