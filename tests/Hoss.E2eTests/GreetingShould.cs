@@ -104,8 +104,7 @@ public sealed partial class GreetingShould(HossAppFixture app)
   private async Task<string> SeatedAsync()
   {
     using var api = app.Api();
-    using var created = await api.PostAsync("/api/games", null);
-    var code = (await created.Content.ReadFromJsonAsync<CreateGameResponse>())!.GameId;
+    var code = await NewGame.CreateAsync(api);
     using var joined = await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = LongName, team = "NorthSouth" });
     var player = (await joined.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("playerId").GetInt32();
     return $"/games/{code}/play?playerId={player}";

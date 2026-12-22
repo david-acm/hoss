@@ -18,9 +18,7 @@ public sealed class JoinByCodeShould(HossAppFixture app)
   private async Task<int> OpenGameAsync()
   {
     using var api = app.Api();
-    using var response = await api.PostAsync("/api/games", null);
-    response.EnsureSuccessStatusCode();
-    return (await response.Content.ReadFromJsonAsync<CreateGameResponse>())!.GameId;
+    return await NewGame.CreateAsync(api);
   }
 
   [Fact]

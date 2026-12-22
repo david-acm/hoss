@@ -183,7 +183,7 @@ public sealed class TurnCuesShould(HossAppFixture app)
 
   private static async Task<Table> DealtAsync(HttpClient api)
   {
-    var code = (await ReadAsync(await api.PostAsync("/api/games", content: null))).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
     var bySeat = new Dictionary<int, int>();
     var names = new Dictionary<int, string>();
     foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })

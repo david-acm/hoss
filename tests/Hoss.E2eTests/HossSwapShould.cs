@@ -91,7 +91,7 @@ public sealed class HossSwapShould(HossAppFixture app)
   /// <summary>Four players sit down and ready up; Ben (seat 1) deals; Cy and Dee pass, Ana calls Hoss, Ben passes; Ana names spades.</summary>
   private static async Task<(int Code, Dictionary<string, int> Ids)> HossDeclaredAsync(HttpClient api)
   {
-    var code = (await PostAsync(api, "/api/games", null)).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
 
     var ids = new Dictionary<string, int>();
     foreach (var (name, team) in new[] { ("Ana", "NorthSouth"), ("Ben", "EastWest"), ("Cy", "NorthSouth"), ("Dee", "EastWest") })
