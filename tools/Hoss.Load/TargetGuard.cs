@@ -18,5 +18,18 @@ public static class TargetGuard
 
   /// <summary>Null when <paramref name="target"/> may be loaded, else why not.</summary>
   public static string? Refusal(string? target)
-  => throw new NotImplementedException();
+  {
+    if (!Uri.TryCreate(target, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
+      return $"The target '{target}' is not an absolute http(s) address.";
+
+    var host = uri.IdnHost.TrimEnd('.').ToLowerInvariant();
+    if (host == ProdAppHost || host == ProdDomain || host.EndsWith("." + ProdDomain, StringComparison.Ordinal)
+        || host.Contains("-prod", StringComparison.Ordinal))
+      return $"Refusing to load {host}: it is production. Load tests run against a staging copy of prod, never prod (docs/load-testing.md).";
+
+    if (uri.Scheme == "http" && !uri.IsLoopback)
+      return $"Refusing http://{host}: only a loopback host may be loaded over plain http; use the https address.";
+
+    return null;
+  }
 }

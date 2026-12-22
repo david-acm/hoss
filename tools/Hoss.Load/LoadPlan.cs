@@ -12,8 +12,22 @@ public sealed record LoadStage(int Tables, TimeSpan During);
 public static class LoadPlan
 {
   public static IReadOnlyList<LoadStage> For(LoadOptions options)
-  => throw new NotImplementedException();
+  {
+    if (options.Scenario == LoadScenario.S1 || options.RampPerMinute == 0)
+      return [new LoadStage(options.Tables, options.Duration)];
+
+    var stages = new List<LoadStage>();
+    var left = options.Duration;
+    for (var minute = 0; left > TimeSpan.Zero; minute++)
+    {
+      var during = left < TimeSpan.FromMinutes(1) ? left : TimeSpan.FromMinutes(1);
+      stages.Add(new LoadStage(options.Tables + options.RampPerMinute * minute, during));
+      left -= during;
+    }
+
+    return stages;
+  }
 
   /// <summary>Whether a ramp's run stops itself when it breaks (S2 on errors or latency, S6 on late bots).</summary>
-  public static bool StopsOnBreak(LoadScenario scenario) => throw new NotImplementedException();
+  public static bool StopsOnBreak(LoadScenario scenario) => scenario is LoadScenario.S2 or LoadScenario.S6;
 }

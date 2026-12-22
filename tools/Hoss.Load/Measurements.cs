@@ -20,11 +20,28 @@ public sealed record SeriesSummary(
   /// rounded to 0.1 ms. No samples: no percentiles.
   /// </summary>
   public static SeriesSummary From(IReadOnlyCollection<Sample> samples)
-  => throw new NotImplementedException();
+  {
+    var sorted = samples.Select(s => s.Milliseconds).Order().ToArray();
+    var outcomes = samples.GroupBy(s => s.Outcome).OrderBy(g => g.Key, StringComparer.Ordinal)
+      .ToDictionary(g => g.Key, g => (long)g.LongCount(), StringComparer.Ordinal);
+    return new SeriesSummary(
+      sorted.Length,
+      samples.LongCount(s => s.Failed),
+      outcomes,
+      Percentile(sorted, 50),
+      Percentile(sorted, 95),
+      Percentile(sorted, 99),
+      sorted.Length == 0 ? null : Math.Round(sorted[^1], 1));
+  }
 
   /// <summary>The nearest-rank percentile of ascending <paramref name="sorted"/>: the smallest sample with p% at or below it.</summary>
   public static double? Percentile(IReadOnlyList<double> sorted, double p)
-  => throw new NotImplementedException();
+  {
+    if (sorted.Count == 0)
+      return null;
+    var rank = (int)Math.Ceiling(p / 100 * sorted.Count);
+    return Math.Round(sorted[Math.Clamp(rank, 1, sorted.Count) - 1], 1);
+  }
 }
 
 /// <summary>One measured thing: how long it took, how it ended (an HTTP status, <c>ok</c>, <c>no-answer</c>, ...), failed or not.</summary>
@@ -43,10 +60,14 @@ public sealed class Measurements(TimeProvider clock)
     _series.GetOrAdd(series, _ => new()).Enqueue(new Sample(took.TotalMilliseconds, outcome, failed, Now));
 
   /// <summary>The series whose name starts with <paramref name="prefix"/>, keyed by the rest of the name.</summary>
-  public IReadOnlyDictionary<string, IReadOnlyCollection<Sample>> WithPrefix(string prefix) => throw new NotImplementedException();
+  public IReadOnlyDictionary<string, IReadOnlyCollection<Sample>> WithPrefix(string prefix) =>
+    _series.Where(s => s.Key.StartsWith(prefix, StringComparison.Ordinal))
+      .OrderBy(s => s.Key, StringComparer.Ordinal)
+      .ToDictionary(s => s.Key[prefix.Length..], s => (IReadOnlyCollection<Sample>)s.Value.ToArray(), StringComparer.Ordinal);
 
   /// <summary>The samples of one series recorded at or after <paramref name="since"/>.</summary>
-  public IReadOnlyCollection<Sample> Since(string prefix, TimeSpan since) => throw new NotImplementedException();
+  public IReadOnlyCollection<Sample> Since(string prefix, TimeSpan since) =>
+    [.. _series.Where(s => s.Key.StartsWith(prefix, StringComparison.Ordinal)).SelectMany(s => s.Value).Where(s => s.At >= since)];
 
   public const string Route = "route:";
   public const string Step = "step:";

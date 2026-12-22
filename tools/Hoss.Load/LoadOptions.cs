@@ -50,10 +50,59 @@ public sealed record LoadOptions(
 
   /// <summary>The options, or the reason they are not usable (an unknown option, a missing or bad value).</summary>
   public static (LoadOptions? Options, string? Error) Parse(IReadOnlyList<string> args)
-  => throw new NotImplementedException();
+  {
+    var given = new Dictionary<string, string>(StringComparer.Ordinal);
+    for (var i = 0; i < args.Count; i++)
+    {
+      var name = args[i];
+      if (!Known.Contains(name))
+        return (null, $"Unknown option '{name}'.");
+      if (i + 1 >= args.Count || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+        return (null, $"{name} needs a value.");
+      given[name] = args[++i];
+    }
+
+    foreach (var required in new[] { "--target", "--scenario", "--run-id", "--out" })
+      if (!given.ContainsKey(required))
+        return (null, $"{required} is required.");
+
+    if (!Uri.TryCreate(given["--target"], UriKind.Absolute, out var target))
+      return (null, $"--target '{given["--target"]}' is not an absolute address.");
+    if (!Enum.TryParse<LoadScenario>(given["--scenario"], ignoreCase: true, out var scenario) || !Enum.IsDefined(scenario))
+      return (null, $"--scenario '{given["--scenario"]}' is not one of S1, S2, S6.");
+    var runId = given["--run-id"];
+    if (runId.Length > MaxRunIdLength || !RunIdShape.IsMatch(runId))
+      return (null, $"--run-id '{runId}' must be letters, digits and '-', at most {MaxRunIdLength}.");
+
+    var defaults = DefaultsFor(scenario);
+    var tables = defaults.Tables;
+    var duration = defaults.Duration;
+    var ramp = defaults.Ramp;
+    var botShare = defaults.BotShare;
+    var think = 1.0;
+
+    if (given.TryGetValue("--tables", out var text) && !TryCount(text, min: 1, out tables))
+      return (null, $"--tables '{text}' must be a whole number of at least 1.");
+    if (given.TryGetValue("--duration", out text) && !(TryDuration(text, out duration) && duration > TimeSpan.Zero))
+      return (null, $"--duration '{text}' must be a positive time, e.g. 00:05:00 or 5m.");
+    if (given.TryGetValue("--ramp-per-minute", out text) && !TryCount(text, min: 0, out ramp))
+      return (null, $"--ramp-per-minute '{text}' must be a whole number of at least 0.");
+    if (given.TryGetValue("--bot-share", out text) && !(TryNumber(text, out botShare) && botShare is >= 0 and <= 1))
+      return (null, $"--bot-share '{text}' must be a number from 0 to 1.");
+    if (given.TryGetValue("--think", out text) && !(TryNumber(text, out think) && think is >= 0 and <= 100))
+      return (null, $"--think '{text}' must be a number from 0 to 100.");
+
+    return (new LoadOptions(target, scenario, runId, tables, duration, ramp, botShare, think, given["--out"]), null);
+  }
 
   /// <summary>Each scenario's defaults (docs/load-testing.md#scenarios).</summary>
-  public static (int Tables, TimeSpan Duration, int Ramp, double BotShare) DefaultsFor(LoadScenario scenario) => throw new NotImplementedException();
+  public static (int Tables, TimeSpan Duration, int Ramp, double BotShare) DefaultsFor(LoadScenario scenario) => scenario switch
+  {
+    LoadScenario.S1 => (5, TimeSpan.FromMinutes(5), 0, 0.5),
+    LoadScenario.S2 => (2, TimeSpan.FromMinutes(30), 5, 0.5),
+    LoadScenario.S6 => (5, TimeSpan.FromMinutes(20), 10, 1.0),
+    _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+  };
 
   private static readonly HashSet<string> Known =
     ["--target", "--scenario", "--run-id", "--tables", "--duration", "--ramp-per-minute", "--bot-share", "--think", "--out"];
@@ -66,5 +115,19 @@ public sealed record LoadOptions(
 
   /// <summary>A TimeSpan (<c>00:05:00</c>) or a number with a unit: <c>90s</c>, <c>5m</c>, <c>1h</c>.</summary>
   internal static bool TryDuration(string text, out TimeSpan value)
-  => throw new NotImplementedException();
+  {
+    if (text.Length > 1 && char.IsDigit(text[0]) && text[^1] is 's' or 'm' or 'h'
+        && int.TryParse(text[..^1], NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
+    {
+      value = text[^1] switch
+      {
+        's' => TimeSpan.FromSeconds(amount),
+        'm' => TimeSpan.FromMinutes(amount),
+        _ => TimeSpan.FromHours(amount),
+      };
+      return true;
+    }
+
+    return TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out value);
+  }
 }

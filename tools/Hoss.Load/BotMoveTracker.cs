@@ -15,16 +15,34 @@ public sealed class BotMoveTracker
   /// <summary>The longest a bot waits before a move on purpose (<c>Bots:MoveDelayMax</c>): anything past it is late.</summary>
   public static readonly TimeSpan ExpectedMax = TimeSpan.FromMilliseconds(1500);
 
+  private (GameResponse View, TimeSpan At)? _due;
+  private long _lastVersion = -1;
 
   /// <summary>The gap of the bot move <paramref name="view"/> shows, if it shows exactly one after a view that had it due.</summary>
   public TimeSpan? Observe(GameResponse view, TimeSpan at)
-  => throw new NotImplementedException();
+  {
+    if (view.Version <= _lastVersion)
+      return null;   // a view already seen (two pushes read at once): its first arrival counts
+    _lastVersion = view.Version;
+
+    TimeSpan? gap = null;
+    if (_due is var (before, dueAt) && OneMoveApart(before, view))
+      gap = at - dueAt;
+
+    _due = BotDue(view) ? (view, at) : null;
+    return gap;
+  }
 
   /// <summary>A bot is to move a bid (not the hand's first) or a card.</summary>
-  public static bool BotDue(GameResponse view) => throw new NotImplementedException();
+  public static bool BotDue(GameResponse view) =>
+    view.Stage is GameStage.Bidding or GameStage.Playing
+    && !(view.Stage == GameStage.Bidding && view.Bids.Count == 0)
+    && view.Players.Any(p => p.Seat == view.CurrentSeat && p.Bot is not null);
 
   /// <summary>How many moves of this stage a view shows: bids made, or cards played this hand.</summary>
-  public static int Progress(GameResponse view) => throw new NotImplementedException();
+  public static int Progress(GameResponse view) => view.Stage == GameStage.Bidding
+    ? view.Bids.Count
+    : (view.TricksTaken.NorthSouth + view.TricksTaken.EastWest) * (view.LoneSeat is null ? 4 : 3) + (view.CurrentTrick?.Plays.Count ?? 0);
 
   private static bool OneMoveApart(GameResponse before, GameResponse after)
   {

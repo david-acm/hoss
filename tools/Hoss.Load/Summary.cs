@@ -33,7 +33,18 @@ public sealed record RunSummary(
   BotMoves BotMoves)
 {
   /// <summary>Everything <paramref name="measurements"/> holds, summarized.</summary>
-  public static RunSummary From(RunParameters parameters, Measurements measurements, IReadOnlyDictionary<TableOutcome, long> tables, int games) => throw new NotImplementedException();
+  public static RunSummary From(RunParameters parameters, Measurements measurements, IReadOnlyDictionary<TableOutcome, long> tables, int games) => new(
+    parameters,
+    Enum.GetValues<TableOutcome>().ToDictionary(o => o.ToString(), o => tables.GetValueOrDefault(o), StringComparer.Ordinal),
+    games,
+    Summaries(measurements.WithPrefix(Measurements.Route)),
+    Summaries(measurements.WithPrefix(Measurements.Step)),
+    Summaries(measurements.WithPrefix(Measurements.Hub)),
+    SeriesSummary.From(measurements.WithPrefix(Measurements.PushReread).GetValueOrDefault("") ?? []),
+    new BotMoves(
+      BotMoveTracker.ExpectedMax.TotalMilliseconds,
+      SeriesSummary.From(measurements.WithPrefix(Measurements.BotGap).GetValueOrDefault("") ?? []),
+      SeriesSummary.From(measurements.WithPrefix(Measurements.BotLateness).GetValueOrDefault("") ?? [])));
 
   private static Dictionary<string, SeriesSummary> Summaries(IReadOnlyDictionary<string, IReadOnlyCollection<Sample>> series) =>
     series.ToDictionary(s => s.Key, s => SeriesSummary.From(s.Value), StringComparer.Ordinal);

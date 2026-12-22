@@ -31,11 +31,18 @@ public sealed partial class MeasuringHandler(Measurements measurements, TimeProv
   /// A failed call: a server error, or a client error other than 409 (a command that lost a race with another on the same
   /// game: the client retries it, so it is counted by status, not as an error).
   /// </summary>
-  public static bool Failed(int status) => throw new NotImplementedException();
+  public static bool Failed(int status) => status >= 400 && status != 409;
 
   /// <summary><c>POST /api/games/{id}/players/{playerId}/cards</c> for <c>POST https://host/api/games/1234/players/2/cards?x=1</c>.</summary>
   public static string RouteOf(HttpMethod method, Uri? uri)
-  => throw new NotImplementedException();
+  {
+    var path = uri is null ? "" : uri.IsAbsoluteUri ? uri.AbsolutePath : uri.OriginalString.Split('?')[0];
+    if (!path.StartsWith('/'))
+      path = "/" + path;
+    path = Game().Replace(path, "/games/{id}");
+    path = Player().Replace(path, "/players/{playerId}");
+    return $"{method.Method} {path.TrimEnd('/')}";
+  }
 
   [GeneratedRegex(@"/games/\d+(?=/|$)")]
   private static partial Regex Game();
@@ -51,5 +58,23 @@ public sealed partial class MeasuringHandler(Measurements measurements, TimeProv
 public static class Timed
 {
   public static async Task<bool> StepAsync(Measurements measurements, TimeProvider clock, string step, Func<Task<bool>> run)
-  => throw new NotImplementedException();
+  {
+    var started = clock.GetTimestamp();
+    var outcome = "failed";
+    try
+    {
+      var ok = await run();
+      outcome = ok ? "ok" : "failed";
+      return ok;
+    }
+    catch (OperationCanceledException)
+    {
+      outcome = "cancelled";
+      throw;
+    }
+    finally
+    {
+      measurements.Record(Measurements.Step + step, clock.GetElapsedTime(started), outcome, failed: outcome == "failed");
+    }
+  }
 }

@@ -26,5 +26,27 @@ public static class BreakDetector
 
   /// <summary>Why the run broke in the window, or null while it holds.</summary>
   public static string? Broken(LoadScenario scenario, IReadOnlyCollection<Sample> calls, IReadOnlyCollection<Sample> botGaps, int stalledTables)
-  => throw new NotImplementedException();
+  {
+    if (stalledTables > 0)
+      return $"{stalledTables} table(s) stalled (no change for {VirtualTable.StallAfter.TotalSeconds:0} s)";
+
+    if (calls.Count >= MinCalls)
+    {
+      var failed = calls.Count(c => c.Failed);
+      if ((double)failed / calls.Count > MaxErrorRate)
+        return $"{failed} of {calls.Count} calls failed in the last minute (over {MaxErrorRate:P0})";
+      var p95 = SeriesSummary.Percentile([.. calls.Select(c => c.Milliseconds).Order()], 95)!.Value;
+      if (p95 > MaxP95.TotalMilliseconds)
+        return $"p95 of every call was {p95:0} ms in the last minute (over {MaxP95.TotalMilliseconds:0} ms)";
+    }
+
+    if (scenario == LoadScenario.S6 && botGaps.Count >= MinBotMoves)
+    {
+      var p95 = SeriesSummary.Percentile([.. botGaps.Select(c => c.Milliseconds).Order()], 95)!.Value;
+      if (p95 > MaxBotGapP95.TotalMilliseconds)
+        return $"bot moves came {p95:0} ms apart at p95 in the last minute (over {MaxBotGapP95.TotalMilliseconds:0} ms): the bot queue is saturated";
+    }
+
+    return null;
+  }
 }

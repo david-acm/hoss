@@ -36,13 +36,37 @@ public static class MovePicker
 
   /// <summary>The move for <paramref name="playerId"/> on <paramref name="view"/> (their own view), or null when it is not theirs.</summary>
   public static Move? Pick(GameResponse view, int playerId, Random random)
-  => throw new NotImplementedException();
+  {
+    if (view.Players.FirstOrDefault(p => p.PlayerId == playerId) is not { } me)
+      return null;
+
+    if (view.Stage == GameStage.Lobby)
+      return me.Ready ? null : new ReadyUp();
+    if (view.CurrentSeat != me.Seat)
+      return null;
+
+    return view.Stage switch
+    {
+      GameStage.ReadyToDeal => view.Dealer == me.Seat ? new Deal() : null,
+      GameStage.Bidding => view.LegalBids.Count == 0 ? null : new PlaceBid(ChooseBid(view.LegalBids, random)),
+      GameStage.SelectingTrump => view.Hand.Count == 0 ? null : new NameTrump(LongestSuit(view.Hand, random)),
+      GameStage.Exchanging when view.PartnerAsk is null && view.LoneSeat == me.Seat => Ask(view.Hand, random),
+      GameStage.Exchanging when view.PartnerAsk is not null && view.SittingOut == me.Seat && view.Hand.Count > 0 =>
+        new GiveCard(view.Hand[random.Next(view.Hand.Count)]),
+      GameStage.Playing => view.LegalPlays.Count == 0 ? null : new PlayCard(view.LegalPlays[random.Next(view.LegalPlays.Count)]),
+      _ => null,
+    };
+  }
 
   /// <summary>
   /// The scored hand whose summary <paramref name="playerId"/> closes now (CONTINUE: the page tells the hub, so a bot
   /// dealer need not wait out its full delay), or null: only between hands, once per hand.
   /// </summary>
-  public static int? SummaryToDismiss(GameResponse view, int playerId, int? lastDismissed) => throw new NotImplementedException();
+  public static int? SummaryToDismiss(GameResponse view, int playerId, int? lastDismissed) =>
+    view is { Stage: GameStage.ReadyToDeal, HandNumber: > 0 } && view.LastHand is not null && lastDismissed != view.HandNumber
+      && view.Players.Any(p => p.PlayerId == playerId && p.Bot is null)
+      ? view.HandNumber
+      : null;
 
   private static Bid ChooseBid(IReadOnlyList<Bid> legal, Random random)
   {
