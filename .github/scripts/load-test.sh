@@ -105,7 +105,10 @@ capture_metrics() {
   local group="$1" start="$2" end="$3" out="$4/metrics" db app m
   guard_group "$group"
   mkdir -p "$out"
-  db="$(az sql db list -g "$group" --query "[?name=='$STAGING_DATABASE'].id | [0]" -o tsv 2>/dev/null || true)"
+  # The database's server name has a random suffix, and `az sql db list` needs it, so find the database among the
+  # group's resources (a database's resource name is "<server>/<database>").
+  db="$(az resource list -g "$group" --resource-type Microsoft.Sql/servers/databases \
+    --query "[?ends_with(name, '/$STAGING_DATABASE')].id | [0]" -o tsv 2>/dev/null || true)"
   app="$(az containerapp show -g "$group" -n "$STAGING_APP" --query id -o tsv 2>/dev/null || true)"
   [ -n "$db" ] || warn "no database $STAGING_DATABASE in $group: no SQL metrics"
   [ -n "$app" ] || warn "no container app $STAGING_APP in $group: no app metrics"
