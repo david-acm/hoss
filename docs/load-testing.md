@@ -20,6 +20,9 @@ whose host is:
 There is no override flag. A plain `http://` target is allowed only on loopback (a local host); anything else must be
 `https://`. The guard is `tools/Hoss.Load/TargetGuard.cs`, pinned by `tests/Hoss.Tests/Load/TargetGuardShould.cs`.
 
+Leave the table limits ([`table-limits.md`](table-limits.md)) unset on the target, or the run measures refusals. Its results are
+what those limits are set from.
+
 ## The virtual table
 
 Each table is the real client, not a copy of it: every virtual person is the UI's own `GameSession` (the seat token in

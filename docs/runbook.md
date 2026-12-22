@@ -70,6 +70,12 @@ tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAI
 4. **Dead-lettered messages** (a game stuck waiting): `GameMessageRetries` logs one Error per dead letter, with
    `MessageType` and `GameId`; `BotRecovery` sends due bot turns again on the next start, so a restart unsticks bot tables.
 
+## Too many players
+
+The game is slow for everyone and the database's DTU is near 100%: turn new tables away until it calms down (games in
+play go on), or move the servers up a size. The two settings, the numbers to start with and how to clear them:
+[`table-limits.md`](table-limits.md). No deploy needed; it takes about five minutes to arrive.
+
 ## Roll back the server
 
 Redeploy an earlier image (every `main` deploy pushed `hoss-web:<sha>`), [deploy.md](deploy.md#how-a-deploy-runs):

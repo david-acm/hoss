@@ -34,13 +34,17 @@ The console logs still go to the Container Apps environment as before (`Containe
 
 ### The domain signal
 
-Two kinds of log line carry the game's own story. Both use structured properties (never string
+Three kinds of log line carry the game's own story. Both use structured properties (never string
 interpolation), so they arrive in `customDimensions` and can be queried.
 
 - **A rejected command:** one line per request a rule refused (the 400 ProblemDetails), written by
   `Features/Rejection.From`. Category `Hoss.Features.Rejection`; properties `RuleBroken` (the `IHossError`
   type, e.g. `NotYourTurn`, `MustFollowSuit`) and `GameId`. A bot move the rules reject is a bug, not a
   rejection: it is a separate Warning from `BotTurnHandler`.
+- **A table turned away** (docs/table-limits.md; off unless a limit is set): one Information line per new table refused
+  because the tables are full, written by `Features/TablesFull`. Category `Hoss.Features.TablesFull`; properties `Kind`
+  (`Bots` or `Friends`), `FriendsLetIn` (true: only bot tables were full), `BotLimit` and `FriendLimit`, and nothing about the player. `Tables/TablesRestore` logs the
+  limits in force when they change.
 - **A game milestone:** one line per committed `GameCreated`, `PlayerJoined`, `BotSeated`, `HandDealt`, `HandScored`,
   `GameWon`, `RematchStarted`, `PlayerLeft`, `BotTookSeat` and `PlayerReturned`, written by `Telemetry/GameMilestones`, a
   Polecat session listener that runs after every commit (a request's or a bot's). Category

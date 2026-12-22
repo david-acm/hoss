@@ -177,6 +177,12 @@ public sealed partial record Words
       // CONTINUAR (the owner's pick) / NUEVA (owner's review: EMPEZAR OTRA touched its button's edges on a phone).
       ResumeAnswer = "CONTINUAR",
       StartNew = "NUEVA",
+      TablesFull = "Todas las mesas están llenas",
+      TablesFullLine = "Vuelve a intentarlo en unos minutos. Con un código todavía puedes unirte a una mesa.",
+      BotTablesFull = "Las mesas con bots están llenas",
+      BotTablesFullLine = "Puedes jugar con amigos o volver a intentarlo en unos minutos.",
+      TablesFullOk = "OK",
+      TablesFullRetry = "REINTENTAR",
     },
     Lobby = new()
     {

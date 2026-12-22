@@ -216,6 +216,14 @@ public sealed record LandingWords
   public required string StillInLine { get; init; }
   public required string ResumeAnswer { get; init; }
   public required string StartNew { get; init; }
+
+  // The card over the page while no new table can start (docs/table-limits.md).
+  public required string TablesFull { get; init; }
+  public required string TablesFullLine { get; init; }
+  public required string BotTablesFull { get; init; }
+  public required string BotTablesFullLine { get; init; }
+  public required string TablesFullOk { get; init; }
+  public required string TablesFullRetry { get; init; }
 }
 
 /// <summary>The lobby (Pages/Lobby) and its two team panels (Pages/TeamPanel).</summary>

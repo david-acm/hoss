@@ -3,6 +3,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Tables;
 using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -45,6 +46,12 @@ public static class CritterStack
 
     // One log line per game milestone, after the commit, whoever appended (docs/telemetry.md).
     services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(new GameMilestones(sp.GetRequiredService<ILogger<GameMilestones>>())));
+
+    // How many tables are in play, and the door for a new one (docs/table-limits.md): counted after each commit, in memory.
+    services.AddSingleton<TablesInPlay>();
+    services.AddSingleton<Features.TablesFull>();
+    services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(sp.GetRequiredService<TablesInPlay>()));
+    services.AddHostedService<TablesRestore>();   // after AddPolecat's schema, before the web server listens
 
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();
