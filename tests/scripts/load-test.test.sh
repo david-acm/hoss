@@ -10,7 +10,7 @@ STAGING_FQDN=ca-hoss-web-staging.kindbay-1a2b3c4d.eastus2.azurecontainerapps.io
 setup() {
   WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
-  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS PROD_FQDN PROD_RESOURCE_GROUP
+  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
   export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
   # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
   cat > "$WORK/bin/az" <<'FAKE'
@@ -38,7 +38,9 @@ case "$*" in
     case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) exit 1 ;; esac
     echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' ;;
   "monitor app-insights component show"*) echo "app-id-1" ;;
-  "monitor app-insights query"*) echo '{"tables":[]}' ;;
+  "monitor app-insights query"*)
+    [ -z "${FAKE_QUERY_FAILS:-}" ] || { echo "WARNING: a line az prints first" >&2; echo "ERROR: (PathNotFoundError) The requested path does not exist" >&2; exit 1; }
+    echo '{"tables":[]}' ;;
   *) echo "fake az: unexpected: $*" >&2; exit 99 ;;
 esac
 FAKE
@@ -152,6 +154,13 @@ t_queries_saves_the_saved_queries() {
   setup; lt queries rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/queries/slow-requests.json" ] && [ -f "$WORK/out/queries/rejections.json" ] &&
   [ "$(calls 'monitor app-insights query --app app-id-1')" = 4 ]
+}
+# Load run 50955861121 warned "query slow-requests could not be run" for all four queries and kept az's reason to itself.
+t_queries_a_failed_query_warns_with_az_s_reason_and_goes_on() {
+  setup; lt queries rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_QUERY_FAILS=1
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'monitor app-insights query')" = 4 ] &&
+  out | grep -q '::warning::query slow-requests could not be run: ERROR: (PathNotFoundError) The requested path does not exist' &&
+  [ ! -e "$WORK/out/queries/slow-requests.json" ]
 }
 
 # --- summary -----------------------------------------------------------------------------------------------------------
