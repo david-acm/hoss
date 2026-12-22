@@ -235,6 +235,24 @@ public class TablesFullShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Start_all_the_same_when_the_stored_tables_cannot_be_read()
+  {
+    using var unreachable = DocumentStore.For("Server=127.0.0.1,1;Database=none;User Id=x;Password=x;Connect Timeout=1;ConnectRetryCount=0;TrustServerCertificate=True");
+    var restarted = new TablesInPlay(TimeProvider.System);
+
+    await new TablesRestore(unreachable, restarted, Host.Services.GetRequiredService<IConfiguration>(),
+      Host.Services.GetRequiredService<ILogger<TablesRestore>>()).StartAsync(default);
+    Logs.For<TablesRestore>().Should().BeEmpty("no limit is set, so nothing is read");
+
+    LimitTables(bots: 1, friends: 1);
+    await new TablesRestore(unreachable, restarted, Host.Services.GetRequiredService<IConfiguration>(),
+      Host.Services.GetRequiredService<ILogger<TablesRestore>>()).StartAsync(default);
+
+    restarted.Count.Should().Be(0);
+    Logs.For<TablesRestore>().Should().Contain(line => line.Level == LogLevel.Warning && $"{line.Properties["{OriginalFormat}"]}".StartsWith("The tables in play could not be counted"));
+  }
+
+  [Fact]
   public async Task Say_which_limits_are_in_force_and_what_is_wrong_with_them()
   {
     await RestoreInto(new TablesInPlay(TimeProvider.System), friends: "lots").StartAsync(default);
