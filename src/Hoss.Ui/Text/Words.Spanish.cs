@@ -228,6 +228,15 @@ public sealed partial record Words
       Privacy = "Privacidad",
       Support = "Ayuda",
     },
+    Preview = new()
+    {
+      Title = "Hoss: un juego de cartas para dos equipos",
+      Description = "Di cuántas manos ganará tu equipo, elige el trump o ve de Hoss y gana las seis a solas. Juega en el navegador, con amigos o con bots. Sin registro.",
+      InviteTitle = "Únete a una partida de Hoss",
+      InviteDescription = "Te invitan a una partida de Hoss, un juego de cartas para dos equipos de dos. Abre el enlace, elige equipo y a jugar. Sin registro.",
+      Picture = "El letrero de Hoss, \"Bid big. Go Hoss.\", junto a unas cartas de picas con las dos jotas negras al frente.",
+      Locale = "es_LA",
+    },
     Table = SpanishTable(),
     Coach = SpanishCoach(),
     Errors = SpanishErrors(),

@@ -1,0 +1,72 @@
+@using System.Globalization
+@using Hoss.Features.GetFeatures
+@using Hoss.Ui.Pages
+@using Hoss.Ui.Pages.Legal
+@using Hoss.Ui.Text
+@using Microsoft.AspNetCore.Components.Endpoints
+@inject FeatureFlags Flags
+@* The title, description and Open Graph tags of the first HTML response: all a link previewer (Messages, WhatsApp) reads,
+   since it runs no JavaScript. Rendered statically in App.razor's head, from the page's route alone: no game is read, so
+   an invite says the same whoever sits at the table and whether the game exists or not. A page without words of its own
+   here gets the picture only.
+   Every address is on the public site (GameLink.Host), never on the host the request names: behind Azure's ingress the
+   request arrives as plain HTTP, and a forged Host or X-Forwarded-Host must not end up in a card.
+   The picture is wwwroot/link-preview.jpg (drawn by LinkPreviewPictureShould, assets/logo/README.md). *@
+
+@if (_page is { } shown)
+{
+  <title>@shown.Title</title>
+  <meta name="description" content="@shown.Description" />
+  <meta property="og:title" content="@shown.Title" />
+  <meta property="og:description" content="@shown.Description" />
+  <meta property="og:url" content="@($"{Site}{shown.Path}")" />
+  <meta name="twitter:title" content="@shown.Title" />
+  <meta name="twitter:description" content="@shown.Description" />
+}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Hoss" />
+<meta property="og:locale" content="@_words.Preview.Locale" />
+<meta property="og:image" content="@Picture" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="@_words.Preview.Picture" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="@Picture" />
+<meta name="twitter:image:alt" content="@_words.Preview.Picture" />
+
+@code {
+  private const string Site = $"https://{GameLink.Host}";
+  private const string Picture = $"{Site}/link-preview.jpg";
+
+  private Words _words = Words.English;
+  private (string Title, string Description, string Path)? _page;
+
+  [CascadingParameter]
+  public HttpContext Context { get; set; } = null!;
+
+  protected override void OnInitialized()
+  {
+    _words = Words.For(LanguageChoice.For(Flags.IsOn(HossFeatures.Spanish), picked: null, Preferred()));
+    var preview = _words.Preview;
+    var page = Context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type;
+    if (page == typeof(Lobby) || page == typeof(Game))
+      // The number the route matched, written again: nothing else of the request's address is repeated.
+      _page = (preview.InviteTitle, preview.InviteDescription, string.Create(CultureInfo.InvariantCulture, $"/games/{GameId}"));
+    else if (page == typeof(Home))
+      _page = (preview.Title, preview.Description, "/");
+    else if (page == typeof(Privacy))
+      _page = (preview.Title, preview.Description, "/privacy");
+    else if (page == typeof(Support))
+      _page = (preview.Title, preview.Description, "/support");
+  }
+
+  private int GameId => Convert.ToInt32(Context.GetRouteValue(nameof(Lobby.GameId)), CultureInfo.InvariantCulture);
+
+  /// <summary>The languages the sender's device asks for, the most wanted first.</summary>
+  private IReadOnlyList<string> Preferred() =>
+  [
+    .. Context.Request.GetTypedHeaders().AcceptLanguage
+      .OrderByDescending(l => l.Quality ?? 1).Select(l => l.Value.ToString()),
+  ];
+}
