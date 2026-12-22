@@ -99,7 +99,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               the host's opener in the app), Sharing (the lobby's INVITE: the browser's Web Share
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
-src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
+src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Components/LinkPreview (the title, description and
+                              Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
                               their VisitId), FeatureFlagsSetup.cs
