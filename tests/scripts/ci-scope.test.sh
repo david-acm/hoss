@@ -220,8 +220,9 @@ jobs_json() { # jobs_json <CI result conclusion|none>
 # prove [env overrides...]: ci-scope.sh --git as ci.yml's `changes` job runs it on that push; prints the jobs it needs.
 prove() {
   env PATH="$WORK/bin:$PATH" FAKE_GH="$WORK/gh" GH_TOKEN=x EVENT=push REF=refs/heads/main REPO=o/r BEFORE="${PUSH_BEFORE:-$BASE}" \
-    GITHUB_OUTPUT="$WORK/output" GITHUB_STEP_SUMMARY="$WORK/summary" "$@" bash "$SCRIPT" --git 2>>"$WORK/log" \
-    | tee -a "$WORK/log" | awk -F= '$2 == "true" { print $1 }' | xargs
+    GITHUB_OUTPUT="$WORK/output" GITHUB_STEP_SUMMARY="$WORK/summary" "$@" bash "$SCRIPT" --git 2>>"$WORK/err" \
+    | tee -a "$WORK/out" | awk -F= '$2 == "true" { print $1 }' | xargs
+  cat "$WORK/err" "$WORK/out" >> "$WORK/log" 2>/dev/null
 }
 full_run() { local got; got="$(prove "$@")"; cd "$ROOT" || return 1
   [ "$got" = "$ALL_JOBS" ] || { echo "got [$got], want every job" >> "$WORK/log"; return 1; }
@@ -251,10 +252,9 @@ check "proof: a pull_request event is never skipped (no API call)" t_a_pull_requ
 
 proof_case() { # proof_case <name> <arrange function> [env overrides...]
   local name="$1" arrange="$2"; shift 2
-  # shellcheck disable=SC2317 # called through check
-  t() { local a="$1"; shift; proof_repo || return 1; "$a" || return 1; full_run "$@"; }
-  check "proof fails open, full scope: $name" t "$arrange" "$@"
+  check "proof fails open, full scope: $name" fails_open "$arrange" "$@"
 }
+fails_open() { local arrange="$1"; shift; proof_repo || return 1; "$arrange" || return 1; full_run "$@"; }
 nothing() { :; }
 two_commits() { PUSH_BEFORE="$FIRST"; }
 no_pr() { route "repos/o/r/commits/$MERGE_SHA/pulls" '[]'; }
