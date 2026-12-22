@@ -329,7 +329,8 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// </summary>
   public async Task<PushHandling> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
   {
-    if (ApplyPushes && pushed is not null && Game is { } shown && shown.GameId == pushed.GameId && pushed.GameId == GameId)
+    if (ApplyPushes && pushed is not null && !ReadErrorShowing && Game is { } shown && shown.GameId == pushed.GameId
+      && pushed.GameId == GameId)
     {
       if (pushed.Version <= shown.Version)
         return PushHandling.Skipped;   // nothing newer than the table shown (#94's guard)
@@ -355,8 +356,17 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
+  /// A failed read's error is showing (it couldn't reach the table, or the read failed): only a read that gets through
+  /// takes it away, so a push is answered with one rather than applied or skipped.
+  /// </summary>
+  private bool ReadErrorShowing => Error is { } error && (error == Unreachable || error == _readError);
+
+  /// <summary>
   /// Whether <paramref name="pushed"/> can stand in for this seat's own read: same game and hand, this seat's card count
   /// and the partner ask unchanged, and not this seat's turn (only its own read carries LegalPlays, LegalBids and Advice).
+  /// Never in the lobby, whose push carries no series (only a finished game's does), and never for the lone player or
+  /// their partner before the lone hand's first trick is won: the partner's card changes the lone hand but not its count,
+  /// so a missed push would leave the hand from before the swap.
   /// </summary>
   private bool CanApply(GameResponse shown, GameResponse pushed)
   {
@@ -364,12 +374,17 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;   // a spectator, or not seated yet: keep it simple and re-read
     var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
     return pushedMine is { Left: false }
+      && shown.Stage != GameStage.Lobby && pushed.Stage != GameStage.Lobby
       && pushed.HandNumber == shown.HandNumber
       && pushedMine.Seat == mine.Seat
       && pushedMine.Cards == shown.Hand.Count
       && pushed.PartnerAsk == shown.PartnerAsk
-      && pushed.CurrentSeat != mine.Seat;
+      && pushed.CurrentSeat != mine.Seat
+      && (!InTheLoneHand(shown, mine.Seat) && !InTheLoneHand(pushed, mine.Seat) || pushed.TricksTaken is { NorthSouth: > 0 } or { EastWest: > 0 });
   }
+
+  /// <summary>Whether <paramref name="seat"/> plays alone in <paramref name="view"/>'s hand, or sits out as the lone player's partner.</summary>
+  private static bool InTheLoneHand(GameResponse view, int seat) => view.LoneSeat == seat || view.SittingOut == seat;
 
   /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
   private string? _readError;

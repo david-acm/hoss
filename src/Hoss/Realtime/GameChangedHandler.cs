@@ -27,8 +27,10 @@ public static class GameChangedHandler
     // runs under it, so it joins the same trace (docs/telemetry.md). Null when nothing records traces.
     var trace = Activity.Current;
     trace?.SetTag(Telemetry.Tags.GameId, message.GameId);
-    // What-if #405: the series (Lobby and Finished only), as GET /api/games/{id} adds it, so a page can apply the push.
-    var series = RematchChain.Shown(game) ? GameView.SeriesOf(await RematchChain.EarlierAsync(session, game, ct), game) : null;
+    // A page may show the push's view in place of its own read (#405, docs/decisions/0011-apply-the-push.md), so a finished
+    // game's push carries the series GET /api/games/{id} adds. Not a lobby's: the lobby always re-reads, and the rematch
+    // chain's query has no index.
+    var series = game.Stage == GameStage.Finished ? GameView.SeriesOf(await RematchChain.EarlierAsync(session, game, ct), game) : null;
     await hub.Clients.Group(GameHub.GroupFor(message.GameId)).SendAsync(Method,
       GameView.For(game, viewer: null, series) with { TraceParent = TraceParentOf(trace) }, ct);
   }
