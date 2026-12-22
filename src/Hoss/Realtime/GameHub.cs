@@ -3,6 +3,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Hoss.Features.SummaryReady;
+using Hoss.Telemetry;
 using Microsoft.AspNetCore.SignalR;
 using Polecat;
 
@@ -15,9 +16,23 @@ namespace Hoss.Realtime;
 /// quick reaction (<see cref="React"/>): ephemeral, relayed to the group, never stored; and a learner alone with bots may
 /// hold them while they read the coach (<see cref="HoldForLesson"/>): in memory, never stored.
 /// </summary>
-public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness) : Hub
+public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness, HubMetrics metrics) : Hub
 {
   public static string GroupFor(int gameId) => $"game-{gameId}";
+
+  /// <summary>Counts the connection in <c>hoss.hub.connections</c> (<see cref="HubMetrics"/>).</summary>
+  public override async Task OnConnectedAsync()
+  {
+    await base.OnConnectedAsync();
+    metrics.Connected();
+  }
+
+  /// <summary>SignalR calls this only for a connection whose <see cref="OnConnectedAsync"/> completed.</summary>
+  public override Task OnDisconnectedAsync(Exception? exception)
+  {
+    metrics.Disconnected();
+    return base.OnDisconnectedAsync(exception);
+  }
 
   public Task JoinGame(int gameId) => Groups.AddToGroupAsync(Context.ConnectionId, GroupFor(gameId));
 

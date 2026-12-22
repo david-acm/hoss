@@ -24,6 +24,24 @@ public sealed class FakeClock : TimeProvider
     }
   }
 
+  private readonly List<(DateTimeOffset At, TaskCompletionSource Set)> _awaited = [];
+
+  /// <summary>
+  /// Completes once a timer is due at <paramref name="at"/> (set already, or set later): the page has started a wait that
+  /// runs on its own time, off a timer's continuation, so a test can move the clock only once that wait exists.
+  /// </summary>
+  public Task TimerDueAt(DateTimeOffset at)
+  {
+    lock (_timers)
+    {
+      if (_timers.Any(t => t.Due == at))
+        return Task.CompletedTask;
+      var set = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+      _awaited.Add((at, set));
+      return set.Task;
+    }
+  }
+
   public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
   {
     var timer = new Timer(this, callback, state);
@@ -52,6 +70,11 @@ public sealed class FakeClock : TimeProvider
         Due = dueTime == Timeout.InfiniteTimeSpan ? null : clock._now + dueTime;
         if (!clock._timers.Contains(this))
           clock._timers.Add(this);
+        foreach (var awaited in clock._awaited.Where(a => a.At == Due).ToList())
+        {
+          clock._awaited.Remove(awaited);
+          awaited.Set.SetResult();
+        }
       }
       return true;
     }

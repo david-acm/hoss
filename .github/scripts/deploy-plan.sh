@@ -3,7 +3,8 @@
 # Bicep, the app identity's database user), or only the image and the roll?
 #
 # Full, unless every one of these holds (when in doubt, full):
-#   - the target is prod (dev always deploys its infrastructure: it holds whatever branch was deployed last);
+#   - the target is prod (dev and staging always deploy their infrastructure: dev holds whatever branch was deployed
+#     last, staging is created afresh for each load run);
 #   - not the weekly scheduled run, and not a manual run with full: true;
 #   - an earlier run of this workflow on main recorded the infrastructure it applied (the infra job's artifact
 #     infra-applied-prod-<fingerprint>), that run's commit is an ancestor of this one, and nothing under infra/ or in
@@ -11,7 +12,7 @@
 #   - the inputs Bicep reads outside git (repository variables, the inbox key: the fingerprint) are the same.
 # The comparison is with the last deploy that recorded its infrastructure, not with the previous commit.
 #
-# Inputs (env): TARGET (prod|dev), EVENT (github.event_name), FULL (true|false), REPO, RUN_ID (this run), SHA (this
+# Inputs (env): TARGET (prod|dev|staging), EVENT (github.event_name), FULL (true|false), REPO, RUN_ID (this run), SHA (this
 #   commit; run from the checkout with full history), and the fingerprint's inputs: AZURE_LOCATION,
 #   AZURE_RESOURCE_GROUP, AZURE_SUBSCRIPTION_ID, SQL_ADMIN_CLIENT_ID, MIN_REPLICAS, DATABASE_SKU, BUDGET_ALERT_EMAIL,
 #   AVAILABILITY_TEST, FEEDBACK_INBOX_KEY; gh authenticated (GH_TOKEN with actions: read).
@@ -19,7 +20,7 @@
 # Tested by tests/scripts/deploy-gate.test.sh (fake gh, a throwaway repository).
 set -euo pipefail
 
-TARGET="${TARGET:?TARGET is required (prod|dev)}"
+TARGET="${TARGET:?TARGET is required (prod|dev|staging)}"
 EVENT="${EVENT:-}"
 FULL="${FULL:-false}"
 REPO="${REPO:-}"
@@ -49,7 +50,7 @@ decide() { # decide <true|false> <reason>
   exit 0
 }
 
-[ "$TARGET" = prod ] || decide true "dev always deploys its infrastructure."
+[ "$TARGET" = prod ] || decide true "$TARGET always deploys its infrastructure."
 [ "$EVENT" != schedule ] || decide true "the weekly scheduled run always deploys the infrastructure."
 [ "$FULL" != true ] || decide true "this run was started with full: true."
 [ -n "$REPO" ] && [ -n "$RUN_ID" ] || decide true "no repository or run id to look up the last deploy."

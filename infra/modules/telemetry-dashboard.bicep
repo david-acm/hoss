@@ -31,6 +31,8 @@ var panels = [
   { title: 'Optional tips: sheet opened and thanked (30 days)', query: loadTextContent('../../docs/telemetry/tip-funnel.kql'), type: 'barchart', x: 0, y: 65, w: 12, h: 8 }
   { title: 'Turn duration by stage: human vs. bot (14 days)', query: loadTextContent('../../docs/telemetry/turn-duration.kql'), type: 'table', x: 12, y: 65, w: 12, h: 8 }
   { title: 'Play-stage turn duration by trick, lead and forced (14 days)', query: loadTextContent('../../docs/telemetry/turn-duration-play.kql'), type: 'table', x: 0, y: 73, w: 24, h: 8 }
+  { title: 'Load test: connections per minute (6 h)', query: loadTextContent('../../docs/telemetry/load-connections.kql'), type: 'table', x: 0, y: 81, w: 12, h: 8 }
+  { title: 'Load test: bot queue wait and lateness (6 h)', query: loadTextContent('../../docs/telemetry/load-bots.kql'), type: 'table', x: 12, y: 81, w: 12, h: 8 }
 ]
 
 var datasource = { type: 'grafana-azure-monitor-datasource', uid: '\${ds}' }
