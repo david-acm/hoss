@@ -10,14 +10,36 @@ namespace Hoss.Ui;
 /// </summary>
 public sealed class ExternalLinks(ApiAddress api, Func<Uri, Task>? open = null)
 {
+  /// <summary>
+  /// Marks a site page the app opens in the system browser, so the page shows no outside tip link there (issue 305:
+  /// the app must not lead to an outside payment link).
+  /// </summary>
+  public const string FromApp = "from=ios";
+
   /// <summary>The web: a plain link in a new tab.</summary>
   public bool InNewTab => open is null;
 
   /// <summary>Where <paramref name="href"/> points: an absolute address as it is, a site path at the site's address.</summary>
   public Uri Resolve(string href, NavigationManager navigation) => new(api.For(navigation), href);
 
-  /// <summary>Whether <paramref name="address"/> was opened by the iOS app (from=ios): stub.</summary>
-  public static bool OpenedByApp(string address) => throw new NotImplementedException();
+  /// <summary>
+  /// The address <c>Components/ExternalLink</c> opens: <see cref="Resolve"/>'s, and from the app (a host with an opener)
+  /// a site path also carries <see cref="FromApp"/>. Not for a link the player shares (the lobby's invite).
+  /// </summary>
+  public Uri ToOpen(string href, NavigationManager navigation)
+  {
+    var address = Resolve(href, navigation);
+    if (open is null || Uri.IsWellFormedUriString(href, UriKind.Absolute))
+      return address;
+    var marked = new UriBuilder(address);
+    marked.Query = marked.Query.Length > 1 ? $"{marked.Query[1..]}&{FromApp}" : FromApp;
+    return marked.Uri;
+  }
+
+  /// <summary>Whether <paramref name="address"/> is a site page the app opened (<see cref="FromApp"/> in its query).</summary>
+  public static bool OpenedByApp(string address) =>
+    Uri.TryCreate(address, UriKind.Absolute, out var uri)
+    && uri.Query.TrimStart('?').Split('&').Contains(FromApp, StringComparer.OrdinalIgnoreCase);
 
   /// <summary>Hands <paramref name="address"/> to the host's opener; the web never calls this.</summary>
   public Task OpenAsync(Uri address) => open is null ? Task.CompletedTask : open(address);

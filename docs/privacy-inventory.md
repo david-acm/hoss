@@ -155,7 +155,8 @@ server and telemetry holds for it too. What differs:
   only `hoss-supporter` (above), and sends our server only the usage events `TipSheetOpened` and `TipThanked`.
 - **GitHub**: only when a player follows the support page's links (issues, `docs/rules.md`).
 - **Ko-fi**: only when a player follows the website's tip link (`/support`, issue 305, and the Support Hoss sheet with
-  `TipJar` on; the web host's `Tips:WebLink`, Hoss's Ko-fi page by default; never in the iOS app). Hoss sends Ko-fi nothing; a
+  `TipJar` on; the web host's `Tips:WebLink`, Hoss's Ko-fi page by default; never in the iOS app, nor on a site page the app opens in Safari, which carries
+  `from=ios`: `ExternalLinks.FromApp`). Hoss sends Ko-fi nothing; a
   tip there is between the player and Ko-fi.
 
 ## Not collected
