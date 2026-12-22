@@ -27,6 +27,16 @@ public sealed class PrivacyShould : UiTest
     said.Should().Contain("sent to the table").And.Contain("keeps nothing").And.Contain("not stored");
   }
 
+  /// <summary>The iOS app takes optional tips (the TipJar flag), so what is not sold is the player's data.</summary>
+  [Fact]
+  public void SayDataIsNotSoldAndAppleHandlesOptionalTips()
+  {
+    var intro = TextOf(Render<Privacy>().Find("[data-testid=privacy-intro]"));
+
+    intro.Should().NotContain("nothing is sold").And.Contain("we don't sell your data")
+      .And.Contain("Tips in the iOS app are optional, and Apple handles the payment");
+  }
+
   [Fact]
   public void HaveEveryOwnerFactGiven()
   {
