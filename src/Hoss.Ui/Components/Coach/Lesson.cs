@@ -55,6 +55,9 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
     return false;
   }
 
+  /// <summary>GOT IT / NEXT on step <paramref name="tip"/> (#248). Not done yet.</summary>
+  public bool Dismiss(TableView view, CoachTip tip) => Dismiss(view);
+
   /// <summary>SKIP.</summary>
   public void Skip()
   {
