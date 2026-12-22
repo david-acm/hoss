@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.GetGame;
+using Hoss.Features.Rematch;
 using Hoss.Realtime;
 using Hoss.WebTests.Harness;
 using static Hoss.Domain.HossEvents;
@@ -73,6 +74,23 @@ public class GameChangedShould(AppFixture fixture) : IntegrationTest(fixture)
     pushed.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 1), "the game-won screen may show the pushed view");
     pushed.Should().BeEquivalentTo((await Host.GetAsJson<GameResponse>("/api/games/424353"))!,
       o => o.ComparingRecordsByMembers().Excluding(v => v.TraceParent));
+  }
+
+  [Fact]
+  public async Task Leave_the_series_out_of_a_lobby_push_which_the_lobby_reads_itself()
+  {
+    var first = await Host.SeedGameAsync(424354, Seeded.Won);
+    var rematch = (await (await Host.Scenario(s =>
+    {
+      s.Post.Url($"/api/games/{first}/players/{Seeded.Bob.Value}/rematch");
+      s.StatusCodeShouldBeOk();
+    })).ReadAsJsonAsync<RematchResponse>())!.RematchGameId;
+    Hub.Clear();
+
+    await Host.InvokeMessageAndWaitAsync(new GameChanged(rematch));
+
+    PushedView().Series.Should().BeNull("the rematch chain's query has no index, and a lobby push is never applied (#405)");
+    (await Host.GetAsJson<GameResponse>($"/api/games/{rematch}"))!.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 0));
   }
 
   private GameResponse PushedView() => (GameResponse)Hub.Pushes.Should().ContainSingle().Subject.Args.Single()!;

@@ -126,4 +126,122 @@ public sealed class PushPayloadShould
 
     (await session.OnPushAsync(PushOf(BensTurn(), current: 2))).Should().Be(PushHandling.Reread);
   }
+
+  // A read that failed shows its error until a read gets through (#96, #97): a push applied over it must not leave it up.
+
+  [Fact]
+  public async Task Read_the_game_again_and_clear_the_error_when_a_push_follows_a_failed_read()
+  {
+    var session = await SessionAsync(BensTurn());
+    _api.Reply(HttpMethod.Get, GamePath, System.Net.HttpStatusCode.ServiceUnavailable);
+    await session.RefreshAsync();
+    session.Error.Should().NotBeNull("the read failed");
+    _api.Reply(HttpMethod.Get, GamePath, Served.Results(BensTurn() with { CurrentSeat = 2, Version = Shown + 1 }));
+
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 2))).Should().Be(PushHandling.Reread);
+
+    session.Error.Should().BeNull("the table was read again, so the failed read's error is gone");
+    session.Game!.Version.Should().Be(Shown + 1);
+  }
+
+  [Fact]
+  public async Task Read_the_game_again_and_clear_cant_reach_the_table_when_a_push_comes()
+  {
+    var session = await SessionAsync(BensTurn());
+    _api.Unreachable(HttpMethod.Get, GamePath);
+    await session.RefreshAsync();
+    session.Error.Should().Be(GameSession.Unreachable);
+    _api.Reply(HttpMethod.Get, GamePath, Served.Results(BensTurn() with { CurrentSeat = 2, Version = Shown + 1 }));
+
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 2))).Should().Be(PushHandling.Reread);
+
+    session.Error.Should().BeNull();
+  }
+
+  [Fact]
+  public async Task Read_the_game_again_rather_than_skip_a_push_while_a_read_error_shows()
+  {
+    var session = await SessionAsync(BensTurn());
+    _api.Unreachable(HttpMethod.Get, GamePath);
+    await session.RefreshAsync();
+    _api.Reply(HttpMethod.Get, GamePath, Served.Results(BensTurn()));
+
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 2, version: Shown))).Should().Be(PushHandling.Reread);
+
+    session.Error.Should().BeNull();
+  }
+
+  [Fact]
+  public async Task Keep_a_commands_error_when_a_push_is_applied()
+  {
+    var session = await SessionAsync(BensTurn());
+    _api.Reject(HttpMethod.Post, $"/api/games/{Code}/players/1/cards", "NotYourTurn");
+    await session.PlayCardAsync(Card.Parse("KS"));
+    var error = session.Error;
+    error.Should().NotBeNull();
+
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 2))).Should().Be(PushHandling.Applied);
+
+    session.Error.Should().Be(error, "a read never clears a command's error either");
+  }
+
+  // A lone hand (Hoss): the partner's card goes into the lone player's hand for one of theirs, so the count stays the
+  // same while the cards change. Until the first trick is won, the two of them read their own view.
+
+  /// <summary>Ana went Hoss and holds six again after the swap; Cy sits out; Ben is to play the first trick.</summary>
+  private static GameResponse AnaAlone() => BensTurn() with
+  {
+    Hand = Cards("JH", "JD", "AH", "KS", "10S", "AS"),
+    Players = [.. Four.Select(p => p with { Cards = p.Seat == 2 ? 5 : 6 })],
+    LoneSeat = 0,
+    SittingOut = 2,
+    WinningBid = new BidView(1, 0, Bid.Hoss),
+    CurrentTrick = new TrickView(0, [new PlayView(0, Card.Parse("AS"))], WonBy: null),
+    LastTrick = null,
+    TricksTaken = new TricksView(0, 0),
+  };
+
+  [Fact]
+  public async Task Read_the_game_again_for_the_lone_player_until_the_first_trick_is_won()
+  {
+    var session = await SessionAsync(AnaAlone());
+
+    (await session.OnPushAsync(PushOf(AnaAlone(), current: 3))).Should().Be(PushHandling.Reread,
+      "a missed push with the partner's card would leave the hand she had before the swap");
+  }
+
+  [Fact]
+  public async Task Read_the_game_again_for_the_lone_players_partner_until_the_first_trick_is_won()
+  {
+    var cys = AnaAlone() with { Hand = Cards("AC", "KC", "JC", "10C", "9C") };
+    var session = await SessionAsync(cys, playerId: 3);
+
+    (await session.OnPushAsync(PushOf(cys, current: 3))).Should().Be(PushHandling.Reread);
+  }
+
+  [Fact]
+  public async Task Show_the_push_for_the_lone_player_once_a_trick_is_won()
+  {
+    var later = AnaAlone() with { TricksTaken = new TricksView(1, 0), LastTrick = BensTurn().LastTrick };
+    var session = await SessionAsync(later);
+
+    (await session.OnPushAsync(PushOf(later, current: 3))).Should().Be(PushHandling.Applied);
+  }
+
+  [Fact]
+  public async Task Read_the_game_again_on_a_lobby_push()
+  {
+    var lobby = new GameResponse(Code, [Four[0] with { Ready = false, Cards = 0 }, Four[1] with { Ready = false, Cards = 0 }], false, [])
+    {
+      Stage = GameStage.Lobby,
+      Version = Shown,
+      Series = new SeriesView(2, NorthSouth: 1, EastWest: 0),
+    };
+    var session = await SessionAsync(lobby);
+    var push = lobby with { Version = Shown + 1, Series = null, Players = [.. lobby.Players.Select(p => p with { Ready = true })] };
+
+    (await session.OnPushAsync(push)).Should().Be(PushHandling.Reread, "a lobby push carries no series; the read does");
+
+    session.Game!.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 0));
+  }
 }
