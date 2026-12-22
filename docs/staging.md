@@ -13,6 +13,7 @@ changes because staging exists.
 | **Staging** | Runs prod's own deploy steps (`deploy-azure.yml`) with `target: staging`. It creates `rg-hoss-staging` from `infra/env/staging.bicepparam` at the size you asked for, builds the commit's image in staging's **own** registry, creates the database user, waits for `/health/ready` (`infra/scripts/wait-ready.sh`) and runs the API smoke test. The browser smoke test is skipped, and the owner's inbox key is not passed. |
 | **Load** | Checks the app address again: it must be `ca-hoss-web-staging.<env>.<region>.azurecontainerapps.io`, and not playhoss.app or the address Azure reports for prod's app. Then it builds the runner and runs `tools/Hoss.Load` against that address. Afterwards it reads the platform metrics for the run's window and the saved telemetry queries. The report goes into the artifact and the job summary. The job times out after 100 min, so a hung run can't keep the bill going. |
 | **Wait for the last staging to go** | Before the deploy. A run queued behind another starts as soon as that run's delete step ends, but Azure can take longer than its 10 minutes to delete the group, and deploying into a group being deleted fails (`ResourceGroupBeingDeleted`). This step waits up to 30 min for that group to go; with no group, or one kept by a run with `keep`, it goes on at once. |
+| **Post the run on #99** | **Always runs** once the guard let the run through (#412), after the delete. It posts one comment on [#99](https://github.com/david-acm/hoss/issues/99): the ref and commit measured, any switch the runner printed (such as `push payload: ...`), the inputs and size, how the deploy and load jobs ended, the stop reason, games and tables, errors, p50/p95 of card play, bids, the game re-read, push to re-read and bot lateness, peak database and app load (or which of them could not be read), and whether staging was kept. The same text goes into the job summary. It is the only job with `issues: write`; a refused comment is a warning, not a red run. See [The run's comment and the wiki summary](#the-runs-comment-and-the-wiki-summary). |
 | **Delete staging** | **Always runs**, after a failure, a cancel or a timeout too, unless `keep` is on. It repeats the group guard and refuses a group that holds any container app other than `ca-hoss-web-staging`. It permanently deletes the Log Analytics workspace (so the next run starts empty) and runs `az group delete`, then waits up to 10 min. It passes once the group is gone or still `Deleting`. If the group is still there in any other state, it fails and prints the delete command. |
 
 One run at a time (`concurrency: load-test`). A second run queues, so it never deploys over a run in progress or
@@ -50,7 +51,7 @@ Every size has one replica. `maxReplicas` stays 1 because SignalR has no backpla
 
 ## Reading the results
 
-The run's summary page shows tables built from the runner's `summary.json` and the peak and average of each platform
+The run's comment on #99 (above) has the numbers most runs need. The run's summary page shows tables built from the runner's `summary.json` and the peak and average of each platform
 metric. The artifact `load-test-<run id>-<attempt>` (kept 30 days) holds:
 
 - the runner's output: the NBomber reports, `summary.json`, and `games.txt` (the game ids it created);
@@ -65,6 +66,31 @@ metric. The artifact `load-test-<run id>-<attempt>` (kept 30 days) holds:
 
 Application Insights samples traces (docs/telemetry.md), so the runner's client-side percentiles are the primary
 numbers. The saved queries are a second view.
+
+## The run's comment and the wiki summary
+
+Every run leaves two records, so anyone, an agent included, can quote it without the job summary, the artifact or Azure:
+
+- **The raw run, automatically:** one comment on [#99](https://github.com/david-acm/hoss/issues/99) per run, written by
+  `load-test.sh comment` and posted by `load-test.sh post` (tested by `tests/scripts/load-test.test.sh`, fake `gh`). A run
+  that failed or stopped early still gets one: it names the commit and says what failed.
+- **The summary, kept current by hand:** the wiki page
+  [Load test summary](https://github.com/david-acm/hoss/wiki/Load-test-summary) holds one table per question (tables
+  held per database tier and app size, and cost per game) plus a log with one row per run.
+
+### The wiki summary
+
+The workflow can't update the wiki itself: a workflow's `GITHUB_TOKEN` has no access to a repository's wiki, and
+pushing there would need a personal access token stored as a secret, which this repo doesn't hold. So after a run:
+
+1. Open the run's comment on #99 and expand **Row for the wiki's load-test summary**.
+2. On the wiki page, choose **Edit** and paste that row at the top of the **Runs** table.
+3. If the run changes a conclusion (a tier's table limit, the cost per game, the bottleneck), update the table above it
+   in the same edit and say which run it came from.
+
+The row's columns: date, run, ref and commit, switches, scenario, size, tables (start and ramp), duration, `full` or
+`early`, peak DTU, card play p50 / p95, bot lateness p50 / p95, errors of calls. "Saturates at" in the tier table is
+read from the run's per-minute DTU against its ramp, so it stays a hand-written judgment.
 
 ## What staging is
 

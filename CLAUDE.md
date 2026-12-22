@@ -770,7 +770,9 @@ prod in none (subject stays the `main` branch), each in its own `concurrency` gr
 only) creates `rg-hoss-staging` from `infra/env/staging.bicepparam` (prod's shape or a bigger `size`; its own registry and
 2 GB-capped telemetry; no shared flag store) through `deploy-azure.yml` (`target: staging`, environment `staging`), runs
 `tools/Hoss.Load` against it, saves the run's metrics and queries, and **always deletes the group**; never prod
-(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Owner setup: `owner-setup.sh --staging`.
+(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Its `report` job (the only one with
+`issues: write`) posts every run's settings and numbers as one comment on #99 (#412); the wiki's Load test summary page
+is updated from it by hand ([`docs/staging.md`](docs/staging.md#the-wiki-summary)). Owner setup: `owner-setup.sh --staging`.
 
 **Deploy smoke tests** (`.github/workflows/deploy-azure.yml`, for prod and dev): after `infra/scripts/wait-ready.sh` sees `/health/ready`
 answer 200, the deploy job

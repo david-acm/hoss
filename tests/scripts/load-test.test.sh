@@ -292,6 +292,7 @@ JSON
   echo '{"value":[{"timeseries":[{"data":[{"average":0,"maximum":0,"total":0}]}]}]}' > "$WORK/out/metrics/app-RestartCount.json"
 }
 
+# shellcheck disable=SC2016 # backticks and $ here are the comment's markdown and the workflow's text
 t_comment_for_a_finished_run_names_what_was_measured_and_its_numbers() {
   setup; finished_run; lt comment "$WORK/out"; run "${REPORT[@]}"
   [ "$(exit_code)" = 0 ] &&
@@ -309,10 +310,11 @@ t_comment_for_a_finished_run_names_what_was_measured_and_its_numbers() {
   out | grep -qx '| Database DTU | 89.4% |' && out | grep -qx '| App CPU | 0.33 cores |' &&
   out | grep -qx '| App memory | 500 MiB |' && out | grep -qx '| App restarts | 0 |' &&
   out | grep -qF 'Database: Standard S1, 20' &&
-  out | grep -qF 'Staging: deleted' &&
+  out | grep -qF '**Staging:** deleted' &&
   out | grep -qF 'https://github.com/david-acm/hoss/actions/runs/51115927509' &&
   ! out | grep -qF 'not read'
 }
+# shellcheck disable=SC2016 # backticks and $ here are the comment's markdown and the workflow's text
 t_comment_for_a_failed_run_still_names_the_commit_and_says_what_failed() {
   setup; lt comment "$WORK/out"; run "${REPORT[@]}" LOAD_RESULT=failure
   [ "$(exit_code)" = 0 ] &&
@@ -330,9 +332,9 @@ t_comment_names_a_metric_it_could_not_read() {
 }
 t_comment_says_when_staging_was_kept_or_its_delete_failed() {
   setup; finished_run; lt comment "$WORK/out"; run "${REPORT[@]}" KEEP=true TEARDOWN_RESULT=skipped
-  out | grep -qF 'Staging: kept' || return 1
+  out | grep -qF '**Staging:** kept' || return 1
   run "${REPORT[@]}" TEARDOWN_RESULT=failure
-  out | grep -qF 'Staging: the delete failed'
+  out | grep -qF '**Staging:** the delete failed'
 }
 t_comment_says_when_the_run_stopped_early_and_why() {
   setup; finished_run
@@ -342,8 +344,9 @@ t_comment_says_when_the_run_stopped_early_and_why() {
 }
 t_comment_without_a_switch_line_says_none_was_printed() {
   setup; finished_run; printf 'Done\n' > "$WORK/out/runner.log"; lt comment "$WORK/out"; run "${REPORT[@]}"
-  out | grep -qF 'Switches: none printed'
+  out | grep -qF '**Switches:** none printed'
 }
+# shellcheck disable=SC2016 # backticks and $ here are the comment's markdown and the workflow's text
 t_comment_carries_one_row_for_the_wiki_summary() {
   setup; finished_run; lt comment "$WORK/out"; run "${REPORT[@]}"
   out | grep -qx '| 2026-12-22 | \[51115927509\](https://github.com/david-acm/hoss/actions/runs/51115927509) | `claude/hoss-push-payload-whatif` @ `0123456` | push payload: applied when safe (#405) | S2 | s1 | 5, +5/min | 00:20:00 | full | 89.4% | 687 ms / 1.5 s | 1.0 s / 5.4 s | 3 of 25178 |'
@@ -380,6 +383,7 @@ t_workflow_gives_issues_write_to_the_report_job_alone() {
   ! sed -n '/^permissions:/,/^[a-z]/p' "$wf" | grep -q issues
 }
 # The runner's own lines (the switches it prints, such as `push payload: ...`) are kept for the comment, whatever ref ran.
+# shellcheck disable=SC2016 # backticks and $ here are the comment's markdown and the workflow's text
 t_workflow_keeps_the_runners_output_for_the_comment() {
   local wf="$HERE/../../.github/workflows/load-test.yml"
   grep -q 'load-test.sh run "$FQDN" "$OUT" 2>&1 | tee "$OUT/runner.log"' "$wf"
