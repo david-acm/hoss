@@ -11,7 +11,7 @@ setup() {
   WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
   unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS PROD_FQDN PROD_RESOURCE_GROUP
-  export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0
+  export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
   # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
   cat > "$WORK/bin/az" <<'FAKE'
 #!/usr/bin/env bash
@@ -27,7 +27,11 @@ case "$*" in
   "group delete"*) touch "$FAKE_STATE/deleted" ;;
   "containerapp list"*) printf '%b\n' "${FAKE_APPS:-ca-hoss-web-staging}" ;;
   "containerapp show"*) echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.App/containerApps/ca-hoss-web-staging" ;;
-  "sql db list"*) [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql/databases/sqldb-hoss" ;;
+  # As the real CLI: `sql db list` lists one server's databases, so without --server it fails (load run 50948788773
+  # found no database that way). The database is found among the group's resources instead.
+  "sql db list"*) case "$*" in *"--server "*|*" -s "*) ;; *) echo "ERROR: (--server) the following arguments are required" >&2; exit 2 ;; esac ;;
+  "resource list"*"Microsoft.Sql/servers/databases"*)
+    [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
   "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
   "monitor log-analytics workspace delete"*) exit 0 ;;
   "monitor metrics list"*)
@@ -131,6 +135,11 @@ t_metrics_saves_every_series_of_the_window() {
   [ "$(calls 'start-time 2026-12-21T10:00:00Z --end-time 2026-12-21T10:30:00Z')" = 13 ] &&
   jq -e '.resourceGroup == "rg-hoss-staging"' "$WORK/out/metrics/window.json" >/dev/null
 }
+t_metrics_finds_the_database_without_knowing_its_server() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && ! out | grep -q 'no database' &&
+  grep -q -- '--resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss --metric' "$FAKE_LOG"
+}
 t_metrics_a_missing_series_warns_and_goes_on() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock FAKE_NO_DB=
   [ "$(exit_code)" = 0 ] && [ ! -f "$WORK/out/metrics/sql-deadlock.json" ] && out | grep -q '::warning::SQL metric deadlock'
@@ -192,6 +201,32 @@ t_teardown_never_deletes_prods_group() {
 t_teardown_refuses_a_group_holding_another_app() {
   setup; lt teardown rg-hoss-staging; run FAKE_APPS='ca-hoss-web-staging\nca-hoss-web-prod'
   [ "$(exit_code)" = 1 ] && [ "$(calls 'group delete')" = 0 ] && out | grep -q 'ca-hoss-web-prod'
+}
+
+# wait-gone: a run queued behind another starts as soon as that one's teardown step ends, which can be while Azure is
+# still deleting the group (run 50953898353 failed with ResourceGroupBeingDeleted), so it waits for the group to go.
+t_wait_gone_waits_for_a_group_still_deleting() {
+  setup; touch "$FAKE_STATE/deleted"; lt wait-gone rg-hoss-staging; run FAKE_GROUP_GONE_AFTER=3
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'group exists')" = 3 ] && out | grep -q 'is gone' && [ "$(calls 'group delete')" = 0 ]
+}
+t_wait_gone_with_nothing_there_goes_on_at_once() {
+  setup; touch "$FAKE_STATE/absent"; lt wait-gone rg-hoss-staging; run
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'group exists')" = 1 ] && [ "$(calls 'group delete')" = 0 ]
+}
+t_wait_gone_goes_on_over_a_kept_group() {
+  setup; lt wait-gone rg-hoss-staging; run FAKE_GROUP_STATE=Succeeded
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'group exists')" = 1 ] && [ "$(calls 'group delete')" = 0 ] && out | grep -q 'Succeeded'
+}
+t_wait_gone_fails_when_the_delete_never_ends() {
+  setup; touch "$FAKE_STATE/deleted"; lt wait-gone rg-hoss-staging; run
+  [ "$(exit_code)" = 1 ] && [ "$(calls 'group exists')" = 5 ] && out | grep -q 'still deleting'
+}
+t_wait_gone_never_looks_at_prods_group() {
+  setup; local g
+  for g in rg-hoss-prod rg-hoss-dev rg-other ''; do
+    lt wait-gone "$g"; run; [ "$(exit_code)" = 1 ] || return 1
+  done
+  [ "$(calls 'group ')" = 0 ]
 }
 
 t_unknown_command_is_a_usage_error() { setup; lt nope; run; [ "$(exit_code)" = 2 ]; }
