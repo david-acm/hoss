@@ -1,7 +1,8 @@
 name: Deploy (reusable)
 
 # The deploy itself, for one target (docs/deploy.md#how-a-deploy-runs). Called by deploy.yml (prod: pushes to main, the
-# weekly full run, manual runs, rollbacks) and deploy-dev.yml (dev: a manual run on any branch). Callers grant
+# weekly full run, manual runs, rollbacks), deploy-dev.yml (dev: a manual run on any branch) and load-test.yml (staging:
+# a short-lived copy of prod for one load run, docs/staging.md). Callers grant
 # id-token: write and actions: read, and hold the target's concurrency group for the whole run.
 #
 #   plan        does this deploy need the infrastructure steps? (deploy-plan.sh; dev: always)
@@ -14,7 +15,7 @@ on:
   workflow_call:
     inputs:
       target:
-        description: 'prod or dev: picks infra/env/<target>.bicepparam and the GitHub environment'
+        description: 'prod, dev or staging: picks infra/env/<target>.bicepparam and the GitHub environment (none for prod)'
         required: true
         type: string
       resource_group:
@@ -36,6 +37,21 @@ on:
         required: false
         type: boolean
         default: false
+      ref:
+        description: 'Commit to deploy (its Bicep and its image) instead of the run''s own; empty: the run''s commit (prod, dev)'
+        required: false
+        type: string
+        default: ''
+      size:
+        description: 'Staging only: the size infra/env/staging.bicepparam picks (HOSS_SIZE); prod and dev never read it'
+        required: false
+        type: string
+        default: ''
+      live_smoke:
+        description: 'Run the browser smoke test against the live site after the roll'
+        required: false
+        type: boolean
+        default: true
     secrets:
       FEEDBACK_INBOX_KEY:
         description: 'Key of the owner''s feedback inbox (owner-setup.sh --inbox-key); absent leaves the inbox off'
@@ -65,6 +81,8 @@ env:
   # The prod availability test (docs/deploy.md#uptime-and-error-alerts): off unless true.
   AVAILABILITY_TEST: ${{ vars.AVAILABILITY_TEST }}
   SQL_ADMIN_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  # Staging's size (infra/env/staging.bicepparam); empty everywhere else, and no other parameter file reads it.
+  HOSS_SIZE: ${{ inputs.size }}
   IMAGE_REPO: hoss-web
 
 jobs:
@@ -130,10 +148,10 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Dev runs in the GitHub environment `dev`, so its OIDC subject is repo:<repo>:environment:dev
-    # (one federated credential for any branch). Prod runs in none: an empty name means no
-    # environment, and its subject stays repo:<repo>:ref:refs/heads/main. Same for image and roll.
-    environment: ${{ inputs.target == 'dev' && 'dev' || '' }}
+    # Dev and staging run in the GitHub environment of their name, so the OIDC subject is
+    # repo:<repo>:environment:<target> (one federated credential each, for any branch). Prod runs in none: an empty
+    # name means no environment, and its subject stays repo:<repo>:ref:refs/heads/main. Same for image and roll.
+    environment: ${{ inputs.target != 'prod' && inputs.target || '' }}
     outputs:
       current_image: ${{ steps.state.outputs.image }}
       budget_start: ${{ steps.state.outputs.budget_start }}
@@ -142,6 +160,9 @@ jobs:
       login_server: ${{ steps.infra.outputs.registryLoginServer || steps.state.outputs.login_server }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty: the run's own commit (prod, dev); load-test.yml passes the commit it was asked to measure.
+          ref: ${{ inputs.ref }}
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -333,11 +354,14 @@ jobs:
     name: Image (${{ inputs.target }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ inputs.target == 'dev' && 'dev' || '' }}
+    environment: ${{ inputs.target != 'prod' && inputs.target || '' }}
     outputs:
       ref: ${{ steps.image.outputs.ref }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty: the run's own commit (prod, dev); load-test.yml passes the commit it was asked to measure.
+          ref: ${{ inputs.ref }}
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -366,7 +390,7 @@ jobs:
             az acr repository show -n "$registry" --image "${IMAGE_REPO}:${ROLLBACK_TAG}" -o none
             tag="$ROLLBACK_TAG"
           else
-            tag="$GITHUB_SHA"
+            tag="$(git rev-parse HEAD)" # the checked-out commit: GITHUB_SHA unless inputs.ref names another
             az acr build --registry "$registry" \
               --image "${IMAGE_REPO}:${tag}" --image "${IMAGE_REPO}:latest" \
               --file Dockerfile .
@@ -382,13 +406,16 @@ jobs:
       && (!inputs.wait_for_ci || needs.ci.outputs.verdict == 'green') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.target == 'dev' && 'dev' || '' }}
+    environment: ${{ inputs.target != 'prod' && inputs.target || '' }}
     outputs:
       # Set once the app has rolled; the live-smoke job runs only when it is.
       fqdn: ${{ steps.roll.outputs.fqdn }}
       rolled_at: ${{ steps.roll.outputs.rolled_at }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty: the run's own commit (prod, dev); load-test.yml passes the commit it was asked to measure.
+          ref: ${{ inputs.ref }}
 
       - name: Azure login (OIDC)
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
@@ -411,7 +438,7 @@ jobs:
             az acr repository show -n "$REGISTRY" --image "${IMAGE_REPO}:${ROLLBACK_TAG}" -o none
             tag="$ROLLBACK_TAG"
           else
-            tag="$GITHUB_SHA"
+            tag="$(git rev-parse HEAD)" # the checked-out commit: GITHUB_SHA unless inputs.ref names another
             az acr build --registry "$REGISTRY" \
               --image "${IMAGE_REPO}:${tag}" --image "${IMAGE_REPO}:latest" \
               --file Dockerfile .
@@ -461,7 +488,7 @@ jobs:
           bash infra/scripts/wait-ready.sh "https://${FQDN}"
           {
             echo "### Hoss deployed to ${TARGET}: https://${FQDN}"
-            echo "Ref \`${GITHUB_REF_NAME}\` at \`${GITHUB_SHA}\`; image \`${IMAGE}\`"
+            echo "Ref \`${GITHUB_REF_NAME}\` at \`$(git rev-parse HEAD)\`; image \`${IMAGE}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Drives the real API (create, four join, ready, deal, read the hands) and the SignalR
@@ -478,7 +505,9 @@ jobs:
   live-smoke:
     name: Browser smoke test (live site)
     needs: roll
-    if: ${{ !cancelled() && needs.roll.result != 'skipped' && needs.roll.outputs.fqdn != '' }}
+    # Never with inputs.ref: this job saves and restores caches, so it only ever runs the workflow's own commit (prod and
+    # dev pass no ref; staging turns the job off).
+    if: ${{ !cancelled() && inputs.live_smoke && inputs.ref == '' && needs.roll.result != 'skipped' && needs.roll.outputs.fqdn != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

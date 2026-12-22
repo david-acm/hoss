@@ -58,6 +58,64 @@ public sealed class RecordCardShould(HossAppFixture app)
     await context.CloseAsync();
   }
 
+  /// <summary>
+  /// The feat toast over the top of the game-won screen stays clear of the corner bar (Sound, Settings, Send feedback)
+  /// and of a top-left corner icon when the screen has one, at the three supported sizes in both themes, and adds no
+  /// scroll. On a phone it used to run under the bar, with "Won without a set" partly behind the Sound button.
+  /// </summary>
+  [Fact]
+  public async Task KeepTheFeatToastClearOfTheCornerBar()
+  {
+    using var flag = app.WithFeature(HossFeatures.Records);
+    var (code, alice) = await FinishedGameAsync();
+    var path = $"/games/{code}/play?playerId={alice}";
+    var stored = JsonSerializer.Serialize(OneWinBefore, JsonSerializerOptions.Web);
+
+    foreach (var theme in new[] { "wood", "neon" })
+      foreach (var (name, width, height) in Screens.Viewports)
+      {
+        var at = $"{name} {width}x{height} ({theme})";
+        await using var context = await app.Browser.NewContextAsync(new()
+        {
+          BaseURL = app.BaseUrl,
+          ViewportSize = new() { Width = width, Height = height },
+          ReducedMotion = ReducedMotion.Reduce,   // the toast fades in place, so its box is where it settles
+        });
+        await SeatBook.RememberIn(context, path);
+        await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+        // A fresh device each time (its own storage): the game counts here for the first time and earns the feat.
+        await context.AddInitScriptAsync(
+          $"if (!localStorage.getItem({JsonSerializer.Serialize(RecordMemory.StorageKey)})) localStorage.setItem({JsonSerializer.Serialize(RecordMemory.StorageKey)}, {JsonSerializer.Serialize(stored)});");
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(path);
+        var toast = page.Locator("[data-testid=feat-toast]");
+        await Assertions.Expect(toast).ToContainTextAsync("Won without a set");
+        await page.EvaluateAsync("document.fonts.ready");
+
+        var overlaps = await page.EvaluateAsync<string[]>(ToastOverlaps);
+        overlaps.Should().BeEmpty($"the feat toast stays clear of the screen's corners at {at}");
+        (await page.EvaluateAsync<bool>("() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"))
+          .Should().BeTrue($"the game-won screen with the feat toast does not scroll at {at}");
+        await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"records-feat-toast-{theme}-{name}.png") });
+      }
+  }
+
+  /// <summary>What the feat toast's box meets: the corner bar, and the top-left corner icon where the screen has one.</summary>
+  private const string ToastOverlaps = """
+    () => {
+      const t = document.querySelector('[data-testid=feat-toast]').getBoundingClientRect();
+      return ['corner-bar', 'home-corner'].filter(id => {
+        const e = document.querySelector(`[data-testid=${id}]`);
+        if (!e) return false;
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && t.left < r.right && r.left < t.right && t.top < r.bottom && r.top < t.bottom;
+      }).map(id => {
+        const r = document.querySelector(`[data-testid=${id}]`).getBoundingClientRect();
+        return `${id} [${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}] under the toast [${Math.round(t.left)},${Math.round(t.top)} ${Math.round(t.width)}x${Math.round(t.height)}]`;
+      });
+    }
+    """;
+
   [Fact]
   public async Task OpenTheRecordKeptOnThisDeviceFromTheLandingPage()
   {

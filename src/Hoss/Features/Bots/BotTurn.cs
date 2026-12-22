@@ -15,6 +15,14 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   public string StreamKey => Domain.GameId.StreamKeyFor(GameId);
 
   /// <summary>
+  /// When the turn was meant to start: the <see cref="GameChanged"/>'s send time plus the drawn thinking time (and any
+  /// LEARN TO PLAY hold), set by <see cref="BotDriverHandler"/> for the <c>hoss.bot.lateness</c> metric
+  /// (<see cref="Telemetry.BotMetrics"/>). Null on a turn sent without one (<see cref="BotRecovery"/>'s, or one stored
+  /// before it existed); it plays no part in the move.
+  /// </summary>
+  public DateTimeOffset? DueAt { get; init; }
+
+  /// <summary>
   /// The bot's randomness for this turn: seeded from the game, the version and the seat, so a turn always
   /// decides the same way (a game with bots replays, and the tests are deterministic).
   /// </summary>

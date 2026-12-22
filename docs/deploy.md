@@ -4,7 +4,8 @@ Hoss runs as one container app on Azure Container Apps, with Azure SQL as its on
 (Polecat events and documents, plus the Wolverine outbox). Everything lives in one resource
 group, except the feature-flag store that prod and dev share (`rg-hoss-shared`, [feature flags](feature-flags.md)). `.github/workflows/deploy.yml` (**CD - Deploy**) deploys production; its steps live in
 `.github/workflows/deploy-azure.yml`, which **Deploy to dev** (`deploy-dev.yml`) reuses to put any
-branch on a separate [dev site](#the-dev-environment).
+branch on a separate [dev site](#the-dev-environment). **Load test (staging)** (`load-test.yml`) reuses it too, to put a
+short-lived copy of prod's shape up for one load run and delete it afterwards ([staging and load tests](#staging-and-load-tests)).
 
 The setup follows farkle's (same OIDC app registration, its own subscription, Container Apps,
 Bicep, `DEPLOY_ENABLED` gate), but it is smaller. Hoss has no persistent/disposable split,
@@ -96,6 +97,9 @@ restore. Hoss stores small JSON events and snapshots plus Wolverine's envelope t
 generally available in Azure SQL Database at every compatibility level, with no tier restriction
 ([json data type](https://learn.microsoft.com/sql/t-sql/data-types/json-data-type#feature-availability)).
 If the database ever nears 2 GB (`az sql db list-usages`), or DTU sits near 100%, Standard S0 is the next step.
+The template accepts `S0`, `S1` and `S2` (Standard, 10 / 20 / 50 DTU) and a bigger app container (`webCpu`, memory
+twice the vCPU in GiB); no environment uses them by default. Staging measures them first ([staging](staging.md)); prod
+moves only on that evidence, by the owner's decision (`DATABASE_SKU=S0`, say).
 
 ### Leaving the free offer (prod's one-time move to Basic)
 
@@ -430,6 +434,16 @@ included); nothing of prod's is in it. The next Deploy to dev recreates it, with
 dev completely, also delete the `hoss-dev` federated credential
 (`az ad app federated-credential delete --id <AZURE_CLIENT_ID> --federated-credential-id hoss-dev`) and
 the `dev` environment (Settings → Environments).
+
+## Staging and load tests
+
+A third copy, **created for one load run and deleted when it ends**: `rg-hoss-staging`, from
+`infra/env/staging.bicepparam` (prod's shape: Basic database, one 0.5 vCPU / 1 GiB replica; or a bigger candidate
+size), started only by hand with **Load test (staging)** (`gh workflow run load-test.yml -f scenario=S1 ...`). It has
+its own registry, its own Log Analytics workspace and Application Insights with a 2 GB daily cap, reads no shared
+feature-flag store, and never touches prod's group, address or logs. What a run does, its inputs, the artifact, cost
+per run (about $0.25-1.50), the safety guarantees and the owner's one-time setup (`owner-setup.sh --staging`):
+**[docs/staging.md](staging.md)**.
 
 ## The feedback inbox
 

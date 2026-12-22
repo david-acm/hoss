@@ -79,7 +79,9 @@ game updates to our own server only.
 Insights browser script.
 
 - Requests (path and query, status, duration, user agent; not `/health/*`), SQL and HTTP dependencies, Wolverine and
-  Polecat spans and metrics, exceptions, standard metrics.
+  Polecat spans and metrics, exceptions, standard metrics. Aggregated metrics with fixed tags and no game, seat, player
+  or visit (`src/Hoss/Telemetry`): turn duration, bot queue wait and lateness, the game hub's open connections; and
+  ASP.NET Core's Hosting, Kestrel and SignalR connection meters (`Telemetry.ServerMeters`).
 - Logs: Warning+ from everything, Information+ from `Hoss.*`. Domain lines: `Hoss.Features.Rejection` (`RuleBroken`,
   `GameId`) and `Hoss.Telemetry.GameMilestones` (`GameCreated`, `PlayerJoined` + `Seat`/`Team`, `BotSeated` + `Seat`/`Level`,
   `HandDealt` + `HandNumber`/`Dealer` seat, `HandScored` + `Team`/`Points`, `GameWon` + `Team`, `RematchStarted` +
