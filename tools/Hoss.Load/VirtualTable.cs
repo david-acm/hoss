@@ -72,7 +72,7 @@ public sealed class VirtualTable(
 
   private VirtualPlayer Seat(BotMoveTracker? bots = null)
   {
-    var player = new VirtualPlayer(nextName(), options.Target, measurements, clock, () => _changed.Release(), bots);
+    var player = new VirtualPlayer(nextName(), options.Target, measurements, clock, () => _changed.Release(), bots, options.ApplyPushes);
     _players.Add(player);
     return player;
   }

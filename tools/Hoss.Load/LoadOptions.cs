@@ -28,6 +28,12 @@ public sealed record LoadOptions(
   double Think,
   string Out)
 {
+  /// <summary>
+  /// Whether the virtual players apply a push's view when safe instead of re-reading (#405): not an option, but the
+  /// target's own <c>PushPayload</c> flag, read once at the start, so a run loads the target as its players' pages would.
+  /// </summary>
+  public bool ApplyPushes { get; init; }
+
   public const string Usage = """
     Usage: dotnet run --project tools/Hoss.Load -c Release -- --target <https base url> --scenario <S1|S2|S6>
              --run-id <id> --out <dir> [--tables N] [--duration <TimeSpan>] [--ramp-per-minute N] [--bot-share 0..1]

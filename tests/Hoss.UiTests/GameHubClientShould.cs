@@ -16,7 +16,7 @@ public class GameHubClientShould
     var log = new ListLog();
     await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), log);   // the discard port: refused at once
     var raised = 0;
-    hub.GameChanged += () => { raised++; return Task.CompletedTask; };
+    hub.GameChanged += _ => { raised++; return Task.CompletedTask; };
 
     await hub.ConnectAsync(42);
 
