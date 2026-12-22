@@ -571,7 +571,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), the JS unit tests, and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
+`git diff --exit-code`), the JS unit tests, and the script tests: owner setup, load test, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-4)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test, the chaos shards and the E2E shards, **Flaky test issues** (files
 the retried tests, see Flaky tests above), and last **CI result**. The E2E and Chaos shards
@@ -751,6 +751,11 @@ database user when `infra/` and the deploy inputs are unchanged since the last r
 docs/deploy.md#how-a-deploy-runs); dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
 prod in none (subject stays the `main` branch), each in its own `concurrency` group. Owner setup:
 `infra/scripts/owner-setup.sh --dev`. Docs: [`docs/deploy.md`](docs/deploy.md#the-dev-environment).
+**Staging and load tests** ([`docs/staging.md`](docs/staging.md), #99): **Load test (staging)** (`load-test.yml`, dispatch
+only) creates `rg-hoss-staging` from `infra/env/staging.bicepparam` (prod's shape or a bigger `size`; its own registry and
+2 GB-capped telemetry; no shared flag store) through `deploy-azure.yml` (`target: staging`, environment `staging`), runs
+`tools/Hoss.Load` against it, saves the run's metrics and queries, and **always deletes the group**; never prod
+(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Owner setup: `owner-setup.sh --staging`.
 
 **Deploy smoke tests** (`.github/workflows/deploy-azure.yml`, for prod and dev): after `infra/scripts/wait-ready.sh` sees `/health/ready`
 answer 200, the deploy job
