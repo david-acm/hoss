@@ -50,7 +50,8 @@ public sealed class StoreScreenshotsShould(HossAppFixture app)
       return;   // by hand only: store/README.md
 
     using var season = app.InSeason(Ui.Theme.Season.None);
-    using var flags = app.WithFlags([.. HossFeatures.Defaults.Keys]);   // production has every flag on
+    // Production has every flag on; the rate limits stay off here, as the host's own calls all come from one address.
+    using var flags = app.WithFlags([.. HossFeatures.Defaults.Keys.Where(name => name != HossFeatures.RateLimits)]);
     using var api = app.Api();
 
     // 01: the table mid-trick, Ana with three bots: the trick on the felt waits for her card.
