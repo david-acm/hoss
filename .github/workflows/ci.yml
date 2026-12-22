@@ -604,8 +604,8 @@ jobs:
             e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould
           - shard: 3   # ~339 s on main -> ~437 s with #352
             e2e_classes: PhoneFitShould GreetingShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould TrumpShould
-          - shard: 4   # ~345 s on main -> ~433 s with #352
-            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould
+          - shard: 4   # ~345 s on main -> ~433 s with #352; + DealPacingShould (#413, three bot deals: 18 s locally)
+            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould DealPacingShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -683,6 +683,17 @@ jobs:
           path: js-coverage/
           retention-days: 1
           if-no-files-found: warn
+
+      # #413: the motion checks' timing tables (DealPacingShould: test-results/motion/*.md) on the job summary, so a PR that
+      # changes table motion can quote them; their frame strips are in the e2e-results artifact below, under
+      # test-results/motion/<check>/<variant>/strip.png. Only the shard that ran a motion check has one.
+      - name: Motion timings
+        if: always()
+        run: |
+          for table in test-results/motion/*.md; do
+            [ -f "$table" ] && { cat "$table"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          true
 
       - name: Upload screenshots and test results
         if: always()
