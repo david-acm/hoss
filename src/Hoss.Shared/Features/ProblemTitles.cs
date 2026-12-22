@@ -24,6 +24,9 @@ public static class ProblemTitles
   /// <summary>A visit (or everyone together) sent more usage events than the limit allows: 429, nothing logged.</summary>
   public const string TooManyUsageEvents = nameof(TooManyUsageEvents);
 
+  /// <summary>A client (or everyone together) went past a rate limit: 429 with <c>Retry-After</c> (docs/decisions/0012-rate-limits.md).</summary>
+  public const string TooManyRequests = nameof(TooManyRequests);
+
   /// <summary>A usage event that is not on the list, or a flag that is not one of <c>HossFeatures</c>: 400.</summary>
   public const string UnknownUsageEvent = nameof(UnknownUsageEvent);
 }
