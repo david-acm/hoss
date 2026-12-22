@@ -60,10 +60,12 @@ public class OrderingShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
   // 3. A push's re-read is held while a newer re-read completes. The SignalR client hands one connection's pushes to the
   // page one at a time (it awaits each handler), so the newer push waits behind the held re-read; the newer read that
   // overtakes it is Ann's own command's.
-  [Fact]
-  public async Task Drop_a_held_reread_that_comes_back_after_a_newer_one()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]   // #405: with the push's view applied where safe, a lobby push still re-reads
+  public async Task Drop_a_held_reread_that_comes_back_after_a_newer_one(bool applyPushes)
   {
-    var (gameId, ann, bob) = await LobbyAsync();
+    var (gameId, ann, bob) = await LobbyAsync(applyPushes);
     using var held = ann.Http.HoldResponse(ClientHttpFaults.GameRead(gameId));
     var heard = ann.PushesReceived;
 
@@ -82,10 +84,12 @@ public class OrderingShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
   }
 
   // 4. Three overlapping re-reads, after Ann's own command, after a push and after a hub reconnect, come back newest first.
-  [Fact]
-  public async Task Keep_the_newest_table_when_three_overlapping_rereads_come_back_in_reverse_order()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]   // #405: with the push's view applied where safe, a lobby push still re-reads
+  public async Task Keep_the_newest_table_when_three_overlapping_rereads_come_back_in_reverse_order(bool applyPushes)
   {
-    var (gameId, ann, bob) = await LobbyAsync();
+    var (gameId, ann, bob) = await LobbyAsync(applyPushes);
     var ownPush = Pushes.Hold(gameId);                 // Ann's own command's push waits, so her first read is her own
     var own = ann.Http.HoldResponse(ClientHttpFaults.GameRead(gameId));
     var ready = ann.ReadyAsync();

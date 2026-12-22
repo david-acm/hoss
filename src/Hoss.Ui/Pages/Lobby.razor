@@ -238,7 +238,7 @@
 
   private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
 
-  private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
+  private Task OnGameChangedAsync(GameResponse? _) => InvokeAsync(() => Session.RefreshAsync());
 
   public async ValueTask DisposeAsync()
   {
