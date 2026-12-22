@@ -47,10 +47,8 @@ public sealed partial class BotRecovery(IServiceProvider services, IHostApplicat
 
     var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
     var sent = 0;
-    foreach (var game in inPlay)
+    foreach (var turn in inPlay.Select(DueOrSkipped).OfType<BotTurn>())
     {
-      if (DueOrSkipped(game) is not { } turn)
-        continue;
       await bus.PublishAsync(turn);
       sent++;
     }
@@ -64,7 +62,8 @@ public sealed partial class BotRecovery(IServiceProvider services, IHostApplicat
     {
       return BotTurn.Due(game);
     }
-    catch (Exception e)
+    catch (Exception e) when (e is NullReferenceException or ArgumentException or InvalidOperationException or KeyNotFoundException
+                               or IndexOutOfRangeException)   // a snapshot whose shape the rules cannot read
     {
       Unreadable(log, game.Id, e);
       return null;
