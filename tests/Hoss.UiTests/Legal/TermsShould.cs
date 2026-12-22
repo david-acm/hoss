@@ -21,8 +21,34 @@ public sealed class TermsShould : UiTest
   {
     var tips = TextOf(Render<Terms>().Find("[data-testid=terms-tips]"));
 
-    tips.Should().Contain("doesn't buy features").And.Contain("Apple takes the payment")
-      .And.Contain("never see your payment details");
+    tips.Should().Contain("doesn't buy features").And.Contain("Apple takes the payment").And.Contain("Ko-fi");
+  }
+
+  /// <summary>Card details stay with Apple or Ko-fi, but Ko-fi shares what a supporter gives it with the owner.</summary>
+  [Fact]
+  public void SayCardDetailsStayWithThePayerAndWhatKoFiShares()
+  {
+    var tips = TextOf(Render<Terms>().Find("[data-testid=terms-tips]"));
+
+    tips.Should().Contain("we never see them").And.Contain("name, email address and any message")
+      .And.NotContain("We never see your payment details");
+  }
+
+  /// <summary>Tips are behind the TipJar flag, still off: the words hold whether the app offers them or not.</summary>
+  [Fact]
+  public void HoldWhetherOrNotTheAppOffersTipsYet()
+  {
+    var tips = TextOf(Render<Terms>().Find("[data-testid=terms-tips]"));
+
+    tips.Should().Contain("When Hoss offers tips").And.Contain("Where the iOS app offers tips");
+  }
+
+  /// <summary>The page is linked from Support only, so it doesn't claim a player agreed just by playing.</summary>
+  [Fact]
+  public void NotClaimAPlayerAgreedJustByPlaying()
+  {
+    TextOf(Render<Terms>().Find("[data-testid=terms-intro]"))
+      .Should().NotContain("By playing you agree").And.Contain("If you don't agree with them");
   }
 
   [Fact]
