@@ -39,7 +39,8 @@ public static class RateLimitRules
     [
       PerClient(LimitedAction.OpenGame, 10, TimeSpan.FromMinutes(1), "per minute"),
       PerClient(LimitedAction.OpenGame, 60, TimeSpan.FromHours(1), "per hour"),
-      Overall(LimitedAction.OpenGame, 300, TimeSpan.FromHours(1), "per hour"),
+      // No overall cap: a few addresses could use it up and stop new games for everyone. The table limits
+      // (docs/table-limits.md) bound the tables in play instead.
     ],
     [LimitedAction.Join] = [PerClient(LimitedAction.Join, 30, TimeSpan.FromMinutes(1), "per minute")],
     [LimitedAction.Feedback] =

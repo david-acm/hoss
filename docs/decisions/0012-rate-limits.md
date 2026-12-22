@@ -24,7 +24,7 @@ third party that sees every visitor, awkward in the iOS app). The owner chose **
 
 | Action | Requests | Per client | Overall |
 |---|---|---|---|
-| `OpenGame` | `POST /api/games`, `/api/games/with-bots`, `/api/games/{id}/players/{playerId}/rematch` | 10 a minute, 60 an hour | 300 an hour |
+| `OpenGame` | `POST /api/games`, `/api/games/with-bots`, `/api/games/{id}/players/{playerId}/rematch` | 10 a minute, 60 an hour | — (the table limits) |
 | `Join` | `POST /api/games/{id}/players` | 30 a minute | — |
 | `Feedback` | `POST /api/feedback` | 5 in 10 minutes, 20 a day | 200 a day |
 | `Connect` | `POST /_blazor/negotiate` (a page's live connection) | 60 a minute | — |
@@ -56,8 +56,13 @@ random salt: lines from one client group together for the process's lifetime, bu
 doesn't fit is counted overall only.
 
 ## Consequences
-- An attacker can use up an overall cap: new games (or feedback) stop for everyone until the window ends. Games already
-  running keep going, so the failure is "can't start a game", not "site down", and the database and budget are safe.
+- **Opening games has no overall cap** (owner decision, 2026-12-22, on review of this PR). An overall cap of 300 an hour
+  let a handful of addresses, each inside its own per-client limit, stop new games for everyone until the hour ended. The
+  table limits (#410, docs/table-limits.md) now bound the tables in play, which is what guards the database, so
+  `OpenGame` keeps only its per-client limits. The web pages' own calls, counted overall only, are then held by
+  `Connect` and the table limits alone.
+- An attacker can still use up feedback's overall cap: feedback stops for everyone until the day ends. Games are
+  untouched, and the database and budget are safe.
 - Many players can share an address (school Wi-Fi, mobile carriers, a family's router), so the per-client numbers are
   generous; the log-only week shows whether they need to move.
 - During a deploy's revision overlap (ADR 0006) a page's call can land on the other copy, whose key differs, and is then
