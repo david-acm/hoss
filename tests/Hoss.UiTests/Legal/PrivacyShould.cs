@@ -27,6 +27,16 @@ public sealed class PrivacyShould : UiTest
     said.Should().Contain("sent to the table").And.Contain("keeps nothing").And.Contain("not stored");
   }
 
+  /// <summary>The iOS app takes optional tips (the TipJar flag), so what is not sold is the player's data.</summary>
+  [Fact]
+  public void SayDataIsNotSoldAndAppleHandlesOptionalTips()
+  {
+    var intro = TextOf(Render<Privacy>().Find("[data-testid=privacy-intro]"));
+
+    intro.Should().NotContain("nothing is sold").And.Contain("we don't sell your data")
+      .And.Contain("Tips in the iOS app are optional, and Apple handles the payment");
+  }
+
   [Fact]
   public void HaveEveryOwnerFactGiven()
   {
@@ -205,6 +215,19 @@ public sealed class PrivacyShould : UiTest
 
     TextOf(page.Find(".lead")).Should().Contain("the Hoss iOS app");
     TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("same server").And.Contain("Safari");
+  }
+
+  [Fact]
+  public void CountTheSameStoredThingsInTheAppsSectionAsInTheList()
+  {
+    var page = Render<Privacy>();
+    var listed = page.FindAll("[data-testid=privacy-device] li:has(code[data-key])");
+    var appOnly = listed.Count(li => TextOf(li).Contains("only the iOS app keeps this"));
+
+    (listed.Count - appOnly, appOnly).Should().Be((11, 3), "the page counts them in words");
+    TextOf(page.Find("[data-testid=privacy-device]")).Should().Contain("up to eleven things").And.Contain("three more");
+    TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("the same things").And.Contain("three of its own")
+      .And.NotContain("five things");
   }
 
   [Fact]
