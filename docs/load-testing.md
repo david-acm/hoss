@@ -36,11 +36,13 @@ a server-side hub client through the ingress, #99), which this runner does not m
   - **1 person + 3 bots**: one PLAY WITH BOTS (`POST /api/games/with-bots`, Medium bots).
 - **Every person** holds a hub connection, joins `game-{id}`, and on every `GameChanged` re-reads
   `GET /api/games/{id}?playerId=N` with its token, one push at a time, as the table page does.
-- **Moves** come only from what the server lists or what needs no rule (`tools/Hoss.Load/Moves.cs`): a bid from
-  `LegalBids` (half the time a pass, now and then a Hoss), the longest suit as trump, the swap (skip, or ask for the best
-  card and discard one; the partner gives any card), a card from `LegalPlays`. Each move waits a think time of 1-3 s
-  (times `--think`); a human dealer's NEXT HAND also waits out the summary's 5 s cool-down. Each person closes the hand
-  summary on the hub (`DismissHandSummary`) after a think time, as CONTINUE does.
+- **Moves** come only from what the server lists or what needs no rule (`tools/Hoss.Load/Moves.cs`), chosen like a plain
+  sensible person so games end and tables turn over: a bid from `LegalBids` up to what the hand and a partner are worth
+  (Hoss.Shared's `HandStrength`, the bid hint's estimate; now and then a Hoss with a hand that could go alone), the
+  hand's best trump, the swap (skip, or ask for the best card and discard one; the partner gives any card), and a card
+  from `LegalPlays`: lead the strongest, take an opponent's trick with the weakest card that can, otherwise play low.
+  Each move waits a think time of 1-3 s (times `--think`); a human dealer's NEXT HAND also waits out the summary's 5 s
+  cool-down. Each person closes the hand summary on the hub (`DismissHandSummary`) after a think time, as CONTINUE does.
 - **A table ends** when its game is won (a new table takes its place, so the count holds), when the run ends, or when it
   goes wrong: its setup failed, nothing changed for 90 s (**stalled**), or a person's move failed 5 times in a row
   (**stuck**).

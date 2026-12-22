@@ -23,16 +23,15 @@ public sealed record PlayCard(Card Card) : Move("play-card");
 /// <summary>
 /// What a virtual person does with the table in front of them: only moves the server lists as legal (<see
 /// cref="GameResponse.LegalBids"/>, <see cref="GameResponse.LegalPlays"/>) or that need no rule (ready, deal, name trump,
-/// the swap: any suit, any card of the hand), so the runner holds no copy of the game's rules. Pure: the random choices come
-/// from <paramref name="random"/>.
+/// the swap: any suit, any card of the hand), so the runner holds no copy of the game's rules. It plays like a plain
+/// sensible person, so games end and tables turn over: it bids what its hand and a partner are worth (Hoss.Shared's
+/// <see cref="HandStrength"/>, the bid hint's estimate), names its best trump, leads its strongest card, takes an
+/// opponent's trick with its weakest winner and plays low otherwise. Pure: random choices come from the given Random.
 /// </summary>
 public static class MovePicker
 {
-  /// <summary>How often a person goes alone when they may (a Hoss starts the swap, which a load should exercise too).</summary>
-  public const double HossChance = 0.1;
-
-  /// <summary>How often a person passes when they may.</summary>
-  public const double PassChance = 0.5;
+  /// <summary>How often a person whose hand could go alone does (a Hoss starts the swap, which a load should exercise too).</summary>
+  public const double HossChance = 0.5;
 
   /// <summary>The tricks a person counts on from their partner when bidding.</summary>
   public const double PartnerTricks = 1.0;
@@ -51,12 +50,12 @@ public static class MovePicker
     return view.Stage switch
     {
       GameStage.ReadyToDeal => view.Dealer == me.Seat ? new Deal() : null,
-      GameStage.Bidding => view.LegalBids.Count == 0 ? null : new PlaceBid(ChooseBid(view.LegalBids, random)),
-      GameStage.SelectingTrump => view.Hand.Count == 0 ? null : new NameTrump(LongestSuit(view.Hand, random)),
+      GameStage.Bidding => view.LegalBids.Count == 0 ? null : new PlaceBid(ChooseBid(view.LegalBids, view.Hand, random)),
+      GameStage.SelectingTrump => view.Hand.Count == 0 ? null : new NameTrump(HandStrength.Best(view.Hand, HandStrength.Tricks)),
       GameStage.Exchanging when view.PartnerAsk is null && view.LoneSeat == me.Seat => Ask(view.Hand, random),
       GameStage.Exchanging when view.PartnerAsk is not null && view.SittingOut == me.Seat && view.Hand.Count > 0 =>
         new GiveCard(view.Hand[random.Next(view.Hand.Count)]),
-      GameStage.Playing => view.LegalPlays.Count == 0 ? null : new PlayCard(view.LegalPlays[random.Next(view.LegalPlays.Count)]),
+      GameStage.Playing => view.LegalPlays.Count == 0 ? null : new PlayCard(ChooseCard(view, me, random)),
       _ => null,
     };
   }
@@ -71,26 +70,45 @@ public static class MovePicker
       ? view.HandNumber
       : null;
 
-  private static Bid ChooseBid(IReadOnlyList<Bid> legal, Random random)
+  private static Bid ChooseBid(IReadOnlyList<Bid> legal, IReadOnlyList<Card> hand, Random random)
   {
-    var alone = legal.Where(b => b is Bid.Hoss or Bid.DoubleHoss).ToList();
-    if (alone.Count > 0 && random.NextDouble() < HossChance)
-      return alone[random.Next(alone.Count)];
-    if (legal.Contains(Bid.Pass) && random.NextDouble() < PassChance)
-      return Bid.Pass;
+    if (hand.Count == 0)
+      return legal.Contains(Bid.Pass) ? Bid.Pass : legal[0];
 
+    var best = HandStrength.Best(hand, HandStrength.Tricks);
+    var alone = legal.Where(b => b is Bid.Hoss or Bid.DoubleHoss).ToList();
+    if (alone.Count > 0 && HandStrength.Losers(hand, best) <= 1 && random.NextDouble() < HossChance)
+      return alone[0];
+
+    var worth = (int)Math.Floor(HandStrength.Tricks(hand, best) + PartnerTricks);
     var numbers = legal.Where(b => b is not (Bid.Pass or Bid.Hoss or Bid.DoubleHoss)).ToList();
-    if (numbers.Count > 0)
-      return numbers[random.Next(Math.Min(numbers.Count, 2))];   // lowest first: a person seldom jumps the bidding
-    return legal[random.Next(legal.Count)];
+    var affordable = numbers.Where(b => (int)b <= worth).ToList();
+    if (affordable.Count > 0)
+      return affordable.Max();
+    if (legal.Contains(Bid.Pass))
+      return Bid.Pass;
+    return numbers.Count > 0 ? numbers.Min() : legal[0];   // a dealer who may not pass bids as low as allowed
   }
 
-  private static Suit LongestSuit(IReadOnlyList<Card> hand, Random random)
+  private static Card ChooseCard(GameResponse view, PlayerView me, Random random)
   {
-    var counts = hand.GroupBy(c => c.Suit).Select(g => (Suit: g.Key, Count: g.Count())).ToList();
-    var most = counts.Max(c => c.Count);
-    var longest = counts.Where(c => c.Count == most).Select(c => c.Suit).ToList();
-    return longest[random.Next(longest.Count)];
+    var legal = view.LegalPlays;
+    if (view.Trump is not { } trump)
+      return legal[random.Next(legal.Count)];
+
+    var plays = view.CurrentTrick?.Plays ?? [];
+    if (plays.Count == 0)
+      return legal.MaxBy(c => Trumps.Strength(c, trump))!;   // lead: strongest
+
+    var led = Trumps.EffectiveSuit(plays[0].Card, trump);
+    var winning = plays[Trumps.WinningPlay([.. plays.Select(p => p.Card)], trump)];
+    var weakest = legal.MinBy(c => Trumps.Strength(c, trump, led))!;
+    if (view.Players.FirstOrDefault(p => p.Seat == winning.Seat)?.Team == me.Team)
+      return weakest;   // the partner has it: play low
+
+    var bar = Trumps.Strength(winning.Card, trump, led);
+    var winners = legal.Where(c => Trumps.Strength(c, trump, led) > bar).ToList();
+    return winners.Count > 0 ? winners.MinBy(c => Trumps.Strength(c, trump, led))! : weakest;
   }
 
   /// <summary>The lone player's swap: half the time play the six dealt, else ask for the partner's best card, discarding one.</summary>
