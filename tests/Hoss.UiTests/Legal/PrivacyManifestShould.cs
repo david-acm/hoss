@@ -35,7 +35,7 @@ public sealed partial class PrivacyManifestShould
   [Fact]
   public void NameEveryDeclaredDataTypeInThePrivacyInventory()
   {
-    var inventory = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "privacy-inventory.md"));
+    var inventory = File.ReadAllText(Path.Join(RepositoryRoot(), "docs", "privacy-inventory.md"));
 
     foreach (var type in Collected())
       inventory.Should().Contain(AppleNames[type.Type].Split(" → ")[1],
@@ -92,7 +92,7 @@ public sealed partial class PrivacyManifestShould
   // The bullets "- *Section → Type*: ..." of the "App Privacy (draft ...)" section of docs/ios-release.md.
   private static IEnumerable<string> DraftedTypes()
   {
-    var doc = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "ios-release.md"));
+    var doc = File.ReadAllText(Path.Join(RepositoryRoot(), "docs", "ios-release.md"));
     var start = doc.IndexOf("## App Privacy", StringComparison.Ordinal);
     start.Should().BeGreaterThan(-1, "docs/ios-release.md has the App Privacy draft");
     var end = doc.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed partial class PrivacyManifestShould
 
   private static XElement Manifest()
   {
-    var path = Path.Combine(RepositoryRoot(), "src", "Hoss.Shell", "Platforms", "iOS", "Resources", "PrivacyInfo.xcprivacy");
+    var path = Path.Join(RepositoryRoot(), "src", "Hoss.Shell", "Platforms", "iOS", "Resources", "PrivacyInfo.xcprivacy");
     var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Ignore, XmlResolver = null };
     using var reader = System.Xml.XmlReader.Create(path, settings);
     return XDocument.Load(reader).Root!.Element("dict")!;
@@ -117,7 +117,7 @@ public sealed partial class PrivacyManifestShould
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

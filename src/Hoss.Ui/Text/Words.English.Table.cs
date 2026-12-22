@@ -362,5 +362,6 @@ public sealed partial record Words
     BotsNeedAHuman = "A person has to take the last seat.",
     SeatTokenRequired = "That seat was taken on another browser.",
     DatabaseUnavailable = "The game server is busy. Try again in a moment.",
+    TooManyRequests = "Too many tries. Wait a minute and try again.",
   };
 }

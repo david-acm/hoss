@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Hoss.Features.GetGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
+using Hoss.Features.RateLimits;
 using Hoss.Features.SummaryReady;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
@@ -23,7 +24,7 @@ namespace Hoss.Ui;
 /// The hub is at the <see cref="ApiAddress"/>: the page's own origin unless the host set another.
 /// Methods are virtual so component tests can stand in for the socket.
 /// </summary>
-public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger, ApiAddress? api = null) : IAsyncDisposable
+public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger, ApiAddress? api = null, RelayKey? relay = null) : IAsyncDisposable
 {
   public const string HubPath = "hubs/game";
 
@@ -56,7 +57,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
     var live = _live = new CancellationTokenSource();
     var connection = new HubConnectionBuilder()
-      .WithUrl(new Uri((api ?? ApiAddress.SameOrigin).For(navigation), HubPath), ConfigureConnection)
+      .WithUrl(new Uri((api ?? ApiAddress.SameOrigin).For(navigation), HubPath), Prepare)
       .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 
@@ -87,6 +88,18 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   /// </summary>
   protected virtual void ConfigureConnection(HttpConnectionOptions options)
   {
+  }
+
+  /// <summary>
+  /// The options of the connection <see cref="ConnectAsync"/> opens: the web host's relay key when it has one (its
+  /// circuits' connections all come from the host's own address, so the rate limits leave them to the circuits; ADR
+  /// 0012), then <see cref="ConfigureConnection"/>.
+  /// </summary>
+  public void Prepare(HttpConnectionOptions options)
+  {
+    if (relay is not null)
+      options.Headers[RelayKey.Header] = relay.Value;
+    ConfigureConnection(options);
   }
 
   /// <summary>

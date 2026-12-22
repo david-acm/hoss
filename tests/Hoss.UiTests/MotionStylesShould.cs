@@ -59,7 +59,7 @@ public sealed partial class MotionStylesShould
   [Fact]
   public void RevealTheTrumpWithAPlainFadeUnderReducedMotion()
   {
-    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "TrumpMark", "TrumpMark.razor.css"));
+    var css = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "Components", "TrumpMark", "TrumpMark.razor.css"));
     var reduced = css[css.IndexOf("prefers-reduced-motion: reduce", StringComparison.Ordinal)..];
 
     css.Should().Contain("[data-reveal]").And.Contain("scale");
@@ -71,7 +71,7 @@ public sealed partial class MotionStylesShould
   [Fact]
   public void FadeTheHandSummaryOutPlainly()
   {
-    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "HandSummaryModal", "HandSummaryModal.razor.css"));
+    var css = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "Components", "HandSummaryModal", "HandSummaryModal.razor.css"));
     var reduced = css[css.IndexOf("prefers-reduced-motion: reduce", StringComparison.Ordinal)..];
     var leave = css[css.IndexOf("@keyframes scrim-out", StringComparison.Ordinal)..];
 
@@ -110,14 +110,14 @@ public sealed partial class MotionStylesShould
   private static partial Regex LiteralTime();
 
   private static IEnumerable<string> StyleSheets() =>
-    Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui"), "*.css", SearchOption.AllDirectories)
+    Directory.EnumerateFiles(Path.Join(RepositoryRoot(), "src", "Hoss.Ui"), "*.css", SearchOption.AllDirectories)
       .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

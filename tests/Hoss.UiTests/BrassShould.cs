@@ -115,7 +115,7 @@ public sealed partial class BrassShould
   /// <summary>The bodies of every rule (at any breakpoint) whose selector list is exactly <paramref name="selector"/>.</summary>
   private static string Rule(string file, string selector)
   {
-    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    var css = File.ReadAllText(Path.Join(RepositoryRoot(), file));
     var matches = Regex.Matches(css, $@"(?:^|[}}\n])\s*{Regex.Escape(selector)}\s*\{{(?<body>[^}}]*)\}}");
     matches.Should().NotBeEmpty($"{file} has a rule for {selector}");
     return Whitespace().Replace(string.Join(" ", matches.Select(m => m.Groups["body"].Value)), " ");
@@ -127,7 +127,7 @@ public sealed partial class BrassShould
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

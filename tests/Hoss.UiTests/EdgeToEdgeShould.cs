@@ -19,7 +19,7 @@ public sealed class EdgeToEdgeShould : UiTest
   [InlineData("src/Hoss.Shell/wwwroot/index.html")]
   public void DrawThePageUnderTheNotchAndTheHomeIndicator(string hostPage)
   {
-    var page = File.ReadAllText(Path.Combine(RepositoryRoot(), hostPage));
+    var page = File.ReadAllText(Path.Join(RepositoryRoot(), hostPage));
 
     page.Should().Contain("""<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />""");
   }
@@ -64,7 +64,7 @@ public sealed class EdgeToEdgeShould : UiTest
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }
