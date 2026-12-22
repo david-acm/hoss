@@ -75,7 +75,7 @@ public sealed class SmokeShould(HossAppFixture app)
     await Assertions.Expect(alice.Locator("[data-testid=status]")).ToHaveTextAsync("Waiting for Bob to deal");
     await bob.ClickAsync("[data-testid=deal]");
     await Assertions.Expect(alice.Locator("[data-testid=game]")).ToHaveAttributeAsync("data-stage", "Bidding");
-    await Assertions.Expect(alice.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
+    await Assertions.Expect(alice.Locator(Selectors.HandCards)).ToHaveCountAsync(6);
 
     // Bidding and trump have no screens yet: Carol (left of the dealer) bids 1, the rest pass, Carol names spades.
     using var api = app.Api();

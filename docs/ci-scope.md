@@ -31,6 +31,7 @@ its macOS **compile** (`ios-compile-needed.sh`), the rest run only its two Linux
 | `Dockerfile`, `.dockerignore` | Container image | ✓ | – | – | ✓ |
 | `contracts/**` (App API compatibility) | Build & test, SQL Server image | – | – | – | ✓ |
 | `store/**` listing text (`*.txt`; its `*.md` are docs) | Build & test (`store-listing.test.sh`), SQL Server image | – | – | – | ✓ |
+| The load runner (`tools/Hoss.Load/**`, [load-testing.md](load-testing.md)) | Build & test (it is in `Hoss.sln`; its tests are in `Hoss.Tests`), SQL Server image | – | – | its `.csproj` only (any project file) | ✓ |
 | Tests only (`tests/**`) | ✓ all but Container image | – | – | – | ✓ |
 | `ci.yml`, CI or deploy scripts (`.github/**`) | ✓ all | deploy's own files only | – | – | ✓ |
 | iOS workflows, actions and scripts (`ios-*.yml`, `.github/actions/ios-*`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-compile-needed.sh`: it changes no app) | ✓ | ✓ |
@@ -61,6 +62,7 @@ Its first job, **What changed** (`changes`), lists the changed files (a PR: the 
 | `infra/` `.bicep`, `.bicepparam`, `.sql` | nothing (deploy.yml's Bicep build + lint checks them on the PR) |
 | `infra/scripts/` | Build & test (their script tests), Deploy smoke scripts, SQL Server image |
 | `Dockerfile`, `.dockerignore` | Container image |
+| `tools/Hoss.Load/` (the load runner) | Build & test (the solution builds it; `Hoss.Tests/Load` tests it), SQL Server image |
 | `docker-compose.yml`, other `infra/` files, `contracts/`, `store/` | Build & test (`SqlServerImageShould` reads every `.yml`/`.json` file; the App API check reads `contracts/`; the listing check reads `store/`), SQL Server image |
 | `tests/` | every job but Container image |
 | anything else (`src/`, `.github/`, build-wide files, a new path) | every job |
