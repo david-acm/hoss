@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The load-test runner (docs/load-testing.md, #99): virtual tables of the real client (Hoss.Ui's GameSession and
+       GameHubClient) driven by NBomber against a staging copy of prod. Never prod: TargetGuard. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- NBomber asks for it: the client side of a run should not be what limits it. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NBomber" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Hoss.Ui/Hoss.Ui.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hoss.Tests" />
+  </ItemGroup>
+</Project>
