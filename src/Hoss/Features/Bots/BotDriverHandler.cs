@@ -1,6 +1,8 @@
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Microsoft.Extensions.Options;
 using Polecat;
+using Wolverine;
 using Wolverine.Attributes;
 
 namespace Hoss.Features.Bots;
@@ -23,13 +25,16 @@ public static class BotDriverHandler
 {
   public const string Queue = "bots";
 
-  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, LessonHolds holds, SummaryReadiness readiness, CancellationToken ct)
+  public static async Task<BotTurn?> Handle(GameChanged message, IQuerySession session, IOptions<BotSettings> settings, BotPace pace, LessonHolds holds, SummaryReadiness readiness, BotMetrics metrics, Envelope envelope, CancellationToken ct)
   {
+    metrics.QueueWaited(BotMetrics.GameChangedMessage, envelope.SentAt);   // a full bots queue holds the change back
     var game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(message.GameId), ct);
     if (game is null || BotTurn.Due(game) is not { } turn)
       return null;
 
     var delay = BotTurn.DelayFor(game, settings.Value, pace);
+    // When the bot means to move: the change's send time plus its thinking time (none if the envelope carries no time).
+    DateTimeOffset? dueAt = envelope.SentAt == default ? null : envelope.SentAt + delay;
     if (delay > TimeSpan.Zero)
     {
       if (game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0)
@@ -37,7 +42,11 @@ public static class BotDriverHandler
       else
         await Task.Delay(delay, ct);
     }
+    if (metrics.Now < dueAt)
+      dueAt = metrics.Now;   // woken early on purpose (every person closed the hand summary): not late from here
+
+    var heldFrom = metrics.Now;
     await holds.WaitAsync(message.GameId, ct);   // a learner reading the coach holds the bots (LessonHolds)
-    return turn;
+    return turn with { DueAt = dueAt + (metrics.Now - heldFrom) };   // a hold is the learner's time, not lateness
   }
 }
