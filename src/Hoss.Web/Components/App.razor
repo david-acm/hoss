@@ -1,5 +1,7 @@
+@using Hoss.Ui.Pages.Legal
+@using Microsoft.AspNetCore.Components.Endpoints
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@(Page == typeof(ComoJugar) ? "es" : "en")">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -13,8 +15,9 @@
 </head>
 <body>
   @* The whole router runs Interactive Server (ADR 0001): one circuit per tab, no WASM. No prerender, so
-     a page's first load and its scoped GameSession happen once, inside the circuit. *@
-  <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+     a page's first load and its scoped GameSession happen once, inside the circuit. The how-to-play guide alone is rendered ahead: it starts no game, and search engines
+     read the first HTML. *@
+  <Routes @rendermode="new InteractiveServerRenderMode(prerender: Guide)" PaintAtOnce="Guide" />
   @* Static, outside the circuit it reports on: shown while the circuit reconnects, reloads when it is gone. *@
   <ReconnectModal />
   @* Static too: when the game on the page stops, its script reloads the page once, then the card asks. *@
@@ -25,3 +28,12 @@
   <script src="_content/MudBlazor/MudBlazor.min.js"></script>
 </body>
 </html>
+
+@code {
+  [CascadingParameter]
+  private HttpContext? Http { get; set; }
+
+  private Type? Page => Http?.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type;
+
+  private bool Guide => Page == typeof(HowToPlay) || Page == typeof(ComoJugar);
+}

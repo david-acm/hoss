@@ -208,6 +208,9 @@
       <button type="button" class="whats-new-link" data-testid="records-link" @onclick="() => _records = true">@W.Landing.Records</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
+    @* Only with room (from 720px): a phone's foot is one full row, and there Help leads to the guide. *@
+    <a class="whats-new-link guide-link" href="@W.Links.HowToPlayPath" data-testid="how-to-play-link">@W.Links.HowToPlay</a>
+    <span class="foot-dot guide-link" aria-hidden="true">·</span>
     <LegalLinks data-testid="legal-links" />
   </footer>
 </div>

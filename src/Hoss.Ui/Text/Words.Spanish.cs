@@ -225,11 +225,49 @@ public sealed partial record Words
     Links = new()
     {
       About = "Acerca de Hoss",
+      HowToPlay = "Cómo jugar",
+      HowToPlayPath = "/como-jugar",
       Privacy = "Privacidad",
       Support = "Ayuda",
     },
     Table = SpanishTable(),
     Coach = SpanishCoach(),
     Errors = SpanishErrors(),
+    Rules = new()
+    {
+      Lines =
+      [
+        "Cuatro jugadores en dos equipos; las parejas se sientan frente a frente. 24 cartas, del 9 al A; seis para cada quien.",
+        "Cada quien apuesta una vez, empezando a la izquierda de quien reparte: paso, de 1 a 6 manos, o Hoss (jugar a solas por las 6). Si todos pasan, quien reparte tiene que apostar.",
+        "La apuesta más alta elige el trump y sale en la primera mano. La jota del trump (bar derecho) es la más alta, luego la otra jota de ese color (bar izquierdo, que cuenta como trump), luego A K Q 10 9 del trump.",
+        "Sigue el palo que salió si puedes. Gana el trump más alto; si no hay, la carta más alta del palo que salió.",
+        "Solo suma o resta el equipo que apostó: las manos que ganó si cumplió la apuesta, menos la apuesta si no. La ronda termina en cuanto ya no puede cumplirla. Un Hoss vale ±12 (Doble Hoss ±24), así que termina con la primera mano que gana el otro equipo. Gana el primero en llegar a 31.",
+      ],
+    },
+    HowToPlay = new()
+    {
+      PageTitle = "Cómo jugar Hoss: apuestas, trump y los bars",
+      Description = "Hoss es un juego de cartas para dos equipos de dos. Aprende a apostar, el orden del trump y sus dos bars, cómo ir de Hoss y cómo se llega a 31.",
+      Title = "Cómo jugar Hoss",
+      Lead = "Hoss es un juego de cartas para dos equipos de dos. En cada ronda, el equipo que apuesta más alto elige el trump e intenta ganar las manos que apostó.",
+      OtherLanguage = "Read in English",
+      ShortTitle = "Las reglas en breve",
+      TrumpTitle = "El trump y los dos bars",
+      Trump = "Digamos que quien gana la apuesta elige picas. La jota de picas es el bar derecho, la carta más alta de todas. La otra jota negra, la de tréboles, es el bar izquierdo: la segunda más alta. Después van el as, el rey, la reina, el diez y el nueve de picas.",
+      LeftBar = "El bar izquierdo es una pica durante toda la ronda. Sigue el palo cuando salen picas, y no lo sigue cuando salen tréboles.",
+      OtherSuits = "Los otros palos van así: as, rey, reina, jota, diez, nueve. Esta vez los tréboles no tienen jota: se fue al trump. Cualquier trump le gana a cualquier carta que no lo sea, y una carta de otro palo no puede ganar la mano.",
+      BiddingTitle = "Las apuestas",
+      Bidding = "Una apuesta es cuántas de las seis manos ganará tu equipo. Pasas, o apuestas más alto que todas las apuestas anteriores. Quien reparte apuesta al final. Si los tres primeros pasan, quien reparte tiene que apostar al menos 1.",
+      Example = "Apuesta 3 y gana 4, y tu equipo suma 4. Si gana menos de 3, pierde 3. El otro equipo no suma nada en ningún caso.",
+      HossTitle = "Ir de Hoss",
+      Alone = "Un Hoss es apostar que ganarás las seis manos a solas, mientras tu pareja no juega esa ronda. Con él terminan las apuestas, salvo si quien reparte es del otro equipo: todavía puede pedir un Doble Hoss. Eso cancela el Hoss, y quien reparte juega a solas en su lugar.",
+      Swap = "Quien va a solas puede cambiar una carta después de elegir el trump: elige una carta para dejar y le pide a su pareja su mejor carta, o la mejor de un palo. La pareja puede dar cualquiera de sus cartas.",
+      EndTitle = "Las rondas y la partida",
+      End = "Quien gana la apuesta sale en la primera mano, y quien gana una mano sale en la siguiente. Un equipo que ya cumplió su apuesta sigue jugando, porque las manos de más también suman. Luego reparte el siguiente asiento, en el sentido del reloj. El marcador puede bajar de cero, y gana el primer equipo en llegar a 31 o más.",
+      PlayTitle = "Juega una ronda",
+      Play = "Puedes jugar en el navegador, con amigos o con bots. Los bots fáciles son buenos para aprender.",
+      PlayLink = "Jugar Hoss",
+      FullRules = "Las reglas completas, con cada decisión sobre los casos raros (en inglés):",
+    },
   };
 }

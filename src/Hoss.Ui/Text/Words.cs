@@ -11,8 +11,8 @@ namespace Hoss.Ui.Text;
 /// <see cref="Layout.LanguageProvider"/> cascades the page's words; a component takes them as
 /// <c>[CascadingParameter] public Words W { get; set; } = Words.English;</c> and pure classes take them as a value.
 /// Phase 1 of the Spanish version: the landing page, the lobby and the chrome around them; phase 2: the table, the coach
-/// and the errors (<see cref="TableWords"/>, <see cref="CoachWords"/>, <see cref="ErrorWords"/>). The shouts, What's new,
-/// the rules summary and the legal pages are still English only.
+/// and the errors (<see cref="TableWords"/>, <see cref="CoachWords"/>, <see cref="ErrorWords"/>). The shouts, What's new
+/// and the legal pages are still English only.
 /// </summary>
 public sealed partial record Words
 {
@@ -38,6 +38,8 @@ public sealed partial record Words
   public required TableWords Table { get; init; }
   public required CoachWords Coach { get; init; }
   public required ErrorWords Errors { get; init; }
+  public required RulesWords Rules { get; init; }
+  public required HowToPlayWords HowToPlay { get; init; }
 
   public static Words For(Language language) => language == Language.Spanish ? Spanish : English;
 }
@@ -295,6 +297,11 @@ public sealed record LeaveWords
 public sealed record LinkWords
 {
   public required string About { get; init; }
+
+  /// <summary>The public guide (Pages/Legal/HowToPlay), at this language's address.</summary>
+  public required string HowToPlay { get; init; }
+
+  public required string HowToPlayPath { get; init; }
   public required string Privacy { get; init; }
   public required string Support { get; init; }
 }
@@ -336,4 +343,48 @@ public sealed record UpdateWords
   public required string MandatoryTitle { get; init; }
   public required string MandatoryBody { get; init; }
   public required string MandatoryAction { get; init; }
+}
+
+/// <summary>The rules in a few lines (Components/HowHossWorks): the game info sheet, the support page and the guide.</summary>
+public sealed record RulesWords
+{
+  public required IReadOnlyList<string> Lines { get; init; }
+}
+
+/// <summary>
+/// The public guide (Pages/Legal/HowToPlay): what the rules summary above leaves out. docs/rules.md is its only source;
+/// a rule that changes there changes here in the same PR.
+/// </summary>
+public sealed record HowToPlayWords
+{
+  /// <summary>The page's title and description, in the browser's tab and in search results.</summary>
+  public required string PageTitle { get; init; }
+
+  public required string Description { get; init; }
+
+  public required string Title { get; init; }
+  public required string Lead { get; init; }
+
+  /// <summary>The other language's name for this page, in that language.</summary>
+  public required string OtherLanguage { get; init; }
+
+  public required string ShortTitle { get; init; }
+  public required string TrumpTitle { get; init; }
+  public required string Trump { get; init; }
+  public required string LeftBar { get; init; }
+  public required string OtherSuits { get; init; }
+  public required string BiddingTitle { get; init; }
+  public required string Bidding { get; init; }
+  public required string Example { get; init; }
+  public required string HossTitle { get; init; }
+  public required string Alone { get; init; }
+  public required string Swap { get; init; }
+  public required string EndTitle { get; init; }
+  public required string End { get; init; }
+  public required string PlayTitle { get; init; }
+  public required string Play { get; init; }
+  public required string PlayLink { get; init; }
+
+  /// <summary>Before the link to the full rules.</summary>
+  public required string FullRules { get; init; }
 }

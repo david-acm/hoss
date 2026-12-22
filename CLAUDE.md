@@ -654,7 +654,13 @@ feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Le
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
-summary is one component, `Components/HowHossWorks`, shared by the info sheet and the support page.
+summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+
+**How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
+`docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
+search engines read it in the first HTML; every other page stays unrendered until its circuit (one `GameSession` a page
+load). `Routes.PaintAtOnce` lets the theme and language providers paint at once there, so it never blanks; a neon player
+opening it directly sees the wooden table until the stored theme is read. Its language is its address's, flag or no flag.
 
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
