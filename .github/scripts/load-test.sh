@@ -122,16 +122,16 @@ capture_metrics() {
   # its tier and that list, ask only for what it offers and name the rest. Without the list, ask for every one.
   local offered="" sql_metrics="$SQL_METRICS" skipped="" sku=""
   if [ -n "$db" ]; then
-    az resource show --ids "$db" --query sku -o json > "$out/sql-sku.json" 2>/dev/null || rm -f "$out/sql-sku.json"
-    [ -f "$out/sql-sku.json" ] && sku="$(jq -r '"\(.tier // "?") \(.name // "?"), \(.capacity // "?")"' "$out/sql-sku.json" 2>/dev/null || true)"
+    az resource show --ids "$db" --query sku -o json > "$out/database.json" 2>/dev/null || rm -f "$out/database.json"
+    [ -f "$out/database.json" ] && sku="$(jq -r '"\(.tier // "?") \(.name // "?"), \(.capacity // "?")"' "$out/database.json" 2>/dev/null || true)"
     echo "database: ${sku:-tier unknown}"
-    if az monitor metrics list-definitions --resource "$db" -o json > "$out/sql-definitions.json" 2> "$out/sql-definitions.err"; then
-      offered=" $(jq -r '[.[].name.value] | join(" ")' "$out/sql-definitions.json" 2>/dev/null || true) "
+    if az monitor metrics list-definitions --resource "$db" -o json > "$out/sqldefinitions.json" 2> "$out/sqldefinitions.err"; then
+      offered=" $(jq -r '[.[].name.value] | join(" ")' "$out/sqldefinitions.json" 2>/dev/null || true) "
     else
-      warn "the database's metric list could not be read: $(az_reason "$out/sql-definitions.err")"
-      rm -f "$out/sql-definitions.json"
+      warn "the database's metric list could not be read: $(az_reason "$out/sqldefinitions.err")"
+      rm -f "$out/sqldefinitions.json"
     fi
-    rm -f "$out/sql-definitions.err"
+    rm -f "$out/sqldefinitions.err"
   fi
   if [ -n "${offered// /}" ]; then
     sql_metrics=""
@@ -155,7 +155,7 @@ capture_metrics() {
     rm -f "$out/app-$m.err"
   done
   printf '{"resourceGroup":"%s","start":"%s","end":"%s"}\n' "$group" "$start" "$end" > "$out/window.json"
-  echo "metrics: $(find "$out" -name '*.json' ! -name window.json | wc -l) series in $out"
+  echo "metrics: $(find "$out" -name '*-*.json' | wc -l) series in $out"
 }
 
 capture_queries() {
@@ -207,6 +207,10 @@ summary() {
   if compgen -G "$out/metrics/*-*.json" >/dev/null; then
     echo "**Platform metrics (per minute, the run's window)**"
     echo
+    if [ -f "$out/metrics/database.json" ]; then
+      jq -r '"Database: \(.tier // "?") \(.name // "?"), \(.capacity // "?")"' "$out/metrics/database.json" 2>/dev/null || true
+      echo
+    fi
     echo "| Metric | Peak | Average |"
     echo "|---|---|---|"
     for f in "$out"/metrics/*-*.json; do

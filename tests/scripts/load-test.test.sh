@@ -171,14 +171,14 @@ t_metrics_reads_only_the_sql_metrics_the_database_offers() {
 t_metrics_saves_the_database_s_tier_and_its_metric_list() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && out | grep -q 'database: Standard S2, 50' &&
-  jq -e '.name == "S2"' "$WORK/out/metrics/sql-sku.json" >/dev/null &&
-  jq -e 'length == 8' "$WORK/out/metrics/sql-definitions.json" >/dev/null
+  jq -e '.name == "S2"' "$WORK/out/metrics/database.json" >/dev/null &&
+  jq -e 'length == 8' "$WORK/out/metrics/sqldefinitions.json" >/dev/null
 }
 t_metrics_without_the_metric_list_asks_for_every_one() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_DEFINITIONS_FAIL=1
   [ "$(exit_code)" = 0 ] && [ "$(calls 'monitor metrics list --resource')" = 13 ] &&
   out | grep -q "::warning::the database's metric list could not be read: ERROR: (AuthorizationFailed)" &&
-  [ ! -f "$WORK/out/metrics/sql-definitions.json" ]
+  [ ! -f "$WORK/out/metrics/sqldefinitions.json" ]
 }
 t_metrics_never_reads_another_group() {
   setup; lt metrics rg-hoss-prod 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
