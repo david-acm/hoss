@@ -33,6 +33,15 @@ public sealed class SupportShould : UiTest
     Render<Support>().FindAll("a[href='https://github.com/david-acm/hoss/issues']").Should().NotBeEmpty();
   }
 
+  /// <summary>The LICENSE file keeps all rights: people may read the code on GitHub, but it is not open source.</summary>
+  [Fact]
+  public void SayTheCodeIsPublicToReadAndNotOpenSource()
+  {
+    var issues = TextOf(Render<Support>().Find("[data-testid=support-issues]"));
+
+    issues.Should().Contain("code is public to read on GitHub").And.NotContainEquivalentOf("open source");
+  }
+
   [Fact]
   public void ShowTheOwnersContactAddress()
   {
