@@ -14,14 +14,14 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class GET_api_app_version : Wolverine.Http.HttpHandler
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
-        private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
         private readonly Hoss.Features.GetAppVersion.AppVersionCeiling _appVersionCeiling;
+        private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
 
-        public GET_api_app_version(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Microsoft.Extensions.Configuration.IConfiguration configuration, Hoss.Features.GetAppVersion.AppVersionCeiling appVersionCeiling) : base(wolverineHttpOptions)
+        public GET_api_app_version(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.GetAppVersion.AppVersionCeiling appVersionCeiling, Microsoft.Extensions.Configuration.IConfiguration configuration) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
-            _configuration = configuration;
             _appVersionCeiling = appVersionCeiling;
+            _configuration = configuration;
         }
 
         public override async System.Threading.Tasks.Task Handle(Microsoft.AspNetCore.Http.HttpContext httpContext)
