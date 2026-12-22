@@ -39,7 +39,7 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 // The pages' own API calls carry this process's relay key, so the rate limits don't count every web player as this
 // host's one address (docs/decisions/0012-rate-limits.md).
 builder.Services.AddSingleton(RelayKey.New());
-var tipsWebLink = Tips.ParseWebLink(builder.Configuration["Tips:WebLink"]);
+var tipsWebLink = Tips.WebLinkFrom(builder.Configuration["Tips:WebLink"]);   // Hoss's Ko-fi page unless configured
 var configuredAppStore = builder.Configuration["AppStore:Url"];
 var appStoreUrl = configuredAppStore is null ? AppStoreListing.DefaultUrl : AppStoreListing.Parse(configuredAppStore);
 builder.Services.AddHossUi(tipsWebLink: tipsWebLink, appStoreUrl: appStoreUrl);
