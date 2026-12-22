@@ -1,6 +1,8 @@
 using Hoss;
 using Hoss.Features;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.RateLimits;
+using Hoss.RateLimits;
 using Hoss.Realtime;
 using Hoss.Ui;
 using Hoss.Web;
@@ -34,7 +36,10 @@ builder.Services.AddHossHealth();
 
 // The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-var tipsWebLink = Tips.ParseWebLink(builder.Configuration["Tips:WebLink"]);
+// The pages' own API calls carry this process's relay key, so the rate limits don't count every web player as this
+// host's one address (docs/decisions/0012-rate-limits.md).
+builder.Services.AddSingleton(RelayKey.New());
+var tipsWebLink = Tips.WebLinkFrom(builder.Configuration["Tips:WebLink"]);   // Hoss's Ko-fi page unless configured
 var configuredAppStore = builder.Configuration["AppStore:Url"];
 var appStoreUrl = configuredAppStore is null ? AppStoreListing.DefaultUrl : AppStoreListing.Parse(configuredAppStore);
 builder.Services.AddHossUi(tipsWebLink: tipsWebLink, appStoreUrl: appStoreUrl);
@@ -49,6 +54,9 @@ app.MapGet("/.well-known/apple-app-site-association", () => Results.Content(
   "application/json"));
 // Each request runs in the visit its X-Hoss-Visit header names; its span gets the visit and the game (docs/telemetry.md).
 app.UseHossVisits();
+// Opening games, joining, feedback and new page connections are rate limited: a 429 with the RateLimits flag on, a log
+// line with it off (docs/decisions/0012-rate-limits.md).
+app.UseHossRateLimits();
 // A database fault on an API call is a 503 the page can explain, not a 500 (#96).
 DatabaseUnavailable.Guard(app);
 // Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).

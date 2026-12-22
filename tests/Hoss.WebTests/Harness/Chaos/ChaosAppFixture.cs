@@ -301,7 +301,8 @@ public sealed class ChaosAppFixture : IAsyncLifetime
 
   private async Task<IAlbaHost> StartAsync()
   {
-    return await AlbaHost.For<Program>(builder => builder.ConfigureServices(services =>
+    // The rate limits only log here, as in staging and dev: every chaos player calls from the same address.
+    return await AlbaHost.For<Program>(builder => builder.UseSetting("FeatureManagement:RateLimits", "false").ConfigureServices(services =>
     {
       services.ConfigurePolecat(opts => opts.Connection(_connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();

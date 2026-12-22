@@ -50,6 +50,13 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
+  RateLimits/                 middleware ahead of the API, /_blazor and /hubs/game (ADR 0012): RateLimitRules (which
+                              requests, the numbers), RequestBudget (fixed UTC windows in memory, per client + overall),
+                              LiveConnections (live connections each address holds at once, refused at negotiate),
+                              ClientAddress (the ingress's X-Forwarded-For entry); the pages' own calls and the host's hub
+                              connections prove Hoss.Shared's RelayKey (reads counted per page by visit id, the rest overall
+                              only); 429 TooManyRequests with the RateLimits flag on (the default, prod), one Warning with it
+                              off (staging, dev and the test hosts pin it off)
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/PlayerJoined/
                               BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
                               FeedbackSubmitted (docs/telemetry.md; the funnel queries); VisitScope (the request's visit id,
@@ -784,7 +791,9 @@ prod in none (subject stays the `main` branch), each in its own `concurrency` gr
 only) creates `rg-hoss-staging` from `infra/env/staging.bicepparam` (prod's shape or a bigger `size`; its own registry and
 2 GB-capped telemetry; no shared flag store) through `deploy-azure.yml` (`target: staging`, environment `staging`), runs
 `tools/Hoss.Load` against it, saves the run's metrics and queries, and **always deletes the group**; never prod
-(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Owner setup: `owner-setup.sh --staging`.
+(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Its `report` job (the only one with
+`issues: write`) posts every run's settings and numbers as one comment on #99 (#412); the wiki's Load test summary page
+is updated from it by hand ([`docs/staging.md`](docs/staging.md#the-wiki-summary)). Owner setup: `owner-setup.sh --staging`.
 
 **Deploy smoke tests** (`.github/workflows/deploy-azure.yml`, for prod and dev): after `infra/scripts/wait-ready.sh` sees `/health/ready`
 answer 200, the deploy job

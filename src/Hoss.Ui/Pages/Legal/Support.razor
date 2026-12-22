@@ -1,6 +1,10 @@
 @page "/support"
+@inject Tips Tips
+@inject NavigationManager Navigation
 @* The support page: how to report a problem, what to put in it, the rules, and who to write to. The contact
-   address is an owner fact (OwnerDetails). *@
+   address is an owner fact (OwnerDetails). On the website it also says what tips are for, with the Ko-fi link
+   (issue 305; never in the iOS app, Tips.OutsideLink, nor when the app opened this page in Safari: from=ios,
+   ExternalLinks.FromApp). *@
 
 <PageTitle>Hoss · Support</PageTitle>
 
@@ -62,6 +66,17 @@
       (a free GitHub account is needed; what you post there is public).
     </p>
   </section>
+
+  @if (Tips.OutsideLink is { } tips && !ExternalLinks.OpenedByApp(Navigation.Uri))
+  {
+    <section data-testid="support-tips">
+      <h2>Support Hoss</h2>
+      <p>
+        Hoss is free and has no ads. If you enjoy it, an optional tip on
+        <ExternalLink Href="@tips.ToString()">Hoss's Ko-fi page</ExternalLink> helps pay for the game's server.
+      </p>
+    </section>
+  }
 
   <section data-testid="support-contact">
     <h2>Email</h2>

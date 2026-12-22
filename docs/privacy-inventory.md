@@ -104,6 +104,10 @@ Insights browser script.
   player), so the players' re-reads join the move's trace.
 - Milestone lines and usage events reach Application Insights as customEvents `Hoss.<Name>`; the dashboard
   (`infra/modules/telemetry-dashboard.bicep`, in the same resource group) only reads them.
+- **Rate limit lines** (`Hoss.RateLimits`, [ADR 0012](decisions/0012-rate-limits.md)): the limit, the action, whether it
+  was enforced, and a client tag (8 hex characters of an HMAC of the address with a random per-process salt). **Never the
+  address.** The counts behind the limits are in memory only, keyed by address (or, for a web page's reads, its visit
+  id), as are the live connections each address holds, and gone on restart.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
 - Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner
   confirms it in `OwnerDetails.TelemetryRetention`.
@@ -154,6 +158,10 @@ server and telemetry holds for it too. What differs:
   only with the `TipJar` flag on). The app reads each tip's price and the purchase's id and result to finish it, stores
   only `hoss-supporter` (above), and sends our server only the usage events `TipSheetOpened` and `TipThanked`.
 - **GitHub**: only when a player follows the support page's links (issues, `docs/rules.md`).
+- **Ko-fi**: only when a player follows the website's tip link (`/support`, issue 305, and the Support Hoss sheet with
+  `TipJar` on; the web host's `Tips:WebLink`, Hoss's Ko-fi page by default; never in the iOS app, nor on a site page the app opens in Safari, which carries
+  `from=ios`: `ExternalLinks.FromApp`). Hoss sends Ko-fi nothing; a
+  tip there is between the player and Ko-fi.
 
 ## Not collected
 
