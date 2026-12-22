@@ -241,8 +241,15 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
 than the view it shows, since replies can finish out of order, and a re-read of a game it has left (the old game
 answering after the page moved to its rematch). Wolverine runs a game's pushes in parallel, so they can arrive out of
-order; the page ignores the payload and re-reads, and the SignalR client hands one connection's pushes over one at a
-time (`OrderingShould`, #94). A command that gets **409** (it raced another
+order; the page re-reads, and the SignalR client hands one connection's pushes over one at a
+time (`OrderingShould`, #94). **Applying the push (#405, [ADR 0011](docs/decisions/0011-apply-the-push.md), flag
+`PushPayload`, off by default):** `GameHubClient.GameChanged` hands the handler the pushed view (null on a reconnect's
+catch-up) and `GameSession.OnPushAsync` answers it: with `ApplyPushes` off (the lobby page; the table page sets it from the
+flag) it re-reads; on, it shows the pushed public view with the seat's own `Hand` and `ReceivedCard` kept when nothing
+private can have changed (newer `Version`, same hand, the seat's card count and `PartnerAsk` unchanged, not its turn, not
+the lobby, not the lone player or partner before a lone hand's first trick, no read error showing), skips a push no newer
+than the view, and otherwise re-reads (`PushPayloadShould`). So the push carries every public field the read has
+(`GameChangedShould`: push equals read; the finished game's `Series` included, a lobby push none). A command that gets **409** (it raced another
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
