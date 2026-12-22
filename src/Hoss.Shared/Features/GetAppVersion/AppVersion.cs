@@ -62,6 +62,15 @@ public static class AppVersion
     return AppUpdateKind.None;
   }
 
+  /// <summary>
+  /// Issue #414: <paramref name="threshold"/> when it is at or below <paramref name="ceiling"/>, else null. A missing or
+  /// malformed threshold comes back as it is (the app already fails open on it).
+  /// </summary>
+  public static string? AtMost(string? threshold, string ceiling) =>
+    TryParse(threshold, out var wanted) && TryParse(ceiling, out var highest) && Compare(wanted, highest) > 0
+      ? null
+      : threshold;
+
   public static bool SameVersion(string? left, string? right) =>
     TryParse(left, out var a) && TryParse(right, out var b) && Compare(a, b) == 0;
 }
