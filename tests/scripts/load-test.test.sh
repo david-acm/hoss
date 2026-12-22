@@ -10,8 +10,8 @@ STAGING_FQDN=ca-hoss-web-staging.kindbay-1a2b3c4d.eastus2.azurecontainerapps.io
 setup() {
   WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
-  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_SQL_METRICS FAKE_DEFINITIONS_FAIL FAKE_STALE_LIST FAKE_LIST_EMPTY FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
-  export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
+  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_SQL_METRICS FAKE_DEFINITIONS_FAIL FAKE_STALE_LIST FAKE_LIST_EMPTY FAKE_METRIC_REFUSALS FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
+  export METRIC_RETRY_SECONDS=0 TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
   # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
   cat > "$WORK/bin/az" <<'FAKE'
 #!/usr/bin/env bash
@@ -50,6 +50,13 @@ case "$*" in
   "resource show"*) echo '{"name":"S2","tier":"Standard","capacity":50}' ;;
   "monitor metrics list"*)
     case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) echo "ERROR: (BadRequest) Failed to find metric configuration" >&2; exit 1 ;; esac
+    # As Azure on load run 51072619090's database: a valid metric is refused, with a short list, the first
+    # FAKE_METRIC_REFUSALS times it is asked for.
+    if [ -n "${FAKE_METRIC_REFUSALS:-}" ]; then
+      key="$(sed 's/.*--metric \([^ ]*\).*/\1/' <<<"$*")"; n=$(( $(cat "$FAKE_STATE/asked-$key" 2>/dev/null || echo 0) + 1 ))
+      echo "$n" > "$FAKE_STATE/asked-$key"
+      [ "$n" -gt "$FAKE_METRIC_REFUSALS" ] || { echo "ERROR: (BadRequest) Failed to find metric configuration, Valid metrics: cpu_percent" >&2; exit 1; }
+    fi
     echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' ;;
   "monitor app-insights component show"*) echo "app-id-1" ;;
   "monitor app-insights query"*)
@@ -178,14 +185,20 @@ t_metrics_a_missing_series_warns_with_az_s_reason() {
   out | grep -q '::warning::SQL metric deadlock could not be read: ERROR: (BadRequest) Failed to find metric configuration' &&
   [ -z "$(find "$WORK/out/metrics" -name '*.err')" ]
 }
-# Load run 51072619090 (size s2): Azure refused five SQL metrics, and the warning cut its list of the ones it offers.
-t_metrics_reads_only_the_sql_metrics_the_database_offers() {
+# Load run 51072619090 (size s2): Azure refused five valid SQL metrics with a short list of "valid metrics"; asked again
+# with the namespace they came within 1-3 tries. The list it gives can be short too, so it never decides what is read.
+t_metrics_asks_again_with_the_namespace_when_a_metric_is_refused() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_REFUSALS=2
+  [ "$(exit_code)" = 0 ] && [ "$(find "$WORK/out/metrics" -name '*-*.json' | wc -l)" = 13 ] && ! out | grep -q '::warning::' &&
+  [ "$(calls 'Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss --metric')" = 24 ] &&
+  [ "$(calls 'monitor metrics list --resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql.* --namespace Microsoft.Sql/servers/databases ')" = 24 ]
+}
+t_metrics_asks_for_every_sql_metric_whatever_the_list_says() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"
   run FAKE_SQL_METRICS="cpu_percent physical_data_read_percent connection_failed"
-  [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-cpu_percent.json" ] &&
-  [ "$(calls 'monitor metrics list --resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql')" = 3 ] &&
-  out | grep -q '::warning::SQL metrics not offered for this database (Standard S2, 50): dtu_consumption_percent workers_percent sessions_percent log_write_percent deadlock' &&
-  ! out | grep -q 'could not be read'
+  [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-dtu_consumption_percent.json" ] &&
+  [ "$(calls 'monitor metrics list --resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql')" = 8 ] &&
+  ! out | grep -q 'not offered'
 }
 t_metrics_saves_the_database_s_tier_and_its_metric_list() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
