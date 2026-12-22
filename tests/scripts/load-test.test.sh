@@ -257,6 +257,134 @@ t_summary_says_so_when_the_runner_left_no_summary() {
   [ "$(exit_code)" = 0 ] && out | grep -qF "No \`summary.json\`"
 }
 
+# --- the run's comment on #99 (#412) -------------------------------------------------------------------------------------
+# What the report job passes: the measured ref and commit, the inputs, the jobs' results and the run's link.
+REPORT=(REF=claude/hoss-push-payload-whatif SHA=0123456789abcdef0123456789abcdef01234567 SCENARIO=S2 TABLES=5
+  RAMP_PER_MINUTE=5 BOT_SHARE= DURATION=00:20:00 SIZE=s1 KEEP=false DEPLOY_RESULT=success LOAD_RESULT=success
+  TEARDOWN_RESULT=success RUN_URL=https://github.com/david-acm/hoss/actions/runs/51115927509)
+
+# summary.json as the runner writes it (tools/Hoss.Load/Summary.cs, docs/load-testing.md#reading-summaryjson).
+finished_run() {
+  mkdir -p "$WORK/out/metrics"
+  cat > "$WORK/out/summary.json" <<'JSON'
+{"parameters":{"target":"https://x/","scenario":"S2","runId":"51115927509-1","tables":5,"duration":"00:20:00",
+  "rampPerMinute":5,"botShare":0.5,"think":1,"plan":[],"startedAt":"2026-12-22T17:01:00+00:00",
+  "endedAt":"2026-12-22T17:21:00+00:00","stoppedBecause":null},
+ "tables":{"Finished":96,"Stopped":4,"SetupFailed":0,"Stalled":0,"Stuck":0},
+ "games":100,
+ "routes":{"GET /api/games/{id}":{"count":20000,"errors":2,"outcomes":{},"p50Ms":41.2,"p95Ms":310,"p99Ms":900,"maxMs":2000},
+           "POST /api/games/{id}/players/{playerId}/cards":{"count":5178,"errors":1,"outcomes":{},"p50Ms":80,"p95Ms":400,"p99Ms":1000,"maxMs":3000}},
+ "steps":{"play-card":{"count":5000,"errors":1,"outcomes":{},"p50Ms":687,"p95Ms":1500,"p99Ms":2500,"maxMs":4000},
+          "bid":{"count":900,"errors":0,"outcomes":{},"p50Ms":500,"p95Ms":1200,"p99Ms":2000,"maxMs":3000}},
+ "hub":{},
+ "pushToReread":{"count":15840,"errors":0,"outcomes":{},"p50Ms":120,"p95Ms":800,"p99Ms":1500,"maxMs":3000},
+ "botMoves":{"expectedMaxMs":1500,"gapMs":{"count":1,"errors":0,"outcomes":{},"p50Ms":2500,"p95Ms":6900,"p99Ms":8000,"maxMs":9000},
+   "latenessMs":{"count":3000,"errors":0,"outcomes":{},"p50Ms":1000,"p95Ms":5400,"p99Ms":8000,"maxMs":9000}}}
+JSON
+  printf 'Load run S2\npush payload: applied when safe (#405)\nDone: 100 games\n' > "$WORK/out/runner.log"
+  echo '{"name":"S1","tier":"Standard","capacity":20}' > "$WORK/out/metrics/database.json"
+  local m
+  for m in sql-dtu_consumption_percent sql-cpu_percent sql-log_write_percent; do
+    echo '{"value":[{"timeseries":[{"data":[{"average":50,"maximum":61},{"average":80,"maximum":89.4}]}]}]}' > "$WORK/out/metrics/$m.json"
+  done
+  echo '{"value":[{"timeseries":[{"data":[{"average":1.2e8,"maximum":2.1e8},{"average":3e8,"maximum":3.3e8}]}]}]}' > "$WORK/out/metrics/app-UsageNanoCores.json"
+  echo '{"value":[{"timeseries":[{"data":[{"average":4e8,"maximum":5.24288e8}]}]}]}' > "$WORK/out/metrics/app-WorkingSetBytes.json"
+  echo '{"value":[{"timeseries":[{"data":[{"average":0,"maximum":0,"total":0}]}]}]}' > "$WORK/out/metrics/app-RestartCount.json"
+}
+
+t_comment_for_a_finished_run_names_what_was_measured_and_its_numbers() {
+  setup; finished_run; lt comment "$WORK/out"; run "${REPORT[@]}"
+  [ "$(exit_code)" = 0 ] &&
+  out | grep -qF 'claude/hoss-push-payload-whatif' && out | grep -qF '0123456' &&
+  out | grep -qF '0123456789abcdef0123456789abcdef01234567' &&
+  out | grep -qF 'push payload: applied when safe (#405)' &&
+  out | grep -qF 'S2, 5 tables, +5 tables a minute, 00:20:00, size s1 (S1 database, 0.5 vCPU)' &&
+  out | grep -qF 'ran the full duration' &&
+  out | grep -qF '100 games, 96 tables finished' &&
+  out | grep -qF '3 of 25178 calls' &&
+  out | grep -qx '| Card play | 5000 | 687 ms | 1.5 s | 1 |' &&
+  out | grep -qx '| Game re-read (`GET /api/games/{id}`) | 20000 | 41 ms | 310 ms | 2 |' &&
+  out | grep -qx '| Push to re-read | 15840 | 120 ms | 800 ms | 0 |' &&
+  out | grep -qx '| Bot lateness | 3000 | 1.0 s | 5.4 s | |' &&
+  out | grep -qx '| Database DTU | 89.4% |' && out | grep -qx '| App CPU | 0.33 cores |' &&
+  out | grep -qx '| App memory | 500 MiB |' && out | grep -qx '| App restarts | 0 |' &&
+  out | grep -qF 'Database: Standard S1, 20' &&
+  out | grep -qF 'Staging: deleted' &&
+  out | grep -qF 'https://github.com/david-acm/hoss/actions/runs/51115927509' &&
+  ! out | grep -qF 'not read'
+}
+t_comment_for_a_failed_run_still_names_the_commit_and_says_what_failed() {
+  setup; lt comment "$WORK/out"; run "${REPORT[@]}" LOAD_RESULT=failure
+  [ "$(exit_code)" = 0 ] &&
+  out | grep -qF 'claude/hoss-push-payload-whatif' && out | grep -qF '0123456' &&
+  out | grep -qF 'load: failure' &&
+  out | grep -qF 'No `summary.json`' &&
+  out | grep -qF 'No platform metrics were read'
+}
+t_comment_names_a_metric_it_could_not_read() {
+  setup; finished_run; rm "$WORK/out/metrics/sql-dtu_consumption_percent.json"
+  echo '{"value":[]}' > "$WORK/out/metrics/app-UsageNanoCores.json"
+  lt comment "$WORK/out"; run "${REPORT[@]}"
+  [ "$(exit_code)" = 0 ] && out | grep -qF 'Could not be read: Database DTU, App CPU' &&
+  out | grep -qx '| Database CPU | 89.4% |' && ! out | grep -q '^| Database DTU'
+}
+t_comment_says_when_staging_was_kept_or_its_delete_failed() {
+  setup; finished_run; lt comment "$WORK/out"; run "${REPORT[@]}" KEEP=true TEARDOWN_RESULT=skipped
+  out | grep -qF 'Staging: kept' || return 1
+  run "${REPORT[@]}" TEARDOWN_RESULT=failure
+  out | grep -qF 'Staging: the delete failed'
+}
+t_comment_says_when_the_run_stopped_early_and_why() {
+  setup; finished_run
+  jq '.parameters.stoppedBecause = "p95 over 5 s at minute 8"' "$WORK/out/summary.json" > "$WORK/s" && mv "$WORK/s" "$WORK/out/summary.json"
+  lt comment "$WORK/out"; run "${REPORT[@]}"
+  out | grep -qF 'stopped early: p95 over 5 s at minute 8'
+}
+t_comment_without_a_switch_line_says_none_was_printed() {
+  setup; finished_run; printf 'Done\n' > "$WORK/out/runner.log"; lt comment "$WORK/out"; run "${REPORT[@]}"
+  out | grep -qF 'Switches: none printed'
+}
+t_comment_carries_one_row_for_the_wiki_summary() {
+  setup; finished_run; lt comment "$WORK/out"; run "${REPORT[@]}"
+  out | grep -qx '| 2026-12-22 | \[51115927509\](https://github.com/david-acm/hoss/actions/runs/51115927509) | `claude/hoss-push-payload-whatif` @ `0123456` | push payload: applied when safe (#405) | S2 | s1 | 5, +5/min | 00:20:00 | full | 89.4% | 687 ms / 1.5 s | 1.0 s / 5.4 s | 3 of 25178 |'
+}
+
+# post: one comment on #99 through the GitHub API (fake gh), and a refused call warns without failing the run.
+fake_gh() {
+  cat > "$WORK/bin/gh" <<'FAKE'
+#!/usr/bin/env bash
+echo "gh $*" >> "$FAKE_LOG"
+[ -z "${FAKE_GH_FAILS:-}" ] || { echo "HTTP 403: Resource not accessible by integration" >&2; exit 1; }
+for a in "$@"; do case "$prev" in --input) cp "$a" "$FAKE_STATE/gh-input.json" ;; esac; prev="$a"; done
+echo '{"html_url":"https://github.com/david-acm/hoss/issues/99#issuecomment-1"}'
+FAKE
+  chmod +x "$WORK/bin/gh"
+}
+t_post_comments_on_issue_99_of_the_repository() {
+  setup; fake_gh; printf 'hello | body\n' > "$WORK/body.md"; lt post "$WORK/body.md"
+  run GH_TOKEN=t GITHUB_REPOSITORY=david-acm/hoss
+  [ "$(exit_code)" = 0 ] && grep -qF 'gh api -X POST repos/david-acm/hoss/issues/99/comments' "$FAKE_LOG" &&
+  [ "$(jq -r .body "$FAKE_STATE/gh-input.json")" = 'hello | body' ] && out | grep -qF 'issuecomment-1'
+}
+t_post_a_refused_comment_warns_and_does_not_fail() {
+  setup; fake_gh; echo body > "$WORK/body.md"; lt post "$WORK/body.md"
+  run GH_TOKEN=t GITHUB_REPOSITORY=david-acm/hoss FAKE_GH_FAILS=1
+  [ "$(exit_code)" = 0 ] && out | grep -qF '::warning::' && out | grep -qF '403'
+}
+
+# Only the job that comments may write to issues (#412); the rest keep the workflow's read-only token.
+t_workflow_gives_issues_write_to_the_report_job_alone() {
+  local wf="$HERE/../../.github/workflows/load-test.yml"
+  [ "$(grep -c 'issues: write' "$wf")" = 1 ] || return 1
+  awk '/^  [a-z-]+:$/ {job=$1} /issues: write/ {print job}' "$wf" | grep -qx 'report:' &&
+  ! sed -n '/^permissions:/,/^[a-z]/p' "$wf" | grep -q issues
+}
+# The runner's own lines (the switches it prints, such as `push payload: ...`) are kept for the comment, whatever ref ran.
+t_workflow_keeps_the_runners_output_for_the_comment() {
+  local wf="$HERE/../../.github/workflows/load-test.yml"
+  grep -q 'load-test.sh run "$FQDN" "$OUT" 2>&1 | tee "$OUT/runner.log"' "$wf"
+}
+
 # --- teardown ----------------------------------------------------------------------------------------------------------
 t_teardown_purges_the_workspace_then_deletes_the_group() {
   setup; lt teardown rg-hoss-staging; run FAKE_GROUP_GONE_AFTER=2
