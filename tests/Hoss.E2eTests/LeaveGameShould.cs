@@ -72,7 +72,7 @@ public sealed class LeaveGameShould(HossAppFixture app)
         Assertions.Expect(page.Locator("[data-testid=come-back]")).ToBeVisibleAsync(), theme);
     await carol.ClickAsync("[data-testid=come-back]");
 
-    await Assertions.Expect(carol.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
+    await Assertions.Expect(carol.Locator(Selectors.HandCards)).ToHaveCountAsync(6);
     await Assertions.Expect(carol.Locator("[data-testid=come-back]")).ToHaveCountAsync(0);
     await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] [data-testid=bot-marker]")).ToHaveCountAsync(0);
     await Assertions.Expect(alice.Locator("[data-testid=table-seat-top] .name")).ToHaveTextAsync("Carol");
