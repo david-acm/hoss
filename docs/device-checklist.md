@@ -136,13 +136,11 @@ App Review tests on an IPv6-only network, so the app must work there.
 
 ## 15. iOS app version update prompts (#363)
 
-> **Warning: ship the version before you ask for it.** The app compares its own `CFBundleShortVersionString`
-> (`AppInfo.Current.VersionString` = `IOS_MARKETING_VERSION`, default `1.0` for every TestFlight build) with
-> `Hoss:IosVersion:Recommended` / `Hoss:IosVersion:Mandatory`. Raise `IOS_MARKETING_VERSION` and ship that build
-> **before** setting a threshold above it: a `Mandatory` above the newest released version locks **every** player out,
-> even on the newest build. The way out is to unset the key in Azure App Configuration; it takes effect within the
-> store refresh (about 5 min) plus the next app resume.
-> After this section, unset both keys again ([docs/ios-release.md](ios-release.md#update-prompts-363)).
+> The server ignores a threshold above the newest App Store version (`AppVersionCeiling.Released`, #414,
+> [docs/ios-release.md](ios-release.md#update-prompts-363)), so a build that is already that version can't be prompted
+> by production. Run this section with a local build pointed at the [dev site](deploy.md#the-dev-environment)
+> (`-p:HossApiAddress=https://…`, [docs/ios-release.md](ios-release.md)), with dev deployed from a branch that raises
+> `Released` above the installed version and the thresholds set under the `dev` label; unset both keys afterwards.
 
 - [ ] **Do:** set `Hoss:IosVersion:Recommended` above the installed `CFBundleShortVersionString` (with `Mandatory` unset or at/below installed) in Azure App Configuration and launch or resume the app.
   **Expect:** a dismissible **UPDATE AVAILABLE** modal appears; tapping **UPDATE NOW** opens the Hoss App Store listing (`id6846854536`); tapping **NOT NOW** (or ✕) dismisses it and resuming the app does not prompt again for the same version.

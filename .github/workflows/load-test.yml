@@ -9,6 +9,8 @@ name: Load test (staging)
 #   load      the address checked again (not prod's), tools/Hoss.Load against it, then the run window's platform
 #             metrics and saved telemetry queries; all of it, with summary.json, in the artifact and the job summary
 #   teardown  ALWAYS (unless keep): deletes rg-hoss-staging, after the same guard, and checks it is gone or deleting
+#   report    ALWAYS (once the guard let the run through): one comment on #99 with what was measured, the settings and
+#             the numbers, passed, failed or stopped early (#412); the only job that may write to issues
 #
 # Started by hand only: gh workflow run load-test.yml -R david-acm/hoss -f scenario=S1 -f tables=10 -f duration=00:10:00
 # One run at a time (a second one queues, so it never deploys over a run in progress or races its teardown).
@@ -206,9 +208,13 @@ jobs:
         id: start
         run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+      # The runner's output is kept beside summary.json: the report quotes the switches it prints (`push payload: ...`).
       - name: Run the load
         timeout-minutes: 75
-        run: bash .github/scripts/load-test.sh run "$FQDN" "$OUT"
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          bash .github/scripts/load-test.sh run "$FQDN" "$OUT" 2>&1 | tee "$OUT/runner.log"
 
       - name: Close the window
         id: end
@@ -300,3 +306,51 @@ jobs:
           msg="rg-hoss-staging was kept (keep: true) and costs money until it is deleted: az group delete -n rg-hoss-staging --yes"
           echo "::warning::$msg"
           echo "**$msg**" >> "$GITHUB_STEP_SUMMARY"
+
+  # One comment on #99 per run, whatever happened after the guard (#412): the commit and ref measured, the switches the
+  # runner printed, the inputs, the main calls' p50/p95, errors, games, the stop reason, peak database and app load, and
+  # whether staging was kept. It also carries a row for the wiki's summary page, which is pasted by hand: the workflow's
+  # token can't write the wiki (docs/staging.md#the-wiki-summary). Scripts from this workflow's own commit, not `ref`'s.
+  report:
+    name: Post the run on #99
+    needs: [guard, deploy, load, teardown, kept]
+    if: ${{ always() && needs.guard.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Write access to issues for this job alone: it comments on #99 and nothing else.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: The run's report
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: load-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: load-out
+
+      - name: Comment on #99
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
+          SHA: ${{ needs.guard.outputs.sha }}
+          SCENARIO: ${{ inputs.scenario }}
+          TABLES: ${{ inputs.tables }}
+          RAMP_PER_MINUTE: ${{ inputs.ramp_per_minute }}
+          BOT_SHARE: ${{ inputs.bot_share }}
+          DURATION: ${{ inputs.duration }}
+          SIZE: ${{ inputs.size }}
+          KEEP: ${{ inputs.keep }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          LOAD_RESULT: ${{ needs.load.result }}
+          TEARDOWN_RESULT: ${{ needs.teardown.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p load-out
+          bash .github/scripts/load-test.sh comment load-out > comment.md
+          bash .github/scripts/load-test.sh post comment.md
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
