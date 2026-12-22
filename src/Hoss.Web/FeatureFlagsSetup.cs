@@ -1,4 +1,5 @@
 using Azure.Core;
+using Azure.Core.Pipeline;
 using Azure.Identity;
 using Hoss.Features.GetFeatures;
 using Microsoft.Extensions.Configuration.AzureAppConfiguration;
@@ -22,14 +23,15 @@ public static class FeatureFlagsSetup
   /// <summary>How often the store is asked for changes at most: well inside the Free tier's 1,000 requests a day.</summary>
   public static readonly TimeSpan StoreRefresh = TimeSpan.FromMinutes(5);
 
-  /// <summary>As <see cref="AddHossFeatureFlags(WebApplicationBuilder)"/>, reading the store with the given credential (tests).</summary>
-  public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, TokenCredential credential) =>
-    builder.AddHossFeatureFlags(() => credential);
+  /// <summary>As <see cref="AddHossFeatureFlags(WebApplicationBuilder)"/>, reading the store with the given credential, over the given transport (tests).</summary>
+  public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, TokenCredential credential,
+    HttpPipelineTransport? transport = null) => builder.AddHossFeatureFlags(() => credential, transport);
 
   public static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder) =>
     builder.AddHossFeatureFlags(() => Credential(builder.Configuration["AZURE_CLIENT_ID"]));
 
-  private static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, Func<TokenCredential> credential)
+  private static WebApplicationBuilder AddHossFeatureFlags(this WebApplicationBuilder builder, Func<TokenCredential> credential,
+    HttpPipelineTransport? transport = null)
   {
     var endpoint = builder.Configuration[$"{Section}:Endpoint"];
     if (Uri.TryCreate(endpoint, UriKind.Absolute, out var store))
@@ -38,6 +40,8 @@ public static class FeatureFlagsSetup
       IConfigurationRefresher? refresher = null;
       builder.Configuration.AddAzureAppConfiguration(options =>
       {
+        if (transport is not null)
+          options.ConfigureClientOptions(client => client.Transport = transport);
         options.Connect(store, credential())
           .Select("Hoss:*", label)
           .ConfigureRefresh(refresh =>
