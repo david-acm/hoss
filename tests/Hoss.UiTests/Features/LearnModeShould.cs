@@ -3,6 +3,7 @@ using Hoss.Domain;
 using Hoss.Features.PlayWithBots;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
+using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Table;
 using Hoss.Ui.Text;
@@ -308,6 +309,25 @@ public sealed class LearnModeShould : UiTest
 
     cut.WaitForAssertion(() => Title(cut).Should().StartWith("TRUMP IS "));
     cut.Find("[data-testid=coach-ladder]").GetAttribute("data-part").Should().Be("Trump");
+  }
+
+  /// <summary>
+  /// A GOT IT that arrives after its step was replaced (#248): the learner taps GOT IT on NAMING TRUMP as the bot names
+  /// trump, and the tap reaches the server once the trump ladder has taken the step's place (the page drew the ladder,
+  /// the browser had not yet). The tap answers the step it was tapped on, never the ladder the learner has not seen.
+  /// </summary>
+  [Fact]
+  public void KeepTheLadderUpWhenTheGotItOfTheStepItReplacedArrivesLate()
+  {
+    var lesson = new Lesson(Session, Hub, Code);
+    lesson.Follow(TableView.For(Dealt(GameStage.SelectingTrump, current: 1, hand: ["9D", "JD", "AH", "KS"]) with { WinningBid = new BidView(2, 1, Bid.Three) }, Ana), paused: false)
+      !.Title.Should().Be("NAMING TRUMP");
+    var firstTrick = TableView.For(FirstTrick("9D", "JD", "AH", "KS"), Ana);
+    lesson.Follow(firstTrick, paused: false)!.Tip.Should().Be(CoachTip.Ladder);
+
+    lesson.Dismiss(firstTrick, CoachTip.Trump);
+
+    lesson.Line!.Tip.Should().Be(CoachTip.Ladder, "the ladder has not been seen yet");
   }
 
   [Fact]
