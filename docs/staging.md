@@ -23,15 +23,15 @@ races its teardown. The steps' logic is in `.github/scripts/load-test.sh`, teste
 
 ```bash
 gh workflow run load-test.yml -R david-acm/hoss -f scenario=S1 -f tables=10 -f duration=00:10:00
-gh workflow run load-test.yml -R david-acm/hoss -f scenario=S2 -f tables=200 -f ramp_per_minute=10 -f duration=00:30:00
-gh workflow run load-test.yml -R david-acm/hoss -f scenario=S6 -f tables=60 -f duration=00:20:00 -f size=s1
+gh workflow run load-test.yml -R david-acm/hoss -f scenario=S2 -f tables=5 -f ramp_per_minute=10 -f duration=00:30:00
+gh workflow run load-test.yml -R david-acm/hoss -f scenario=S6 -f tables=5 -f ramp_per_minute=10 -f duration=00:20:00 -f size=s1
 ```
 
 | Input | Default | Meaning |
 |---|---|---|
 | `ref` | `main` | The branch, tag or commit to deploy and measure. The workflow resolves it to a commit once, and every job uses that commit. |
 | `scenario` | `S1` | `S1` steady, `S2` ramp to break, `S6` bot-heavy (#99; the runner's README). |
-| `tables` | `10` | 1 to 1000. |
+| `tables` | `10` | 1 to 1000. Tables at the start: S1 keeps that many going; S2 and S6 start there and add `ramp_per_minute` each minute, so a 30-minute ramp of 10 a minute from 5 reaches about 295. |
 | `duration` | `00:10:00` | `hh:mm:ss`, at most an hour. |
 | `size` | `prod-shape` | See below. |
 | `ramp_per_minute`, `bot_share` | empty | Passed to the runner only when set. |

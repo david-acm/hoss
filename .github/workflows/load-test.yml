@@ -26,7 +26,7 @@ on:
         options: [S1, S2, S6]
         default: S1
       tables:
-        description: 'Tables (S1, S6: kept running; S2: the most it ramps to), 1-1000'
+        description: 'Tables at the start (S1: kept running; S2, S6: the ramp starts here and adds ramp_per_minute each minute), 1-1000'
         type: string
         default: '10'
       duration:
