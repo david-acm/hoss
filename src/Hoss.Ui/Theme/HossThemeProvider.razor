@@ -48,8 +48,13 @@
   [Parameter]
   public RenderFragment? ChildContent { get; set; }
 
+  /// <summary>The page is on screen already (Routes): paint now, and apply the device's choice when it is read.</summary>
+  [CascadingParameter(Name = Routes.PaintAtOnceName)]
+  public bool PaintAtOnce { get; set; }
+
   protected override async Task OnInitializedAsync()
   {
+    _known = PaintAtOnce;
     _season = SeasonNow;
     Themes.Changed += OnChanged;
     Flags.Changed += OnFlagsChanged;

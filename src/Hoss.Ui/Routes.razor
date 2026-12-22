@@ -1,4 +1,5 @@
 @* Pages live in this RCL so any host (Hoss.Web today, a MAUI shell later) routes to them. *@
+<CascadingValue Name="@PaintAtOnceName" Value="PaintAtOnce" IsFixed="true">
 <Router AppAssembly="@typeof(Routes).Assembly">
   <Found Context="routeData">
     <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
@@ -10,3 +11,16 @@
     </LayoutView>
   </NotFound>
 </Router>
+</CascadingValue>
+
+@code {
+  public const string PaintAtOnceName = "PaintAtOnce";
+
+  /// <summary>
+  /// The page is already on screen, rendered into the first HTML response (App.razor: only the how-to-play guide). The
+  /// theme and language providers then paint from the start instead of waiting for the device's choice, or the guide
+  /// would blank for a moment as the circuit takes over.
+  /// </summary>
+  [Parameter]
+  public bool PaintAtOnce { get; set; }
+}

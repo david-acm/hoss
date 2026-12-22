@@ -64,3 +64,17 @@ root:
 ```bash
 NODE_PATH=$(npm root -g) node assets/logo/render.js /usr/bin/microsoft-edge
 ```
+
+## The link preview
+
+`src/Hoss.Web/wwwroot/link-preview.jpg` (1200×630) is what a Hoss link shows in Messages, WhatsApp and the like
+(`Hoss.Web/Components/LinkPreview.razor`): the game's own `Logo` and `PlayingCard` components on the wooden table, never
+in season. To draw it again after the sign or the cards change (Docker and a Chromium or Edge; by hand, never in CI):
+
+```bash
+dotnet build tests/Hoss.E2eTests -c Release
+HOSS_LINK_PREVIEW=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/microsoft-edge \
+  dotnet test tests/Hoss.E2eTests --no-build -c Release --filter Category=LinkPreviewPicture
+```
+
+Previewers keep a picture for a long time: a new one needs a new file name (`LinkPreview.razor`) to show soon.

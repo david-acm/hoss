@@ -40,6 +40,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
+  Features/TablesFull.cs      the door for a new table (CreateGame, PlayWithBots only): 400 BotTablesFull (friends still get in) or TablesFull, + Retry-After + one log line
+  Tables/                     TableLimits (Hoss:TableLimits:Bots/Friends, unset = no limit), TablesInPlay (the count, in memory, fed
+                              by a session listener), TablesRestore (recounts after a restart); docs/table-limits.md
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
@@ -99,7 +102,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               the host's opener in the app), Sharing (the lobby's INVITE: the browser's Web Share
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
-src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
+src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Components/LinkPreview (the title, description and
+                              Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
                               their VisitId), FeatureFlagsSetup.cs
@@ -661,7 +665,13 @@ feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Le
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
-summary is one component, `Components/HowHossWorks`, shared by the info sheet and the support page.
+summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+
+**How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
+`docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
+search engines read it in the first HTML; every other page stays unrendered until its circuit (one `GameSession` a page
+load). `Routes.PaintAtOnce` lets the theme and language providers paint at once there, so it never blanks; a neon player
+opening it directly sees the wooden table until the stored theme is read. Its language is its address's, flag or no flag.
 
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
@@ -847,6 +857,10 @@ a title it does not know. Content endpoints for shouts and coach text wait until
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
   music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
+- **Update only the PR that merges next (#223):** `main` takes only up-to-date branches, so every merge leaves the other
+  open PRs behind. Bring one branch up to date at a time: the PR next to merge, and only once its own `CI result` is
+  green. Leave the others behind until their turn; updating them all reruns 10-17 minutes of CI each, and the next merge
+  wastes it.
 
 ### Autonomy boundaries (AI agents)
 Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or

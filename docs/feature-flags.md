@@ -71,6 +71,9 @@ az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
 `feature set` creates a flag (off); `enable`/`disable` switch it. Deleting a flag
 (`az appconfig feature delete ...`) puts it back to its default.
 
+The store also holds plain settings under `Hoss:` (`az appconfig kv set`): the iOS version thresholds
+([`ios-release.md`](ios-release.md)) and the two table limits ([`table-limits.md`](table-limits.md)). They arrive the same way.
+
 ## How a change arrives
 
 - **Web (Blazor Server):** `src/Hoss.Web/FeatureFlagsSetup.cs` adds the store to the configuration with
@@ -92,13 +95,14 @@ az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
 The Free tier allows **1,000 requests a day per store**; past that the store answers 429 until midnight UTC (the app
 then keeps the flags it has and the defaults for any it never read).
 
-- A refresh check costs one request (the flags' page, compared by ETag), at most once per 5 minutes per running app
-  copy: 24 × 60 / 5 = **288 a day** for an environment that never stops.
+- A refresh check costs two requests (the `Hoss:*` settings' page and the flags' page, each compared by ETag), at most
+  once per 5 minutes per running app copy: 2 × 24 × 60 / 5 = **576 a day** for an environment that never stops. A changed
+  setting costs one more.
 - Each start reads the store once more (the `Hoss:*` settings and the flags: about 2 requests).
 - Each environment runs one app copy (`maxReplicas: 1`), and both scale to zero when idle (prod after an hour, dev
   after 5 minutes), so a real day is less.
-- Worst case, prod and dev both up all day: 2 × 288 = 576, plus about 2 per start: even 100 starts a day stay under
-  800, leaving room for the owner's edits in the portal or CLI (which count too).
+- One environment up all day leaves room for starts and for the owner's edits in the portal or CLI (which count too).
+  **Prod and dev both up all day would be 1,152, over the limit**; dev stops after 5 idle minutes, so keep it that way.
 - `GET /api/features` never reaches the store, however many apps call it.
 
 ## First deploy
