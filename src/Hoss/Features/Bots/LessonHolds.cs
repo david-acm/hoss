@@ -87,8 +87,9 @@ public sealed class LessonHolds(TimeProvider clock)
 
       using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
       var runsOut = Task.Delay(left, clock, stop.Token);
-      await Task.WhenAny(hold.Released.Task, runsOut);
-      await stop.CancelAsync();   // stops the timer when the release came first
+      // ConfigureAwait(false): the wait never needs its caller's context to finish (#389, as #381).
+      await Task.WhenAny(hold.Released.Task, runsOut).ConfigureAwait(false);
+      await stop.CancelAsync().ConfigureAwait(false);   // stops the timer when the release came first
       ct.ThrowIfCancellationRequested();
     }
   }
