@@ -3,7 +3,9 @@
 # other CI job and runs always; it fails unless each of them succeeded or was skipped, so a failed, cancelled or
 # unfinished job can never leave the required check green, and adding a shard or a job changes no repo setting.
 # With the `changes` job (ci-scope.sh, docs/ci-scope.md) among them, a skip is checked against what the change needs:
-# a job it says is not needed passes skipped, a job it says is needed fails skipped (its `if` went wrong).
+# a job it says is not needed passes skipped, a job it says is needed fails skipped (its `if` went wrong). On a push to
+# main that ci-scope.sh found proven by the PR's own CI run on the same tree (its proven-pr/proven-run outputs), it says
+# so, naming the PR and run, in its log and summary.
 #
 # Usage: NEEDS='${{ toJSON(needs) }}' ci-result.sh            (writes a table to $GITHUB_STEP_SUMMARY when set, headed
 #                                                            $RESULT_TITLE, default "CI result"; ios-shell.yml's
@@ -36,8 +38,18 @@ fi
 
 : "${NEEDS:?set NEEDS to the JSON of toJSON(needs)}"
 rows="$(jq -r 'to_entries[] | "\(.key)\t\(.value.result)"' <<< "$NEEDS")"
+# A push to main whose tree its PR's CI run already passed (ci-scope.sh's proof): name that PR and run.
+proven_pr="$(jq -r '.changes.outputs["proven-pr"] // ""' <<< "$NEEDS")"
+proven_run="$(jq -r '.changes.outputs["proven-run"] // ""' <<< "$NEEDS")"
+proof=""
+if [ -n "$proven_pr" ] && [ -n "$proven_run" ]; then
+  proof="proven by PR #$proven_pr run $proven_run: that run passed on this exact tree, so its jobs were not rerun"
+  echo "ci-result: $proof"
+fi
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "### ${RESULT_TITLE:-CI result}"; echo; echo "| Job | Result |"; echo "|---|---|"
+  { echo "### ${RESULT_TITLE:-CI result}"; echo
+    [ -z "$proof" ] || { echo "Proven by PR #$proven_pr run $proven_run: that run passed on this exact tree, so its jobs were not rerun."; echo; }
+    echo "| Job | Result |"; echo "|---|---|"
     [ -z "$rows" ] || while IFS=$'\t' read -r job outcome; do echo "| $job | $outcome |"; done <<< "$rows"
   } >> "$GITHUB_STEP_SUMMARY"
 fi
