@@ -3,6 +3,7 @@ using Hoss.Features;
 using Hoss.Features.GetGame;
 using Hoss.Realtime;
 using Hoss.WebTests.Harness;
+using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Realtime;
 
@@ -44,6 +45,37 @@ public class GameChangedShould(AppFixture fixture) : IntegrationTest(fixture)
     spans.Stopped.Should().Contain(a => a.Source.Name == "Microsoft.AspNetCore" && a.TraceId == move.TraceId,
       "the push belongs to the trace of the join that caused it");
   }
+
+  // #405: a page may show the push's view in place of its own read, so the push carries every public field the read
+  // (GET /api/games/{id}, no viewer) has, the ones GetGame adds beside the stored game included.
+  [Fact]
+  public async Task Push_the_same_public_view_a_read_shows_while_a_hand_is_played()
+  {
+    var gameId = await Host.SeedGameAsync(424351, Seeded.Dealt);
+    Hub.Clear();
+
+    await Host.InvokeMessageAndWaitAsync(new GameChanged(gameId));
+
+    PushedView().Should().BeEquivalentTo((await Host.GetAsJson<GameResponse>($"/api/games/{gameId}"))!,
+      o => o.ComparingRecordsByMembers().Excluding(v => v.TraceParent));
+  }
+
+  [Fact]
+  public async Task Push_the_series_a_read_shows_once_a_rematch_is_won()
+  {
+    await Host.SeedGameAsync(424352, [.. Seeded.Won, new V1.RematchStarted(new GameId(424353))]);
+    await Host.SeedGameAsync(424353, [.. Seeded.Dealt, new V1.GameWon(Team.EastWest)]);
+    Hub.Clear();
+
+    await Host.InvokeMessageAndWaitAsync(new GameChanged(424353));
+
+    var pushed = PushedView();
+    pushed.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 1), "the game-won screen may show the pushed view");
+    pushed.Should().BeEquivalentTo((await Host.GetAsJson<GameResponse>("/api/games/424353"))!,
+      o => o.ComparingRecordsByMembers().Excluding(v => v.TraceParent));
+  }
+
+  private GameResponse PushedView() => (GameResponse)Hub.Pushes.Should().ContainSingle().Subject.Args.Single()!;
 
   [Fact]
   public async Task Push_nothing_for_a_game_that_does_not_exist()

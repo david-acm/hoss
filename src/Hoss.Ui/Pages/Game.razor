@@ -1397,11 +1397,11 @@
   private string? BidHintOf(TableView view) =>
     view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice, W) : null;
 
-  private Task OnGameChangedAsync()
+  private Task OnGameChangedAsync(GameResponse? pushed) => InvokeAsync(() =>
   {
-    var pushed = Hub.LastPushed;   // what-if issue 405: read before the hop to the renderer
-    return InvokeAsync(() => Session.OnPushAsync(pushed));
-  }
+    Session.ApplyPushes = Flags.IsOn(HossFeatures.PushPayload);   // issue 405: apply the push's view when safe, else re-read
+    return Session.OnPushAsync(pushed);
+  });
 
   public async ValueTask DisposeAsync()
   {

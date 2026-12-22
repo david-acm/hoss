@@ -314,34 +314,25 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     Notify();
   }
 
-  /// <summary>What-if issue 405 (experiment): apply a push's view when safe instead of re-reading. Off unless HOSS_PUSH_PAYLOAD=1.</summary>
-  public static bool UsePushPayload { get; set; } = Environment.GetEnvironmentVariable("HOSS_PUSH_PAYLOAD") == "1";
-
-  /// <summary>What-if issue 405: pushes applied from their payload, skipped as not newer, and answered with a re-read.</summary>
-  public static int PushesApplied, PushesSkipped, PushesReread;
-
-  static GameSession()
-  {
-    if (Environment.GetEnvironmentVariable("HOSS_PUSH_STATS") is { Length: > 0 } file)
-      AppDomain.CurrentDomain.ProcessExit += (_, _) => File.AppendAllText(file,
-        $"payload={UsePushPayload} applied={PushesApplied} skipped={PushesSkipped} reread={PushesReread}{Environment.NewLine}");
-  }
+  /// <summary>
+  /// Whether a <c>GameChanged</c> push's view is applied when it safely can be, instead of always re-reading (issue 405,
+  /// docs/decisions/0011-apply-the-push.md). The table page sets it from the <c>PushPayload</c> flag; off, every push
+  /// re-reads, as before.
+  /// </summary>
+  public bool ApplyPushes { get; set; }
 
   /// <summary>
-  /// What-if issue 405: handles a <c>GameChanged</c> push. With <see cref="UsePushPayload"/> off it re-reads, as today. On, it
-  /// applies <paramref name="pushed"/> (the public view, no viewer) over the shown view when nothing private can have
-  /// changed: same game and hand, newer version, this seat's card count and the partner ask unchanged, and not this
-  /// seat's turn (only its own read carries LegalPlays, LegalBids and Advice). Otherwise it re-reads.
+  /// Answers a <c>GameChanged</c> push (issue 405). With <see cref="ApplyPushes"/> off it re-reads, as always. On, it applies
+  /// <paramref name="pushed"/> (the public view, no viewer) over the shown view, keeping this seat's own cards, when
+  /// nothing private can have changed (<see cref="CanApply"/>), skips a push no newer than the shown view, and otherwise
+  /// re-reads. <paramref name="pushed"/> is null for a reconnect's catch-up, which always re-reads.
   /// </summary>
-  public async Task<string> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
+  public async Task<PushHandling> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
   {
-    if (UsePushPayload && pushed is not null && Game is { } shown && shown.GameId == pushed.GameId && pushed.GameId == GameId)
+    if (ApplyPushes && pushed is not null && Game is { } shown && shown.GameId == pushed.GameId && pushed.GameId == GameId)
     {
       if (pushed.Version <= shown.Version)
-      {
-        Interlocked.Increment(ref PushesSkipped);
-        return "skipped";   // nothing newer than the table shown (#94's guard)
-      }
+        return PushHandling.Skipped;   // nothing newer than the table shown (#94's guard)
 
       if (CanApply(shown, pushed))
       {
@@ -354,21 +345,23 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
           Advice = null,
           TraceParent = null,
         };
-        Interlocked.Increment(ref PushesApplied);
         Notify();
-        return "applied";
+        return PushHandling.Applied;
       }
     }
 
-    Interlocked.Increment(ref PushesReread);
     await RefreshAsync(ct);
-    return "reread";
+    return PushHandling.Reread;
   }
 
+  /// <summary>
+  /// Whether <paramref name="pushed"/> can stand in for this seat's own read: same game and hand, this seat's card count
+  /// and the partner ask unchanged, and not this seat's turn (only its own read carries LegalPlays, LegalBids and Advice).
+  /// </summary>
   private bool CanApply(GameResponse shown, GameResponse pushed)
   {
     if (PlayerId is not { } me || shown.Players.FirstOrDefault(p => p.PlayerId == me) is not { } mine)
-      return false;   // a spectator, or not seated yet: the public view is all there is, but keep it simple: re-read
+      return false;   // a spectator, or not seated yet: keep it simple and re-read
     var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
     return pushedMine is { Left: false }
       && pushed.HandNumber == shown.HandNumber
@@ -791,4 +784,17 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private void Notify() => Changed?.Invoke();
 
   private sealed record Problem(string? Title, string? Detail);
+}
+
+/// <summary>What <see cref="GameSession.OnPushAsync"/> did with a push.</summary>
+public enum PushHandling
+{
+  /// <summary>The push's public view was shown, with this seat's own cards kept.</summary>
+  Applied,
+
+  /// <summary>The push was no newer than the view shown: nothing changed.</summary>
+  Skipped,
+
+  /// <summary>The game was read again as this seat (the push was not applied).</summary>
+  Reread,
 }

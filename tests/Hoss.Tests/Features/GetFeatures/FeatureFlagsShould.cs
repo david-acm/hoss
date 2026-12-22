@@ -27,6 +27,7 @@ public class FeatureFlagsShould
       ["Spanish"] = false,
       ["TipJar"] = false,
       ["RatingPrompt"] = false,
+      ["PushPayload"] = false,
     });
   }
 

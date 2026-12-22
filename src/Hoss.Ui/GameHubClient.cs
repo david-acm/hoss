@@ -13,8 +13,9 @@ namespace Hoss.Ui;
 
 /// <summary>
 /// The realtime contract (<c>Hoss.Realtime.GameHub</c>), in one place: connect to <c>/hubs/game</c>, call
-/// <c>JoinGame(gameId)</c>, and raise <see cref="GameChanged"/> on each <c>GameChanged</c> push. The push
-/// carries the public view (no cards); the page re-reads the game as its player to get their own view.
+/// <c>JoinGame(gameId)</c>, and raise <see cref="GameChanged"/> on each <c>GameChanged</c> push, with the public view it
+/// carries (no cards); the page re-reads the game as its player to get their own view, or applies the pushed view when
+/// it safely can (<see cref="GameSession.OnPushAsync"/>, issue 405).
 /// If the hub can't be reached the UI still refreshes after its own commands.
 /// Once connected it stays connected for as long as the page is open (#97): a dropped connection is retried on SignalR's
 /// schedule and then every 30 s, never given up; after every reconnect it rejoins the game's group (retrying a failed
@@ -34,14 +35,11 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   private HubConnection? _connection;
   private CancellationTokenSource _live = new();
 
-  public event Func<Task>? GameChanged;
-
   /// <summary>
-  /// What-if issue 405 (experiment): the public view the push that is being raised carried, or null when the raise is a
-  /// reconnect's catch-up. Read it synchronously at the start of a <see cref="GameChanged"/> handler: a connection
-  /// hands its pushes over one at a time (#94).
+  /// The game changed: raised with the public view the push carried, or with null for a reconnect's catch-up (nothing
+  /// was pushed: the page re-reads). A connection hands its pushes over one at a time (#94).
   /// </summary>
-  public GameResponse? LastPushed { get; private set; }
+  public event Func<GameResponse?, Task>? GameChanged;
 
   /// <summary>A quick reaction said at the table (<c>Reacted</c>): every screen in the game's group gets it, the sender's too.</summary>
   public event Func<ReactionSent, Task>? Reacted;
@@ -62,11 +60,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 
-    connection.On<GameResponse>("GameChanged", pushed =>
-    {
-      LastPushed = pushed;
-      return RaiseGameChangedAsync(pushed.TraceParent);
-    });
+    connection.On<GameResponse>("GameChanged", pushed => RaiseGameChangedAsync(pushed, pushed.TraceParent));
     connection.On<ReactionSent>(QuickReactions.ReactedMethod, RaiseReactedAsync);
     connection.On<SummaryReadyNotice>(SummaryReady.ReadyMethod, RaiseHandSummaryReadyAsync);
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
@@ -132,14 +126,17 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       return;   // the page left: nothing to rejoin, nothing to re-read
     }
 
-    LastPushed = null;   // a catch-up after a reconnect carries no view: the handler re-reads
-    await RaiseGameChangedAsync();
+    await RaiseGameChangedAsync();   // a catch-up carries no view: the page re-reads
   }
 
-  protected Task RaiseGameChangedAsync() => GameChanged?.Invoke() ?? Task.CompletedTask;
+  /// <summary>Raises <see cref="GameChanged"/> with no pushed view: the page re-reads.</summary>
+  protected Task RaiseGameChangedAsync() => GameChanged?.Invoke(null) ?? Task.CompletedTask;
+
+  /// <summary>Raises <see cref="GameChanged"/> with no pushed view, inside the move's trace (<paramref name="traceParent"/>).</summary>
+  protected Task RaiseGameChangedAsync(string? traceParent) => RaiseGameChangedAsync(null, traceParent);
 
   /// <summary>
-  /// The trace source of the UI's re-read after a push (<see cref="RaiseGameChangedAsync(string?)"/>); the web host
+  /// The trace source of the UI's re-read after a push (<see cref="RaiseGameChangedAsync(GameResponse?, string?)"/>); the web host
   /// records it with the rest of its OpenTelemetry sources (docs/telemetry.md).
   /// </summary>
   public const string TraceSource = "Hoss.Ui";
@@ -152,11 +149,11 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   /// caused it. Without a listening tracer (the iOS app) a bare activity still carries the trace onto the HTTP call. A push
   /// without one (an older server) is raised as it always was.
   /// </summary>
-  protected async Task RaiseGameChangedAsync(string? traceParent)
+  protected async Task RaiseGameChangedAsync(GameResponse? pushed, string? traceParent)
   {
     if (!ActivityContext.TryParse(traceParent, null, out var move))
     {
-      await RaiseGameChangedAsync();
+      await Raise();
       return;
     }
 
@@ -166,13 +163,15 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       ?? new Activity("GameChanged").SetParentId(move.TraceId, move.SpanId, move.TraceFlags).Start();
     try
     {
-      await RaiseGameChangedAsync();
+      await Raise();
     }
     finally
     {
       reread.Stop();
       Activity.Current = before;
     }
+
+    Task Raise() => GameChanged?.Invoke(pushed) ?? Task.CompletedTask;
   }
 
   protected Task RaiseReactedAsync(ReactionSent sent) => Reacted?.Invoke(sent) ?? Task.CompletedTask;

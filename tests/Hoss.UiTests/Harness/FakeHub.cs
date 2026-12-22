@@ -1,3 +1,4 @@
+using Hoss.Features.GetGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Hoss.Features.SummaryReady;
@@ -36,6 +37,9 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
 
   /// <summary>A push that carries the move's W3C <c>traceparent</c> (or none).</summary>
   public Task PushGameChangedAsync(string? traceParent) => RaiseGameChangedAsync(traceParent);
+
+  /// <summary>A push that carries its public view, as the server's does (#405), and the move's trace if it has one.</summary>
+  public Task PushGameChangedAsync(GameResponse pushed) => RaiseGameChangedAsync(pushed, pushed.TraceParent);
 
   /// <summary>The reactions the page said: (game, player, token, reaction).</summary>
   public List<(int GameId, int PlayerId, string? Token, string Reaction)> Reactions { get; } = [];

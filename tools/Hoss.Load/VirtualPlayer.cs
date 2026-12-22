@@ -1,4 +1,5 @@
 using Hoss.Domain;
+using Hoss.Features.GetGame;
 using Hoss.Features.SummaryReady;
 using Hoss.Ui;
 using Microsoft.AspNetCore.Components;
@@ -11,8 +12,9 @@ namespace Hoss.Load;
 /// One virtual person: the game's own client (<see cref="GameSession"/>: the seat token in <c>X-Hoss-Seat</c>, a random
 /// visit id in <c>X-Hoss-Visit</c>, the 409 retry, the re-read after every command and the version guard) and its own
 /// <see cref="GameHubClient"/> connection, both over a <see cref="MeasuringHandler"/>. A push is answered the way the table
-/// page answers it: one re-read as this seat, one at a time (<c>Game.razor</c>: <c>Hub.GameChanged += () =&gt;
-/// InvokeAsync(Session.RefreshAsync)</c>), timed from the push's arrival to the read's end.
+/// page answers it, one at a time (<c>Game.razor</c>: <c>Hub.GameChanged += pushed =&gt;
+/// InvokeAsync(() =&gt; Session.OnPushAsync(pushed))</c>): a re-read as this seat, or with <paramref name="applyPushes"/> (the
+/// target's <c>PushPayload</c> flag, #405) the pushed view when it safely can; timed from the push's arrival to the end.
 /// </summary>
 public sealed class VirtualPlayer : IAsyncDisposable
 {
@@ -28,7 +30,9 @@ public sealed class VirtualPlayer : IAsyncDisposable
   /// <summary>A person named <paramref name="name"/> playing against <paramref name="target"/>, every call and push timed into <paramref name="measurements"/>.</summary>
   /// <param name="changed">Called whenever this person's view may have changed (a command, a push).</param>
   /// <param name="bots">The table's bot tracker when this person sits at a bot table (one person per such table).</param>
-  public VirtualPlayer(string name, Uri target, Measurements measurements, TimeProvider clock, Action changed, BotMoveTracker? bots = null)
+  /// <param name="applyPushes">Apply a push's view when safe instead of re-reading (<see cref="GameSession.ApplyPushes"/>).</param>
+  public VirtualPlayer(
+    string name, Uri target, Measurements measurements, TimeProvider clock, Action changed, BotMoveTracker? bots = null, bool applyPushes = false)
   {
     _measurements = measurements;
     _clock = clock;
@@ -39,7 +43,7 @@ public sealed class VirtualPlayer : IAsyncDisposable
       BaseAddress = target,
       Timeout = TimeSpan.FromSeconds(30),
     };
-    Session = new GameSession(_http, clock) { Name = name };
+    Session = new GameSession(_http, clock) { Name = name, ApplyPushes = applyPushes };
     Session.Changed += changed;
     _hub = new LoadHubClient(target, _hubLog, measurements, clock);
     _hub.GameChanged += OnPushAsync;
@@ -100,17 +104,16 @@ public sealed class VirtualPlayer : IAsyncDisposable
     _measurements.Record(Measurements.Hub + SummaryReady.DismissMethod, _clock.GetElapsedTime(started), outcome?.ToString() ?? "no-answer", failed: !ok);
   }
 
-  private async Task OnPushAsync()
+  private async Task OnPushAsync(GameResponse? pushed)
   {
     var arrived = _measurements.Now;
-    var pushed = _hub.LastPushed;   // what-if #405: read before waiting, as the page does
     var started = _clock.GetTimestamp();
     await _circuit.WaitAsync();
     try
     {
       var handled = await Session.OnPushAsync(pushed);
       var view = Session.Game;
-      _measurements.Record(Measurements.PushReread, _clock.GetElapsedTime(started), view is null ? "failed" : handled, failed: view is null);
+      _measurements.Record(Measurements.PushReread, _clock.GetElapsedTime(started), view is null ? "failed" : handled.ToString().ToLowerInvariant(), failed: view is null);
       if (view is not null && _bots?.Observe(view, arrived) is { } gap)
       {
         _measurements.Record(Measurements.BotGap, gap, "ok", failed: false);

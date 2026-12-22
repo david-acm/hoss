@@ -16,13 +16,20 @@ if (TargetGuard.Refusal(options.Target.ToString()) is { } refusal)
   return TargetGuard.RefusedExitCode;
 }
 
-// What-if #405: the runner applies push payloads unless HOSS_PUSH_PAYLOAD=0 (the experiment branch only).
-Hoss.Ui.GameSession.UsePushPayload = Environment.GetEnvironmentVariable("HOSS_PUSH_PAYLOAD") != "0";
-Console.WriteLine($"push payload: {(Hoss.Ui.GameSession.UsePushPayload ? "applied when safe (#405)" : "always re-read")}");
+// The virtual players answer pushes as the target's table page does, by its PushPayload flag (#405; GET /api/features,
+// as the iOS app reads it). No answer: the flag's default, off.
+options = options with { Target = WithTrailingSlash(options.Target) };
+using (var features = new HttpClient { BaseAddress = options.Target, Timeout = TimeSpan.FromSeconds(30) })
+{
+  var flags = await new Hoss.Ui.GameSession(features).ReadFeaturesAsync();
+  options = options with { ApplyPushes = flags?.GetValueOrDefault(Hoss.Features.GetFeatures.HossFeatures.PushPayload) == true };
+}
+
+Console.WriteLine($"Pushes: {(options.ApplyPushes ? "applied when safe (PushPayload on)" : "always re-read (PushPayload off)")}");
 
 try
 {
-  var summary = await LoadRun.RunAsync(options with { Target = WithTrailingSlash(options.Target) }, Console.Out);
+  var summary = await LoadRun.RunAsync(options, Console.Out);
   Console.WriteLine($"Done: {summary.Games} games, tables {string.Join(", ", summary.Tables.Select(t => $"{t.Key} {t.Value}"))}"
     + (summary.Parameters.StoppedBecause is { } why ? $"; stopped because {why}" : "") + $". Reports in {options.Out}.");
   return 0;
