@@ -30,11 +30,10 @@ public class RateLimitRulesShould
     RateLimitRules.ActionFor(method, path).Should().BeNull();
 
   [Fact]
-  public void Let_a_client_open_ten_games_a_minute_and_sixty_an_hour_and_everyone_three_hundred_an_hour() =>
+  public void Let_a_client_open_ten_games_a_minute_and_sixty_an_hour_and_leave_everyone_together_to_the_table_limits() =>
     RateLimitRules.LimitsFor(LimitedAction.OpenGame).Should().Equal(
       new Limit("OpenGame per client per minute", 10, TimeSpan.FromMinutes(1), PerClient: true),
-      new Limit("OpenGame per client per hour", 60, TimeSpan.FromHours(1), PerClient: true),
-      new Limit("OpenGame overall per hour", 300, TimeSpan.FromHours(1), PerClient: false));
+      new Limit("OpenGame per client per hour", 60, TimeSpan.FromHours(1), PerClient: true));
 
   [Fact]
   public void Let_a_client_take_thirty_seats_a_minute() =>

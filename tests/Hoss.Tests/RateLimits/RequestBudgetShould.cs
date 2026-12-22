@@ -77,13 +77,23 @@ public class RequestBudgetShould
   [Fact]
   public void Hold_everyone_together_to_the_overall_limit()
   {
-    for (var client = 0; client < 30; client++)
-      Take(10, LimitedAction.OpenGame, $"192.0.2.{client}");
+    for (var client = 0; client < 40; client++)
+      Take(5, LimitedAction.Feedback, $"192.0.2.{client}");
 
-    var verdict = _budget.Take(LimitedAction.OpenGame, Bob);
+    var verdict = _budget.Take(LimitedAction.Feedback, Bob);
 
-    verdict.RefusedBy!.Name.Should().Be("OpenGame overall per hour");
-    verdict.RetryAfter.Should().Be(TimeSpan.FromMinutes(45), "the hour started at 20:00");
+    verdict.RefusedBy!.Name.Should().Be("Feedback overall per day");
+    verdict.RetryAfter.Should().Be(TimeSpan.FromHours(3.75), "the day ends at midnight UTC");
+  }
+
+  [Fact]
+  public void Leave_opening_games_by_everyone_together_to_the_table_limits()
+  {
+    for (var client = 0; client < 100; client++)
+      Take(10, LimitedAction.OpenGame, $"client-{client}");
+
+    for (var i = 0; i < 1000; i++)
+      _budget.Take(LimitedAction.OpenGame, client: null).IsAllowed.Should().BeTrue($"page call {i + 1} has no overall cap");
   }
 
   [Fact]
@@ -130,10 +140,10 @@ public class RequestBudgetShould
   [Fact]
   public void Count_the_web_pages_own_calls_in_the_overall_limit()
   {
-    for (var i = 0; i < 300; i++)
-      _budget.Take(LimitedAction.OpenGame, client: null);
+    for (var i = 0; i < 200; i++)
+      _budget.Take(LimitedAction.Feedback, client: null);
 
-    _budget.Take(LimitedAction.OpenGame, Ann).RefusedBy!.Name.Should().Be("OpenGame overall per hour");
+    _budget.Take(LimitedAction.Feedback, Ann).RefusedBy!.Name.Should().Be("Feedback overall per day");
   }
 
   [Fact]
