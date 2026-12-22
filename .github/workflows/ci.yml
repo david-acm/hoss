@@ -599,13 +599,13 @@ jobs:
           # Plus ~30 s per step before the first test, and ~3 min of build, SQL Server and browser start-up per job.
           # The heaviest: ButtonCornersShould ~197 -> ~250 s, ChristmasShould ~131 -> ~181 s, PhoneFitShould ~165 -> ~174 s.
           - shard: 1   # ~342 s on main -> ~434 s with #352
-            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould SharedLinkShould
+            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould SharedLinkShould SecurityPolicyShould
           - shard: 2   # ~341 s on main -> ~437 s with #352
             e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould
           - shard: 3   # ~339 s on main -> ~437 s with #352
             e2e_classes: PhoneFitShould GreetingShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould TrumpShould
           - shard: 4   # ~345 s on main -> ~433 s with #352
-            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould SecurityPolicyShould
+            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
