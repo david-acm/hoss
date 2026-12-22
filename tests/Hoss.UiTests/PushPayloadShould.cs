@@ -12,11 +12,20 @@ namespace Hoss.UiTests;
 /// before. On, a push's public view is shown with the seat's own cards kept when nothing private can have changed; a push no
 /// newer than the table is skipped; anything else re-reads. The viewer is Ana (player 1, seat 0).
 /// </summary>
-public sealed class PushPayloadShould
+public sealed class PushPayloadShould : IDisposable
 {
   private const long Shown = 10;
 
   private readonly FakeApi _api = new();
+
+  private readonly List<HttpClient> _clients = [];
+
+  public void Dispose()
+  {
+    foreach (var client in _clients)
+      client.Dispose();
+    _api.Dispose();
+  }
 
   private static readonly string GamePath = $"/api/games/{Code}";
 
@@ -33,7 +42,9 @@ public sealed class PushPayloadShould
   private async Task<GameSession> SessionAsync(GameResponse shown, bool applyPushes = true, int? playerId = 1)
   {
     _api.Game = shown;
-    var session = new GameSession(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }) { ApplyPushes = applyPushes };
+    var http = new HttpClient(_api, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
+    _clients.Add(http);
+    var session = new GameSession(http) { ApplyPushes = applyPushes };
     await session.LoadAsync(Code, playerId);
     return session;
   }
