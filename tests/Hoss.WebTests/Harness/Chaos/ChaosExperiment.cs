@@ -137,10 +137,12 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
   }
 
   /// <summary>A lobby with Ann (NS, seat 0) and Bob (EW, seat 1) seated through their own pages, neither ready.</summary>
-  protected async Task<(int GameId, ChaosPlayer Ann, ChaosPlayer Bob)> LobbyAsync()
+  /// <param name="applyPushes">Both pages apply a push's view when safe, as the <c>PushPayload</c> flag has the table do (#405).</param>
+  protected async Task<(int GameId, ChaosPlayer Ann, ChaosPlayer Bob)> LobbyAsync(bool applyPushes = false)
   {
     var ann = Player("Ann");
     var bob = Player("Bob");
+    ann.Session.ApplyPushes = bob.Session.ApplyPushes = applyPushes;
     var gameId = 0;
     await TrackAsync(async () =>
     {

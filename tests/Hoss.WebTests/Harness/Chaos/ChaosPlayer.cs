@@ -18,8 +18,9 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// real <see cref="SeatMemory"/> over this browser's storage (<see cref="ChaosBrowser"/>). Every call runs on one
 /// exclusive scheduler standing in for the circuit's synchronization context: two never run at once, but a call that
 /// awaits (a command waiting on its response) lets a push in, the interleaving Blazor Server has. Pushes are dispatched
-/// the way the Lobby and Game pages do it (<c>Hub.GameChanged += () =&gt; InvokeAsync(() =&gt; Session.RefreshAsync())</c>),
-/// and page arrivals the way their <c>OnParametersSetAsync</c> does (load, remember the seat, connect, read once more).
+/// the way the Game page does it (<c>Hub.GameChanged += pushed =&gt; InvokeAsync(() =&gt; Session.OnPushAsync(pushed))</c>:
+/// a re-read unless <see cref="GameSession.ApplyPushes"/> is set, as the <c>PushPayload</c> flag sets it, #405), and page
+/// arrivals the way their <c>OnParametersSetAsync</c> does (load, remember the seat, connect, read once more).
 /// Records each version the session showed, per mount (a mount ends when the session moves to another game).
 /// </summary>
 public sealed class ChaosPlayer : IAsyncDisposable
@@ -234,13 +235,13 @@ public sealed class ChaosPlayer : IAsyncDisposable
   private Task RememberAsync(int gameId) =>
     Session.Me is { } me ? Memory.RememberAsync(gameId, me.PlayerId, me.Name, Session.Token) : Task.CompletedTask;
 
-  // The pages' OnGameChangedAsync: InvokeAsync(() => Session.RefreshAsync()).
-  private async Task OnPushAsync()
+  // The Game page's OnGameChangedAsync: InvokeAsync(() => Session.OnPushAsync(pushed)).
+  private async Task OnPushAsync(GameResponse? pushed)
   {
     Interlocked.Increment(ref _pushes);
     try
     {
-      await OnCircuit(() => Session.RefreshAsync());
+      await OnCircuit(() => Session.OnPushAsync(pushed));
     }
     catch (Exception ex)
     {
