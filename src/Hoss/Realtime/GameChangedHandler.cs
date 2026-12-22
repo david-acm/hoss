@@ -27,8 +27,10 @@ public static class GameChangedHandler
     // runs under it, so it joins the same trace (docs/telemetry.md). Null when nothing records traces.
     var trace = Activity.Current;
     trace?.SetTag(Telemetry.Tags.GameId, message.GameId);
+    // What-if #405: the series (Lobby and Finished only), as GET /api/games/{id} adds it, so a page can apply the push.
+    var series = RematchChain.Shown(game) ? GameView.SeriesOf(await RematchChain.EarlierAsync(session, game, ct), game) : null;
     await hub.Clients.Group(GameHub.GroupFor(message.GameId)).SendAsync(Method,
-      GameView.For(game, viewer: null) with { TraceParent = TraceParentOf(trace) }, ct);
+      GameView.For(game, viewer: null, series) with { TraceParent = TraceParentOf(trace) }, ct);
   }
 
   /// <summary>The W3C <c>traceparent</c> of <paramref name="activity"/>, or null without one (or with another id format).</summary>

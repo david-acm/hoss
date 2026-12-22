@@ -314,6 +314,70 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     Notify();
   }
 
+  /// <summary>What-if issue 405 (experiment): apply a push's view when safe instead of re-reading. Off unless HOSS_PUSH_PAYLOAD=1.</summary>
+  public static bool UsePushPayload { get; set; } = Environment.GetEnvironmentVariable("HOSS_PUSH_PAYLOAD") == "1";
+
+  /// <summary>What-if issue 405: pushes applied from their payload, skipped as not newer, and answered with a re-read.</summary>
+  public static int PushesApplied, PushesSkipped, PushesReread;
+
+  static GameSession()
+  {
+    if (Environment.GetEnvironmentVariable("HOSS_PUSH_STATS") is { Length: > 0 } file)
+      AppDomain.CurrentDomain.ProcessExit += (_, _) => File.AppendAllText(file,
+        $"payload={UsePushPayload} applied={PushesApplied} skipped={PushesSkipped} reread={PushesReread}{Environment.NewLine}");
+  }
+
+  /// <summary>
+  /// What-if issue 405: handles a <c>GameChanged</c> push. With <see cref="UsePushPayload"/> off it re-reads, as today. On, it
+  /// applies <paramref name="pushed"/> (the public view, no viewer) over the shown view when nothing private can have
+  /// changed: same game and hand, newer version, this seat's card count and the partner ask unchanged, and not this
+  /// seat's turn (only its own read carries LegalPlays, LegalBids and Advice). Otherwise it re-reads.
+  /// </summary>
+  public async Task<string> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
+  {
+    if (UsePushPayload && pushed is not null && Game is { } shown && shown.GameId == pushed.GameId && pushed.GameId == GameId)
+    {
+      if (pushed.Version <= shown.Version)
+      {
+        Interlocked.Increment(ref PushesSkipped);
+        return "skipped";   // nothing newer than the table shown (#94's guard)
+      }
+
+      if (CanApply(shown, pushed))
+      {
+        Game = pushed with
+        {
+          Hand = shown.Hand,
+          ReceivedCard = shown.ReceivedCard,
+          LegalPlays = [],
+          LegalBids = [],
+          Advice = null,
+          TraceParent = null,
+        };
+        Interlocked.Increment(ref PushesApplied);
+        Notify();
+        return "applied";
+      }
+    }
+
+    Interlocked.Increment(ref PushesReread);
+    await RefreshAsync(ct);
+    return "reread";
+  }
+
+  private bool CanApply(GameResponse shown, GameResponse pushed)
+  {
+    if (PlayerId is not { } me || shown.Players.FirstOrDefault(p => p.PlayerId == me) is not { } mine)
+      return false;   // a spectator, or not seated yet: the public view is all there is, but keep it simple: re-read
+    var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
+    return pushedMine is { Left: false }
+      && pushed.HandNumber == shown.HandNumber
+      && pushedMine.Seat == mine.Seat
+      && pushedMine.Cards == shown.Hand.Count
+      && pushed.PartnerAsk == shown.PartnerAsk
+      && pushed.CurrentSeat != mine.Seat;
+  }
+
   /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
   private string? _readError;
 

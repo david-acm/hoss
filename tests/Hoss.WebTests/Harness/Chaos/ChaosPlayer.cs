@@ -238,9 +238,10 @@ public sealed class ChaosPlayer : IAsyncDisposable
   private async Task OnPushAsync()
   {
     Interlocked.Increment(ref _pushes);
+    var pushed = Hub.LastPushed;   // what-if #405: as the Game page does
     try
     {
-      await OnCircuit(() => Session.RefreshAsync());
+      await OnCircuit(() => Session.OnPushAsync(pushed));
     }
     catch (Exception ex)
     {

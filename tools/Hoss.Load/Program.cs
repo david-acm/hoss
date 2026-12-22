@@ -16,6 +16,10 @@ if (TargetGuard.Refusal(options.Target.ToString()) is { } refusal)
   return TargetGuard.RefusedExitCode;
 }
 
+// What-if #405: the runner applies push payloads unless HOSS_PUSH_PAYLOAD=0 (the experiment branch only).
+Hoss.Ui.GameSession.UsePushPayload = Environment.GetEnvironmentVariable("HOSS_PUSH_PAYLOAD") != "0";
+Console.WriteLine($"push payload: {(Hoss.Ui.GameSession.UsePushPayload ? "applied when safe (#405)" : "always re-read")}");
+
 try
 {
   var summary = await LoadRun.RunAsync(options with { Target = WithTrailingSlash(options.Target) }, Console.Out);

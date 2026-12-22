@@ -36,6 +36,13 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
   public event Func<Task>? GameChanged;
 
+  /// <summary>
+  /// What-if issue 405 (experiment): the public view the push that is being raised carried, or null when the raise is a
+  /// reconnect's catch-up. Read it synchronously at the start of a <see cref="GameChanged"/> handler: a connection
+  /// hands its pushes over one at a time (#94).
+  /// </summary>
+  public GameResponse? LastPushed { get; private set; }
+
   /// <summary>A quick reaction said at the table (<c>Reacted</c>): every screen in the game's group gets it, the sender's too.</summary>
   public event Func<ReactionSent, Task>? Reacted;
 
@@ -55,7 +62,11 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 
-    connection.On<GameResponse>("GameChanged", pushed => RaiseGameChangedAsync(pushed.TraceParent));
+    connection.On<GameResponse>("GameChanged", pushed =>
+    {
+      LastPushed = pushed;
+      return RaiseGameChangedAsync(pushed.TraceParent);
+    });
     connection.On<ReactionSent>(QuickReactions.ReactedMethod, RaiseReactedAsync);
     connection.On<SummaryReadyNotice>(SummaryReady.ReadyMethod, RaiseHandSummaryReadyAsync);
     // A reconnect is a new connection: rejoin the group, then catch up on anything missed meanwhile. A connection that
@@ -121,6 +132,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
       return;   // the page left: nothing to rejoin, nothing to re-read
     }
 
+    LastPushed = null;   // a catch-up after a reconnect carries no view: the handler re-reads
     await RaiseGameChangedAsync();
   }
 

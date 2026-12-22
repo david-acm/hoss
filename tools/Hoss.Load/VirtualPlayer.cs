@@ -103,13 +103,14 @@ public sealed class VirtualPlayer : IAsyncDisposable
   private async Task OnPushAsync()
   {
     var arrived = _measurements.Now;
+    var pushed = _hub.LastPushed;   // what-if #405: read before waiting, as the page does
     var started = _clock.GetTimestamp();
     await _circuit.WaitAsync();
     try
     {
-      await Session.RefreshAsync();
+      var handled = await Session.OnPushAsync(pushed);
       var view = Session.Game;
-      _measurements.Record(Measurements.PushReread, _clock.GetElapsedTime(started), view is null ? "failed" : "ok", failed: view is null);
+      _measurements.Record(Measurements.PushReread, _clock.GetElapsedTime(started), view is null ? "failed" : handled, failed: view is null);
       if (view is not null && _bots?.Observe(view, arrived) is { } gap)
       {
         _measurements.Record(Measurements.BotGap, gap, "ok", failed: false);
