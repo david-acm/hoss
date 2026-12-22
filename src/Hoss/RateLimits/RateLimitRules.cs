@@ -17,6 +17,22 @@ public enum LimitedAction
 
   /// <summary>Opening a page's live connection (a Blazor circuit): <c>POST /_blazor/negotiate</c>.</summary>
   Connect,
+
+  /// <summary>Reading a game: <c>GET /api/games/{id}</c>.</summary>
+  Read,
+
+  /// <summary>Holding live connections at once (<see cref="RateLimitRules.LiveConnections"/>), not a rate.</summary>
+  Live,
+}
+
+/// <summary>A request of a live connection (a Blazor circuit or the game hub).</summary>
+public enum LiveRequest
+{
+  /// <summary>The <c>negotiate</c> that opens one: where a client past the limit is refused.</summary>
+  Negotiate,
+
+  /// <summary>The connection itself (its WebSocket, event stream or polls): counted while it is open.</summary>
+  Transport,
 }
 
 /// <summary>
@@ -69,6 +85,12 @@ public static class RateLimitRules
       _ => null,
     };
   }
+
+  public static Limit LiveConnections => throw new NotImplementedException();
+
+  public static LiveRequest? LiveRequestFor(string method, string? path, bool hasConnectionId) => throw new NotImplementedException();
+
+  public static string? ClientOf(LimitedAction action, bool relayed, string? visit, string address) => throw new NotImplementedException();
 
   /// <summary>Every limit of <paramref name="action"/>; a request must fit all of them.</summary>
   public static IReadOnlyList<Limit> LimitsFor(LimitedAction action) => Limits[action];

@@ -67,6 +67,9 @@ public sealed class AppFixture : IAsyncLifetime
       // switched off, one new one switched on, the rest unset (their defaults).
       .UseSetting("FeatureManagement:Music", "false")
       .UseSetting("FeatureManagement:HardBot", "true")
+      // The rate limits only log here, as in staging and dev: tests make many calls from one address. RateLimitsShould
+      // switches them on.
+      .UseSetting("FeatureManagement:RateLimits", "false")
       .UseSetting(AppVersionPolicy.RecommendedKey, "1.3.0")
       .UseSetting(AppVersionPolicy.MandatoryKey, "1.1.0")
       .ConfigureServices(services =>
@@ -111,6 +114,7 @@ public sealed class AppFixture : IAsyncLifetime
     TablesClock.Advance(TablesInPlay.IdleAfter);   // the last test's tables have gone quiet
     Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = InboxKey;
     Host.Services.GetRequiredService<RequestBudget>().Clear();
+    Host.Services.GetRequiredService<LiveConnections>().Clear();
     Host.Services.GetRequiredService<FeatureFlags>().Set(_flags);
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }

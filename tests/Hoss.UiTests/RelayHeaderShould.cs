@@ -1,6 +1,7 @@
 using Hoss.Features.RateLimits;
 using Hoss.Ui;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Hoss.UiTests;
@@ -21,6 +22,28 @@ public class RelayHeaderShould
     await services.CreateScope().ServiceProvider.GetRequiredService<GameSession>().CreateGameAsync();
 
     api.Relayed.Should().NotBeEmpty().And.OnlyContain(sent => sent == "the-hosts-key");
+  }
+
+  [Fact]
+  public async Task Send_the_hosts_relay_key_on_the_live_connection()
+  {
+    await using var services = Ui(new Recording(), services => services.AddSingleton(new RelayKey("the-hosts-key")).AddHossUi());
+    var options = new HttpConnectionOptions();
+
+    services.CreateScope().ServiceProvider.GetRequiredService<GameHubClient>().Prepare(options);
+
+    options.Headers.Should().Contain(RelayKey.Header, "the-hosts-key");
+  }
+
+  [Fact]
+  public async Task Send_no_relay_key_on_the_live_connection_from_a_host_without_one()
+  {
+    await using var services = Ui(new Recording(), services => services.AddHossUi(new Uri("https://api.example/")));
+    var options = new HttpConnectionOptions();
+
+    services.CreateScope().ServiceProvider.GetRequiredService<GameHubClient>().Prepare(options);
+
+    options.Headers.Should().NotContainKey(RelayKey.Header);
   }
 
   [Fact]

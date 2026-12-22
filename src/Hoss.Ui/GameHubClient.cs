@@ -89,6 +89,8 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
   {
   }
 
+  public void Prepare(HttpConnectionOptions options) => throw new NotImplementedException();
+
   /// <summary>
   /// The wait before reconnect attempt <paramref name="retry"/> (0-based): SignalR's default schedule (0, 2, 10, 30 s),
   /// then 30 s for as long as the page is open. A test host overrides it to retry at once.

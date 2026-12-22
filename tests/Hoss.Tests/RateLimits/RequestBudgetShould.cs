@@ -147,6 +147,14 @@ public class RequestBudgetShould
   }
 
   [Fact]
+  public void Hold_a_client_to_six_hundred_reads_a_minute()
+  {
+    Take(600, LimitedAction.Read, Ann);
+
+    _budget.Take(LimitedAction.Read, Ann).RefusedBy!.Name.Should().Be("Read per client per minute");
+  }
+
+  [Fact]
   public void Forget_every_count_when_cleared()
   {
     Take(10, LimitedAction.OpenGame, Ann);
