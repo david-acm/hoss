@@ -37,7 +37,7 @@ builder.Services.AddHossHealth();
 // The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 // The pages' own API calls carry this process's relay key, so the rate limits don't count every web player as this
-// host's one address (docs/decisions/0011-rate-limits.md).
+// host's one address (docs/decisions/0012-rate-limits.md).
 builder.Services.AddSingleton(RelayKey.New());
 var tipsWebLink = Tips.ParseWebLink(builder.Configuration["Tips:WebLink"]);
 var configuredAppStore = builder.Configuration["AppStore:Url"];
@@ -55,7 +55,7 @@ app.MapGet("/.well-known/apple-app-site-association", () => Results.Content(
 // Each request runs in the visit its X-Hoss-Visit header names; its span gets the visit and the game (docs/telemetry.md).
 app.UseHossVisits();
 // Opening games, joining, feedback and new page connections are rate limited: a 429 with the RateLimits flag on, a log
-// line with it off (docs/decisions/0011-rate-limits.md).
+// line with it off (docs/decisions/0012-rate-limits.md).
 app.UseHossRateLimits();
 // A database fault on an API call is a 503 the page can explain, not a 500 (#96).
 DatabaseUnavailable.Guard(app);

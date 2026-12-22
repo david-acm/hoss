@@ -1,4 +1,4 @@
-# ADR 0011: Rate limits, per client and overall, logged before they bite
+# ADR 0012: Rate limits, per client and overall, logged before they bite
 
 **Status:** accepted · 2026-12-17 (owner decision, production readiness assessment #295: options A + B)
 

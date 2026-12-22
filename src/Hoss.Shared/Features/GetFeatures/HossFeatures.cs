@@ -48,7 +48,14 @@ public static class HossFeatures
   public const string Spanish = nameof(Spanish);
 
   /// <summary>
-  /// The rate limits answer 429 (docs/decisions/0011-rate-limits.md). Off: a request past a limit still goes through, and
+  /// The table applies a <c>GameChanged</c> push's public view when it safely can, instead of always reading the game
+  /// again (#405, docs/decisions/0011-apply-the-push.md): fewer reads of the database. Off: every push is answered with a
+  /// re-read, as before.
+  /// </summary>
+  public const string PushPayload = nameof(PushPayload);
+
+  /// <summary>
+  /// The rate limits answer 429 (docs/decisions/0012-rate-limits.md). Off: a request past a limit still goes through, and
   /// the first one per limit, client and window is logged, so the numbers can be tuned before they bite.
   /// </summary>
   public const string RateLimits = nameof(RateLimits);
@@ -70,6 +77,7 @@ public static class HossFeatures
     [Spanish] = false,
     [TipJar] = false,
     [RatingPrompt] = false,
+    [PushPayload] = false,
     [RateLimits] = false,
   };
 }

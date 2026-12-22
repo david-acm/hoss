@@ -63,6 +63,9 @@ public sealed class GameShould : UiTest
     Clock.Advance(TimeSpan.FromSeconds(5));   // the pairing reveal plays first; the deal button follows it (#337)
     cut.WaitForAssertion(() => cut.Find("[data-testid=deal]"));
     cut.Find("[data-testid=deal]").Click();
+    // The deal's answer and re-read arrive on their own time; the bidding's wait for the cards to land starts only then,
+    // so the clock moves once the dealt hand is on the table (#377), never before.
+    cut.WaitForAssertion(() => cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Bidding"));
     Clock.Advance(TimeSpan.FromSeconds(5));   // the bidding comes in once the dealt cards have landed (#352)
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=bidding]"));

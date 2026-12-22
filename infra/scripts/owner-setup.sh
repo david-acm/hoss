@@ -15,6 +15,13 @@
 #   registration (any branch deployed to dev logs in through it), then a first Deploy to dev of main.
 #   Dev lives in the same subscription, so the roles and providers above already cover it.
 #
+# With --staging it instead sets up the staging environment the load tests create and delete for each run
+#   (docs/staging.md, .github/workflows/load-test.yml), after the steps above have been done once: the GitHub environment
+#   `staging` (no reviewers: a reviewer would hold the teardown that deletes it), the federated credential
+#   repo:<repo>:environment:staging on the same app registration, and a monthly budget on the subscription filtered to
+#   rg-hoss-staging (the group itself is deleted after every run, so a budget inside it would go with it before Azure
+#   reports the run's cost). Staging lives in the same subscription, so the roles and providers above cover it too.
+#
 # With --inbox-key it instead makes the key of the owner's feedback inbox (/feedback-inbox): 48 random bytes from
 #   openssl, stored as the repository secret FEEDBACK_INBOX_KEY (piped to gh, never on a command line or the screen)
 #   and in a file only you can read (--key-file). The next deploy hands it to the app; see docs/deploy.md.
@@ -32,6 +39,9 @@
 #                             only assign AcrPull and App Configuration Data Reader) or owner
 #   --budget-email EMAIL      set BUDGET_ALERT_EMAIL (no budget is created without it)
 #   --dev                     set up the dev environment only (see above)
+#   --staging                 set up the staging environment only (see above)
+#   --staging-budget AMOUNT   staging's monthly budget, in the billing currency (default 20); needs --budget-email or
+#                             the BUDGET_ALERT_EMAIL repository variable
 #   --inbox-key               make the feedback inbox's key only (see above); needs gh and openssl, not az
 #   --key-file PATH           where --inbox-key keeps your copy of the key (default: ~/.hoss-feedback-inbox-key)
 #   --no-deploy               stop before setting DEPLOY_ENABLED and running the first deploy
@@ -51,6 +61,9 @@ ROLE_MODE="least-privilege"
 BUDGET_EMAIL=""
 DEPLOY=1
 DEV=0
+STAGING=0
+STAGING_BUDGET=20
+STAGING_GROUP=rg-hoss-staging
 INBOX_KEY=0
 KEY_FILE="${HOME}/.hoss-feedback-inbox-key"
 ASSUME_YES=0
@@ -80,6 +93,8 @@ while [ $# -gt 0 ]; do
     --role) ROLE_MODE="${2:?}"; shift 2 ;;
     --budget-email) BUDGET_EMAIL="${2:?}"; shift 2 ;;
     --dev) DEV=1; shift ;;
+    --staging) STAGING=1; shift ;;
+    --staging-budget) STAGING_BUDGET="${2:?}"; shift 2 ;;
     --inbox-key) INBOX_KEY=1; shift ;;
     --key-file) KEY_FILE="${2:?}"; shift 2 ;;
     --no-deploy) DEPLOY=0; shift ;;
@@ -92,6 +107,8 @@ while [ $# -gt 0 ]; do
 done
 case "$ROLE_MODE" in least-privilege|owner) ;; *) fail "--role must be least-privilege or owner" ;; esac
 [ -z "$SUB_ID" ] || require_guid "$SUB_ID" "--subscription-id"
+[[ "$STAGING_BUDGET" =~ ^[1-9][0-9]*$ ]] || fail "--staging-budget must be a whole amount, e.g. 20"
+[ "$DEV" = 0 ] || [ "$STAGING" = 0 ] || fail "--dev and --staging set up one environment each; run them one at a time"
 
 confirm() {
   [ "$ASSUME_YES" = 1 ] && return 0
@@ -197,6 +214,62 @@ if [ "$DEV" = 1 ]; then
   FQDN="$(az containerapp show --subscription "$SUB_ID" -g rg-hoss-dev -n ca-hoss-web-dev \
     --query properties.configuration.ingress.fqdn -o tsv 2>/dev/null || true)"
   step "Hoss dev is deployed${FQDN:+: https://$FQDN}"
+  exit 0
+fi
+
+# --- --staging: the load tests' staging environment, on top of the production setup ------------------
+if [ "$STAGING" = 1 ]; then
+  step "Reading the production setup from $REPO"
+  CLIENT_ID="$(gh variable get AZURE_CLIENT_ID -R "$REPO" 2>/dev/null || true)"
+  SUB_ID="$(gh variable get AZURE_SUBSCRIPTION_ID -R "$REPO" 2>/dev/null || true)"
+  if ! [[ "$CLIENT_ID" =~ $GUID_RE && "$SUB_ID" =~ $GUID_RE ]]; then
+    fail "$REPO has no AZURE_CLIENT_ID / AZURE_SUBSCRIPTION_ID yet. Run this script without --staging first."
+  fi
+  info "identity $CLIENT_ID, subscription $SUB_ID"
+  [ -n "$BUDGET_EMAIL" ] || BUDGET_EMAIL="$(gh variable get BUDGET_ALERT_EMAIL -R "$REPO" 2>/dev/null || true)"
+
+  step "Creating the GitHub environment staging on $REPO"
+  if gh api "repos/$REPO/environments/staging" >/dev/null 2>&1; then
+    info "the environment staging already exists (give it no required reviewers: they would hold the teardown)"
+  else
+    gh api --method PUT "repos/$REPO/environments/staging" >/dev/null
+    info "created the environment staging"
+  fi
+
+  step "Adding the federated credential for $REPO (environment staging, any branch)"
+  add_federated_credential hoss-staging "repo:$REPO:environment:staging"
+
+  # The identity's rights: none added. It already holds Contributor (plus an RBAC Administrator limited to AcrPull and
+  # App Configuration Data Reader) on the subscription for prod and dev, which covers creating and deleting
+  # rg-hoss-staging. A grant scoped to rg-hoss-staging alone can't work: the group is deleted after every run, its role
+  # assignments with it, Azure refuses one on a group that does not exist yet, and the deploy is a subscription-level
+  # deployment (it creates the group). What keeps a run off prod is load-test.yml's guards (docs/staging.md).
+  step "Rights: the deploy identity's subscription roles already cover rg-hoss-staging (nothing to add)"
+
+  step "Staging budget: $STAGING_BUDGET a month for $STAGING_GROUP, on the subscription"
+  BUDGET_URL="/subscriptions/$SUB_ID/providers/Microsoft.Consumption/budgets/hoss-budget-staging?api-version=2024-08-01"
+  if [ -z "$BUDGET_EMAIL" ]; then
+    info "no budget: pass --budget-email (or set BUDGET_ALERT_EMAIL on $REPO) and re-run to add one"
+  elif az rest --method get --url "$BUDGET_URL" -o none >/dev/null 2>&1; then
+    info "the budget hoss-budget-staging already exists"
+  else
+    BODY="$(mktemp)"; trap 'rm -f "$BODY"' EXIT
+    jq -n --argjson amount "$STAGING_BUDGET" --arg start "$(date -u +%Y-%m-01T00:00:00Z)" --arg group "$STAGING_GROUP" \
+      --arg email "$BUDGET_EMAIL" '{properties: {
+        category: "Cost", amount: $amount, timeGrain: "Monthly", timePeriod: {startDate: $start},
+        filter: {dimensions: {name: "ResourceGroupName", operator: "In", values: [$group]}},
+        notifications: {
+          actual80: {enabled: true, operator: "GreaterThanOrEqualTo", threshold: 80, thresholdType: "Actual", contactEmails: [$email]},
+          actual100: {enabled: true, operator: "GreaterThanOrEqualTo", threshold: 100, thresholdType: "Actual", contactEmails: [$email]}}}}' \
+      > "$BODY"
+    az rest --method put --url "$BUDGET_URL" --body "@$BODY" -o none
+    info "created hoss-budget-staging (emails at 80% and 100%)"
+  fi
+
+  step "Done. Start a load run (it deploys staging, runs, and deletes it):"
+  info "gh workflow run load-test.yml -R $REPO -f scenario=S1 -f tables=10 -f duration=00:10:00"
+  [ "$(gh variable get DEPLOY_ENABLED -R "$REPO" 2>/dev/null || true)" = true ] \
+    || info "DEPLOY_ENABLED is not 'true' on $REPO yet: load runs stop at their guard until it is"
   exit 0
 fi
 

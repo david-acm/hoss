@@ -69,8 +69,8 @@ the game end at 31 — a whole game can be played — and a rematch.
 - The partner who sits out then gives one card. **The ask is only a request:** the partner gives any
   card they hold, whatever was asked (decision 8). The lone player is back to six and play opens with
   the lone player leading (decision 11). A skip opens play at once, the lone player leading.
-- *Assumptions (not owner decisions):* the lone player may discard any card they were dealt; the discard
-  is face down and never shown to anyone; the request is said out loud (everyone sees it), but the given
+- *Owner decision (Dec 22, 2026):* the lone player may discard any card they were dealt.
+- *Assumptions (not owner decisions):* the discard is face down and never shown to anyone; the request is said out loud (everyone sees it), but the given
   card is known only to the lone player and their partner.
 - *Implementation choice:* after a hand is scored, its last trick and its result (bid, trump, lone
   player, points, tricks per team) stay on the table until the next deal.

@@ -1,0 +1,63 @@
+@* The guide itself (HowToPlay, ComoJugar): the shared rules summary first, then only what it leaves out, with the
+   coach's own ladder for the trump order. Every rule comes from docs/rules.md. It speaks its address's language; the
+   corner bar around it keeps the player's. *@
+
+<PageTitle>@W.HowToPlay.PageTitle</PageTitle>
+
+<HeadContent>
+  <meta name="description" content="@W.HowToPlay.Description" />
+  <meta property="og:title" content="@W.HowToPlay.PageTitle" />
+  <meta property="og:description" content="@W.HowToPlay.Description" />
+  <meta property="og:url" content="@Address(W)" />
+  <link rel="canonical" href="@Address(W)" />
+  <link rel="alternate" hreflang="@W.Tag" href="@Address(W)" />
+  <link rel="alternate" hreflang="@Other.Tag" href="@Address(Other)" />
+</HeadContent>
+
+<CascadingValue Value="W">
+  <LegalPage>
+    <div class="guide" lang="@W.Tag" data-testid="how-to-play">
+      <h1>@W.HowToPlay.Title</h1>
+      <p>@W.HowToPlay.Lead</p>
+      <p><a href="@Other.Links.HowToPlayPath" lang="@Other.Tag" hreflang="@Other.Tag" data-testid="other-language">@W.HowToPlay.OtherLanguage</a></p>
+
+      <h2>@W.HowToPlay.ShortTitle</h2>
+      <HowHossWorks />
+
+      <h2>@W.HowToPlay.TrumpTitle</h2>
+      <p>@W.HowToPlay.Trump</p>
+      <div class="cards"><TrumpLadder Trump="Suit.Spades" Part="Hoss.Ui.Table.CoachLadder.Trump" /></div>
+      <p>@W.HowToPlay.LeftBar</p>
+      <p>@W.HowToPlay.OtherSuits</p>
+      <div class="cards"><TrumpLadder Trump="Suit.Spades" Part="Hoss.Ui.Table.CoachLadder.OtherSuits" /></div>
+
+      <h2>@W.HowToPlay.BiddingTitle</h2>
+      <p>@W.HowToPlay.Bidding</p>
+      <p>@W.HowToPlay.Example</p>
+
+      <h2>@W.HowToPlay.HossTitle</h2>
+      <p>@W.HowToPlay.Alone</p>
+      <p>@W.HowToPlay.Swap</p>
+
+      <h2>@W.HowToPlay.EndTitle</h2>
+      <p>@W.HowToPlay.End</p>
+
+      <h2>@W.HowToPlay.PlayTitle</h2>
+      <p>@W.HowToPlay.Play <a href="/">@W.HowToPlay.PlayLink</a></p>
+      <p>@W.HowToPlay.FullRules <ExternalLink Href="https://github.com/david-acm/hoss/blob/main/docs/rules.md">docs/rules.md</ExternalLink></p>
+    </div>
+  </LegalPage>
+</CascadingValue>
+
+@code {
+  /// <summary>Always the public site, never the request's host.</summary>
+  private static string Address(Words words) => $"https://{GameLink.Host}{words.Links.HowToPlayPath}";
+
+  /// <summary>The words of the page's address, not the player's.</summary>
+  [Parameter, EditorRequired]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>The other language's, for the link to its page.</summary>
+  [Parameter, EditorRequired]
+  public Words Other { get; set; } = Words.Spanish;
+}

@@ -1,0 +1,302 @@
+name: Load test (staging)
+
+# One load run (issue #99, docs/staging.md) against a short-lived copy of prod, never prod itself:
+#
+#   guard     the inputs, the target group (rg-hoss-staging, never prod's), the commit has the runner; no Azure yet
+#   clear     waits for a staging group the last run left deleting to go (Azure takes over 10 min)
+#   deploy    deploy-azure.yml with target staging: a fresh rg-hoss-staging (infra/env/staging.bicepparam, the `size`
+#             asked for), the commit's image built in staging's own registry, /health/ready, the API smoke test
+#   load      the address checked again (not prod's), tools/Hoss.Load against it, then the run window's platform
+#             metrics and saved telemetry queries; all of it, with summary.json, in the artifact and the job summary
+#   teardown  ALWAYS (unless keep): deletes rg-hoss-staging, after the same guard, and checks it is gone or deleting
+#
+# Started by hand only: gh workflow run load-test.yml -R david-acm/hoss -f scenario=S1 -f tables=10 -f duration=00:10:00
+# One run at a time (a second one queues, so it never deploys over a run in progress or races its teardown).
+# Runs in the GitHub environment `staging` (OIDC subject repo:<repo>:environment:staging; owner-setup.sh --staging).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag or commit to deploy and measure (it must contain tools/Hoss.Load and infra/env/staging.bicepparam)'
+        type: string
+        default: main
+      scenario:
+        description: 'S1 steady, S2 ramp to break, S6 bot-heavy (tools/Hoss.Load)'
+        type: choice
+        options: [S1, S2, S6]
+        default: S1
+      tables:
+        description: 'Tables at the start (S1: kept running; S2, S6: the ramp starts here and adds ramp_per_minute each minute), 1-1000'
+        type: string
+        default: '10'
+      duration:
+        description: 'How long the load runs, hh:mm:ss, at most 01:00:00'
+        type: string
+        default: '00:10:00'
+      size:
+        description: 'Staging size: prod-shape (Basic, 0.5 vCPU / 1 GiB), s0 / s1 / s2 (Standard database), bigger-cpu (1 vCPU / 2 GiB), s1-bigger-cpu'
+        type: choice
+        options: [prod-shape, s0, s1, s2, bigger-cpu, s1-bigger-cpu]
+        default: prod-shape
+      ramp_per_minute:
+        description: 'S2: tables added per minute (empty: the runner''s default)'
+        type: string
+        default: ''
+      bot_share:
+        description: 'Share of 1-human + 3-bot tables, 0 to 1 (empty: the scenario''s default)'
+        type: string
+        default: ''
+      keep:
+        description: 'Debugging only: keep rg-hoss-staging after the run (it costs money until you delete it)'
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read   # deploy-azure.yml's plan job reads workflow runs
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+env:
+  # The one group a load run creates and deletes. Prod's group is refused by name (load-test.sh), whatever it is called.
+  STAGING_GROUP: rg-hoss-staging
+  PROD_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'rg-hoss-prod' }}
+
+jobs:
+  guard:
+    name: Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Deploys are on
+        if: ${{ vars.DEPLOY_ENABLED != 'true' }}
+        run: |
+          echo "::error::DEPLOY_ENABLED is not 'true' on this repository: nothing can be deployed (docs/staging.md, owner setup)."
+          exit 1
+
+      - name: Inputs and target
+        env:
+          RESOURCE_GROUP: ${{ env.STAGING_GROUP }}
+          SCENARIO: ${{ inputs.scenario }}
+          TABLES: ${{ inputs.tables }}
+          DURATION: ${{ inputs.duration }}
+          SIZE: ${{ inputs.size }}
+          RAMP_PER_MINUTE: ${{ inputs.ramp_per_minute }}
+          BOT_SHARE: ${{ inputs.bot_share }}
+        run: bash .github/scripts/load-test.sh inputs
+
+      # Fails before anything is created (and paid for) when the commit can't run a load test.
+      - name: The commit has the runner and staging
+        id: commit
+        run: |
+          set -euo pipefail
+          for f in infra/env/staging.bicepparam .github/scripts/load-test.sh; do
+            [ -f "$f" ] || { echo "::error::$INPUT_REF has no $f: pick a commit that has the staging environment."; exit 1; }
+          done
+          compgen -G 'tools/Hoss.Load/*.csproj' >/dev/null \
+            || { echo "::error::$INPUT_REF has no tools/Hoss.Load: pick a commit that has the load runner."; exit 1; }
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Load test of \`$INPUT_REF\` ($(git rev-parse --short HEAD)): $SCENARIO, $TABLES tables, $DURATION, size $SIZE" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          SCENARIO: ${{ inputs.scenario }}
+          TABLES: ${{ inputs.tables }}
+          DURATION: ${{ inputs.duration }}
+          SIZE: ${{ inputs.size }}
+
+  # Prod's deploy steps, pointed at staging: the same Bicep (infra/env/staging.bicepparam), the commit's image in
+  # staging's own registry, /health/ready and the API smoke test. No browser smoke test, and no inbox key: staging
+  # never gets the owner's secrets.
+  # A run queued behind another starts as soon as that run's teardown ends, which can be while Azure is still deleting
+  # rg-hoss-staging (it takes over 10 minutes): Bicep then fails with ResourceGroupBeingDeleted. Wait for it to go.
+  clear:
+    name: Wait for the last staging to go
+    needs: guard
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: rg-hoss-staging is not being deleted
+        run: bash .github/scripts/load-test.sh wait-gone "$STAGING_GROUP"
+
+  deploy:
+    name: Staging
+    needs: [guard, clear]
+    uses: ./.github/workflows/deploy-azure.yml
+    with:
+      target: staging
+      resource_group: rg-hoss-staging
+      ref: ${{ needs.guard.outputs.sha }}
+      size: ${{ inputs.size }}
+      live_smoke: false
+
+  load:
+    name: Load (${{ inputs.scenario }}, ${{ inputs.tables }} tables, ${{ inputs.duration }}, ${{ inputs.size }})
+    needs: [guard, deploy]
+    runs-on: ubuntu-latest
+    environment: staging
+    # The run (an hour at most) plus the build, the captures and the ingestion wait: a hung run is stopped here, and the
+    # teardown below still runs.
+    timeout-minutes: 100
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      OUT: ${{ github.workspace }}/load-out
+      FQDN: ${{ needs.deploy.outputs.fqdn }}
+      SCENARIO: ${{ inputs.scenario }}
+      TABLES: ${{ inputs.tables }}
+      DURATION: ${{ inputs.duration }}
+      RAMP_PER_MINUTE: ${{ inputs.ramp_per_minute }}
+      BOT_SHARE: ${{ inputs.bot_share }}
+      RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.guard.outputs.sha }}
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The address the deploy reported must be staging's app, and not what prod's app answers on (read from Azure).
+      - name: Guard the target address
+        run: |
+          set -euo pipefail
+          az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors
+          PROD_FQDN=$(az containerapp show -g "$PROD_RESOURCE_GROUP" -n ca-hoss-web-prod \
+            --query properties.configuration.ingress.fqdn -o tsv 2>/dev/null || true)
+          export PROD_FQDN
+          bash .github/scripts/load-test.sh fqdn "$FQDN"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # No NuGet cache here, on purpose: this job builds and runs whatever commit `ref` names, so it neither restores
+      # nor saves a cache the default branch's jobs share (cache poisoning). The restore costs a minute.
+
+      # Built before the window opens, so the metrics' window is the run.
+      - name: Build the runner
+        run: dotnet build tools/Hoss.Load -c Release
+
+      - name: Open the window
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Run the load
+        timeout-minutes: 75
+        run: bash .github/scripts/load-test.sh run "$FQDN" "$OUT"
+
+      - name: Close the window
+        id: end
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # The first login's OIDC assertion is good for 5 minutes, and the queries need a token for a new service (Log
+      # Analytics) long after it: sign in again so they get a fresh one (AADSTS700024 in load run 50975469028).
+      - name: Azure login again (after the load)
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Platform metrics of the window
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        continue-on-error: true
+        run: >
+          bash .github/scripts/load-test.sh metrics "$STAGING_GROUP"
+          "${{ steps.start.outputs.at }}" "${{ steps.end.outputs.at }}" "$OUT"
+
+      # Again just before the queries: the metrics take a while, and the queries wait 3 minutes for Application Insights.
+      - name: Azure login again (before the queries)
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Application Insights lags a few minutes; its workspace goes with the group, so the saved queries are kept here.
+      - name: Saved telemetry queries of the window
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        continue-on-error: true
+        env:
+          QUERY_DELAY_SECONDS: 180
+        run: >
+          bash .github/scripts/load-test.sh queries "$STAGING_GROUP"
+          "${{ steps.start.outputs.at }}" "${{ steps.end.outputs.at }}" "$OUT"
+
+      - name: Job summary
+        if: always()
+        run: bash .github/scripts/load-test.sh summary "$OUT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: load-out/
+          retention-days: 30
+          if-no-files-found: warn
+
+  # Always, whatever happened before (a failed deploy, a failed or cancelled run, a timeout), unless the run asked to
+  # keep staging; skipped only when the guard refused the run, since then nothing was created.
+  teardown:
+    name: Delete staging
+    needs: [guard, deploy, load]
+    if: ${{ always() && !inputs.keep && needs.guard.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Delete rg-hoss-staging
+        run: bash .github/scripts/load-test.sh teardown "$STAGING_GROUP"
+
+  kept:
+    name: Staging kept
+    needs: [guard, deploy, load]
+    if: ${{ always() && inputs.keep && needs.guard.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say how to delete it
+        run: |
+          msg="rg-hoss-staging was kept (keep: true) and costs money until it is deleted: az group delete -n rg-hoss-staging --yes"
+          echo "::warning::$msg"
+          echo "**$msg**" >> "$GITHUB_STEP_SUMMARY"

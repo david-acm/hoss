@@ -202,6 +202,10 @@ public sealed class ReactionPeekShould : UiTest
     cut.WaitForAssertion(() => cut.Find("[data-testid=reaction]"));
 
     Clock.Advance(ReactionHint.Wait - almost);
+    // The wait ran out with Ben's shout up, so the page waits once more. It decides that off the timer's continuation, on
+    // its own time: the clock moves past the shout only once the new wait is set, or the first try found the shout gone,
+    // peeked, and the full wait below ran its peek out before it was looked for (#254).
+    await Clock.TimerDueAt(Clock.GetUtcNow() + ReactionHint.Wait).WaitAsync(TimeSpan.FromSeconds(5));
     cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty("Ben's shout is up");
 
     Clock.Advance(ReactionStage.Hold + ReactionStage.Fade);

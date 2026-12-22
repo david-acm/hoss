@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Hoss.RateLimits;
 
-/// <summary>The requests that are rate limited (docs/decisions/0011-rate-limits.md).</summary>
+/// <summary>The requests that are rate limited (docs/decisions/0012-rate-limits.md).</summary>
 public enum LimitedAction
 {
   /// <summary>Opening a game: <c>POST /api/games</c>, <c>/api/games/with-bots</c> and a rematch.</summary>

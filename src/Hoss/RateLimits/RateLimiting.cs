@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Hoss.RateLimits;
 
 /// <summary>
-/// The rate limits on the wire (docs/decisions/0011-rate-limits.md): each limited request takes from the
+/// The rate limits on the wire (docs/decisions/0012-rate-limits.md): each limited request takes from the
 /// <see cref="RequestBudget"/>. Over a limit, with the <c>RateLimits</c> flag on, it answers <b>429</b> with a
 /// <c>TooManyRequests</c> ProblemDetails and <c>Retry-After</c>; with the flag off (the default) it goes through and the
 /// first refusal per limit, client and window is logged, so the limits can be tuned before they bite.

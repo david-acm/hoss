@@ -156,6 +156,7 @@ public sealed class SettingsCornerShould(HossAppFixture app)
 
     await gear.ClickAsync();
     await Assertions.Expect(sheet).ToBeVisibleAsync();
+    await Assertions.Expect(sheet).ToBeFocusedAsync();   // it takes the focus a round trip after it shows (#263)
     await page.Keyboard.PressAsync("Escape");
 
     await Assertions.Expect(sheet).ToBeHiddenAsync();
@@ -179,6 +180,7 @@ public sealed class SettingsCornerShould(HossAppFixture app)
 
     await info.ClickAsync();
     await Assertions.Expect(sheet).ToBeVisibleAsync();
+    await Assertions.Expect(sheet).ToBeFocusedAsync();   // it takes the focus a round trip after it shows (#263)
     await page.Keyboard.PressAsync("Escape");
 
     await Assertions.Expect(sheet).ToBeHiddenAsync();
@@ -259,9 +261,7 @@ public sealed class SettingsCornerShould(HossAppFixture app)
 
   private static async Task<(int Code, int PlayerId)> LobbyAsync(HttpClient api)
   {
-    var created = await api.PostAsync("/api/games", content: null);
-    created.EnsureSuccessStatusCode();
-    var code = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
     var joined = await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = "Alexandra", team = "NorthSouth" });
     joined.EnsureSuccessStatusCode();
     return (code, (await joined.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("playerId").GetInt32());

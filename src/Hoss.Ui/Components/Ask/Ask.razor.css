@@ -62,6 +62,7 @@
   gap: 10px;
 }
 
+.lead,
 .stay,
 .go {
   flex: 1 1 0;
@@ -80,6 +81,12 @@
   flex-basis: auto;
 }
 
+/* In the card's column: its height, not a share of the width. */
+.lead {
+  flex: 0 0 auto;
+}
+
+.lead,
 .stay {
   border-width: 2px;
   border-style: solid;
@@ -95,11 +102,13 @@
   color: var(--hoss-banner-text);
 }
 
+.lead:disabled,
 .go:disabled {
   opacity: .6;
   cursor: default;
 }
 
+.lead:focus-visible,
 .stay:focus-visible,
 .go:focus-visible {
   outline-width: 3px;

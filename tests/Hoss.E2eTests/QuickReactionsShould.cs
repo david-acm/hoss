@@ -284,8 +284,7 @@ public sealed class QuickReactionsShould(HossAppFixture app)
     return (code, ids);
   }
 
-  private static async Task<string> CreateGameAsync(HttpClient api) =>
-    (await ReadAsync<CreateGameResponse>(await api.PostAsync("/api/games", null))).GameId.ToString();
+  private static async Task<string> CreateGameAsync(HttpClient api) => (await NewGame.CreateAsync(api)).ToString();
 
   private static async Task PostAsync(HttpClient api, string path, object body)
   {

@@ -49,7 +49,7 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
 
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"), new() { Timeout = 15_000 });
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
-    await Assertions.Expect(page.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
+    await Assertions.Expect(page.Locator(Selectors.HandCards)).ToHaveCountAsync(6);
     await Assertions.Expect(page.Locator("[data-testid^=seat-badge-] [data-testid=bot-marker]")).ToHaveCountAsync(3);
 
     var path = new Uri(page.Url).PathAndQuery;

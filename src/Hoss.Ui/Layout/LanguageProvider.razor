@@ -32,8 +32,13 @@
 
   private bool SpanishOn => Flags.IsOn(HossFeatures.Spanish);
 
+  /// <summary>The page is on screen already (Routes): paint now, and apply the device's choice when it is read.</summary>
+  [CascadingParameter(Name = Routes.PaintAtOnceName)]
+  public bool PaintAtOnce { get; set; }
+
   protected override async Task OnInitializedAsync()
   {
+    _known = PaintAtOnce;
     Language.Changed += OnChanged;
     Language.Picked += OnPicked;
     Flags.Changed += OnFlagsChanged;

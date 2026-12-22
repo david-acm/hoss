@@ -149,8 +149,18 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   public string? Error
   {
     get => _problem?.Invoke(Words.English.Errors);
-    private set => _problem = value is null ? null : _ => value;
+    private set
+    {
+      _problem = value is null ? null : _ => value;
+      Full = FullTables.None;
+    }
   }
+
+  /// <summary>
+  /// Which tables were full when the last call was a new table turned away (docs/table-limits.md): the landing page says so
+  /// and offers a way on. Cleared with <see cref="Error"/>.
+  /// </summary>
+  public FullTables Full { get; private set; }
 
   /// <summary>The last failure in <paramref name="words"/>' language (the page's), or null.</summary>
   public string? ErrorIn(Words words) => _problem?.Invoke(words.Errors);
@@ -313,6 +323,78 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       Game = read;
     Notify();
   }
+
+  /// <summary>
+  /// Whether a <c>GameChanged</c> push's view is applied when it safely can be, instead of always re-reading (issue 405,
+  /// docs/decisions/0011-apply-the-push.md). The table page sets it from the <c>PushPayload</c> flag; off, every push
+  /// re-reads, as before.
+  /// </summary>
+  public bool ApplyPushes { get; set; }
+
+  /// <summary>
+  /// Answers a <c>GameChanged</c> push (issue 405). With <see cref="ApplyPushes"/> off it re-reads, as always. On, it applies
+  /// <paramref name="pushed"/> (the public view, no viewer) over the shown view, keeping this seat's own cards, when
+  /// nothing private can have changed (<see cref="CanApply"/>), skips a push no newer than the shown view, and otherwise
+  /// re-reads. <paramref name="pushed"/> is null for a reconnect's catch-up, which always re-reads.
+  /// </summary>
+  public async Task<PushHandling> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
+  {
+    if (ApplyPushes && pushed is not null && !ReadErrorShowing && Game is { } shown && shown.GameId == pushed.GameId
+      && pushed.GameId == GameId)
+    {
+      if (pushed.Version <= shown.Version)
+        return PushHandling.Skipped;   // nothing newer than the table shown (#94's guard)
+
+      if (CanApply(shown, pushed))
+      {
+        Game = pushed with
+        {
+          Hand = shown.Hand,
+          ReceivedCard = shown.ReceivedCard,
+          LegalPlays = [],
+          LegalBids = [],
+          Advice = null,
+          TraceParent = null,
+        };
+        Notify();
+        return PushHandling.Applied;
+      }
+    }
+
+    await RefreshAsync(ct);
+    return PushHandling.Reread;
+  }
+
+  /// <summary>
+  /// A failed read's error is showing (it couldn't reach the table, or the read failed): only a read that gets through
+  /// takes it away, so a push is answered with one rather than applied or skipped.
+  /// </summary>
+  private bool ReadErrorShowing => Error is { } error && (error == Unreachable || error == _readError);
+
+  /// <summary>
+  /// Whether <paramref name="pushed"/> can stand in for this seat's own read: same game and hand, this seat's card count
+  /// and the partner ask unchanged, and not this seat's turn (only its own read carries LegalPlays, LegalBids and Advice).
+  /// Never in the lobby, whose push carries no series (only a finished game's does), and never for the lone player or
+  /// their partner before the lone hand's first trick is won: the partner's card changes the lone hand but not its count,
+  /// so a missed push would leave the hand from before the swap.
+  /// </summary>
+  private bool CanApply(GameResponse shown, GameResponse pushed)
+  {
+    if (PlayerId is not { } me || shown.Players.FirstOrDefault(p => p.PlayerId == me) is not { } mine)
+      return false;   // a spectator, or not seated yet: keep it simple and re-read
+    var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
+    return pushedMine is { Left: false }
+      && shown.Stage != GameStage.Lobby && pushed.Stage != GameStage.Lobby
+      && pushed.HandNumber == shown.HandNumber
+      && pushedMine.Seat == mine.Seat
+      && pushedMine.Cards == shown.Hand.Count
+      && pushed.PartnerAsk == shown.PartnerAsk
+      && pushed.CurrentSeat != mine.Seat
+      && (!InTheLoneHand(shown, mine.Seat) && !InTheLoneHand(pushed, mine.Seat) || pushed.TricksTaken is { NorthSouth: > 0 } or { EastWest: > 0 });
+  }
+
+  /// <summary>Whether <paramref name="seat"/> plays alone in <paramref name="view"/>'s hand, or sits out as the lone player's partner.</summary>
+  private static bool InTheLoneHand(GameResponse view, int seat) => view.LoneSeat == seat || view.SittingOut == seat;
 
   /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
   private string? _readError;
@@ -699,7 +781,12 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     var detail = response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(problem?.Detail) ? problem.Detail : null;
     var title = problem?.Title;
     var status = (int)response.StatusCode;
-    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status));
+    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status), title switch
+    {
+      ProblemTitles.TablesFull => FullTables.All,
+      ProblemTitles.BotTablesFull => FullTables.Bots,
+      _ => FullTables.None,
+    });
     return false;
   }
 
@@ -717,9 +804,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     return true;
   }
 
-  private int? Fail(Func<ErrorWords, string> problem)
+  private int? Fail(Func<ErrorWords, string> problem, FullTables full = FullTables.None)
   {
     _problem = problem;
+    Full = full;
     Notify();
     return null;
   }
@@ -727,4 +815,25 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private void Notify() => Changed?.Invoke();
 
   private sealed record Problem(string? Title, string? Detail);
+}
+
+/// <summary>Which tables were full as a new one was turned away: none, the bot tables only (friends still get in), or all.</summary>
+public enum FullTables
+{
+  None,
+  Bots,
+  All,
+}
+
+/// <summary>What <see cref="GameSession.OnPushAsync"/> did with a push.</summary>
+public enum PushHandling
+{
+  /// <summary>The push's public view was shown, with this seat's own cards kept.</summary>
+  Applied,
+
+  /// <summary>The push was no newer than the view shown: nothing changed.</summary>
+  Skipped,
+
+  /// <summary>The game was read again as this seat (the push was not applied).</summary>
+  Reread,
 }

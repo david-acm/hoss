@@ -80,7 +80,7 @@ public static class HossUi
 
   /// <summary>
   /// A session's client: the shared handler, the API's address, and the web host's relay key when it has one (the web
-  /// host's sessions call the API from the host itself, so the rate limits count them overall only; ADR 0011).
+  /// host's sessions call the API from the host itself, so the rate limits count them overall only; ADR 0012).
   /// </summary>
   private static HttpClient Http(IServiceProvider sp)
   {

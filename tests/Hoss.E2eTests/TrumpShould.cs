@@ -31,7 +31,7 @@ public sealed class TrumpShould(HossAppFixture app)
     var chooser = await OpenAsync(code, winner);
     var watcher = await OpenAsync(code, other);
     await Assertions.Expect(chooser.Locator("[data-testid=status]")).ToHaveTextAsync("NAME TRUMP");
-    await Assertions.Expect(chooser.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
+    await Assertions.Expect(chooser.Locator(Selectors.HandCards)).ToHaveCountAsync(6);
     await Assertions.Expect(watcher.Locator("[data-testid=trump-suit-Hearts]")).ToHaveCountAsync(0);
 
     await chooser.ClickAsync("[data-testid=trump-suit-Spades]");
@@ -47,7 +47,7 @@ public sealed class TrumpShould(HossAppFixture app)
   /// </summary>
   private static async Task<(int Code, int[] Ids)> DealAndBidAsync(HttpClient api)
   {
-    var code = (await ReadAsync(await api.PostAsync("/api/games", content: null))).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
 
     var bySeat = new Dictionary<int, int>();
     foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })

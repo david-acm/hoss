@@ -3,6 +3,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Tables;
 using Hoss.Telemetry;
 using JasperFx.Events;
 using JasperFx.Events.Projections;
@@ -46,15 +47,23 @@ public static class CritterStack
     // One log line per game milestone, after the commit, whoever appended (docs/telemetry.md).
     services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(new GameMilestones(sp.GetRequiredService<ILogger<GameMilestones>>())));
 
+    // How many tables are in play, and the door for a new one (docs/table-limits.md): counted after each commit, in memory.
+    services.AddSingleton<TablesInPlay>();
+    services.AddSingleton<Features.TablesFull>();
+    services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(sp.GetRequiredService<TablesInPlay>()));
+    services.AddHostedService<TablesRestore>();   // after AddPolecat's schema, before the web server listens
+
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();
     // Quick reactions: one per seat per 3 s, remembered in memory (Realtime/GameHub.React).
     services.TryAddSingleton(TimeProvider.System);
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
-    services.AddSingleton<RateLimits.RequestBudget>();       // the rate limits' counts (docs/decisions/0011-rate-limits.md)
+    services.AddSingleton<RateLimits.RequestBudget>();       // the rate limits' counts (docs/decisions/0012-rate-limits.md)
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
     services.AddSingleton<TurnMetrics>();                    // per-turn think-time histogram (docs/telemetry.md)
+    services.AddSingleton<BotMetrics>();                     // bot lateness and queue wait (docs/telemetry.md)
+    services.AddSingleton<HubMetrics>();                     // the game hub's live connections (docs/telemetry.md)
 
     // Data requests (docs/data-requests.md): run by the redact-player and remove-feedback commands, never over HTTP.
     services.AddSingleton<DataRequests.PlayerRedaction>();

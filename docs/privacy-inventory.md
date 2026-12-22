@@ -79,7 +79,9 @@ game updates to our own server only.
 Insights browser script.
 
 - Requests (path and query, status, duration, user agent; not `/health/*`), SQL and HTTP dependencies, Wolverine and
-  Polecat spans and metrics, exceptions, standard metrics.
+  Polecat spans and metrics, exceptions, standard metrics. Aggregated metrics with fixed tags and no game, seat, player
+  or visit (`src/Hoss/Telemetry`): turn duration, bot queue wait and lateness, the game hub's open connections; and
+  ASP.NET Core's Hosting, Kestrel and SignalR connection meters (`Telemetry.ServerMeters`).
 - Logs: Warning+ from everything, Information+ from `Hoss.*`. Domain lines: `Hoss.Features.Rejection` (`RuleBroken`,
   `GameId`) and `Hoss.Telemetry.GameMilestones` (`GameCreated`, `PlayerJoined` + `Seat`/`Team`, `BotSeated` + `Seat`/`Level`,
   `HandDealt` + `HandNumber`/`Dealer` seat, `HandScored` + `Team`/`Points`, `GameWon` + `Team`, `RematchStarted` +
@@ -102,7 +104,7 @@ Insights browser script.
   player), so the players' re-reads join the move's trace.
 - Milestone lines and usage events reach Application Insights as customEvents `Hoss.<Name>`; the dashboard
   (`infra/modules/telemetry-dashboard.bicep`, in the same resource group) only reads them.
-- **Rate limit lines** (`Hoss.RateLimits`, [ADR 0011](decisions/0011-rate-limits.md)): the limit, the action, whether it
+- **Rate limit lines** (`Hoss.RateLimits`, [ADR 0012](decisions/0012-rate-limits.md)): the limit, the action, whether it
   was enforced, and a client tag (8 hex characters of an HMAC of the address with a random per-process salt). **Never the
   address.** The counts behind the limits are in memory only, keyed by address, and gone on restart.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
@@ -151,6 +153,9 @@ server and telemetry holds for it too. What differs:
 - **None in the page**: fonts are self-hosted woff2 (`src/Hoss.Ui/wwwroot/fonts`, `Theme/HossFonts.cs`); MudBlazor's
   CSS/JS and Blazor's script come from our own host (`src/Hoss.Web/Components/App.razor`), and so does the music
   (`src/Hoss.Ui/wwwroot/music`). No Google Fonts, no CDN, no music or analytics or ad scripts.
+- **Apple**: handles the payment for an optional tip in the iOS app (StoreKit, `src/Hoss.Shell/Platforms/iOS/NativeTips.cs`;
+  only with the `TipJar` flag on). The app reads each tip's price and the purchase's id and result to finish it, stores
+  only `hoss-supporter` (above), and sends our server only the usage events `TipSheetOpened` and `TipThanked`.
 - **GitHub**: only when a player follows the support page's links (issues, `docs/rules.md`).
 
 ## Not collected

@@ -27,11 +27,16 @@ jobs:
     # Which jobs this change needs (.github/scripts/ci-scope.sh, docs/ci-scope.md). CI itself always runs, so the
     # required "CI result" check always appears; each job below runs only when its output here is true, and "CI result"
     # counts a job skipped as not needed as a pass. A docs-only change runs this job and "CI result" only.
+    # On a push to main it first asks whether the PR merged as this commit already proved this exact tree green in its
+    # own CI run; if so, no job reruns and "CI result" names that run (docs/ci-scope.md, a merge CI already proved).
+    # Any doubt runs the push's normal scope. actions/pull-requests: read are for that proof, on this job only.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       issues: read
+      actions: read
+      pull-requests: read
     outputs:
       # The quarantined flaky tests ("<issue>\t<test>" lines; .github/scripts/quarantine.sh): every test step below
       # leaves them out through test-retry.sh (QUARANTINE), and quarantine-nightly.yml runs them.
@@ -44,6 +49,9 @@ jobs:
       image: ${{ steps.scope.outputs['image'] }}
       sql-image: ${{ steps.scope.outputs['sql-image'] }}
       release-notes: ${{ steps.scope.outputs['release-notes'] }}
+      # Set when the PR's CI run proved this merged tree (push to main only): its number and run URL, for "CI result".
+      proven-pr: ${{ steps.scope.outputs['proven-pr'] }}
+      proven-run: ${{ steps.scope.outputs['proven-run'] }}
     steps:
       # Two commits: on a PR the merge commit and its first parent (the base it is merged into); on a push, the script
       # fetches the push's `before` commit itself.
@@ -56,6 +64,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
+          REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/ci-scope.sh --git
 
       # Read once here, so every test job of the run leaves out the same tests. A PR that closes a quarantined test's
@@ -159,6 +170,13 @@ jobs:
         run: |
           shellcheck infra/scripts/owner-setup.sh tests/scripts/owner-setup.test.sh tests/scripts/fakes/*
           bash tests/scripts/owner-setup.test.sh
+
+      # The load-test workflow's steps (load-test.yml, docs/staging.md): the guards that keep a run off prod, the runner's
+      # command line, the captures, the summary and the teardown, against a fake az and dotnet.
+      - name: Script tests (load-test.sh)
+        run: |
+          shellcheck .github/scripts/load-test.sh tests/scripts/load-test.test.sh
+          bash tests/scripts/load-test.test.sh
 
       # The deploy's free-offer exit (prod's database moving to Basic), against the same fake az.
       - name: Script tests (leave-free-tier.sh)
@@ -581,13 +599,13 @@ jobs:
           # Plus ~30 s per step before the first test, and ~3 min of build, SQL Server and browser start-up per job.
           # The heaviest: ButtonCornersShould ~197 -> ~250 s, ChristmasShould ~131 -> ~181 s, PhoneFitShould ~165 -> ~174 s.
           - shard: 1   # ~342 s on main -> ~434 s with #352
-            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould
+            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould SharedLinkShould
           - shard: 2   # ~341 s on main -> ~437 s with #352
             e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould
           - shard: 3   # ~339 s on main -> ~437 s with #352
             e2e_classes: PhoneFitShould GreetingShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould TrumpShould
           - shard: 4   # ~345 s on main -> ~433 s with #352
-            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould
+            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -807,7 +825,8 @@ jobs:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
     # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
-    # skip is one the `changes` job asked for (docs/ci-scope.md).
+    # skip is one the `changes` job asked for (docs/ci-scope.md). On a merge its PR's CI already proved, it is green with
+    # every test job skipped and names that PR and run.
     needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes, flaky-issues]
     if: always()
     runs-on: ubuntu-latest

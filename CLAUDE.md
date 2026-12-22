@@ -40,6 +40,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
+  Features/TablesFull.cs      the door for a new table (CreateGame, PlayWithBots only): 400 BotTablesFull (friends still get in) or TablesFull, + Retry-After + one log line
+  Tables/                     TableLimits (Hoss:TableLimits:Bots/Friends, unset = no limit), TablesInPlay (the count, in memory, fed
+                              by a session listener), TablesRestore (recounts after a restart); docs/table-limits.md
   Features/GameChanged.cs     the one realtime notification every appending slice cascades
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
@@ -47,7 +50,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
-  RateLimits/                 middleware ahead of the API and /_blazor (ADR 0011): RateLimitRules (which POSTs, the numbers),
+  RateLimits/                 middleware ahead of the API and /_blazor (ADR 0012): RateLimitRules (which POSTs, the numbers),
                               RequestBudget (fixed UTC windows in memory, per client + overall), ClientAddress (the
                               ingress's X-Forwarded-For entry); the pages' own calls prove Hoss.Shared's RelayKey and are
                               counted overall only; 429 TooManyRequests with the RateLimits flag on, one Warning with it off
@@ -103,7 +106,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               the host's opener in the app), Sharing (the lobby's INVITE: the browser's Web Share
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
-src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, appsettings, Telemetry.cs (OpenTelemetry ->
+src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Components/LinkPreview (the title, description and
+                              Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
                               their VisitId), FeatureFlagsSetup.cs
@@ -245,8 +249,15 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
 than the view it shows, since replies can finish out of order, and a re-read of a game it has left (the old game
 answering after the page moved to its rematch). Wolverine runs a game's pushes in parallel, so they can arrive out of
-order; the page ignores the payload and re-reads, and the SignalR client hands one connection's pushes over one at a
-time (`OrderingShould`, #94). A command that gets **409** (it raced another
+order; the page re-reads, and the SignalR client hands one connection's pushes over one at a
+time (`OrderingShould`, #94). **Applying the push (#405, [ADR 0011](docs/decisions/0011-apply-the-push.md), flag
+`PushPayload`, off by default):** `GameHubClient.GameChanged` hands the handler the pushed view (null on a reconnect's
+catch-up) and `GameSession.OnPushAsync` answers it: with `ApplyPushes` off (the lobby page; the table page sets it from the
+flag) it re-reads; on, it shows the pushed public view with the seat's own `Hand` and `ReceivedCard` kept when nothing
+private can have changed (newer `Version`, same hand, the seat's card count and `PartnerAsk` unchanged, not its turn, not
+the lobby, not the lone player or partner before a lone hand's first trick, no read error showing), skips a push no newer
+than the view, and otherwise re-reads (`PushPayloadShould`). So the push carries every public field the read has
+(`GameChangedShould`: push equals read; the finished game's `Series` included, a lobby push none). A command that gets **409** (it raced another
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
@@ -335,6 +346,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job (`.github/scripts/chaos-summary.sh`, tested by `tests/scripts/chaos-summary.test.sh`) tables the seeds run, passed and failed, with each failing seed's invariant and repro, and fails the run when a seed failed or a planned seed left no outcome (the shards stay `continue-on-error`, so every shard still uploads). Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue (the summary job's last step does it, from the nightly and main only: `ci-issues.sh chaos`, one open issue per failing seed, "Chaos: seed <n> broke an invariant", label `chaos`, with its invariant and repro, a comment per run it failed in; `issues: write` on that job alone) and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
 | Store screenshots | `Hoss.E2eTests` (`StoreScreenshotsShould`; `Category=StoreScreenshots`) | the App Store frames ([`store/README.md`](store/README.md)): six screens at iPhone 6.9" and iPad 13" (device pixels), both themes, English and Spanish, out of season, every flag on, into `test-results/store/<locale>/<device>/`. By hand only: it does nothing without `HOSS_STORE_SHOTS=1`, no E2E shard lists it (the shards filter `Category=E2E`, and `test-shards.sh` counts only that category), and `.github/workflows/store-screenshots.yml` (dispatch) runs it and uploads the PNGs. The listing text beside it is checked by `tests/scripts/store-listing.test.sh` (Build & test). |
 | Bot strength | `Hoss.Tests` (`Features/Bots/BotStrengthShould`; `Category=BotStrength`) | the bots' strength bars over seeded matches (`BotMatch`: each seed from both sides; Medium and Hard over Easy above 90%, Hard over Medium above 80%, equal levels splitting the seats 40-60%, Hard set on under 18% of the bids it wins against Medium) and 100-game tables mixing Hard with the other levels (every game finishes, Hard goes alone too). A minute of Hard games (far longer under coverage), so never per PR: CI's unit step, `prepush.sh` and `coverage.sh` filter `Category!=BotStrength`, and `.github/workflows/bot-strength-nightly.yml` runs it (nightly cron or dispatch with `seeds`; a missed bar fails the run, the win rates go to the job summary). PRs keep a quick Hard check in `BotSimulationShould` (a few mixed tables, no rejected move; Hard wins most of six games against Medium and is set on under a quarter of its bids there). Locally: `dotnet test tests/Hoss.Tests --filter Category=BotStrength` (`HOSS_BOT_MATCH_SEEDS=1000` measures 2000 games a match). |
+| Load | `tools/Hoss.Load` (a console, in `Hoss.sln`; its pure parts tested in `Hoss.Tests/Load`) | how much play a deployed copy holds (#99): NBomber virtual tables of the real `GameSession` + `GameHubClient` (4 people, or 1 person + 3 bots) against a short-lived **staging** copy of prod, never prod (`TargetGuard`: exit 2); scenarios S1 steady, S2 ramp to break, S6 bot-heavy; NBomber's reports plus `summary.json` (per route and step p50/p95/p99, push to re-read, hub connect, bot lateness) and `games.txt`. Never a `dotnet test`; run by `load-test.yml`. [`docs/load-testing.md`](docs/load-testing.md) (NBomber is free for personal use only). |
 
 **Chaos harness** (#90; `tests/Hoss.WebTests/Harness/Chaos`, registered only by `ChaosAppFixture`, which `ChaosIsolationShould`
 keeps out of production). One SQL Server container for the `ChaosCollection`; the real hub (not `RecordingHubContext`);
@@ -542,7 +554,7 @@ it: **`bash tests/scripts/prepush.sh`** (build, both fast suites with coverage, 
 scripts changed since `origin/main`, and the coverage gate without WebTests; `--slow PlayCardShould --slow SmokeShould`
 adds named WebTests/E2E classes; `--base <ref>` changes the base; stops at the first failure). The **full** WebTests
 and E2E suites, the container image build, CodeQL, the vulnerable-package scan and the deploy checks run in CI
-only (the container image vulnerability scan runs once per prod release, below): CI repeats everything on a clean machine against the merged state, and its result is the one that counts.
+only (the container image vulnerability scan runs once per prod release, below): CI repeats everything on a clean machine against the merged state (the PR's run already tests that tree: see the push to `main` below), and its result is the one that counts.
 Several agents sharing one machine each starting full suites (one SQL Server container per collection) is what
 crashed Docker and filled the disk. A PR's verification section says which tests ran locally (with counts and
 filters) and that the rest is left to CI; it never reports a suite as run when only CI ran it.
@@ -575,7 +587,7 @@ job `needs: [changes]` and runs only on its output: [`docs/ci-scope.md`](docs/ci
 kind of change by `tests/scripts/ci-scope.test.sh`, which also checks the path filters of deploy.yml, ios-release.yml,
 ios-shell.yml (none: it runs on every PR) and security.yml), then all jobs in parallel except the last: **Build & test** (build,
 unit tests, bUnit tests, the integration tests without `Category=Chaos`, a codegen drift check (`codegen write` then
-`git diff --exit-code`), the JS unit tests, and the script tests: owner setup, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
+`git diff --exit-code`), the JS unit tests, and the script tests: owner setup, load test, coverage gate, prepush, test-retry, CI issues, chromium-deps, test shards, CI result, image scan, the iOS release scripts, the Mac runner retry),
 **Chaos (1-3)** (the chaos experiments, split by class), **E2E (Playwright, 1-4)**, **Deploy smoke scripts**,
 **Container image**, then **Coverage gate**, which needs Build & test, the chaos shards and the E2E shards, **Flaky test issues** (files
 the retried tests, see Flaky tests above), and last **CI result**. The E2E and Chaos shards
@@ -601,7 +613,11 @@ tested by `tests/scripts/chromium-deps.test.sh`). The iOS app has its own workfl
 only when each succeeded or was skipped as not needed (a job `changes` said is needed fails it when skipped); it is the check main's ruleset requires (settings for the owner:
 [`docs/ci-merge-gate.md`](docs/ci-merge-gate.md)), and `tests/scripts/ci-result.test.sh` fails when a new job is left
 out of its `needs`. A PR's new push cancels its older run; a run on `main` is never cancelled (one concurrency group
-per commit), so every merged commit gets a result. The prod deploy and the TestFlight release likewise start only for
+per commit), so every merged commit gets a result. **A push to `main` reruns nothing its PR proved:** `ci-scope.sh`
+skips every job but SQL Server image when the commit is one PR's squash merge whose tree is the PR head's tree (the head
+contained the previous main) and ci.yml's newest `pull_request` run on that head passed with `CI result` green; `CI result`
+on `main` is then green and names that PR and run. Any doubt (a direct push, a fork, a mismatch, a run not green, an API
+error, another event) runs the normal scope ([`docs/ci-scope.md`](docs/ci-scope.md#a-merge-ci-already-proved)). The prod deploy and the TestFlight release likewise start only for
 their own paths: no deploy for docs, tests, CI-only or `src/Hoss.Shell` changes; no release for docs, server code, infra,
 tests or non-iOS workflows (`src/Hoss.Shared` counts whole: the app compiles all of it; [`docs/ci-scope.md`](docs/ci-scope.md)).
 
@@ -653,7 +669,13 @@ feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Le
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
-summary is one component, `Components/HowHossWorks`, shared by the info sheet and the support page.
+summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+
+**How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
+`docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
+search engines read it in the first HTML; every other page stays unrendered until its circuit (one `GameSession` a page
+load). `Routes.PaintAtOnce` lets the theme and language providers paint at once there, so it never blanks; a neon player
+opening it directly sees the wooden table until the stored theme is read. Its language is its address's, flag or no flag.
 
 **Health** (`src/Hoss.Web/Health.cs`, ASP.NET Core health checks): `/health/live` runs no check (startup and
 liveness probes, never touches SQL); `/health/ready` reads the event store (readiness probe; a resuming database
@@ -755,6 +777,11 @@ database user when `infra/` and the deploy inputs are unchanged since the last r
 docs/deploy.md#how-a-deploy-runs); dev runs in the GitHub environment `dev` (OIDC subject `repo:david-acm/hoss:environment:dev`),
 prod in none (subject stays the `main` branch), each in its own `concurrency` group. Owner setup:
 `infra/scripts/owner-setup.sh --dev`. Docs: [`docs/deploy.md`](docs/deploy.md#the-dev-environment).
+**Staging and load tests** ([`docs/staging.md`](docs/staging.md), #99): **Load test (staging)** (`load-test.yml`, dispatch
+only) creates `rg-hoss-staging` from `infra/env/staging.bicepparam` (prod's shape or a bigger `size`; its own registry and
+2 GB-capped telemetry; no shared flag store) through `deploy-azure.yml` (`target: staging`, environment `staging`), runs
+`tools/Hoss.Load` against it, saves the run's metrics and queries, and **always deletes the group**; never prod
+(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Owner setup: `owner-setup.sh --staging`.
 
 **Deploy smoke tests** (`.github/workflows/deploy-azure.yml`, for prod and dev): after `infra/scripts/wait-ready.sh` sees `/health/ready`
 answer 200, the deploy job
@@ -834,6 +861,10 @@ a title it does not know. Content endpoints for shouts and coach text wait until
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
   music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
+- **Update only the PR that merges next (#223):** `main` takes only up-to-date branches, so every merge leaves the other
+  open PRs behind. Bring one branch up to date at a time: the PR next to merge, and only once its own `CI result` is
+  green. Leave the others behind until their turn; updating them all reruns 10-17 minutes of CI each, and the next merge
+  wastes it.
 
 ### Autonomy boundaries (AI agents)
 Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or

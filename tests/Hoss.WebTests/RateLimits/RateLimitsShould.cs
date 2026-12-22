@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Hoss.WebTests.RateLimits;
 
 /// <summary>
-/// The rate limits on the wire (docs/decisions/0011-rate-limits.md): with the <c>RateLimits</c> flag on, a request past
+/// The rate limits on the wire (docs/decisions/0012-rate-limits.md): with the <c>RateLimits</c> flag on, a request past
 /// a limit is a 429 ProblemDetails with <c>Retry-After</c>; with it off (the default) it goes through and is logged once.
 /// The web pages' own calls (the relay key) skip the per-client limits. The numbers themselves are pinned in
 /// <c>Hoss.Tests</c>; this opens games, the cheapest limited request.

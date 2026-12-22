@@ -2,7 +2,7 @@ using Hoss.RateLimits;
 
 namespace Hoss.Tests.RateLimits;
 
-/// <summary>Which requests are limited, and the owner's numbers for each (docs/decisions/0011-rate-limits.md).</summary>
+/// <summary>Which requests are limited, and the owner's numbers for each (docs/decisions/0012-rate-limits.md).</summary>
 public class RateLimitRulesShould
 {
   [Theory]

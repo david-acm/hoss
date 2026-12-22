@@ -33,6 +33,7 @@ public static class AppApiRecorder
   public static readonly IReadOnlySet<string> Composites = new HashSet<string>
   {
     nameof(GameSession.PlayWithFriendsAsync),
+    nameof(GameSession.OnPushAsync),   // a re-read (RefreshAsync) or nothing at all: the push's view is applied (#405)
   };
 
   public static async Task<AppApiContract> RecordAsync()

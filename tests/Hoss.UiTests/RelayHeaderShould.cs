@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The web pages' own API calls carry the web host's relay key (docs/decisions/0011-rate-limits.md), so the server can
+/// The web pages' own API calls carry the web host's relay key (docs/decisions/0012-rate-limits.md), so the server can
 /// tell them from a client's and skip the per-client limits. A host with no key (the iOS app) sends none.
 /// </summary>
 public class RelayHeaderShould

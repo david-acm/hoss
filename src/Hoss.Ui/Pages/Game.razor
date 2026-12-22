@@ -1367,9 +1367,9 @@
     return _lesson.Follow(view, paused: _summary is not null && !_summaryWaits);
   }
 
-  private void CoachOk()
+  private void CoachOk(CoachTip tip)
   {
-    if (_lesson is not null && View is { } view && _lesson.Dismiss(view))
+    if (_lesson is not null && View is { } view && _lesson.Dismiss(view, tip))
       EndLesson();
   }
 
@@ -1397,7 +1397,11 @@
   private string? BidHintOf(TableView view) =>
     view.IsMyBid && Settings.Guided && Flags.IsOn(HossFeatures.BidHint) ? BidHint.For(view.Advice, W) : null;
 
-  private Task OnGameChangedAsync() => InvokeAsync(() => Session.RefreshAsync());
+  private Task OnGameChangedAsync(GameResponse? pushed) => InvokeAsync(() =>
+  {
+    Session.ApplyPushes = Flags.IsOn(HossFeatures.PushPayload);   // issue 405: apply the push's view when safe, else re-read
+    return Session.OnPushAsync(pushed);
+  });
 
   public async ValueTask DisposeAsync()
   {

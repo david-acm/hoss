@@ -82,10 +82,12 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
 
   // --- 3. A transient failure on GET /api/games/{id} during a refresh ---
 
-  [Fact]
-  public async Task Keep_the_last_good_view_when_a_refresh_fails_and_recover_on_the_next_push()
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]   // #405: with the push's view applied where safe, the error still clears on the next push
+  public async Task Keep_the_last_good_view_when_a_refresh_fails_and_recover_on_the_next_push(bool applyPushes)
   {
-    var (gameId, ann, bob) = await LobbyAsync();
+    var (gameId, ann, bob) = await LobbyAsync(applyPushes);
     var shown = ann.Session.Game!.Version;
     var heard = ann.PushesReceived;
     using (var push = Pushes.Hold(gameId))
@@ -186,7 +188,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     ann.Session.Error.Should().BeNull();
     (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1);
     await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [ann], before + 1);
-    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(1, "the bot dealer dealt once the database was back");
+    (await LedgerAsync(gameId)).Deals(hand: 1).Should().Be(1, "the bot dealer dealt once the database was back");
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 

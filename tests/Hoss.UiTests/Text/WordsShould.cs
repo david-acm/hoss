@@ -97,6 +97,7 @@ public sealed class WordsShould
   // Lines that are the same in both languages on purpose: names, codes, a word Spanish borrows.
   private static readonly HashSet<string> SameInBoth =
   [
+    "Landing.TablesFullOk",   // OK
     "Feedback.Category(Idea)",
     "Support.Pizza",
     "Table.PairingVs",

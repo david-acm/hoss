@@ -88,8 +88,9 @@ public sealed class SummaryReadiness(TimeProvider clock)
 
     using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
     var runsOut = Task.Delay(delay, clock, stop.Token);
-    await Task.WhenAny(entry.AllReady.Task, runsOut);
-    await stop.CancelAsync();
+    // ConfigureAwait(false): the wait never needs its caller's context to finish (#366, #367).
+    await Task.WhenAny(entry.AllReady.Task, runsOut).ConfigureAwait(false);
+    await stop.CancelAsync().ConfigureAwait(false);
     ct.ThrowIfCancellationRequested();
   }
 

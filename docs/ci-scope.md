@@ -31,6 +31,7 @@ its macOS **compile** (`ios-compile-needed.sh`), the rest run only its two Linux
 | `Dockerfile`, `.dockerignore` | Container image | ✓ | – | – | ✓ |
 | `contracts/**` (App API compatibility) | Build & test, SQL Server image | – | – | – | ✓ |
 | `store/**` listing text (`*.txt`; its `*.md` are docs) | Build & test (`store-listing.test.sh`), SQL Server image | – | – | – | ✓ |
+| The load runner (`tools/Hoss.Load/**`, [load-testing.md](load-testing.md)) | Build & test (it is in `Hoss.sln`; its tests are in `Hoss.Tests`), SQL Server image | – | – | its `.csproj` only (any project file) | ✓ |
 | Tests only (`tests/**`) | ✓ all but Container image | – | – | – | ✓ |
 | `ci.yml`, CI or deploy scripts (`.github/**`) | ✓ all | deploy's own files only | – | – | ✓ |
 | iOS workflows, actions and scripts (`ios-*.yml`, `.github/actions/ios-*`, `ios-*.sh`, setup-maui, ...) | ✓ all | – | ✓ (not `ios-compile-needed.sh`: it changes no app) | ✓ | ✓ |
@@ -51,7 +52,8 @@ Dependabot's PRs follow the same rows (NuGet bump, Actions bump).
 `main`'s merge gate requires the check **CI result** on every PR ([ci-merge-gate.md](ci-merge-gate.md)). A workflow
 skipped by a path filter reports no check at all, so a PR it skipped could never merge. So `ci.yml` has no path filter.
 Its first job, **What changed** (`changes`), lists the changed files (a PR: the merge commit against its base; a push:
-`before..sha`) and `ci-scope.sh` says which jobs they need:
+`before..sha`) and `ci-scope.sh` says which jobs they need (a push to `main` that its PR's CI already proved needs none:
+[below](#a-merge-ci-already-proved)):
 
 | A changed file under | needs |
 |---|---|
@@ -60,6 +62,7 @@ Its first job, **What changed** (`changes`), lists the changed files (a PR: the 
 | `infra/` `.bicep`, `.bicepparam`, `.sql` | nothing (deploy.yml's Bicep build + lint checks them on the PR) |
 | `infra/scripts/` | Build & test (their script tests), Deploy smoke scripts, SQL Server image |
 | `Dockerfile`, `.dockerignore` | Container image |
+| `tools/Hoss.Load/` (the load runner) | Build & test (the solution builds it; `Hoss.Tests/Load` tests it), SQL Server image |
 | `docker-compose.yml`, other `infra/` files, `contracts/`, `store/` | Build & test (`SqlServerImageShould` reads every `.yml`/`.json` file; the App API check reads `contracts/`; the listing check reads `store/`), SQL Server image |
 | `tests/` | every job but Container image |
 | anything else (`src/`, `.github/`, build-wide files, a new path) | every job |
@@ -76,6 +79,42 @@ fails when a new job is not wired that way.
 every gated job would be skipped). The same holds for **SQL Server image**: skipped because no SQL Server job runs, it
 passes; needed but failed (the image could not be pulled), it fails, and so does each SQL Server job it then skipped. A docs-only PR therefore shows **What changed** and **CI result**, both green, and
 merges.
+
+## A merge CI already proved
+
+`main`'s ruleset requires a PR to be **up to date** with `main` before it merges (and `CI result` green on its head). So
+when a PR is squash-merged, the new `main` commit's tree is exactly the PR head's tree, and the PR's own CI run (on
+`refs/pull/N/merge`, whose tree is that same tree while the head contains `main`) already ran every needed job on it. A
+second full run on the push to `main` (about 50 minutes of runners per merge) would only test the same tree again.
+
+So on a **push to `main`**, before listing files, `ci-scope.sh` tries to prove the merge, and skips the rerun only when
+all of this holds:
+
+1. the push is one commit on top of the previous `main` (its parent is the push's `before`);
+2. exactly one PR is merged into `main` as this commit (`GET /repos/{repo}/commits/{sha}/pulls`: `merged_at` set, base
+   `main`, `merge_commit_sha` = this commit), and its head is in this repository, not a fork;
+3. this commit's tree is the PR head's tree;
+4. the PR's head contained the previous `main` commit (compare: `behind_by` 0), so the run's merge ref had that tree too;
+5. the newest `ci.yml` run on that head is a `pull_request` run of this repository, completed and successful, and its
+   **CI result** job succeeded.
+
+Then every job is skipped as not needed except **SQL Server image** (a few seconds on a cache hit: it keeps `main`'s
+cache entry current, the one every PR reads, so a digest bump is pulled once rather than once per PR). **CI result** is
+green on the `main` commit and its log and summary say "Proven by PR #N run <url>". The prod deploy's wait
+(`wait-for-ci.sh`) reads that green **CI result** like any other, a minute or so after the push instead of after the
+full run.
+
+**Fail-open.** Anything short of that proof runs the push's normal scope, as before: a direct push or an admin bypass
+(no PR, or a tree that differs), several PRs, a PR merged as another commit or into another branch, a fork's head, a
+head that did not contain `main`, no CI run on the head, a newest run that failed, was cancelled or has not finished, a
+**CI result** that is not green or missing, any GitHub API error or unreadable answer, a push of more than one commit,
+and every event other than a push to `main` (`workflow_dispatch`, `schedule`, other branches). A `pull_request` run is
+never skipped this way. The summary of **What changed** says why a push was not proven. The proof needs `actions: read`
+and `pull-requests: read`, granted to the `changes` job only. `tests/scripts/ci-scope.test.sh` has a fixture per case
+(a fake `gh`).
+
+**Trade-off.** A test that fails only now and then gets one run per change instead of two (the push run was a second
+sample), so the flaky-test record (`ci-issues.sh`) hears only from PR runs.
 
 ## Deploy
 

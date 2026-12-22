@@ -56,9 +56,14 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
 
   protected Task<Ledger> LedgerAsync(int gameId) => SteadyState.LedgerAsync(Store, gameId);
 
-  /// <summary>Runs <paramref name="act"/> and waits for every message it causes, failures included (Wolverine tracking).</summary>
+  /// <summary>
+  /// Runs <paramref name="act"/> and waits for every message it causes, failures included (Wolverine tracking), for
+  /// <see cref="ChaosHold.Patience"/> at most like every other wait of the harness. Not Wolverine's 5 s default: a host the
+  /// fixture has just started (the collection's first, or one after a restart) compiles its handlers and endpoints on
+  /// their first use (Development's dynamic codegen), and on a busy CI runner the first lobby took 4-5 s of it (#243).
+  /// </summary>
   protected Task<ITrackedSession> TrackAsync(Func<Task> act) =>
-    Host.TrackActivity().DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => act());
+    Host.TrackActivity().Timeout(ChaosHold.Patience).DoNotAssertOnExceptionsDetected().ExecuteAndWaitAsync((IMessageContext _) => act());
 
   protected Task ConvergeAsync(int gameId, params ChaosPlayer[] players) =>
     SteadyState.ConvergeAsync(() => ReadServerAsync(gameId), Pushes, players);
@@ -132,10 +137,12 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
   }
 
   /// <summary>A lobby with Ann (NS, seat 0) and Bob (EW, seat 1) seated through their own pages, neither ready.</summary>
-  protected async Task<(int GameId, ChaosPlayer Ann, ChaosPlayer Bob)> LobbyAsync()
+  /// <param name="applyPushes">Both pages apply a push's view when safe, as the <c>PushPayload</c> flag has the table do (#405).</param>
+  protected async Task<(int GameId, ChaosPlayer Ann, ChaosPlayer Bob)> LobbyAsync(bool applyPushes = false)
   {
     var ann = Player("Ann");
     var bob = Player("Bob");
+    ann.Session.ApplyPushes = bob.Session.ApplyPushes = applyPushes;
     var gameId = 0;
     await TrackAsync(async () =>
     {

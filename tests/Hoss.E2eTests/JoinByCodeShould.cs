@@ -18,9 +18,7 @@ public sealed class JoinByCodeShould(HossAppFixture app)
   private async Task<int> OpenGameAsync()
   {
     using var api = app.Api();
-    using var response = await api.PostAsync("/api/games", null);
-    response.EnsureSuccessStatusCode();
-    return (await response.Content.ReadFromJsonAsync<CreateGameResponse>())!.GameId;
+    return await NewGame.CreateAsync(api);
   }
 
   [Fact]
@@ -40,6 +38,9 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=game-code]")).ToHaveTextAsync(code.ToString());
     await page.ClickAsync("[data-testid=join-NorthSouth]");
     await Assertions.Expect(page.Locator("[data-testid=seat-0]")).ToContainTextAsync("Bea (you)");
+    // The seat shows before the join is done: the lobby then writes the seat and the name to this browser, and only
+    // then puts the player id in the address. Leaving earlier would cut those writes off.
+    await Assertions.Expect(page).ToHaveURLAsync(new Regex($"/games/{code}\\?playerId=\\d+$"));
 
     await page.GotoAsync("/");
     await Assertions.Expect(page.Locator("[data-testid=greeting]")).ToContainTextAsync("Bea");   // in the name field's place

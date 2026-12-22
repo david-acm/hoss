@@ -25,7 +25,8 @@ reached, means the default.
 | `TipJar` | off | No Support Hoss row in Settings, no "Enjoying Hoss? Support it" link on the game-won screen, and no Supporter card back (`hoss-supporter` is neither read nor written). On: optional consumable tips in the iOS app or a configured `https` tip link on the web (`Tips:WebLink`). |
 | `RatingPrompt` | off | The iOS app never asks for an App Store rating, and nothing about it is kept on the device (`hoss-rating` is neither read nor written). On: after at least 2 games finished on the device, Apple's rating prompt may be asked for on the game-won screen of a won game (once its celebration is over) or while the summary of a hand the player's team made a Hoss bid on is open, at most once in 30 days (#303). The web never asks. |
 | `Spanish` | off | Every page is English and Settings has no language row, whatever the device's language or an earlier pick. On: the browser's or device's language (any `es-*` is Spanish) or the player's pick in Settings ([`spanish-glossary.md`](spanish-glossary.md)). Phase 1 translates the landing page, the lobby and the chrome around them; the table is still English. |
-| `RateLimits` | off | The rate limits only log: a request past a limit still goes through, and the first one per limit, client and window is a `Hoss.RateLimits` Warning. On: it answers 429 with `Retry-After` ([ADR 0011](decisions/0011-rate-limits.md)). |
+| `PushPayload` | off | Every `GameChanged` push makes the table read the game again as its seat, as before. On: the table shows the pushed public view (its own cards kept) when nothing private can have changed, and reads again otherwise: fewer database reads ([ADR 0011](decisions/0011-apply-the-push.md), #405). The load tool follows the target's flag. |
+| `RateLimits` | off | The rate limits only log: a request past a limit still goes through, and the first one per limit, client and window is a `Hoss.RateLimits` Warning. On: it answers 429 with `Retry-After` ([ADR 0012](decisions/0012-rate-limits.md)). |
 
 A new feature adds its name and default to `HossFeatures` and reads it through `FeatureFlags`; nothing else changes.
 
@@ -71,6 +72,9 @@ az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
 `feature set` creates a flag (off); `enable`/`disable` switch it. Deleting a flag
 (`az appconfig feature delete ...`) puts it back to its default.
 
+The store also holds plain settings under `Hoss:` (`az appconfig kv set`): the iOS version thresholds
+([`ios-release.md`](ios-release.md)) and the two table limits ([`table-limits.md`](table-limits.md)). They arrive the same way.
+
 ## How a change arrives
 
 - **Web (Blazor Server):** `src/Hoss.Web/FeatureFlagsSetup.cs` adds the store to the configuration with
@@ -92,13 +96,14 @@ az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
 The Free tier allows **1,000 requests a day per store**; past that the store answers 429 until midnight UTC (the app
 then keeps the flags it has and the defaults for any it never read).
 
-- A refresh check costs one request (the flags' page, compared by ETag), at most once per 5 minutes per running app
-  copy: 24 × 60 / 5 = **288 a day** for an environment that never stops.
+- A refresh check costs two requests (the `Hoss:*` settings' page and the flags' page, each compared by ETag), at most
+  once per 5 minutes per running app copy: 2 × 24 × 60 / 5 = **576 a day** for an environment that never stops. A changed
+  setting costs one more.
 - Each start reads the store once more (the `Hoss:*` settings and the flags: about 2 requests).
 - Each environment runs one app copy (`maxReplicas: 1`), and both scale to zero when idle (prod after an hour, dev
   after 5 minutes), so a real day is less.
-- Worst case, prod and dev both up all day: 2 × 288 = 576, plus about 2 per start: even 100 starts a day stay under
-  800, leaving room for the owner's edits in the portal or CLI (which count too).
+- One environment up all day leaves room for starts and for the owner's edits in the portal or CLI (which count too).
+  **Prod and dev both up all day would be 1,152, over the limit**; dev stops after 5 idle minutes, so keep it that way.
 - `GET /api/features` never reaches the store, however many apps call it.
 
 ## First deploy
