@@ -31,6 +31,15 @@ public sealed class TipLinkShould : UiTest
     tips.QuerySelector($"a[href='{Link}']").Should().NotBeNull("the paragraph links to the tip page");
   }
 
+  /// <summary>The iOS app opens the site's /support in Safari with from=ios (ExternalLinks): no Ko-fi there either.</summary>
+  [Fact]
+  public void HideTheTipParagraphWhenTheAppOpenedThePage()
+  {
+    Navigation.NavigateTo("/support?from=ios");
+
+    Render<Support>().FindAll("[data-testid=support-tips]").Should().BeEmpty();
+  }
+
   [Fact]
   public void LeaveTheSupportPageAloneWithoutALink()
   {

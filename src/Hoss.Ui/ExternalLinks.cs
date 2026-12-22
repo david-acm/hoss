@@ -16,6 +16,9 @@ public sealed class ExternalLinks(ApiAddress api, Func<Uri, Task>? open = null)
   /// <summary>Where <paramref name="href"/> points: an absolute address as it is, a site path at the site's address.</summary>
   public Uri Resolve(string href, NavigationManager navigation) => new(api.For(navigation), href);
 
+  /// <summary>Whether <paramref name="address"/> was opened by the iOS app (from=ios): stub.</summary>
+  public static bool OpenedByApp(string address) => throw new NotImplementedException();
+
   /// <summary>Hands <paramref name="address"/> to the host's opener; the web never calls this.</summary>
   public Task OpenAsync(Uri address) => open is null ? Task.CompletedTask : open(address);
 }
