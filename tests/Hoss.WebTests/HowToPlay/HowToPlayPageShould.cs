@@ -50,6 +50,21 @@ public sealed class HowToPlayPageShould(AppFixture fixture) : IntegrationTest(fi
     html.Should().NotContain("evil.example");
   }
 
+  /// <summary>A shared link to the guide: its own title once, the game's picture, both in the address's language.</summary>
+  [Theory]
+  [InlineData("/how-to-play", "en_US", "The Hoss sign")]
+  [InlineData("/como-jugar", "es_LA", "El letrero de Hoss")]
+  public async Task Preview_a_shared_link_in_the_pages_own_language(string path, string locale, string picture)
+  {
+    var html = await ServedAsync(path);
+
+    Regex.Matches(html, "property=\"og:title\"").Should().ContainSingle();
+    Regex.Matches(html, "property=\"og:url\"").Should().ContainSingle();
+    html.Should().Contain("<meta property=\"og:image\" content=\"https://playhoss.app/link-preview.jpg\"");
+    html.Should().Contain($"<meta property=\"og:locale\" content=\"{locale}\"");
+    html.Should().Contain($"<meta property=\"og:image:alt\" content=\"{picture}");
+  }
+
   /// <summary>Only the guide is rendered ahead: a game page's session starts once, in the circuit (App.razor).</summary>
   [Theory]
   [InlineData("/")]
