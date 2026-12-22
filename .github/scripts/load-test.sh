@@ -44,6 +44,12 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 
 err() { echo "::error::$*" >&2; exit 1; }
 warn() { echo "::warning::$*"; }
+# az's own reason from a file of its stderr: its ERROR line, else its last line, 300 characters at most.
+az_reason() {
+  local reason
+  reason="$(grep -m1 '^ERROR' "$1" || grep . "$1" | tail -n1 || true)"
+  tr -d '\r' <<<"${reason:-no reason given}" | cut -c1-300
+}
 
 guard_group() {
   local group="$1" prod="${PROD_RESOURCE_GROUP:-rg-hoss-prod}" p
@@ -115,32 +121,32 @@ capture_metrics() {
   for m in $SQL_METRICS; do
     [ -n "$db" ] || break
     az monitor metrics list --resource "$db" --metric "$m" --start-time "$start" --end-time "$end" \
-      --interval PT1M --aggregation Average Maximum Total -o json > "$out/sql-$m.json" 2>/dev/null \
-      || { warn "SQL metric $m could not be read"; rm -f "$out/sql-$m.json"; }
+      --interval PT1M --aggregation Average Maximum Total -o json > "$out/sql-$m.json" 2> "$out/sql-$m.err" \
+      || { warn "SQL metric $m could not be read: $(az_reason "$out/sql-$m.err")"; rm -f "$out/sql-$m.json"; }
+    rm -f "$out/sql-$m.err"
   done
   for m in $APP_METRICS; do
     [ -n "$app" ] || break
     az monitor metrics list --resource "$app" --metric "$m" --start-time "$start" --end-time "$end" \
-      --interval PT1M --aggregation Average Maximum Total -o json > "$out/app-$m.json" 2>/dev/null \
-      || { warn "app metric $m could not be read"; rm -f "$out/app-$m.json"; }
+      --interval PT1M --aggregation Average Maximum Total -o json > "$out/app-$m.json" 2> "$out/app-$m.err" \
+      || { warn "app metric $m could not be read: $(az_reason "$out/app-$m.err")"; rm -f "$out/app-$m.json"; }
+    rm -f "$out/app-$m.err"
   done
   printf '{"resourceGroup":"%s","start":"%s","end":"%s"}\n' "$group" "$start" "$end" > "$out/window.json"
   echo "metrics: $(find "$out" -name '*.json' ! -name window.json | wc -l) series in $out"
 }
 
 capture_queries() {
-  local group="$1" start="$2" end="$3" out="$4/queries" appid q reason
+  local group="$1" start="$2" end="$3" out="$4/queries" appid q
   guard_group "$group"
   mkdir -p "$out"
   appid="$(az monitor app-insights component show -g "$group" --app "$STAGING_APPINSIGHTS" --query appId -o tsv 2>/dev/null || true)"
   [ -n "$appid" ] || { warn "no Application Insights $STAGING_APPINSIGHTS in $group: no saved queries"; return 0; }
   sleep "${QUERY_DELAY_SECONDS:-0}"
   for q in $QUERIES; do
-    # az's own reason goes into the warning (its ERROR line, else its last line, 300 characters at most).
     if ! az monitor app-insights query --app "$appid" --analytics-query "$(cat "$ROOT/docs/telemetry/$q.kql")" \
       --start-time "$start" --end-time "$end" -o json > "$out/$q.json" 2> "$out/$q.err"; then
-      reason="$(grep -m1 '^ERROR' "$out/$q.err" || grep . "$out/$q.err" | tail -n1 || true)"
-      warn "query $q could not be run: $(tr -d '\r' <<<"${reason:-no reason given}" | cut -c1-300)"
+      warn "query $q could not be run: $(az_reason "$out/$q.err")"
       rm -f "$out/$q.json"
     fi
     rm -f "$out/$q.err"
