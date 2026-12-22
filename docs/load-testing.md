@@ -60,8 +60,8 @@ VERSION IS FREE ONLY FOR PERSONAL USE" at every run). Use by or for an organisat
 Subscription and its key (`NBomberRunner.WithLicense`, not wired up). If Hoss is run as an organisation's project, that
 is an owner decision before the runs continue. NBomber also tries to send a report to its maker's storage
 (`productionresultssa1.blob.core.windows.net`) at the end of a run; where the network refuses it (as in our dev
-sessions) the run and its reports are unaffected. It carries NBomber's own run statistics (step names and timings), no
-player data.
+sessions) the run and its reports are unaffected. What it holds is NBomber's choice and has not been inspected; presumably its
+run statistics (scenario and step names, timings). The runner gives NBomber no player names, tokens or cards.
 
 ## Running it
 
