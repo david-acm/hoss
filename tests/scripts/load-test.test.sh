@@ -10,7 +10,7 @@ STAGING_FQDN=ca-hoss-web-staging.kindbay-1a2b3c4d.eastus2.azurecontainerapps.io
 setup() {
   WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
-  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_SQL_METRICS FAKE_DEFINITIONS_FAIL FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
+  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_SQL_METRICS FAKE_DEFINITIONS_FAIL FAKE_STALE_LIST FAKE_LIST_EMPTY FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
   export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
   # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
   cat > "$WORK/bin/az" <<'FAKE'
@@ -30,8 +30,16 @@ case "$*" in
   # As the real CLI: `sql db list` lists one server's databases, so without --server it fails (load run 50948788773
   # found no database that way). The database is found among the group's resources instead.
   "sql db list"*) case "$*" in *"--server "*|*" -s "*) ;; *) echo "ERROR: (--server) the following arguments are required" >&2; exit 2 ;; esac ;;
+  # The generic resource list lags a rebuilt group: it can name nothing, or the deleted run's database
+  # (FAKE_STALE_LIST). `az sql` answers for what exists now.
   "resource list"*"Microsoft.Sql/servers/databases"*)
-    [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
+    [ -n "${FAKE_NO_DB:-}" ] || [ -n "${FAKE_LIST_EMPTY:-}" ] || {
+      [ -n "${FAKE_STALE_LIST:-}" ] && echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-old/databases/sqldb-hoss" ||
+      echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss"; } ;;
+  "sql server list"*) [ -n "${FAKE_NO_DB:-}" ] || echo "sql-hoss-staging-abc" ;;
+  "sql db show"*"--server sql-hoss-staging-abc"*"--name sqldb-hoss"*)
+    echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
+  "sql db show"*) echo "ERROR: (ResourceNotFound) no such database" >&2; exit 3 ;;
   "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
   "monitor log-analytics workspace delete"*) exit 0 ;;
   # The metrics Azure offers for the database (FAKE_SQL_METRICS; every one the script asks for by default).
@@ -147,6 +155,17 @@ t_metrics_finds_the_database_without_knowing_its_server() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && ! out | grep -q 'no database' &&
   grep -q -- '--resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss --metric' "$FAKE_LOG"
+}
+# Load run 51072619090 asked a group rebuilt minutes before; the resource list still named the deleted run's database,
+# whose few metrics refused DTU, workers, sessions, log write and deadlocks. Later it named none at all.
+t_metrics_reads_the_database_that_exists_now_not_the_stale_list() {
+  local live=/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss
+  local f
+  for f in FAKE_STALE_LIST=1 FAKE_LIST_EMPTY=1; do
+    setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run "$f"
+    [ "$(exit_code)" = 0 ] && ! out | grep -q 'no database' && ! grep -q 'sql-hoss-staging-old' "$FAKE_LOG" &&
+    [ "$(calls "monitor metrics list --resource $live ")" = 8 ] || return 1
+  done
 }
 t_metrics_a_missing_series_warns_and_goes_on() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock FAKE_NO_DB=
