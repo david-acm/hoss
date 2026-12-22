@@ -1,0 +1,11 @@
+customMetrics
+| where timestamp > ago(6h)
+| where name in ("hoss.bot.queue_wait", "hoss.bot.lateness")
+| extend Message = tostring(customDimensions.message), Stage = tostring(customDimensions.stage),
+         BotLevel = tostring(customDimensions.bot_level), Stale = tostring(customDimensions.stale)
+| summarize Count = sum(valueCount),
+            Avg_ms = round(sum(valueSum) / sum(valueCount), 0),
+            P95_of_minute_avg_ms = round(percentile(value, 95), 0),
+            Max_ms = round(max(valueMax), 0)
+         by Metric = name, Message, Stage, BotLevel, Stale
+| order by Metric asc, Max_ms desc

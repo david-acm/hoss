@@ -17,6 +17,7 @@
 #                                                                                     reads every .yml/.json/bare file)
 #   contracts/** (the App API compatibility check)                                    build-test
 #   store/** (the App Store listing text: store-listing.test.sh)                      build-test
+#   tools/Hoss.Load/** (the load runner: in Hoss.sln, its tests in Hoss.Tests)         build-test
 #   tests/** (the suites, tests/sql, the shared scripts)                              every job but image
 #   everything else: src/**, .github/**, the build-wide files, an unknown path        every job
 # coverage runs only when build-test, chaos and e2e all do (it merges their reports, the E2E shards' JS coverage too); sql-image (the cached SQL Server
@@ -62,7 +63,7 @@ else
       assets/*.png|assets/*.jpg|assets/*.jpeg|assets/*.gif|assets/*.svg|assets/*.webp) ;;
       infra/scripts/*) need[build-test]=1; need[smoke-scripts]=1 ;;
       infra/*.bicep|infra/*.bicepparam|infra/*.sql) ;;
-      infra/*|docker-compose.yml|contracts/*|store/*) need[build-test]=1 ;;
+      infra/*|docker-compose.yml|contracts/*|store/*|tools/Hoss.Load/*) need[build-test]=1 ;;
       Dockerfile|.dockerignore) need[image]=1 ;;
       tests/*) need[build-test]=1; need[chaos]=1; need[e2e]=1; need[smoke-scripts]=1 ;;
       *) all ;;

@@ -22,6 +22,8 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 | Polecat sessions | `Polecat` activity source (Polecat emits session spans only if `TrackConnections` is turned on, which it is not) | — |
 | Wolverine and Polecat metrics (message counts and timings, append batch size, save duration) | `Wolverine`, `Polecat` meters | `customMetrics` / `AppMetrics` |
 | Per-turn think-time histogram (`hoss.turn.duration`, ms; human vs. bot by stage) | `Hoss.Gameplay` meter (`TurnMetrics`) | `customMetrics` / `AppMetrics` |
+| Bot lateness and queue wait (`hoss.bot.lateness`, `hoss.bot.queue_wait`, ms) and the game hub's open connections (`hoss.hub.connections`) | `Hoss.Gameplay` meter (`BotMetrics`, `HubMetrics`) | `customMetrics` / `AppMetrics` |
+| ASP.NET Core server metrics: requests in flight and their duration, open and queued TCP connections, SignalR connections (Blazor circuits and the game hub together) | `Microsoft.AspNetCore.Hosting`, `...Server.Kestrel`, `...Http.Connections` meters | `customMetrics` / `AppMetrics` |
 | Standard metrics, performance counters, Live Metrics | distro defaults | `performanceCounters`, Live Metrics blade |
 | Logs: **Warning and above** from everything, **Information and above** from `Hoss.*` | `ILogger` (the `Logging:OpenTelemetry` section of `appsettings.json`) | `traces` / `AppTraces` |
 | Game milestones and usage events (below), as named events `Hoss.<Name>` | `ILogger` + `HossLogProcessor` | `customEvents` / `AppEvents` |
@@ -100,6 +102,41 @@ change moves Wood's `TakenTrick` away from `TurnMetrics.TakenTrickAnimation`. No
 In Log Analytics workspace queries (instead of the Application Insights Logs blade below), replace `customMetrics`,
 `timestamp`, `name`, `valueCount`, `valueSum`, `value`, and `customDimensions` with `AppMetrics`, `TimeGenerated`,
 `Name`, `ItemCount`, `Sum`, `Sum / ItemCount`, and `Properties`.
+
+### During a load test
+
+A load test (#99, NBomber against a short-lived staging copy of prod) reads these alongside its own timings.
+
+**The load runner's own timings are the primary numbers.** Application Insights keeps at most 5 traces a second (Cost,
+below), so under load `requests` is a sample: its percentiles are a sample's, and counts must be `sum(itemCount)`. The
+metrics here are not sampled: OpenTelemetry aggregates them in the app and exports one row per series a minute
+(`valueCount`, `valueSum`, `valueMin`, `valueMax`). A histogram's percentile in KQL is therefore a percentile of those
+per-minute averages, not of single moves; read `Max_ms` and the average for the true extremes.
+
+- **`hoss.hub.connections`** (gauge, `{connection}`, no tags; `Telemetry/HubMetrics`, counted by
+  `GameHub.OnConnectedAsync`/`OnDisconnectedAsync`): connections open to `/hubs/game`, one per open table page (a web
+  player's circuit holds one, as does the iOS app). ASP.NET Core's `signalr.server.active_connections` counts the Blazor
+  circuits' own connections as well, and `aspnetcore.components.circuit.active` (Blazor's meter, already exported)
+  counts the circuits.
+- **`hoss.bot.queue_wait`** (histogram, ms; `Telemetry/BotMetrics`): how long a message waited in its local queue before
+  its handler started, from Wolverine's envelope send time. `message`: `game_changed` (the bot driver's copy of a
+  `GameChanged`, on the `bots` queue of 64 slots, each held for the bot's thinking time) or `bot_turn`.
+- **`hoss.bot.lateness`** (histogram, ms; `Telemetry/BotMetrics`): how much later a bot's turn started than it was meant
+  to: the `GameChanged`'s send time plus the thinking time `BotPace` drew (`BotTurn.DueAt`, set by `BotDriverHandler`).
+  It includes both queue waits and any overshoot of the wait itself. A LEARN TO PLAY hold is the learner's time and an
+  early deal (everyone closed the hand summary) is on purpose, so neither counts. Tags: `bot_level` (`easy` \| `medium`
+  \| `hard`), `stage` (`deal` \| `bidding` \| `trump` \| `hoss_swap` \| `play`, as the turn found the game), `stale`
+  (`true` when the stream had moved past the turn and it was dropped). A turn `BotRecovery` re-sends after a restart has
+  no due time and is not measured.
+- **ASP.NET Core's server meters** (`Telemetry.ServerMeters`): `http.server.active_requests` and
+  `http.server.request.duration` (`Hosting`), `kestrel.active_connections`, `kestrel.queued_connections` and
+  `kestrel.connection.duration` (`Kestrel`), `signalr.server.active_connections` and `signalr.server.connection.duration`
+  (`Http.Connections`). Their tags are ASP.NET Core's (route, method, status, transport), never a game or a player.
+- The database's DTU, workers and sessions and the container's CPU, memory and restarts are Azure platform metrics, read
+  with `az monitor metrics list`, not telemetry.
+
+No game code, seat, player id or name is a tag on any of these: they would be high-cardinality and personal. The
+queries are **Load test: connections** and **Load test: bot queue wait and lateness** below.
 
 ### Visits
 
@@ -431,6 +468,37 @@ customMetrics
 | order by Actor asc, Trick asc, IsLead desc, Forced asc
 ```
 
+**Load test: connections** (per minute over a run: the game hub's connections, all SignalR connections, Blazor circuits,
+TCP connections open and queued, requests in flight; each the sum of its series' highest value that minute;
+`load-connections.kql`):
+
+```kusto
+customMetrics
+| where timestamp > ago(6h)
+| where name in ("hoss.hub.connections", "signalr.server.active_connections", "aspnetcore.components.circuit.active",
+                 "kestrel.active_connections", "kestrel.queued_connections", "http.server.active_requests")
+| summarize Value = max(value) by name, Series = tostring(customDimensions), Minute = bin(timestamp, 1m)
+| summarize Value = sum(Value) by name, Minute
+| render timechart
+```
+
+**Load test: bot queue wait and lateness** (per metric and tag set over a run; `P95_of_minute_avg_ms` is a percentile
+of per-minute averages, so read `Max_ms` for the worst move; `load-bots.kql`):
+
+```kusto
+customMetrics
+| where timestamp > ago(6h)
+| where name in ("hoss.bot.queue_wait", "hoss.bot.lateness")
+| extend Message = tostring(customDimensions.message), Stage = tostring(customDimensions.stage),
+         BotLevel = tostring(customDimensions.bot_level), Stale = tostring(customDimensions.stale)
+| summarize Count = sum(valueCount),
+            Avg_ms = round(sum(valueSum) / sum(valueCount), 0),
+            P95_of_minute_avg_ms = round(percentile(value, 95), 0),
+            Max_ms = round(max(valueMax), 0)
+         by Metric = name, Message, Stage, BotLevel, Stale
+| order by Metric asc, Max_ms desc
+```
+
 ## The dashboard
 
 `infra/modules/telemetry-dashboard.bicep` deploys **Hoss telemetry**, an [Azure Monitor dashboard with
@@ -470,6 +538,9 @@ No personal data is sent beyond what the platform collects on its own:
 - **Turn duration metrics (`hoss.turn.duration`)** are aggregated numeric histograms with fixed low-cardinality tags only
   (`actor`, `stage`, `bot_level`, and on `play`: `trick_number`, `is_lead`, `forced`); never a game code, seat, player
   id, name or visit id.
+- **Load metrics** (`hoss.hub.connections`, `hoss.bot.queue_wait`, `hoss.bot.lateness`, and ASP.NET Core's Hosting,
+  Kestrel and SignalR meters) are aggregated numbers with fixed tags (a message kind, a bot level, a stage, whether the
+  turn was stale; ASP.NET Core's route, method, status and transport); never a game code, seat, player id, name or visit id.
 - **Blazor spans** name the component and the handler a click ran (e.g. `HandleEvent ... OnClick`) and the page's route
   template, never what a field contained.
 

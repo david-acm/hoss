@@ -1,0 +1,7 @@
+customMetrics
+| where timestamp > ago(6h)
+| where name in ("hoss.hub.connections", "signalr.server.active_connections", "aspnetcore.components.circuit.active",
+                 "kestrel.active_connections", "kestrel.queued_connections", "http.server.active_requests")
+| summarize Value = max(value) by name, Series = tostring(customDimensions), Minute = bin(timestamp, 1m)
+| summarize Value = sum(Value) by name, Minute
+| render timechart
