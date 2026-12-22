@@ -152,15 +152,15 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     private set
     {
       _problem = value is null ? null : _ => value;
-      TablesFull = false;
+      Full = FullTables.None;
     }
   }
 
   /// <summary>
-  /// The last failure was a new table turned away because every table is taken (docs/table-limits.md): the landing page offers
-  /// to try again. Cleared with <see cref="Error"/>.
+  /// Which tables were full when the last call was a new table turned away (docs/table-limits.md): the landing page says so
+  /// and offers a way on. Cleared with <see cref="Error"/>.
   /// </summary>
-  public bool TablesFull { get; private set; }
+  public FullTables Full { get; private set; }
 
   /// <summary>The last failure in <paramref name="words"/>' language (the page's), or null.</summary>
   public string? ErrorIn(Words words) => _problem?.Invoke(words.Errors);
@@ -709,7 +709,12 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     var detail = response.StatusCode == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(problem?.Detail) ? problem.Detail : null;
     var title = problem?.Title;
     var status = (int)response.StatusCode;
-    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status), tablesFull: title == ProblemTitles.TablesFull);
+    Fail(w => w.ForTitle(title) ?? detail ?? w.Unknown(status), title switch
+    {
+      ProblemTitles.TablesFull => FullTables.All,
+      ProblemTitles.BotTablesFull => FullTables.Bots,
+      _ => FullTables.None,
+    });
     return false;
   }
 
@@ -727,10 +732,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     return true;
   }
 
-  private int? Fail(Func<ErrorWords, string> problem, bool tablesFull = false)
+  private int? Fail(Func<ErrorWords, string> problem, FullTables full = FullTables.None)
   {
     _problem = problem;
-    TablesFull = tablesFull;
+    Full = full;
     Notify();
     return null;
   }
@@ -738,4 +743,12 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private void Notify() => Changed?.Invoke();
 
   private sealed record Problem(string? Title, string? Detail);
+}
+
+/// <summary>Which tables were full as a new one was turned away: none, the bot tables only (friends still get in), or all.</summary>
+public enum FullTables
+{
+  None,
+  Bots,
+  All,
 }

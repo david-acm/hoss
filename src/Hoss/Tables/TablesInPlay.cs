@@ -53,14 +53,21 @@ public sealed class TablesInPlay(TimeProvider clock) : IDocumentSessionListener
     }
   }
 
+  /// <summary>
+  /// Takes a place for the new <paramref name="game"/>, or takes none and says which tables are full, judged by the same count
+  /// (<paramref name="limits"/>: 0 is no limit).
+  /// </summary>
   public TableOpening TryOpen(GameId game, TableKind kind, TableLimits limits)
   {
     lock (_counting)
     {
-      if (limits.For(kind) is > 0 and var limit && CountNow() >= limit)
-        return TableOpening.AllFull;
+      var inPlay = CountNow();
+      if (!HasRoom(limits.For(kind)))
+        return HasRoom(limits.Friends) ? TableOpening.BotsFull : TableOpening.AllFull;
       TableOf(game.Value).HoldUntil(clock.GetUtcNow() + StartingFor);
       return TableOpening.Opened;
+
+      bool HasRoom(int limit) => limit == 0 || inPlay < limit;
     }
   }
 

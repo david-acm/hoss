@@ -21,20 +21,24 @@ public sealed partial class TablesFull(TablesInPlay tables, IConfiguration confi
   /// <summary>Seconds a client is told to wait: places come free all the time, as games end and tables go quiet.</summary>
   public const int RetryAfterSeconds = 60;
 
-  public const string Detail = "All tables are full right now. Please try again in a few minutes.";
+  public const string AllDetail = "All tables are full right now. Please try again in a few minutes.";
+  public const string BotsDetail = "Bot tables are full right now. You can still play with friends, or try again in a few minutes.";
 
   /// <summary>Takes a place for the new table <paramref name="game"/>, or answers why not.</summary>
   public ProblemHttpResult? TurnAway(TableKind kind, GameId game, HttpContext context)
   {
     var limits = TableLimits.Read(configuration);
-    if (tables.TryOpen(game, kind, limits) == TableOpening.Opened)
+    var opening = tables.TryOpen(game, kind, limits);
+    if (opening == TableOpening.Opened)
       return null;
 
-    TurnedAway(log, kind, limits.Bots, limits.Friends);
+    var botsOnly = opening == TableOpening.BotsFull;
+    TurnedAway(log, kind, botsOnly, limits.Bots, limits.Friends);
     context.Response.Headers.RetryAfter = RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
-    return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, title: ProblemTitles.TablesFull, detail: Detail);
+    return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest,
+      title: botsOnly ? ProblemTitles.BotTablesFull : ProblemTitles.TablesFull, detail: botsOnly ? BotsDetail : AllDetail);
   }
 
-  [LoggerMessage(Level = LogLevel.Information, Message = "Tables full: a new table ({Kind}) was turned away (limits: {BotLimit} bots, {FriendLimit} friends)")]
-  private static partial void TurnedAway(ILogger logger, TableKind kind, int botLimit, int friendLimit);
+  [LoggerMessage(Level = LogLevel.Information, Message = "Tables full: a new table ({Kind}) was turned away (friends still let in: {FriendsLetIn}; limits: {BotLimit} bots, {FriendLimit} friends)")]
+  private static partial void TurnedAway(ILogger logger, TableKind kind, bool friendsLetIn, int botLimit, int friendLimit);
 }

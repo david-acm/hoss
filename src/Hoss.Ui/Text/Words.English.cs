@@ -169,6 +169,8 @@ public sealed partial record Words
       StartNew = "START NEW",
       TablesFull = "All tables are full",
       TablesFullLine = "Please try again in a few minutes. You can still join a friend's table with a code.",
+      BotTablesFull = "Bot tables are full",
+      BotTablesFullLine = "You can still play with friends, or try again in a few minutes.",
       TablesFullOk = "OK",
       TablesFullRetry = "TRY AGAIN",
     },

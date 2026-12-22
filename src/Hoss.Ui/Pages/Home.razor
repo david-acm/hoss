@@ -170,7 +170,7 @@
       <button type="button" class="join-link learn-link" data-testid="learn-to-play" disabled="@_busy" @onclick="() => AskFirstAsync(LearnAsync)">@W.Landing.NewToHoss <span class="join-link-action">@W.Landing.LearnToPlay</span></button>
     }
 
-    @if (!Session.TablesFull && Session.ErrorIn(W) is { } error)
+    @if (Session.Full == FullTables.None && Session.ErrorIn(W) is { } error)
     {
       <MudAlert Severity="Severity.Error" Dense="true" data-testid="error">@error</MudAlert>
     }
@@ -238,7 +238,9 @@
 
 @* No new table for a while (docs/table-limits.md): a card over the page, whatever was tapped, so nothing moves under it. *@
 <Ask Open="_turnedAway is not null"
-     Label="@W.Landing.TablesFull" Title="@W.Landing.TablesFull" Line="@W.Landing.TablesFullLine"
+     Label="@FullTitle" Title="@FullTitle"
+     Line="@(OnlyBotsFull ? W.Landing.BotTablesFullLine : W.Landing.TablesFullLine)"
+     LeadLabel="@(OnlyBotsFull ? W.Landing.FriendsTitle : null)" LeadTestId="tables-full-friends" OnLead="FriendsInsteadAsync"
      StayLabel="@W.Landing.TablesFullOk" GoLabel="@W.Landing.TablesFullRetry"
      TestId="tables-full" TitleTestId="tables-full-title" LineTestId="tables-full-line"
      StayTestId="tables-full-ok" GoTestId="tables-full-retry"
@@ -447,8 +449,18 @@
     await start();
   }
 
-  /// <summary>The start the server turned away because every table is taken, held for TRY AGAIN.</summary>
+  /// <summary>The start the server turned away because its tables are full, held for TRY AGAIN.</summary>
   private Func<Task>? _turnedAway;
+
+  private bool OnlyBotsFull => Session.Full == FullTables.Bots;
+
+  private string FullTitle => OnlyBotsFull ? W.Landing.BotTablesFull : W.Landing.TablesFull;
+
+  private Task FriendsInsteadAsync()
+  {
+    _turnedAway = null;
+    return PlayWithFriendsAsync();
+  }
 
   private async Task TryAgainAsync()
   {
@@ -574,7 +586,7 @@
         await Player.RememberAsync(Session.Name, WayIn.Friends);
         Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
       }
-      else if (Session.TablesFull)
+      else if (Session.Full != FullTables.None)
         _turnedAway = PlayWithFriendsAsync;
     }
     finally
@@ -603,7 +615,7 @@
         Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
       }
-      else if (Session.TablesFull)
+      else if (Session.Full != FullTables.None)
         _turnedAway = () => PlayWithBotsAsync(level);
     }
     finally
@@ -633,7 +645,7 @@
         Session.MarkJustStarted(gameId);
         Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
       }
-      else if (Session.TablesFull)
+      else if (Session.Full != FullTables.None)
         _turnedAway = LearnAsync;
     }
     finally

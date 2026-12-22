@@ -1,4 +1,4 @@
-# Table limits: "All tables are full"
+# Table limits: "Bot tables are full", "All tables are full"
 
 When more people play than the servers can handle, Hoss can turn away **new** tables for a while instead of slowing down
 for everyone. New bot tables wait first, then new tables with friends. A game already in play is never interrupted.
@@ -94,24 +94,34 @@ Weak points, all accepted:
 
 ## What a player sees
 
-A card over the landing page, with the name still typed in and nothing sent again by itself. TRY AGAIN repeats the same start (the bot level included); OK
-closes the card.
+A card over the landing page, with the name still typed in and nothing sent again by itself. TRY AGAIN repeats the same start (the bot level
+included); OK closes the card. Which card is decided with the count, in the same locked step:
+
+**Only bot tables are full:** a bot table (or LEARN TO PLAY) was turned away while a table with friends would still be let in. PLAY WITH
+FRIENDS on the card opens one.
+
+> **Bot tables are full** — You can still play with friends, or try again in a few minutes. (PLAY WITH FRIENDS / OK / TRY AGAIN)
+>
+> **Las mesas con bots están llenas** — Puedes jugar con amigos o volver a intentarlo en unos minutos. (JUGAR CON AMIGOS / OK / REINTENTAR)
+
+**All tables are full:** a table with friends was turned away, or a bot table with no room for friends either.
 
 > **All tables are full** — Please try again in a few minutes. You can still join a friend's table with a code. (OK / TRY AGAIN)
 >
 > **Todas las mesas están llenas** — Vuelve a intentarlo en unos minutos. Con un código todavía puedes unirte a una mesa. (OK / REINTENTAR)
 
-The server answers **400** `TablesFull` with `Retry-After: 60` and a plain English detail. It is a 400 on purpose: an app build that
-does not know the title shows the detail of a 400 only ("Something went wrong (429)" otherwise), and no build sends a 400 again
-by itself. Older builds therefore show "All tables are full right now. Please try again in a few minutes." in their usual error strip, in English.
+The server answers **400** `BotTablesFull` or `TablesFull` with `Retry-After: 60` and a plain English detail. It is a 400 on purpose: an app build
+that does not know the title shows the detail of a 400 only ("Something went wrong (429)" otherwise), and no build sends a 400 again
+by itself. Older builds therefore show the detail in their usual error strip, in English: "Bot tables are full right now. You can still play with
+friends, or try again in a few minutes." or "All tables are full right now. Please try again in a few minutes."
 
 ## Seeing it happen
 
-One Information line per table turned away, category `Hoss.Features.TablesFull`, with `Kind` (`Bots` or `Friends`), `BotLimit` and
-`FriendLimit`, and nothing about the player:
+One Information line per table turned away, category `Hoss.Features.TablesFull`, with `Kind` (`Bots` or `Friends`), `FriendsLetIn`
+(true: only bot tables were full), `BotLimit` and `FriendLimit`, and nothing about the player:
 
 ```text
 traces
 | where customDimensions.CategoryName == "Hoss.Features.TablesFull"
-| summarize TurnedAway = sum(itemCount) by Kind = tostring(customDimensions.Kind), bin(timestamp, 10m)
+| summarize TurnedAway = sum(itemCount) by Kind = tostring(customDimensions.Kind), FriendsLetIn = tostring(customDimensions.FriendsLetIn), bin(timestamp, 10m)
 ```

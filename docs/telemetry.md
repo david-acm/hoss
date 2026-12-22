@@ -43,7 +43,7 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   rejection: it is a separate Warning from `BotTurnHandler`.
 - **A table turned away** (docs/table-limits.md; off unless a limit is set): one Information line per new table refused
   because the tables are full, written by `Features/TablesFull`. Category `Hoss.Features.TablesFull`; properties `Kind`
-  (`Bots` or `Friends`), `BotLimit` and `FriendLimit`, and nothing about the player. `Tables/TablesRestore` logs the
+  (`Bots` or `Friends`), `FriendsLetIn` (true: only bot tables were full), `BotLimit` and `FriendLimit`, and nothing about the player. `Tables/TablesRestore` logs the
   limits in force when they change.
 - **A game milestone:** one line per committed `GameCreated`, `PlayerJoined`, `BotSeated`, `HandDealt`, `HandScored`,
   `GameWon`, `RematchStarted`, `PlayerLeft`, `BotTookSeat` and `PlayerReturned`, written by `Telemetry/GameMilestones`, a

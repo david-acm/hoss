@@ -2,8 +2,10 @@
 @* A two-way question over the whole page: an optional title, one line, then the safe answer (filled, with the focus)
    and the other one. Centred, so it is fully in view on the shortest phone; Escape or the scrim give the safe answer,
    or only close the question where the page says so (OnDismiss).
+   LeadLabel adds a wide, filled answer above the two, which are both outlined then.
    Asked by the table's Leave game button (LeaveConfirm: STAY / LEAVE) and by the landing page before a new game while
-   one is going (RESUME / START NEW). *@
+   one is going (RESUME / START NEW), and there when a new table
+   is turned away. *@
 
 @if (Open)
 {
@@ -16,8 +18,12 @@
         <h2 class="ask-title" data-testid="@TitleTestId">@Title</h2>
       }
       <p class="ask-line" id="@($"{TestId}-line")" data-testid="@LineTestId">@Line</p>
+      @if (LeadLabel is not null)
+      {
+        <button type="button" class="lead" data-testid="@LeadTestId" disabled="@Busy" @onclick="OnLead">@LeadLabel</button>
+      }
       <div class="ask-buttons">
-        <button type="button" class="stay" data-testid="@StayTestId" @ref="_stay" @onclick="OnStay">@StayLabel</button>
+        <button type="button" class="@(LeadLabel is null ? "stay" : "go")" data-testid="@StayTestId" @ref="_stay" @onclick="OnStay">@StayLabel</button>
         <button type="button" class="go" data-testid="@GoTestId" disabled="@Busy" @onclick="OnGo">@GoLabel</button>
       </div>
     </div>
@@ -52,6 +58,16 @@
 
   [Parameter, EditorRequired]
   public string GoLabel { get; set; } = "";
+
+  /// <summary>A third answer over the two, the way the question suggests: it is the filled one then, and wide.</summary>
+  [Parameter]
+  public string? LeadLabel { get; set; }
+
+  [Parameter]
+  public string? LeadTestId { get; set; }
+
+  [Parameter]
+  public EventCallback OnLead { get; set; }
 
   [Parameter, EditorRequired]
   public string TestId { get; set; } = "";
