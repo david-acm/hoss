@@ -156,6 +156,7 @@ public sealed class SettingsCornerShould(HossAppFixture app)
 
     await gear.ClickAsync();
     await Assertions.Expect(sheet).ToBeVisibleAsync();
+    await Assertions.Expect(sheet).ToBeFocusedAsync();   // it takes the focus a round trip after it shows (#263)
     await page.Keyboard.PressAsync("Escape");
 
     await Assertions.Expect(sheet).ToBeHiddenAsync();
@@ -179,6 +180,7 @@ public sealed class SettingsCornerShould(HossAppFixture app)
 
     await info.ClickAsync();
     await Assertions.Expect(sheet).ToBeVisibleAsync();
+    await Assertions.Expect(sheet).ToBeFocusedAsync();   // it takes the focus a round trip after it shows (#263)
     await page.Keyboard.PressAsync("Escape");
 
     await Assertions.Expect(sheet).ToBeHiddenAsync();
