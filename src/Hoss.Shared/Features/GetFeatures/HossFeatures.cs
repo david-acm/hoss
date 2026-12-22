@@ -55,8 +55,9 @@ public static class HossFeatures
   public const string PushPayload = nameof(PushPayload);
 
   /// <summary>
-  /// The rate limits answer 429 (docs/decisions/0012-rate-limits.md). Off: a request past a limit still goes through, and
-  /// the first one per limit, client and window is logged, so the numbers can be tuned before they bite.
+  /// The rate limits answer 429 (docs/decisions/0012-rate-limits.md). On by default, so production enforces them (owner
+  /// decision, 2026-12-22). Off (staging and dev pin it off for load tests): a request past a limit still goes through,
+  /// and the first one per limit, client and window is logged.
   /// </summary>
   public const string RateLimits = nameof(RateLimits);
 
@@ -78,6 +79,6 @@ public static class HossFeatures
     [TipJar] = false,
     [RatingPrompt] = false,
     [PushPayload] = false,
-    [RateLimits] = false,
+    [RateLimits] = true,
   };
 }

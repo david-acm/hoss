@@ -1,4 +1,5 @@
 using Hoss.Features.PlayWithBots;
+using Hoss.Features.Usage;
 using Microsoft.AspNetCore.Http;
 
 namespace Hoss.RateLimits;
@@ -66,10 +67,12 @@ public static class RateLimitRules
       Overall(LimitedAction.Feedback, 200, TimeSpan.FromDays(1), "per day"),
     ],
     [LimitedAction.Connect] = [PerClient(LimitedAction.Connect, 60, TimeSpan.FromMinutes(1), "per minute")],
+    // A seat reads the game after each push it can't apply: a few a second at a busy table at most. Per page on the web
+    // (ClientOf), per address for the app, so a household's devices at one table share 10 a second.
+    [LimitedAction.Read] = [PerClient(LimitedAction.Read, 600, TimeSpan.FromMinutes(1), "per minute")],
   };
 
-  /// <summary>The action <paramref name="method"/> <paramref name="path"/> is, or null when it isn't limited.</summary>
-  public static LimitedAction? ActionFor(string method, string? path)
+  private static LimitedAction? PostFor(string method, string? path)
   {
     if (!HttpMethods.IsPost(method) || path is null)
       return null;
@@ -86,11 +89,47 @@ public static class RateLimitRules
     };
   }
 
-  public static Limit LiveConnections => throw new NotImplementedException();
+  /// <summary>The action <paramref name="method"/> <paramref name="path"/> is, or null when it isn't limited.</summary>
+  public static LimitedAction? ActionFor(string method, string? path) =>
+    HttpMethods.IsGet(method) && path?.Trim('/').ToLowerInvariant().Split('/') is ["api", "games", var game] && IsNumber(game)
+      ? LimitedAction.Read
+      : PostFor(method, path);
 
-  public static LiveRequest? LiveRequestFor(string method, string? path, bool hasConnectionId) => throw new NotImplementedException();
+  /// <summary>
+  /// The live connections (Blazor circuits and game-hub connections) a client may hold at once: a browser tab is one
+  /// circuit, an app is one hub connection, so a household or a classroom on one address stays well under it.
+  /// <see cref="Limit.Window"/> is the wait a refused client is told (<c>Retry-After</c>), not a count's window.
+  /// </summary>
+  public static Limit LiveConnections { get; } = new("Live per client at once", 30, TimeSpan.FromMinutes(1), PerClient: true);
 
-  public static string? ClientOf(LimitedAction action, bool relayed, string? visit, string address) => throw new NotImplementedException();
+  /// <summary>
+  /// Which request of a live connection <paramref name="method"/> <paramref name="path"/> is, or null for any other: the
+  /// <c>negotiate</c> of a Blazor circuit (<c>/_blazor</c>) or the game hub (<c>/hubs/game</c>), or the connection
+  /// itself (its path with SignalR's connection id in the query).
+  /// </summary>
+  public static LiveRequest? LiveRequestFor(string method, string? path, bool hasConnectionId)
+  {
+    if (path is null)
+      return null;
+
+    return path.Trim('/').ToLowerInvariant().Split('/') switch
+    {
+      ["_blazor", "negotiate"] or ["hubs", "game", "negotiate"] when HttpMethods.IsPost(method) => LiveRequest.Negotiate,
+      ["_blazor"] or ["hubs", "game"] when hasConnectionId => LiveRequest.Transport,
+      _ => null,
+    };
+  }
+
+  /// <summary>
+  /// The client a request of <paramref name="action"/> is counted as: its <paramref name="address"/>; or, for the web
+  /// pages' own calls (<paramref name="relayed"/>, which all come from the host's address), null (the overall limits
+  /// only), except a read, which is counted per page by its <paramref name="visit"/> id (made by the host's own session,
+  /// so a page can't change it; a new page is a new circuit, held by <see cref="LimitedAction.Connect"/>).
+  /// </summary>
+  public static string? ClientOf(LimitedAction action, bool relayed, string? visit, string address) =>
+    !relayed ? address
+    : action == LimitedAction.Read && Visit.Parse(visit) is { } page ? $"visit {page}"
+    : null;
 
   /// <summary>Every limit of <paramref name="action"/>; a request must fit all of them.</summary>
   public static IReadOnlyList<Limit> LimitsFor(LimitedAction action) => Limits[action];

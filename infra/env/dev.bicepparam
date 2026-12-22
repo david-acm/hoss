@@ -30,6 +30,12 @@ param feedbackInboxKey = readEnvironmentVariable('FEEDBACK_INBOX_KEY', '')
 // Feature flags (docs/feature-flags.md): the store prod and dev share, read with the `dev` label.
 param appConfigLabel = 'dev'
 
+// Rate limits (ADR 0012): on by default (prod enforces them); off on dev, which is for trying branches and load runs.
+// A `RateLimits` flag with the `dev` label in the store would win over this.
+param appSettings = {
+  FeatureManagement__RateLimits: 'false'
+}
+
 // Uptime and error alerts: prod only (dev holds whatever branch was deployed last, and its free database must be left
 // to pause). main.bicep's default, said here so the choice is visible.
 param alertsEnabled = false

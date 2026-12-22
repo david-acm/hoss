@@ -68,9 +68,10 @@ tester. No email at all while the site is plainly down? Check `BUDGET_ALERT_EMAI
 2. **503 `DatabaseUnavailable`** in numbers: the database, below. A handful during a failover clears by itself.
 3. **500s on one route after a deploy:** roll back, then reproduce with a failing test (CLAUDE.md, Bugs).
 4. **429 `TooManyRequests`** (rate limits, [ADR 0012](decisions/0012-rate-limits.md)): only while the `RateLimits` flag
-   is on. `traces | where customDimensions.CategoryName == "Hoss.RateLimits" | summarize count() by tostring(customDimensions.Limit), bin(timestamp, 1h)`
+   is on (the default: production enforces them; staging and dev switch it off). `traces | where customDimensions.CategoryName == "Hoss.RateLimits" | summarize count() by tostring(customDimensions.Limit), bin(timestamp, 1h)`
    shows which limit and how often (with the flag off these lines are the would-be refusals). One `Client` tag over and
-   over is one caller; many tags on an `overall` limit is real demand, so raise the number in `RateLimitRules`. To stop
+   over is one caller; many tags on one limit (or on an `overall` one) is real demand, so raise the number in
+   `RateLimitRules`. `Live per client at once` is one address holding 30 live connections (tabs or apps). To stop
    refusing at once, switch the flag off (docs/feature-flags.md): it takes effect within about five minutes, no deploy.
 5. **Dead-lettered messages** (a game stuck waiting): `GameMessageRetries` logs one Error per dead letter, with
    `MessageType` and `GameId`; `BotRecovery` sends due bot turns again on the next start, so a restart unsticks bot tables.
