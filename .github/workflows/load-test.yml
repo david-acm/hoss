@@ -215,12 +215,31 @@ jobs:
         if: ${{ always() && steps.start.outputs.at != '' }}
         run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
+      # The first login's OIDC assertion is good for 5 minutes, and the queries need a token for a new service (Log
+      # Analytics) long after it: sign in again so they get a fresh one (AADSTS700024 in load run 50975469028).
+      - name: Azure login again (after the load)
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
       - name: Platform metrics of the window
         if: ${{ always() && steps.start.outputs.at != '' }}
         continue-on-error: true
         run: >
           bash .github/scripts/load-test.sh metrics "$STAGING_GROUP"
           "${{ steps.start.outputs.at }}" "${{ steps.end.outputs.at }}" "$OUT"
+
+      # Again just before the queries: the metrics take a while, and the queries wait 3 minutes for Application Insights.
+      - name: Azure login again (before the queries)
+        if: ${{ always() && steps.start.outputs.at != '' }}
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       # Application Insights lags a few minutes; its workspace goes with the group, so the saved queries are kept here.
       - name: Saved telemetry queries of the window
