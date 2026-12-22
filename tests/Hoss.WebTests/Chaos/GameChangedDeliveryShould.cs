@@ -68,7 +68,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
 
     Loads.FailuresFor(gameId, ChaosChain.BotDriver).Should().Be(1);
     await AssertSteadyStateAsync(gameId, [ann]);   // the bot on seat 1 deals with nobody acting
-    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(1);
+    (await LedgerAsync(gameId)).Deals(hand: 1).Should().Be(1);
   }
 
   // 4. BotTurnHandler throws a non-concurrency exception once (a transient SQL error on its load or commit).
@@ -82,7 +82,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
 
     Bots.FailuresFor(gameId).Should().Be(1);
     await AssertSteadyStateAsync(gameId, [ann]);
-    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(1, "the retried turn deals once");
+    (await LedgerAsync(gameId)).Deals(hand: 1).Should().Be(1, "the retried turn deals once");
   }
 
   [Fact]
@@ -95,7 +95,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
 
     Loads.FailuresFor(gameId, ChaosChain.BotTurn).Should().Be(1);
     await AssertSteadyStateAsync(gameId, [ann]);
-    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(1, "the retried turn deals once");
+    (await LedgerAsync(gameId)).Deals(hand: 1).Should().Be(1, "the retried turn deals once");
   }
 
   // After the retries: one Error line with the game and the message type, and the dead letter.
@@ -168,7 +168,7 @@ public class GameChangedDeliveryShould(ChaosAppFixture fixture, ITestOutputHelpe
     }
 
     var started = System.Diagnostics.Stopwatch.StartNew();
-    await WaitForAsync(async () => (await LedgerAsync(gameId)).Count<V1.HandDealt>() == 1, "the due bot deals after the stop");
+    await WaitForAsync(async () => (await LedgerAsync(gameId)).Deals(hand: 1) == 1, "the due bot deals after the stop");
     await WaitForAsync(() => Task.FromResult(Pushes.SentFor(gameId).Any(v => v >= committed)), "the committed table is pushed after the stop");
     output.WriteLine($"Delivered {started.Elapsed.TotalSeconds:0.0}s after the new host started; sent {string.Join(",", Pushes.SentFor(gameId))}");
     await PagesReloadAsync(gameId, ann);   // the start's bot recovery (#92) can move the bots before Ann's hub reconnects
