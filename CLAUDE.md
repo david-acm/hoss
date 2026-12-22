@@ -59,6 +59,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               across the rematch chain with Polecat's masking rules, rebuilds the snapshots), FeedbackRemoval
                               (tombstones a feedback stream, deletes its note); run by Hoss.Web/DataRequests' JasperFx
                               commands redact-player and remove-feedback, which print codes, seats and ids, never a name
+  Keys/                       ASP.NET Core Data Protection's keys in the database (#295): KeyStorage.AddHossDataProtection
+                              (application name Hoss), PolecatKeyRepository (an IXmlRepository over ProtectionKey documents),
+                              so a restart or redeploy keeps the antiforgery cookie and circuits readable
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
