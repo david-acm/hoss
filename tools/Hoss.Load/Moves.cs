@@ -34,6 +34,9 @@ public static class MovePicker
   /// <summary>How often a person passes when they may.</summary>
   public const double PassChance = 0.5;
 
+  /// <summary>The tricks a person counts on from their partner when bidding.</summary>
+  public const double PartnerTricks = 1.0;
+
   /// <summary>The move for <paramref name="playerId"/> on <paramref name="view"/> (their own view), or null when it is not theirs.</summary>
   public static Move? Pick(GameResponse view, int playerId, Random random)
   {

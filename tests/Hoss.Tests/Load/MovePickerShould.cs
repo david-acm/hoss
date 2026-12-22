@@ -35,16 +35,40 @@ public class MovePickerShould
     var view = View(Cid, Bidding);
 
     Picks(view, Cid.Value).Should().AllSatisfy(m => view.LegalBids.Should().Contain(((PlaceBid)m).Bid)).And.HaveCount(200);
-    Picks(view, Cid.Value).Select(m => ((PlaceBid)m).Bid).Distinct().Should().Contain([Bid.Pass, Bid.Hoss]);
     MovePicker.Pick(View(Dee, Bidding), Dee.Value, new Random(1)).Should().BeNull();
   }
 
   [Fact]
-  public void Name_its_longest_suit_as_trump_when_it_won_the_bidding()
+  public void Bid_what_its_hand_and_a_partner_are_worth()
   {
-    // Cid holds 9C KC JD 9H KH JS: clubs or hearts, two each.
-    Picks(View(Cid, SelectingTrump), Cid.Value).Select(m => ((NameTrump)m).Suit).Distinct()
-      .Should().BeEquivalentTo([Suit.Clubs, Suit.Hearts]);
+    // Cid (9C KC JD 9H KH JS) bids first: the highest legal bid up to its own tricks plus one for its partner.
+    var view = View(Cid, Bidding);
+    var hand = view.Hand;
+    var worth = (int)Math.Floor(Enum.GetValues<Suit>().Max(suit => HandStrength.Tricks(hand, suit)) + MovePicker.PartnerTricks);
+    var expected = view.LegalBids.Where(b => b is not (Bid.Pass or Bid.Hoss or Bid.DoubleHoss) && (int)b <= worth).DefaultIfEmpty(Bid.Pass).Max();
+
+    Picks(view, Cid.Value).Select(m => ((PlaceBid)m).Bid).Distinct().Should().Equal(expected);
+  }
+
+  [Fact]
+  public void Pass_rather_than_overbid()
+  {
+    // Cid passed; Dee (10C AC QD 10H AH QS) bids next: never above what its hand and a partner are worth.
+    var view = View(Dee, [.. Bidding, Placed(Cid, Bid.Pass)]);
+    var worth = (int)Math.Floor(Enum.GetValues<Suit>().Max(suit => HandStrength.Tricks(view.Hand, suit)) + MovePicker.PartnerTricks);
+
+    var bid = ((PlaceBid)MovePicker.Pick(view, Dee.Value, new Random(1))!).Bid;
+
+    (bid == Bid.Pass || (int)bid <= worth).Should().BeTrue();
+  }
+
+  [Fact]
+  public void Name_the_suit_its_hand_is_best_at_when_it_won_the_bidding()
+  {
+    var view = View(Cid, SelectingTrump);
+
+    Picks(view, Cid.Value).Select(m => ((NameTrump)m).Suit).Distinct()
+      .Should().Equal(HandStrength.Best(view.Hand, HandStrength.Tricks));
     MovePicker.Pick(View(Ann, SelectingTrump), Ann.Value, new Random(1)).Should().BeNull();
   }
 
@@ -78,6 +102,27 @@ public class MovePickerShould
     Picks(view, Dee.Value).Should().AllBeEquivalentTo(new PlayCard(Card.Parse("QS")));
     MovePicker.Pick(View(Ann, [.. PlayingSpades, Played(Cid, "JS")]), Ann.Value, new Random(1)).Should().BeNull();
   }
+
+  [Fact]
+  public void Lead_its_strongest_card() =>
+    MovePicker.Pick(View(Cid, PlayingSpades), Cid.Value, new Random(1)).Should().Be(new PlayCard(Card.Parse("JS")));
+
+  [Fact]
+  public void Take_the_trick_from_an_opponent_with_its_weakest_card_that_can()
+  {
+    // Cid led KH: Dee (10H AH to follow) takes it with AH.
+    MovePicker.Pick(View(Dee, [.. PlayingSpades, .. SpadesTricks(1), Played(Cid, "KH")]), Dee.Value, new Random(1))
+      .Should().Be(new PlayCard(Card.Parse("AH")));
+    // Dee led AC: Ann, out of clubs, trumps it with KS rather than her left bar (JC).
+    MovePicker.Pick(View(Ann, [.. PlayingSpades, .. SpadesTricks(2), Played(Dee, "AC")]), Ann.Value, new Random(1))
+      .Should().Be(new PlayCard(Card.Parse("KS")));
+  }
+
+  [Fact]
+  public void Play_its_weakest_card_when_its_partner_is_winning() =>
+    // Ann's KS is winning the clubs trick: Cid follows with 9C, not KC.
+    MovePicker.Pick(View(Cid, [.. PlayingSpades, .. SpadesTricks(2), Played(Dee, "AC"), Played(Ann, "KS"), Played(Bob, "QC")]), Cid.Value, new Random(1))
+      .Should().Be(new PlayCard(Card.Parse("9C")));
 
   [Fact]
   public void Make_no_move_once_the_game_is_over_or_for_someone_not_seated()
