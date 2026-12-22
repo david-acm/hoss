@@ -99,6 +99,37 @@ public class LessonHoldsShould
   }
 
   [Fact]
+  public async Task Let_a_turn_through_at_the_release_even_while_the_callers_context_is_busy()
+  {
+    // #389: xUnit runs async tests on a context with one thread per core; when other tests hold those threads, a
+    // continuation posted back to it waits its turn and the 5 s wait above ran out. The bot driver's wait must not need
+    // its caller's context to finish (Wolverine has none, a test runner does), as for SummaryReadiness in #381.
+    var holds = new LessonHolds(_clock);
+    holds.Hold(GameCode);
+    var busy = new BusyContext();
+
+    var waiting = UnderContext(busy, () => holds.WaitAsync(GameCode, CancellationToken.None));
+    holds.Release(GameCode);
+
+    await waiting.WaitAsync(TimeSpan.FromSeconds(2));
+    busy.Posted.Should().Be(0, "nothing waits for the caller's context");
+  }
+
+  [Fact]
+  public async Task Let_a_turn_through_when_the_hold_runs_out_even_while_the_callers_context_is_busy()
+  {
+    var holds = new LessonHolds(_clock);
+    holds.Hold(GameCode);
+    var busy = new BusyContext();
+
+    var waiting = UnderContext(busy, () => holds.WaitAsync(GameCode, CancellationToken.None));
+    _clock.Advance(LessonHold.Longest);
+
+    await waiting.WaitAsync(TimeSpan.FromSeconds(2));
+    busy.Posted.Should().Be(0, "nothing waits for the caller's context");
+  }
+
+  [Fact]
   public async Task Let_a_turn_through_once_the_longest_hold_is_over()
   {
     var holds = new LessonHolds(_clock);
@@ -166,6 +197,29 @@ public class LessonHoldsShould
     holds.Release(GameCode);
 
     holds.IsHeld(GameCode).Should().BeFalse();
+  }
+
+  private static Task UnderContext(SynchronizationContext context, Func<Task> start)
+  {
+    var before = SynchronizationContext.Current;
+    SynchronizationContext.SetSynchronizationContext(context);
+    try
+    {
+      return start();
+    }
+    finally
+    {
+      SynchronizationContext.SetSynchronizationContext(before);
+    }
+  }
+
+  /// <summary>A context whose threads are all taken: what is posted to it never runs.</summary>
+  private sealed class BusyContext : SynchronizationContext
+  {
+    private int _posted;
+    public int Posted => Volatile.Read(ref _posted);
+    public override void Post(SendOrPostCallback d, object? state) => Interlocked.Increment(ref _posted);
+    public override void Send(SendOrPostCallback d, object? state) => Interlocked.Increment(ref _posted);
   }
 
   /// <summary>A clock that moves only when the test says so; its timers (<c>Task.Delay(…, clock)</c>) fire as it passes them.</summary>

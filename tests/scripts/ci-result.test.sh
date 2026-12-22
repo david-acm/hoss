@@ -107,6 +107,20 @@ t_a_needed_sql_image_that_failed_fails() {
   exit_is 1 && says 'sql-image: failure' && says 'e2e: skipped although this change needs it'
 }
 
+t_a_merge_its_pr_proved_passes_and_names_the_proof() {
+  # A push to main whose tree the PR's CI run already passed (ci-scope.sh's proof): only the SQL Server image ran, the
+  # check is green, and it says which PR and run proved the tree.
+  run "$(scoped 'build-test=false,e2e=false,sql-image=true,proven-pr=42,proven-run=https://github.com/o/r/actions/runs/7' \
+        sql-image=success build-test=skipped e2e=skipped)"
+  exit_is 0 && says 'proven by PR #42 run https://github.com/o/r/actions/runs/7' \
+    && grep -q 'Proven by PR #42 run https://github.com/o/r/actions/runs/7' "$WORK/summary.md"
+}
+
+t_an_unproven_run_says_nothing_of_a_proof() {
+  run "$(scoped 'build-test=true,proven-pr=,proven-run=' build-test=success)"
+  exit_is 0 && ! says 'proven by' && ! grep -qi 'proven by' "$WORK/summary.md"
+}
+
 t_ci_result_needs_every_other_job() {
   # A job left out of `needs` could fail while "CI result" (the required check) stays green.
   WORK="$(mktemp -d)"; bash "$SCRIPT" --check-needs "$ROOT/.github/workflows/ci.yml" > "$WORK/log" 2>&1; echo $? > "$WORK/exit"
@@ -163,6 +177,8 @@ check "a failed changes job fails" t_a_failed_changes_job_fails
 check "a cancelled job fails even when not needed" t_a_cancelled_job_the_change_does_not_need_still_fails
 check "a sql-image nothing needs passes skipped" t_a_sql_image_nothing_needs_passes_skipped
 check "a needed sql-image that failed fails" t_a_needed_sql_image_that_failed_fails
+check "a merge its PR proved passes and names the proving run" t_a_merge_its_pr_proved_passes_and_names_the_proof
+check "an unproven run says nothing of a proof" t_an_unproven_run_says_nothing_of_a_proof
 check "ci.yml's CI result needs every other job" t_ci_result_needs_every_other_job
 check "--check-needs catches a job missing from needs" t_check_needs_catches_a_missing_job
 check "iOS shell result: passes when the compile was not needed" t_ios_shell_result_passes_when_the_compile_was_not_needed

@@ -39,7 +39,8 @@ public sealed class ResumeGameShould(HossAppFixture app)
     await page.ClickAsync("[data-testid=resume-game]");
 
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(Regex.Escape(table) + "$"));
-    await Assertions.Expect(page.Locator("[data-testid=hand] [data-testid^=card-]")).ToHaveCountAsync(6);
+    // The cards themselves: GIVE A CARD TO … tags the suggested gift, and that tag's test id starts with card- too.
+    await Assertions.Expect(page.Locator("[data-testid=hand] .playing-card[data-testid^=card-]")).ToHaveCountAsync(6);
 
     var seat = new Dictionary<string, string> { ["hoss-seat"] = await page.EvaluateAsync<string>("localStorage.getItem('hoss-seat')") };
     foreach (var theme in new[] { "wood", "neon" })

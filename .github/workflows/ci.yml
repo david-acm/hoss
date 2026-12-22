@@ -27,11 +27,16 @@ jobs:
     # Which jobs this change needs (.github/scripts/ci-scope.sh, docs/ci-scope.md). CI itself always runs, so the
     # required "CI result" check always appears; each job below runs only when its output here is true, and "CI result"
     # counts a job skipped as not needed as a pass. A docs-only change runs this job and "CI result" only.
+    # On a push to main it first asks whether the PR merged as this commit already proved this exact tree green in its
+    # own CI run; if so, no job reruns and "CI result" names that run (docs/ci-scope.md, a merge CI already proved).
+    # Any doubt runs the push's normal scope. actions/pull-requests: read are for that proof, on this job only.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       issues: read
+      actions: read
+      pull-requests: read
     outputs:
       # The quarantined flaky tests ("<issue>\t<test>" lines; .github/scripts/quarantine.sh): every test step below
       # leaves them out through test-retry.sh (QUARANTINE), and quarantine-nightly.yml runs them.
@@ -44,6 +49,9 @@ jobs:
       image: ${{ steps.scope.outputs['image'] }}
       sql-image: ${{ steps.scope.outputs['sql-image'] }}
       release-notes: ${{ steps.scope.outputs['release-notes'] }}
+      # Set when the PR's CI run proved this merged tree (push to main only): its number and run URL, for "CI result".
+      proven-pr: ${{ steps.scope.outputs['proven-pr'] }}
+      proven-run: ${{ steps.scope.outputs['proven-run'] }}
     steps:
       # Two commits: on a PR the merge commit and its first parent (the base it is merged into); on a push, the script
       # fetches the push's `before` commit itself.
@@ -56,6 +64,9 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
+          REF: ${{ github.ref }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/ci-scope.sh --git
 
       # Read once here, so every test job of the run leaves out the same tests. A PR that closes a quarantined test's
@@ -814,7 +825,8 @@ jobs:
     name: CI result
     # The one check main's ruleset requires (#121, docs/ci-merge-gate.md). It needs every other job (the script tests
     # fail when one is missing) and runs even when they fail, so it is red unless each succeeded or was skipped, and a
-    # skip is one the `changes` job asked for (docs/ci-scope.md).
+    # skip is one the `changes` job asked for (docs/ci-scope.md). On a merge its PR's CI already proved, it is green with
+    # every test job skipped and names that PR and run.
     needs: [changes, sql-image, build-test, chaos, coverage, e2e, smoke-scripts, image, release-notes, flaky-issues]
     if: always()
     runs-on: ubuntu-latest

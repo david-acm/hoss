@@ -256,6 +256,10 @@ public sealed class PhoneFitShould(HossAppFixture app)
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"48-phone-bot-name-tags-{theme}", Table(code, player), async page =>
     {
       await page.Locator("[data-testid=table]").WaitForAsync();
+      // The bots deal and bid on their own: a moment with no animation running (the rest between the deal and the
+      // bidding) is not the end, and the next bid popping in overlapped the top seat while it grew (#348). Measure once
+      // it is Alexandra's bid: the bots wait for her, so the table stands still.
+      await page.Locator("[data-testid=status].your-move").WaitForAsync();
       await page.EvaluateAsync("document.fonts.ready");
       await page.WaitForFunctionAsync(Settled);
       var tags = await page.EvaluateAsync<JsonElement>(BotNameTags);

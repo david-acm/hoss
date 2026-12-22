@@ -17,6 +17,7 @@
 #                                (env QUERY_DELAY_SECONDS: wait for ingestion first, default 0)
 #   summary <out-dir>            markdown for the job summary from <out-dir>/summary.json and <out-dir>/metrics/
 #   teardown <rg>                delete the staging group (after the same guard) and check it is gone or deleting
+#   wait-gone <rg>               before a deploy: wait for a group the last run left deleting to go (after the same guard)
 #                                (env TEARDOWN_POLLS x TEARDOWN_POLL_SECONDS, default 40 x 15 s)
 set -euo pipefail
 
@@ -104,7 +105,10 @@ capture_metrics() {
   local group="$1" start="$2" end="$3" out="$4/metrics" db app m
   guard_group "$group"
   mkdir -p "$out"
-  db="$(az sql db list -g "$group" --query "[?name=='$STAGING_DATABASE'].id | [0]" -o tsv 2>/dev/null || true)"
+  # The database's server name has a random suffix, and `az sql db list` needs it, so find the database among the
+  # group's resources (a database's resource name is "<server>/<database>").
+  db="$(az resource list -g "$group" --resource-type Microsoft.Sql/servers/databases \
+    --query "[?ends_with(name, '/$STAGING_DATABASE')].id | [0]" -o tsv 2>/dev/null || true)"
   app="$(az containerapp show -g "$group" -n "$STAGING_APP" --query id -o tsv 2>/dev/null || true)"
   [ -n "$db" ] || warn "no database $STAGING_DATABASE in $group: no SQL metrics"
   [ -n "$app" ] || warn "no container app $STAGING_APP in $group: no app metrics"
@@ -222,6 +226,28 @@ teardown() {
   err "$group is still there (state: ${state:-unknown}), so it keeps costing money. Delete it: az group delete -n $group --yes"
 }
 
+# A run queued behind another starts as soon as that run's teardown step ends, which may be while Azure is still
+# deleting the group: wait for it to go (WAIT_POLLS x WAIT_POLL_SECONDS, 30 min by default). A group in any other state
+# (kept by a run with keep) is deployed over, as before.
+wait_gone() {
+  local group="$1" polls="${WAIT_POLLS:-120}" interval="${WAIT_POLL_SECONDS:-15}" state i
+  guard_group "$group"
+  for i in $(seq 1 "$polls"); do
+    if [ "$(az group exists --name "$group")" != true ]; then
+      [ "$i" = 1 ] && echo "$group does not exist: nothing to wait for" || echo "$group is gone"
+      return 0
+    fi
+    state="$(az group show -n "$group" --query properties.provisioningState -o tsv 2>/dev/null || true)"
+    if [ "$state" != Deleting ]; then
+      echo "::notice::$group exists (state: ${state:-unknown}); deploying over it."
+      return 0
+    fi
+    [ "$i" = 1 ] && echo "$group is still deleting from the last run; waiting for it to go"
+    sleep "$interval"
+  done
+  err "$group is still deleting after $(( polls * interval / 60 )) min; try again once it is gone (az group exists -n $group)"
+}
+
 cmd="${1:-}"; shift || true
 case "$cmd" in
   inputs) check_inputs ;;
@@ -232,5 +258,6 @@ case "$cmd" in
   queries) [ $# -eq 4 ] || err "usage: load-test.sh queries <rg> <start> <end> <out-dir>"; capture_queries "$@" ;;
   summary) [ $# -eq 1 ] || err "usage: load-test.sh summary <out-dir>"; summary "$1" ;;
   teardown) [ $# -eq 1 ] || err "usage: load-test.sh teardown <rg>"; teardown "$1" ;;
-  *) echo "usage: load-test.sh inputs|group|fqdn|run|metrics|queries|summary|teardown ... (see the header)" >&2; exit 2 ;;
+  wait-gone) [ $# -eq 1 ] || err "usage: load-test.sh wait-gone <rg>"; wait_gone "$1" ;;
+  *) echo "usage: load-test.sh inputs|group|fqdn|run|metrics|queries|summary|teardown|wait-gone ... (see the header)" >&2; exit 2 ;;
 esac
