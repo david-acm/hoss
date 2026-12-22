@@ -12,7 +12,7 @@ namespace Hoss.UiTests;
 /// </summary>
 public sealed class MusicFilesShould
 {
-  private static string MusicDir => Path.Combine(Repository.Root(), "src", "Hoss.Ui", "wwwroot", "music");
+  private static string MusicDir => Path.Join(Repository.Root(), "src", "Hoss.Ui", "wwwroot", "music");
 
   public static TheoryData<string> Tunes() => [.. ThemeMusic.Tunes];
 
@@ -20,7 +20,7 @@ public sealed class MusicFilesShould
 
   public static TheoryData<string> Carols() => [.. ThemeMusic.Carols(SeasonStyle.Folk), .. ThemeMusic.Carols(SeasonStyle.Arcade)];
 
-  private static string Module => File.ReadAllText(Path.Combine(Repository.Root(), "src", "Hoss.Ui", "wwwroot", "hoss-music.js"));
+  private static string Module => File.ReadAllText(Path.Join(Repository.Root(), "src", "Hoss.Ui", "wwwroot", "hoss-music.js"));
 
   [Theory]
   [MemberData(nameof(Tunes))]
@@ -28,7 +28,7 @@ public sealed class MusicFilesShould
   {
     foreach (var ext in new[] { "ogg", "m4a" })
     {
-      var file = new FileInfo(Path.Combine(MusicDir, $"{tune}.{ext}"));
+      var file = new FileInfo(Path.Join(MusicDir, $"{tune}.{ext}"));
       file.Exists.Should().BeTrue($"{tune}.{ext} is rendered by tools/music/render.py");
       file.Length.Should().BeInRange(150_000, 700_000, "a tune is a small download, even on a phone");
     }
@@ -38,7 +38,7 @@ public sealed class MusicFilesShould
   [MemberData(nameof(Loops))]
   public void LoopOnTheLengthTheScoreWasRenderedTo(string tune)
   {
-    var scores = File.ReadAllText(Path.Combine(Repository.Root(), "tools", "music", "scores.py"));
+    var scores = File.ReadAllText(Path.Join(Repository.Root(), "tools", "music", "scores.py"));
     var module = Module;
 
     var scored = Regex.Match(scores, $"\"name\": \"{tune}\",\\s*\"loop_seconds\": ([0-9.]+)");
@@ -53,7 +53,7 @@ public sealed class MusicFilesShould
   [MemberData(nameof(Carols))]
   public void PlayEachCarolThroughInUnderAMinuteAndAHalf(string carol)
   {
-    var seconds = OpusSeconds(Path.Combine(MusicDir, $"{carol}.ogg"));
+    var seconds = OpusSeconds(Path.Join(MusicDir, $"{carol}.ogg"));
 
     seconds.Should().BeInRange(40, 90, "a carol is played through once, then the next");
     Regex.IsMatch(Module, $"'{carol}': \\{{ carol: true \\}}").Should().BeTrue("the module plays it through, not as a loop");

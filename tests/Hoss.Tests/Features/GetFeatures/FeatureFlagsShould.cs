@@ -28,6 +28,7 @@ public class FeatureFlagsShould
       ["TipJar"] = false,
       ["RatingPrompt"] = false,
       ["PushPayload"] = false,
+      ["RateLimits"] = true,
     });
   }
 

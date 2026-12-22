@@ -63,7 +63,7 @@ public sealed class LinkPreviewPictureShould(HossAppFixture app)
 
     await page.ScreenshotAsync(new()
     {
-      Path = Path.Combine(Screens.RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "link-preview.jpg"),
+      Path = Path.Join(Screens.RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "link-preview.jpg"),
       Type = ScreenshotType.Jpeg,
       Quality = 85,
     });

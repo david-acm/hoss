@@ -301,7 +301,7 @@ public sealed class ButtonCornersShould(HossAppFixture app)
         Directory.CreateDirectory(Screens.Directory);
         await page.ScreenshotAsync(new()
         {
-          Path = Path.Combine(Screens.Directory, $"corners-{theme}-{size}-{Slug(screen)}-{Slug(box.GetProperty("name").GetString()!)}.png"),
+          Path = Path.Join(Screens.Directory, $"corners-{theme}-{size}-{Slug(screen)}-{Slug(box.GetProperty("name").GetString()!)}.png"),
           Animations = ScreenshotAnimations.Disabled,
           Clip = new() { X = (float)box.GetProperty("x").GetDouble() - 8, Y = (float)box.GetProperty("y").GetDouble() - 8,
                          Width = (float)box.GetProperty("w").GetDouble() + 16, Height = (float)box.GetProperty("h").GetDouble() + 16 },
