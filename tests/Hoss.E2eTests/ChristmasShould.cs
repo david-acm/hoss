@@ -599,12 +599,12 @@ public sealed class ChristmasShould(HossAppFixture app)
     var page = await context.NewPageAsync();
     await page.GotoAsync("/");
     await Assertions.Expect(page.Locator("[data-testid=snowfall]")).ToHaveAttributeAsync("data-tilt", "on");
-    await page.AddStyleTagAsync(new() { Content = File.ReadAllText(Path.Combine(Screens.RepositoryRoot(), "src", "Hoss.Shell", "wwwroot", "app.css")) });
+    await page.AddStyleTagAsync(new() { Content = File.ReadAllText(Path.Join(Screens.RepositoryRoot(), "src", "Hoss.Shell", "wwwroot", "app.css")) });
 
     var shot = new PageScreenshotOptions { Animations = ScreenshotAnimations.Disabled };
     var dressed = await page.ScreenshotAsync(shot);
     Directory.CreateDirectory(Screens.Directory);
-    await File.WriteAllBytesAsync(Path.Combine(Screens.Directory, $"41-christmas-app-ground-{theme}-mobile.png"), dressed);
+    await File.WriteAllBytesAsync(Path.Join(Screens.Directory, $"41-christmas-app-ground-{theme}-mobile.png"), dressed);
     await page.AddStyleTagAsync(new() { Content = "[data-testid=snowfall], [data-testid=wise-men] { visibility: hidden !important; }" });
     var bare = await page.ScreenshotAsync(shot);
 

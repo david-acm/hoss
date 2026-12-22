@@ -213,14 +213,14 @@ public sealed class SettingsKeeperShould : UiTest
   [Fact]
   public void SitInTheLayoutOfEveryPage()
   {
-    File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"))
+    File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"))
       .Should().Contain("<SettingsKeeper />", "the choice is read back on every page, before any table cue");
   }
 
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

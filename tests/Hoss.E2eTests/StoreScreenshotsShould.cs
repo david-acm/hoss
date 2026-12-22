@@ -41,7 +41,7 @@ public sealed class StoreScreenshotsShould(HossAppFixture app)
 
   private static readonly string[] Themes = ["wood", "neon"];
 
-  public static string Directory { get; } = Path.Combine(Screens.RepositoryRoot(), "test-results", "store");
+  public static string Directory { get; } = Path.Join(Screens.RepositoryRoot(), "test-results", "store");
 
   [Fact]
   public async Task CaptureTheListingStory()
@@ -157,11 +157,11 @@ public sealed class StoreScreenshotsShould(HossAppFixture app)
           await page.EvaluateAsync("document.fonts.ready");
           await page.WaitForFunctionAsync(Settled);
 
-          var dir = Path.Combine(Directory, folder, device);
+          var dir = Path.Join(Directory, folder, device);
           System.IO.Directory.CreateDirectory(dir);
           var png = await page.ScreenshotAsync(new()
           {
-            Path = Path.Combine(dir, $"{frame}-{theme}.png"),
+            Path = Path.Join(dir, $"{frame}-{theme}.png"),
             FullPage = true,
             Animations = ScreenshotAnimations.Disabled,
           });
@@ -172,7 +172,7 @@ public sealed class StoreScreenshotsShould(HossAppFixture app)
 
   /// <summary>Every release note's id: a device that has seen them all is offered no "New since you last played" card.</summary>
   private static string SeenNotes() =>
-    string.Join(' ', System.IO.Directory.GetFiles(Path.Combine(Screens.RepositoryRoot(), "release-notes"), "*.md").Select(Path.GetFileNameWithoutExtension));
+    string.Join(' ', System.IO.Directory.GetFiles(Path.Join(Screens.RepositoryRoot(), "release-notes"), "*.md").Select(Path.GetFileNameWithoutExtension));
 
   private static string Table(int code, int playerId) => $"/games/{code}/play?playerId={playerId}";
 

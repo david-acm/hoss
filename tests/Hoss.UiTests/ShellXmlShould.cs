@@ -14,7 +14,7 @@ public sealed class ShellXmlShould
   public static TheoryData<string> ShellXmlFiles()
   {
     var root = RepositoryRoot();
-    var shell = Path.Combine(root, "src", "Hoss.Shell");
+    var shell = Path.Join(root, "src", "Hoss.Shell");
     var data = new TheoryData<string>();
     foreach (var file in Directory.EnumerateFiles(shell, "*", SearchOption.AllDirectories)
                .Where(f => XmlExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
@@ -30,7 +30,7 @@ public sealed class ShellXmlShould
   public void ParseEveryXmlFileOfTheIosApp(string file)
   {
     var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
-    using var reader = XmlReader.Create(Path.Combine(RepositoryRoot(), file), settings);
+    using var reader = XmlReader.Create(Path.Join(RepositoryRoot(), file), settings);
 
     var read = () => { while (reader.Read()) { } };
 
@@ -40,7 +40,7 @@ public sealed class ShellXmlShould
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

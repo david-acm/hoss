@@ -857,6 +857,8 @@ a title it does not know. Content endpoints for shouts and coach text wait until
   commit 2+ = the implementation. Never mix both in one commit. Before changing existing code, first add
   tests that pin its current behaviour.
 - **Bugs:** reproduce with a failing test through a real entry point first; keep it as a regression test.
+- **Paths from known relative parts use `Path.Join`, not `Path.Combine`** (#176): Combine drops its earlier parts when a
+  later one is rooted, so CodeQL flags every call; `PathJoinShould` keeps the tests free of it.
 - **Report faithfully:** a PR states what was actually run, with real test counts, and which suites were left to CI.
 - PRs that resolve an issue say `Closes #N`.
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
