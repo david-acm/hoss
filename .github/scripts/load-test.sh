@@ -129,16 +129,21 @@ capture_metrics() {
 }
 
 capture_queries() {
-  local group="$1" start="$2" end="$3" out="$4/queries" appid q
+  local group="$1" start="$2" end="$3" out="$4/queries" appid q reason
   guard_group "$group"
   mkdir -p "$out"
   appid="$(az monitor app-insights component show -g "$group" --app "$STAGING_APPINSIGHTS" --query appId -o tsv 2>/dev/null || true)"
   [ -n "$appid" ] || { warn "no Application Insights $STAGING_APPINSIGHTS in $group: no saved queries"; return 0; }
   sleep "${QUERY_DELAY_SECONDS:-0}"
   for q in $QUERIES; do
-    az monitor app-insights query --app "$appid" --analytics-query "$(cat "$ROOT/docs/telemetry/$q.kql")" \
-      --start-time "$start" --end-time "$end" -o json > "$out/$q.json" 2>/dev/null \
-      || { warn "query $q could not be run"; rm -f "$out/$q.json"; }
+    # az's own reason goes into the warning (its ERROR line, else its last line, 300 characters at most).
+    if ! az monitor app-insights query --app "$appid" --analytics-query "$(cat "$ROOT/docs/telemetry/$q.kql")" \
+      --start-time "$start" --end-time "$end" -o json > "$out/$q.json" 2> "$out/$q.err"; then
+      reason="$(grep -m1 '^ERROR' "$out/$q.err" || grep . "$out/$q.err" | tail -n1 || true)"
+      warn "query $q could not be run: $(tr -d '\r' <<<"${reason:-no reason given}" | cut -c1-300)"
+      rm -f "$out/$q.json"
+    fi
+    rm -f "$out/$q.err"
   done
   echo "queries: $(find "$out" -name '*.json' | wc -l) results in $out"
 }
