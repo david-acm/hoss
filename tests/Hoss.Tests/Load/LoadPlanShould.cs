@@ -41,7 +41,10 @@ public class LoadPlanShould
     var mix = Enumerable.Range(0, 12).Select(i => TableMix.IsBotTable(i, share)).ToList();
 
     mix.Count(b => b).Should().Be(botTables);
-    if (share == 0.5)
-      mix.Should().Equal(false, true, false, true, false, true, false, true, false, true, false, true);
   }
+
+  [Fact]
+  public void Alternate_the_table_kinds_at_half_bots() =>
+    Enumerable.Range(0, 12).Select(i => TableMix.IsBotTable(i, 0.5))
+      .Should().Equal(false, true, false, true, false, true, false, true, false, true, false, true);
 }

@@ -30,19 +30,14 @@ public static class LoadRun
     long playersSeated = 0;
     var games = 0;
 
-    await using var gamesFile = new StreamWriter(Path.Combine(options.Out, "games.txt"), append: false) { AutoFlush = true };
-    var gamesLock = new SemaphoreSlim(1, 1);
+    await using var gamesFile = new StreamWriter(Path.Join(options.Out, "games.txt"), append: false) { AutoFlush = true };
+    var gamesLock = new Lock();
     void GameCreated(int gameId)
     {
-      gamesLock.Wait();
-      try
+      lock (gamesLock)
       {
         gamesFile.WriteLine(gameId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         games++;
-      }
-      finally
-      {
-        gamesLock.Release();
       }
     }
 
@@ -98,7 +93,7 @@ public static class LoadRun
       new RunParameters(options.Target.ToString(), options.Scenario.ToString(), options.RunId, options.Tables, options.Duration.ToString(),
         options.RampPerMinute, options.BotShare, options.Think, plan, started, clock.GetUtcNow(), stoppedBecause),
       measurements, outcomes, games);
-    await File.WriteAllTextAsync(Path.Combine(options.Out, "summary.json"), summary.ToJson());
+    await File.WriteAllTextAsync(Path.Join(options.Out, "summary.json"), summary.ToJson());
     return summary;
   }
 

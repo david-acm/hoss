@@ -25,6 +25,7 @@ public sealed class VirtualPlayer : IAsyncDisposable
   private readonly Action _changed;
   private readonly BotMoveTracker? _bots;
 
+  /// <summary>A person named <paramref name="name"/> playing against <paramref name="target"/>, every call and push timed into <paramref name="measurements"/>.</summary>
   /// <param name="changed">Called whenever this person's view may have changed (a command, a push).</param>
   /// <param name="bots">The table's bot tracker when this person sits at a bot table (one person per such table).</param>
   public VirtualPlayer(string name, Uri target, Measurements measurements, TimeProvider clock, Action changed, BotMoveTracker? bots = null)

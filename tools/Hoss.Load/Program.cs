@@ -23,7 +23,7 @@ try
     + (summary.Parameters.StoppedBecause is { } why ? $"; stopped because {why}" : "") + $". Reports in {options.Out}.");
   return 0;
 }
-catch (Exception e)
+catch (Exception e)   // the top-level handler: any runner failure is reported and exits 1, never an unhandled crash
 {
   Console.Error.WriteLine($"The load run failed: {e}");
   return 1;

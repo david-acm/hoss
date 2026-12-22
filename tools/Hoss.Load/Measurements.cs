@@ -23,7 +23,7 @@ public sealed record SeriesSummary(
   {
     var sorted = samples.Select(s => s.Milliseconds).Order().ToArray();
     var outcomes = samples.GroupBy(s => s.Outcome).OrderBy(g => g.Key, StringComparer.Ordinal)
-      .ToDictionary(g => g.Key, g => (long)g.LongCount(), StringComparer.Ordinal);
+      .ToDictionary(g => g.Key, g => g.LongCount(), StringComparer.Ordinal);
     return new SeriesSummary(
       sorted.Length,
       samples.LongCount(s => s.Failed),
