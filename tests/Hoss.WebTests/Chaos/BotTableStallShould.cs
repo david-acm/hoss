@@ -5,6 +5,7 @@ using Hoss.Features.GetGame;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Polecat;
 using Wolverine;
 using Wolverine.Tracking;
@@ -47,6 +48,30 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await Fixture.KillAsync();
 
     await BotMovesWithNobodyAskingAsync(gameId, ready);
+    await PagesReloadAsync(gameId, ann);
+    await AssertSteadyStateAsync(gameId, [ann]);
+  }
+
+  // --- 2b: another game's snapshot cannot be read when the host restarts (#313) ---
+  // Seed 50160 of the nightly: a game whose stored snapshot had no players (the reset race of #294 left one behind) made
+  // BotTurn.Due throw inside the start's sweep, so BotRecovery threw, the host stopped (BackgroundServiceExceptionBehavior
+  // is StopHost) and no bot at any table was sent its turn again. One game the sweep cannot read is that game's problem.
+
+  [Fact]
+  public async Task Move_the_due_bot_after_a_restart_when_another_game_cannot_be_read()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    var unreadable = await StoreAGameWithNoPlayersAsync();
+    var ready = await BotThinkingAsync(gameId, () => ann.ReadyAsync());
+
+    await Fixture.RestartAsync();   // returns once the new host's recovery has logged
+
+    await BotMovesWithNobodyAskingAsync(gameId, ready);
+    Fixture.Logs.For<BotRecovery>().Should().Contain(e => e.Level == LogLevel.Error
+      && Equals(e.Properties.GetValueOrDefault("GameStream"), GameId.StreamKeyFor(unreadable)),
+      "the game the sweep could not read is named, and the sweep goes on without it");
+    Fixture.Logs.For<BotRecovery>().Should().Contain(e => Equals(e.Properties.GetValueOrDefault("BotTurns"), 1),
+      "the other table's due bot was sent its turn again");
     await PagesReloadAsync(gameId, ann);
     await AssertSteadyStateAsync(gameId, [ann]);
   }
@@ -291,6 +316,27 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
   /// racing a real delay. Only the host stopping ends the hold (its token is cancelled). Returns the version the bot is
   /// due at.
   /// </summary>
+  /// <summary>
+  /// A game in play whose snapshot has no players: a stream whose first event is a deal, so the Inline snapshot is built
+  /// without a <see cref="V1.GameCreated"/>, as the commit that landed in the middle of #294's reset stored it. Its code is
+  /// below the range <c>CreateGame</c> draws from, so it never meets a real table.
+  /// </summary>
+  private async Task<int> StoreAGameWithNoPlayersAsync()
+  {
+    const int code = 313;
+    await using (var session = Store.LightweightSession())
+    {
+      session.Events.StartStream<HossGame>(GameId.StreamKeyFor(code), new V1.HandDealt(1, new Seat(0), new Dictionary<Seat, IReadOnlyList<Card>>()));
+      await session.SaveChangesAsync();
+    }
+    await using var query = Store.QuerySession();
+    var stored = await query.LoadAsync<HossGame>(GameId.StreamKeyFor(code));
+    stored.Should().NotBeNull();
+    stored!.CurrentSeat.Should().Be(new Seat(1), "the snapshot is in play");
+    stored.Players.Should().BeNull("the snapshot has no players");
+    return code;
+  }
+
   private async Task<long> BotThinkingAsync(int gameId, Func<Task> act)
   {
     var driver = Notifications.Hold(gameId, ChaosChain.BotDriver);   // released by the stop, or by the next reset
