@@ -113,7 +113,7 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
     ann.Http.Exchanges.Where(e => e.Request.EndsWith("/leave")).Select(e => e.Status).Should().Equal([HttpStatusCode.OK], "Ann's leave committed first");
     var ledger = await LedgerAsync(gameId);
     ledger.Count<V1.PlayerLeft>().Should().Be(1);
-    ledger.Count<V1.HandDealt>().Should().Be(1, "the bot's lost turn appended nothing and the bot dealt again, once");
+    ledger.Deals(hand: 1).Should().Be(1, "the bot's lost turn appended nothing and the bot dealt again, once");
     Bots.StartedFor(gameId).Should().BeGreaterThanOrEqualTo(2, "the next GameChanged sent the bot a new turn");
 
     await ann.ReturnAsync();
