@@ -547,7 +547,12 @@ reproduction first (see Bugs below) in a PR whose body closes the issue: that PR
 the quarantine. A flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
 before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
 unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
-ask (#110: every own-move banner counts).
+ask (#110: every own-move banner counts); a hand count also matched the gift's `card-tag` on GIVE A CARD TO … (#330,
+#392: `Selectors.HandCards`, #391); an E2E read the first `POST /api/games` reply as final when the random code was taken
+(#386: `NewGame.CreateAsync`, #400); a bot-table chaos check counted the next hand's deal as a second one (#384:
+`Ledger.Deals(hand)`, #382); `MusicShould` waited on a locator before the tap, which Chromium counts as a gesture (#239).
+**A merged fix whose PR did not close the issue leaves it open** (and, if quarantined, the test out of CI): close it in
+a later PR with `Closes #N`.
 
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.
