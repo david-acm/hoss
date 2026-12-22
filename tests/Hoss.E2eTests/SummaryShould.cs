@@ -194,17 +194,7 @@ public sealed class SummaryShould(HossAppFixture app)
     throw new InvalidOperationException($"No card of player {playerId} could be played.");
   }
 
-  internal static async Task<string> CreateGameAsync(HttpClient api)
-  {
-    for (var attempt = 0; attempt < 3; attempt++)
-    {
-      using var response = await api.PostAsync("/api/games", null);
-      if (response.StatusCode != HttpStatusCode.Conflict)
-        return (await ReadAsync<CreateGameResponse>(response)).GameId.ToString();
-    }
-
-    throw new InvalidOperationException("Couldn't create a game.");
-  }
+  internal static async Task<string> CreateGameAsync(HttpClient api) => (await NewGame.CreateAsync(api)).ToString();
 
   internal static async Task<GameResponse> GameAsync(HttpClient api, string code) =>
     await ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}"));
