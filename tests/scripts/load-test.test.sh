@@ -10,8 +10,8 @@ STAGING_FQDN=ca-hoss-web-staging.kindbay-1a2b3c4d.eastus2.azurecontainerapps.io
 setup() {
   WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
-  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
-  export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
+  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_SQL_METRICS FAKE_DEFINITIONS_FAIL FAKE_STALE_LIST FAKE_LIST_EMPTY FAKE_METRIC_REFUSALS FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
+  export METRIC_RETRY_SECONDS=0 TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
   # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
   cat > "$WORK/bin/az" <<'FAKE'
 #!/usr/bin/env bash
@@ -30,12 +30,33 @@ case "$*" in
   # As the real CLI: `sql db list` lists one server's databases, so without --server it fails (load run 50948788773
   # found no database that way). The database is found among the group's resources instead.
   "sql db list"*) case "$*" in *"--server "*|*" -s "*) ;; *) echo "ERROR: (--server) the following arguments are required" >&2; exit 2 ;; esac ;;
+  # The generic resource list lags a rebuilt group: it can name nothing, or the deleted run's database
+  # (FAKE_STALE_LIST). `az sql` answers for what exists now.
   "resource list"*"Microsoft.Sql/servers/databases"*)
-    [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
+    [ -n "${FAKE_NO_DB:-}" ] || [ -n "${FAKE_LIST_EMPTY:-}" ] || {
+      [ -n "${FAKE_STALE_LIST:-}" ] && echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-old/databases/sqldb-hoss" ||
+      echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss"; } ;;
+  "sql server list"*) [ -n "${FAKE_NO_DB:-}" ] || echo "sql-hoss-staging-abc" ;;
+  "sql db show"*"--server sql-hoss-staging-abc"*"--name sqldb-hoss"*)
+    echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
+  "sql db show"*) echo "ERROR: (ResourceNotFound) no such database" >&2; exit 3 ;;
   "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
   "monitor log-analytics workspace delete"*) exit 0 ;;
+  # The metrics Azure offers for the database (FAKE_SQL_METRICS; every one the script asks for by default).
+  "monitor metrics list-definitions"*)
+    [ -z "${FAKE_DEFINITIONS_FAIL:-}" ] || { echo "ERROR: (AuthorizationFailed) no access" >&2; exit 1; }
+    names="${FAKE_SQL_METRICS:-dtu_consumption_percent cpu_percent workers_percent sessions_percent log_write_percent physical_data_read_percent connection_failed deadlock}"
+    printf '%s\n' $names | jq -R '{name: {value: .}}' | jq -s . ;;
+  "resource show"*) echo '{"name":"S2","tier":"Standard","capacity":50}' ;;
   "monitor metrics list"*)
     case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) echo "ERROR: (BadRequest) Failed to find metric configuration" >&2; exit 1 ;; esac
+    # As Azure on load run 51072619090's database: a valid metric is refused, with a short list, the first
+    # FAKE_METRIC_REFUSALS times it is asked for.
+    if [ -n "${FAKE_METRIC_REFUSALS:-}" ]; then
+      key="$(sed 's/.*--metric \([^ ]*\).*/\1/' <<<"$*")"; n=$(( $(cat "$FAKE_STATE/asked-$key" 2>/dev/null || echo 0) + 1 ))
+      echo "$n" > "$FAKE_STATE/asked-$key"
+      [ "$n" -gt "$FAKE_METRIC_REFUSALS" ] || { echo "ERROR: (BadRequest) Failed to find metric configuration, Valid metrics: cpu_percent" >&2; exit 1; }
+    fi
     echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' ;;
   "monitor app-insights component show"*) echo "app-id-1" ;;
   "monitor app-insights query"*)
@@ -133,7 +154,7 @@ t_metrics_saves_every_series_of_the_window() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-dtu_consumption_percent.json" ] &&
   [ -f "$WORK/out/metrics/app-UsageNanoCores.json" ] && [ -f "$WORK/out/metrics/app-Replicas.json" ] &&
-  [ "$(calls 'monitor metrics list')" = 13 ] &&
+  [ "$(calls 'monitor metrics list --resource')" = 13 ] &&
   [ "$(calls 'start-time 2026-12-21T10:00:00Z --end-time 2026-12-21T10:30:00Z')" = 13 ] &&
   jq -e '.resourceGroup == "rg-hoss-staging"' "$WORK/out/metrics/window.json" >/dev/null
 }
@@ -141,6 +162,17 @@ t_metrics_finds_the_database_without_knowing_its_server() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && ! out | grep -q 'no database' &&
   grep -q -- '--resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss --metric' "$FAKE_LOG"
+}
+# Load run 51072619090 asked a group rebuilt minutes before; the resource list still named the deleted run's database,
+# whose few metrics refused DTU, workers, sessions, log write and deadlocks. Later it named none at all.
+t_metrics_reads_the_database_that_exists_now_not_the_stale_list() {
+  local live=/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss
+  local f
+  for f in FAKE_STALE_LIST=1 FAKE_LIST_EMPTY=1; do
+    setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run "$f"
+    [ "$(exit_code)" = 0 ] && ! out | grep -q 'no database' && ! grep -q 'sql-hoss-staging-old' "$FAKE_LOG" &&
+    [ "$(calls "monitor metrics list --resource $live ")" = 8 ] || return 1
+  done
 }
 t_metrics_a_missing_series_warns_and_goes_on() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock FAKE_NO_DB=
@@ -152,6 +184,33 @@ t_metrics_a_missing_series_warns_with_az_s_reason() {
   [ "$(exit_code)" = 0 ] &&
   out | grep -q '::warning::SQL metric deadlock could not be read: ERROR: (BadRequest) Failed to find metric configuration' &&
   [ -z "$(find "$WORK/out/metrics" -name '*.err')" ]
+}
+# Load run 51072619090 (size s2): Azure refused five valid SQL metrics with a short list of "valid metrics"; asked again
+# with the namespace they came within 1-3 tries. The list it gives can be short too, so it never decides what is read.
+t_metrics_asks_again_with_the_namespace_when_a_metric_is_refused() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_REFUSALS=2
+  [ "$(exit_code)" = 0 ] && [ "$(find "$WORK/out/metrics" -name '*-*.json' | wc -l)" = 13 ] && ! out | grep -q '::warning::' &&
+  [ "$(calls 'Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss --metric')" = 24 ] &&
+  [ "$(calls 'monitor metrics list --resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql.* --namespace Microsoft.Sql/servers/databases ')" = 24 ]
+}
+t_metrics_asks_for_every_sql_metric_whatever_the_list_says() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"
+  run FAKE_SQL_METRICS="cpu_percent physical_data_read_percent connection_failed"
+  [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-dtu_consumption_percent.json" ] &&
+  [ "$(calls 'monitor metrics list --resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql')" = 8 ] &&
+  ! out | grep -q 'not offered'
+}
+t_metrics_saves_the_database_s_tier_and_its_metric_list() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && out | grep -q 'database: Standard S2, 50' &&
+  jq -e '.name == "S2"' "$WORK/out/metrics/database.json" >/dev/null &&
+  jq -e 'length == 8' "$WORK/out/metrics/sqldefinitions.json" >/dev/null
+}
+t_metrics_without_the_metric_list_asks_for_every_one() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_DEFINITIONS_FAIL=1
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'monitor metrics list --resource')" = 13 ] &&
+  out | grep -q "::warning::the database's metric list could not be read: ERROR: (AuthorizationFailed)" &&
+  [ ! -f "$WORK/out/metrics/sqldefinitions.json" ]
 }
 t_metrics_never_reads_another_group() {
   setup; lt metrics rg-hoss-prod 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
@@ -183,6 +242,15 @@ JSON
   out | grep -qx '| p95 | 120 |' && out | grep -qx '| name | p95 | count |' &&
   out | grep -qx '| GET /api/games/{id} | 80 | 1200 |' &&
   out | grep -qx '| sql-dtu_consumption_percent | 95.5 | 20 |'
+}
+# The database's tier and metric list sit beside the series: counted and tabled as neither.
+t_summary_names_the_database_and_tables_only_the_series() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  out | grep -q 'metrics: 13 series' || return 1
+  lt summary "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && out | grep -qx 'Database: Standard S2, 50' &&
+  out | grep -qx '| sql-cpu_percent | 95.5 | 20 |' &&
+  [ "$(out | grep -c '^| sql-\|^| app-')" = 13 ]
 }
 t_summary_says_so_when_the_runner_left_no_summary() {
   setup; lt summary "$WORK/out"; run
