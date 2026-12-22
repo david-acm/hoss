@@ -107,6 +107,22 @@ run_load() {
   "${DOTNET:-dotnet}" "${args[@]}"
 }
 
+# Reads one metric of the run's window into <file>.json, with its namespace. Azure sometimes refuses a valid metric
+# with a short list of "valid metrics" (load run 51072619090's database) and answers when asked again within 1-3 tries,
+# so a refusal is asked METRIC_TRIES times before it warns, with az's reason.
+read_metric() {
+  local label="$1" resource="$2" namespace="$3" m="$4" start="$5" end="$6" file="$7" try
+  for try in $(seq 1 "${METRIC_TRIES:-3}"); do
+    if az monitor metrics list --resource "$resource" --metric "$m" --namespace "$namespace" --start-time "$start" \
+      --end-time "$end" --interval PT1M --aggregation Average Maximum Total -o json > "$file.json" 2> "$file.err"; then
+      rm -f "$file.err"; return 0
+    fi
+    [ "$try" -ge "${METRIC_TRIES:-3}" ] || sleep "${METRIC_RETRY_SECONDS:-10}"
+  done
+  warn "$label $m could not be read: $(az_reason "$file.err")"
+  rm -f "$file.json" "$file.err"
+}
+
 capture_metrics() {
   local group="$1" start="$2" end="$3" out="$4/metrics" db app m
   guard_group "$group"
@@ -121,41 +137,26 @@ capture_metrics() {
   app="$(az containerapp show -g "$group" -n "$STAGING_APP" --query id -o tsv 2>/dev/null || true)"
   [ -n "$db" ] || warn "no database $STAGING_DATABASE in $group: no SQL metrics"
   [ -n "$app" ] || warn "no container app $STAGING_APP in $group: no app metrics"
-  # Which metrics Azure offers depends on the database (load run 51072619090 on S2 was refused five of them), so record
-  # its tier and that list, ask only for what it offers and name the rest. Without the list, ask for every one.
-  local offered="" sql_metrics="$SQL_METRICS" skipped="" sku=""
+  # Record the database's tier and the metrics Azure lists for it, for reading a run later. The list never decides what
+  # is read: on load run 51072619090's database Azure refused valid metrics with a short list, and the list can be short too.
+  local sku=""
   if [ -n "$db" ]; then
     az resource show --ids "$db" --query sku -o json > "$out/database.json" 2>/dev/null || rm -f "$out/database.json"
     [ -f "$out/database.json" ] && sku="$(jq -r '"\(.tier // "?") \(.name // "?"), \(.capacity // "?")"' "$out/database.json" 2>/dev/null || true)"
     echo "database: ${sku:-tier unknown}"
-    if az monitor metrics list-definitions --resource "$db" -o json > "$out/sqldefinitions.json" 2> "$out/sqldefinitions.err"; then
-      offered=" $(jq -r '[.[].name.value] | join(" ")' "$out/sqldefinitions.json" 2>/dev/null || true) "
-    else
+    if ! az monitor metrics list-definitions --resource "$db" -o json > "$out/sqldefinitions.json" 2> "$out/sqldefinitions.err"; then
       warn "the database's metric list could not be read: $(az_reason "$out/sqldefinitions.err")"
       rm -f "$out/sqldefinitions.json"
     fi
     rm -f "$out/sqldefinitions.err"
   fi
-  if [ -n "${offered// /}" ]; then
-    sql_metrics=""
-    for m in $SQL_METRICS; do
-      if [[ "$offered" == *" $m "* ]]; then sql_metrics="$sql_metrics $m"; else skipped="$skipped $m"; fi
-    done
-    [ -z "$skipped" ] || warn "SQL metrics not offered for this database (${sku:-tier unknown}):$skipped"
-  fi
-  for m in $sql_metrics; do
+  for m in $SQL_METRICS; do
     [ -n "$db" ] || break
-    az monitor metrics list --resource "$db" --metric "$m" --start-time "$start" --end-time "$end" \
-      --interval PT1M --aggregation Average Maximum Total -o json > "$out/sql-$m.json" 2> "$out/sql-$m.err" \
-      || { warn "SQL metric $m could not be read: $(az_reason "$out/sql-$m.err")"; rm -f "$out/sql-$m.json"; }
-    rm -f "$out/sql-$m.err"
+    read_metric "SQL metric" "$db" Microsoft.Sql/servers/databases "$m" "$start" "$end" "$out/sql-$m"
   done
   for m in $APP_METRICS; do
     [ -n "$app" ] || break
-    az monitor metrics list --resource "$app" --metric "$m" --start-time "$start" --end-time "$end" \
-      --interval PT1M --aggregation Average Maximum Total -o json > "$out/app-$m.json" 2> "$out/app-$m.err" \
-      || { warn "app metric $m could not be read: $(az_reason "$out/app-$m.err")"; rm -f "$out/app-$m.json"; }
-    rm -f "$out/app-$m.err"
+    read_metric "app metric" "$app" Microsoft.App/containerApps "$m" "$start" "$end" "$out/app-$m"
   done
   printf '{"resourceGroup":"%s","start":"%s","end":"%s"}\n' "$group" "$start" "$end" > "$out/window.json"
   echo "metrics: $(find "$out" -name '*-*.json' | wc -l) series in $out"

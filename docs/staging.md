@@ -56,9 +56,10 @@ metric. The artifact `load-test-<run id>-<attempt>` (kept 30 days) holds:
 - the runner's output: the NBomber reports, `summary.json`, and `games.txt` (the game ids it created);
 - `metrics/`: one `az monitor metrics list` JSON per metric, per minute, over the run's window (`window.json` has the start and end):
   - SQL: `dtu_consumption_percent`, `cpu_percent`, `workers_percent`, `sessions_percent`, `log_write_percent`, `physical_data_read_percent`, `connection_failed`, `deadlock`;
-    only the ones Azure offers for the database are read: `database.json` keeps its tier and `sqldefinitions.json` the metrics
-    Azure lists for it, and a warning names any left out (on an S2 database Azure refused five of them, in load run
-    51072619090), shown with the tier at the top of the summary's metrics table;
+    each is asked with its namespace, and again up to 3 times when Azure refuses it (on load run 51072619090's S2
+    database it refused valid metrics with a short list of "valid metrics", and answered within 1-3 tries); `database.json`
+    keeps the database's tier, shown at the top of the summary's metrics table, and `sqldefinitions.json` the metrics Azure
+    lists for it (a record only: that list can be short too);
   - the app: `UsageNanoCores`, `WorkingSetBytes`, `RestartCount`, `Requests`, `Replicas`;
 - `queries/`: the saved queries `slow-requests`, `request-failures`, `rejections` and `turn-duration` (docs/telemetry/), run against staging's Application Insights over the window. Each is saved after a 3-minute wait for ingestion, because the workspace is deleted with the group.
 
