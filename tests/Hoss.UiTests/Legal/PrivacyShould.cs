@@ -218,6 +218,19 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void CountTheSameStoredThingsInTheAppsSectionAsInTheList()
+  {
+    var page = Render<Privacy>();
+    var listed = page.FindAll("[data-testid=privacy-device] li:has(code[data-key])");
+    var appOnly = listed.Count(li => TextOf(li).Contains("only the iOS app keeps this"));
+
+    (listed.Count - appOnly, appOnly).Should().Be((11, 3), "the page counts them in words");
+    TextOf(page.Find("[data-testid=privacy-device]")).Should().Contain("up to eleven things").And.Contain("three more");
+    TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("the same things").And.Contain("three of its own")
+      .And.NotContain("five things");
+  }
+
+  [Fact]
   public void LinkToTheSupportPage()
   {
     Render<Privacy>().FindAll("a[href='/support']").Should().NotBeEmpty();
