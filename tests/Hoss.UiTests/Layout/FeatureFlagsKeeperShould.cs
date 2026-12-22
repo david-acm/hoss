@@ -146,7 +146,7 @@ public sealed class FeatureFlagsKeeperShould : UiTest
   [Fact]
   public void SitInTheLayoutOfEveryPage()
   {
-    var layout = File.ReadAllText(System.IO.Path.Combine(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"));
+    var layout = File.ReadAllText(System.IO.Path.Join(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"));
 
     layout.Should().Contain("<FeatureFlagsKeeper />");
   }

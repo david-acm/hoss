@@ -175,7 +175,7 @@ public sealed class JoinByCodeShould(HossAppFixture app)
     if (motion == ReducedMotion.NoPreference)
     {
       await page.EvaluateAsync("document.querySelector('.code-join').getAnimations().forEach(a => { a.pause(); a.currentTime = a.effect.getTiming().duration * .4; })");
-      await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"34-landing-code-rising-{theme}-{name}.png") });
+      await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"34-landing-code-rising-{theme}-{name}.png") });
       await page.EvaluateAsync("document.querySelector('.code-join').getAnimations().forEach(a => a.finish())");
     }
     await OnScreenKeyboard.AssertInSightAsync(page, above, $"{theme} {name}", "#code");

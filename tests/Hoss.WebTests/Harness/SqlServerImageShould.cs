@@ -13,7 +13,7 @@ public class SqlServerImageShould
   {
     // Any other copy (a fixture, a script, a workflow, docker-compose.yml) would drift from the pinned one.
     var root = new DirectoryInfo(AppContext.BaseDirectory);
-    while (!File.Exists(Path.Combine(root.FullName, "Hoss.sln")))
+    while (!File.Exists(Path.Join(root.FullName, "Hoss.sln")))
       root = root.Parent ?? throw new InvalidOperationException("Hoss.sln not found above the test assembly");
 
     var copies = Directory.EnumerateFiles(root.FullName, "*", SearchOption.AllDirectories)

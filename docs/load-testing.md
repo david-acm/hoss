@@ -105,9 +105,9 @@ defaults), so bot lateness is measurable on a laptop.
 `load-test.yml` provisions the staging copy, deploys the commit, waits for `/health/ready`, runs the scenario and deletes
 the resource group. On the staging copy:
 
-- **`RateLimits` must be off** for S1-S6 (the App Configuration label `staging`), once the rate limiting of #296 is
-  merged: one runner is one source address, and with the limits on its tables would be refused (429). S7 is the one
-  scenario that turns them on.
+- **`RateLimits` must be off** for S1-S6: one runner is one source address, and with the limits on (the default, as in
+  prod) its tables would be refused (429). `infra/env/staging.bicepparam` pins it off (`appSettings`); dev's does too.
+  S7 is the one scenario that turns them on.
 - Telemetry goes to staging's own Log Analytics workspace with its own daily cap, so a run can never stop prod's ingestion.
 - The whole resource group is deleted after the run, so the `load-` games need no cleanup there.
 

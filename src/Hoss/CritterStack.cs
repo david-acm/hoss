@@ -59,6 +59,8 @@ public static class CritterStack
     services.TryAddSingleton(TimeProvider.System);
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
+    services.AddSingleton<RateLimits.RequestBudget>();       // the rate limits' counts (docs/decisions/0012-rate-limits.md)
+    services.AddSingleton<RateLimits.LiveConnections>();     // the live connections each client holds (same ADR)
     services.AddSingleton<Features.GetAppVersion.AppVersionCeiling>();   // caps the update prompts at the App Store's version (#414)
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
     services.AddSingleton<TurnMetrics>();                    // per-turn think-time histogram (docs/telemetry.md)

@@ -170,6 +170,44 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     ledger.Events.Single(e => e.Version == turn.Version + 1).Data.Should().BeOfType<V1.HandDealt>();
   }
 
+  /// <summary>
+  /// #402 (chaos seed 90035): one delivery of a turn throws once (a transient SQL error) and is retried at once, while
+  /// another delivery of the same turn (in the seed, the second instance's recovery) plays the move. The retry then finds
+  /// the stream past its version: a lost race, as on a first attempt, so it is dropped, not dead-lettered.
+  /// </summary>
+  [Fact]
+  public async Task Drop_a_retried_bot_turn_that_another_delivery_played_first()
+  {
+    var (gameId, ann) = await BotTableAsync();
+    using var driver = Notifications.Hold(gameId, ChaosChain.BotDriver);
+    await ann.ReadyAsync();
+    await driver.Reached;
+    var turn = await DueTurnAsync(gameId);
+    Bots.Fail(gameId);   // the first delivery through its gate throws, once
+
+    using (var failing = Bots.Hold(gameId))
+    using (var winning = Bots.Hold(gameId))
+    using (var retry = Bots.Hold(gameId))
+    {
+      await PublishAsync(turn);
+      await PublishAsync(turn);
+      await Task.WhenAll(failing.Reached, winning.Reached);
+      failing.Release();
+      await retry.Reached;   // the failed delivery's retry, before it loads the stream
+      Bots.FailuresFor(gameId).Should().Be(1);
+
+      winning.Release();
+      await SteadyState.BotMovesAsync(() => ReadStoreAsync(gameId), Pushes, [], turn.Version);
+    }   // the retry goes on, and finds the stream past its version
+
+    await Bots.WaitUntilIdleAsync(ChaosHold.Patience);
+    driver.Release();
+    await AssertSteadyStateAsync(gameId, [ann]);
+    var ledger = await LedgerAsync(gameId);
+    ledger.Deals(hand: 1).Should().Be(1, "the retried delivery plays nothing");
+    ledger.Events.Single(e => e.Version == turn.Version + 1).Data.Should().BeOfType<V1.HandDealt>();
+  }
+
   // --- 5: two instances on one database, a person's command on each, a bot due ---
 
   [Fact]

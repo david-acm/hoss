@@ -144,7 +144,7 @@ public sealed class SummaryShould(HossAppFixture app)
     Directory.CreateDirectory(Screens.Directory);
     await page.ScreenshotAsync(new()
     {
-      Path = Path.Combine(Screens.Directory, $"{step}-mobile.png"),
+      Path = Path.Join(Screens.Directory, $"{step}-mobile.png"),
       Animations = animations ? ScreenshotAnimations.Allow : ScreenshotAnimations.Disabled,
     });
   }

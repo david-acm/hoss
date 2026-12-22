@@ -8,7 +8,7 @@ namespace Hoss.UiTests.Seasons;
 /// </summary>
 public sealed partial class WiseMenStylesShould
 {
-  private static readonly string Css = File.ReadAllText(Path.Combine(Root(), "src", "Hoss.Ui", "Components", "Season", "WiseMen.razor.css"));
+  private static readonly string Css = File.ReadAllText(Path.Join(Root(), "src", "Hoss.Ui", "Components", "Season", "WiseMen.razor.css"));
 
   [Fact]
   public void AnimateOnlyTransformsAndOpacity()
@@ -41,7 +41,7 @@ public sealed partial class WiseMenStylesShould
   {
     Css.Should().MatchRegex(@":root\[data-page-hidden\][^{]*\{[^}]*animation-play-state:\s*paused");
 
-    var script = File.ReadAllText(Path.Combine(Root(), "src", "Hoss.Ui", "wwwroot", "hoss-card-motion.js"));
+    var script = File.ReadAllText(Path.Join(Root(), "src", "Hoss.Ui", "wwwroot", "hoss-card-motion.js"));
     script.Should().Contain("visibilitychange").And.Contain("pageHidden", "the script marks the page while it is hidden");
   }
 
@@ -54,7 +54,7 @@ public sealed partial class WiseMenStylesShould
   private static string Root()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }
