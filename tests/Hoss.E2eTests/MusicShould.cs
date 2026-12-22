@@ -159,7 +159,7 @@ public sealed class MusicShould(HossAppFixture app)
 
   private static async Task<(int Code, int Player)> DealtAsync(HttpClient api)
   {
-    var code = (await ReadAsync(await api.PostAsync("/api/games", content: null))).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
     var bySeat = new Dictionary<int, int>();
     foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
     {

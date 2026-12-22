@@ -70,8 +70,7 @@ public sealed class ButtonCornersShould(HossAppFixture app)
   public async Task ClipTheLobbyButtonsAndFieldsToTheirCorners(string theme)
   {
     using var api = app.Api();
-    var created = await PostAsync(api, "/api/games", null);
-    var code = created.GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
     var seated = (await PostAsync(api, $"/api/games/{code}/players", new { name = "Alexandra", team = "NorthSouth" })).GetProperty("playerId").GetInt32();
 
     await CheckAsync(theme, "lobby", $"/games/{code}?playerId={seated}", page => page.Locator("[data-testid=ready]").WaitForAsync());
@@ -329,7 +328,7 @@ public sealed class ButtonCornersShould(HossAppFixture app)
   /// <summary>A new game with Alexandra, Bob, Christopher and Dee seated (seats 0-3) and ready.</summary>
   private static async Task<(int Code, Dictionary<int, int> Ids)> SeatAsync(HttpClient api)
   {
-    var code = (await PostAsync(api, "/api/games", null)).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
     var ids = new Dictionary<int, int>();   // seat → player id
     foreach (var (name, team) in new[] { ("Alexandra", "NorthSouth"), ("Bob", "EastWest"), ("Christopher", "NorthSouth"), ("Dee", "EastWest") })
     {

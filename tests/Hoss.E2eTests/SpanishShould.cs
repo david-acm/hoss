@@ -234,9 +234,7 @@ public sealed class SpanishShould(HossAppFixture app)
   /// <summary>A lobby with one player seated (and the token learnt): the code and that player.</summary>
   private static async Task<(int Code, int PlayerId)> LobbyWithOnePlayerAsync(HttpClient api)
   {
-    var created = await api.PostAsync("/api/games", content: null);
-    created.EnsureSuccessStatusCode();
-    var code = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("gameId").GetInt32();
+    var code = await NewGame.CreateAsync(api);
     var joined = await api.PostAsJsonAsync($"/api/games/{code}/players", new { name = "Alexandra", team = "NorthSouth" });
     joined.EnsureSuccessStatusCode();
     return (code, (await joined.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("playerId").GetInt32());

@@ -178,7 +178,7 @@ public sealed class BubbleSeatsShould(HossAppFixture app)
   /// <summary>A new game, four players seated and ready, the first hand dealt by Bob (seat 1); returns seat → player id.</summary>
   private static async Task<(string Code, IReadOnlyDictionary<int, int> Ids)> DealtGameAsync(HttpClient api)
   {
-    var code = (await ReadAsync<CreateGameResponse>(await api.PostAsync("/api/games", null))).GameId.ToString();
+    var code = await SummaryShould.CreateGameAsync(api);   // a random code can be taken: 409, ask again (#293)
     var ids = new Dictionary<int, int>();
     foreach (var (name, team) in new[] { ("Alice", "NorthSouth"), ("Bob", "EastWest"), ("Carol", "NorthSouth"), ("Dave", "EastWest") })
     {
