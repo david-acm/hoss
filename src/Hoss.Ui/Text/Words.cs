@@ -313,6 +313,8 @@ public sealed record LinkWords
   public required string HowToPlayPath { get; init; }
   public required string Privacy { get; init; }
   public required string Support { get; init; }
+
+  public string SupportHoss { get; init; } = "";
 }
 
 /// <summary>

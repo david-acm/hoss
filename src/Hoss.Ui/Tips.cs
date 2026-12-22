@@ -34,6 +34,10 @@ public sealed class Tips(
   public bool Available => Native || _webLink is not null;
   public Uri? WebLink => _webLink;
 
+  public static Uri DefaultWebLink => throw new NotImplementedException();
+
+  public static Uri? WebLinkFrom(string? configured) => throw new NotImplementedException();
+
   public static Uri? ParseWebLink(string? value) =>
     Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
       ? uri
