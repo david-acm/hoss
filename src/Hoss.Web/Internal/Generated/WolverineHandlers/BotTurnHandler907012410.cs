@@ -12,13 +12,15 @@ namespace Internal.Generated.WolverineHandlers
     public sealed class BotTurnHandler907012410 : Wolverine.Runtime.Handlers.MessageHandler
     {
         private readonly Hoss.Features.DealHand.Shuffler _shuffler;
+        private readonly Hoss.Telemetry.BotMetrics _botMetrics;
         private readonly Hoss.Telemetry.TurnMetrics _turnMetrics;
         private readonly Microsoft.Extensions.Logging.ILogger<Hoss.Features.Bots.BotTurn> _loggerForMessage;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
 
-        public BotTurnHandler907012410(Hoss.Features.DealHand.Shuffler shuffler, Hoss.Telemetry.TurnMetrics turnMetrics, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Bots.BotTurn> loggerForMessage, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
+        public BotTurnHandler907012410(Hoss.Features.DealHand.Shuffler shuffler, Hoss.Telemetry.BotMetrics botMetrics, Hoss.Telemetry.TurnMetrics turnMetrics, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Bots.BotTurn> loggerForMessage, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory)
         {
             _shuffler = shuffler;
+            _botMetrics = botMetrics;
             _turnMetrics = turnMetrics;
             _loggerForMessage = loggerForMessage;
             _outboxedSessionFactory = outboxedSessionFactory;
@@ -42,7 +44,7 @@ namespace Internal.Generated.WolverineHandlers
             if (result_of_Assert == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual message execution
-            (var outgoing1, var outgoing2) = Hoss.Features.Bots.BotTurnHandler.Handle(botTurn, stream_game.Aggregate, _shuffler, _turnMetrics, _loggerForMessage);
+            (var outgoing1, var outgoing2) = Hoss.Features.Bots.BotTurnHandler.Handle(botTurn, stream_game.Aggregate, _shuffler, _turnMetrics, _botMetrics, context.Envelope, _loggerForMessage);
 
             if (outgoing1 != null)
             {

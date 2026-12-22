@@ -26,6 +26,14 @@ public static class Telemetry
   public static readonly string[] BlazorMeters =
     ["Microsoft.AspNetCore.Components", "Microsoft.AspNetCore.Components.Lifecycle", "Microsoft.AspNetCore.Components.Server.Circuits"];
 
+  /// <summary>
+  /// ASP.NET Core's own server meters, for a load test (docs/telemetry.md#during-a-load-test): requests in flight and their
+  /// duration (<c>Hosting</c>; the distro adds it too), open and queued TCP connections (<c>Kestrel</c>), and SignalR's open
+  /// connections and their duration (<c>Http.Connections</c>; the Blazor circuits' and the game hub's together).
+  /// </summary>
+  public static readonly string[] ServerMeters =
+    ["Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Server.Kestrel", "Microsoft.AspNetCore.Http.Connections"];
+
   public static IServiceCollection AddHossTelemetry(this IServiceCollection services, IConfiguration configuration)
   {
     if (configuration[ConnectionStringKey] is not { Length: > 0 } connectionString)
@@ -49,7 +57,9 @@ public static class Telemetry
       // spans make a click (HandleEvent) the root of the API call it makes; the UI's own source re-reads a game under
       // the move's traceparent from the GameChanged push (GameHubClient).
       .WithTracing(tracing => tracing.AddSource("Wolverine", "Polecat", Ui.GameHubClient.TraceSource).AddSource(BlazorSources))
-      .WithMetrics(metrics => metrics.AddMeter("Wolverine", "Polecat", TurnMetrics.MeterName).AddMeter(BlazorMeters));
+      // Hoss.Gameplay: turn duration, bot lateness and queue wait, the game hub's connections (TurnMetrics, BotMetrics,
+      // HubMetrics).
+      .WithMetrics(metrics => metrics.AddMeter("Wolverine", "Polecat", TurnMetrics.MeterName).AddMeter(BlazorMeters).AddMeter(ServerMeters));
 
     services.Configure<AspNetCoreTraceInstrumentationOptions>(o =>
     {
