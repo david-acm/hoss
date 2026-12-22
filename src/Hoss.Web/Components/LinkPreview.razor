@@ -47,9 +47,12 @@
 
   protected override void OnInitialized()
   {
-    _words = Words.For(LanguageChoice.For(Flags.IsOn(HossFeatures.Spanish), picked: null, Preferred()));
-    var preview = _words.Preview;
     var page = Context.GetEndpoint()?.Metadata.GetMetadata<ComponentTypeMetadata>()?.Type;
+    // The how-to-play guide has an address a language, and its own title and description (HowToPlayGuide).
+    _words = page == typeof(HowToPlay) ? Words.English
+      : page == typeof(ComoJugar) ? Words.Spanish
+      : Words.For(LanguageChoice.For(Flags.IsOn(HossFeatures.Spanish), picked: null, Preferred()));
+    var preview = _words.Preview;
     if (page == typeof(Lobby) || page == typeof(Game))
       // The number the route matched, written again: nothing else of the request's address is repeated.
       _page = (preview.InviteTitle, preview.InviteDescription, string.Create(CultureInfo.InvariantCulture, $"/games/{GameId}"));
