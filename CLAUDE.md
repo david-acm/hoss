@@ -265,7 +265,9 @@ command; nothing was written) is re-read and sent again by `GameSession.SendAsyn
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
 (about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
-0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
+0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters. A
+`BotTurn` that lost its race (`ConcurrencyException`) is discarded on every attempt, a retry's too (#402: Wolverine's
+`Discard()` covers the first attempt only; `BotTurnHandler.Configure`).
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
 dropped). `GameChangedDeliveryShould` holds the experiments.
 **Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
