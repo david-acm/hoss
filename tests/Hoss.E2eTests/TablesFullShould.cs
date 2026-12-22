@@ -42,6 +42,51 @@ public sealed class TablesFullShould(HossAppFixture app)
       }, Screens.Viewports, theme, new Dictionary<string, string> { ["hoss-settings"] = $$"""{"language":"{{language}}"}""" }, touch: false);
   }
 
+  [Theory]
+  [InlineData("wood", "en", "Bot tables are full")]
+  [InlineData("neon", "en", "Bot tables are full")]
+  [InlineData("wood", "es", "Las mesas con bots están llenas")]
+  [InlineData("neon", "es", "Las mesas con bots están llenas")]
+  public async Task PointToFriendsWhileOnlyBotTablesAreFull(string theme, string language, string title)
+  {
+    using var spanish = app.WithFeature(HossFeatures.Spanish);
+    using var learn = app.WithFeature(HossFeatures.LearnMode);
+    using var api = app.Api();
+    await NewGame.CreateAsync(api);
+    using var full = app.WithTableLimits(bots: 1, friends: 1000);
+
+    foreach (var way in new[] { "bots", "learn" })
+      await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"bot-tables-full-{way}-{language}-{theme}", "/", async page =>
+      {
+        await page.Locator("input#name").FillAsync("Alice");
+        await StartAsync(page, way);
+        await Assertions.Expect(page.Locator("[data-testid=tables-full-title]")).ToHaveTextAsync(title);
+        await Assertions.Expect(page.Locator("[data-testid=tables-full]")).ToBeInViewportAsync(new() { Ratio = 1 });
+        foreach (var button in new[] { "tables-full-friends", "tables-full-ok", "tables-full-retry" })
+        {
+          await Assertions.Expect(page.Locator($"[data-testid={button}]")).ToBeEnabledAsync();
+          await SpanishShould.AssertOneLineAsync(page, $"[data-testid={button}]");
+        }
+      }, Screens.Viewports, theme, new Dictionary<string, string> { ["hoss-settings"] = $$"""{"language":"{{language}}"}""" }, touch: false);
+  }
+
+  [Fact]
+  public async Task OpenALobbyWithFriendsWhileOnlyBotTablesAreFull()
+  {
+    using var api = app.Api();
+    await NewGame.CreateAsync(api);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await page.Locator("input#name").FillAsync("Alice");
+    using var full = app.WithTableLimits(bots: 1, friends: 1000);
+    await StartAsync(page, "bots");
+
+    await page.ClickAsync("[data-testid=tables-full-friends]");
+
+    await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+\?playerId=1$"), new() { Timeout = 15_000 });
+  }
+
   [Fact]
   public async Task OpenTheTableOnTryAgainOnceThereIsRoom()
   {

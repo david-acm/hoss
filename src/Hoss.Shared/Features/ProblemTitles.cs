@@ -18,6 +18,9 @@ public static class ProblemTitles
   /// </summary>
   public const string TablesFull = nameof(TablesFull);
 
+  /// <summary>As <see cref="TablesFull"/>, for a bot table while a new table with friends would still be let in.</summary>
+  public const string BotTablesFull = nameof(BotTablesFull);
+
   /// <summary>A visit (or everyone together) sent more usage events than the limit allows: 429, nothing logged.</summary>
   public const string TooManyUsageEvents = nameof(TooManyUsageEvents);
 

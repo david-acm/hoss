@@ -6,6 +6,18 @@ using static Hoss.Domain.HossEvents;
 
 namespace Hoss.Tables;
 
+/// <summary>What became of a new table at the door.</summary>
+public enum TableOpening
+{
+  Opened,
+
+  /// <summary>A bot table was turned away while a table with friends would still be let in.</summary>
+  BotsFull,
+
+  /// <summary>No new table of any kind for now.</summary>
+  AllFull,
+}
+
 /// <summary>
 /// The tables in play, counted in memory (docs/table-limits.md; one app copy, ADR 0006). A Polecat session listener hears every
 /// committed change to a game, a request's or a bot's, so the count costs no database call. A table counts from its start until its
@@ -41,15 +53,14 @@ public sealed class TablesInPlay(TimeProvider clock) : IDocumentSessionListener
     }
   }
 
-  /// <summary>Takes a place for the new <paramref name="game"/>; false, and no place taken, with <paramref name="limit"/> tables in play (0: no limit).</summary>
-  public bool TryOpen(GameId game, int limit)
+  public TableOpening TryOpen(GameId game, TableKind kind, TableLimits limits)
   {
     lock (_counting)
     {
-      if (limit > 0 && CountNow() >= limit)
-        return false;
+      if (limits.For(kind) is > 0 and var limit && CountNow() >= limit)
+        return TableOpening.AllFull;
       TableOf(game.Value).HoldUntil(clock.GetUtcNow() + StartingFor);
-      return true;
+      return TableOpening.Opened;
     }
   }
 

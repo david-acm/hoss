@@ -33,6 +33,9 @@ public sealed class TablesFullShould : UiTest
   private void Full(string way) =>
     Api.Reject(HttpMethod.Post, RouteOf(way), ProblemTitles.TablesFull, "The server's own sentence.");
 
+  private void BotsFull(string way) =>
+    Api.Reject(HttpMethod.Post, RouteOf(way), ProblemTitles.BotTablesFull, "The server's own sentence.");
+
   private void RoomAgain()
   {
     var seat = new JoinGameResponse(Code, 1, Team.NorthSouth, 0, "tok");
@@ -91,6 +94,86 @@ public sealed class TablesFullShould : UiTest
 
     cut.WaitForAssertion(() => Navigation.Uri.Should().Be(table));
     Starts()[1].Should().Be(Starts()[0], "the same table, the level and the name included");
+  }
+
+  [Theory]
+  [InlineData("bots")]
+  [InlineData("learn")]
+  public void Say_that_only_bot_tables_are_full_while_friends_still_get_in(string way)
+  {
+    BotsFull(way);
+    var cut = Landing();
+
+    Tap(cut, way);
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=tables-full-title]")).Should().Be("Bot tables are full"));
+    TextOf(cut.Find("[data-testid=tables-full-line]")).Should().Be("You can still play with friends, or try again in a few minutes.");
+    TextOf(cut.Find("[data-testid=tables-full-friends]")).Should().Be("PLAY WITH FRIENDS");
+    cut.FindAll("[data-testid=error]").Should().BeEmpty("the card says it once");
+    cut.Find("[data-testid=tables-full-ok]").Click();
+    cut.FindAll("[data-testid=tables-full]").Should().BeEmpty();
+    cut.FindAll("[data-testid=error]").Should().BeEmpty();
+    cut.Find("input#name").GetAttribute("value").Should().Be("Alice");
+    Starts().Should().ContainSingle("nothing is sent again by itself");
+  }
+
+  [Fact]
+  public void Say_that_only_bot_tables_are_full_in_Spanish()
+  {
+    BotsFull("bots");
+    var cut = Landing(Words.Spanish);
+
+    Tap(cut, "bots");
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=tables-full-title]")).Should().Be("Las mesas con bots están llenas"));
+    TextOf(cut.Find("[data-testid=tables-full-line]")).Should().Be("Puedes jugar con amigos o volver a intentarlo en unos minutos.");
+    TextOf(cut.Find("[data-testid=tables-full-friends]")).Should().Be("JUGAR CON AMIGOS");
+  }
+
+  [Theory]
+  [InlineData("bots")]
+  [InlineData("learn")]
+  public void Open_a_table_with_friends_from_the_card(string way)
+  {
+    BotsFull(way);
+    var cut = Landing();
+    Tap(cut, way);
+    cut.WaitForElement("[data-testid=tables-full-friends]");
+    RoomAgain();
+
+    cut.Find("[data-testid=tables-full-friends]").Click();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Be("http://localhost/games/555003?playerId=1"));
+  }
+
+  [Fact]
+  public void Say_all_are_full_when_the_friends_table_from_the_card_is_turned_away_too()
+  {
+    BotsFull("bots");
+    Full("friends");
+    var cut = Landing();
+    Tap(cut, "bots");
+    cut.WaitForElement("[data-testid=tables-full-friends]");
+
+    cut.Find("[data-testid=tables-full-friends]").Click();
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=tables-full-title]")).Should().Be("All tables are full"));
+    cut.FindAll("[data-testid=tables-full-friends]").Should().BeEmpty("friends are turned away too");
+  }
+
+  [Fact]
+  public void Try_the_same_bot_table_again_from_the_bots_card()
+  {
+    BotsFull("bots");
+    var cut = Landing();
+    Tap(cut, "bots");
+    cut.WaitForElement("[data-testid=tables-full]");
+    RoomAgain();
+
+    cut.Find("[data-testid=tables-full-retry]").Click();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Be("http://localhost/games/555003/play?playerId=1"));
+    Starts()[1].Should().Be(Starts()[0]);
   }
 
   [Fact]

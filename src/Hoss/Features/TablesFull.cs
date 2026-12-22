@@ -27,7 +27,7 @@ public sealed partial class TablesFull(TablesInPlay tables, IConfiguration confi
   public ProblemHttpResult? TurnAway(TableKind kind, GameId game, HttpContext context)
   {
     var limits = TableLimits.Read(configuration);
-    if (tables.TryOpen(game, limits.For(kind)))
+    if (tables.TryOpen(game, kind, limits) == TableOpening.Opened)
       return null;
 
     TurnedAway(log, kind, limits.Bots, limits.Friends);

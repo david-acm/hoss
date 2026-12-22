@@ -52,9 +52,27 @@ public class TablesFullShould(AppFixture fixture) : IntegrationTest(fixture)
   [Theory]
   [InlineData(false)]
   [InlineData(true)]
-  public async Task Turn_a_new_bot_table_away_in_words_an_older_app_can_show(bool learn)
+  public async Task Turn_a_new_bot_table_away_towards_friends_while_they_still_get_in(bool learn)
   {
     LimitTables(bots: 1, friends: 2);
+    await StartBots(200);
+
+    var refused = await StartBots(400, learn);
+
+    refused.Context.Response.ContentType.Should().StartWith("application/problem+json");
+    refused.Context.Response.Headers.RetryAfter.ToString().Should().Be("60");
+    var problem = (await refused.ReadAsJsonAsync<ProblemDetails>())!;
+    problem.Title.Should().Be(ProblemTitles.BotTablesFull);
+    problem.Detail.Should().Be("Bot tables are full right now. You can still play with friends, or try again in a few minutes.");
+    await StartFriends(200);   // and it is true
+  }
+
+  [Theory]
+  [InlineData(false)]
+  [InlineData(true)]
+  public async Task Turn_a_new_bot_table_away_in_words_an_older_app_can_show_when_all_are_full(bool learn)
+  {
+    LimitTables(bots: 1, friends: 1);
     await StartBots(200);
 
     var refused = await StartBots(400, learn);
@@ -179,9 +197,14 @@ public class TablesFullShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Log_one_line_with_the_kind_and_the_limits_only()
+  public Task Log_one_line_with_the_kind_the_case_and_the_limits_only() => LogsOneLine(friends: 2, friendsLetIn: true);
+
+  [Fact]
+  public Task Log_that_friends_are_turned_away_too_when_all_are_full() => LogsOneLine(friends: 1, friendsLetIn: false);
+
+  private async Task LogsOneLine(int friends, bool friendsLetIn)
   {
-    LimitTables(bots: 1, friends: 2);
+    LimitTables(bots: 1, friends);
     await StartBots(200);
     await StartBots(400);
 
@@ -189,7 +212,7 @@ public class TablesFullShould(AppFixture fixture) : IntegrationTest(fixture)
     line.Level.Should().Be(LogLevel.Information);
     line.Properties.Where(p => p.Key != "{OriginalFormat}").Should().BeEquivalentTo(new Dictionary<string, object?>
     {
-      ["Kind"] = TableKind.Bots, ["BotLimit"] = 1, ["FriendLimit"] = 2,
+      ["Kind"] = TableKind.Bots, ["FriendsLetIn"] = friendsLetIn, ["BotLimit"] = 1, ["FriendLimit"] = friends,
     });
   }
 

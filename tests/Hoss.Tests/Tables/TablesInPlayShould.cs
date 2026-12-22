@@ -21,6 +21,10 @@ public class TablesInPlayShould
       _tables.Saw(GameId.StreamKeyFor(game), e);
   }
 
+  /// <summary>Opens a table with friends under one limit for every table.</summary>
+  private bool Open(int game, int limit) =>
+    _tables.TryOpen(new GameId(game), TableKind.Friends, new TableLimits(limit, limit)) == TableOpening.Opened;
+
   /// <summary>A bot table's start, as PlayWithBots appends it.</summary>
   private void Started(int game) => Saw(game, new V1.GameCreated(new GameId(game)), Joined(1, 0),
     new V1.BotSeated(new PlayerId(2), "Ada", Team.NorthSouth, new Seat(2), BotLevel.Easy), new V1.PlayerReady(new PlayerId(1)));
@@ -35,16 +39,47 @@ public class TablesInPlayShould
   {
     Started(1);
 
-    _tables.TryOpen(new GameId(2), limit: 2).Should().BeTrue();
-    _tables.TryOpen(new GameId(3), limit: 2).Should().BeFalse();
+    Open(2, limit: 2).Should().BeTrue();
+    Open(3, limit: 2).Should().BeFalse();
     _tables.Count.Should().Be(2, "a table turned away takes no place");
+  }
+
+  [Theory]
+  [InlineData(1, TableOpening.BotsFull)]
+  [InlineData(2, TableOpening.BotsFull)]
+  [InlineData(3, TableOpening.AllFull)]
+  [InlineData(4, TableOpening.AllFull)]
+  public void Say_whether_friends_would_still_be_let_in_when_a_bot_table_is_turned_away(int inPlay, TableOpening expected)
+  {
+    foreach (var game in Enumerable.Range(1, inPlay))
+      Started(game);
+
+    _tables.TryOpen(new GameId(9), TableKind.Bots, new TableLimits(1, 3)).Should().Be(expected);
+    _tables.Count.Should().Be(inPlay, "a table turned away takes no place");
+  }
+
+  [Fact]
+  public void Always_have_room_for_friends_when_only_bot_tables_are_limited()
+  {
+    Started(1);
+
+    _tables.TryOpen(new GameId(2), TableKind.Bots, new TableLimits(1, 0)).Should().Be(TableOpening.BotsFull);
+    _tables.TryOpen(new GameId(3), TableKind.Friends, new TableLimits(1, 0)).Should().Be(TableOpening.Opened);
+  }
+
+  [Fact]
+  public void Say_all_are_full_when_a_table_with_friends_is_turned_away()
+  {
+    Started(1);
+
+    _tables.TryOpen(new GameId(2), TableKind.Friends, new TableLimits(1, 1)).Should().Be(TableOpening.AllFull);
   }
 
   [Fact]
   public void Let_every_table_in_without_a_limit()
   {
     foreach (var game in Enumerable.Range(1, 500))
-      _tables.TryOpen(new GameId(game), limit: 0).Should().BeTrue();
+      Open(game, limit: 0).Should().BeTrue();
   }
 
   [Fact]
@@ -54,7 +89,7 @@ public class TablesInPlayShould
 
     Parallel.For(0, 1000, new() { MaxDegreeOfParallelism = 32 }, game =>
     {
-      if (_tables.TryOpen(new GameId(game), limit: 35))
+      if (Open(game, limit: 35))
         Interlocked.Increment(ref letIn);
     });
 
@@ -65,7 +100,7 @@ public class TablesInPlayShould
   [Fact]
   public void Count_a_table_once_however_often_it_changes()
   {
-    _tables.TryOpen(new GameId(7), limit: 9);
+    Open(7, limit: 9);
     Started(7);
     Saw(7, new V1.PlayerReady(new PlayerId(1)));
 
@@ -82,7 +117,7 @@ public class TablesInPlayShould
     _clock.Advance(TimeSpan.FromSeconds(1));
 
     _tables.Count.Should().Be(0);
-    _tables.TryOpen(new GameId(2), limit: 1).Should().BeTrue();
+    Open(2, limit: 1).Should().BeTrue();
   }
 
   [Fact]
@@ -90,7 +125,7 @@ public class TablesInPlayShould
   {
     Started(1);
     _clock.Advance(TablesInPlay.IdleAfter);
-    _tables.TryOpen(new GameId(2), limit: 1).Should().BeTrue();
+    Open(2, limit: 1).Should().BeTrue();
 
     Saw(1, new V1.PlayerReady(new PlayerId(1)));
 
@@ -100,10 +135,10 @@ public class TablesInPlayShould
   [Fact]
   public void Free_the_place_of_a_start_that_was_never_saved_after_half_a_minute()
   {
-    _tables.TryOpen(new GameId(1), limit: 1);
+    Open(1, limit: 1);
     _clock.Advance(TablesInPlay.StartingFor);
 
-    _tables.TryOpen(new GameId(2), limit: 1).Should().BeTrue();
+    Open(2, limit: 1).Should().BeTrue();
   }
 
   [Fact]
