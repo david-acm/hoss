@@ -38,10 +38,14 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
     return paused ? null : Line;
   }
 
-  /// <summary>GOT IT / NEXT: the next step that is due. True when it was the last step (PLAY ON): the lesson is over.</summary>
-  public bool Dismiss(TableView view)
+  /// <summary>
+  /// GOT IT / NEXT on step <paramref name="tip"/>: the next step that is due. True when it was the last step (PLAY ON):
+  /// the lesson is over. A tap on a step that is no longer up (the table moved on and another step took its place before
+  /// the tap arrived) changes nothing: the step now up has not been seen yet.
+  /// </summary>
+  public bool Dismiss(TableView view, CoachTip tip)
   {
-    if (Line is not { } line)
+    if (Line is not { } line || line.Tip != tip)
       return false;
     _seen.Add(line.Tip);
     Line = null;
@@ -54,9 +58,6 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
     Follow(view, paused: false);
     return false;
   }
-
-  /// <summary>GOT IT / NEXT on step <paramref name="tip"/> (#248). Not done yet.</summary>
-  public bool Dismiss(TableView view, CoachTip tip) => Dismiss(view);
 
   /// <summary>SKIP.</summary>
   public void Skip()

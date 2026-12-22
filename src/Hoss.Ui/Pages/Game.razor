@@ -1367,9 +1367,9 @@
     return _lesson.Follow(view, paused: _summary is not null && !_summaryWaits);
   }
 
-  private void CoachOk()
+  private void CoachOk(CoachTip tip)
   {
-    if (_lesson is not null && View is { } view && _lesson.Dismiss(view))
+    if (_lesson is not null && View is { } view && _lesson.Dismiss(view, tip))
       EndLesson();
   }
 

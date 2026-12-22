@@ -14,7 +14,7 @@
         <button type="button" class="skip" data-testid="coach-skip" @onclick="OnSkip">@W.Coach.Skip</button>
         @if (line.ButtonIn(W.Coach) is { } button)
         {
-          <button type="button" class="ok" data-testid="coach-ok" @onclick="OnOk">@button</button>
+          <button type="button" class="ok" data-testid="coach-ok" @onclick="() => OnOk.InvokeAsync(line.Tip)">@button</button>
         }
       </span>
       <span class="text" data-testid="coach-text"><SuitText Text="@line.Text" /></span>
@@ -42,9 +42,12 @@
   [Parameter]
   public CoachLine? Line { get; set; }
 
-  /// <summary>GOT IT, NEXT or PLAY ON.</summary>
+  /// <summary>
+  /// GOT IT, NEXT or PLAY ON, with the step it was shown on: a tap can reach the server after the table moved on and
+  /// another step took this one's place, and it answers only its own.
+  /// </summary>
   [Parameter]
-  public EventCallback OnOk { get; set; }
+  public EventCallback<CoachTip> OnOk { get; set; }
 
   /// <summary>SKIP: the lesson is over.</summary>
   [Parameter]
