@@ -73,6 +73,16 @@ public sealed class HowToPlayShould : UiTest
     Render(title.Instance.ChildContent!).Markup.Should().StartWith(start);
   }
 
+  [Theory]
+  [InlineData("/how-to-play")]
+  [InlineData("/como-jugar")]
+  public void NameItsPublicAddressInThePagesHead(string path)
+  {
+    var head = Open(path).FindComponent<HeadContent>();
+
+    Render(head.Instance.ChildContent!).Find("link[rel=canonical]").GetAttribute("href").Should().Be($"https://playhoss.app{path}");
+  }
+
   [Fact]
   public void LinkToTheFullRulesAndTheGame()
   {
