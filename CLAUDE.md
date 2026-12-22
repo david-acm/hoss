@@ -850,6 +850,10 @@ a title it does not know. Content endpoints for shouts and coach text wait until
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
   music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
+- **Update only the PR that merges next (#223):** `main` takes only up-to-date branches, so every merge leaves the other
+  open PRs behind. Bring one branch up to date at a time: the PR next to merge, and only once its own `CI result` is
+  green. Leave the others behind until their turn; updating them all reruns 10-17 minutes of CI each, and the next merge
+  wastes it.
 
 ### Autonomy boundaries (AI agents)
 Proceed on reversible, in-scope work. **Stop and ask first** before: changing or adding stored events or
