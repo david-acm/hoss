@@ -245,8 +245,15 @@ outbox after the commit, and `Realtime/GameChangedHandler` reloads the snapshot 
 or return `HossGame.Hands` directly. Every view carries `Version` (the stream version): `GameSession` drops a re-read older
 than the view it shows, since replies can finish out of order, and a re-read of a game it has left (the old game
 answering after the page moved to its rematch). Wolverine runs a game's pushes in parallel, so they can arrive out of
-order; the page ignores the payload and re-reads, and the SignalR client hands one connection's pushes over one at a
-time (`OrderingShould`, #94). A command that gets **409** (it raced another
+order; the page re-reads, and the SignalR client hands one connection's pushes over one at a
+time (`OrderingShould`, #94). **Applying the push (#405, [ADR 0011](docs/decisions/0011-apply-the-push.md), flag
+`PushPayload`, off by default):** `GameHubClient.GameChanged` hands the handler the pushed view (null on a reconnect's
+catch-up) and `GameSession.OnPushAsync` answers it: with `ApplyPushes` off (the lobby page; the table page sets it from the
+flag) it re-reads; on, it shows the pushed public view with the seat's own `Hand` and `ReceivedCard` kept when nothing
+private can have changed (newer `Version`, same hand, the seat's card count and `PartnerAsk` unchanged, not its turn, not
+the lobby, not the lone player or partner before a lone hand's first trick, no read error showing), skips a push no newer
+than the view, and otherwise re-reads (`PushPayloadShould`). So the push carries every public field the read has
+(`GameChangedShould`: push equals read; the finished game's `Series` included, a lobby push none). A command that gets **409** (it raced another
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
@@ -533,7 +540,12 @@ reproduction first (see Bugs below) in a PR whose body closes the issue: that PR
 the quarantine. A flaky test is never deleted, and never skipped without an issue. Fixed so far: the bUnit `RacesShould` read the request log
 before the retried command arrived (now `FakeApi.HoldBeforeArrival`); the swap screens' GIVE stayed disabled when the
 unseeded E2E deal left the partner without the asked suit (#122, `SeededDeck`); `ReconnectShould` met a bot partner's Hoss
-ask (#110: every own-move banner counts).
+ask (#110: every own-move banner counts); a hand count also matched the gift's `card-tag` on GIVE A CARD TO … (#330,
+#392: `Selectors.HandCards`, #391); an E2E read the first `POST /api/games` reply as final when the random code was taken
+(#386: `NewGame.CreateAsync`, #400); a bot-table chaos check counted the next hand's deal as a second one (#384:
+`Ledger.Deals(hand)`, #382); `MusicShould` waited on a locator before the tap, which Chromium counts as a gesture (#239).
+**A merged fix whose PR did not close the issue leaves it open** (and, if quarantined, the test out of CI): close it in
+a later PR with `Closes #N`.
 
 **What runs before a push, and what is left to CI.** Before every push run the fast tier in full: `dotnet build
 Hoss.sln`, `tests/Hoss.Tests`, `tests/Hoss.UiTests`, and `codegen write` with no drift when an endpoint changed.

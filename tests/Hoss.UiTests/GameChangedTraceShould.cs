@@ -16,7 +16,7 @@ public sealed class GameChangedTraceShould
   {
     var hub = new FakeHub();
     string? seen = null;
-    hub.GameChanged += () =>
+    hub.GameChanged += _ =>
     {
       seen = Activity.Current?.TraceId.ToHexString();
       return Task.CompletedTask;
@@ -45,7 +45,7 @@ public sealed class GameChangedTraceShould
   {
     var hub = new FakeHub();
     Activity? seen = new("unset");
-    hub.GameChanged += () =>
+    hub.GameChanged += _ =>
     {
       seen = Activity.Current;
       return Task.CompletedTask;
