@@ -115,7 +115,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
 
     SteadyState.NothingAppended(afterFirst, await LedgerAsync(gameId));
     afterFirst.Events.Single(e => e.Version == turn.Version + 1).Data.Should().BeOfType<V1.HandDealt>("the first delivery dealt");
-    afterFirst.Count<V1.HandDealt>().Should().Be(1);
+    afterFirst.Deals(hand: 1).Should().Be(1);
     driver.Release();
     await AssertSteadyStateAsync(gameId, [ann]);
   }
@@ -141,7 +141,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     driver.Release();
     await AssertSteadyStateAsync(gameId, [ann]);
     var ledger = await LedgerAsync(gameId);
-    ledger.Count<V1.HandDealt>().Should().Be(1, "two deliveries of one turn deal once");
+    ledger.Deals(hand: 1).Should().Be(1, "two deliveries of one turn deal once");
     ledger.Events.Single(e => e.Version == turn.Version + 1).Data.Should().BeOfType<V1.HandDealt>();
   }
 
@@ -178,7 +178,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
 
     Bots.StartedFor(gameId).Should().BeGreaterThanOrEqualTo(3, "the three drivers each sent the bot's turn");
     var ledger = await LedgerAsync(gameId);
-    ledger.Count<V1.HandDealt>().Should().Be(1, "one bot move per version, whichever instance runs it");
+    ledger.Deals(hand: 1).Should().Be(1, "one bot move per version, whichever instance runs it");
     ledger.Events.Single(e => e.Version == due.Version + 1).Data.Should().BeOfType<V1.HandDealt>();
     await AssertSteadyStateAsync(gameId, [ann]);
     await SteadyState.NoDeadLettersAsync(second);
@@ -201,7 +201,7 @@ public class BotTableStallShould(ChaosAppFixture fixture, ITestOutputHelper outp
     await Fixture.RestartAsync();
 
     await BotMovesWithNobodyAskingAsync(gameId, scored.Version);
-    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(2);
+    (await LedgerAsync(gameId)).Deals(hand: 2).Should().Be(1);
     await PagesReloadAsync(gameId, ann);
     await AssertSteadyStateAsync(gameId, [ann]);
   }

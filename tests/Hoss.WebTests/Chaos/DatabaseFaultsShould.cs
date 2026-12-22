@@ -186,7 +186,7 @@ public class DatabaseFaultsShould(ChaosAppFixture fixture, ITestOutputHelper out
     ann.Session.Error.Should().BeNull();
     (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1);
     await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, [ann], before + 1);
-    (await LedgerAsync(gameId)).Count<V1.HandDealt>().Should().Be(1, "the bot dealer dealt once the database was back");
+    (await LedgerAsync(gameId)).Deals(hand: 1).Should().Be(1, "the bot dealer dealt once the database was back");
     await AssertSteadyStateAsync(gameId, [ann]);
   }
 
