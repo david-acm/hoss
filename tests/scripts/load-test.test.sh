@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# Tests for .github/scripts/load-test.sh (the load-test workflow's steps) against a fake az and dotnet written here.
+# No Azure, no runner. Run: bash tests/scripts/load-test.test.sh
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT="$HERE/../../.github/scripts/load-test.sh"
+PASS=0; FAILED=0
+STAGING_FQDN=ca-hoss-web-staging.kindbay-1a2b3c4d.eastus2.azurecontainerapps.io
+
+setup() {
+  WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
+  export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
+  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS PROD_FQDN PROD_RESOURCE_GROUP
+  export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0
+  # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
+  cat > "$WORK/bin/az" <<'FAKE'
+#!/usr/bin/env bash
+echo "az $*" >> "$FAKE_LOG"
+case "$*" in
+  "group exists"*)
+    if [ -f "$FAKE_STATE/deleted" ] && [ -n "${FAKE_GROUP_GONE_AFTER:-}" ]; then
+      n=$(( $(cat "$FAKE_STATE/polls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_STATE/polls"
+      [ "$n" -ge "$FAKE_GROUP_GONE_AFTER" ] && { echo false; exit 0; }
+    fi
+    [ -f "$FAKE_STATE/absent" ] && echo false || echo true ;;
+  "group show"*) echo "${FAKE_GROUP_STATE:-Deleting}" ;;
+  "group delete"*) touch "$FAKE_STATE/deleted" ;;
+  "containerapp list"*) printf '%b\n' "${FAKE_APPS:-ca-hoss-web-staging}" ;;
+  "containerapp show"*) echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.App/containerApps/ca-hoss-web-staging" ;;
+  "sql db list"*) [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql/databases/sqldb-hoss" ;;
+  "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
+  "monitor log-analytics workspace delete"*) exit 0 ;;
+  "monitor metrics list"*)
+    case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) exit 1 ;; esac
+    echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' ;;
+  "monitor app-insights component show"*) echo "app-id-1" ;;
+  "monitor app-insights query"*) echo '{"tables":[]}' ;;
+  *) echo "fake az: unexpected: $*" >&2; exit 99 ;;
+esac
+FAKE
+  cat > "$WORK/bin/dotnet" <<'FAKE'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$FAKE_STATE/dotnet-args"
+exit "${FAKE_DOTNET_EXIT:-0}"
+FAKE
+  chmod +x "$WORK/bin/az" "$WORK/bin/dotnet"
+}
+run() { env PATH="$WORK/bin:$PATH" "$@" bash "$SCRIPT" "${ARGS[@]}" > "$WORK/stdout" 2>&1; echo $? > "$WORK/exit"; }
+lt() { ARGS=("$@"); }
+exit_code() { cat "$WORK/exit"; }
+out() { cat "$WORK/stdout"; }
+calls() { grep -c -- "$1" "$FAKE_LOG"; }
+GOOD=(RESOURCE_GROUP=rg-hoss-staging SCENARIO=S1 TABLES=10 DURATION=00:10:00 SIZE=prod-shape)
+
+check() {
+  local name="$1"; shift
+  if "$@"; then PASS=$((PASS+1)); else FAILED=$((FAILED+1)); echo "FAIL: $name"; sed 's/^/    | /' "$WORK/stdout"; fi
+}
+
+# --- inputs ----------------------------------------------------------------------------------------------------------
+t_inputs_accepts_a_staging_run() { setup; lt inputs; run "${GOOD[@]}"; [ "$(exit_code)" = 0 ]; }
+t_inputs_accepts_every_size_and_optional_knob() {
+  setup; local s
+  for s in prod-shape s0 s1 s2 bigger-cpu s1-bigger-cpu; do
+    lt inputs; run "${GOOD[@]}" SIZE="$s" RAMP_PER_MINUTE=5 BOT_SHARE=0.75; [ "$(exit_code)" = 0 ] || return 1
+  done
+}
+t_inputs_refuses_prods_group() { setup; lt inputs; run "${GOOD[@]}" RESOURCE_GROUP=rg-hoss-prod; [ "$(exit_code)" = 1 ] && out | grep -q "prod's"; }
+t_inputs_refuses_a_renamed_prod_group() {
+  setup; lt inputs; run "${GOOD[@]}" RESOURCE_GROUP=rg-hoss-staging PROD_RESOURCE_GROUP=rg-hoss-staging
+  [ "$(exit_code)" = 1 ] && out | grep -q "prod's"
+}
+t_inputs_refuses_any_other_group() { setup; lt inputs; run "${GOOD[@]}" RESOURCE_GROUP=rg-hoss-dev; [ "$(exit_code)" = 1 ]; }
+t_inputs_refuses_an_unknown_scenario() { setup; lt inputs; run "${GOOD[@]}" SCENARIO=S9; [ "$(exit_code)" = 1 ] && out | grep -q scenario; }
+t_inputs_refuses_bad_tables() {
+  setup; local t
+  for t in 0 -3 abc 1001 ''; do lt inputs; run "${GOOD[@]}" TABLES="$t"; [ "$(exit_code)" = 1 ] || return 1; done
+}
+t_inputs_refuses_a_bad_or_long_duration() {
+  setup; local d
+  for d in 10m 00:00:00 01:00:01 2:61:00 ''; do lt inputs; run "${GOOD[@]}" DURATION="$d"; [ "$(exit_code)" = 1 ] || return 1; done
+  lt inputs; run "${GOOD[@]}" DURATION=01:00:00; [ "$(exit_code)" = 0 ]
+}
+t_inputs_refuses_an_unknown_size() { setup; lt inputs; run "${GOOD[@]}" SIZE=p1; [ "$(exit_code)" = 1 ] && out | grep -q size; }
+t_inputs_refuses_a_bot_share_outside_0_to_1() {
+  setup; local b
+  for b in 1.5 -0.1 x; do lt inputs; run "${GOOD[@]}" BOT_SHARE="$b"; [ "$(exit_code)" = 1 ] || return 1; done
+}
+
+# --- fqdn --------------------------------------------------------------------------------------------------------------
+t_fqdn_accepts_the_staging_app() { setup; lt fqdn "$STAGING_FQDN"; run; [ "$(exit_code)" = 0 ]; }
+t_fqdn_refuses_prods_domain() {
+  setup; local f
+  for f in playhoss.app www.playhoss.app PlayHoss.App.; do lt fqdn "$f"; run; [ "$(exit_code)" = 1 ] || return 1; done
+}
+t_fqdn_refuses_prods_app_address() {
+  setup; lt fqdn ca-hoss-web-prod.bluebay-1.eastus2.azurecontainerapps.io; run; [ "$(exit_code)" = 1 ]
+}
+t_fqdn_refuses_an_address_that_resolves_to_prods() {
+  setup; lt fqdn "$STAGING_FQDN"; run PROD_FQDN="$STAGING_FQDN"; [ "$(exit_code)" = 1 ] && out | grep -q "prod's app address"
+}
+t_fqdn_refuses_an_empty_address() { setup; lt fqdn ""; run; [ "$(exit_code)" = 1 ]; }
+
+# --- run ---------------------------------------------------------------------------------------------------------------
+t_run_passes_the_contract_to_the_runner() {
+  setup; lt run "$STAGING_FQDN" "$WORK/out/load"; run SCENARIO=S2 TABLES=20 DURATION=00:15:00 RUN_ID=77-1 RAMP_PER_MINUTE=4 BOT_SHARE=0.5
+  local a; a="$(tr '\n' ' ' < "$FAKE_STATE/dotnet-args")"
+  [ "$(exit_code)" = 0 ] &&
+  [[ "$a" == "run --project "*"/tools/Hoss.Load -c Release -- --target https://$STAGING_FQDN --scenario S2 --run-id 77-1 --tables 20 --duration 00:15:00 --ramp-per-minute 4 --bot-share 0.5 --out $WORK/out/load " ]] &&
+  [ -d "$WORK/out/load" ]
+}
+t_run_leaves_out_the_optional_knobs() {
+  setup; lt run "$STAGING_FQDN" "$WORK/out/load"; run SCENARIO=S1 TABLES=5 DURATION=00:05:00 RUN_ID=1
+  [ "$(exit_code)" = 0 ] && ! grep -q -- '--ramp-per-minute\|--bot-share' "$FAKE_STATE/dotnet-args"
+}
+t_run_never_starts_the_runner_against_prod() {
+  setup; lt run playhoss.app "$WORK/out/load"; run SCENARIO=S1 TABLES=5 DURATION=00:05:00 RUN_ID=1
+  [ "$(exit_code)" = 1 ] && [ ! -f "$FAKE_STATE/dotnet-args" ]
+}
+t_run_fails_when_the_runner_fails() {
+  setup; lt run "$STAGING_FQDN" "$WORK/out/load"; run SCENARIO=S1 TABLES=5 DURATION=00:05:00 RUN_ID=1 FAKE_DOTNET_EXIT=2
+  [ "$(exit_code)" = 2 ]
+}
+
+# --- metrics and queries ---------------------------------------------------------------------------------------------------
+t_metrics_saves_every_series_of_the_window() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-dtu_consumption_percent.json" ] &&
+  [ -f "$WORK/out/metrics/app-UsageNanoCores.json" ] && [ -f "$WORK/out/metrics/app-Replicas.json" ] &&
+  [ "$(calls 'monitor metrics list')" = 13 ] &&
+  [ "$(calls 'start-time 2026-12-21T10:00:00Z --end-time 2026-12-21T10:30:00Z')" = 13 ] &&
+  jq -e '.resourceGroup == "rg-hoss-staging"' "$WORK/out/metrics/window.json" >/dev/null
+}
+t_metrics_a_missing_series_warns_and_goes_on() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock FAKE_NO_DB=
+  [ "$(exit_code)" = 0 ] && [ ! -f "$WORK/out/metrics/sql-deadlock.json" ] && out | grep -q '::warning::SQL metric deadlock'
+}
+t_metrics_never_reads_another_group() {
+  setup; lt metrics rg-hoss-prod 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 1 ] && [ "$(calls 'monitor')" = 0 ]
+}
+t_queries_saves_the_saved_queries() {
+  setup; lt queries rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/queries/slow-requests.json" ] && [ -f "$WORK/out/queries/rejections.json" ] &&
+  [ "$(calls 'monitor app-insights query --app app-id-1')" = 4 ]
+}
+
+# --- summary -----------------------------------------------------------------------------------------------------------
+t_summary_tables_the_runners_summary_and_the_metric_peaks() {
+  setup; mkdir -p "$WORK/out/metrics"
+  cat > "$WORK/out/summary.json" <<'JSON'
+{"scenario":"S1","tables":10,"okRate":0.99871,"latency":{"p50":12.5,"p95":120},
+ "routes":[{"name":"GET /api/games/{id}","p95":80,"count":1200},{"name":"POST cards","p95":140,"count":300}]}
+JSON
+  echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' > "$WORK/out/metrics/sql-dtu_consumption_percent.json"
+  lt summary "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && out | grep -qx '| scenario | S1 |' && out | grep -qx '| okRate | 0.999 |' &&
+  out | grep -qx '| p95 | 120 |' && out | grep -qx '| name | p95 | count |' &&
+  out | grep -qx '| GET /api/games/{id} | 80 | 1200 |' &&
+  out | grep -qx '| sql-dtu_consumption_percent | 95.5 | 20 |'
+}
+t_summary_says_so_when_the_runner_left_no_summary() {
+  setup; lt summary "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && out | grep -qF "No \`summary.json\`"
+}
+
+# --- teardown ----------------------------------------------------------------------------------------------------------
+t_teardown_purges_the_workspace_then_deletes_the_group() {
+  setup; lt teardown rg-hoss-staging; run FAKE_GROUP_GONE_AFTER=2
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'workspace delete -g rg-hoss-staging -n log-hoss-staging --force true')" = 1 ] &&
+  [ "$(calls 'group delete -n rg-hoss-staging --yes --no-wait')" = 1 ] && out | grep -q 'is gone'
+}
+t_teardown_accepts_a_group_still_deleting() {
+  setup; lt teardown rg-hoss-staging; run
+  [ "$(exit_code)" = 0 ] && out | grep -q 'still deleting'
+}
+t_teardown_fails_when_the_group_stays() {
+  setup; lt teardown rg-hoss-staging; run FAKE_GROUP_STATE=Succeeded
+  [ "$(exit_code)" = 1 ] && out | grep -q 'az group delete -n rg-hoss-staging'
+}
+t_teardown_with_nothing_there_does_nothing() {
+  setup; touch "$FAKE_STATE/absent"; lt teardown rg-hoss-staging; run
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'group delete')" = 0 ]
+}
+t_teardown_never_deletes_prods_group() {
+  setup; local g
+  for g in rg-hoss-prod RG-HOSS-PROD rg-hoss-dev rg-hoss-shared rg-other ''; do
+    lt teardown "$g"; run; [ "$(exit_code)" = 1 ] || return 1
+  done
+  [ "$(calls 'group delete')" = 0 ] && [ "$(calls 'group exists')" = 0 ]
+}
+t_teardown_refuses_a_group_holding_another_app() {
+  setup; lt teardown rg-hoss-staging; run FAKE_APPS='ca-hoss-web-staging\nca-hoss-web-prod'
+  [ "$(exit_code)" = 1 ] && [ "$(calls 'group delete')" = 0 ] && out | grep -q 'ca-hoss-web-prod'
+}
+
+t_unknown_command_is_a_usage_error() { setup; lt nope; run; [ "$(exit_code)" = 2 ]; }
+
+for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
+echo "load-test: $PASS passed, $FAILED failed"
+[ "$FAILED" = 0 ]

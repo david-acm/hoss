@@ -42,9 +42,23 @@ param scaleToZeroAfterSeconds int = 300
 @description('''Database SKU.
 FreeServerless: the Azure SQL free offer, 100,000 vCore seconds + 32 GB a month, then paused until next month. Costs nothing; fits a short scale-to-zero cooldown, because the database is only online while the app runs plus 15 minutes. Only a NEW database can take the free offer, and one that leaves it can't come back.
 Serverless: the same, billed per vCore second with no monthly cap. About $190/month if it never pauses, so only with minReplicas 0 and a short cooldown.
-Basic: 5 DTU / 2 GB, always on, about $5/month flat. Never pauses, so it pairs with any minReplicas and cooldown (prod: minReplicas 0, an hour's cooldown). Moving a free-offer database here takes two updates: the deploy pipeline turns the free limit off first (infra/scripts/leave-free-tier.sh).''')
-@allowed([ 'FreeServerless', 'Serverless', 'Basic' ])
+Basic: 5 DTU / 2 GB, always on, about $5/month flat. Never pauses, so it pairs with any minReplicas and cooldown (prod: minReplicas 0, an hour's cooldown). Moving a free-offer database here takes two updates: the deploy pipeline turns the free limit off first (infra/scripts/leave-free-tier.sh).
+S0 / S1 / S2: Standard, 10 / 20 / 50 DTU, 250 GB included, always on, about $15 / $30 / $75 a month. The candidate sizes the load tests measure on staging (docs/staging.md); no environment uses them by default.''')
+@allowed([ 'FreeServerless', 'Serverless', 'Basic', 'S0', 'S1', 'S2' ])
 param databaseSku string = 'FreeServerless'
+
+@description('vCPU of the web app\'s one container, as a string (Bicep has no decimals); its memory is twice that in GiB, the Consumption plan\'s fixed ratio (0.5 -> 1Gi, 1 -> 2Gi, 2 -> 4Gi). 0.5 for prod and dev; staging may measure a bigger one.')
+@allowed([ '0.25', '0.5', '0.75', '1', '1.25', '1.5', '1.75', '2' ])
+param webCpu string = '0.5'
+
+@description('Daily ingestion cap of the environment\'s Log Analytics workspace (Application Insights writes into it), in GB, as a string (Bicep has no decimals). At the cap ingestion stops until the next UTC day; 0.5 for prod and dev.')
+param logDailyQuotaGb string = '0.5'
+
+@description('Read the feature flags from the App Configuration store prod and dev share (rg-hoss-shared). false: no store, no role or audit route on it; the app runs on the flags\' defaults plus any FeatureManagement__<Name> in appSettings (docs/feature-flags.md). Staging: false, so a run leaves nothing behind in the shared group.')
+param useSharedAppConfig bool = true
+
+@description('Extra plain (non-secret) app settings for the web container, name -> value, e.g. { FeatureManagement__RateLimits: \'false\' }. Never a secret: these land in the revision\'s template in clear. Empty for prod and dev.')
+param appSettings object = {}
 
 @description('Monthly cost budget for the resource group, in the billing currency.')
 param monthlyBudgetAmount int = 20
@@ -116,7 +130,7 @@ resource rg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
 
 // The shared feature-flag store's group (modules/appconfig.bicep, deployed from the workload so the app's role exists
 // before the app starts). The store's name is the subscription's, so prod and dev compute the same one.
-resource sharedRg 'Microsoft.Resources/resourceGroups@2025-04-01' = {
+resource sharedRg 'Microsoft.Resources/resourceGroups@2025-04-01' = if (useSharedAppConfig) {
   name: sharedResourceGroupName
   location: location
 }
@@ -141,6 +155,7 @@ module workload 'modules/workload.bicep' = {
     budgetStartDate: empty(budgetStartDate) ? '${currentMonth}-01T00:00:00Z' : budgetStartDate
     feedbackInboxKey: feedbackInboxKey
     appConfigResourceGroupName: sharedRg.name
+    useSharedAppConfig: useSharedAppConfig
     appConfigName: appConfigName
     appConfigLabel: appConfigLabel
     customDomainName: customDomainName
@@ -153,6 +168,9 @@ module workload 'modules/workload.bicep' = {
     availabilityFailedLocations: availabilityFailedLocations
     apiFailureThreshold: apiFailureThreshold
     exceptionThreshold: exceptionThreshold
+    webCpu: webCpu
+    logDailyQuotaGb: logDailyQuotaGb
+    appSettings: appSettings
   }
 }
 
@@ -177,7 +195,7 @@ output identityName string = workload.outputs.identityName
 @description('Client ID of the app identity (its SQL SID).')
 output identityClientId string = workload.outputs.identityClientId
 
-@description('Name of the shared App Configuration store (feature flags).')
+@description('Name of the shared App Configuration store (feature flags); empty without it (staging).')
 output appConfigName string = workload.outputs.appConfigName
 
 @description('Name of the container app.')
