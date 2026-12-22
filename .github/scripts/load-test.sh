@@ -111,10 +111,13 @@ capture_metrics() {
   local group="$1" start="$2" end="$3" out="$4/metrics" db app m
   guard_group "$group"
   mkdir -p "$out"
-  # The database's server name has a random suffix, and `az sql db list` needs it, so find the database among the
-  # group's resources (a database's resource name is "<server>/<database>").
-  db="$(az resource list -g "$group" --resource-type Microsoft.Sql/servers/databases \
-    --query "[?ends_with(name, '/$STAGING_DATABASE')].id | [0]" -o tsv 2>/dev/null || true)"
+  # The server's name has a random suffix, new with every staging, so ask `az sql` for the group's server, then its
+  # database. Not the generic resource list: it lags a rebuilt group, naming the deleted run's database (load run
+  # 51072619090: few metrics, no DTU) or none at all.
+  local server
+  server="$(az sql server list -g "$group" --query "[0].name" -o tsv 2>/dev/null || true)"
+  db=""
+  [ -z "$server" ] || db="$(az sql db show -g "$group" --server "$server" --name "$STAGING_DATABASE" --query id -o tsv 2>/dev/null || true)"
   app="$(az containerapp show -g "$group" -n "$STAGING_APP" --query id -o tsv 2>/dev/null || true)"
   [ -n "$db" ] || warn "no database $STAGING_DATABASE in $group: no SQL metrics"
   [ -n "$app" ] || warn "no container app $STAGING_APP in $group: no app metrics"
