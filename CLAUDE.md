@@ -872,6 +872,8 @@ a title it does not know. Content endpoints for shouts and coach text wait until
   later one is rooted, so CodeQL flags every call; `PathJoinShould` keeps the tests free of it.
 - **Report faithfully:** a PR states what was actually run, with real test counts, and which suites were left to CI.
 - PRs that resolve an issue say `Closes #N`.
+- **In a cloud sandbox** (GraphQL and `gh pr` refused, blocked hosts, no artifacts, no Playwright download): the
+  workarounds are in [`docs/remote-sessions.md`](docs/remote-sessions.md). Read it before fighting a tool.
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
   music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
