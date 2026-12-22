@@ -35,7 +35,7 @@ case "$*" in
   "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
   "monitor log-analytics workspace delete"*) exit 0 ;;
   "monitor metrics list"*)
-    case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) exit 1 ;; esac
+    case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) echo "ERROR: (BadRequest) Failed to find metric configuration" >&2; exit 1 ;; esac
     echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' ;;
   "monitor app-insights component show"*) echo "app-id-1" ;;
   "monitor app-insights query"*)
@@ -145,6 +145,13 @@ t_metrics_finds_the_database_without_knowing_its_server() {
 t_metrics_a_missing_series_warns_and_goes_on() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock FAKE_NO_DB=
   [ "$(exit_code)" = 0 ] && [ ! -f "$WORK/out/metrics/sql-deadlock.json" ] && out | grep -q '::warning::SQL metric deadlock'
+}
+# Load run 5 warned "SQL metric dtu_consumption_percent could not be read" (and two more) without az's reason.
+t_metrics_a_missing_series_warns_with_az_s_reason() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock
+  [ "$(exit_code)" = 0 ] &&
+  out | grep -q '::warning::SQL metric deadlock could not be read: ERROR: (BadRequest) Failed to find metric configuration' &&
+  [ -z "$(find "$WORK/out/metrics" -name '*.err')" ]
 }
 t_metrics_never_reads_another_group() {
   setup; lt metrics rg-hoss-prod 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
