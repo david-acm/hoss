@@ -39,7 +39,7 @@ public static class OwnerDetails
   /// The date the terms of use take effect: given by the owner when they approve the wording (issue 295). Not one of the
   /// privacy policy's facts, so it is not in <see cref="Missing"/>.
   /// </summary>
-  public static readonly string? TermsEffectiveDate = null;
+  public static readonly string? TermsEffectiveDate = "December 22, 2026";
 
   public const string OperatorNameLabel = "operator or legal entity name";
   public const string ContactEmailLabel = "contact email address";
