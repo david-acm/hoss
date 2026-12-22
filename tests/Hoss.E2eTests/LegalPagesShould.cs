@@ -17,12 +17,21 @@ public sealed class LegalPagesShould(HossAppFixture app)
     { "how-to-play", "wood" }, { "how-to-play", "neon" }, { "como-jugar", "wood" }, { "como-jugar", "neon" },
   };
 
+  /// <summary>
+  /// The live page, in its theme: the guide's heading is already there in the served HTML (wood), before the circuit
+  /// draws the page again. The router focuses the heading once it has (FocusOnNavigate).
+  /// </summary>
+  private static Task LiveAsync(IPage tab, string page, string theme) => tab.WaitForFunctionAsync("""
+    ([served, theme]) => document.querySelector('h1') && (!served || document.activeElement?.tagName === 'H1')
+      && getComputedStyle(document.documentElement).getPropertyValue('--hoss-page').includes('walnut') === (theme === 'wood')
+    """, new object[] { page is "how-to-play" or "como-jugar", theme });
+
   [Theory]
   [MemberData(nameof(PagesAndThemes))]
   public async Task FitTheWidthOfEveryViewportInEitherTheme(string page, string theme)
   {
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"20-{page}-{theme}", $"/{page}",
-      p => p.Locator("h1").WaitForAsync(), theme, scroll: true);
+      p => LiveAsync(p, page, theme), theme, scroll: true);
   }
 
   [Theory]
@@ -40,7 +49,7 @@ public sealed class LegalPagesShould(HossAppFixture app)
       await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
       var tab = await context.NewPageAsync();
       await tab.GotoAsync($"/{page}");
-      await tab.Locator("h1").WaitForAsync();
+      await LiveAsync(tab, page, theme);
 
       var at = $"/{page} at {name} {width}x{height} ({theme})";
       var check = await tab.EvaluateAsync<JsonElement>(FeedbackShould.Guard);
