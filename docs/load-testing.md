@@ -158,7 +158,7 @@ whose request percentiles under load are a sample: docs/telemetry.md).
 | `routes` | per route (`POST /api/games/{id}/players/{playerId}/cards`, `GET /api/games/{id}`, `POST /hubs/game/negotiate`, ...): every HTTP call the clients made, retries included. `errors` counts a 4xx other than 409, a 5xx and no answer; a 409 is a race the client retried and shows only in `outcomes` |
 | `steps` | per move (`create-and-join`, `play-with-bots`, `join`, `ready`, `deal`, `bid`, `trump`, `ask-partner`, `give-card`, `play-card`): the whole client call, its 409 retries and its re-read; `table-stalled` lists stalls |
 | `hub` | `connect` (start + `JoinGame`), `DismissHandSummary` (outcomes by the hub's answer) |
-| `pushToReread` | a `GameChanged` push's arrival to the end of the re-read it caused, waiting included (#99's push-to-re-read latency) |
+| `pushToReread` | a `GameChanged` push's arrival to the end of the re-read it caused, waiting included (#99's push-to-re-read latency). Each is labelled `reread`, or, with the target's `PushPayload` flag on (#405: the virtual players read `GET /api/features` once at the start and answer pushes as the table page would), `applied` or `skipped` when no read was made. To load-test it on, add `FeatureManagement__PushPayload: 'true'` to `infra/env/staging.bicepparam`'s `appSettings` |
 | `botMoves` | at bot tables, from the person's pushes: `gapMs` from the push that showed a bot was due to the push that showed its move (a bid after the hand's first, or a card; views that skipped a move are left out), `latenessMs` how far past the planned longest wait (`expectedMaxMs`, 1500) each gap went |
 
 Read a bot gap as the planned 1.1-1.5 s wait plus the bot's thinking, the commit and the push; a p95 well past 1.5 s

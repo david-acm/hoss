@@ -47,6 +47,13 @@ public static class HossFeatures
   /// </summary>
   public const string Spanish = nameof(Spanish);
 
+  /// <summary>
+  /// The table applies a <c>GameChanged</c> push's public view when it safely can, instead of always reading the game
+  /// again (#405, docs/decisions/0011-apply-the-push.md): fewer reads of the database. Off: every push is answered with a
+  /// re-read, as before.
+  /// </summary>
+  public const string PushPayload = nameof(PushPayload);
+
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
   {
@@ -64,5 +71,6 @@ public static class HossFeatures
     [Spanish] = false,
     [TipJar] = false,
     [RatingPrompt] = false,
+    [PushPayload] = false,
   };
 }
