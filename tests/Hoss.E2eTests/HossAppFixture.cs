@@ -63,6 +63,13 @@ public sealed class HossAppFixture : IAsyncLifetime
   private readonly E2eFlags _flags = new();
 
   /// <summary>
+  /// The flags' defaults as this host runs them: the rate limits off, as in staging and dev (every browser of the run
+  /// calls from one address; the host's configuration says the same, see <see cref="HostFactory"/>).
+  /// </summary>
+  public static IReadOnlyDictionary<string, bool> HostDefaults { get; } =
+    HossFeatures.Defaults.ToDictionary(d => d.Key, d => d.Key != HossFeatures.RateLimits && d.Value);
+
+  /// <summary>
   /// Pages opened until the result is disposed see the named feature flags on (the local host only): set in the host's
   /// configuration and read into its flags at once, as the store's refresh would.
   /// </summary>
@@ -98,7 +105,7 @@ public sealed class HossAppFixture : IAsyncLifetime
       foreach (var name in names)
         memory.Set($"FeatureManagement:{name}", value);
       config.Reload();   // Microsoft.FeatureManagement reads the section afresh
-      flags.Set(HossFeatures.Defaults.ToDictionary(d => d.Key, d => d.Value || (value is not null && names.Contains(d.Key))));
+      flags.Set(HostDefaults.ToDictionary(d => d.Key, d => d.Value || (value is not null && names.Contains(d.Key))));
     }
 
     Switch(on, "true");
@@ -107,7 +114,7 @@ public sealed class HossAppFixture : IAsyncLifetime
       foreach (var name in on)
         memory.Set($"FeatureManagement:{name}", null);
       config.Reload();
-      flags.Set(HossFeatures.Defaults);
+      flags.Set(HostDefaults);
     });
   }
 
@@ -205,6 +212,10 @@ public sealed class HossAppFixture : IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
       builder.UseEnvironment("Development");
+      // The rate limits only log here, as in staging and dev: every browser of the run calls from the same address.
+      // Configuration, not UseSetting: the factory passes settings as command-line arguments, which JasperFx refuses.
+      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(
+        new Dictionary<string, string?> { ["FeatureManagement:RateLimits"] = "false" }));
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       // Last, so it wins: where WithFlags switches flags on for a test.

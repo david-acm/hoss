@@ -80,11 +80,13 @@ public class GameChangedShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Leave_the_series_out_of_a_lobby_push_which_the_lobby_reads_itself()
   {
     var first = await Host.SeedGameAsync(424354, Seeded.Won);
-    var rematch = (await (await Host.Scenario(s =>
+    // Tracked, so the pushes the rematch cascades land before the clear, not in the push under test.
+    var (result, _) = await TrackScenarioAsync(s =>
     {
       s.Post.Url($"/api/games/{first}/players/{Seeded.Bob.Value}/rematch");
       s.StatusCodeShouldBeOk();
-    })).ReadAsJsonAsync<RematchResponse>())!.RematchGameId;
+    });
+    var rematch = (await result.ReadAsJsonAsync<RematchResponse>())!.RematchGameId;
     Hub.Clear();
 
     await Host.InvokeMessageAndWaitAsync(new GameChanged(rematch));
