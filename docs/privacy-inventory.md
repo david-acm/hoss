@@ -154,6 +154,9 @@ server and telemetry holds for it too. What differs:
   only with the `TipJar` flag on). The app reads each tip's price and the purchase's id and result to finish it, stores
   only `hoss-supporter` (above), and sends our server only the usage events `TipSheetOpened` and `TipThanked`.
 - **GitHub**: only when a player follows the support page's links (issues, `docs/rules.md`).
+- **Ko-fi**: only when a player follows the website's Support Hoss link (the landing page's foot and `/support`, issue
+  305; the web host's `Tips:WebLink`, Hoss's Ko-fi page by default; never in the iOS app). Hoss sends Ko-fi nothing; a
+  tip there is between the player and Ko-fi.
 
 ## Not collected
 

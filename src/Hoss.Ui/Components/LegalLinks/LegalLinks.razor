@@ -1,7 +1,9 @@
 @namespace Hoss.Ui.Components
+@inject Tips Tips
 @* The privacy policy and support pages, as a quiet pair of links: at the foot of the landing page and in the game
    info sheet (there outside the table: a new tab on the web, the system browser in the iOS app, so the table stays
-   open and the LeaveGuard never asks). *@
+   open and the LeaveGuard never asks). On the website, a third: Support Hoss, the Ko-fi tip page (issue 305; never in
+   the iOS app, Tips.OutsideLink). *@
 <nav class="legal-links" aria-label="@W.Links.About" @attributes="Attributes">
   @if (NewTab)
   {
@@ -14,6 +16,11 @@
     <a href="/privacy">@W.Links.Privacy</a>
     <span class="dot" aria-hidden="true">·</span>
     <a href="/support">@W.Links.Support</a>
+  }
+  @if (Tips.OutsideLink is { } tips)
+  {
+    <span class="dot" aria-hidden="true">·</span>
+    <ExternalLink Href="@tips.ToString()" data-testid="tip-link">@W.Links.SupportHoss</ExternalLink>
   }
 </nav>
 

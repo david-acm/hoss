@@ -314,7 +314,8 @@ public sealed record LinkWords
   public required string Privacy { get; init; }
   public required string Support { get; init; }
 
-  public string SupportHoss { get; init; } = "";
+  /// <summary>The website's Ko-fi tip link beside them (issue 305; web only).</summary>
+  public required string SupportHoss { get; init; }
 }
 
 /// <summary>

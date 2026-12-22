@@ -225,6 +225,7 @@ public sealed partial record Words
       HowToPlayPath = "/how-to-play",
       Privacy = "Privacy",
       Support = "Help",
+      SupportHoss = "Support Hoss",
     },
     Preview = new()
     {

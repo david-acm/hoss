@@ -34,9 +34,21 @@ public sealed class Tips(
   public bool Available => Native || _webLink is not null;
   public Uri? WebLink => _webLink;
 
-  public static Uri DefaultWebLink => throw new NotImplementedException();
+  /// <summary>
+  /// The website's outside tip link: shown only by a host that sells no tips itself (the web), never in the iOS app,
+  /// which must not show an outside payment link (issue 305).
+  /// </summary>
+  public Uri? OutsideLink => Native ? null : _webLink;
 
-  public static Uri? WebLinkFrom(string? configured) => throw new NotImplementedException();
+  /// <summary>Hoss's Ko-fi page, the web host's tip link when <c>Tips:WebLink</c> is not configured.</summary>
+  public static readonly Uri DefaultWebLink = new("https://ko-fi.com/thehossgame");
+
+  /// <summary>
+  /// The web host's tip link from <c>Tips:WebLink</c>: Hoss's Ko-fi page when unset, none when set empty, else the
+  /// configured https address (anything else is none).
+  /// </summary>
+  public static Uri? WebLinkFrom(string? configured) =>
+    configured is null ? DefaultWebLink : ParseWebLink(configured);
 
   public static Uri? ParseWebLink(string? value) =>
     Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
