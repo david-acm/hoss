@@ -11,6 +11,7 @@ using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
 using Microsoft.Extensions.Configuration.Memory;
+using Hoss.Tables;
 using Hoss.Ui.Theme;
 using Hoss.Web;
 using Microsoft.FeatureManagement;
@@ -128,6 +129,19 @@ public sealed class HossAppFixture : IAsyncLifetime
     _factory!.Switches.Set(name, on);
     var flags = _factory.Services.GetRequiredService<FeatureFlags>();
     flags.Set(flags.All.ToDictionary(f => f.Key, f => f.Key == name ? on : f.Value));
+  }
+
+  /// <summary>
+  /// The table limits (docs/table-limits.md) until the result is disposed (the local host only), as the owner would set them in
+  /// App Configuration: the next new table is judged by them. Afterwards there are none again.
+  /// </summary>
+  public IDisposable WithTableLimits(int bots, int friends)
+  {
+    var config = _factory?.Services.GetRequiredService<IConfiguration>()
+      ?? throw new InvalidOperationException("Table limits can only be set on the local host.");
+    config[TableLimits.BotsKey] = $"{bots}";
+    config[TableLimits.FriendsKey] = $"{friends}";
+    return new Restore(() => config[TableLimits.BotsKey] = config[TableLimits.FriendsKey] = null);
   }
 
   private sealed class Restore(Action undo) : IDisposable

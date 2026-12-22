@@ -12,6 +12,12 @@ public static class ProblemTitles
   /// <summary>The database could not be reached or a commit failed: 503 with <c>Retry-After</c> (#96).</summary>
   public const string DatabaseUnavailable = nameof(DatabaseUnavailable);
 
+  /// <summary>
+  /// Too many tables are in play to start another (docs/table-limits.md): 400 with a plain detail, so an app build that does not
+  /// know this title still shows a sentence, and <c>Retry-After</c>. Only the ways to start a new table answer it.
+  /// </summary>
+  public const string TablesFull = nameof(TablesFull);
+
   /// <summary>A visit (or everyone together) sent more usage events than the limit allows: 429, nothing logged.</summary>
   public const string TooManyUsageEvents = nameof(TooManyUsageEvents);
 
