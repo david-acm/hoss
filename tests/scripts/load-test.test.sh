@@ -27,7 +27,11 @@ case "$*" in
   "group delete"*) touch "$FAKE_STATE/deleted" ;;
   "containerapp list"*) printf '%b\n' "${FAKE_APPS:-ca-hoss-web-staging}" ;;
   "containerapp show"*) echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.App/containerApps/ca-hoss-web-staging" ;;
-  "sql db list"*) [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql/databases/sqldb-hoss" ;;
+  # As the real CLI: `sql db list` lists one server's databases, so without --server it fails (load run 50948788773
+  # found no database that way). The database is found among the group's resources instead.
+  "sql db list"*) case "$*" in *"--server "*|*" -s "*) ;; *) echo "ERROR: (--server) the following arguments are required" >&2; exit 2 ;; esac ;;
+  "resource list"*"Microsoft.Sql/servers/databases"*)
+    [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
   "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
   "monitor log-analytics workspace delete"*) exit 0 ;;
   "monitor metrics list"*)
@@ -130,6 +134,11 @@ t_metrics_saves_every_series_of_the_window() {
   [ "$(calls 'monitor metrics list')" = 13 ] &&
   [ "$(calls 'start-time 2026-12-21T10:00:00Z --end-time 2026-12-21T10:30:00Z')" = 13 ] &&
   jq -e '.resourceGroup == "rg-hoss-staging"' "$WORK/out/metrics/window.json" >/dev/null
+}
+t_metrics_finds_the_database_without_knowing_its_server() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && ! out | grep -q 'no database' &&
+  grep -q -- '--resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss --metric' "$FAKE_LOG"
 }
 t_metrics_a_missing_series_warns_and_goes_on() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_METRIC_FAILS=deadlock FAKE_NO_DB=
