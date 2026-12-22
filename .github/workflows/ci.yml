@@ -605,7 +605,7 @@ jobs:
           - shard: 3   # ~339 s on main -> ~437 s with #352
             e2e_classes: PhoneFitShould GreetingShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould TrumpShould
           - shard: 4   # ~345 s on main -> ~433 s with #352
-            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould
+            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true

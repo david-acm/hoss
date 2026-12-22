@@ -21,6 +21,10 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 
   protected FakeClock LessonClock => fixture.LessonClock;
 
+  protected FakeClock TablesClock => fixture.TablesClock;
+
+  protected void LimitTables(int? bots, int? friends) => fixture.LimitTables(bots, friends);
+
   public Task InitializeAsync() => fixture.ResetAsync();
 
   public Task DisposeAsync() => Task.CompletedTask;

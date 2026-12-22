@@ -1,3 +1,4 @@
+using System.Globalization;
 using Hoss.Testing;
 using Alba;
 using Hoss.Features.Bots;
@@ -5,7 +6,9 @@ using Hoss.Features.GetAppVersion;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Realtime;
+using Hoss.Tables;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -43,6 +46,9 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>The lesson hold's clock (<see cref="LessonHolds"/>): it moves only when a test advances it.</summary>
   public FakeClock LessonClock { get; } = new();
 
+  /// <summary>The tables' clock (<see cref="TablesInPlay"/>): it moves only when a test advances it, and between tests.</summary>
+  public FakeClock TablesClock { get; } = new();
+
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
@@ -66,6 +72,7 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton(Seats.Middleware());                               // sends the seats' tokens
       services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
       services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
+      services.AddSingleton(new TablesInPlay(TablesClock));                     // last registration wins
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;
@@ -76,12 +83,22 @@ public sealed class AppFixture : IAsyncLifetime
     }));
   }
 
+  /// <summary>The table limits (docs/table-limits.md), as the owner sets them in App Configuration; each test starts with none.</summary>
+  public void LimitTables(int? bots, int? friends)
+  {
+    var configuration = Host.Services.GetRequiredService<IConfiguration>();
+    configuration[TableLimits.BotsKey] = bots?.ToString(CultureInfo.InvariantCulture);
+    configuration[TableLimits.FriendsKey] = friends?.ToString(CultureInfo.InvariantCulture);
+  }
+
   public Task ResetAsync()
   {
     Hub.Clear();
     Seats.Clear();
     Logs.Clear();
     _shuffle.Reseed();
+    LimitTables(null, null);
+    TablesClock.Advance(TablesInPlay.IdleAfter);   // the last test's tables have gone quiet
     Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = InboxKey;
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }
