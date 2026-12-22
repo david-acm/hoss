@@ -34,7 +34,7 @@ builder.Services.AddHossHealth();
 
 // The UI: Blazor Interactive Server over the same host (docs/decisions/0001-ui-stack.md).
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-var tipsWebLink = Tips.ParseWebLink(builder.Configuration["Tips:WebLink"]);
+var tipsWebLink = Tips.WebLinkFrom(builder.Configuration["Tips:WebLink"]);   // Hoss's Ko-fi page unless configured
 var configuredAppStore = builder.Configuration["AppStore:Url"];
 var appStoreUrl = configuredAppStore is null ? AppStoreListing.DefaultUrl : AppStoreListing.Parse(configuredAppStore);
 builder.Services.AddHossUi(tipsWebLink: tipsWebLink, appStoreUrl: appStoreUrl);
