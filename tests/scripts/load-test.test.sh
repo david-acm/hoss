@@ -10,7 +10,7 @@ STAGING_FQDN=ca-hoss-web-staging.kindbay-1a2b3c4d.eastus2.azurecontainerapps.io
 setup() {
   WORK="$(mktemp -d)"; mkdir -p "$WORK/bin" "$WORK/out"
   export FAKE_LOG="$WORK/calls.log" FAKE_STATE="$WORK/state"; mkdir -p "$FAKE_STATE"; : > "$FAKE_LOG"
-  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
+  unset FAKE_GROUP_GONE_AFTER FAKE_GROUP_STATE FAKE_APPS FAKE_NO_DB FAKE_METRIC_FAILS FAKE_SQL_METRICS FAKE_DEFINITIONS_FAIL FAKE_QUERY_FAILS PROD_FQDN PROD_RESOURCE_GROUP
   export TEARDOWN_POLLS=3 TEARDOWN_POLL_SECONDS=0 QUERY_DELAY_SECONDS=0 WAIT_POLLS=5 WAIT_POLL_SECONDS=0
   # The fake az: the group exists until FAKE_GROUP_GONE_AFTER `group exists` calls after the delete (never, unset).
   cat > "$WORK/bin/az" <<'FAKE'
@@ -34,6 +34,12 @@ case "$*" in
     [ -n "${FAKE_NO_DB:-}" ] || echo "/subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql/servers/sql-hoss-staging-abc/databases/sqldb-hoss" ;;
   "monitor log-analytics workspace list"*) echo "log-hoss-staging" ;;
   "monitor log-analytics workspace delete"*) exit 0 ;;
+  # The metrics Azure offers for the database (FAKE_SQL_METRICS; every one the script asks for by default).
+  "monitor metrics list-definitions"*)
+    [ -z "${FAKE_DEFINITIONS_FAIL:-}" ] || { echo "ERROR: (AuthorizationFailed) no access" >&2; exit 1; }
+    names="${FAKE_SQL_METRICS:-dtu_consumption_percent cpu_percent workers_percent sessions_percent log_write_percent physical_data_read_percent connection_failed deadlock}"
+    printf '%s\n' $names | jq -R '{name: {value: .}}' | jq -s . ;;
+  "resource show"*) echo '{"name":"S2","tier":"Standard","capacity":50}' ;;
   "monitor metrics list"*)
     case "$*" in *"--metric ${FAKE_METRIC_FAILS:-none} "*) echo "ERROR: (BadRequest) Failed to find metric configuration" >&2; exit 1 ;; esac
     echo '{"value":[{"timeseries":[{"data":[{"average":10,"maximum":40},{"average":30,"maximum":95.5}]}]}]}' ;;
@@ -133,7 +139,7 @@ t_metrics_saves_every_series_of_the_window() {
   setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
   [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-dtu_consumption_percent.json" ] &&
   [ -f "$WORK/out/metrics/app-UsageNanoCores.json" ] && [ -f "$WORK/out/metrics/app-Replicas.json" ] &&
-  [ "$(calls 'monitor metrics list')" = 13 ] &&
+  [ "$(calls 'monitor metrics list --resource')" = 13 ] &&
   [ "$(calls 'start-time 2026-12-21T10:00:00Z --end-time 2026-12-21T10:30:00Z')" = 13 ] &&
   jq -e '.resourceGroup == "rg-hoss-staging"' "$WORK/out/metrics/window.json" >/dev/null
 }
@@ -152,6 +158,27 @@ t_metrics_a_missing_series_warns_with_az_s_reason() {
   [ "$(exit_code)" = 0 ] &&
   out | grep -q '::warning::SQL metric deadlock could not be read: ERROR: (BadRequest) Failed to find metric configuration' &&
   [ -z "$(find "$WORK/out/metrics" -name '*.err')" ]
+}
+# Load run 51072619090 (size s2): Azure refused five SQL metrics, and the warning cut its list of the ones it offers.
+t_metrics_reads_only_the_sql_metrics_the_database_offers() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"
+  run FAKE_SQL_METRICS="cpu_percent physical_data_read_percent connection_failed"
+  [ "$(exit_code)" = 0 ] && [ -f "$WORK/out/metrics/sql-cpu_percent.json" ] &&
+  [ "$(calls 'monitor metrics list --resource /subscriptions/s/resourceGroups/rg-hoss-staging/providers/Microsoft.Sql')" = 3 ] &&
+  out | grep -q '::warning::SQL metrics not offered for this database (Standard S2, 50): dtu_consumption_percent workers_percent sessions_percent log_write_percent deadlock' &&
+  ! out | grep -q 'could not be read'
+}
+t_metrics_saves_the_database_s_tier_and_its_metric_list() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
+  [ "$(exit_code)" = 0 ] && out | grep -q 'database: Standard S2, 50' &&
+  jq -e '.name == "S2"' "$WORK/out/metrics/sql-sku.json" >/dev/null &&
+  jq -e 'length == 8' "$WORK/out/metrics/sql-definitions.json" >/dev/null
+}
+t_metrics_without_the_metric_list_asks_for_every_one() {
+  setup; lt metrics rg-hoss-staging 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run FAKE_DEFINITIONS_FAIL=1
+  [ "$(exit_code)" = 0 ] && [ "$(calls 'monitor metrics list --resource')" = 13 ] &&
+  out | grep -q "::warning::the database's metric list could not be read: ERROR: (AuthorizationFailed)" &&
+  [ ! -f "$WORK/out/metrics/sql-definitions.json" ]
 }
 t_metrics_never_reads_another_group() {
   setup; lt metrics rg-hoss-prod 2026-12-21T10:00:00Z 2026-12-21T10:30:00Z "$WORK/out"; run
