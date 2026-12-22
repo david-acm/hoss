@@ -224,6 +224,15 @@ public sealed partial record Words
       Privacy = "Privacy",
       Support = "Help",
     },
+    Preview = new()
+    {
+      Title = "Hoss: a card game for two teams of two",
+      Description = "Bid how many tricks your team will take, name trump, or go Hoss and take all six alone. Play in your browser with friends or bots. No sign-up.",
+      InviteTitle = "Join a game of Hoss",
+      InviteDescription = "You're invited to a game of Hoss, a card game for two teams of two. Open the link, pick a team and play. No sign-up.",
+      Picture = "The Hoss sign, \"Bid big. Go Hoss.\", beside a hand of spades led by the two black jacks.",
+      Locale = "en_US",
+    },
     Table = EnglishTable(),
     Coach = EnglishCoach(),
     Errors = EnglishErrors(),

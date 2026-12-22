@@ -35,6 +35,7 @@ public sealed partial record Words
   public required InviteWords Invite { get; init; }
   public required LeaveWords Leave { get; init; }
   public required LinkWords Links { get; init; }
+  public required PreviewWords Preview { get; init; }
   public required TableWords Table { get; init; }
   public required CoachWords Coach { get; init; }
   public required ErrorWords Errors { get; init; }
@@ -305,6 +306,24 @@ public sealed record LinkWords
   public required string About { get; init; }
   public required string Privacy { get; init; }
   public required string Support { get; init; }
+}
+
+/// <summary>
+/// What a shared link shows in Messages, WhatsApp or a search result (Hoss.Web's LinkPreview): the game's own words, and
+/// the invitation's for a link to a table. Never a player's name or anything about the game behind the link.
+/// </summary>
+public sealed record PreviewWords
+{
+  public required string Title { get; init; }
+  public required string Description { get; init; }
+  public required string InviteTitle { get; init; }
+  public required string InviteDescription { get; init; }
+
+  /// <summary>The picture (link-preview.jpg) in words.</summary>
+  public required string Picture { get; init; }
+
+  /// <summary>The language as Open Graph writes it: "en_US".</summary>
+  public required string Locale { get; init; }
 }
 
 /// <summary>
