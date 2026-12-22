@@ -233,6 +233,63 @@ t_dev_failed_deploy_exits_non_zero() {
   [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'the deploy failed' "$WORK/out.txt"
 }
 
+# --- --staging: the load tests' staging environment, on top of a finished production setup ------
+STAGING_SUBJECT='repo:david-acm/hoss:environment:staging'
+
+t_staging_creates_the_environment_its_credential_and_a_budget_on_the_subscription() {
+  setup; hoss_is_set_up; run --staging --budget-email owner@example.com --yes
+  local b="$FAKE_STATE/staging-budget.json"
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'gh api --method PUT repos/david-acm/hoss/environments/staging')" = 1 ] &&
+  [ "$(calls 'federated-credential create')" = 1 ] &&
+  grep -qF '"name": "hoss-staging"' "$FAKE_LOG" && grep -qF "\"subject\": \"$STAGING_SUBJECT\"" "$FAKE_LOG" &&
+  [ "$(calls 'az rest --method put --url /subscriptions/33333333-3333-4333-8333-333333333333/providers/Microsoft.Consumption/budgets/hoss-budget-staging')" = 1 ] &&
+  jq -e '.properties.amount == 20 and .properties.filter.dimensions.values == ["rg-hoss-staging"]
+         and .properties.notifications.actual100.contactEmails == ["owner@example.com"]' "$b" >/dev/null &&
+  grep -q 'gh workflow run load-test.yml' "$WORK/out.txt"
+}
+
+t_staging_reads_the_budget_email_and_takes_its_own_amount() {
+  setup; hoss_is_set_up; printf 'owner@example.com' > "$FAKE_STATE/vars/david-acm_hoss/BUDGET_ALERT_EMAIL"
+  run --staging --staging-budget 35 --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && jq -e '.properties.amount == 35' "$FAKE_STATE/staging-budget.json" >/dev/null
+}
+
+t_staging_touches_no_role_variable_provider_or_deploy() {
+  setup; hoss_is_set_up; run --staging --budget-email owner@example.com --yes
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'variable set')" = 0 ] && [ "$(calls 'role assignment')" = 0 ] && [ "$(calls 'provider register')" = 0 ] &&
+  [ "$(calls 'account alias create')" = 0 ] && [ "$(calls 'david-acm/farkle')" = 0 ] && [ "$(calls 'workflow run')" = 0 ] &&
+  [ "$(calls 'group delete')" = 0 ]
+}
+
+t_staging_rerun_changes_nothing() {
+  setup; hoss_is_set_up; mkdir -p "$FAKE_STATE/envs"; touch "$FAKE_STATE/envs/staging"
+  export FAKE_FED_SUBJECTS="repo:david-acm/hoss:ref:refs/heads/main
+$STAGING_SUBJECT" FAKE_STAGING_BUDGET=1
+  run --staging --budget-email owner@example.com --yes; unset FAKE_STAGING_BUDGET
+  [ "$(cat "$WORK/exit")" = 0 ] &&
+  [ "$(calls 'api --method PUT')" = 0 ] && [ "$(calls 'federated-credential create')" = 0 ] && [ "$(calls 'rest --method put')" = 0 ]
+}
+
+t_staging_without_an_email_skips_the_budget_and_says_how() {
+  setup; hoss_is_set_up; run --staging --yes
+  [ "$(cat "$WORK/exit")" = 0 ] && [ "$(calls 'az rest')" = 0 ] && grep -q -- '--budget-email' "$WORK/out.txt"
+}
+
+t_staging_before_the_production_setup_stops_before_changes() {
+  setup; run --staging --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && grep -q 'without --staging first' "$WORK/out.txt" &&
+  [ "$(calls 'api --method PUT')" = 0 ] && [ "$(calls 'federated-credential create')" = 0 ]
+}
+
+t_staging_refuses_a_bad_budget_and_dev_at_once() {
+  setup; hoss_is_set_up; run --staging --staging-budget ten --yes
+  [ "$(cat "$WORK/exit")" != 0 ] || return 1
+  run --staging --dev --yes
+  [ "$(cat "$WORK/exit")" != 0 ] && [ "$(calls 'api --method PUT')" = 0 ]
+}
+
 # --- --inbox-key: the feedback inbox's key, generated here and stored as a repository secret --------------
 inbox_secret() { cat "$FAKE_STATE/secrets/david-acm_hoss/FEEDBACK_INBOX_KEY" 2>/dev/null; }
 

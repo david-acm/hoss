@@ -78,6 +78,10 @@ jobs:
           az bicep build --file infra/main.bicep --stdout > /dev/null
           az bicep build-params --file infra/env/prod.bicepparam --stdout > /dev/null
           az bicep build-params --file infra/env/dev.bicepparam --stdout > /dev/null
+          # Staging (load-test.yml): every size its `size` input offers.
+          for size in prod-shape s0 s1 s2 bigger-cpu s1-bigger-cpu; do
+            HOSS_SIZE="$size" az bicep build-params --file infra/env/staging.bicepparam --stdout > /dev/null
+          done
 
   # The deploy's own decisions (wait-for-ci.sh, deploy-plan.sh) against a fake gh: no credentials.
   scripts:

@@ -452,7 +452,7 @@ public class SeatRacesShould(ChaosAppFixture fixture, ITestOutputHelper output) 
     output.WriteLine($"A bot table's rematch tapped three times: [{string.Join(", ", codes)}]");
     await OneRematchAsync(codes);
     await PlayersFollowTheRematchAsync(codes[0]!.Value, ann);
-    (await LedgerAsync(codes[0]!.Value)).Count<V1.HandDealt>().Should().Be(1, "the bot on seat 1 deals the new game's first hand");
+    (await LedgerAsync(codes[0]!.Value)).Deals(hand: 1).Should().Be(1, "the bot on seat 1 deals the new game's first hand");
   }
 
   // --- 9. The last free seat ---

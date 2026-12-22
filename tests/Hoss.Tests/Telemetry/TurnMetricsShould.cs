@@ -322,6 +322,7 @@ public class TurnMetricsShould
     using var metrics = new TurnMetrics(clock);
     using var listener = new Capture(metrics);
     var shuffler = new Shuffler(new Random(42));
+    using var bots = new BotMetrics(clock);
     var log = NullLogger<Hoss.Features.Rejection>.Instance;
 
     var game = ReadyTable(100008);
@@ -360,7 +361,7 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, replaceEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1400));
-    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, NullLogger<BotTurn>.Instance);
+    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
     game = HossGame.Fold(game, botEvents);
 
     ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);

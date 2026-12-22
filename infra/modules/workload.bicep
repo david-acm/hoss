@@ -26,7 +26,7 @@ param minReplicas int
 @description('Seconds without traffic before the last replica is removed (scale cooldownPeriod; see main.bicep).')
 param scaleToZeroAfterSeconds int
 
-@description('Database SKU: FreeServerless, Serverless or Basic (see main.bicep).')
+@description('Database SKU: FreeServerless, Serverless, Basic, S0, S1 or S2 (see main.bicep).')
 param databaseSku string
 
 @description('Monthly cost budget for the resource group.')
@@ -44,6 +44,9 @@ param feedbackInboxKey string = ''
 
 @description('Resource group of the App Configuration store prod and dev share (feature flags).')
 param appConfigResourceGroupName string
+
+@description('Read the feature flags from that store; false: no store (staging), the app runs on the flags\' defaults and appSettings.')
+param useSharedAppConfig bool = true
 
 @description('Name of that store.')
 param appConfigName string
@@ -81,6 +84,15 @@ param apiFailureThreshold int = 5
 @description('Alert when more than this many server exceptions are recorded in 10 minutes.')
 param exceptionThreshold int = 10
 
+@description('vCPU of the web container (a string); memory is twice that in GiB (see main.bicep).')
+param webCpu string = '0.5'
+
+@description('Daily ingestion cap of the Log Analytics workspace in GB (a string; see main.bicep).')
+param logDailyQuotaGb string = '0.5'
+
+@description('Extra plain (non-secret) app settings for the web container, name -> value (see main.bicep).')
+param appSettings object = {}
+
 // ---------------------------------------------------------------------------
 // Naming: CAF abbreviations, "<abbr>-<prefix>-<env>". Globally unique names (registry,
 // SQL server) get a short suffix derived from the resource group.
@@ -92,6 +104,20 @@ var sqlServerName = 'sql-${namePrefix}-${environmentName}-${suffix}'
 var databaseName = 'sqldb-${namePrefix}'
 var webAppName = 'ca-${namePrefix}-web-${environmentName}'
 var deployApp = !empty(containerImage)
+// appSettings as container env (staging: its feature flags, since it reads no store). Plain values, never secrets.
+var extraEnv = [for setting in items(appSettings): { name: setting.key, value: string(setting.value) }]
+
+// The Consumption plan's fixed vCPU:memory ratio (1:2), for each vCPU main.bicep allows.
+var webMemory = {
+  '0.25': '0.5Gi'
+  '0.5': '1Gi'
+  '0.75': '1.5Gi'
+  '1': '2Gi'
+  '1.25': '2.5Gi'
+  '1.5': '3Gi'
+  '1.75': '3.5Gi'
+  '2': '4Gi'
+}
 
 // Built-in role: AcrPull.
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
@@ -106,7 +132,7 @@ resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' 
 }
 
 // ---------------------------------------------------------------------------
-// Logs. Capped at 0.5 GB a day so a log storm cannot run up the bill.
+// Logs. Capped (prod and dev: 0.5 GB a day) so a log storm cannot run up the bill.
 // ---------------------------------------------------------------------------
 resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
   name: 'log-${namePrefix}-${environmentName}'
@@ -114,7 +140,7 @@ resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
   properties: {
     sku: { name: 'PerGB2018' }
     retentionInDays: 30
-    workspaceCapping: { dailyQuotaGb: json('0.5') }
+    workspaceCapping: { dailyQuotaGb: json(logDailyQuotaGb) }
   }
 }
 
@@ -122,6 +148,7 @@ resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
 // Application Insights, workspace-based: its telemetry lands in the workspace above, so the
 // 0.5 GB daily cap covers it too. The app turns OpenTelemetry on only when it gets the
 // connection string (docs/telemetry.md); traces are rate-limited in the app (5 a second).
+// Each environment has its own workspace and so its own cap: a staging load run never eats prod's.
 // ---------------------------------------------------------------------------
 resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
   name: 'appi-${namePrefix}-${environmentName}'
@@ -177,7 +204,7 @@ resource identityAcrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
 // Feature flags (docs/feature-flags.md): the shared App Configuration store, read by this identity
 // (App Configuration Data Reader), its audit log routed to this environment's workspace.
 // ---------------------------------------------------------------------------
-module appConfig 'appconfig.bicep' = {
+module appConfig 'appconfig.bicep' = if (useSharedAppConfig) {
   name: 'hoss-appconfig-${environmentName}'
   scope: resourceGroup(appConfigResourceGroupName)
   params: {
@@ -224,13 +251,21 @@ resource sqlAllowAzure 'Microsoft.Sql/servers/firewallRules@2025-01-01' = {
 
 // FreeServerless / Serverless: General Purpose serverless, 0.5-1 vCore, auto-pause after
 // 15 idle minutes (the minimum, and fixed for the free offer). Basic: 5 DTU, always on, 2 GB.
+// S0 / S1 / S2: Standard, 10 / 20 / 50 DTU, always on, 250 GB included (staging's candidate sizes).
 // The Basic branch sends no serverless or free-offer property (minCapacity, autoPauseDelay, useFreeLimit,
 // freeLimitExhaustionBehavior): none applies to a DTU database. A free-offer database can't change tier in
 // the same update that leaves the offer, so the pipeline turns its free limit off in a separate update just
 // before this deploy (infra/scripts/leave-free-tier.sh); this PUT then scales a paid serverless database
 // to Basic in place: same server, same name, same data.
-var isServerless = databaseSku != 'Basic'
+var isServerless = databaseSku == 'FreeServerless' || databaseSku == 'Serverless'
 var isFree = databaseSku == 'FreeServerless'
+// The DTU SKUs: the database's sku and its maximum size (Basic's 2 GB is also its ceiling; Standard includes 250 GB).
+var dtuSkus = {
+  Basic: { sku: { name: 'Basic', tier: 'Basic', capacity: 5 }, maxSizeBytes: 2147483648 }
+  S0: { sku: { name: 'S0', tier: 'Standard', capacity: 10 }, maxSizeBytes: 268435456000 }
+  S1: { sku: { name: 'S1', tier: 'Standard', capacity: 20 }, maxSizeBytes: 268435456000 }
+  S2: { sku: { name: 'S2', tier: 'Standard', capacity: 50 }, maxSizeBytes: 268435456000 }
+}
 
 resource database 'Microsoft.Sql/servers/databases@2025-01-01' = {
   parent: sqlServer
@@ -238,12 +273,12 @@ resource database 'Microsoft.Sql/servers/databases@2025-01-01' = {
   location: location
   sku: isServerless
     ? { name: 'GP_S_Gen5_1', tier: 'GeneralPurpose', family: 'Gen5', capacity: 1 }
-    : { name: 'Basic', tier: 'Basic', capacity: 5 }
+    : dtuSkus[databaseSku].sku
   properties: union(
     {
       zoneRedundant: false
       requestedBackupStorageRedundancy: 'Local'
-      maxSizeBytes: isServerless ? 34359738368 : 2147483648 // 32 GB (free-offer ceiling) / 2 GB (Basic max)
+      maxSizeBytes: isServerless ? 34359738368 : dtuSkus[databaseSku].maxSizeBytes // 32 GB (free-offer ceiling) / the DTU SKU's
     },
     isServerless
       ? {
@@ -334,7 +369,7 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
         {
           name: 'web'
           image: containerImage
-          resources: { cpu: json('0.5'), memory: '1Gi' }
+          resources: { cpu: json(webCpu), memory: webMemory[webCpu] }
           env: concat([
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ASPNETCORE_HTTP_PORTS', value: '8080' }
@@ -344,15 +379,16 @@ resource webApp 'Microsoft.App/containerApps@2025-01-01' = if (deployApp) {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             // Switches on OpenTelemetry -> Application Insights (absent: no exporter).
             { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', secretRef: 'appinsights-connection-string' }
+          ], !useSharedAppConfig ? [] : [
             // The feature flags' store (not a secret: an endpoint, read with this identity; docs/feature-flags.md). Naming
             // the module's output also makes the app wait for the identity's reader role.
-            { name: 'AppConfiguration__Endpoint', value: appConfig.outputs.endpoint }
-          ], empty(appConfigLabel) ? [] : [
+            { name: 'AppConfiguration__Endpoint', value: appConfig!.outputs.endpoint }
+          ], !useSharedAppConfig || empty(appConfigLabel) ? [] : [
             { name: 'AppConfiguration__Label', value: appConfigLabel }
           ], empty(feedbackInboxKey) ? [] : [
             // Opens the owner's feedback inbox (docs/deploy.md); the app treats a key under 32 characters as none.
             { name: 'Feedback__InboxKey', secretRef: 'feedback-inbox-key' }
-          ])
+          ], extraEnv)
           // HTTP probes on the app's health endpoints (src/Hoss.Web/Health.cs). Only readiness touches
           // SQL: a serverless database resuming (30-60 s) takes the replica out of rotation but never
           // restarts it. Probes run only while a replica runs, and Wolverine already keeps the database
@@ -457,6 +493,6 @@ output databaseName string = database.name
 output identityName string = identity.name
 output identityClientId string = identity.properties.clientId
 output appInsightsName string = appInsights.name
-output appConfigName string = appConfig.outputs.name
+output appConfigName string = useSharedAppConfig ? appConfig!.outputs.name : ''
 output webAppName string = webAppName
 output webAppFqdn string = deployApp ? webApp!.properties.configuration.ingress.fqdn : ''
