@@ -206,7 +206,9 @@ public sealed class HossAppFixture : IAsyncLifetime
     {
       builder.UseEnvironment("Development");
       // The rate limits only log here, as in staging and dev: every browser of the run calls from the same address.
-      builder.UseSetting("FeatureManagement:RateLimits", "false");
+      // Configuration, not UseSetting: the factory passes settings as command-line arguments, which JasperFx refuses.
+      builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(
+        new Dictionary<string, string?> { ["FeatureManagement:RateLimits"] = "false" }));
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       // Last, so it wins: where WithFlags switches flags on for a test.
