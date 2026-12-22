@@ -36,7 +36,7 @@ public static class OwnerDetails
   public static readonly string? EffectiveDate = "December 22, 2026";
 
   /// <summary>
-  /// The date the terms of use take effect: given by the owner when they approve the wording (#295). Not one of the
+  /// The date the terms of use take effect: given by the owner when they approve the wording (issue 295). Not one of the
   /// privacy policy's facts, so it is not in <see cref="Missing"/>.
   /// </summary>
   public static readonly string? TermsEffectiveDate = null;
