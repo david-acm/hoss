@@ -1,6 +1,135 @@
 @page "/terms"
-@* The terms of use (#295): not written yet. *@
+@* The terms of use (#295): plain words for a free family card game with optional tips. A draft for the owner's
+   approval; its effective date is an owner fact (OwnerDetails.TermsEffectiveDate) and shows as "to be provided" until
+   given. Facts about the game come from what the code does (the privacy policy and docs/privacy-inventory.md); the
+   name rules from Domain/PlayerName; tips from the TipJar flag (Apple in the iOS app, the web link on the site).
+   None of this is legal advice: have the finished text reviewed. *@
+
+<PageTitle>Hoss · Terms of use</PageTitle>
 
 <LegalPage>
   <h1>Terms of use</h1>
+  <p class="lead">
+    Effective <OwnerValue Value="@OwnerDetails.TermsEffectiveDate" Label="@OwnerDetails.TermsEffectiveDateLabel" />.
+    Applies to the Hoss website and the Hoss iOS app.
+  </p>
+
+  <p data-testid="terms-intro">
+    Hoss is a free card game for four players, at a table with friends or with bots. These terms are the few rules for
+    using it. By playing you agree to them; if you don't, please don't use Hoss. What Hoss keeps about you is in the
+    <a href="/privacy">privacy policy</a>.
+  </p>
+
+  <section data-testid="terms-who">
+    <h2>Who runs Hoss</h2>
+    <p>
+      Hoss is run by <OwnerValue Value="@OwnerDetails.OperatorName" Label="@OwnerDetails.OperatorNameLabel" />
+      ("we" below). You can reach us at
+      <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />.
+    </p>
+  </section>
+
+  <section data-testid="terms-free">
+    <h2>Free to play</h2>
+    <p>
+      Hoss costs nothing. There are no accounts, no ads and nothing to buy to play. Tips, described below, are the
+      only payments, and they are optional.
+    </p>
+  </section>
+
+  <section data-testid="terms-age">
+    <h2>Who can play</h2>
+    <p><OwnerValue Value="@OwnerDetails.Audience" Label="@OwnerDetails.AudienceLabel" />.</p>
+  </section>
+
+  <section data-testid="terms-fair">
+    <h2>Play fair and be kind</h2>
+    <p>Everyone at a table sees your name, and anyone with a game's code can open it. So please:</p>
+    <ul>
+      <li>pick a name that isn't offensive, doesn't pretend to be someone else, and doesn't give away anyone's private details;</li>
+      <li>don't use names, reactions or feedback to harass or upset other players;</li>
+      <li>don't play someone else's seat, or try to see cards that aren't yours;</li>
+      <li>don't use scripts or automated tools against Hoss, flood it with games or requests, or try to get around its limits, break it or get into it.</li>
+    </ul>
+    <p>
+      If someone breaks these rules, we may remove a name, a game or feedback, or stop them from using Hoss. To report a
+      problem, see <a href="/support">Support</a>.
+    </p>
+  </section>
+
+  <section data-testid="terms-tips">
+    <h2>Tips</h2>
+    <p>
+      You can leave a tip to support Hoss if you'd like. A tip is a thank-you: it doesn't buy features, a better game or
+      any service, and Hoss plays the same with or without one. In the iOS app a tip also unlocks the Supporter card
+      back, a look for the cards that is kept on that device.
+    </p>
+    <ul>
+      <li>
+        <strong>In the iOS app,</strong> Apple takes the payment under the App Store's terms, and refunds are handled by
+        Apple.
+      </li>
+      <li>
+        <strong>On the website,</strong> the tip link opens a tip page on another site, which takes the payment under its
+        own terms.
+      </li>
+    </ul>
+    <p>We never see your payment details.</p>
+  </section>
+
+  <section data-testid="terms-feedback">
+    <h2>Your feedback</h2>
+    <p>
+      Thank you for ideas and bug reports. If you send one, we may use it to improve Hoss without owing you anything for
+      it. Please don't put personal details in feedback.
+    </p>
+  </section>
+
+  <section data-testid="terms-ours">
+    <h2>What belongs to whom</h2>
+    <p>
+      The Hoss app and website, their code, art, music and text are ours, and all rights are reserved. Hoss's code is
+      public to read on GitHub, but reading it doesn't give you the right to copy or reuse it. Parts made by others, such
+      as the fonts, stay under their own licences.
+    </p>
+  </section>
+
+  <section data-testid="terms-as-is">
+    <h2>No guarantees</h2>
+    <p>
+      Hoss is a free game, offered as it is. We do our best to keep it running, but it may have bugs, be down at times,
+      or change, and we may pause or stop it at any time. A game in progress can be lost.
+    </p>
+    <p>
+      As far as the law allows, we aren't liable for any loss that comes from using Hoss or not being able to use it,
+      and in any case our total liability to you is no more than the tips you paid in the 12 months before the claim.
+      Nothing here takes away rights that the law gives you and that can't be waived.
+    </p>
+  </section>
+
+  <section data-testid="terms-apple">
+    <h2>The iOS app and Apple</h2>
+    <p>
+      If you got Hoss from the App Store, Apple's standard licence for apps (the Licensed Application End User License
+      Agreement) also applies. These terms are between you and us, not Apple, and Apple isn't responsible for Hoss or
+      for supporting it.
+    </p>
+  </section>
+
+  <section data-testid="terms-law">
+    <h2>Law</h2>
+    <p>
+      These terms are governed by the law of
+      <OwnerValue Value="@OwnerDetails.Jurisdiction" Label="@OwnerDetails.JurisdictionLabel" />.
+    </p>
+  </section>
+
+  <section data-testid="terms-changes">
+    <h2>Changes to these terms</h2>
+    <p>
+      If these terms change, this page and its effective date change with it. If you keep playing after a change, the
+      new terms apply. Questions? Email
+      <OwnerValue Value="@OwnerDetails.ContactEmail" Label="@OwnerDetails.ContactEmailLabel" IsEmail="true" />.
+    </p>
+  </section>
 </LegalPage>

@@ -671,6 +671,9 @@ Owner-only facts (operator, contact email, jurisdiction, region, retention, audi
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
 summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+**Terms of use** (`/terms`, `Pages/Legal/Terms.razor`, #295): plain words for a free game with optional tips, linked
+from the support page (not from the landing page's foot). Its effective date is the owner's (`OwnerDetails.TermsEffectiveDate`,
+not in `Missing`); a change to tips, accounts or what players may do updates it in the same PR (`Legal/TermsShould`).
 
 **How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
 `docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
