@@ -245,6 +245,26 @@ t_wait_gone_never_looks_at_prods_group() {
   [ "$(calls 'group ')" = 0 ]
 }
 
+# The OIDC assertion azure/login hands az is good for 5 minutes, and a token for a new service (Log Analytics) needs a
+# fresh one: load run 50975469028's queries failed with AADSTS700024 14 min after the job's first login. So the load job
+# signs in again after the load, before the metrics and the saved queries.
+t_workflow_signs_in_again_after_the_load() {
+  local wf="$HERE/../../.github/workflows/load-test.yml" load login metrics
+  load=$(grep -n -- '- name: Run the load' "$wf" | cut -d: -f1)
+  metrics=$(grep -n -- '- name: Platform metrics of the window' "$wf" | cut -d: -f1)
+  login=$(grep -n 'uses: azure/login@' "$wf" | cut -d: -f1 | awk -v a="$load" -v b="$metrics" '$1>a && $1<b' | head -n1)
+  [ -n "$load" ] && [ -n "$metrics" ] && [ -n "$login" ]
+}
+
+# And again right before the queries, which wait 3 minutes for Application Insights after the metrics.
+t_workflow_signs_in_again_right_before_the_queries() {
+  local wf="$HERE/../../.github/workflows/load-test.yml" metrics queries login
+  metrics=$(grep -n -- '- name: Platform metrics of the window' "$wf" | cut -d: -f1)
+  queries=$(grep -n -- '- name: Saved telemetry queries of the window' "$wf" | cut -d: -f1)
+  login=$(grep -n 'uses: azure/login@' "$wf" | cut -d: -f1 | awk -v a="$metrics" -v b="$queries" '$1>a && $1<b' | head -n1)
+  [ -n "$metrics" ] && [ -n "$queries" ] && [ -n "$login" ]
+}
+
 t_unknown_command_is_a_usage_error() { setup; lt nope; run; [ "$(exit_code)" = 2 ]; }
 
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do check "$t" "$t"; done
