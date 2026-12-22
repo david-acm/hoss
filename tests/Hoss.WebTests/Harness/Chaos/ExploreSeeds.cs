@@ -21,7 +21,7 @@ public static class ExploreSeeds
     if (Environment.GetEnvironmentVariable("CHAOS_RESULTS") is not { Length: > 0 } folder)
       return;
     Directory.CreateDirectory(folder);
-    await File.WriteAllTextAsync(Path.Combine(folder, $"seed-{seed}.txt"), text);
+    await File.WriteAllTextAsync(Path.Join(folder, $"seed-{seed}.txt"), text);
   }
 }
 

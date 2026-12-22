@@ -339,10 +339,10 @@ public sealed partial class ThemeShould : UiTest
   [Fact]
   public void SelfHostEveryFace()
   {
-    var wwwroot = Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
+    var wwwroot = Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
 
     foreach (var face in HossFonts.Faces)
-      File.Exists(Path.Combine(wwwroot, "fonts", face.File)).Should().BeTrue($"{face.File} is served from _content/Hoss.Ui/fonts");
+      File.Exists(Path.Join(wwwroot, "fonts", face.File)).Should().BeTrue($"{face.File} is served from _content/Hoss.Ui/fonts");
     HossFonts.Css.Should().Contain("src: url('_content/Hoss.Ui/fonts/alfa-slab-one-latin-400-normal.woff2') format('woff2')");
     HossFonts.Css.Should().NotContain("googleapis", "fonts are self-hosted (no third-party request)");
   }
@@ -449,7 +449,7 @@ public sealed partial class ThemeShould : UiTest
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

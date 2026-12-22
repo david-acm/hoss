@@ -13,21 +13,21 @@ public sealed class PrivacyInventoryShould
   // inbox's key (FeedbackInbox) and when the page last reloaded itself (ErrorCard).
   private static readonly string[] KnownStorage =
   [
-    Path.Combine("src", "Hoss.Ui", "SeatMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "BotLevelMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "PlayerMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "SettingsMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "WhatsNewMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "ReactionHintMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "FeatureMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "AppVersionMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "SupporterMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "ReviewAsk.cs"),
-    Path.Combine("src", "Hoss.Ui", "TipPromptMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "Records", "RecordMemory.cs"),
-    Path.Combine("src", "Hoss.Ui", "Theme", "HossThemeProvider.razor"),
-    Path.Combine("src", "Hoss.Ui", "Pages", "FeedbackInbox.razor.js"),
-    Path.Combine("src", "Hoss.Ui", "Layout", "ErrorCard.razor.js"),
+    Path.Join("src", "Hoss.Ui", "SeatMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "BotLevelMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "PlayerMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "SettingsMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "WhatsNewMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "ReactionHintMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "FeatureMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "AppVersionMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "SupporterMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "ReviewAsk.cs"),
+    Path.Join("src", "Hoss.Ui", "TipPromptMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "Records", "RecordMemory.cs"),
+    Path.Join("src", "Hoss.Ui", "Theme", "HossThemeProvider.razor"),
+    Path.Join("src", "Hoss.Ui", "Pages", "FeedbackInbox.razor.js"),
+    Path.Join("src", "Hoss.Ui", "Layout", "ErrorCard.razor.js"),
   ];
 
   [Fact]
@@ -47,8 +47,8 @@ public sealed class PrivacyInventoryShould
   // the iOS app lets its web view read it without asking (MotionPermission). Read on the device, never kept or sent.
   private static readonly string[] KnownSensors =
   [
-    Path.Combine("src", "Hoss.Ui", "wwwroot", "hoss-snow.js"),
-    Path.Combine("src", "Hoss.Shell", "Platforms", "iOS", "MotionPermission.cs"),
+    Path.Join("src", "Hoss.Ui", "wwwroot", "hoss-snow.js"),
+    Path.Join("src", "Hoss.Shell", "Platforms", "iOS", "MotionPermission.cs"),
   ];
 
   [Fact]
@@ -62,15 +62,15 @@ public sealed class PrivacyInventoryShould
       .Where(f => !f.Contains($"Pages{Path.DirectorySeparatorChar}Legal{Path.DirectorySeparatorChar}"));
 
     reading.Should().BeEquivalentTo(KnownSensors, "a new sensor read must be added to Privacy.razor and docs/privacy-inventory.md");
-    File.ReadAllText(Path.Combine(root, "src", "Hoss.Ui", "Pages", "Legal", "Privacy.razor"))
+    File.ReadAllText(Path.Join(root, "src", "Hoss.Ui", "Pages", "Legal", "Privacy.razor"))
       .Should().Contain("data-testid=\"privacy-tilt\"", "the privacy page says what the tilt is used for");
-    File.ReadAllText(Path.Combine(root, "docs", "privacy-inventory.md")).Should().Contain("hoss-snow.js");
+    File.ReadAllText(Path.Join(root, "docs", "privacy-inventory.md")).Should().Contain("hoss-snow.js");
   }
 
   [Fact]
   public void ListEverySettingTheDeviceRemembers()
   {
-    var inventory = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "privacy-inventory.md"));
+    var inventory = File.ReadAllText(Path.Join(RepositoryRoot(), "docs", "privacy-inventory.md"));
     var row = inventory.Split('\n').Single(l => l.StartsWith("| `hoss-settings`"));
     var fields = typeof(Hoss.Ui.SettingsMemory.Stored).GetProperties().Select(p => char.ToLowerInvariant(p.Name[0]) + p.Name[1..]);
 
@@ -83,7 +83,7 @@ public sealed class PrivacyInventoryShould
   [Fact]
   public void LoadNoScriptStyleOrFontFromAnotherSite()
   {
-    var app = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "Components", "App.razor"));
+    var app = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Web", "Components", "App.razor"));
 
     app.Should().NotContainAny(["http://", "https://", "//"], "a third-party script, stylesheet or font CDN must be declared on the privacy page");
   }
@@ -91,14 +91,14 @@ public sealed class PrivacyInventoryShould
   [Fact]
   public void LoadNoScriptStyleOrFontFromAnotherSiteInTheIosApp()
   {
-    var page = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Shell", "wwwroot", "index.html"));
+    var page = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Shell", "wwwroot", "index.html"));
 
     page.Should().NotContainAny(["http://", "https://", "//"], "the app's page loads its own files only");
   }
 
   private static IEnumerable<string> Sources(string root) =>
     new[] { "src/Hoss.Ui", "src/Hoss.Web", "src/Hoss.Shell" }
-      .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(root, dir), "*.*", SearchOption.AllDirectories))
+      .SelectMany(dir => Directory.EnumerateFiles(Path.Join(root, dir), "*.*", SearchOption.AllDirectories))
       .Where(f => f.EndsWith(".razor") || f.EndsWith(".cs") || f.EndsWith(".js"))
       .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
@@ -107,7 +107,7 @@ public sealed class PrivacyInventoryShould
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

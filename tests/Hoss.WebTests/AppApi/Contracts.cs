@@ -12,17 +12,17 @@ public static class Contracts
   /// <summary>The switch: <c>off</c> until the app is live, then <c>on</c>.</summary>
   public static string Switch => PathOf("app-live");
 
-  private static string PathOf(string file) => Path.Combine(Root, "contracts", file);
+  private static string PathOf(string file) => Path.Join(Root, "contracts", file);
 
   /// <summary>A folder of the repository's sources (<c>src/Hoss.Ui</c>), for checks that read the code.</summary>
-  public static string Source(string folder) => Path.Combine(Root, folder);
+  public static string Source(string folder) => Path.Join(Root, folder);
 
   private static string Root
   {
     get
     {
       for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+        if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
           return dir.FullName;
       throw new InvalidOperationException("No Hoss.sln above the test binaries: run the tests from the repository.");
     }

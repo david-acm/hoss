@@ -354,7 +354,7 @@ public sealed partial class PairingRevealShould : UiTest
   [Fact]
   public void FollowThemeTokensAndReducedMotionInStyles()
   {
-    var cssPath = Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "PairingReveal", "PairingReveal.razor.css");
+    var cssPath = Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "Components", "PairingReveal", "PairingReveal.razor.css");
     File.Exists(cssPath).Should().BeTrue("PairingReveal has scoped styles");
 
     var css = File.ReadAllText(cssPath);
@@ -368,7 +368,7 @@ public sealed partial class PairingRevealShould : UiTest
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }
