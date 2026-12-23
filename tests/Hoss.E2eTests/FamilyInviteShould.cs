@@ -49,7 +49,7 @@ public sealed partial class FamilyInviteShould(HossAppFixture app)
               const r = R(b);
               if (line.top < r.bottom - 1) out.push(`the line is not under ${b.dataset.testid}`);
             }
-            if (line.height < 32) out.push(`the line is ${line.height}px tall`);
+            if (line.height < 44) out.push(`the line is ${line.height}px tall`);
             if (document.querySelector('[data-testid=family-invite-error]')) out.push('an error line shows');
             if (document.documentElement.scrollHeight > innerHeight) out.push(`scrolls ${document.documentElement.scrollHeight} of ${innerHeight}`);
             if (document.documentElement.scrollWidth > innerWidth) out.push('scrolls sideways');
