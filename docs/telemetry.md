@@ -153,8 +153,8 @@ when the page closes (it is in no storage). `GameSession` sends it as the `X-Hos
 (`hoss.visit_id`, `session.id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
 the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
-its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention); a note keeps it
-as long as the note.
+its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention) and the milestone
+and usage customEvents 90 ([launch scorecard](#launch-scorecard)); a note keeps it as long as the note.
 
 ### Usage events
 
@@ -208,7 +208,8 @@ Pinned by `tests/Hoss.WebTests/Chaos/ConcurrencyStormShould` (`Log_*` and `Still
 - Logs are **not** sampled with the traces (`EnableTraceBasedLogsSampler = false`): every domain line arrives.
   Volume is held down by the log levels above instead.
 - Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** and 30-day retention cover
-  Application Insights too.
+  Application Insights too; `AppEvents` alone keeps 90 days for the [launch scorecard](#launch-scorecard), which
+  Application Insights tables get at no charge.
 
 ## Saved queries
 
@@ -505,6 +506,86 @@ customMetrics
 | order by Metric asc, Max_ms desc
 ```
 
+## Launch scorecard
+
+The day-90 review of the App Store launch (#310: whether to unlock the supporter extras, pitch Apple Arcade, test search
+ads) rests on five numbers. **Launch scorecard** on the dashboard (`launch-scorecard.kql`) gives them one row per launch
+week: week 1 starts Tuesday Dec 22, 2026 (1.0, build 112), week 13 ends on day 91. Every count is of people at tables: a
+seat a person took (a `PlayerJoined` with a visit), never a bot, and never a curl smoke game.
+
+| The number | Columns | How to read it |
+|---|---|---|
+| Installs | (none) | Not in telemetry. App Store Connect → App Analytics, week by week. |
+| Games finished per player | `GamesFinished`, `FinishedPerPlayer` | Games won that week that a person sat in, and the finished seats per player (a friend table of three counts once in `GamesFinished` and three times in the seats). |
+| Friend tables started | `FriendTables`, `InvitesOpened`, `JoinedByCode` | Tables that week with two or more people; visits that began on an invite link, and visits that typed a code. |
+| Players coming back | `Players`, `NewPlayers`, `Returning`, `BackNextWeekPct`, `ReturningDeviceVisits` | Players are devices ([Devices](#devices)); `Returning` sat down in an earlier launch week too; `BackNextWeekPct` is the share seated again the week after, shown once that week is over; `ReturningDeviceVisits` is visits whose device had played before (`LastWay*`, which works without the device id). Apple's retention for opted-in users is in App Store Connect. |
+| Share who tip | `TipSheet`, `Tipped`, `TipPct` | Players who opened Support Hoss and who completed a tip (#302), and tippers as a share of that week's players. |
+
+Read it as devices, not people: a phone and a laptop are two players, and a cleared browser is a new one. Before the
+device id shipped (the first days of week 1), each visit counts as a player, so week 1's `Players` runs high and its
+`Returning` low. With a handful of players a week, read the counts, not the percentages.
+
+**The history.** The workspace keeps 30 days, but the scorecard needs 90, so `workload.bicep` keeps the one table it reads,
+`AppEvents` (the milestone and usage customEvents), for 90 days. Application Insights tables keep 90 days at no charge,
+so the budget is untouched; requests, traces and the rest stay at 30. A longer retention also keeps the launch-week rows
+already ingested, so nothing needs a snapshot. From about Mar 21, 2027 the earliest weeks start to empty: take the day-90
+reading by then (copy the panel's rows) if they are wanted later.
+
+```kusto
+// The 90-day launch scorecard (#310): one row per launch week, the numbers the day-90 review decides on (supporter
+// unlock, Arcade pitch, search ads test). Week 1 starts Tuesday Dec 22, 2026 (App Store 1.0, build 112); week 13 ends on
+// day 91. A player is a device id (user_Id, docs/telemetry.md#devices); before the device id shipped, each visit counts
+// as one. Only seats a person took count, so curl smoke games (no visit) and bots drop out. Installs are not in
+// telemetry: read them in App Store Connect, App Analytics. AppEvents keeps 90 days (workload.bicep), so read the early
+// weeks by about Mar 21; after that they start to empty.
+let launch = datetime(2026-12-22);
+let ev = customEvents
+  | where timestamp >= launch and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           GameId = toint(customDimensions.GameId)
+  | extend Player = case(isnotempty(user_Id), user_Id, isnotempty(VisitId), strcat("visit:", VisitId), ""),
+           Week = bin_at(timestamp, 7d, launch);
+let seats = ev | where Milestone == "PlayerJoined" and isnotempty(Player) | distinct Player, GameId, Week;
+let weeks = seats | distinct Player, Week;
+let players = weeks
+  | join kind=inner (weeks | summarize First = min(Week) by Player) on Player
+  | summarize Players = count(), NewPlayers = countif(First == Week), Returning = countif(First < Week) by Week;
+let back = weeks
+  | join kind=inner (weeks | project Player, Next = Week) on Player
+  | where Next == Week + 7d
+  | summarize Back = dcount(Player) by Week;        // this week's players seated again next week (shown once it ends)
+let games = seats | summarize People = dcount(Player), Week = min(Week) by GameId
+  | summarize Games = count(), FriendTables = countif(People >= 2) by Week;
+let won = ev | where Milestone == "GameWon" | summarize WonAt = min(timestamp) by GameId;
+let finished = seats | distinct Player, GameId
+  | join kind=inner won on GameId
+  | summarize GamesFinished = dcount(GameId), FinishedSeats = count() by Week = bin_at(WonAt, 7d, launch);
+let marks = ev
+  | summarize InvitesOpened = dcountif(VisitId, name == "Hoss.InviteOpened" and isnotempty(VisitId)),
+              JoinedByCode = dcountif(VisitId, name == "Hoss.JoinByCode" and isnotempty(VisitId)),
+              ReturningDeviceVisits = dcountif(VisitId, name startswith "Hoss.LastWay" and isnotempty(VisitId)),  // came in before
+              TipSheet = dcountif(Player, name == "Hoss.TipSheetOpened" and isnotempty(Player)),
+              Tipped = dcountif(Player, name == "Hoss.TipThanked" and isnotempty(Player))
+           by Week;
+range Week from launch to min_of(now(), launch + 90d) step 7d
+| join kind=leftouter players on Week
+| join kind=leftouter back on Week
+| join kind=leftouter games on Week
+| join kind=leftouter finished on Week
+| join kind=leftouter marks on Week
+| extend Players = coalesce(Players, 0)
+| project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd"),
+          Players, NewPlayers = coalesce(NewPlayers, 0), Returning = coalesce(Returning, 0),
+          BackNextWeekPct = iff(Week + 14d > now() or Players == 0, real(null), round(100.0 * coalesce(Back, 0) / Players, 0)),
+          Games = coalesce(Games, 0), GamesFinished = coalesce(GamesFinished, 0),
+          FinishedPerPlayer = iff(Players == 0, real(null), round(1.0 * coalesce(FinishedSeats, 0) / Players, 1)),
+          FriendTables = coalesce(FriendTables, 0), InvitesOpened = coalesce(InvitesOpened, 0),
+          JoinedByCode = coalesce(JoinedByCode, 0), ReturningDeviceVisits = coalesce(ReturningDeviceVisits, 0),
+          TipSheet = coalesce(TipSheet, 0), Tipped = coalesce(Tipped, 0),
+          TipPct = iff(Players == 0, real(null), round(100.0 * coalesce(Tipped, 0) / Players, 0))
+| order by LaunchWeek asc
+```
+
 ## The dashboard
 
 `infra/modules/telemetry-dashboard.bicep` deploys **Hoss telemetry**, an [Azure Monitor dashboard with
@@ -538,7 +619,8 @@ No personal data is sent beyond what the platform collects on its own:
   exists; that policy must list it.
 
 - **The visit id** is random per page load or app launch, never stored on the device, never derived from the player,
-  the device or the seat; it is kept 30 days in telemetry, and with a feedback note as long as the note.
+  the device or the seat; it is kept 30 days in telemetry (90 on the milestone and usage customEvents, for the
+  [launch scorecard](#launch-scorecard)), and with a feedback note as long as the note.
 - **Usage events** are fixed names (and a feature flag's name), never free text, never a name, seat or game; logged, not
   stored.
 - **Turn duration metrics (`hoss.turn.duration`)** are aggregated numeric histograms with fixed low-cardinality tags only

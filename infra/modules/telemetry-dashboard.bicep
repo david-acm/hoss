@@ -33,6 +33,7 @@ var panels = [
   { title: 'Play-stage turn duration by trick, lead and forced (14 days)', query: loadTextContent('../../docs/telemetry/turn-duration-play.kql'), type: 'table', x: 0, y: 73, w: 24, h: 8 }
   { title: 'Load test: connections per minute (6 h)', query: loadTextContent('../../docs/telemetry/load-connections.kql'), type: 'table', x: 0, y: 81, w: 12, h: 8 }
   { title: 'Load test: bot queue wait and lateness (6 h)', query: loadTextContent('../../docs/telemetry/load-bots.kql'), type: 'table', x: 12, y: 81, w: 12, h: 8 }
+  { title: 'Launch scorecard: the day-90 numbers by launch week (from Dec 22)', query: loadTextContent('../../docs/telemetry/launch-scorecard.kql'), type: 'table', x: 0, y: 97, w: 24, h: 10 }
 ]
 
 var datasource = { type: 'grafana-azure-monitor-datasource', uid: '\${ds}' }

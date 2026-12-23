@@ -78,7 +78,7 @@ every_doc_block_is_a_query_file() {
 
 the_owners_panels_are_there() {
   local q ok=0
-  for q in game-funnel where-games-stop note-to-game game-to-notes learn-funnel rejections; do
+  for q in game-funnel where-games-stop note-to-game game-to-notes learn-funnel rejections launch-scorecard; do
     [ -f "$QUERIES/$q.kql" ] || { echo "missing docs/telemetry/$q.kql"; ok=1; }
   done
   return $ok
@@ -94,6 +94,14 @@ the_dashboard_shows_in_app_insights() {
 the_workload_deploys_the_dashboard() {
   grep -q "module telemetryDashboard 'telemetry-dashboard.bicep'" "$WORKLOAD" \
     || { echo "workload.bicep does not deploy telemetry-dashboard.bicep"; return 1; }
+}
+
+# The launch scorecard reads 90 days of AppEvents (#310): the workload must keep that table that long.
+the_scorecard_history_is_kept() {
+  grep -A6 "Microsoft.OperationalInsights/workspaces/tables@" "$WORKLOAD" | grep -q "name: 'AppEvents'" \
+    || { echo "workload.bicep does not set AppEvents' retention"; return 1; }
+  grep -A8 "name: 'AppEvents'" "$WORKLOAD" | grep -q "retentionInDays: 90" \
+    || { echo "AppEvents does not keep 90 days in workload.bicep"; return 1; }
 }
 
 the_compiled_dashboard_carries_every_query() {
@@ -117,6 +125,7 @@ check "every kusto block in docs/telemetry.md is a query file" every_doc_block_i
 check "the owner's panels have their queries" the_owners_panels_are_there
 check "the dashboard is tagged for Application Insights" the_dashboard_shows_in_app_insights
 check "the workload deploys the dashboard" the_workload_deploys_the_dashboard
+check "the scorecard's 90 days of AppEvents are kept" the_scorecard_history_is_kept
 check "the compiled dashboard carries every query" the_compiled_dashboard_carries_every_query
 
 echo "telemetry-queries: $PASS passed, $FAILED failed"

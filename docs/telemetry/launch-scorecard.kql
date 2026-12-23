@@ -1,0 +1,52 @@
+// The 90-day launch scorecard (#310): one row per launch week, the numbers the day-90 review decides on (supporter
+// unlock, Arcade pitch, search ads test). Week 1 starts Tuesday Dec 22, 2026 (App Store 1.0, build 112); week 13 ends on
+// day 91. A player is a device id (user_Id, docs/telemetry.md#devices); before the device id shipped, each visit counts
+// as one. Only seats a person took count, so curl smoke games (no visit) and bots drop out. Installs are not in
+// telemetry: read them in App Store Connect, App Analytics. AppEvents keeps 90 days (workload.bicep), so read the early
+// weeks by about Mar 21; after that they start to empty.
+let launch = datetime(2026-12-22);
+let ev = customEvents
+  | where timestamp >= launch and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           GameId = toint(customDimensions.GameId)
+  | extend Player = case(isnotempty(user_Id), user_Id, isnotempty(VisitId), strcat("visit:", VisitId), ""),
+           Week = bin_at(timestamp, 7d, launch);
+let seats = ev | where Milestone == "PlayerJoined" and isnotempty(Player) | distinct Player, GameId, Week;
+let weeks = seats | distinct Player, Week;
+let players = weeks
+  | join kind=inner (weeks | summarize First = min(Week) by Player) on Player
+  | summarize Players = count(), NewPlayers = countif(First == Week), Returning = countif(First < Week) by Week;
+let back = weeks
+  | join kind=inner (weeks | project Player, Next = Week) on Player
+  | where Next == Week + 7d
+  | summarize Back = dcount(Player) by Week;        // this week's players seated again next week (shown once it ends)
+let games = seats | summarize People = dcount(Player), Week = min(Week) by GameId
+  | summarize Games = count(), FriendTables = countif(People >= 2) by Week;
+let won = ev | where Milestone == "GameWon" | summarize WonAt = min(timestamp) by GameId;
+let finished = seats | distinct Player, GameId
+  | join kind=inner won on GameId
+  | summarize GamesFinished = dcount(GameId), FinishedSeats = count() by Week = bin_at(WonAt, 7d, launch);
+let marks = ev
+  | summarize InvitesOpened = dcountif(VisitId, name == "Hoss.InviteOpened" and isnotempty(VisitId)),
+              JoinedByCode = dcountif(VisitId, name == "Hoss.JoinByCode" and isnotempty(VisitId)),
+              ReturningDeviceVisits = dcountif(VisitId, name startswith "Hoss.LastWay" and isnotempty(VisitId)),  // came in before
+              TipSheet = dcountif(Player, name == "Hoss.TipSheetOpened" and isnotempty(Player)),
+              Tipped = dcountif(Player, name == "Hoss.TipThanked" and isnotempty(Player))
+           by Week;
+range Week from launch to min_of(now(), launch + 90d) step 7d
+| join kind=leftouter players on Week
+| join kind=leftouter back on Week
+| join kind=leftouter games on Week
+| join kind=leftouter finished on Week
+| join kind=leftouter marks on Week
+| extend Players = coalesce(Players, 0)
+| project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd"),
+          Players, NewPlayers = coalesce(NewPlayers, 0), Returning = coalesce(Returning, 0),
+          BackNextWeekPct = iff(Week + 14d > now() or Players == 0, real(null), round(100.0 * coalesce(Back, 0) / Players, 0)),
+          Games = coalesce(Games, 0), GamesFinished = coalesce(GamesFinished, 0),
+          FinishedPerPlayer = iff(Players == 0, real(null), round(1.0 * coalesce(FinishedSeats, 0) / Players, 1)),
+          FriendTables = coalesce(FriendTables, 0), InvitesOpened = coalesce(InvitesOpened, 0),
+          JoinedByCode = coalesce(JoinedByCode, 0), ReturningDeviceVisits = coalesce(ReturningDeviceVisits, 0),
+          TipSheet = coalesce(TipSheet, 0), Tipped = coalesce(Tipped, 0),
+          TipPct = iff(Players == 0, real(null), round(100.0 * coalesce(Tipped, 0) / Players, 0))
+| order by LaunchWeek asc
