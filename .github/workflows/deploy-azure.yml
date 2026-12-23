@@ -74,7 +74,7 @@ env:
   AZURE_RESOURCE_GROUP: ${{ inputs.resource_group }}
   PARAM_FILE: infra/env/${{ inputs.target }}.bicepparam
   BUDGET_ALERT_EMAIL: ${{ vars.BUDGET_ALERT_EMAIL }}
-  # Prod sizing overrides; empty (unset) keeps infra/env/prod.bicepparam's defaults (0 replicas, Basic).
+  # Prod sizing overrides; empty (unset) keeps infra/env/prod.bicepparam's defaults (0 replicas, S0).
   # infra/env/dev.bicepparam ignores both (dev always scales to zero, free database).
   MIN_REPLICAS: ${{ vars.MIN_REPLICAS }}
   DATABASE_SKU: ${{ vars.DATABASE_SKU }}

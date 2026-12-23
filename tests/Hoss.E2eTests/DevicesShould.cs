@@ -56,7 +56,7 @@ public sealed class DevicesShould(HossAppFixture app)
         (box.X, box.Y, box.Width, box.Height).Should().Be((0, 0, width, height), "the card covers the whole screen");
         (await page.EvaluateAsync<int>("document.documentElement.scrollHeight")).Should().Be(height, "nothing scrolls under the card");
         System.IO.Directory.CreateDirectory(Screens.Directory);
-        await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"10-rotate-{name}-{theme}-{width}x{height}.png") });
+        await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"10-rotate-{name}-{theme}-{width}x{height}.png") });
       }
       else
       {

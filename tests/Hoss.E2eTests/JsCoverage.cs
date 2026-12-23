@@ -94,7 +94,7 @@ public sealed partial class JsCoverage
       .ToList();
     if (ours.Count == 0)
       return;
-    var file = Path.Combine(_directory, $"page-{Environment.ProcessId}-{Interlocked.Increment(ref _written)}.json");
+    var file = Path.Join(_directory, $"page-{Environment.ProcessId}-{Interlocked.Increment(ref _written)}.json");
     await File.WriteAllTextAsync(file, JsonSerializer.Serialize(new { result = ours }));
   }
 

@@ -22,8 +22,10 @@ namespace Hoss.Features.Bots;
 /// sweep that sends the same turn finds the stream moved on (dropped) or loses the race (discarded). A lesson hold
 /// (<see cref="LessonHolds"/>) lives in memory only, so a freshly started host holds nothing and the sweep has no hold to
 /// wait for; a hold placed afterwards is respected by <see cref="BotDriverHandler"/>, which every later turn goes through.
+/// One game the sweep cannot read (a snapshot that throws in <see cref="BotTurn.Due"/>) is logged as an error and
+/// skipped (#313): it must not stop the sweep, since this service's exception stops the host and no table would resume.
 /// </remarks>
-public sealed class BotRecovery(IServiceProvider services, IHostApplicationLifetime lifetime, ILogger<BotRecovery> log) : BackgroundService
+public sealed partial class BotRecovery(IServiceProvider services, IHostApplicationLifetime lifetime, ILogger<BotRecovery> log) : BackgroundService
 {
   protected override async Task ExecuteAsync(CancellationToken stoppingToken)
   {
@@ -44,11 +46,32 @@ public sealed class BotRecovery(IServiceProvider services, IHostApplicationLifet
       .ToListAsync(ct);
 
     var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
-    var turns = inPlay.Select(BotTurn.Due).OfType<BotTurn>().ToList();
-    foreach (var turn in turns)
+    var sent = 0;
+    foreach (var turn in inPlay.Select(DueOrSkipped).OfType<BotTurn>())
+    {
       await bus.PublishAsync(turn);
-    return turns.Count;
+      sent++;
+    }
+    return sent;
   }
+
+  /// <summary>The game's due bot turn; null when none is due, or when the game cannot be read (logged, #313).</summary>
+  private BotTurn? DueOrSkipped(HossGame game)
+  {
+    try
+    {
+      return BotTurn.Due(game);
+    }
+    catch (Exception e) when (e is NullReferenceException or ArgumentException or InvalidOperationException or KeyNotFoundException
+                               or IndexOutOfRangeException)   // a snapshot whose shape the rules cannot read
+    {
+      Unreadable(log, game.Id, e);
+      return null;
+    }
+  }
+
+  [LoggerMessage(Level = LogLevel.Error, Message = "Bot recovery skipped {GameStream}: its snapshot could not be read")]
+  private static partial void Unreadable(ILogger logger, string? gameStream, Exception exception);
 
   private Task StartedAsync(CancellationToken ct)
   {

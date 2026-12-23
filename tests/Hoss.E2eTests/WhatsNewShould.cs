@@ -133,7 +133,7 @@ public sealed class WhatsNewShould(HossAppFixture app)
         await page.EvaluateAsync("t => document.querySelector('[data-testid=whats-new-headline]').firstChild.nodeValue = t", title);
         await page.Locator(Card).ScreenshotAsync(new()
         {
-          Path = Path.Combine(Screens.Directory, $"14-whats-new-headline-{slug}-{theme}-{season.ToString().ToLowerInvariant()}-{name}.png"),
+          Path = Path.Join(Screens.Directory, $"14-whats-new-headline-{slug}-{theme}-{season.ToString().ToLowerInvariant()}-{name}.png"),
           Animations = ScreenshotAnimations.Disabled,
         });
       }

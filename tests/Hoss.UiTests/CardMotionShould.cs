@@ -353,7 +353,7 @@ public sealed partial class CardMotionShould : UiTest
   [Fact]
   public void SlamWithoutShakeOrScaleUnderReducedMotion()
   {
-    var css = File.ReadAllText(Path.Combine(UiSource(), "Components/TrickArea/TrickArea.razor.css"));
+    var css = File.ReadAllText(Path.Join(UiSource(), "Components/TrickArea/TrickArea.razor.css"));
     var reduced = css[css.IndexOf("@media (prefers-reduced-motion: reduce)", StringComparison.Ordinal)..];
 
     css.Should().Contain("hoss-card-slam").And.Contain("hoss-slam-squash");
@@ -361,7 +361,7 @@ public sealed partial class CardMotionShould : UiTest
     reduced.Should().Contain(".slam {").And.Contain("hoss-slam-glow", "a plain emphasis: the impact glows and fades where the card lies");
     var glow = css[css.IndexOf("@keyframes hoss-slam-glow", StringComparison.Ordinal)..];
     glow[..glow.IndexOf("}\n}", StringComparison.Ordinal)].Should().NotContain("scale").And.NotContain("translate");
-    File.ReadAllText(Path.Combine(UiSource(), "wwwroot/hoss-card-motion.js")).Should().Contain("reduced.matches", "the felt never shakes with reduced motion");
+    File.ReadAllText(Path.Join(UiSource(), "wwwroot/hoss-card-motion.js")).Should().Contain("reduced.matches", "the felt never shakes with reduced motion");
   }
 
   [Fact]
@@ -405,7 +405,7 @@ public sealed partial class CardMotionShould : UiTest
   [InlineData("Components/TricksLine/TricksLine.razor.css")]
   public void GiveEveryCardAnimationAReducedMotionVersion(string file)
   {
-    var css = File.ReadAllText(Path.Combine(UiSource(), file));
+    var css = File.ReadAllText(Path.Join(UiSource(), file));
 
     var animated = Regex.Matches(css, @"@keyframes\s+([\w-]+)").Select(m => m.Groups[1].Value).ToList();
     animated.Should().NotBeEmpty();
@@ -417,8 +417,8 @@ public sealed partial class CardMotionShould : UiTest
   private static string UiSource()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
-        return Path.Combine(dir.FullName, "src", "Hoss.Ui");
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
+        return Path.Join(dir.FullName, "src", "Hoss.Ui");
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }
 }

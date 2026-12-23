@@ -30,7 +30,7 @@ public sealed partial class TypographyShould : UiTest
   public void FloorEveryDisplaySizeAtTheThemeMinimum()
   {
     var root = RepositoryRoot();
-    var offences = Directory.EnumerateFiles(Path.Combine(root, "src", "Hoss.Ui"), "*.css", SearchOption.AllDirectories)
+    var offences = Directory.EnumerateFiles(Path.Join(root, "src", "Hoss.Ui"), "*.css", SearchOption.AllDirectories)
       .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
       .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: Path.GetRelativePath(root, f), Line: i + 1, Text: line)))
@@ -108,7 +108,7 @@ public sealed partial class TypographyShould : UiTest
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

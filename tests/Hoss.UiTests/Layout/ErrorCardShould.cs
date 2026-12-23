@@ -72,7 +72,7 @@ public sealed partial class ErrorCardShould : UiTest
 
     ground.Should().StartWith(":where(:root) {");
     var wood = Declarations(HossThemes.Wood.CssVariables);
-    var used = Variable().Matches(File.ReadAllText(Path.Combine(Repository.Root(), "src/Hoss.Ui/Layout/ErrorCard.razor.css")))
+    var used = Variable().Matches(File.ReadAllText(Path.Join(Repository.Root(), "src/Hoss.Ui/Layout/ErrorCard.razor.css")))
       .Select(m => m.Groups[1].Value).Distinct().ToList();
     used.Should().NotBeEmpty();
     foreach (var name in used.Where(n => !n.StartsWith("--hoss-safe-", StringComparison.Ordinal)))
@@ -83,7 +83,7 @@ public sealed partial class ErrorCardShould : UiTest
   public void Be_the_same_card_in_the_app_as_on_the_web()
   {
     var cut = Render<ErrorCard>();
-    var shell = File.ReadAllText(Path.Combine(Repository.Root(), ShellPage));
+    var shell = File.ReadAllText(Path.Join(Repository.Root(), ShellPage));
     var start = shell.IndexOf(StartMark, StringComparison.Ordinal);
     var end = shell.IndexOf(EndMark, StringComparison.Ordinal);
     start.Should().BePositive($"{ShellPage} marks its copy of the card with {StartMark}");
@@ -93,7 +93,7 @@ public sealed partial class ErrorCardShould : UiTest
 
     Normalized(copy).Should().Be(Normalized(cut.Markup),
       $"{ShellPage} carries ErrorCard's markup as rendered (copy it from a test's cut.Markup when the card changes)");
-    File.ReadAllText(Path.Combine(Repository.Root(), WebApp)).Should().Contain("<ErrorCard />");
+    File.ReadAllText(Path.Join(Repository.Root(), WebApp)).Should().Contain("<ErrorCard />");
   }
 
   [Fact]
@@ -102,13 +102,13 @@ public sealed partial class ErrorCardShould : UiTest
     var cut = Render<ErrorCard>();
 
     cut.Find("script").GetAttribute("src").Should().Be("_content/Hoss.Ui/Layout/ErrorCard.razor.js");
-    File.Exists(Path.Combine(Repository.Root(), "src/Hoss.Ui/Layout/ErrorCard.razor.js")).Should().BeTrue();
+    File.Exists(Path.Join(Repository.Root(), "src/Hoss.Ui/Layout/ErrorCard.razor.js")).Should().BeTrue();
   }
 
   [Fact]
   public void Come_on_gently_and_hold_still_with_reduced_motion()
   {
-    var css = File.ReadAllText(Path.Combine(Repository.Root(), "src/Hoss.Ui/Layout/ErrorCard.razor.css"));
+    var css = File.ReadAllText(Path.Join(Repository.Root(), "src/Hoss.Ui/Layout/ErrorCard.razor.css"));
 
     css.Should().Contain("animation:").And.Contain("@media (prefers-reduced-motion: reduce)");
   }
@@ -116,7 +116,7 @@ public sealed partial class ErrorCardShould : UiTest
   [Fact]
   public void Replace_blazors_default_banner_in_the_app()
   {
-    var shell = File.ReadAllText(Path.Combine(Repository.Root(), ShellPage));
+    var shell = File.ReadAllText(Path.Join(Repository.Root(), ShellPage));
 
     shell.Should().NotContain("Close Hoss and open it again").And.NotContain("class=\"dismiss\"");
     Regex.Matches(shell, "id=\"blazor-error-ui\"").Should().ContainSingle();

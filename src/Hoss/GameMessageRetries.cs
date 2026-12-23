@@ -37,7 +37,7 @@ public sealed class GameMessageRetries : IHandlerPolicy
     foreach (var chain in chains.Where(c => c.MessageType == typeof(GameChanged) || c.MessageType == typeof(BotTurn)))
     {
       chain.OnException<OperationCanceledException>().Requeue();
-      chain.OnException<Exception>(e => e is not ConcurrencyException)   // BotTurnHandler discards a lost race itself
+      chain.OnException<Exception>(e => e is not ConcurrencyException)   // BotTurnHandler discards a lost race itself, on any attempt (#402)
         .RetryTimes(2)
         .Then.RetryWithCooldown(Cooldowns)
         .Then.MoveToErrorQueue()

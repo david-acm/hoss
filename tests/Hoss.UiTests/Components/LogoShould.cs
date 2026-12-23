@@ -83,7 +83,7 @@ public sealed partial class LogoShould : UiTest
     attributes.Should().OnlyContain(a => (a.Name == "fill" || a.Name == "stroke") && OwnGradient().IsMatch(a.Value),
       "a part may only point at a gradient");
 
-    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "Components", "Logo", "Logo.razor.css"));
+    var css = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "Components", "Logo", "Logo.razor.css"));
     var declarations = Painted().Matches(css).Select(m => m.Value.Trim()).ToList();
     declarations.Should().NotBeEmpty().And.OnlyContain(d => d.Contains("var(--hoss-"), "every paint and type value is a theme token");
     declarations.Should().Contain(d => d.StartsWith("stop-color"), "the gradients' stops are painted from the theme");
@@ -331,7 +331,7 @@ public sealed partial class LogoShould : UiTest
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

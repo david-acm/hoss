@@ -44,7 +44,7 @@ public sealed class SpanishReconnectShould : UiTest
   [Fact]
   public void Show_only_the_page_language()
   {
-    var css = File.ReadAllText(Path.Combine(Repository.Root(), "src/Hoss.Ui/Layout/ReconnectModal.razor.css"));
+    var css = File.ReadAllText(Path.Join(Repository.Root(), "src/Hoss.Ui/Layout/ReconnectModal.razor.css"));
 
     css.Should().Contain(".say[lang=\"es\"]").And.Contain(":root[lang|=\"es\"] .say[lang=\"en\"]");
   }
