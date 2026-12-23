@@ -536,6 +536,15 @@ public sealed class TableCuesShould
   }
 
   [Fact]
+  public void KeepTheMusicShiftsWhenTwoCuesOfOneMomentAreJoined()
+  {
+    var deal = new TableCue([], []) { Shifts = [new(Mood.Calm, TimeSpan.Zero)] };
+    var hoss = new TableCue([new(Sound.Hoss, TimeSpan.Zero)], []) { Shifts = [new(Mood.Hoss, Ms(10))] };
+
+    deal.With(hoss).Shifts.Should().Equal(new Shift(Mood.Calm, TimeSpan.Zero), new Shift(Mood.Hoss, Ms(10)));
+  }
+
+  [Fact]
   public void CountAMusicShiftAloneAsSomethingToPlay()
   {
     (TableCue.None with { Shifts = [new(Mood.Hoss, TimeSpan.Zero)] }).IsEmpty.Should().BeFalse();
