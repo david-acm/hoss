@@ -14,7 +14,7 @@ public sealed record CelebrationCue(string Name, string Label, IReadOnlyList<Cel
 
 /// <summary>
 /// The special celebrations, kept rare: only for a big win (your Hoss or Double Hoss made, theirs set, the lead swinging
-/// to you) and for winning the game; never for a loss. Chosen at random among their list but never the one shown last,
+/// to you), a hand that came down to its deciding card and went your way (issue 372), and winning the game; never for a loss. Chosen at random among their list but never the one shown last,
 /// seeded by the moment (<see cref="Reactions.Seed"/>) so tests can pin it.
 /// </summary>
 public static class Celebrations
@@ -28,14 +28,19 @@ public static class Celebrations
   /// <summary>The celebration for the change, or null; <paramref name="last"/> is the one shown last (never repeated).</summary>
   public static CelebrationCue? For(TableView? before, TableView after, string? last)
   {
-    if (Impact.For(before, after) is not { Side: Side.Good, Tier: Tier.Big or Tier.Game } impact || after.Game.LastHand is not { } hand)
+    if (Impact.For(before, after) is not { Side: Side.Good } impact || after.Game.LastHand is not { } hand)
+      return null;
+    // A hand that came down to its deciding card (issue 372) celebrates too when it went your way.
+    var thrilling = before is not null && Thrill.Decides(before);
+    if (impact.Tier is not (Tier.Big or Tier.Game) && !thrilling)
       return null;
 
     var game = impact.Tier == Tier.Game;
     var seed = Reactions.Seed(after.Game.GameId, hand.HandNumber, CelebrationMoment, Reactions.CentreKey,
       game ? ReactionKind.GameWon : ReactionKind.BigSwing);
     var name = Pick(game ? GameWins : BigWins, seed, last);
-    return new(name, game ? "" : LabelOf(hand, after.Us), CardsOf(hand.Trump), hand.HandNumber);
+    var label = game ? "" : impact.Tier == Tier.Big ? LabelOf(hand, after.Us) : hand.BiddingTeam == after.Us ? "MADE IT!" : "SET 'EM!";
+    return new(name, label, CardsOf(hand.Trump), hand.HandNumber);
   }
 
   /// <summary>One of <paramref name="list"/> for <paramref name="seed"/>, never <paramref name="last"/>.</summary>

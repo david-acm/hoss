@@ -19,7 +19,7 @@
 //   carols still to come in the round (#351).
 // - The table's thrilling moments (issue 372, Table/Thrill.cs) muffle the tune that plays through a low-pass, never
 //   louder (`moods`): a little for a lone hand, from the Hoss call to its last card (a Double Hoss a little more), deep
-//   on the hand's last trick on the line; back to calm it opens up at once. hoss-feedback.js passes the moods on
+//   on the hand's last trick on the line and in the hush after its deciding card; back to calm it opens up at once. hoss-feedback.js passes the moods on
 //   (onMood) and beats the heartbeat that goes with them; the muffling follows the Music switch.
 // Best effort throughout: no audio, a file that will not load or decode, just stays quiet; nothing here throws.
 
@@ -73,6 +73,7 @@ export const moods = {
   hoss: { cutoff: 1400, filter: 0.25 },
   doublehoss: { cutoff: 1100, filter: 0.25 },
   brink: { cutoff: 650, filter: 0.25 },
+  hush: { cutoff: 650, filter: 0.25 },
 };
 const FADE = 1.5; // out, and the outgoing half of the theme cross-fade
 const START = 0.05; // in: just enough to avoid a click, so the music comes in cleanly (#335)

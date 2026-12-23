@@ -1,6 +1,6 @@
 // Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
-// downloaded. Each theme has its own set of the same fifteen cues (cueSets; the heartbeat is one sound for both): the wooden table plays paper, wood, brass
+// downloaded. Each theme has its own set of the same sixteen cues (cueSets; the heartbeat and the flatline are one sound for both): the wooden table plays paper, wood, brass
 // and plucked strings, neon plays chiptune. A cue keeps its moment, timing and loudness in both; only the instrument
 // changes. Notes start within 300 ms (the game's fanfare and fall within 750 ms), start and end softly, and go through
 // one quiet master gain and a low-pass, so nothing is harsh; plucked strings and the bell ring out a little longer.
@@ -58,6 +58,10 @@ export const patterns = {
   // heavy hit with two aftershocks as the card that decided the hand lands (in place of its tap).
   heartbeat: [30, 110, 55],
   decisive: [90, 45, 45, 45, 25],
+  // The result of a hand on the line, as the summary would open: one long buzz with the flatline for a loss, three
+  // firm buzzes with the celebration for a win.
+  flatline: [700],
+  triumph: [70, 90, 70, 90, 70],
 };
 
 /** The cue set a theme plays: neon's chiptune for "neon", the wooden table's for every other name (the default). */
@@ -69,11 +73,11 @@ export function themeOf(theme) {
 export const spans = {
   wood: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.6, turn: 0.26, success: 0.9, fail: 0.45, hoss: 0.47,
-    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3, heartbeat: 0.35,
+    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3, heartbeat: 0.35, flatline: 1.65,
   },
   neon: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.3, turn: 0.25, success: 0.3, fail: 0.31, hoss: 0.46,
-    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3, heartbeat: 0.35,
+    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3, heartbeat: 0.35, flatline: 1.65,
   },
 };
 
@@ -340,8 +344,25 @@ export function cueSets(ctx, out) {
     sine(at + 0.14, 200, 0.05, 0.05, 130);
   };
 
+  // The flatline (issue 372), the same at both tables: the monitor's one held tone as a hand on the line is lost, in
+  // place of the loss's sound and no louder than it; held, then let go before its span ends.
+  const flatline = at => {
+    const tone = ctx.createOscillator();
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(880, at);
+    const level = ctx.createGain();
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(0.05, at + 0.015);
+    level.gain.setValueAtTime(0.05, at + 1.3);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
+    tone.connect(level).connect(out);
+    tone.start(at);
+    tone.stop(at + 1.62);
+  };
+
   const wood = {
     heartbeat,
+    flatline,
     deal: at => brush(at, 0.045, 2400, 0.16),
     card: at => {
       brush(at, 0.06, 1600, 0.22);
@@ -403,6 +424,7 @@ export function cueSets(ctx, out) {
 
   const neon = {
     heartbeat,
+    flatline,
     // The card sounds, a little brighter, with a console's touch: a tick on the deal, a kick drum under the card, a
     // rising zap as the trick is gathered.
     deal: at => {
@@ -692,14 +714,15 @@ export function onMood(callback) {
 }
 
 /**
- * The heartbeat that goes with each thrilling moment (issue 372): `beats` beats `every` ms from the shift on. A Hoss's
- * few beats mark the call; the brink beats until the next mood (the deciding card) and at most 40 times. Each beat sounds
+ * The heartbeat that goes with each thrilling moment (issue 372): `beats` beats from the shift on, the first two `every`
+ * ms apart and each gap after that `faster` times the last, down to `fastest` ms. A Hoss's few beats mark the call; the
+ * brink beats quicker and quicker until the next mood (the deciding card's hush) and at most 40 times. Each beat sounds
  * and vibrates together, as the shift's Sound and Vibration switches say; a hidden page neither sounds nor vibrates.
  */
 export const hearts = {
   hoss: { beats: 4, every: 1000 },
   doublehoss: { beats: 6, every: 900 },
-  brink: { beats: 40, every: 750 },
+  brink: { beats: 40, every: 1000, faster: 0.92, fastest: 420 },
 };
 
 // Starts the heartbeat of `name` (none for calm), in place of any still beating.
@@ -709,6 +732,7 @@ function beat(name, wants, theme) {
   const plan = hearts[name];
   if (!plan || !(wants.sound || wants.vibration)) return;
   let left = plan.beats;
+  let gap = plan.every;
   const once = () => {
     heart = null;
     if (left-- <= 0) return;
@@ -716,7 +740,8 @@ function beat(name, wants, theme) {
       if (wants.sound) sound('heartbeat', theme);
       if (wants.vibration && (host || canVibrate())) buzz('heartbeat');
     }
-    heart = setTimeout(once, plan.every);
+    heart = setTimeout(once, gap);
+    if (plan.faster) gap = Math.max(plan.fastest, Math.round(gap * plan.faster));
   };
   once();
 }

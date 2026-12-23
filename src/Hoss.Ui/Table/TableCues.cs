@@ -221,37 +221,58 @@ public static class TableCues
       return TableCue.None;
 
     var (cue, lastCard) = Moment(before, after, timing, leadWait);
-    return Thrilled(before, after, cue, lastCard);
+    return Thrilled(before, after, cue, lastCard, timing);
   }
 
   /// <summary>
   /// The thrilling moments of a change (issue 372): the table's mood shifts when its <see cref="Thrill.MoodOf"/> changes
-  /// (to the brink as the last trick on the line is laid bare, back to calm as the hand's last card lands, else at once;
-  /// hoss-feedback.js muffles the music and beats the heartbeat with it); the card that decided the hand lands with a
-  /// heavy hit in place of its tap, for the seated viewer only (a spectator gets the taps).
+  /// (to the brink as the last trick on the line is laid bare, else at once; hoss-feedback.js muffles the music and beats
+  /// the heartbeat with it). The card that decides a thrilling hand lands with a heavy hit in place of its tap and hushes
+  /// the heart; as the summary would open the result comes: three buzzes for your team's win (the celebration is
+  /// <see cref="Celebrations"/>'), a flatline and one long buzz for its loss, in place of the hand's own buzz and loss
+  /// sound, and the music opens up once it has died away. A spectator gets the shifts and the plain taps and sounds.
   /// </summary>
-  private static TableCue Thrilled(TableView before, TableView after, TableCue cue, TimeSpan? lastCard)
+  private static TableCue Thrilled(TableView before, TableView after, TableCue cue, TimeSpan? lastCard, CueTiming timing)
   {
     var from = Thrill.MoodOf(before);
     var to = Thrill.MoodOf(after);
     if (from == to)
       return cue;
 
-    var buzzes = cue.Buzzes.ToList();
-    TimeSpan at;
     if (to == Mood.Brink)
-      at = cue.CollectEnds ?? TimeSpan.Zero;
-    else if (lastCard is { } landed)
-    {
-      at = landed;
-      if (after.Seated && Thrill.Decides(before) && buzzes.FindLastIndex(b => b.At == landed && b.Pattern is Pattern.Card or Pattern.Slam) is var i and >= 0)
-        buzzes[i] = new(Pattern.Decisive, landed);
-    }
-    else
-      at = TimeSpan.Zero;
+      return cue with { Shifts = [new(to, cue.CollectEnds ?? TimeSpan.Zero)] };
+    if (lastCard is not { } landed)
+      return cue with { Shifts = [new(to, TimeSpan.Zero)] };
+    if (!Thrill.Decides(before))
+      return cue with { Shifts = [new(to, landed)] };
 
-    return cue with { Buzzes = Merge(buzzes), Shifts = [new(to, at)] };
+    var opens = SummaryOpens(before, after, timing);
+    if (!after.Seated || Impact.For(before, after) is not { } impact)
+      return cue with { Shifts = [new(Mood.Hush, landed), new(to, opens)] };
+
+    var won = impact.Side == Side.Good;
+    var tones = cue.Tones.ToList();
+    var buzzes = cue.Buzzes.Where(b => b.Pattern != Pattern.TrickWon && !(b.At == opens && b.Pattern == PatternOf(impact))).ToList();
+    if (buzzes.FindLastIndex(b => b.At == landed && b.Pattern is Pattern.Card or Pattern.Slam) is var i and >= 0)
+      buzzes[i] = new(Pattern.Decisive, landed);
+    buzzes.Add(new(won ? Pattern.Triumph : Pattern.Flatline, opens));
+    if (!won)
+    {
+      tones.RemoveAll(t => t.At == opens && t.Sound is Sound.Fail or Sound.FailBig);
+      tones.Add(new(Sound.Flatline, opens));
+    }
+
+    return cue with
+    {
+      Tones = [.. tones.OrderBy(t => t.At)],
+      Buzzes = Merge(buzzes),
+      Shifts = [new(Mood.Hush, landed), new(to, won ? opens : opens + FlatlineLength)],
+    };
   }
+
+  /// <summary>When the summary opens after the change that scored a hand: once its last trick has gone, if it was on the felt.</summary>
+  private static TimeSpan SummaryOpens(TableView before, TableView after, CueTiming timing) =>
+    before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
 
   /// <summary>The sounds and vibrations of a change, and when the hand's last card landed if it did (null otherwise).</summary>
   private static (TableCue Cue, TimeSpan? LastCard) Moment(TableView before, TableView after, CueTiming timing, TimeSpan leadWait)
@@ -296,7 +317,7 @@ public static class TableCues
         if (Impact.OfTrick(before, after) is { Side: Side.Good })
           buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
       }
-      var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
+      var opens = SummaryOpens(before, after, timing);
       if (impact is { Tier: Tier.Big } big)
         tones.Add(new(big.Side == Side.Good ? Sound.SuccessBig : Sound.FailBig, opens));
       else if (Outcome(before, after) is { } outcome)

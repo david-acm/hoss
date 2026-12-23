@@ -81,6 +81,11 @@ internal static class NativeHaptics
     ["heartbeat"] = ("a heartbeat: a soft medium impact, then a firmer one", new[] { Impact(0, UIImpactFeedbackStyle.Medium, 0.5), Impact(140, UIImpactFeedbackStyle.Heavy, 0.8) }),
     ["decisive"] = ("a hard heavy impact, then two fading rigid ones",
       new[] { Impact(0, UIImpactFeedbackStyle.Heavy, 1.0), Impact(135, UIImpactFeedbackStyle.Rigid, 0.7), Impact(225, UIImpactFeedbackStyle.Rigid, 0.4) }),
+    // The result of a hand on the line: a long low buzz (soft impacts close together) with the flatline for a loss,
+    // three heavy impacts with the celebration for a win.
+    ["flatline"] = ("a long low buzz: soft impacts 50 ms apart for 700 ms",
+      Enumerable.Range(0, 15).Select(i => Impact(i * 50, UIImpactFeedbackStyle.Soft, 0.6)).ToArray()),
+    ["triumph"] = ("three heavy impacts", new[] { Impact(0, UIImpactFeedbackStyle.Heavy, 1.0), Impact(160, UIImpactFeedbackStyle.Heavy, 1.0), Impact(320, UIImpactFeedbackStyle.Heavy, 1.0) }),
   };
 
   private static void Play(string pattern)
