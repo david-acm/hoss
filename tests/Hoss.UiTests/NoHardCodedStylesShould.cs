@@ -42,7 +42,8 @@ public sealed partial class NoHardCodedStylesShould
   [InlineData("  color: var(--hoss-text);", false)]
   public void ReadAnIssueNumberInACommentAsNoColour(string line, bool offends) => Offends(line).Should().Be(offends);
 
-  internal static bool Offends(string line) => HardCoded().IsMatch(line);
+  // A C# or Razor-code comment line styles nothing, and its "#370" is an issue, not a colour.
+  internal static bool Offends(string line) => !line.TrimStart().StartsWith("//", StringComparison.Ordinal) && HardCoded().IsMatch(line);
 
   [Fact]
   public void KeepClearOfMudBlazorsGlobalColourClasses()
