@@ -150,11 +150,23 @@ Each page load (a Blazor circuit on the web, a launch of the iOS app) makes one 
 `GameSession` (`Guid.NewGuid()`), never derived from anything about the player, the device or the seat, and forgotten
 when the page closes (it is in no storage). `GameSession` sends it as the `X-Hoss-Visit` header on every API call
 (`Hoss.Shared/Features/Usage/Visit`). The host's `UseHossVisits` middleware puts it on the request's span
-(`hoss.visit_id`, `session.id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
+(`hoss.visit_id`, `microsoft.session.id`, which Application Insights reads as `session_Id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
 the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
 its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention) and the milestone
 and usage customEvents 90 ([launch scorecard](#launch-scorecard)); a note keeps it as long as the note.
+
+### Devices
+
+The **device id** counts distinct devices: a random GUID the UI makes the first time a visit starts on a browser or in the
+iOS app and keeps in localStorage `hoss-device` (`PlayerMemory.RecallDeviceAsync`, called by `Layout/VisitKeeper`), never
+derived from anything about the player or the device. `GameSession.UseDevice` sends it as the `X-Hoss-Device` header on
+every API call from then on (`Hoss.Shared/Features/Usage/Device`), so the calls a page makes before its first render (the
+first read of a game it opened on) have none. `UseHossVisits` puts it on the request's span as `enduser.pseudo.id`, which
+Application Insights reads as **`user_Id`**, and runs the request from it (`VisitScope.CurrentDevice`), so
+`HossLogProcessor` stamps it on the milestone and usage customEvents as `user_Id` too. It is not stored with feedback or in
+the event store. A device whose storage is cleared (or a private window, or a reinstalled app) gets a new one, and one
+person on a phone and a laptop is two devices, so read it as devices, not people. Before it shipped, `user_Id` is empty.
 
 ### Usage events
 
@@ -416,6 +428,27 @@ firsts
          Where = iff(App > 0, "iOS app", "web")
 | summarize Visits = count() by Way, Level, LastTime, Where
 | order by Visits desc
+```
+
+**Visits and devices per day** (distinct visits, how many of them took a seat, and distinct devices; a visit is a page
+load or an app launch, a device a browser or an app install, neither a person; `visits-per-day.kql`):
+
+```kusto
+// Visits and devices per day (UTC), over 30 days: every visit id seen on a usage event, a milestone or an API request,
+// how many of those visits took a seat, and the distinct device ids (user_Id) among them. A visit is one page load or app
+// launch; a device is one browser or app install (docs/telemetry.md#devices), empty before the device id shipped. Curl
+// smoke games send neither and are not counted.
+let since = ago(30d);
+union
+  (customEvents | where timestamp > since and name startswith "Hoss."
+                | project timestamp, VisitId = tostring(customDimensions.VisitId), Device = user_Id,
+                          Seated = tostring(customDimensions.Milestone) == "PlayerJoined"),
+  (requests | where timestamp > since
+            | project timestamp, VisitId = tostring(customDimensions["hoss.visit_id"]), Device = user_Id, Seated = false)
+| where isnotempty(VisitId)
+| summarize Visits = dcount(VisitId), VisitsThatSat = dcountif(VisitId, Seated), Devices = dcountif(Device, isnotempty(Device))
+         by Day = bin(timestamp, 1d)
+| order by Day desc
 ```
 
 **Request failures** (server errors; a 400 is a rejection and is counted by the first query; `request-failures.kql`):
