@@ -174,6 +174,13 @@ public sealed class FamilyInviteShould : UiTest
   }
 
   [Fact]
+  public void AppendItsUsageEventAfterTheOthers()
+  {
+    var names = Enum.GetNames<Hoss.Features.Usage.UsageEvent>();
+    Array.IndexOf(names, "FamilyInviteTapped").Should().Be(Array.IndexOf(names, "RatingAsked") + 1, "the wire carries the name; new ones go at the end");
+  }
+
+  [Fact]
   public void StayOnTheWonScreenAndSaySoWhenTheTablesAreFull()
   {
     FlagOn();

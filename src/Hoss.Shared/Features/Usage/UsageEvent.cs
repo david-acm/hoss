@@ -84,4 +84,7 @@ public enum UsageEvent
 
   /// <summary>The App Store rating prompt was asked for in the iOS app (<c>RatingPrompt</c>, issue 303).</summary>
   RatingAsked,
+
+  /// <summary>"Play with your family" was tapped on the game-won screen after a game with bots (<c>FamilyInvite</c>, #304).</summary>
+  FamilyInviteTapped,
 }

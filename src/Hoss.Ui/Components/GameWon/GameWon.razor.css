@@ -211,11 +211,56 @@
   text-align: left;
 }
 
-.actions {
+/* The ways on: the two buttons, and after a game with bots the family line under them (issue 304). */
+.ways {
   margin-top: auto;
   width: 100%;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.actions {
+  width: 100%;
+  display: flex;
   gap: 10px;
+}
+
+/* "Play with your family": one quiet underlined line, the landing page foot's look, a 40px tap. */
+.family {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--hoss-clear);
+  font-family: var(--hoss-font);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--hoss-text-muted);
+  cursor: pointer;
+}
+
+.family:hover:not(:disabled) {
+  color: var(--hoss-text);
+}
+
+.family:disabled {
+  cursor: default;
+}
+
+.family:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+.family-error {
+  font-family: var(--hoss-font);
+  font-size: 14px;
+  color: var(--hoss-text);
 }
 
 .actions button {
@@ -332,6 +377,7 @@
   .hero ::deep .sparkles .s2,
   .hero ::deep .sparkles .s7 { display: none; }
   .actions button { height: 48px; }
+  .family { min-height: 34px; }
 }
 
 /* Wide screens held sideways: the headline, score and buttons on the left, the hand-by-hand table on the right. A wide
@@ -358,7 +404,7 @@
 
   .panel { grid-area: panel; }
 
-  .actions {
+  .ways {
     grid-area: actions;
     align-self: start;
     margin-top: 12px;
@@ -369,7 +415,8 @@
    history and the buttons follow. Reduced motion: one short fade. */
 .hero > *:not(.sparkles),
 .panel,
-.actions {
+.actions,
+.family {
   animation: won-rise var(--hoss-motion-enter) var(--hoss-motion-ease-out) calc(var(--hoss-motion-deal-step) * 2 * var(--enter-i, 0)) backwards;
 }
 
@@ -383,6 +430,7 @@
 .hero > .best { --enter-i: 8; }
 .panel { --enter-i: 8; }
 .actions { --enter-i: 10; }
+.family { --enter-i: 11; }
 
 @keyframes won-rise {
   from { transform: translateY(18px); opacity: 0; }
@@ -406,7 +454,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hero > *:not(.sparkles),
   .panel,
-  .actions {
+  .actions,
+  .family {
     animation: won-fade var(--hoss-motion-quick) linear backwards;
   }
 }
