@@ -35,7 +35,7 @@ public class TracingShould(AppFixture fixture) : IntegrationTest(fixture)
 
     var span = spans.Stopped.Should().ContainSingle(a => a.GetTagItem("hoss.visit_id") as string == visit.ToString()).Subject;
     span.GetTagItem("hoss.game_id").Should().Be(gameId.ToString());
-    span.GetTagItem("session.id").Should().Be(visit.ToString());
+    span.GetTagItem("microsoft.session.id").Should().Be(visit.ToString());
   }
 
   [Theory]
