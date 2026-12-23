@@ -260,7 +260,8 @@ reads the flags with no label, and without `--label` the list mixes in dev's; an
 
 **Public claims** (true of this build and of what is live)
 - [ ] Free, no ads, nothing to buy to play: the support page, the terms ("Free to play"), the store description
-- [ ] Nothing sold: the privacy policy says "we don't sell your data", and tips are optional and handled by Apple
+- [ ] Nothing sold: the privacy policy says "we don't sell your data", and tips are optional, handled by Apple in the
+      app and by Ko-fi on the web
 - [ ] Source: nothing calls Hoss open source while `LICENSE` reserves all rights (support page, README, store text)
 - [ ] The store listing (`store/<locale>/*.txt`) and the review notes (`store/review-notes.txt`) match the build
 - [ ] The iOS build shows no Ko-fi or other outside payment link (tips there are Apple's in-app purchases only:
