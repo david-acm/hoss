@@ -8,16 +8,17 @@
    Motion comes from comparing what was on the felt before with what is there now (never from the server):
    a card new on the felt carries data-arrive-from (its player's side) and flies in from there; a trick
    taken while the table was open stays as a layer carrying data-collect-to (the winner's side), held for a
-   moment with the winning card raised, then gathered and slid to the winner. Cards that land in one update
+   moment with the winning card raised, then gathered and slid to the winner. The hand's last trick (taken as the table
+   moves on to the hand's end, Overlay) is held CardMotion.LastTrickLinger longer first; it is never shown again after. Cards that land in one update
    are staggered, and a lead waits for the trick being collected (--arrive-delay). hoss-card-motion.js
    measures the real seats for the CSS and arms it (data-armed). Nothing moves on first load.
    The right bar (CardMotion.Slams: the jack of trump, the highest card) arrives with a slam (data-slam): lifted big,
    dropped hard, squashed on impact with a ring and a few bits thrown out, and hoss-card-motion.js jolts the felt. The
    impact plays over the trick's hold, so nothing waits for it. *@
 
-@if (!Overlay || HoldForDwell || _collecting.Count > 0)
+@if (!Overlay || _collecting.Count > 0)
 {
-  <div class="trick-area @(ShowMain && Dimmed ? "dimmed" : "") @(Fill ? "fill" : "") @(Overlay && !HoldForDwell ? "overlay" : "")" data-testid="trick-area">
+  <div class="trick-area @(ShowMain && Dimmed ? "dimmed" : "") @(Fill ? "fill" : "") @(Overlay ? "overlay" : "")" data-testid="trick-area">
     @if (_collecting.Count > 0)
     {
       var to = Place(_collectTo);
@@ -120,12 +121,8 @@
   [Parameter]
   public bool Overlay { get; set; }
 
-  /// <summary>Keeps the completed final trick readable on the felt during the 3 s post-hand dwell.</summary>
-  [Parameter]
-  public bool HoldForDwell { get; set; }
-
   /// <summary>The trick on the table is shown, unless it is the taken trick already gathered to its winner.</summary>
-  private bool ShowMain => HoldForDwell || (!Overlay && !(Dimmed && _collectedKey is not null && _collectedKey == TakenKey));
+  private bool ShowMain => !Overlay && !(Dimmed && _collectedKey is not null && _collectedKey == TakenKey);
 
   /// <summary>The next trick has its first card: the taken one is only on its way out (no labels, not read out).</summary>
   private bool NextTrickStarted => ShowMain && !Dimmed && Slots.Count > 0;
@@ -180,7 +177,8 @@
 
     if (started)
     {
-      _collectDelay = landed + motion.Hold;
+      // The hand's last trick (the table already on the hand's end) stays a second longer than the others.
+      _collectDelay = landed + motion.Hold + (Overlay ? CardMotion.LastTrickLinger : TimeSpan.Zero);
       _collectEnds = now + _collectDelay + motion.Collect;
     }
 

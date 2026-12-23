@@ -27,7 +27,7 @@ public sealed class ReviewAskShould : UiTest
   private const int Ana = 1, Ben = 2;
   private const string Module = "./_content/Hoss.Ui/hoss-celebrate.js";
 
-  private static readonly TimeSpan TrickGone = CardMotion.For(HossThemes.All[0].Palette).TakenTrick;
+  private static readonly TimeSpan TrickGone = CardMotion.For(HossThemes.All[0].Palette).LastTakenTrick;
 
   private int _asked;
 

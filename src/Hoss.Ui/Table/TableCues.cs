@@ -202,17 +202,24 @@ public static class TableCues
 
     if (gameOver)
     {
-      // The game-won screen takes the table's place at once: the outcome and its pattern, nothing else. A spectator
-      // hears the plain outcome and feels nothing (the ladder is your team's).
+      // The game ended in front of the player (issue 467): its last cards land and the trick goes to its winner, held a
+      // second longer, before the game-won screen takes the table's place (Game.razor). Then the outcome and its pattern.
+      // A spectator hears the plain outcome and feels nothing (the ladder is your team's).
+      var opens = TimeSpan.Zero;
+      if (before.Stage == GameStage.Playing && after.Game.LastTrick is not null)
+      {
+        Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
+        opens = timing.Cards.LastTakenTrick;
+      }
       var won = after.Game.Winner == after.Us;
       if (impact is { Tier: Tier.Game } game)
       {
-        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, TimeSpan.Zero));
-        buzzes.Add(new(PatternOf(game), TimeSpan.Zero));
+        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, opens));
+        buzzes.Add(new(PatternOf(game), opens));
       }
       else
-        tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
-      return new(tones, buzzes);
+        tones.Add(new(won ? Sound.Success : Sound.Fail, opens));
+      return new(tones, Merge(buzzes));
     }
 
     if (scored)
@@ -221,11 +228,12 @@ public static class TableCues
       if (sameHand)
       {
         var landed = Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
-        // Every trick your team takes buzzes, the hand's last one too (the hand's own verdict follows as the summary opens).
+        // Every trick your team takes buzzes, the hand's last one too, as it is gathered (held a second longer than the
+        // others, CardMotion.LastTrickLinger); the hand's own verdict follows as the summary opens.
         if (Impact.OfTrick(before, after) is { Side: Side.Good })
-          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
+          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold + CardMotion.LastTrickLinger));
       }
-      var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
+      var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.LastTakenTrick : TimeSpan.Zero;
       if (impact is { Tier: Tier.Big } big)
         tones.Add(new(big.Side == Side.Good ? Sound.SuccessBig : Sound.FailBig, opens));
       else if (Outcome(before, after) is { } outcome)

@@ -500,8 +500,11 @@ the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; re
 on a card's flight time, its impact (`MotionSlamImpact`) inside the trick's hold, and `TableCues` plays `slam` (sound and
 pattern) in place of `card`. Both themes run their
 event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
-tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
-summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
+tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). A hand's
+last trick (taken as the table moves to the hand's end, `Overlay`) is held `CardMotion.LastTrickLinger` (1 s, the owner's,
+not paced) longer than the others, then gathered as usual; it is never laid out again. The hand summary opens once it has
+gone (`CardMotion.LastTakenTrick`), and so does the game-won screen after the game's last trick (#467: the table stays
+until then). `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
