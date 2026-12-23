@@ -61,7 +61,7 @@ const shellCopy = (svg, size, note) => `<?xml version="1.0" encoding="UTF-8"?>\n
   svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
 
 // The Christmas icon (in season with the Christmas flag on: Hoss.Ui's SeasonIcons): the same plaque with snow resting on
-// its top edge (with the app's snow volume: a soft shadow, a cool shade and a highlight) and a sprig of holly on the snow's left end, in the Christmas logo's colours (marker-wood-christmas.svg)
+// its top edge (with the app's snow volume: a soft shadow, a cool shade and a highlight) and a sprig of holly on the snow's left end, in the Christmas logo's colours
 // and its holly leaf (Hoss.Ui's SeasonArt.HollyLeaf). Drawn under the H (the H stays the last path; nothing overlaps it).
 const hollyLeaf = 'M0 0C3-3.4 5.6-2.2 7.3-5.4 8.1-2.9 10.6-2.6 12.4-5.1 13.1-2.4 15.8-1.7 18-4 18.3-1.6 20.2-.4 22 0 ' +
   '20.2.4 18.3 1.6 18 4 15.8 1.7 13.1 2.4 12.4 5.1 10.6 2.6 8.1 2.9 7.3 5.4 5.6 2.2 3 3.4 0 0z';
@@ -136,9 +136,9 @@ const glow = 'filter:drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)
   fs.mkdirSync(path.join(alternate, 'AppIconChristmas.appiconset'), { recursive: true });
   fs.copyFileSync(path.join(xmas, 'icon-1024-ios.png'), path.join(alternate, 'AppIconChristmas.appiconset', 'icon-1024.png'));
 
-  // The masters as pictures, with the real fonts (marker 1600x1200 with its post, transparent).
-  await shoot(fs.readFileSync(path.join(here, 'marker-wood.svg'), 'utf8'), path.join(here, 'marker-wood.png'), 1600, 1200, { transparent: true });
-  await shoot(fs.readFileSync(path.join(here, 'marker-neon.svg'), 'utf8'), path.join(here, 'marker-neon.png'), 1600, 1200,
+  // The masters as pictures, with the real fonts (the keystone at 5x its 276x212 view, transparent).
+  await shoot(fs.readFileSync(path.join(here, 'marker-wood.svg'), 'utf8'), path.join(here, 'marker-wood.png'), 1380, 1060, { transparent: true });
+  await shoot(fs.readFileSync(path.join(here, 'marker-neon.svg'), 'utf8'), path.join(here, 'marker-neon.png'), 1380, 1060,
     { transparent: true, style: glow });
   await shoot(neon, path.join(here, 'icon-neon-1024.png'), 1024, 1024, { transparent: true });
 

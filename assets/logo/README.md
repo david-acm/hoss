@@ -1,7 +1,8 @@
-# The Hoss logo: Iron Marker, arched plaque, straight lettering
+# The Hoss logo: Iron Marker, keystone plaque, straight lettering
 
-The owner's chosen logo: a blue cast-iron historical-marker plaque with a gold rim, an arched top, a spade in the
-crest, HOSS set in a straight horizontal line (Alfa Slab One), a level gold rule and "BID BIG. GO HOSS." (Zilla Slab
+The owner's chosen logo: a blue cast-iron historical-marker plaque with a gold rim, cut as a Pennsylvania keystone (a
+level top with a square notch at each corner, straight sides narrowing to a level bottom; it replaced the earlier
+arched top), a spade in the crest, HOSS set in a straight horizontal line (Alfa Slab One), a level gold rule and "BID BIG. GO HOSS." (Zilla Slab
 700). Neon: a pink rim, a dark field, yellow lines, Press Start 2P and VT323, and a pink glow
 (`drop-shadow(0 0 3px #FF2D6B) drop-shadow(0 0 9px #FF2D6B66)`). The app icon is the plain rounded-square plaque with
 one H, unchanged by the straight lettering, in the same polished brass as the wooden plaque.
@@ -28,15 +29,16 @@ so it floats as a heading.
 
 | File | What it is |
 |---|---|
-| `marker-wood.svg`, `marker-neon.svg` | The approved masters (400×300, with the post). Text in the web fonts. |
-| `marker-wood.png`, `marker-neon.png` | The masters at 1600×1200, transparent, rendered with the real fonts (neon with its glow). |
-| `marker-wood-christmas.svg`, `marker-neon-christmas.svg` | The masters dressed for Christmas (the app shows them Dec 1 to Jan 6): snow resting on the arch and a sprig of holly on wood, a string of neon lights on neon. Same coordinates as the masters; the app icons don't change. |
+| `marker-wood.svg`, `marker-neon.svg` | The masters: the keystone exactly as `src/Hoss.Ui/Components/Logo` draws it on the landing page (no post), exported from the running app with its theme's colours written in. Text in the web fonts. |
+| `marker-wood.png`, `marker-neon.png` | The masters at 1380×1060 (5× the 276×212 view), transparent, rendered with the real fonts (neon with its glow). |
+| `marker-wood-christmas.svg`, `marker-neon-christmas.svg` | The masters dressed for Christmas as the app shows them (Dec 1 to Jan 6): snow on the flat top and both notches and a sprig of holly on wood, a string of lights on neon; the cross in the crest. A wider view (308×232) so the decorations fit; the app icons don't change. |
 | `icon-wood.svg`, `icon-neon.svg` | The icon masters (100×100). The H is an outline, centred by its ink (`render.js` writes its path). |
 | `icon-neon-1024.png` | The neon icon at 1024×1024. |
 | `render.js` | Traces the masters' H, writes the served icon SVGs and the iOS app's copies, and renders every PNG. |
 
-HOSS was first set on a gentle arc; the owner chose straight lettering instead, centred at x=200 on the baseline y=180
-with the rule level at y=196 (x 130 to 270). The plaque, its arched crest, the colours, faces and sizes are unchanged.
+HOSS was first set on a gentle arc; the owner chose straight lettering instead. The plaque then changed from an arched
+top to the keystone; the colours and faces are unchanged. The masters were exported from the app's own `Logo` on
+2026-12-23, so a later change to the logo starts in `Logo.razor` and is exported again.
 
 Served by the app, in `src/Hoss.Web/wwwroot/icons` (written by `render.js`):
 
