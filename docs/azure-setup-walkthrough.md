@@ -410,11 +410,11 @@ as in step 1.
 
 | Variable | Default | When to set it |
 |---|---|---|
-| `BUDGET_ALERT_EMAIL` | empty, so **no budget and no alerts are created** | Recommended. One address; it gets an email at 80% and 100% of $20/month for `rg-hoss-prod`, and the prod uptime and error alerts ([deploy.md](deploy.md#uptime-and-error-alerts), [runbook.md](runbook.md)). |
+| `BUDGET_ALERT_EMAIL` | empty, so **no budget and no alerts are created** | Recommended. One address; it gets an email at 80% and 100% of $30/month for `rg-hoss-prod`, and the prod uptime and error alerts ([deploy.md](deploy.md#uptime-and-error-alerts), [runbook.md](runbook.md)). |
 | `AVAILABILITY_TEST` | unset: **off**, no uptime test and no site-down alert (the 5xx and exception alerts still run) | `true` turns on the prod availability test (every 5 minutes) and its site-down alert: do it before App Store submission. While it runs the app never scales to zero: about $34 a month more, plus about $31 a month of test runs ([deploy.md](deploy.md#uptime-and-error-alerts)). |
 | `AZURE_LOCATION` | `eastus2` | Leave it unless you have a reason. Farkle's subscription was offer-restricted in `eastus` for some services, and a new subscription on the same account usually has the same restrictions. Changing it after the first deploy fails, because the resource group already exists in the old region. |
 | `AZURE_RESOURCE_GROUP` | `rg-hoss-prod` | Leave it. A new name later creates a second, separate copy of everything. |
-| `DATABASE_SKU` | unset: `Basic`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
+| `DATABASE_SKU` | unset: `S0`, from `infra/env/prod.bicepparam` | `Serverless` only to go back to serverless (see the rollback in `deploy.md`). Not `FreeServerless` for the existing database: the free offer only applies to a database when it is first created, and one that left it can't rejoin. |
 | `MIN_REPLICAS` | unset: `0`, from `infra/env/prod.bicepparam` | `1` keeps the app warm. With `0` it scales to zero after an hour without traffic. Never pair a warm app (or the hour's cooldown) with a serverless database: a running app keeps it online. |
 
 ```bash
@@ -496,7 +496,7 @@ environment exists, and it changes if you delete and recreate the resource group
   az containerapp show -g rg-hoss-prod -n ca-hoss-web-prod --query properties.configuration.ingress.fqdn -o tsv
   ```
 
-With the defaults (`MIN_REPLICAS=0`, a Basic database that never pauses), the first request after an hour
+With the defaults (`MIN_REPLICAS=0`, an S0 database that never pauses), the first request after an hour
 without traffic waits about 20 s while the container starts. (The very first deploy can take longer: the
 schema is created at startup.)
 
@@ -573,7 +573,7 @@ re-run.
 
 ### The free database can't be created
 *Step:* **Deploy infrastructure (Bicep)**, resource `database`. A subscription can have at most 10
-free-offer databases. Prod no longer takes one (it is `Basic`); dev does. If the subscription has run out,
+free-offer databases. Prod no longer takes one (it is `S0`); dev does. If the subscription has run out,
 delete an unused free database (its slot frees within an hour) and re-run.
 
 ### "Leave the free database offer" fails
@@ -614,7 +614,7 @@ az sql db show -g rg-hoss-prod -s "$(az sql server list -g rg-hoss-prod --query 
 ```
 - **Database `Paused` or `Resuming`, logs show connection timeouts:** a serverless database (dev, or prod
   rolled back to serverless) resuming from pause, or a free one paused for the rest of the month (above);
-  prod's Basic database never pauses. The startup probe allows 3 minutes, and
+  prod's S0 database never pauses. The startup probe allows 3 minutes, and
   Container Apps restarts the container. Re-run the workflow once the database is `Online`. Only the
   roll and the checks after it repeat; the image is rebuilt with the same tag.
 - **`Login failed for user '<token-identified principal>'` in the app logs:** the database user is
@@ -682,18 +682,18 @@ exist: `az acr repository show-tags -n <registry> --repository hoss-web -o table
    can reactivate it until then.
 
 Re-enabling later reruns the first-deploy path. The registry and SQL server get the same names,
-because the suffix comes from the resource group ID. The new database is created as `Basic`, the
+because the suffix comes from the resource group ID. The new database is created as `S0`, the
 parameter file's default (a new one could take the free offer, with `DATABASE_SKU=FreeServerless`).
 
 ## What it costs
 
-From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`Basic` database,
-`MIN_REPLICAS=0`, an hour's cooldown): **about $10-12 a month** in a typical month: ~$5 for the Basic
+From [`deploy.md`](deploy.md#database-sku-and-replicas), with the defaults (`S0` database,
+`MIN_REPLICAS=0`, an hour's cooldown): **about $20-22 a month** in a typical month: ~$15 for the S0
 database (always on), ~$5 for the Basic container registry, and the app inside Container Apps' monthly free
 grant (about 100 running hours of its 0.5 vCPU / 1 GiB). Every visit keeps the app up for at least an hour;
 past the grant each running hour costs about $0.05, so an app busy in every waking hour adds about $20, and
-one that never goes idle about $34. Set `BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $16
-(80% of $20): that email means the app rarely gets an idle hour. Don't combine a serverless database with
+one that never goes idle about $34. Set `BUDGET_ALERT_EMAIL` so you hear about it if spend goes past $24
+(80% of $30): that email means the app rarely gets an idle hour. Don't combine a serverless database with
 `MIN_REPLICAS=1` or a long cooldown: on `Serverless` that is about $190 a month. Because Hoss has its own
 subscription, its costs show up separately from farkle's in Cost Management and on the invoice. The
 optional dev environment (step 7) adds about $5 a month (its own registry; free database, scale to zero

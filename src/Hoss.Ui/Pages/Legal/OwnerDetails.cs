@@ -35,6 +35,12 @@ public static class OwnerDetails
   /// <summary>The date this version of the policy takes effect.</summary>
   public static readonly string? EffectiveDate = "December 22, 2026";
 
+  /// <summary>
+  /// The date the terms of use take effect: given by the owner when they approve the wording (issue 295). Not one of the
+  /// privacy policy's facts, so it is not in <see cref="Missing"/>.
+  /// </summary>
+  public static readonly string? TermsEffectiveDate = "December 22, 2026";
+
   public const string OperatorNameLabel = "operator or legal entity name";
   public const string ContactEmailLabel = "contact email address";
   public const string JurisdictionLabel = "governing jurisdiction";
@@ -43,6 +49,7 @@ public static class OwnerDetails
   public const string TelemetryRetentionLabel = "how long diagnostics and logs are kept";
   public const string AudienceLabel = "intended audience, including whether children are an intended audience";
   public const string EffectiveDateLabel = "effective date";
+  public const string TermsEffectiveDateLabel = "date the terms take effect";
 
   /// <summary>The label of every owner fact not given yet.</summary>
   public static IReadOnlyList<string> Missing { get; } =

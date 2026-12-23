@@ -65,7 +65,7 @@ jobs:
         id: version
         env:
           RUN_NUMBER: ${{ github.event.workflow_run.run_number || inputs.build_number }}
-          MARKETING_VERSION: ${{ vars.IOS_MARKETING_VERSION || '1.0' }}
+          MARKETING_VERSION: ${{ vars.IOS_MARKETING_VERSION || '1.0.1' }}
         run: bash .github/scripts/ios-version.sh
 
   announce:

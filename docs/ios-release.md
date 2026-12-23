@@ -95,7 +95,7 @@ Tested on Linux by `tests/scripts/mac-runner.test.sh` (fake `gh`), in CI's Build
 | `ASC_KEY_ID` | variable | repository | the App Store Connect API key's Key ID (10 characters) |
 | `ASC_ISSUER_ID` | variable | repository | the Issuer ID (a UUID, top of the API keys page) |
 | `IOS_BUNDLE_ID` | variable | repository | `com.davidacm.hoss` |
-| `IOS_MARKETING_VERSION` | variable (optional) | repository | the version people see, e.g. `1.1`; default `1.0` |
+| `IOS_MARKETING_VERSION` | variable (optional) | repository | the version people see, e.g. `1.1`; default `1.0.1` (raise it, or the defaults, for each new App Store version: Apple closes a version to new builds once it is released) |
 | `ASC_PROCESSING_TIMEOUT_SECONDS` | variable (optional) | repository | how long to wait for Apple's processing; default `1800` |
 
 Why this split:
@@ -252,6 +252,10 @@ iPhone and iPad and record the result in the release's issue or PR.
 
    The PR's **App API compatibility** step then checks the server against that build.
 
+7. **When a new version (a new `IOS_MARKETING_VERSION`) goes live in the App Store**, raise `AppVersionCeiling.Released`
+   (`src/Hoss/Features/GetAppVersion/AppVersionCeiling.cs`) to it in the same PR as step 6. Until then the server
+   ignores any `Hoss:IosVersion:Recommended` / `Mandatory` above the old one ([update prompts](#update-prompts-363)).
+
 ## When the app goes live
 
 Once people install the app from the App Store, the server must keep serving the requests of the build they have, until
@@ -273,7 +277,7 @@ they update ([ADR 0009](decisions/0009-app-api-compatibility.md); #137 broke Tes
   - **Re-running a run** reuses its number: Apple refuses the upload ("bundle version already used"). Start a new run.
   - Renaming or recreating the workflow file restarts its run numbers: raise `IOS_MARKETING_VERSION` at the same
     time, since build numbers only need to rise within one version.
-- `CFBundleShortVersionString` (`ApplicationDisplayVersion`) = `IOS_MARKETING_VERSION`, default `1.0`: one to three
+- `CFBundleShortVersionString` (`ApplicationDisplayVersion`) = `IOS_MARKETING_VERSION`, default `1.0.1`: one to three
   period-separated integers.
 - The app shows both on its screen: "Version 1.0 (build 12)".
 
@@ -283,12 +287,16 @@ The app asks players to update when `Hoss:IosVersion:Recommended` (a dismissible
 `Hoss:IosVersion:Mandatory` (a blocking UPDATE REQUIRED) in Azure App Configuration is above its installed version
 (`GET /api/app-version`, read at launch and on resume; unset means no prompt).
 
-> **Warning: ship the version before you ask for it.** The app compares its own `CFBundleShortVersionString`
-> (`AppInfo.Current.VersionString` = `IOS_MARKETING_VERSION`, default `1.0` for every TestFlight build) with
-> `Hoss:IosVersion:Recommended` / `Hoss:IosVersion:Mandatory`. Raise `IOS_MARKETING_VERSION` and ship that build
-> **before** setting a threshold above it: a `Mandatory` above the newest released version locks **every** player out,
-> even on the newest build. The way out is to unset the key in Azure App Configuration; it takes effect within the
-> store refresh (about 5 min) plus the next app resume.
+**Ship the version before you ask for it.** The app compares its own `CFBundleShortVersionString`
+(`AppInfo.Current.VersionString` = `IOS_MARKETING_VERSION`, default `1.0.1` for every TestFlight build) with
+`Hoss:IosVersion:Recommended` / `Hoss:IosVersion:Mandatory`. Every build of one version reports the same number, so a
+`Mandatory` above the newest released version would lock **every** player out, even on the newest build. The server
+guards against that (#414): it answers no threshold above `AppVersionCeiling.Released`
+(`src/Hoss/Features/GetAppVersion/AppVersionCeiling.cs`, the newest version in the App Store) and logs one warning per
+key and value ("… above the newest App Store version …: ignored"). `Recommended` follows the same rule, since an UPDATE
+AVAILABLE with no update in the store only sends players to a listing with nothing new. So to ask for version 1.1: raise
+`IOS_MARKETING_VERSION`, ship the build, release it in the App Store, raise `Released` (step 7 of
+[Releasing](#releasing)), and only then set the threshold. A threshold set too early does nothing until then.
 
 ## Rotation
 

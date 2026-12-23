@@ -25,7 +25,7 @@
          local build gets. -->
     <ApplicationTitle>Hoss</ApplicationTitle>
     <ApplicationId>com.davidacm.hoss</ApplicationId>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>1.0.1</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
 
     <!-- The Hoss server the app plays on: its API, its hub, and the privacy and support pages opened in Safari. The one

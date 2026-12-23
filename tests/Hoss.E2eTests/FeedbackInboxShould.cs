@@ -76,7 +76,7 @@ public sealed class FeedbackInboxShould(HossAppFixture app)
         await page.GotoAsync($"/feedback-inbox#key={HossAppFixture.InboxKey}");
         await page.Locator("[data-testid=inbox-note]").First.WaitForAsync();
 
-        var file = Path.Combine(Screens.Directory, $"11-feedback-inbox-{theme}-{name}.png");
+        var file = Path.Join(Screens.Directory, $"11-feedback-inbox-{theme}-{name}.png");
         await page.ScreenshotAsync(new() { Path = file, FullPage = true, Animations = ScreenshotAnimations.Disabled });
         (await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > innerWidth"))
           .Should().BeFalse($"the inbox must not scroll sideways at {name} ({theme})");

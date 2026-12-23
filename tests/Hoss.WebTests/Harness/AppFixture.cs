@@ -5,6 +5,8 @@ using Hoss.Features.Bots;
 using Hoss.Features.GetAppVersion;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetFeatures;
+using Hoss.RateLimits;
 using Hoss.Realtime;
 using Hoss.Tables;
 using Microsoft.AspNetCore.SignalR;
@@ -49,6 +51,12 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>The tables' clock (<see cref="TablesInPlay"/>): it moves only when a test advances it, and between tests.</summary>
   public FakeClock TablesClock { get; } = new();
 
+  /// <summary>The rate limits' clock (<see cref="RequestBudget"/>): it moves only when a test advances it.</summary>
+  public FakeClock LimitClock { get; } = new();
+
+  /// <summary>The flags as configured below, put back before each test (a test may switch one).</summary>
+  private IReadOnlyDictionary<string, bool> _flags = new Dictionary<string, bool>();
+
   public async Task InitializeAsync()
   {
     await _sql.StartAsync();
@@ -59,6 +67,9 @@ public sealed class AppFixture : IAsyncLifetime
       // switched off, one new one switched on, the rest unset (their defaults).
       .UseSetting("FeatureManagement:Music", "false")
       .UseSetting("FeatureManagement:HardBot", "true")
+      // The rate limits only log here, as in staging and dev: tests make many calls from one address. RateLimitsShould
+      // switches them on.
+      .UseSetting("FeatureManagement:RateLimits", "false")
       .UseSetting(AppVersionPolicy.RecommendedKey, "1.3.0")
       .UseSetting(AppVersionPolicy.MandatoryKey, "1.1.0")
       .ConfigureServices(services =>
@@ -73,6 +84,7 @@ public sealed class AppFixture : IAsyncLifetime
       services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
       services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
       services.AddSingleton(new TablesInPlay(TablesClock));                     // last registration wins
+      services.AddSingleton(new RequestBudget(LimitClock));                     // last registration wins
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;
@@ -81,6 +93,7 @@ public sealed class AppFixture : IAsyncLifetime
         bots.RevealDelay = TimeSpan.Zero;
       });
     }));
+    _flags = Host.Services.GetRequiredService<FeatureFlags>().All;
   }
 
   /// <summary>The table limits (docs/table-limits.md), as the owner sets them in App Configuration; each test starts with none.</summary>
@@ -100,6 +113,9 @@ public sealed class AppFixture : IAsyncLifetime
     LimitTables(null, null);
     TablesClock.Advance(TablesInPlay.IdleAfter);   // the last test's tables have gone quiet
     Host.Services.GetRequiredService<IOptions<FeedbackInboxSettings>>().Value.InboxKey = InboxKey;
+    Host.Services.GetRequiredService<RequestBudget>().Clear();
+    Host.Services.GetRequiredService<LiveConnections>().Clear();
+    Host.Services.GetRequiredService<FeatureFlags>().Set(_flags);
     return Host.Services.GetRequiredService<IDocumentStore>().Advanced.ResetAllData();
   }
 

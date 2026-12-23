@@ -50,6 +50,13 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
+  RateLimits/                 middleware ahead of the API, /_blazor and /hubs/game (ADR 0012): RateLimitRules (which
+                              requests, the numbers), RequestBudget (fixed UTC windows in memory, per client + overall),
+                              LiveConnections (live connections each address holds at once, refused at negotiate),
+                              ClientAddress (the ingress's X-Forwarded-For entry); the pages' own calls and the host's hub
+                              connections prove Hoss.Shared's RelayKey (reads counted per page by visit id, the rest overall
+                              only); 429 TooManyRequests with the RateLimits flag on (the default, prod), one Warning with it
+                              off (staging, dev and the test hosts pin it off)
   Telemetry/GameMilestones.cs Polecat session listener: one log line per committed GameCreated/PlayerJoined/
                               BotSeated/HandDealt/HandScored/GameWon/RematchStarted/PlayerLeft/BotTookSeat/PlayerReturned/
                               FeedbackSubmitted (docs/telemetry.md; the funnel queries); VisitScope (the request's visit id,
@@ -59,6 +66,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               across the rematch chain with Polecat's masking rules, rebuilds the snapshots), FeedbackRemoval
                               (tombstones a feedback stream, deletes its note); run by Hoss.Web/DataRequests' JasperFx
                               commands redact-player and remove-feedback, which print codes, seats and ids, never a name
+  Keys/                       ASP.NET Core Data Protection's keys in the database (#295): KeyStorage.AddHossDataProtection
+                              (application name Hoss), PolecatKeyRepository (an IXmlRepository over ProtectionKey documents),
+                              so a restart or redeploy keeps the antiforgery cookie and circuits readable
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -106,7 +116,10 @@ src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Co
                               Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
-                              their VisitId), FeatureFlagsSetup.cs
+                              their VisitId), SecurityHeaders.cs (every response's browser security headers: the content
+                              security policy, no framing, nosniff, referrer, permissions, HSTS outside Development; a new
+                              script, style, font or connection from another site needs a line there, or E2E
+                              SecurityPolicyShould fails), FeatureFlagsSetup.cs
                               (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
@@ -258,7 +271,9 @@ command; nothing was written) is re-read and sent again by `GameSession.SendAsyn
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
 (about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
-0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
+0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters. A
+`BotTurn` that lost its race (`ConcurrencyException`) is discarded on every attempt, a retry's too (#402: Wolverine's
+`Discard()` covers the first attempt only; `BotTurnHandler.Configure`).
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
 dropped). `GameChangedDeliveryShould` holds the experiments.
 **Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
@@ -672,6 +687,9 @@ Owner-only facts (operator, contact email, jurisdiction, region, retention, audi
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
 summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+**Terms of use** (`/terms`, `Pages/Legal/Terms.razor`, #295): plain words for a free game with optional tips, linked
+from the support page (not from the landing page's foot). Its effective date is the owner's (`OwnerDetails.TermsEffectiveDate`,
+not in `Missing`); a change to tips, accounts or what players may do updates it in the same PR (`Legal/TermsShould`).
 
 **How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
 `docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
@@ -685,8 +703,8 @@ only takes the replica out of rotation; it answers 503 at its 8 s timeout even w
 faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavailable` ProblemDetails
 (`Features/DatabaseUnavailable`), which the page words as "The game server is busy"; `ServerlessResume` adds
 SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume (dev's free
-serverless one; prod's is **Basic**, always on, where they only cover a failover: keep them). **Prod sizing**
-(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): Basic database, 0..1
+serverless one; prod's is **S0**, always on, where they only cover a failover: keep them). **Prod sizing**
+(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): S0 database, 0..1
 replicas, scale to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
 dev keeps 300 s). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
 A database leaving the free offer does so in its own update first (`infra/scripts/leave-free-tier.sh`, run by the
@@ -783,7 +801,9 @@ prod in none (subject stays the `main` branch), each in its own `concurrency` gr
 only) creates `rg-hoss-staging` from `infra/env/staging.bicepparam` (prod's shape or a bigger `size`; its own registry and
 2 GB-capped telemetry; no shared flag store) through `deploy-azure.yml` (`target: staging`, environment `staging`), runs
 `tools/Hoss.Load` against it, saves the run's metrics and queries, and **always deletes the group**; never prod
-(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Owner setup: `owner-setup.sh --staging`.
+(`.github/scripts/load-test.sh` guards, tested by `tests/scripts/load-test.test.sh`). Its `report` job (the only one with
+`issues: write`) posts every run's settings and numbers as one comment on #99 (#412); the wiki's Load test summary page
+is updated from it by hand ([`docs/staging.md`](docs/staging.md#the-wiki-summary)). Owner setup: `owner-setup.sh --staging`.
 
 **Deploy smoke tests** (`.github/workflows/deploy-azure.yml`, for prod and dev): after `infra/scripts/wait-ready.sh` sees `/health/ready`
 answer 200, the deploy job
@@ -858,8 +878,12 @@ a title it does not know. Content endpoints for shouts and coach text wait until
   commit 2+ = the implementation. Never mix both in one commit. Before changing existing code, first add
   tests that pin its current behaviour.
 - **Bugs:** reproduce with a failing test through a real entry point first; keep it as a regression test.
+- **Paths from known relative parts use `Path.Join`, not `Path.Combine`** (#176): Combine drops its earlier parts when a
+  later one is rooted, so CodeQL flags every call; `PathJoinShould` keeps the tests free of it.
 - **Report faithfully:** a PR states what was actually run, with real test counts, and which suites were left to CI.
 - PRs that resolve an issue say `Closes #N`.
+- **In a cloud sandbox** (GraphQL and `gh pr` refused, blocked hosts, no artifacts, no Playwright download): the
+  workarounds are in [`docs/remote-sessions.md`](docs/remote-sessions.md). Read it before fighting a tool.
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
   music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.

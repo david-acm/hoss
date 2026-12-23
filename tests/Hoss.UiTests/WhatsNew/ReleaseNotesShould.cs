@@ -140,7 +140,7 @@ public sealed class ReleaseNotesShould
   [Fact]
   public void NameOnlyRealFlagsInTheRepositorysNotes()
   {
-    foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "release-notes"), "*.md"))
+    foreach (var file in Directory.EnumerateFiles(Path.Join(RepositoryRoot(), "release-notes"), "*.md"))
       if (ReleaseNoteParser.Parse(File.ReadAllText(file))?.Flag is { } flag)
         HossFeatures.Defaults.Should().ContainKey(flag, $"{Path.GetFileName(file)} names a flag HossFeatures defines");
   }
@@ -148,7 +148,7 @@ public sealed class ReleaseNotesShould
   [Fact]
   public void PutTheHardBotsNoteBehindItsFlag()
   {
-    ReleaseNoteParser.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "release-notes", "2026-12-15-hard-bots.md")))!.Flag
+    ReleaseNoteParser.Parse(File.ReadAllText(Path.Join(RepositoryRoot(), "release-notes", "2026-12-15-hard-bots.md")))!.Flag
       .Should().Be(HossFeatures.HardBot);
   }
 
@@ -163,7 +163,7 @@ public sealed class ReleaseNotesShould
   [Fact]
   public void BuildInEveryPlayersNoteOfTheRepository()
   {
-    var folder = Path.Combine(RepositoryRoot(), "release-notes");
+    var folder = Path.Join(RepositoryRoot(), "release-notes");
     var expected = Directory.EnumerateFiles(folder, "*.md")
       .Select(f => ReleaseNoteParser.Parse(File.ReadAllText(f)))
       .Where(n => n is { ForPlayers: true })
@@ -175,14 +175,14 @@ public sealed class ReleaseNotesShould
   [Fact]
   public void NameEachNoteFileAfterItsId()
   {
-    foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "release-notes"), "*.md"))
+    foreach (var file in Directory.EnumerateFiles(Path.Join(RepositoryRoot(), "release-notes"), "*.md"))
       ReleaseNoteParser.Parse(File.ReadAllText(file))?.Id.Should().Be(Path.GetFileNameWithoutExtension(file), $"{Path.GetFileName(file)} is named after its id");
   }
 
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

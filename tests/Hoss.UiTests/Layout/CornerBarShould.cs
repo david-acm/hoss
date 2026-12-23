@@ -197,7 +197,7 @@ public sealed class CornerBarShould : UiTest
     // Each round button's CSS: 44px square (CornerBar's and FeedbackButton's own), so a thumb finds it on a phone.
     foreach (var (file, selector) in new[] { ("CornerBar.razor.css", ".corner-button {"), ("FeedbackButton.razor.css", ".feedback-open {") })
     {
-      var css = File.ReadAllText(Path.Combine(Repository.Root(), "src", "Hoss.Ui", "Layout", file));
+      var css = File.ReadAllText(Path.Join(Repository.Root(), "src", "Hoss.Ui", "Layout", file));
       var rule = css[css.IndexOf(selector, StringComparison.Ordinal)..];
       rule = rule[..rule.IndexOf('}')];
       rule.Should().Contain("width: 44px;").And.Contain("height: 44px;", $"{file} keeps a 44px target");
@@ -220,7 +220,7 @@ public sealed class CornerBarShould : UiTest
   [Fact]
   public void SitInTheLayoutOfEveryPage()
   {
-    var layout = File.ReadAllText(Path.Combine(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"));
+    var layout = File.ReadAllText(Path.Join(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"));
 
     layout.Should().Contain("<CornerBar />", "landing, lobby and table all carry the same corner");
     layout.Should().NotContain("<FeedbackButton />", "the feedback button is the corner bar's, not a second one");

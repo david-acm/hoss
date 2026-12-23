@@ -16,6 +16,13 @@
 #   queries <rg> <start> <end> <out-dir>   the saved telemetry queries (docs/telemetry/*.kql) into <out-dir>/queries/
 #                                (env QUERY_DELAY_SECONDS: wait for ingestion first, default 0)
 #   summary <out-dir>            markdown for the job summary from <out-dir>/summary.json and <out-dir>/metrics/
+#   comment <out-dir>            markdown for the run's comment on #99 (#412): what was measured, the settings, the main
+#                                calls' p50/p95, errors, games, the stop reason, peak database and app load, whether
+#                                staging was kept, and one row for the wiki's summary (env REF, SHA, SCENARIO, TABLES,
+#                                RAMP_PER_MINUTE, BOT_SHARE, DURATION, SIZE, KEEP, DEPLOY_RESULT, LOAD_RESULT,
+#                                TEARDOWN_RESULT, RUN_URL)
+#   post <body-file>             post it on #99 (env GH_TOKEN, GITHUB_REPOSITORY, REPORT_ISSUE default 99); a refused
+#                                call is a warning, never a red run
 #   teardown <rg>                delete the staging group (after the same guard) and check it is gone or deleting
 #   wait-gone <rg>               before a deploy: wait for a group the last run left deleting to go (after the same guard)
 #                                (env TEARDOWN_POLLS x TEARDOWN_POLL_SECONDS, default 40 x 15 s)
@@ -229,6 +236,147 @@ summary() {
   fi
 }
 
+# Each size's database and app, as infra/env/staging.bicepparam and the workflow's `size` input set them.
+size_shape() {
+  case "$1" in
+    prod-shape) echo "S0 database, 0.5 vCPU" ;;
+    s0) echo "S0 database, 0.5 vCPU" ;;
+    s1) echo "S1 database, 0.5 vCPU" ;;
+    s2) echo "S2 database, 0.5 vCPU" ;;
+    bigger-cpu) echo "Basic database, 1 vCPU" ;;
+    s1-bigger-cpu) echo "S1 database, 1 vCPU" ;;
+    *) echo "unknown shape" ;;
+  esac
+}
+
+# The peak of one captured metric (the largest per-minute maximum; for RestartCount the sum of the totals), or nothing
+# when the file is missing or holds no data points.
+metric_peak() {
+  local file="$1" how="${2:-max}"
+  [ -f "$file" ] || return 0
+  jq -r --arg how "$how" '[.value[]?.timeseries[]?.data[]?] as $d
+    | if $how == "total" then ([$d[] | .total // empty] | if length > 0 then add else empty end)
+      else ([$d[] | .maximum // empty] | max // empty) end' "$file" 2>/dev/null || true
+}
+
+# The run's comment on #99 (#412): enough to quote the run from the issue alone, passed, failed or stopped early.
+comment() {
+  local out="$1" json="$1/summary.json" log="$1/runner.log" m="$1/metrics"
+  local sha="${SHA:-}" short ref="${REF:-?}" run_url="${RUN_URL:-}" run_id switches staging settings
+  short="${sha:0:7}"; run_id="${run_url##*/}"
+  switches="$( { grep -E '^(push payload|experiment): ' "$log" 2>/dev/null || true; } | paste -sd ';' - | sed 's/;/; /g')"
+  settings="${SCENARIO:-?}, ${TABLES:-?} tables${RAMP_PER_MINUTE:+, +$RAMP_PER_MINUTE tables a minute}${BOT_SHARE:+, bot share $BOT_SHARE}, ${DURATION:-?}, size ${SIZE:-?} ($(size_shape "${SIZE:-}"))"
+  if [ "${KEEP:-false}" = true ]; then staging="kept (\`keep: true\`): it costs money until it is deleted"
+  elif [ "${TEARDOWN_RESULT:-}" = success ]; then staging="deleted"
+  elif [ "${TEARDOWN_RESULT:-}" = failure ] || [ "${TEARDOWN_RESULT:-}" = cancelled ]; then staging="the delete failed: check rg-hoss-staging"
+  else staging="not created (the guard stopped the run)"; fi
+
+  # Peak load, by label; a metric with no data is named under "Could not be read".
+  local labels=() values=() missing=() v label file how unit
+  while IFS='|' read -r label file how unit; do
+    v="$(metric_peak "$m/$file.json" "$how")"
+    if [ -z "$v" ]; then missing+=("$label"); continue; fi
+    case "$unit" in
+      pct) v="$(jq -rn --argjson v "$v" '($v * 10 | round / 10 | tostring) + "%"')" ;;
+      cores) v="$(jq -rn --argjson v "$v" '($v / 1e9 * 100 | round / 100 | tostring) + " cores"')" ;;
+      mib) v="$(jq -rn --argjson v "$v" '($v / 1048576 | round | tostring) + " MiB"')" ;;
+      count) v="$(jq -rn --argjson v "$v" '$v | round | tostring')" ;;
+    esac
+    labels+=("$label"); values+=("$v")
+  done <<'METRICS'
+Database DTU|sql-dtu_consumption_percent|max|pct
+Database CPU|sql-cpu_percent|max|pct
+Database log write|sql-log_write_percent|max|pct
+App CPU|app-UsageNanoCores|max|cores
+App memory|app-WorkingSetBytes|max|mib
+App restarts|app-RestartCount|total|count
+METRICS
+
+  echo "<!-- load-run ${run_id:-?} -->"
+  echo "### Load run [${run_id:-?}](${run_url:-#})"
+  echo
+  echo "- **Measured:** \`$ref\` at \`${short:-?}\` (\`${sha:-?}\`)"
+  echo "- **Switches:** ${switches:-none printed}"
+  echo "- **Settings:** $settings"
+  echo "- **Jobs:** deploy: ${DEPLOY_RESULT:-?}, load: ${LOAD_RESULT:-?}"
+  echo "- **Staging:** $staging"
+  local have_summary=false
+  if [ -f "$json" ] && jq -e . "$json" >/dev/null 2>&1; then have_summary=true; fi
+  if $have_summary; then
+    jq -r '
+      def ms: if . == null then "" elif . >= 1000 then ((. / 100 | round) / 10 | tostring | if test("\\.") then . else . + ".0" end) + " s"
+              else (. | round | tostring) + " ms" end;
+      ([.routes[]? | .errors] | add // 0) as $err | ([.routes[]? | .count] | add // 0) as $calls
+      | "- **Outcome:** \(if .parameters.stoppedBecause then "stopped early: \(.parameters.stoppedBecause)" else "ran the full duration" end); \(.games) games, \(.tables.Finished // 0) tables finished, \(.tables.Stopped // 0) stopped by the run'"'"'s end, \((.tables.SetupFailed // 0) + (.tables.Stalled // 0) + (.tables.Stuck // 0)) failed to set up, stalled or stuck",
+        "- **Errors:** \($err) of \($calls) calls",
+        "",
+        "| Call | Count | p50 | p95 | Errors |",
+        "|---|---|---|---|---|",
+        (def row($name; $s): if $s then "| \($name) | \($s.count) | \($s.p50Ms | ms) | \($s.p95Ms | ms) | \($s.errors) |" else empty end;
+         row("Card play"; .steps["play-card"]),
+         row("Bid"; .steps.bid),
+         row("Game re-read (`GET /api/games/{id}`)"; .routes["GET /api/games/{id}"]),
+         row("Push to re-read"; .pushToReread)),
+        (.botMoves.latenessMs | if . and .count > 0 then "| Bot lateness | \(.count) | \(.p50Ms | ms) | \(.p95Ms | ms) | |" else empty end)' "$json"
+  else
+    echo
+    echo "No \`summary.json\`: the runner did not finish, so there are no client numbers (see the run's log and artifact)."
+  fi
+  echo
+  if [ "${#labels[@]}" -gt 0 ]; then
+    echo "**Peak load (per-minute maximum over the run)**"
+    echo
+    [ ! -f "$m/database.json" ] || { jq -r '"Database: \(.tier // "?") \(.name // "?"), \(.capacity // "?")"' "$m/database.json" 2>/dev/null || true; echo; }
+    echo "| Measure | Peak |"
+    echo "|---|---|"
+    for i in "${!labels[@]}"; do echo "| ${labels[$i]} | ${values[$i]} |"; done
+    echo
+    if [ "${#missing[@]}" -gt 0 ]; then
+      local joined; joined="$(printf '%s, ' "${missing[@]}")"
+      echo "Could not be read: ${joined%, }."; echo
+    fi
+  else
+    echo "No platform metrics were read (no database or app load)."
+    echo
+  fi
+
+  # One row for the wiki's load-test summary (docs/staging.md#the-wiki-summary): pasted there by hand.
+  local dtu="" i
+  for i in "${!labels[@]}"; do [ "${labels[$i]}" != "Database DTU" ] || dtu="${values[$i]}"; done
+  echo "<details><summary>Row for the wiki's load-test summary</summary>"
+  echo
+  echo '```'
+  if $have_summary; then
+    jq -r --arg run "[${run_id:-?}](${run_url:-#})" --arg ref "\`$ref\` @ \`${short:-?}\`" --arg sw "${switches:--}" \
+      --arg size "${SIZE:-?}" --arg tables "${TABLES:-?}${RAMP_PER_MINUTE:+, +$RAMP_PER_MINUTE/min}" --arg dtu "${dtu:-?}" '
+      def ms: if . == null then "?" elif . >= 1000 then ((. / 100 | round) / 10 | tostring | if test("\\.") then . else . + ".0" end) + " s"
+              else (. | round | tostring) + " ms" end;
+      ([.routes[]? | .errors] | add // 0) as $err | ([.routes[]? | .count] | add // 0) as $calls
+      | "| \(.parameters.startedAt[0:10]) | \($run) | \($ref) | \($sw) | \(.parameters.scenario) | \($size) | \($tables) | \(.parameters.duration) | \(if .parameters.stoppedBecause then "early" else "full" end) | \($dtu) | \(.steps["play-card"].p50Ms | ms) / \(.steps["play-card"].p95Ms | ms) | \(.botMoves.latenessMs.p50Ms | ms) / \(.botMoves.latenessMs.p95Ms | ms) | \($err) of \($calls) |"' "$json"
+  else
+    echo "| $(date -u +%Y-%m-%d) | [${run_id:-?}](${run_url:-#}) | \`$ref\` @ \`${short:-?}\` | ${switches:--} | ${SCENARIO:-?} | ${SIZE:-?} | ${TABLES:-?}${RAMP_PER_MINUTE:+, +$RAMP_PER_MINUTE/min} | ${DURATION:-?} | no summary | ${dtu:-?} | - | - | - |"
+  fi
+  echo '```'
+  echo
+  echo "</details>"
+}
+
+# Posts <body-file> as one comment on the report issue. GitHub refusing it (no token, no permission, an outage) is a
+# warning: the run's numbers are still in its summary and artifact.
+post_comment() {
+  local body="$1" repo="${GITHUB_REPOSITORY:-}" issue="${REPORT_ISSUE:-99}" input err url
+  [ -f "$body" ] || err "no comment file $body"
+  if [ -z "${GH_TOKEN:-}" ] || [ -z "$repo" ]; then warn "no GH_TOKEN or repository: the run was not posted on #$issue"; return 0; fi
+  input="$(mktemp)"; err="$(mktemp)"
+  jq -n --rawfile b "$body" '{body: $b}' > "$input"
+  if url="$(gh api -X POST "repos/$repo/issues/$issue/comments" --input "$input" 2> "$err" | jq -r '.html_url // empty')"; then
+    echo "posted on #$issue: ${url:-?}"
+  else
+    warn "could not comment on #$issue: $(tr -d '\r' < "$err" | tail -n1 | cut -c1-300)"
+  fi
+  rm -f "$input" "$err"
+}
+
 teardown() {
   local group="$1" polls="${TEARDOWN_POLLS:-40}" interval="${TEARDOWN_POLL_SECONDS:-15}" apps other ws state
   guard_group "$group"
@@ -298,7 +446,9 @@ case "$cmd" in
   metrics) [ $# -eq 4 ] || err "usage: load-test.sh metrics <rg> <start> <end> <out-dir>"; capture_metrics "$@" ;;
   queries) [ $# -eq 4 ] || err "usage: load-test.sh queries <rg> <start> <end> <out-dir>"; capture_queries "$@" ;;
   summary) [ $# -eq 1 ] || err "usage: load-test.sh summary <out-dir>"; summary "$1" ;;
+  comment) [ $# -eq 1 ] || err "usage: load-test.sh comment <out-dir>"; comment "$1" ;;
+  post) [ $# -eq 1 ] || err "usage: load-test.sh post <body-file>"; post_comment "$1" ;;
   teardown) [ $# -eq 1 ] || err "usage: load-test.sh teardown <rg>"; teardown "$1" ;;
   wait-gone) [ $# -eq 1 ] || err "usage: load-test.sh wait-gone <rg>"; wait_gone "$1" ;;
-  *) echo "usage: load-test.sh inputs|group|fqdn|run|metrics|queries|summary|teardown|wait-gone ... (see the header)" >&2; exit 2 ;;
+  *) echo "usage: load-test.sh inputs|group|fqdn|run|metrics|queries|summary|comment|post|teardown|wait-gone ... (see the header)" >&2; exit 2 ;;
 esac

@@ -4,14 +4,14 @@
 #   build_number    = RUN_NUMBER (github.run_number of the release workflow): CFBundleVersion / ApplicationVersion.
 #                     App Store Connect needs it to rise with every upload of the same version; the run number of one
 #                     workflow only ever goes up. A re-run (same run number) is refused by Apple: dispatch a new run.
-#   display_version = MARKETING_VERSION (default 1.0): CFBundleShortVersionString / ApplicationDisplayVersion.
+#   display_version = MARKETING_VERSION (default 1.0.1): CFBundleShortVersionString / ApplicationDisplayVersion.
 #
 # Inputs (env): RUN_NUMBER (required), MARKETING_VERSION (optional).
 # Outputs: key=value lines on stdout, and appended to $GITHUB_OUTPUT when set.
 set -euo pipefail
 
 RUN_NUMBER="${RUN_NUMBER:-}"
-MARKETING_VERSION="${MARKETING_VERSION:-1.0}"
+MARKETING_VERSION="${MARKETING_VERSION:-1.0.1}"
 
 die() { echo "::error title=iOS version::$*" >&2; exit 1; }
 emit() {
