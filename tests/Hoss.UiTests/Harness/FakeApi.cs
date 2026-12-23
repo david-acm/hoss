@@ -38,6 +38,9 @@ public sealed class FakeApi : HttpMessageHandler
   /// <summary>The visit id (<c>X-Hoss-Visit</c>) each request carried, in request order; null when it sent none.</summary>
   public List<string?> Visits { get; } = [];
 
+  /// <summary>The device id (<c>X-Hoss-Device</c>) each request carried, in request order; null when it sent none.</summary>
+  public List<(HttpMethod Method, string PathAndQuery, string? Device)> Devices { get; } = [];
+
   /// <summary>The usage events (<c>POST /api/usage</c>) the UI reported, in order: (event, flag).</summary>
   public IReadOnlyList<(string? Event, string? Flag)> Usage =>
   [
@@ -119,6 +122,8 @@ public sealed class FakeApi : HttpMessageHandler
     SeatTokens.Add((request.Method, request.RequestUri.PathAndQuery,
       request.Headers.TryGetValues(Hoss.Domain.SeatToken.Header, out var tokens) ? tokens.Single() : null));
     Visits.Add(request.Headers.TryGetValues(Hoss.Features.Usage.Visit.Header, out var visits) ? visits.Single() : null);
+    Devices.Add((request.Method, request.RequestUri.PathAndQuery,
+      request.Headers.TryGetValues(Hoss.Features.Usage.Device.Header, out var devices) ? devices.Single() : null));
     InboxKeys.Add((request.Method, request.RequestUri.PathAndQuery,
       request.Headers.TryGetValues(Hoss.Features.FeedbackInbox.InboxKey.Header, out var keys) ? keys.Single() : null));
 

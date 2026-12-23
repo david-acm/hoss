@@ -33,6 +33,32 @@ public class VisitScopeShould
     seen.Should().Be(First);
   }
 
+  [Fact]
+  public void Hold_the_device_with_the_visit_then_restore_the_ones_before()
+  {
+    using (VisitScope.Begin(First, Second))
+    {
+      VisitScope.Current.Should().Be(First);
+      VisitScope.CurrentDevice.Should().Be(Second);
+
+      using (VisitScope.Begin(Second))
+        VisitScope.CurrentDevice.Should().BeNull("a visit begun without a device has none");
+
+      VisitScope.CurrentDevice.Should().Be(Second);
+    }
+
+    VisitScope.CurrentDevice.Should().BeNull();
+  }
+
+  [Theory]
+  [InlineData("0b7e5c1d-0000-4000-8000-000000000001", true)]
+  [InlineData(null, false)]
+  [InlineData("", false)]
+  [InlineData("Ann's phone", false)]
+  [InlineData("00000000-0000-0000-0000-000000000000", false)]
+  public void Read_only_a_real_device_id_from_the_header(string? value, bool real) =>
+    Device.Parse(value).Should().Be(real ? First : null);
+
   [Theory]
   [InlineData("0b7e5c1d-0000-4000-8000-000000000001", true)]
   [InlineData(null, false)]

@@ -156,6 +156,18 @@ the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inb
 its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention); a note keeps it
 as long as the note.
 
+### Devices
+
+The **device id** counts distinct devices: a random GUID the UI makes the first time a visit starts on a browser or in the
+iOS app and keeps in localStorage `hoss-device` (`PlayerMemory.RecallDeviceAsync`, called by `Layout/VisitKeeper`), never
+derived from anything about the player or the device. `GameSession.UseDevice` sends it as the `X-Hoss-Device` header on
+every API call from then on (`Hoss.Shared/Features/Usage/Device`), so the calls a page makes before its first render (the
+first read of a game it opened on) have none. `UseHossVisits` puts it on the request's span as `enduser.pseudo.id`, which
+Application Insights reads as **`user_Id`**, and runs the request from it (`VisitScope.CurrentDevice`), so
+`HossLogProcessor` stamps it on the milestone and usage customEvents as `user_Id` too. It is not stored with feedback or in
+the event store. A device whose storage is cleared (or a private window, or a reinstalled app) gets a new one, and one
+person on a phone and a laptop is two devices, so read it as devices, not people. Before it shipped, `user_Id` is empty.
+
 ### Usage events
 
 `POST /api/usage` `{visitId, event, flag?}` (`Features/Usage/UsageEndpoint`) is how the UI says what a player did that no
@@ -417,22 +429,24 @@ firsts
 | order by Visits desc
 ```
 
-**Visits per day** (distinct visits, and how many of them took a seat; a visit is a page load or an app launch, not a
-person; `visits-per-day.kql`):
+**Visits and devices per day** (distinct visits, how many of them took a seat, and distinct devices; a visit is a page
+load or an app launch, a device a browser or an app install, neither a person; `visits-per-day.kql`):
 
 ```kusto
-// Visits per day (UTC), over 30 days: every visit id seen on a usage event, a milestone or an API request, and how many
-// of those visits took a seat. A visit is one page load or app launch, so one person who reloads counts twice; there is no
-// id that outlives a visit (docs/telemetry.md#visits). Curl smoke games send no visit and are not counted.
+// Visits and devices per day (UTC), over 30 days: every visit id seen on a usage event, a milestone or an API request,
+// how many of those visits took a seat, and the distinct device ids (user_Id) among them. A visit is one page load or app
+// launch; a device is one browser or app install (docs/telemetry.md#devices), empty before the device id shipped. Curl
+// smoke games send neither and are not counted.
 let since = ago(30d);
 union
   (customEvents | where timestamp > since and name startswith "Hoss."
-                | project timestamp, VisitId = tostring(customDimensions.VisitId),
+                | project timestamp, VisitId = tostring(customDimensions.VisitId), Device = user_Id,
                           Seated = tostring(customDimensions.Milestone) == "PlayerJoined"),
   (requests | where timestamp > since
-            | project timestamp, VisitId = tostring(customDimensions["hoss.visit_id"]), Seated = false)
+            | project timestamp, VisitId = tostring(customDimensions["hoss.visit_id"]), Device = user_Id, Seated = false)
 | where isnotempty(VisitId)
-| summarize Visits = dcount(VisitId), VisitsThatSat = dcountif(VisitId, Seated) by Day = bin(timestamp, 1d)
+| summarize Visits = dcount(VisitId), VisitsThatSat = dcountif(VisitId, Seated), Devices = dcountif(Device, isnotempty(Device))
+         by Day = bin(timestamp, 1d)
 | order by Day desc
 ```
 

@@ -10,6 +10,12 @@ public static class Tags
   public const string VisitId = "hoss.visit_id";
 
   /// <summary>
+  /// The device (<see cref="Features.Usage.Device"/>): OpenTelemetry's pseudonymous user id, which the Azure Monitor
+  /// exporter reads as Application Insights' <c>user_Id</c>.
+  /// </summary>
+  public const string UserId = "enduser.pseudo.id";
+
+  /// <summary>
   /// The session id the Azure Monitor exporter reads as Application Insights' <c>session_Id</c>: the visit. Not
   /// OpenTelemetry's <c>session.id</c>, which the exporter keeps as a plain custom dimension, so <c>session_Id</c> was empty.
   /// </summary>

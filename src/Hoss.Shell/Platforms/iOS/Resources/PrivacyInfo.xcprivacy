@@ -3,7 +3,8 @@
   Apple's privacy manifest. The required-reason entries are the minimum .NET MAUI itself needs
   (https://aka.ms/maui-privacy-manifest). The collected data types are what the game sends to the Hoss server, from
   docs/privacy-inventory.md ("In the iOS app"): the player name, the game's moves, feedback, the server's request
-  diagnostics and their timings, and the usage events (POST /api/usage, read for analytics only). None is linked to an identity (there are no accounts) and nothing tracks. A draft the owner confirms
+  diagnostics and their timings, the usage events (POST /api/usage, read for analytics only) and the random device id
+  (X-Hoss-Device, analytics only). None is linked to an identity (there are no accounts) and nothing tracks. A draft the owner confirms
   with the App Privacy answers (docs/ios-release.md#app-privacy-draft-for-the-owner-not-submitted); keep the two in step.
 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -90,6 +91,21 @@
         <dict>
             <key>NSPrivacyCollectedDataType</key>
             <string>NSPrivacyCollectedDataTypeProductInteraction</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypeTracking</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array>
+                <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+            </array>
+        </dict>
+        <!-- The device id (X-Hoss-Device): a random id the app makes on first launch and keeps in its web view's storage
+             (hoss-device), sent with the app's calls so the telemetry counts distinct devices a day (user_Id). Made from
+             nothing about the player or the device, tied to no account, never shared: Analytics only. -->
+        <dict>
+            <key>NSPrivacyCollectedDataType</key>
+            <string>NSPrivacyCollectedDataTypeDeviceID</string>
             <key>NSPrivacyCollectedDataTypeLinked</key>
             <false/>
             <key>NSPrivacyCollectedDataTypeTracking</key>
