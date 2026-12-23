@@ -26,7 +26,7 @@ emit() {
 MODE="${1:-}"
 REPO="${REPO:-}"
 BUILD_NUMBER="${BUILD_NUMBER:-}"
-DISPLAY_VERSION="${DISPLAY_VERSION:-1.0}"
+DISPLAY_VERSION="${DISPLAY_VERSION:-1.0.1}"
 PRS="${PRS:-}"
 RUN_URL="${RUN_URL:-}"
 [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "REPO must be owner/name, got '$REPO'"
