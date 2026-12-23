@@ -128,6 +128,10 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
   public static TableCue None { get; } = new([], []);
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
+
+  /// <summary>This cue and <paramref name="other"/> as one, from the same moment: taps too close together merge.</summary>
+  public TableCue With(TableCue other) =>
+    new([.. Tones, .. other.Tones], TableCues.Merge([.. Buzzes, .. other.Buzzes]), CollectEnds ?? other.CollectEnds);
 }
 
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
@@ -149,6 +153,32 @@ public static class TableCues
 
   /// <summary>Your move's sound and pattern come this long after the moment they follow.</summary>
   public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
+
+  /// <summary>
+  /// Your dealt cards landing one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart), timed from
+  /// the deal starting on screen: with a new hand, or when the pairing reveal releases the deal it held back (issue 444).
+  /// </summary>
+  public static TableCue Deal(TableView view, CueTiming timing)
+  {
+    if (!view.Seated)
+      return TableCue.None;
+    var order = TableMotion.DealStep(view, view.MySeat, 0);
+    var at = Enumerable.Range(0, view.Hand.Count).Select(i => timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight).ToList();
+    return new([.. at.Select(t => new Tone(Sound.Deal, t))], Merge(at.Select(t => new Buzz(Pattern.Deal, t))));
+  }
+
+  /// <summary>
+  /// The deal the pairing reveal held back, as it is released (issue 444): its cards' taps, then your move's, the way
+  /// <see cref="For"/> plays a deal seen live, since nothing was played while the reveal was up.
+  /// </summary>
+  public static TableCue ReleasedDeal(TableView view, CueTiming timing)
+  {
+    var deal = Deal(view, timing);
+    if (!view.IsMyMove)
+      return deal;
+    var at = deal.Tones.Count == 0 ? TimeSpan.Zero : deal.Tones.Max(t => t.At) + TurnGap;
+    return new([.. deal.Tones, new(Sound.Turn, at)], Merge([.. deal.Buzzes, new(Pattern.Turn, at)]));
+  }
 
   /// <summary>
   /// The cue for <paramref name="after"/> replacing <paramref name="before"/> on screen (null: the page just opened,
@@ -208,14 +238,9 @@ public static class TableCues
 
     if (!sameHand && after.Stage == GameStage.Bidding && after.Seated)
     {
-      // Your dealt cards land one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart).
-      var order = TableMotion.DealStep(after, after.MySeat, 0);
-      for (var i = 0; i < after.Hand.Count; i++)
-      {
-        var at = timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight;
-        tones.Add(new(Sound.Deal, at));
-        buzzes.Add(new(Pattern.Deal, at));
-      }
+      var deal = Deal(after, timing);
+      tones.AddRange(deal.Tones);
+      buzzes.AddRange(deal.Buzzes);
     }
     else if (sameHand && TrickTaken(before, after))
     {

@@ -239,6 +239,50 @@ owner's, by hand in App Store Connect.
 Before a build goes to external testers or the App Store, run the [device checklist](device-checklist.md) on a real
 iPhone and iPad and record the result in the release's issue or PR.
 
+**Before you submit (#415).** The device checklist covers how the app behaves; this one covers what is live and what we claim about it. Build 112
+went to review with tips already on in production (nobody had checked the tip products went with it), a support page
+calling Hoss open source with no licence in the repository, and a privacy policy whose date had not moved when the tip
+details were added. Copy the block below into the release's issue or PR and fill it in before **Submit for Review**.
+The App Store Connect lines are the owner's: only the owner can see or change them there.
+
+```markdown
+## Before you submit: <version> (build <N>)
+
+**Flags live in production** (`az appconfig feature list --name "$STORE" --label '\0' --auth-mode login -o table`: prod
+reads the flags with no label, and without `--label` the list mixes in dev's; an unset flag is its default in
+`HossFeatures`, `docs/feature-flags.md`)
+- [ ] Each flag that is on in prod works in this build (a flag the build doesn't know does nothing; one it shows needs
+      the build's screens and words ready): <flags on>
+- [ ] `TipJar` on: each tip product (`com.davidacm.hoss.tip.coffee`, `.pizza`, `.feast`, `NativeTipStore.ProductIds`)
+      is Approved in App Store Connect; a product that is new since the last release is attached to this version
+      instead, so it goes to review with it (owner)
+- [ ] No flag needs to be switched before or after the release; or, which and when: <…>
+
+**Public claims** (true of this build and of what is live)
+- [ ] Free, no ads, nothing to buy to play: the support page, the terms ("Free to play"), the store description
+- [ ] Nothing sold: the privacy policy says "we don't sell your data", and tips are optional, handled by Apple in the
+      app and by Ko-fi on the web
+- [ ] Source: nothing calls Hoss open source while `LICENSE` reserves all rights (support page, README, store text)
+- [ ] The store listing (`store/<locale>/*.txt`) and the review notes (`store/review-notes.txt`) match the build
+- [ ] The iOS build shows no Ko-fi or other outside payment link (tips there are Apple's in-app purchases only:
+      `Tips.OutsideLink`, and pages the app opens in Safari carry `from=ios`, #420)
+- [ ] The privacy policy and the terms say the same about what is collected (a tip, an email, a name, a message)
+
+**Privacy policy** (`/privacy`, `src/Hoss.Ui/Pages/Legal/Privacy.razor`)
+- [ ] Its effective date (`OwnerDetails.EffectiveDate`) is on or after the last change to what it describes
+      (`PolicyDateShould` fails a change to its stored items without a new date)
+- [ ] Its list of stored items and every count of them in words agree ("up to N things", the iOS app section)
+- [ ] Everything new since the last submission that is collected, stored or sent is in the policy and in
+      `docs/privacy-inventory.md`
+
+**App Store privacy answers** (owner, App Store Connect → App Privacy)
+- [ ] Each data type and purpose matches the App Privacy draft in `docs/ios-release.md`, `docs/privacy-inventory.md`
+      and `PrivacyInfo.xcprivacy` (`PrivacyManifestShould`)
+- [ ] "Linked to you" and "Tracking" answers re-read for anything new (an identifier, a new event)
+```
+
+A line that does not hold is fixed before the submission, or said in the issue with the owner's decision.
+
 6. **When a build goes to the App Store** (or a TestFlight build testers will keep installed), record what it sends as
    the server's baseline ([ADR 0009](decisions/0009-app-api-compatibility.md)), from a checkout of the commit the build
    was made from (its run's commit), and bring the file to `main` in a PR:
@@ -367,12 +411,23 @@ in step); the owner reviews it and submits the answers:
     bots, friends or joined) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
     telemetry dashboard, never stored in the database (purpose: **Analytics** only, since nothing in the app depends
     on them: `GameSession.SendUsageAsync` ignores the answer; not linked; not tracking). The owner's decision.
-  - Not collected: contact info, location, identifiers, purchases, other usage data, advertising data, contacts,
+  - *Identifiers → Device ID*: the app's random device id (`X-Hoss-Device`, kept in the web view's storage as
+    `hoss-device`, made on first launch; `Hoss.Shared/Features/Usage/Device`), sent with every call from the start of a
+    launch so the telemetry counts distinct devices a day (`user_Id`). Made from nothing about the player or the device
+    (it is not the IDFA or the IDFV), not shared with anyone (purpose: **Analytics** only; not linked; not tracking). The
+    owner's decision; see "Linked to the user" below.
+  - Not collected: contact info, location, user IDs, purchases, other usage data, advertising data, contacts,
     health, financial info. The visit id is made at random at each launch, kept in no storage and derived from
     nothing about the player or the device, so it is neither a *User ID* nor a *Device ID*.
   - Stored on the device (the seat and its token, the theme in the web view's localStorage) is not "collected" in
     Apple's sense, since it never leaves the device except as the game's own calls.
-  - "Linked to the user": no, there are no accounts; the name is whatever the player types. "Tracking": no.
+  - "Linked to the user": no, there are no accounts; the name is whatever the player types. "Tracking": no. With the
+    device id, a device's diagnostics and usage events can be read together across launches, and its milestones name
+    the game and seat it joined, whose stored name is whatever the player typed. Apple counts data as linked when it
+    is tied to the user's identity "via their account, device, or other details"; the draft answers "not linked"
+    because the id names no person and no account. If the owner reads Apple's wording more strictly, *Device ID*,
+    *Other Diagnostic Data*, *Performance Data* and *Product Interaction* move to "Data Linked to You", and
+    `PrivacyInfo.xcprivacy`'s `NSPrivacyCollectedDataTypeLinked` turns true for them (and `PrivacyManifestShould` with it).
   - The privacy policy URL for the listing: `https://<site>/privacy` (it now covers the app: section "The iOS app");
     support URL: `https://<site>/support`. The owner's details in `OwnerDetails.cs` must be filled in first, or both
     pages show draft placeholders.
