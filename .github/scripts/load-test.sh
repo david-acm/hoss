@@ -239,7 +239,7 @@ summary() {
 # Each size's database and app, as infra/env/staging.bicepparam and the workflow's `size` input set them.
 size_shape() {
   case "$1" in
-    prod-shape) echo "Basic database, 0.5 vCPU" ;;
+    prod-shape) echo "S0 database, 0.5 vCPU" ;;
     s0) echo "S0 database, 0.5 vCPU" ;;
     s1) echo "S1 database, 0.5 vCPU" ;;
     s2) echo "S2 database, 0.5 vCPU" ;;

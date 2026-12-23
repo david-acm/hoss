@@ -42,7 +42,7 @@ Sizes (`infra/env/staging.bicepparam`). Each is one parameter-file entry, so a n
 
 | `size` | Database | App |
 |---|---|---|
-| `prod-shape` | Basic, 5 DTU | 0.5 vCPU / 1 GiB |
+| `prod-shape` | Standard S0, 10 DTU (prod's; Basic, 5 DTU, before prod moved to S0) | 0.5 vCPU / 1 GiB |
 | `s0`, `s1`, `s2` | Standard S0 / S1 / S2: 10 / 20 / 50 DTU | 0.5 vCPU / 1 GiB |
 | `bigger-cpu` | Basic | 1 vCPU / 2 GiB |
 | `s1-bigger-cpu` | S1 | 1 vCPU / 2 GiB |

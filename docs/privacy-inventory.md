@@ -30,7 +30,7 @@ Nothing deletes games or feedback automatically: they are kept until someone ask
 On request ([data-requests.md](data-requests.md)) the `redact-player` command masks a person's name in their join event
 in every game of the rematch chain (to "Player 3", the seat, or "Removed player" when that is taken) and rebuilds the
 snapshots, and `remove-feedback` deletes a note's stream and inbox document for good. Neither prints or logs a name or
-a note's text. Azure SQL's point-in-time backups (7 days on Basic) still hold them until they age out.
+a note's text. Azure SQL's point-in-time backups (7 days, the default) still hold them until they age out.
 
 ## In the browser
 

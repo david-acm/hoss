@@ -61,6 +61,7 @@ store needs neither, and wins over a variable.
 | Servers | Comfortable, tables at once | `Bots` | `Friends` |
 |---|---|---|---|
 | Basic (5 DTU) | about 10 | 8 | 10 |
+| S0 (10 DTU, prod) | about 25 | 20 | 25 |
 | S1 (20 DTU) | about 35 | 28 | 35 |
 | S2 with 1 vCPU | about 60 | 48 | 60 |
 

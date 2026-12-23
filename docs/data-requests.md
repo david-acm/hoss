@@ -65,7 +65,7 @@ Polecat's masking pass asks for it. It stays empty and is harmless.
 
 ## Backups and what to tell the person
 
-Azure SQL keeps point-in-time backups for **7 days** (Basic; [deploy.md](deploy.md#database-sku-and-replicas)). A
+Azure SQL keeps point-in-time backups for **7 days** (the default; [deploy.md](deploy.md#database-sku-and-replicas)). A
 removed name or note is still in those backups until they age out, within 7 days of the removal; nothing restores
 them unless the owner restores the database. The logs and Application Insights never carry a name or a note's text
 (docs/telemetry.md), so nothing else holds them. Reply to the person that it is done and that backups age out
