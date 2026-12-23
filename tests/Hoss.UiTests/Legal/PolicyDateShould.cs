@@ -26,6 +26,19 @@ public sealed class PolicyDateShould : UiTest
     problem.Should().Contain("hoss-device").And.Contain("December 22, 2026").And.Contain("OwnerDetails.EffectiveDate");
   }
 
+  /// <summary>
+  /// Re-recording the list would turn the test green with the date still stale, so until the date moves the message
+  /// says to leave the record alone (review of #453).
+  /// </summary>
+  [Fact]
+  public void SayToLeaveTheRecordAloneUntilTheDateMoves()
+  {
+    var problem = PolicyRecord.Problem(Recorded, Recorded with { StoredItems = ["hoss-seat", "hoss-theme", "hoss-device"] });
+
+    problem.Should().Contain("Leave tests/Hoss.UiTests/Legal/privacy-stored-items.txt as it is")
+      .And.NotContain("record the new list").And.NotContain("effective: December 22, 2026");
+  }
+
   [Fact]
   public void FailWhenAStoredItemIsRemovedWithoutANewDate()
   {
@@ -70,6 +83,7 @@ public sealed class PolicyDateShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]")
       .Select(e => e.GetAttribute("data-key")!).ToList();
+    OwnerDetails.EffectiveDate.Should().NotBeNullOrWhiteSpace("the privacy policy needs its effective date");
     var current = new PolicyRecord(PolicyRecord.ParseDate(OwnerDetails.EffectiveDate!), keys);
 
     var recorded = PolicyRecord.Parse(File.ReadAllText(RecordPath()));
