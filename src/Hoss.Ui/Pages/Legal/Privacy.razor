@@ -237,15 +237,16 @@
       Each visit gets a random visit id: a number the page (or the app) makes up when it opens, new each time, not
       kept on your device and not made from anything about you. It goes with the page's calls to our server, so the
       diagnostics of one visit can be read together. The calls also carry the random device id described above, so we can
-      see how many different devices play each day and how many come back; it is kept 30 days in the diagnostics, like
-      the rest, and never with your feedback. On the website our server also records which screens you opened
+      see how many different devices play each day and how many come back; it is kept in the diagnostics as long as the
+      rest (below), and never with your feedback. On the website our server also records which screens you opened
       and which buttons you pressed (the screen and the button's name, never what you typed). The page and the app also
       tell our server a few things it would not otherwise see: that a LEARN TO PLAY lesson was started, skipped or
       finished, which of the coach's ideas were shown, which of the game's features were switched on during the
       visit, that you joined by typing a code, that the visit began on an invite link you were not seated at, that the
       visit is in the iOS app, how this device came in last time (bots, friends or joined, from the word above), and that you opened the Support Hoss sheet or completed an optional tip (never the amount or any payment details).
-      These carry the visit id and the device id and nothing else about you. Diagnostics are kept 30 days; a visit id sent with feedback
-      is kept with that feedback.
+      These carry the visit id and the device id and nothing else about you. Diagnostics are kept 30 days, except the
+      record of games played and of the things above (with their visit and device ids), which is kept 90 days so we can
+      compare the first three months after a release; a visit id sent with feedback is kept with that feedback.
     </p>
   </section>
 
