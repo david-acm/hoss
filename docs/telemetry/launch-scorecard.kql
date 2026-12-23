@@ -1,20 +1,20 @@
 // The 90-day launch scorecard (#310): one row per launch week, the numbers the day-90 review decides on (supporter
-// unlock, Arcade pitch, search ads test). Weeks are UTC: week 1 runs from Dec 22, 2026 00:00 UTC (Dec 21, 7 PM ET; App
-// Store 1.0, build 112) and week 13 ends on day 91. Only seats a person took count: bots, curl smoke games (no visit) and
+// unlock, Arcade pitch, search ads test). Weeks are UTC, from the App Store release of 1.0 (build 112): week 1 runs from
+// Dec 23, 2026 01:09 UTC (Dec 22, 8:09 PM ET) and week 13 ends on day 91. Only seats a person took count: bots, curl smoke games (no visit) and
 // the live smoke run (its device id, below) drop out. A player is a device id (user_Id, docs/telemetry.md#devices), or a
 // visit where none was sent: iOS build 112 sends none, so there each app launch that sat down is one player.
 // Installs are not in telemetry: App Store Connect, App Analytics. How to read it: docs/telemetry.md#launch-scorecard.
-let launch = datetime(2026-12-22);
+let launch = datetime(2026-12-23T01:09:00Z);
 let leftOut = dynamic(["e2e5e0ce-0000-4000-8000-000000000000"]);   // the live smoke run (SmokeDevice); add testers' here
-let raw = customEvents
+let raw = materialize(customEvents
   | where timestamp >= launch and name startswith "Hoss."
   | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
-           GameId = toint(customDimensions.GameId), Seat = toint(customDimensions.Seat);
+           GameId = toint(customDimensions.GameId), Seat = toint(customDimensions.Seat));
 let leftVisits = raw | where user_Id in (leftOut) and isnotempty(VisitId) | distinct VisitId;
-let ev = raw
+let ev = materialize(raw
   | where user_Id !in (leftOut) and VisitId !in (leftVisits)
   | extend Player = case(isnotempty(user_Id), user_Id, isnotempty(VisitId), strcat("visit:", VisitId), ""),
-           Week = bin_at(timestamp, 7d, launch);
+           Week = bin_at(timestamp, 7d, launch));
 let appVisits = ev | where name == "Hoss.AppVisit" and isnotempty(VisitId) | distinct VisitId;
 // A rematch seats every person of the old game in the presser's request, so its joins carry one visit: count its seats,
 // not its players (they were counted at their own join).
@@ -54,7 +54,7 @@ range Week from launch to min_of(now(), launch + 90d) step 7d
 | join kind=leftouter finished on Week
 | join kind=leftouter marks on Week
 | extend Players = coalesce(Players, 0), AppPlayers = coalesce(AppPlayers, 0), Devices = coalesce(Devices, 0)
-| project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd"),
+| project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd HH:mm"),
           Players, AppPlayers, Devices, NewDevices = coalesce(NewDevices, 0), ReturningDevices = coalesce(ReturningDevices, 0),
           BackNextWeekPct = iff(Week + 14d > now() or Devices == 0, real(null), round(100.0 * coalesce(Back, 0) / Devices, 0)),
           Games = coalesce(Games, 0), Rematches = coalesce(Rematches, 0), GamesFinished = coalesce(GamesFinished, 0),

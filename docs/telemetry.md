@@ -546,8 +546,8 @@ customMetrics
 
 The day-90 review of the App Store launch (#310: whether to unlock the supporter extras, pitch Apple Arcade, test search
 ads) rests on five numbers. **Launch scorecard** on the dashboard (`launch-scorecard.kql`) gives them one row per launch
-week. Weeks are UTC: week 1 starts Dec 22, 2026 at 00:00 UTC (Dec 21, 7 PM in Pennsylvania; 1.0, build 112, went live
-on Dec 22), week 13 ends on day 91. Every count is of people at tables: a seat a person took (a `PlayerJoined` with a
+week. Weeks are UTC and start at the App Store release of 1.0 (build 112): week 1 starts Dec 23, 2026 at 01:09 UTC
+(Dec 22, 8:09 PM in Pennsylvania), each week starts at 01:09 UTC, and week 13 ends on day 91. Every count is of people at tables: a seat a person took (a `PlayerJoined` with a
 visit), never a bot or a curl smoke game, and never the live smoke run (its device id, `SmokeDevice`, is in the query's
 `leftOut` list, with every visit that sent it; a device of yours or a tester's can go there too).
 
@@ -567,6 +567,8 @@ How the counts behave:
 - **iOS build 112 sends no device id**, so until players install a later build every app launch that sits down is a new
   player: `Players` and `AppPlayers` count launches there, `FinishedPerPlayer` and `TipPct` run low, and the iOS app adds
   nothing to the coming-back columns except `ReturningDeviceVisits`. The web has device ids from Dec 23 (week 1).
+- **`TipPct` mixes units while build 112 is in use:** its tippers and its `AppPlayers` are app launches, a later build's
+  are devices, so the share moves when players update even if nobody tips more. Compare weeks with the same build mix.
 - **Devices, not people:** a phone and a laptop are two players, and a cleared browser is a new one. Any two people at a
   table make a friend table, you and a tester included, unless their devices are in `leftOut`. With a handful of players
   a week, read the counts, not the percentages.
@@ -575,33 +577,33 @@ How the counts behave:
 `AppEvents` (the milestone and usage customEvents), for 90 days. Application Insights tables keep 90 days at no charge,
 so the budget is untouched; requests, traces and the rest stay at the workspace's 30. A longer retention also keeps the
 launch-week rows already ingested, so nothing needs a snapshot. Ninety days is just short of the whole window: week 1
-starts to empty on Mar 22, 2027, the last day of week 13, and week 12's `BackNextWeekPct` needs week 13 to end. Read the
-day-90 numbers by Mar 21 (copy the panel's rows), or keep `AppEvents` longer: about 120 days covers it, at Log Analytics'
+starts to empty on Mar 23, 2027, the last day of week 13, and week 12's `BackNextWeekPct` needs week 13 to end. Read the
+day-90 numbers by Mar 22 (copy the panel's rows), or keep `AppEvents` longer: about 120 days covers it, at Log Analytics'
 retention price for the days past 90.
 
 **Tested on sample telemetry:** `tests/scripts/launch-scorecard.test.sh` runs the query on a Kusto engine over
-`tests/telemetry/launch-scorecard.sample.kql` (a rematch, the smoke run, build 112 launches, a tip, a week's first
-second) and compares the rows with `launch-scorecard.expected.csv`. It needs `KUSTO_URL` (the free Kusto emulator,
+`tests/telemetry/launch-scorecard.sample.kql` (a rematch, the smoke run, build 112 launches, a tip, the second before
+the release and a week's first second) and compares the rows with `launch-scorecard.expected.csv`. It needs `KUSTO_URL` (the free Kusto emulator,
 `mcr.microsoft.com/azuredataexplorer/kustainer-linux`); without it, as in CI, it says it was skipped.
 
 ```kusto
 // The 90-day launch scorecard (#310): one row per launch week, the numbers the day-90 review decides on (supporter
-// unlock, Arcade pitch, search ads test). Weeks are UTC: week 1 runs from Dec 22, 2026 00:00 UTC (Dec 21, 7 PM ET; App
-// Store 1.0, build 112) and week 13 ends on day 91. Only seats a person took count: bots, curl smoke games (no visit) and
+// unlock, Arcade pitch, search ads test). Weeks are UTC, from the App Store release of 1.0 (build 112): week 1 runs from
+// Dec 23, 2026 01:09 UTC (Dec 22, 8:09 PM ET) and week 13 ends on day 91. Only seats a person took count: bots, curl smoke games (no visit) and
 // the live smoke run (its device id, below) drop out. A player is a device id (user_Id, docs/telemetry.md#devices), or a
 // visit where none was sent: iOS build 112 sends none, so there each app launch that sat down is one player.
 // Installs are not in telemetry: App Store Connect, App Analytics. How to read it: docs/telemetry.md#launch-scorecard.
-let launch = datetime(2026-12-22);
+let launch = datetime(2026-12-23T01:09:00Z);
 let leftOut = dynamic(["e2e5e0ce-0000-4000-8000-000000000000"]);   // the live smoke run (SmokeDevice); add testers' here
-let raw = customEvents
+let raw = materialize(customEvents
   | where timestamp >= launch and name startswith "Hoss."
   | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
-           GameId = toint(customDimensions.GameId), Seat = toint(customDimensions.Seat);
+           GameId = toint(customDimensions.GameId), Seat = toint(customDimensions.Seat));
 let leftVisits = raw | where user_Id in (leftOut) and isnotempty(VisitId) | distinct VisitId;
-let ev = raw
+let ev = materialize(raw
   | where user_Id !in (leftOut) and VisitId !in (leftVisits)
   | extend Player = case(isnotempty(user_Id), user_Id, isnotempty(VisitId), strcat("visit:", VisitId), ""),
-           Week = bin_at(timestamp, 7d, launch);
+           Week = bin_at(timestamp, 7d, launch));
 let appVisits = ev | where name == "Hoss.AppVisit" and isnotempty(VisitId) | distinct VisitId;
 // A rematch seats every person of the old game in the presser's request, so its joins carry one visit: count its seats,
 // not its players (they were counted at their own join).
@@ -641,7 +643,7 @@ range Week from launch to min_of(now(), launch + 90d) step 7d
 | join kind=leftouter finished on Week
 | join kind=leftouter marks on Week
 | extend Players = coalesce(Players, 0), AppPlayers = coalesce(AppPlayers, 0), Devices = coalesce(Devices, 0)
-| project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd"),
+| project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd HH:mm"),
           Players, AppPlayers, Devices, NewDevices = coalesce(NewDevices, 0), ReturningDevices = coalesce(ReturningDevices, 0),
           BackNextWeekPct = iff(Week + 14d > now() or Devices == 0, real(null), round(100.0 * coalesce(Back, 0) / Devices, 0)),
           Games = coalesce(Games, 0), Rematches = coalesce(Rematches, 0), GamesFinished = coalesce(GamesFinished, 0),
