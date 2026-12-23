@@ -8,7 +8,9 @@
    load or app launch: it notes the page the visit opened on (the lobby reports an invite link opened from it), reports
    AppVisit in the iOS app (the host shares, Sharing.ByHost) and, from this device's hoss-way-in (PlayerMemory), how it
    came in last time (LastWayBots / LastWayFriends / LastWayJoined; nothing when the key is absent). Each at most once a
-   visit (GameSession.SendUsageOnceAsync). No ids, no text. Renders nothing. *@
+   visit (GameSession.SendUsageOnceAsync). First it hands GameSession this device's random id (hoss-device, made the first
+   time: PlayerMemory.RecallDeviceAsync), which every call sends from then on (docs/telemetry.md#devices). No other ids,
+   no text. Renders nothing. *@
 
 @code {
   protected override void OnInitialized() => Session.Arrive(Navigation.ToBaseRelativePath(Navigation.Uri));
@@ -17,6 +19,8 @@
   {
     if (!firstRender)
       return;
+    if (await Memory.RecallDeviceAsync() is { } device)
+      Session.UseDevice(device);   // before the visit's first usage event, so it carries the device too
     if (Share.ByHost)
       await Session.SendUsageOnceAsync(UsageEvent.AppVisit);
     if (await Memory.RecallWayInAsync() is { } way)

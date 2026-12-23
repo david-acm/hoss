@@ -21,6 +21,7 @@ public sealed partial class PrivacyManifestShould
     ["NSPrivacyCollectedDataTypeOtherDiagnosticData"] = "Diagnostics → Other Diagnostic Data",
     ["NSPrivacyCollectedDataTypePerformanceData"] = "Diagnostics → Performance Data",
     ["NSPrivacyCollectedDataTypeProductInteraction"] = "Usage Data → Product Interaction",
+    ["NSPrivacyCollectedDataTypeDeviceID"] = "Identifiers → Device ID",
   };
 
   [Fact]
@@ -50,6 +51,16 @@ public sealed partial class PrivacyManifestShould
     var interaction = Collected().Should().ContainSingle(c => c.Type == "NSPrivacyCollectedDataTypeProductInteraction").Subject;
 
     interaction.Purposes.Should().Equal("NSPrivacyCollectedDataTypePurposeAnalytics");
+  }
+
+  [Fact]
+  public void DeclareTheDeviceIdForAnalytics()
+  {
+    Device.Header.Should().NotBeEmpty("the app sends its device id (X-Hoss-Device)");
+
+    var device = Collected().Should().ContainSingle(c => c.Type == "NSPrivacyCollectedDataTypeDeviceID").Subject;
+
+    device.Purposes.Should().Equal("NSPrivacyCollectedDataTypePurposeAnalytics");
   }
 
   [Theory]

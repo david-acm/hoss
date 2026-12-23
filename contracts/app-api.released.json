@@ -1,6 +1,17 @@
 {
-  "release": "TestFlight build 76 (61eff67)",
+  "release": "App Store 1.0 (build 112, 9fb86b2)",
   "requests": [
+    {
+      "calls": [
+        "ReadAppVersionAsync"
+      ],
+      "method": "GET",
+      "route": "/api/app-version",
+      "query": [],
+      "headers": [
+        "X-Hoss-Visit"
+      ]
+    },
     {
       "calls": [
         "ReadFeaturesAsync"
@@ -76,6 +87,26 @@
     },
     {
       "calls": [
+        "LearnToPlayAsync",
+        "PlayWithBotsAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/with-bots",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ],
+      "body": {
+        "name": "string",
+        "level": "enum(Easy|Medium|Hard)",
+        "team": "enum(NorthSouth|EastWest)",
+        "learn": "boolean"
+      }
+    },
+    {
+      "calls": [
+        "GameExistsAsync",
         "LoadAsync"
       ],
       "method": "GET",
@@ -87,16 +118,33 @@
     },
     {
       "calls": [
+        "RefreshAsync"
+      ],
+      "method": "GET",
+      "route": "/api/games/{gameId}",
+      "query": [
+        "advice",
+        "playerId"
+      ],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ]
+    },
+    {
+      "calls": [
         "AddBotAsync",
         "AskPartnerCardAsync",
         "DealAsync",
         "GivePartnerCardAsync",
         "JoinAsync",
+        "LearnToPlayAsync",
         "LeaveAsync",
         "LoadAsync",
         "PeekAsync",
         "PlaceBidAsync",
         "PlayCardAsync",
+        "PlayWithBotsAsync",
         "ReadyAsync",
         "RefreshAsync",
         "ReplaceWithBotAsync",
@@ -303,7 +351,8 @@
     {
       "calls": [
         "SeeFlagsAsync",
-        "SendUsageAsync"
+        "SendUsageAsync",
+        "SendUsageOnceAsync"
       ],
       "method": "POST",
       "route": "/api/usage",
@@ -313,7 +362,7 @@
       ],
       "body": {
         "visitId": "uuid",
-        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead)",
+        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked|RatingAsked)",
         "flag": "string?"
       }
     }
@@ -344,6 +393,15 @@
           "string?",
           "boolean"
         ]
+      },
+      {
+        "method": "DismissHandSummary",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "integer"
+        ]
       }
     ]
   },
@@ -356,6 +414,16 @@
     },
     {
       "from": "POST /api/games/{gameId}/players",
+      "fields": {
+        "gameId": "integer",
+        "playerId": "integer",
+        "team": "enum(NorthSouth|EastWest)",
+        "seat": "integer",
+        "seatToken": "string"
+      }
+    },
+    {
+      "from": "POST /api/games/with-bots",
       "fields": {
         "gameId": "integer",
         "playerId": "integer",
@@ -462,6 +530,20 @@
         "lastDeal.swap.ask.request": "enum(Skip|BestCard|BestOf)",
         "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "lastDeal.swap.given": "card?",
+        "legalPlays": "array(card)",
+        "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
+        "winningSeat": "integer?",
+        "advice": "object?",
+        "advice.reason": "integer",
+        "advice.bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)?",
+        "advice.trump": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.tricks": "integer?",
+        "advice.card": "card?",
+        "advice.ask": "enum(Skip|BestCard|BestOf)?",
+        "advice.askSuit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.discard": "card?",
+        "advice.beatsPartner": "array(card)",
+        "advice.nextOpponent": "integer?",
         "traceParent": "string?"
       }
     },
@@ -499,9 +581,17 @@
       }
     },
     {
+      "from": "GET /api/app-version",
+      "fields": {
+        "recommended": "string?",
+        "mandatory": "string?"
+      }
+    },
+    {
       "from": "problem",
       "fields": {
-        "title": "string?"
+        "title": "string?",
+        "detail": "string?"
       }
     },
     {
@@ -602,6 +692,20 @@
         "lastDeal.swap.ask.request": "enum(Skip|BestCard|BestOf)",
         "lastDeal.swap.ask.suit": "enum(Clubs|Diamonds|Hearts|Spades)?",
         "lastDeal.swap.given": "card?",
+        "legalPlays": "array(card)",
+        "legalBids": "array(enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss))",
+        "winningSeat": "integer?",
+        "advice": "object?",
+        "advice.reason": "integer",
+        "advice.bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)?",
+        "advice.trump": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.tricks": "integer?",
+        "advice.card": "card?",
+        "advice.ask": "enum(Skip|BestCard|BestOf)?",
+        "advice.askSuit": "enum(Clubs|Diamonds|Hearts|Spades)?",
+        "advice.discard": "card?",
+        "advice.beatsPartner": "array(card)",
+        "advice.nextOpponent": "integer?",
         "traceParent": "string?"
       }
     },
@@ -624,6 +728,19 @@
     },
     {
       "from": "hub HoldForLesson",
+      "fields": {
+        "$": "integer"
+      }
+    },
+    {
+      "from": "push HandSummaryReady",
+      "fields": {
+        "gameId": "integer",
+        "handNumber": "integer"
+      }
+    },
+    {
+      "from": "hub DismissHandSummary",
       "fields": {
         "$": "integer"
       }
