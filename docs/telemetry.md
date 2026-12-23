@@ -389,7 +389,7 @@ let tables = ev
   | project GameId, Host = VisitId, Day = startofday(TappedAt);
 let joins = ev | where Milestone == "PlayerJoined" | summarize Joiners = make_set(VisitId) by GameId;
 let dealt = customEvents                                     // a bot's deal carries no visit: not from ev
-  | where timestamp > since and name == "Hoss.HandDealt"
+  | where timestamp > since and name startswith "Hoss." and tostring(customDimensions.Milestone) == "HandDealt"
   | extend GameId = toint(customDimensions.GameId) | distinct GameId | extend Dealt = true;
 tables
 | join kind=leftouter joins on GameId
