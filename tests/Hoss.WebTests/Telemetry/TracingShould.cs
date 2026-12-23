@@ -38,6 +38,45 @@ public class TracingShould(AppFixture fixture) : IntegrationTest(fixture)
     span.GetTagItem("microsoft.session.id").Should().Be(visit.ToString());
   }
 
+  [Fact]
+  public async Task Tag_a_request_span_with_the_device_it_came_from_as_its_user()
+  {
+    var gameId = await Host.CreateGameAsync();
+    var visit = Guid.NewGuid();
+    var device = Guid.NewGuid();
+    using var spans = new Spans("Microsoft.AspNetCore");
+
+    await Host.Scenario(s =>
+    {
+      s.WithRequestHeader(Visit.Header, visit.ToString());
+      s.WithRequestHeader(Device.Header, device.ToString());
+      s.Get.Url($"/api/games/{gameId}");
+      s.StatusCodeShouldBeOk();
+    });
+
+    var span = spans.Stopped.Should().ContainSingle(a => a.GetTagItem("hoss.visit_id") as string == visit.ToString()).Subject;
+    span.GetTagItem("enduser.pseudo.id").Should().Be(device.ToString(), "Application Insights reads it as user_Id");
+  }
+
+  [Fact]
+  public async Task Tag_no_user_on_a_request_without_a_real_device_id()
+  {
+    var gameId = await Host.CreateGameAsync();
+    var visit = Guid.NewGuid();
+    using var spans = new Spans("Microsoft.AspNetCore");
+
+    await Host.Scenario(s =>
+    {
+      s.WithRequestHeader(Visit.Header, visit.ToString());
+      s.WithRequestHeader(Device.Header, "Ann's phone");
+      s.Get.Url($"/api/games/{gameId}");
+      s.StatusCodeShouldBeOk();
+    });
+
+    var span = spans.Stopped.Should().ContainSingle(a => a.GetTagItem("hoss.visit_id") as string == visit.ToString()).Subject;
+    span.GetTagItem("enduser.pseudo.id").Should().BeNull();
+  }
+
   [Theory]
   [InlineData("/api/games/123456", true)]
   [InlineData("/_blazor", true)]

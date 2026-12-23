@@ -1,3 +1,4 @@
+using Hoss.Features.Usage;
 using Microsoft.JSInterop;
 
 namespace Hoss.Ui;
@@ -20,13 +21,24 @@ public enum WayIn
 /// level; owner, landing 2 and 3 of 5): the name it last sat down under (<see cref="NameKey"/>), which the landing page
 /// and the lobby put in their name field, still editable; and its last way in (<see cref="WayInKey"/>: one word,
 /// <c>bots</c>, <c>friends</c> or <c>joined</c>), which <c>Layout/VisitKeeper</c> reports once a visit as a
-/// <c>LastWay*</c> usage event. Both are written each time this device takes a seat. Best effort: without storage
-/// nothing is remembered.
+/// <c>LastWay*</c> usage event. Both are written each time this device takes a seat. And its random device id
+/// (<see cref="DeviceKey"/>, <see cref="Features.Usage.Device"/>), made the first time a visit starts and sent with every call
+/// so the telemetry can count devices. Best effort: without storage nothing is remembered and no device id is sent.
 /// </summary>
 public sealed class PlayerMemory(IJSRuntime js)
 {
   public const string NameKey = "hoss-name";
   public const string WayInKey = "hoss-way-in";
+  public const string DeviceKey = "hoss-device";
+
+  /// <summary>This device's random id (<see cref="Features.Usage.Device"/>), made and kept the first time; null without storage.</summary>
+  public async Task<Guid?> RecallDeviceAsync()
+  {
+    if (Device.Parse(await ReadAsync(DeviceKey)) is { } kept)
+      return kept;
+    var made = Guid.NewGuid();
+    return await TryWriteAsync(DeviceKey, made.ToString()) ? made : null;
+  }
 
   /// <summary>The name this device last played under, or null.</summary>
   public async Task<string?> RecallNameAsync() => await ReadAsync(NameKey) is { } name && !string.IsNullOrWhiteSpace(name) ? name : null;
@@ -67,15 +79,18 @@ public sealed class PlayerMemory(IJSRuntime js)
     }
   }
 
-  private async Task WriteAsync(string key, string value)
+  private Task WriteAsync(string key, string value) => TryWriteAsync(key, value);
+
+  private async Task<bool> TryWriteAsync(string key, string value)
   {
     try
     {
       await js.InvokeVoidAsync("localStorage.setItem", key, value);
+      return true;
     }
     catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
-      // no storage (private mode, a host without it): nothing is remembered
+      return false;   // no storage (private mode, a host without it): nothing is remembered
     }
   }
 }
