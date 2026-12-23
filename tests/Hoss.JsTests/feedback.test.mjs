@@ -398,19 +398,31 @@ test('the thrilling moments\' patterns: a lub-dub, and a hit harder than the sla
   assert.deepEqual(env.vibrations, [{ at: 400, pattern: fx.patterns.decisive }]);
 });
 
-test('the result of a hand on the line: one long flatline buzz for a loss, three for a win (issue 372)', async () => {
+test('the result of a hand on the line: a wah-wah buzz for a loss, three for a win (issue 372)', async () => {
   const { env, fx } = await page();
   const on = pattern => pattern.filter((_, i) => i % 2 === 0);
-  assert.equal(on(fx.patterns.flatline).length, 1, 'one buzz');
-  assert.ok(fx.patterns.flatline[0] >= 600, 'and a long one');
+  assert.equal(on(fx.patterns.wahwah).length, 4, 'one buzz for each of its four notes');
+  assert.ok(on(fx.patterns.wahwah).at(-1) > 2 * on(fx.patterns.wahwah)[0], 'the last one long, like its last note');
   assert.equal(on(fx.patterns.triumph).length, 3, 'three buzzes');
-  fx.play([], [{ pattern: 'flatline', at: 0 }, { pattern: 'triumph', at: 2000 }], 'wood');
-  env.clock.advance(2000);
-  assert.deepEqual(env.vibrations, [{ at: 0, pattern: fx.patterns.flatline }, { at: 2000, pattern: fx.patterns.triumph }]);
+  assert.equal(fx.patterns.flatline, undefined, 'the flatline is gone (the owner\'s choice)');
+  fx.play([], [{ pattern: 'wahwah', at: 0 }, { pattern: 'triumph', at: 3000 }], 'wood');
+  env.clock.advance(3000);
+  assert.deepEqual(env.vibrations, [{ at: 0, pattern: fx.patterns.wahwah }, { at: 3000, pattern: fx.patterns.triumph }]);
 });
 
-test('the flatline is one held tone, the same at both tables, that lasts as long as the table waits for it (issue 372)', async () => {
-  const { fx } = await page();
-  assert.equal(fx.spans.wood.flatline, fx.spans.neon.flatline);
-  assert.ok(fx.spans.wood.flatline >= 1.6, 'TableCues.FlatlineLength calms the music once it has died away');
+test('the wah-wah is four falling notes, the same at both tables, gone before the table opens the music (issue 372)', async () => {
+  const { env, fx } = await page();
+  env.tap();
+  fx.prime();
+  const ctx = fx.audioContext();
+  const sets = fx.cueSets(ctx, fx.output(ctx));
+  assert.equal(fx.spans.wood.wahwah, fx.spans.neon.wahwah);
+  assert.ok(fx.spans.wood.wahwah <= 2.1, 'TableCues.WahwahLength calms the music once it has died away');
+  assert.equal(fx.spans.wood.flatline, undefined);
+  const before = ctx.started.length;
+  sets.wood.wahwah(1);
+  const notes = ctx.started.slice(before).filter(n => n.type === 'sawtooth');
+  assert.equal(notes.length, 4, 'four notes');
+  const pitch = n => n.frequency.events.find(e => e[0] === 'set')[1];
+  notes.slice(1).forEach((n, i) => assert.ok(pitch(n) < pitch(notes[i]), `note ${i + 2} is lower than the one before`));
 });

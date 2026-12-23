@@ -480,12 +480,12 @@ public sealed class TableCuesShould
     cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Triumph, Timing.Cards.LastTakenTrick));
     cue.Tones.Should().Contain(new Tone(Sound.Card, Ms(400)), "the card still sounds like a card");
     cue.Tones.Should().Contain(new Tone(Sound.Success, Timing.Cards.LastTakenTrick), "a win keeps its own sound");
-    cue.Tones.Select(t => t.Sound).Should().NotContain(Sound.Flatline);
+    cue.Tones.Select(t => t.Sound).Should().NotContain(Sound.Wahwah);
     cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, Timing.Cards.LastTakenTrick));
   }
 
   [Fact]
-  public void FlatlineAsYourBidIsSetOnTheLastTrick()
+  public void PlayASadWahWahAsYourBidIsSetOnTheLastTrick()
   {
     // The sixth trick on the line: Ana's 10♠ can't beat Ben's ace, and the bid is set.
     var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
@@ -493,12 +493,12 @@ public sealed class TableCuesShould
 
     var cue = Cue(before, after);
 
-    var flat = Ms(400) + TableCues.FlatlineAfter;
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Flatline, flat));
-    cue.Tones.Should().Contain(new Tone(Sound.Flatline, flat), "the flatline follows the deciding card's hit at once");
-    cue.Tones.Select(t => t.Sound).Should().NotContain([Sound.Fail, Sound.FailBig], "the flatline is the loss's sound");
-    TableCues.FlatlineAfter.Should().BeLessThan(TimeSpan.FromMilliseconds(500), "the owner's ask: little delay between the heartbeat and the flatline");
-    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, flat + TableCues.FlatlineLength));
+    var wah = Ms(400) + TableCues.WahwahAfter;
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Wahwah, wah));
+    cue.Tones.Should().Contain(new Tone(Sound.Wahwah, wah), "the wah-wah follows the deciding card's hit at once");
+    cue.Tones.Select(t => t.Sound).Should().NotContain([Sound.Fail, Sound.FailBig], "the wah-wah is the loss's sound");
+    TableCues.WahwahAfter.Should().BeLessThan(TimeSpan.FromMilliseconds(500), "the owner's ask: little delay between the heartbeat and the loss's sound");
+    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, wah + TableCues.WahwahLength));
   }
 
   [Fact]
@@ -520,10 +520,10 @@ public sealed class TableCuesShould
 
     var cue = Cue(lone, set);
 
-    var flat = Ms(400) + TableCues.FlatlineAfter;
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Flatline, flat));
-    cue.Tones.Should().Contain(new Tone(Sound.Flatline, flat), "the flatline follows the deciding card's hit at once");
-    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, flat + TableCues.FlatlineLength));
+    var wah = Ms(400) + TableCues.WahwahAfter;
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Wahwah, wah));
+    cue.Tones.Should().Contain(new Tone(Sound.Wahwah, wah), "the wah-wah follows the deciding card's hit at once");
+    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, wah + TableCues.WahwahLength));
   }
 
   [Fact]
@@ -534,8 +534,8 @@ public sealed class TableCuesShould
 
     var cue = TableCues.For(TableView.For(before, null), TableView.For(after, null), Timing);
 
-    cue.Buzzes.Select(b => b.Pattern).Should().NotContain([Pattern.Decisive, Pattern.Flatline, Pattern.Triumph]);
-    cue.Tones.Select(t => t.Sound).Should().NotContain(Sound.Flatline);
+    cue.Buzzes.Select(b => b.Pattern).Should().NotContain([Pattern.Decisive, Pattern.Wahwah, Pattern.Triumph]);
+    cue.Tones.Select(t => t.Sound).Should().NotContain(Sound.Wahwah);
     cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, Timing.Cards.LastTakenTrick));
   }
 
