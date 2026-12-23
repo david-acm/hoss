@@ -1,6 +1,6 @@
 # ADR 0009: The server keeps the released app's requests working
 
-**Status:** accepted · 2026-12-14 · built now, **enforced once the app is live** (`contracts/app-live`) · amended 2026-12-16 for what the app reads ([ADR 0010](0010-server-sends-results.md))
+**Status:** accepted · 2026-12-14 · built now, **enforced since the app went live** (`contracts/app-live` on, 2026-12-23) · amended 2026-12-16 for what the app reads ([ADR 0010](0010-server-sends-results.md))
 
 ## Context
 #137 moved AddBot from `POST /api/games/{id}/bots` to `POST /api/games/{id}/players/{playerId}/bots`. Production
@@ -38,7 +38,8 @@ HOSS_APP_API_RELEASE="App Store 1.0 (build 9, abc1234)" HOSS_APP_API=write \
 
 It was seeded from TestFlight build 6 (d2de94d), which reported one break, the old AddBot route; it was re-recorded from
 TestFlight build 76 (61eff67), the build the internal testers keep installed, so the report is clean and a new break
-stands out.
+stands out. Since 2026-12-23 it is App Store 1.0 (build 112, 9fb86b2), the first build released in the App Store, and the
+switch is on.
 
 **The check ("App API compatibility").** `AppApiCheckShould` (in `Hoss.WebTests`, on the integration host) reads the
 server's route table from ASP.NET's `EndpointDataSource`, where every Wolverine endpoint carries its `HttpChain`

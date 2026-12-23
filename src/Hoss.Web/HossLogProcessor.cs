@@ -9,7 +9,7 @@ namespace Hoss.Web;
 /// Insights customEvents named <c>Hoss.&lt;Milestone&gt;</c> / <c>Hoss.&lt;Usage&gt;</c> (the Azure Monitor exporter makes a
 /// log with <c>microsoft.custom_event.name</c> a customEvent), and stamps them with their visit: the line's own
 /// <c>VisitId</c>, else the visit of the request that wrote it (<see cref="VisitScope"/>), as both <c>VisitId</c> and
-/// <c>session.id</c> (App Insights' <c>session_Id</c>). Other lines pass untouched. The core keeps writing plain
+/// <c>microsoft.session.id</c> (App Insights' <c>session_Id</c>). Other lines pass untouched. The core keeps writing plain
 /// <c>ILogger</c> lines; this mapping lives in the host, as in farkle's <c>DomainEventLogProcessor</c> (docs/telemetry.md).
 /// </summary>
 public sealed class HossLogProcessor : BaseProcessor<LogRecord>

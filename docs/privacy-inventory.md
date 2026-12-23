@@ -90,7 +90,7 @@ Insights browser script.
   `Category`/`GameId`/`Stage`/`FeedbackId`/`VisitId`, the note's random id, which links the line to the stored note). **Never a player's name, never the
   feedback text** (pinned by `Hoss.WebTests/Telemetry/DomainLogShould`).
 - **The visit id** (`X-Hoss-Visit`, made per page load or app launch by `GameSession`, kept in no storage): on request
-  spans (`hoss.visit_id`, `session.id`), on the milestone and usage customEvents (`VisitId`, `session_Id`) and on the
+  spans (`hoss.visit_id`, `microsoft.session.id`, i.e. `session_Id`), on the milestone and usage customEvents (`VisitId`, `session_Id`) and on the
   feedback line. Random, never derived from the player, the device or the seat.
 - **Usage events** (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event name (LEARN TO PLAY started, skipped,
   finished, each coach idea reached; a feature flag seen on or off, with the flag's name; `JoinByCode` when the landing

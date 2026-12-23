@@ -9,6 +9,9 @@ public static class Tags
   /// <summary>The visit (<see cref="VisitScope"/>), on request spans whose caller sent one.</summary>
   public const string VisitId = "hoss.visit_id";
 
-  /// <summary>OpenTelemetry's session id, which Application Insights reads as <c>session_Id</c>: the visit.</summary>
-  public const string SessionId = "session.id";
+  /// <summary>
+  /// The session id the Azure Monitor exporter reads as Application Insights' <c>session_Id</c>: the visit. Not
+  /// OpenTelemetry's <c>session.id</c>, which the exporter keeps as a plain custom dimension, so <c>session_Id</c> was empty.
+  /// </summary>
+  public const string SessionId = "microsoft.session.id";
 }
