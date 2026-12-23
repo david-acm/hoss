@@ -152,8 +152,9 @@ server and telemetry holds for it too. What differs:
   tap is needed either.
 - **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),
   Gameplay Content (moves), Customer Support (feedback), purpose App Functionality; Other Diagnostic Data and
-  Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above) and Device ID (the device id above), purpose Analytics; each not linked to the user and
-  not used for tracking. The App Store Connect answers are a draft in
+  Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above) and Device ID (the device id above), purpose Analytics.
+  The last four are declared linked to the user (the telemetry keeps the device id beside a game and seat, and the
+  database keeps the name typed for that seat); the first three are not. None is used for tracking. The App Store Connect answers are a draft in
   [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted) that names the same types
   (`tests/Hoss.UiTests/Legal/PrivacyManifestShould` keeps the two in step); the owner submits them.
 
