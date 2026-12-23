@@ -291,7 +291,7 @@ button.playing-card:focus-visible {
   to { transform: translate(44vw, 10px) rotate(28deg); opacity: 0; }
 }
 
-/* Everyone else sees a face-down card cross from the partner to the lone player (--from-*/--to-* on its wrapper). */
+/* Everyone else sees a face-down card cross from the partner to the lone player (its wrapper sets --from-x, --from-y, --to-x and --to-y). */
 .playing-card[data-motion="handover"] {
   animation: card-handover calc(var(--hoss-motion-move) * 1.4) var(--hoss-motion-ease-out) forwards;
 }
