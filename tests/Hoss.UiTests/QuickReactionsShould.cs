@@ -10,7 +10,7 @@ using static Hoss.UiTests.Harness.Tables;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// Quick reactions at the table (the QuickReactions flag): your badge opens a fan of eight; the one you pick goes to the
+/// Quick reactions at the table (the QuickReactions flag): your badge opens a fan of fixed reactions; the one you pick goes to the
 /// hub with your seat's token, and what anyone says comes back from the hub as a bubble by their seat. With the flag off
 /// the badge is the plain badge of before and nothing said shows. Ana sits at seat 0, Ben (seat 1) on her left.
 /// </summary>
@@ -65,7 +65,8 @@ public sealed class QuickReactionsShould : UiTest
 
     cut.Find("[data-testid=my-badge]").GetAttribute("aria-expanded").Should().Be("true");
     cut.FindAll("[data-testid=reaction-fan] button").Select(TextOf).Should()
-      .Equal("Nice!", "Sorry, partner", "Well played", "Oops", "👀", "😅", "🎉", "Your turn!");
+      .Equal("Nice!", "Sorry, partner", "Well played", "Oops", "👀", "😅", "🎉", "Your turn!",
+        "Jiminy Christmas!", "Good night nurse!", "For Pete's sake!", "Bless your heart.");
   }
 
   [Fact]

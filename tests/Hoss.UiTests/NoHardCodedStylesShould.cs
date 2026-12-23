@@ -22,11 +22,28 @@ public sealed partial class NoHardCodedStylesShould
 
     var offences = files
       .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: Path.GetRelativePath(root, f), Line: i + 1, Text: line)))
-      .Where(l => HardCoded().IsMatch(l.Text))
+      .Where(l => Offends(l.Text))
       .Select(l => $"{l.File}:{l.Line}: {l.Text.Trim()}");
 
     offences.Should().BeEmpty();
   }
+
+  /// <summary>
+  /// A comment line names issues ("#370", "#310") and was read as a hex colour (#460, from #454 and #455); a colour
+  /// written in code, CSS or markup still offends.
+  /// </summary>
+  [Theory]
+  [InlineData("/// The classic table reactions (#370) are English idioms", false)]
+  [InlineData("  // the launch scorecard (#310, docs/telemetry.md#launch-scorecard).", false)]
+  [InlineData("  color: #fff;", true)]
+  [InlineData("    private const string Ink = \"#310\";", true)]
+  [InlineData("  <div style=\"background: #abc\">", true)]
+  [InlineData("  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);", true)]
+  [InlineData("  color: var(--hoss-text);", false)]
+  public void ReadAnIssueNumberInACommentAsNoColour(string line, bool offends) => Offends(line).Should().Be(offends);
+
+  // A C# or Razor-code comment line styles nothing, and its "#370" is an issue, not a colour.
+  internal static bool Offends(string line) => !line.TrimStart().StartsWith("//", StringComparison.Ordinal) && HardCoded().IsMatch(line);
 
   [Fact]
   public void KeepClearOfMudBlazorsGlobalColourClasses()

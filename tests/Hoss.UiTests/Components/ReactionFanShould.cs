@@ -4,7 +4,7 @@ using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.Components;
 
-/// <summary>The fan of eight fixed quick reactions over your badge.</summary>
+/// <summary>The fan of fixed quick reactions over your badge.</summary>
 public sealed class ReactionFanShould : UiTest
 {
   private IRenderedComponent<ReactionFan> Fan(bool open = true, bool waiting = false, List<string>? picked = null, Action? closed = null) =>
@@ -15,7 +15,7 @@ public sealed class ReactionFanShould : UiTest
       .Add(f => f.OnClose, () => closed?.Invoke()));
 
   [Fact]
-  public void ShowTheEightReactionsAsAMenu()
+  public void ShowEveryReactionAsAMenu()
   {
     var fan = Fan().Find("[data-testid=reaction-fan]");
 
@@ -33,6 +33,17 @@ public sealed class ReactionFanShould : UiTest
     cut.Find("[data-testid=quick-phew]").GetAttribute("aria-label").Should().Be("Phew!");
     cut.Find("[data-testid=quick-party]").GetAttribute("aria-label").Should().Be("Hooray!");
     cut.Find("[data-testid=quick-nice]").GetAttribute("aria-label").Should().Be("Nice!");
+  }
+
+  [Fact]
+  public void OfferTheClassicTableReactions()
+  {
+    var cut = Fan();
+
+    cut.Find("[data-testid=quick-jiminy-christmas]").TextContent.Should().Be("Jiminy Christmas!");
+    cut.Find("[data-testid=quick-good-night-nurse]").TextContent.Should().Be("Good night nurse!");
+    cut.Find("[data-testid=quick-for-petes-sake]").TextContent.Should().Be("For Pete's sake!");
+    cut.Find("[data-testid=quick-bless-your-heart]").TextContent.Should().Be("Bless your heart.");
   }
 
   [Fact]

@@ -12,17 +12,17 @@
   @if (Shout.Alone)
   {
     @* An emoji alone: a picture named in words ("Ben: Too cool!"), not the emoji's own name. *@
-    <span class="words" role="img" aria-label="@Shout.Spoken">@Shout.Emoji</span>
+    <span class="words" lang="@Shout.Lang" role="img" aria-label="@Shout.Spoken">@Shout.Emoji</span>
   }
   else if (Shout.Emoji is { } emoji)
   {
     @* Words, then the emoji kept on their line by a word joiner, hidden from screen readers (they say the words). *@
-    <span class="words">@Shout.Words@("\u2060")<span class="emoji" aria-hidden="true">@emoji</span></span>
+    <span class="words" lang="@Shout.Lang">@Shout.Words@("\u2060")<span class="emoji" aria-hidden="true">@emoji</span></span>
   }
   else
   {
     @* A suit glyph in the words ("I don't have a ♠!") is drawn in the body face: the display faces have none. *@
-    <span class="words"><SuitText Text="@Shout.Words" /></span>
+    <span class="words" lang="@Shout.Lang"><SuitText Text="@Shout.Words" /></span>
   }
 </div>
 
