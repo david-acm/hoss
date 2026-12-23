@@ -72,6 +72,20 @@ public class UsageShould(AppFixture fixture) : IntegrationTest(fixture)
       s.StatusCodeShouldBe(400);
     });
 
+  /// <summary>
+  /// #347: a body Wolverine can't read is a 400, as it was before Wolverine 7.2 made it a 422 by default. The released app
+  /// shows a 400's <c>detail</c> (<c>GameSession</c>), and every endpoint shares this setting.
+  /// </summary>
+  [Fact]
+  public async Task Answer_400_for_a_body_that_is_not_json() =>
+    await Host.Scenario(s =>
+    {
+      s.Post.Text("not json").ToUrl(SendUsage.Route);
+      s.WithRequestHeader("Content-Type", "application/json");
+      s.StatusCodeShouldBe(400);
+      s.ContentTypeShouldBe("application/problem+json");
+    });
+
   [Fact]
   public async Task Answer_429_once_a_visit_has_sent_its_share()
   {
