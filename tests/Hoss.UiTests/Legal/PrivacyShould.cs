@@ -135,6 +135,14 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void NameTheRatingPromptAndTheFamilyTableInTheUsageEvents()
+  {
+    var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
+
+    visit.Should().Contain("App Store rating").And.Contain("Play with your family");
+  }
+
+  [Fact]
   public void SayTheRecordStaysOnThisDeviceAndHowToClearIt()
   {
     var item = Render<Privacy>().Find($"[data-key={RecordMemory.StorageKey}]").ParentElement!;

@@ -111,9 +111,10 @@ public sealed class ReviewAskShould : UiTest
   }
 
   [Fact]
-  public void ComeLastInTheUsageEvents()
+  public void ComeAfterTheEventsBeforeIt()
   {
-    Enum.GetNames<Hoss.Features.Usage.UsageEvent>().Last().Should().Be("RatingAsked");
+    var names = Enum.GetNames<Hoss.Features.Usage.UsageEvent>();
+    Array.IndexOf(names, "RatingAsked").Should().Be(Array.IndexOf(names, "TipThanked") + 1, "it was appended, never inserted");
   }
 
   [Fact]
