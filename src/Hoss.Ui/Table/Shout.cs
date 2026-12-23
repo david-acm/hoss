@@ -20,6 +20,9 @@ public sealed record Shout
   /// <summary>An emoji with no words: drawn big, read out as its label.</summary>
   public bool Alone => Emoji is not null && Words.Length == 0;
 
+  /// <summary>The language of the words when it isn't the page's (BCP 47, "en"); null for the page's own.</summary>
+  public string? Lang { get; init; }
+
   /// <summary>What the bubble shows.</summary>
   public string Text => Emoji is null ? Words : Alone ? Emoji : $"{Words} {Emoji}";
 
