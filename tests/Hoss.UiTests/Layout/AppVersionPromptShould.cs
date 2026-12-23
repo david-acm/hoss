@@ -191,7 +191,7 @@ public sealed class AppVersionPromptShould : UiTest
   [Fact]
   public void Sit_in_the_layout_of_every_page()
   {
-    var layout = File.ReadAllText(Path.Combine(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"));
+    var layout = File.ReadAllText(Path.Join(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"));
 
     layout.Should().Contain("<AppVersionPrompt />");
   }

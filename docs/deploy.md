@@ -22,11 +22,11 @@ the commit's CI being green.
 | Application Insights | `appi-hoss-prod` | Workspace-based, on `log-hoss-prod`. The app gets its connection string as the secret env var `APPLICATIONINSIGHTS_CONNECTION_STRING`; see [`telemetry.md`](telemetry.md). |
 | Container registry | `crhossprod<suffix>` | Basic SKU, admin user off. Images are built in it by `az acr build`. |
 | SQL logical server | `sql-hoss-prod-<suffix>` | **Entra-only auth.** The deploying identity is the Entra admin. Firewall: "allow Azure services". |
-| SQL database | `sqldb-hoss` | `Basic` (5 DTU, 2 GB, always on); see [Database SKU](#database-sku-and-replicas). |
+| SQL database | `sqldb-hoss` | `S0` (Standard, 10 DTU, 250 GB, always on); see [Database SKU](#database-sku-and-replicas). |
 | Container Apps environment | `cae-hoss-prod` | Consumption plan. |
 | Container app | `ca-hoss-web-prod` | External ingress on 8080 (WebSockets/SignalR work). Sticky sessions. 0..1 replicas; scales to zero after an hour without traffic. |
 | App Configuration | `appcs-hoss-<suffix>` in `rg-hoss-shared` | The [feature flags](feature-flags.md). **Free** tier, one store shared by prod (no label) and dev (label `dev`), local auth off: the app's identity reads it with App Configuration Data Reader, its endpoint is the setting `AppConfiguration__Endpoint`. |
-| Budget | `hoss-budget-prod` | Emails at 80% and 100% of $20/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
+| Budget | `hoss-budget-prod` | Emails at 80% and 100% of $30/month. Only created if `BUDGET_ALERT_EMAIL` is set. |
 | Uptime and error alerts | `webtest-hoss-ready-prod`, `alert-hoss-*-prod`, `ag-hoss-owner-prod` | Prod only, only if `BUDGET_ALERT_EMAIL` is set: an availability test on `/health/ready` (off until `AVAILABILITY_TEST=true`) and three alert rules emailing that address. See [Uptime and error alerts](#uptime-and-error-alerts). |
 
 The files involved:
@@ -56,17 +56,18 @@ The files involved:
 
 ## Database SKU and replicas
 
-Prod's sizing is in `infra/env/prod.bicepparam`: a **`Basic`** database, **`MIN_REPLICAS=0`**, and the
+Prod's sizing is in `infra/env/prod.bicepparam`: an **`S0`** database (Standard, 10 DTU), **`MIN_REPLICAS=0`**, and the
 app scaling to zero only after **an hour without traffic** (`scaleToZeroAfterSeconds = 3600`). The
 repository variables `DATABASE_SKU` and `MIN_REPLICAS` override the first two when set; unset, the file
 decides. Dev's sizing is fixed in `infra/env/dev.bicepparam` (free serverless database, 5-minute cooldown).
 
 | Setting | Monthly cost (approx.) | Behaviour |
 |---|---|---|
-| **`Basic` + `MIN_REPLICAS=0`, 1 h cooldown** (prod) | ~$10-12 typical (see below) | The database never sleeps. The app stays up for an hour after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
+| **`S0` + `MIN_REPLICAS=0`, 1 h cooldown** (prod) | ~$20-22 typical (see below) | The database never sleeps. The app stays up for an hour after the last request, then scales to zero; the next visit waits for the app's cold start (about 20 s), not for a database. |
 | `FreeServerless` + `MIN_REPLICAS=0`, 5 min cooldown (dev; prod until this change) | ~$5 (the registry) | The database pauses 15 minutes after the app has gone (fixed by Azure for the free offer), so the first request after idle pays the container start **plus** up to ~1 min of database resume. 100,000 vCore-seconds a month (about 55 hours online at 0.5 vCore); when they run out the database **pauses until next month**: no bill, but no game. |
 | `Serverless` + `MIN_REPLICAS=0` | ~$5 + usage | Like the free offer, billed per vCore-second with no monthly cap. |
-| `Basic` + `MIN_REPLICAS=1` | ~$5 + ~$5 + app | Always warm; the replica bills at the idle rate when nothing happens. |
+| `Basic` + `MIN_REPLICAS=0`, 1 h cooldown (prod until the move to S0) | ~$10-12 typical | The same, with a 5 DTU database: about 10 tables at once, against about 25 on S0. |
+| `S0` + `MIN_REPLICAS=1` | ~$15 + ~$5 + app | Always warm; the replica bills at the idle rate when nothing happens. |
 
 **Why prod moved to Basic.** On the free offer, a longer cooldown keeps the app running, and a running app
 keeps the database online (Wolverine's durability agent polls it). An hour's cooldown after every visit
@@ -76,30 +77,43 @@ no allowance to spend and never pauses, so the cooldown can be long and the cold
 Do **not** pair a serverless database with `MIN_REPLICAS=1` or a long cooldown: on `FreeServerless` that
 uses up the free allowance in days, and on `Serverless` an always-online database costs roughly $190/month.
 
-**Cost of prod, worked out.** Basic database ~$5 flat; Basic registry ~$5; Log Analytics / Application
+**Why prod moved to S0.** The staging load test of 2026-12-22 (wiki "Load test summary", [staging](staging.md))
+saturated S0 at about 25 tables at once, card play about 1.5 s typical; Basic is good for about 10
+([table limits](table-limits.md)). Both tiers are database-bound at these sizes: more app CPU changed nothing. S0 is the same always-on
+DTU database, so the cooldown and cold start are unchanged; the move is an in-place scale (below).
+
+**Cost of prod, worked out.** S0 database ~$15 flat; Basic registry ~$5; Log Analytics / Application
 Insights within the 0.5 GB/day cap (cents at this traffic). The app (0.5 vCPU, 1 GiB) costs about **$0.05
 per running hour** at the consumption plan's active rate (a replica above a minimum of 0 never gets the
 idle rate), after a monthly free grant of 180,000 vCPU-seconds and 360,000 GiB-seconds per subscription,
 which is about **100 running hours** (shared with dev). Each visit keeps the app up at least an hour, so:
-a few sessions a day stays inside the grant (**~$10-12 a month in all**); traffic in every waking hour
+a few sessions a day stays inside the grant (**~$20-22 a month in all**); traffic in every waking hour
 (~480 running hours) is about $20 more; an app that never gets an idle hour (an uptime monitor, a crawler)
-is about $34 more (~$45 in all). The $20/month budget stays: the typical month is well under it, and its
+is about $34 more (~$55 in all). The budget is $30/month: the typical month is under its 80% ($24), and its
 80% / 100% emails are exactly the signal that the hour's cooldown rarely gets to run out.
 
 `maxReplicas` is fixed at 1 because SignalR has no backplane. The cooldown (Container Apps'
 [`cooldownPeriod`](https://learn.microsoft.com/azure/container-apps/scale-app#scale-behavior), default 300 s)
 only applies to the step from the last replica to zero.
 
-**Basic's limits, checked for Hoss** ([DTU resource limits](https://learn.microsoft.com/azure/azure-sql/database/resource-limits-dtu-single-databases)):
+**Basic's limits, checked for Hoss** ([DTU resource limits](https://learn.microsoft.com/azure/azure-sql/database/resource-limits-dtu-single-databases);
+S0, prod's, is the same always-on model with 10 DTU, 250 GB, 60 workers and 600 sessions):
 2 GB of data, 5 DTU, 30 concurrent workers / logins, 300 sessions, HDD-backed storage, 7-day point-in-time
 restore. Hoss stores small JSON events and snapshots plus Wolverine's envelope tables, a tiny fraction of
 2 GB; one app copy holds a handful of pooled connections. The native `json` type Polecat uses is
 generally available in Azure SQL Database at every compatibility level, with no tier restriction
 ([json data type](https://learn.microsoft.com/sql/t-sql/data-types/json-data-type#feature-availability)).
-If the database ever nears 2 GB (`az sql db list-usages`), or DTU sits near 100%, Standard S0 is the next step.
+DTU, not space, is what limits Hoss (the load tests saturate the database long before the app), so prod moved to S0.
+If S0's DTU sits near 100%, S1 is the next step.
 The template accepts `S0`, `S1` and `S2` (Standard, 10 / 20 / 50 DTU) and a bigger app container (`webCpu`, memory
-twice the vCPU in GiB); no environment uses them by default. Staging measures them first ([staging](staging.md)); prod
-moves only on that evidence, by the owner's decision (`DATABASE_SKU=S0`, say).
+twice the vCPU in GiB). Staging measures them first ([staging](staging.md)); prod moves only on that evidence, by the
+owner's decision: a change of the default in `infra/env/prod.bicepparam` (as for S0), or `DATABASE_SKU` for a
+short-lived override.
+
+**Moving between Basic and S0-S2** is an in-place scale of the same database (same server, name and data) done by the
+Bicep step on the next deploy after the change merges; nothing else is needed. It ends with a failover of a few seconds;
+requests in it get the 503 `DatabaseUnavailable` answer and the page retries. Going back down to Basic needs the data
+under 2 GB.
 
 ### Leaving the free offer (prod's one-time move to Basic)
 
@@ -128,7 +142,7 @@ free offer, and the template would ask it to) and re-run CD - Deploy; the Bicep 
 back to General Purpose serverless (32 GB, auto-pause after 15 minutes). Pair it with a short cooldown
 again, or it bills for every hour the app runs: set `scaleToZeroAfterSeconds = 300` in
 `infra/env/prod.bicepparam`. Data is never at risk in either direction: a tier change is an in-place scale,
-and Azure SQL's automatic backups (point-in-time restore, 7 days on Basic) cover any moment before or after
+and Azure SQL's automatic backups (point-in-time restore, 7 days, the default) cover any moment before or after
 it (`az sql db restore --dest-name ... --time ...` restores to a **new** database beside the old one).
 
 ## Uptime and error alerts
@@ -153,7 +167,7 @@ rather than turning the rule off.
 deployed but disabled until the repository variable `AVAILABILITY_TEST` is `true` (unset, or anything else, is off).
 Without it **there is no site-down alert**: an app that is down answers nothing, so it records no 5xx and no exceptions
 either. The 5xx and exception alerts work regardless, for a site that is up but failing. With the test off, the server
-keeps scaling to zero after an hour without traffic, and the cost and the $20 budget stay as they are. **Turn it on
+keeps scaling to zero after an hour without traffic, and the cost and the $30 budget stay as they are. **Turn it on
 before App Store submission:**
 
 ```bash
@@ -168,7 +182,7 @@ the app never scales to zero**: it costs about what `MIN_REPLICAS=1` does, about
 per location: 3 locations x 12 runs an hour is about 26,000 runs a month, roughly **$31 a month** at Azure Monitor's
 list price for standard tests (about $0.0012 a run when this was written: check the
 [pricing page](https://azure.microsoft.com/pricing/details/monitor/)). The two log alerts are about $1.50 a month each,
-the metric alert cents, the emails free. So with the test on, prod runs at roughly **$75-80 a month**, and the $20
+the metric alert cents, the emails free. So with the test on, prod runs at roughly **$85-90 a month**, and the $30
 budget's 80% and 100% emails will arrive every month unless the budget is raised (`monthlyBudgetAmount` in
 `infra/env/prod.bicepparam`) at the same time.
 
@@ -438,7 +452,7 @@ the `dev` environment (Settings → Environments).
 ## Staging and load tests
 
 A third copy, **created for one load run and deleted when it ends**: `rg-hoss-staging`, from
-`infra/env/staging.bicepparam` (prod's shape: Basic database, one 0.5 vCPU / 1 GiB replica; or a bigger candidate
+`infra/env/staging.bicepparam` (prod's shape: S0 database, one 0.5 vCPU / 1 GiB replica; or a bigger candidate
 size), started only by hand with **Load test (staging)** (`gh workflow run load-test.yml -f scenario=S1 ...`). It has
 its own registry, its own Log Analytics workspace and Application Insights with a 2 GB daily cap, reads no shared
 feature-flag store, and never touches prod's group, address or logs. What a run does, its inputs, the artifact, cost
@@ -485,7 +499,7 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
 - Pre-generated Wolverine code is committed (Production is `TypeLoadMode.Static`), and the
   schema is applied at startup.
 - Tolerating a paused database (#96; dev's free serverless database, and prod's on a rollback to
-  serverless; prod's Basic database never pauses, so there the retries only cover a failover): a paused serverless database answers the first connection
+  serverless; prod's S0 database never pauses, so there the retries only cover a failover): a paused serverless database answers the first connection
   with error 40613 **at once** while it resumes (usually under a minute), so `Connect Timeout=90`
   alone does not ride it out; SqlClient's own open retries do, and by default an Azure SQL
   endpoint gets only 2 of them, 10 s apart (about 20 s). The app therefore adds
@@ -498,7 +512,7 @@ These are requirements on `src/Hoss.Web`; the infrastructure assumes them.
   a call made while the database hangs (under the 30 s command timeout) waits and goes through once it
   answers. Bots carry
   on once it is back.
-- Cold start on prod: the app only (about 20 s); the Basic database is already online.
+- Cold start on prod: the app only (about 20 s); the S0 database is already online.
   Cold start on dev (the app at zero, the database paused): requests wait while the replica starts; the
   replica starts once the database answers (the schema is applied first), so the first player's wait
   is the container start plus the resume. In process, with the database paused 20 s, the host was
@@ -523,7 +537,7 @@ RG=rg-hoss-prod
 az containerapp logs show -g $RG -n ca-hoss-web-prod --type console --follow   # app logs
 az containerapp revision list -g $RG -n ca-hoss-web-prod -o table
 az sql db show -g $RG -s <sql-server> -n sqldb-hoss --query "{status:status, sku:currentSku.name, free:useFreeLimit}"
-az sql db list-usages -g $RG -s <sql-server> -n sqldb-hoss -o table             # used space (Basic: 2 GB)
+az sql db list-usages -g $RG -s <sql-server> -n sqldb-hoss -o table             # used space (S0: 250 GB)
 az group delete -n $RG                                                          # remove Hoss entirely
 ```
 

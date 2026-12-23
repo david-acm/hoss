@@ -36,7 +36,7 @@ on:
         type: string
         default: '00:10:00'
       size:
-        description: 'Staging size: prod-shape (Basic, 0.5 vCPU / 1 GiB), s0 / s1 / s2 (Standard database), bigger-cpu (1 vCPU / 2 GiB), s1-bigger-cpu'
+        description: 'Staging size: prod-shape (S0, 0.5 vCPU / 1 GiB), s0 / s1 / s2 (Standard database), bigger-cpu (1 vCPU / 2 GiB), s1-bigger-cpu'
         type: choice
         options: [prod-shape, s0, s1, s2, bigger-cpu, s1-bigger-cpu]
         default: prod-shape

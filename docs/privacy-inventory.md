@@ -22,6 +22,7 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 | Feedback: `Message` (≤ 1000 chars), `Category`, `Page` (path only: `FeedbackButton` drops `?` and `#`), `GameId`, `Stage`, `Theme`, `Viewport`, `UserAgent` (context clipped to 512 chars) | `SubmitFeedback` (`POST /api/feedback`) from `Layout/FeedbackButton` | `FeedbackEvents.V1.FeedbackSubmitted` in its own `feedback-{guid}` stream, with a timestamp. No name, no seat | The operator (read from the event store) |
 | Visit id with feedback: the random id of the visit (page load or app launch) a note was sent from | `GameSession.VisitId` (`Guid.NewGuid()`, never from the player, device or seat), sent as `X-Hoss-Visit` and in the feedback body | `FeedbackSubmittedV2.VisitId` in the note's `feedback-{id}` stream, kept with the note; shown in the owner's inbox | The owner (inbox) |
 | Wolverine envelopes (`GameChanged`, bot turns: game ids only) | outbox | Wolverine tables in `hoss`, transient | — |
+| ASP.NET Core Data Protection keys (random key material that protects the antiforgery cookie and Blazor's circuit state; nothing about a player) | `Keys/KeyStorage` (`src/Hoss/Keys`, #295) | `ProtectionKey` documents in `hoss`, one per key (a new one about every 90 days), so a restart keeps them | — |
 | Quick reactions (the `QuickReactions` flag): a fixed reaction id (`QuickReactions.All`: "nice", "oops", …) said from a seat | `GameHub.React` (`src/Hoss/Realtime/GameHub.cs`), from `Pages/Game.razor`'s fan; checked against the seat's token | **Not kept**: relayed at once to the game's SignalR group (every screen at the table, spectators too) as `ReactionSent` with the seat number, never stored, never logged. Only an in-memory "last reaction" time per game and seat (`ReactionThrottle`) for the 3 s limit | Everyone at the table, at that moment |
 | LEARN TO PLAY lesson hold: the game id, the seat, its token and "hold" or "let go" | `GameHub.HoldForLesson` (`src/Hoss/Realtime/GameHub.cs`), checked against the seat's token; only at a table where the caller is the one person (the rest bots) | **Not kept**: an in-memory "held until" time per game (`LessonHolds`, at most 60 s), never stored, never logged, forgotten on restart | Nobody (it only keeps the bots waiting) |
 | Deploy smoke-test games (players `smoke-<run id>-N`) | `infra/scripts/smoke-api.sh`, every deploy | Left in the production database | Not user data |
@@ -30,7 +31,7 @@ Nothing deletes games or feedback automatically: they are kept until someone ask
 On request ([data-requests.md](data-requests.md)) the `redact-player` command masks a person's name in their join event
 in every game of the rematch chain (to "Player 3", the seat, or "Removed player" when that is taken) and rebuilds the
 snapshots, and `remove-feedback` deletes a note's stream and inbox document for good. Neither prints or logs a name or
-a note's text. Azure SQL's point-in-time backups (7 days on Basic) still hold them until they age out.
+a note's text. Azure SQL's point-in-time backups (7 days, the default) still hold them until they age out.
 
 ## In the browser
 

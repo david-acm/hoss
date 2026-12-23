@@ -66,6 +66,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               across the rematch chain with Polecat's masking rules, rebuilds the snapshots), FeedbackRemoval
                               (tombstones a feedback stream, deletes its note); run by Hoss.Web/DataRequests' JasperFx
                               commands redact-player and remove-feedback, which print codes, seats and ids, never a name
+  Keys/                       ASP.NET Core Data Protection's keys in the database (#295): KeyStorage.AddHossDataProtection
+                              (application name Hoss), PolecatKeyRepository (an IXmlRepository over ProtectionKey documents),
+                              so a restart or redeploy keeps the antiforgery cookie and circuits readable
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -113,7 +116,10 @@ src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Co
                               Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
-                              their VisitId), FeatureFlagsSetup.cs
+                              their VisitId), SecurityHeaders.cs (every response's browser security headers: the content
+                              security policy, no framing, nosniff, referrer, permissions, HSTS outside Development; a new
+                              script, style, font or connection from another site needs a line there, or E2E
+                              SecurityPolicyShould fails), FeatureFlagsSetup.cs
                               (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
@@ -265,7 +271,9 @@ command; nothing was written) is re-read and sent again by `GameSession.SendAsyn
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
 stored in the command's transaction), so a stop between commit and push loses nothing; the next host handles them
 (about 20 s after a restart, about 65 s after a crash). `GameMessageRetries` retries those chains (2 at once, then 0.1 s /
-0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters.
+0.5 s / 2 s), requeues a run cancelled by shutdown, and logs one Error (`MessageType`, `GameId`) when it dead-letters. A
+`BotTurn` that lost its race (`ConcurrencyException`) is discarded on every attempt, a retry's too (#402: Wolverine's
+`Discard()` covers the first attempt only; `BotTurnHandler.Configure`).
 Safe because each handler reloads what is stored (a repeated push carries the current table, a stale `BotTurn` is
 dropped). `GameChangedDeliveryShould` holds the experiments.
 **Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
@@ -347,6 +355,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
 | Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's three parallel `chaos` shard jobs, not in Build & test. |
 | Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job (`.github/scripts/chaos-summary.sh`, tested by `tests/scripts/chaos-summary.test.sh`) tables the seeds run, passed and failed, with each failing seed's invariant and repro, and fails the run when a seed failed or a planned seed left no outcome (the shards stay `continue-on-error`, so every shard still uploads). Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue (the summary job's last step does it, from the nightly and main only: `ci-issues.sh chaos`, one open issue per failing seed, "Chaos: seed <n> broke an invariant", label `chaos`, with its invariant and repro, a comment per run it failed in; `issues: write` on that job alone) and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
+| Motion capture | `Hoss.E2eTests` (`DealPacingShould`, `MotionCapture`; `Category=E2E`, shard 4) | the deal and the first bids timed on a phone (#413, from #352): one Easy bot table at 390×844, wood, neon and wood with reduced motion. The page records (`window.hossPacing`: animation events and a `MutationObserver`, never a sleep) when the player's six dealt cards have landed, when the bidding opens (`bid-cards` or `bid-pad` first drawn), the first bot bid and the bid pad; it fails if any of them comes before the hand has landed (it fails on #352's code before its fix, 8574dfbbe). `MotionCapture` records every painted frame with its time (DevTools `Page.startScreencast`) and writes `test-results/motion/deal-pacing/<variant>/` (`strip.png`, `frames/+NNNN.jpg`, `timing.md`) and `test-results/motion/deal-pacing.md`, the table of every variant; the E2E job puts that table on its summary (Motion timings) and uploads the rest in `e2e-results-*`. |
 | Store screenshots | `Hoss.E2eTests` (`StoreScreenshotsShould`; `Category=StoreScreenshots`) | the App Store frames ([`store/README.md`](store/README.md)): six screens at iPhone 6.9" and iPad 13" (device pixels), both themes, English and Spanish, out of season, every flag on, into `test-results/store/<locale>/<device>/`. By hand only: it does nothing without `HOSS_STORE_SHOTS=1`, no E2E shard lists it (the shards filter `Category=E2E`, and `test-shards.sh` counts only that category), and `.github/workflows/store-screenshots.yml` (dispatch) runs it and uploads the PNGs. The listing text beside it is checked by `tests/scripts/store-listing.test.sh` (Build & test). |
 | Bot strength | `Hoss.Tests` (`Features/Bots/BotStrengthShould`; `Category=BotStrength`) | the bots' strength bars over seeded matches (`BotMatch`: each seed from both sides; Medium and Hard over Easy above 90%, Hard over Medium above 80%, equal levels splitting the seats 40-60%, Hard set on under 18% of the bids it wins against Medium) and 100-game tables mixing Hard with the other levels (every game finishes, Hard goes alone too). A minute of Hard games (far longer under coverage), so never per PR: CI's unit step, `prepush.sh` and `coverage.sh` filter `Category!=BotStrength`, and `.github/workflows/bot-strength-nightly.yml` runs it (nightly cron or dispatch with `seeds`; a missed bar fails the run, the win rates go to the job summary). PRs keep a quick Hard check in `BotSimulationShould` (a few mixed tables, no rejected move; Hard wins most of six games against Medium and is set on under a quarter of its bids there). Locally: `dotnet test tests/Hoss.Tests --filter Category=BotStrength` (`HOSS_BOT_MATCH_SEEDS=1000` measures 2000 games a match). |
 | Load | `tools/Hoss.Load` (a console, in `Hoss.sln`; its pure parts tested in `Hoss.Tests/Load`) | how much play a deployed copy holds (#99): NBomber virtual tables of the real `GameSession` + `GameHubClient` (4 people, or 1 person + 3 bots) against a short-lived **staging** copy of prod, never prod (`TargetGuard`: exit 2); scenarios S1 steady, S2 ramp to break, S6 bot-heavy; NBomber's reports plus `summary.json` (per route and step p50/p95/p99, push to re-read, hub connect, bot lateness) and `games.txt`. Never a `dotnet test`; run by `load-test.yml`. [`docs/load-testing.md`](docs/load-testing.md) (NBomber is free for personal use only). |
@@ -678,6 +687,9 @@ Owner-only facts (operator, contact email, jurisdiction, region, retention, audi
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
 summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+**Terms of use** (`/terms`, `Pages/Legal/Terms.razor`, #295): plain words for a free game with optional tips, linked
+from the support page (not from the landing page's foot). Its effective date is the owner's (`OwnerDetails.TermsEffectiveDate`,
+not in `Missing`); a change to tips, accounts or what players may do updates it in the same PR (`Legal/TermsShould`).
 
 **How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
 `docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
@@ -691,8 +703,8 @@ only takes the replica out of rotation; it answers 503 at its 8 s timeout even w
 faults** (#96): a `DbException` escaping an `/api` call is a 503 `DatabaseUnavailable` ProblemDetails
 (`Features/DatabaseUnavailable`), which the page words as "The game server is busy"; `ServerlessResume` adds
 SqlClient open retries (6 x 10 s) to the connection string so an auto-paused Azure SQL database can resume (dev's free
-serverless one; prod's is **Basic**, always on, where they only cover a failover: keep them). **Prod sizing**
-(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): Basic database, 0..1
+serverless one; prod's is **S0**, always on, where they only cover a failover: keep them). **Prod sizing**
+(`infra/env/prod.bicepparam`, [`docs/deploy.md`](docs/deploy.md#database-sku-and-replicas)): S0 database, 0..1
 replicas, scale to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
 dev keeps 300 s). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
 A database leaving the free offer does so in its own update first (`infra/scripts/leave-free-tier.sh`, run by the
@@ -866,11 +878,22 @@ a title it does not know. Content endpoints for shouts and coach text wait until
   commit 2+ = the implementation. Never mix both in one commit. Before changing existing code, first add
   tests that pin its current behaviour.
 - **Bugs:** reproduce with a failing test through a real entry point first; keep it as a regression test.
+- **Paths from known relative parts use `Path.Join`, not `Path.Combine`** (#176): Combine drops its earlier parts when a
+  later one is rooted, so CodeQL flags every call; `PathJoinShould` keeps the tests free of it.
 - **Report faithfully:** a PR states what was actually run, with real test counts, and which suites were left to CI.
 - PRs that resolve an issue say `Closes #N`.
+- **In a cloud sandbox** (GraphQL and `gh pr` refused, blocked hosts, no artifacts, no Playwright download): the
+  workarounds are in [`docs/remote-sessions.md`](docs/remote-sessions.md). Read it before fighting a tool.
 - **Merging agent PRs (owner's policy):** a PR that changes what players see or hear (UI, art, textures, icons,
   music, sounds, animation) waits for the owner's OK on its screenshots or clips before it merges; every other PR
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
+- **A PR that changes how the table moves shows the deal capture (#413):** a change to the table's motion or pacing
+  (`TableMotion`, `StageTiming`, `CardMotion`, `HossMotion` or `MotionPace`, `hoss-card-motion.js`, the motion CSS of the
+  hand, cards, bids or trick, `Game.razor`'s sequencing and holds, `BotSettings`' delays) runs `DealPacingShould` (`bash
+  tests/scripts/prepush.sh --slow DealPacingShould`) and, before the owner is asked to look, puts its timing table
+  (`test-results/motion/deal-pacing.md`, also on the CI E2E job's summary) in the PR body with a link to its frame strips
+  (`strip.png` per variant in that shard's `e2e-results-*` artifact). A capture the change made worse (a bid drawn before
+  the hand landed, a longer or shorter rest) is said so in the body, not left for the owner to find.
 - **Update only the PR that merges next (#223):** `main` takes only up-to-date branches, so every merge leaves the other
   open PRs behind. Bring one branch up to date at a time: the PR next to merge, and only once its own `CI result` is
   green. Leave the others behind until their turn; updating them all reruns 10-17 minutes of CI each, and the next merge

@@ -46,6 +46,8 @@ builder.Services.AddHossUi(tipsWebLink: tipsWebLink, appStoreUrl: appStoreUrl);
 
 var app = builder.Build();
 
+// The browser security headers on every response (#295): CSP, no framing, nosniff, referrer, permissions, HSTS.
+app.UseHossSecurityHeaders();
 app.MapHossHealth();
 app.MapGet("/.well-known/apple-app-site-association", () => Results.Content(
   """

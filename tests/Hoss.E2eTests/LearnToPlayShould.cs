@@ -78,7 +78,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     {
       trace.Add(await page.EvaluateAsync<string>(Moment));
       Directory.CreateDirectory(Screens.Directory);
-      await File.WriteAllLinesAsync(Path.Combine(Screens.Directory, $"61-learn-trace-{viewport}.txt"), trace);
+      await File.WriteAllLinesAsync(Path.Join(Screens.Directory, $"61-learn-trace-{viewport}.txt"), trace);
       look.Should().BeLessThan(80, $"the lesson reaches the score (taught so far: {string.Join(", ", taught)})");
       await Assertions.Expect(page.Locator("[data-testid=coach-skip]")).ToBeVisibleAsync();   // SKIP is always there
 
@@ -125,7 +125,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     {
       BaseURL = app.BaseUrl,
       ViewportSize = new() { Width = 390, Height = 844 },
-      RecordVideoDir = Path.Combine(Screens.Directory, "videos"),
+      RecordVideoDir = Path.Join(Screens.Directory, "videos"),
       RecordVideoSize = new() { Width = 390, Height = 844 },
     });
     var page = await context.NewPageAsync();
@@ -351,7 +351,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     Directory.CreateDirectory(Screens.Directory);
     var png = await page.ScreenshotAsync(new()
     {
-      Path = Path.Combine(Screens.Directory, $"{step}-{viewport}.png"),
+      Path = Path.Join(Screens.Directory, $"{step}-{viewport}.png"),
       FullPage = true,
       Animations = ScreenshotAnimations.Disabled,
     });

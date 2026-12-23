@@ -89,7 +89,11 @@ public sealed class LessonHolds(TimeProvider clock)
       var runsOut = Task.Delay(left, clock, stop.Token);
       // ConfigureAwait(false): the wait never needs its caller's context to finish (#389, as #381).
       await Task.WhenAny(hold.Released.Task, runsOut).ConfigureAwait(false);
-      await stop.CancelAsync().ConfigureAwait(false);   // stops the timer when the release came first
+      // Cancel, not CancelAsync: CancelAsync runs on a thread-pool thread, so a turn let through by the hold running out
+      // would wait for a free one (#439). The only callback is the delay's own, which just stops its timer.
+#pragma warning disable CA1849 // the synchronous Cancel is the point here
+      stop.Cancel();   // stops the timer when the release came first
+#pragma warning restore CA1849
       ct.ThrowIfCancellationRequested();
     }
   }

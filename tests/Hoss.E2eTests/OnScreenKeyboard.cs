@@ -64,7 +64,7 @@ public static class OnScreenKeyboard
         document.body.append(k);
       }
       """, height - above);
-    await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"{step}.png"), Animations = ScreenshotAnimations.Disabled });
+    await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"{step}.png"), Animations = ScreenshotAnimations.Disabled });
     await page.EvaluateAsync("document.getElementById('test-keyboard').remove()");
   }
 

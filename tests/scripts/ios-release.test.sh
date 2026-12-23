@@ -70,7 +70,7 @@ check() {
 # ── ios-version.sh ───────────────────────────────────────────────────────────────────────────────────────────────────
 t_version_build_number_is_the_run_number() {
   setup; run ios-version.sh RUN_NUMBER=42
-  [ "$(exit_code)" = 0 ] && [ "$(output build_number)" = 42 ] && [ "$(output display_version)" = 1.0 ]
+  [ "$(exit_code)" = 0 ] && [ "$(output build_number)" = 42 ] && [ "$(output display_version)" = 1.0.1 ]
 }
 t_version_takes_the_marketing_version() {
   setup; run ios-version.sh RUN_NUMBER=7 MARKETING_VERSION=1.2.3
