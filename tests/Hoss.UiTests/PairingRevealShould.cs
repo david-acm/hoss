@@ -285,6 +285,39 @@ public sealed partial class PairingRevealShould : UiTest
     cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("those cards already flew in once");
   }
 
+  [Fact]
+  public async Task DealTheReleasedCardsOnlyOnceThroughTrumpTheSwapAndPlay()
+  {
+    // Two bot moves can land inside the released deal's time: trump named, then the swap answered and play started.
+    // Your cards show still once the swap hand took them, and still when the hand comes back for play; the seats'
+    // backs (the same components throughout) fly in once, without being cut off or started again.
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    await PushAsync(cut, BiddingDealt() with { Stage = GameStage.SelectingTrump, CurrentSeat = 0 });
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count.Should().Be(6));
+    var backs = cut.FindAll("[data-testid^=card-backs-] [data-motion=dealt]").Count;
+    backs.Should().BeGreaterThan(0);
+
+    await PushAsync(cut, AnaHossedInHandOne());
+
+    cut.WaitForAssertion(() => HandCards(cut).Should().Be(6));
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("the swap hand shows the cards still");
+    BackMotions(cut).Should().Be(Backs(cut), "the seats' backs keep flying in: they are not cut off");
+
+    await PushAsync(cut, AnaHossedInHandOne() with { Stage = GameStage.Playing, CurrentSeat = 0, PartnerAsk = null });
+
+    cut.WaitForAssertion(() => HandCards(cut).Should().Be(6));
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("the cards flew in once, before the swap");
+    BackMotions(cut).Should().Be(Backs(cut), "the backs are still the same flight, not a new one");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+    await PushAsync(cut, AnaHossedInHandOne() with { Stage = GameStage.Playing, CurrentSeat = 1, PartnerAsk = null });
+    cut.WaitForAssertion(() => BackMotions(cut).Should().Be(0, "once the deal has settled nothing is flying"));
+  }
+
+  private static int BackMotions(IRenderedComponent<Game> cut) => cut.FindAll("[data-testid^=card-backs-] [data-motion=dealt]").Count;
+
   private static GameResponse AnaHossedInHandOne() =>
     HossSwap(["JH", "JD", "AH", "KS", "10S", "9C"]) with { HandNumber = 1, Scores = new ScoresView(0, 0) };
 
