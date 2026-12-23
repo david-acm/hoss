@@ -236,6 +236,122 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
+  public async Task DealTheHeldCardsInEvenWhenABotsHossEndedTheBiddingDuringThePairingReveal()
+  {
+    // #444: bots bid on while the reveal is up. When a Hoss ends the bidding before it is over (the dealer's partner,
+    // or an opponent and then the dealer passing), the table is past bidding once the cards show: they still fly in.
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, BiddingDealt() with { Stage = GameStage.SelectingTrump, CurrentSeat = 1 });
+
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count
+      .Should().Be(6, "the held deal flies in even though the bidding ended while it was held"));
+    DealtCards(cut).Should().Be(24, "everyone's cards fly in, the other seats' backs too");
+  }
+
+  [Fact]
+  public async Task DealTheHeldCardsIntoTheSwapHandWhenTheRevealEndsDuringTheSwap()
+  {
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, AnaHossedInHandOne());
+
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count
+      .Should().Be(6, "the swap hand is where the held deal lands when the bidding is already over"));
+  }
+
+  [Fact]
+  public async Task ShowTheReleasedCardsStillWhenTheStageChangesWhileTheyFlyIn()
+  {
+    // The swap hand and the hand are two components: the released deal flies into the one on screen as the reveal
+    // ends, and a stage change that draws the other one meanwhile shows the cards still, not flying in a second time.
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    await PushAsync(cut, BiddingDealt() with { Stage = GameStage.SelectingTrump, CurrentSeat = 0 });
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count.Should().Be(6));
+
+    await PushAsync(cut, AnaHossedInHandOne());
+
+    cut.WaitForAssertion(() => HandCards(cut).Should().Be(6, "the swap hand shows the same six cards"));
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("those cards already flew in once");
+  }
+
+  [Fact]
+  public async Task DealTheReleasedCardsOnlyOnceThroughTrumpTheSwapAndPlay()
+  {
+    // Two bot moves can land inside the released deal's time: trump named, then the swap answered and play started.
+    // Your cards show still once the swap hand took them, and still when the hand comes back for play; the seats'
+    // backs (the same components throughout) fly in once, without being cut off or started again.
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+    await PushAsync(cut, BiddingDealt() with { Stage = GameStage.SelectingTrump, CurrentSeat = 0 });
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count.Should().Be(6));
+    var backs = cut.FindAll("[data-testid^=card-backs-] [data-motion=dealt]").Count;
+    backs.Should().BeGreaterThan(0);
+
+    await PushAsync(cut, AnaHossedInHandOne());
+
+    cut.WaitForAssertion(() => HandCards(cut).Should().Be(6));
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("the swap hand shows the cards still");
+    BackMotions(cut).Should().Be(Backs(cut), "the seats' backs keep flying in: they are not cut off");
+
+    await PushAsync(cut, AnaHossedInHandOne() with { Stage = GameStage.Playing, CurrentSeat = 0, PartnerAsk = null });
+
+    cut.WaitForAssertion(() => HandCards(cut).Should().Be(6));
+    cut.FindAll("[data-testid=hand] [data-motion=dealt]").Should().BeEmpty("the cards flew in once, before the swap");
+    BackMotions(cut).Should().Be(Backs(cut), "the backs are still the same flight, not a new one");
+
+    Clock.Advance(TimeSpan.FromSeconds(5));
+    await PushAsync(cut, AnaHossedInHandOne() with { Stage = GameStage.Playing, CurrentSeat = 1, PartnerAsk = null });
+    cut.WaitForAssertion(() => BackMotions(cut).Should().Be(0, "once the deal has settled nothing is flying"));
+  }
+
+  private static int BackMotions(IRenderedComponent<Game> cut) => cut.FindAll("[data-testid^=card-backs-] [data-motion=dealt]").Count;
+
+  private static GameResponse AnaHossedInHandOne() =>
+    HossSwap(["JH", "JD", "AH", "KS", "10S", "9C"]) with { HandNumber = 1, Scores = new ScoresView(0, 0) };
+
+  [Fact]
+  public async Task FeelTheDealOnlyAsTheHeldCardsFlyIn()
+  {
+    // The deal's taps follow its cards: none while the reveal holds them back, each card's tap once they fly in.
+    var feedback = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-feedback.js");
+    feedback.SetupVoid("play", _ => true).SetVoidResult();
+    feedback.SetupVoid("want", _ => true).SetVoidResult();
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, BiddingDealt());
+
+    cut.Find("[data-testid=pairing-reveal]");
+    DealTaps(feedback).Should().Be(0, "no card is on screen yet, so no card's tap");
+    Taps(feedback, "turn").Should().Be(0, "Ana is first to bid, but the reveal still hides her hand");
+
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => DealTaps(feedback).Should().Be(6, "one tap as each of Ana's six cards lands"));
+    Taps(feedback, "turn").Should().Be(1, "then her move's, once, as for a deal seen live");
+  }
+
+  private static int DealTaps(BunitJSModuleInterop feedback) => Taps(feedback, "deal");
+
+  private static int Taps(BunitJSModuleInterop feedback, string pattern) =>
+    feedback.Invocations.Where(i => i.Identifier == "play")
+      .SelectMany(i => (IEnumerable<object>)i.Arguments[1]!)
+      .Count(b => (string)b.GetType().GetProperty("Pattern")!.GetValue(b)! == pattern);
+
+  [Fact]
   public void DealAtOnceWhenThePairingRevealIsDismissedEarly()
   {
     var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");

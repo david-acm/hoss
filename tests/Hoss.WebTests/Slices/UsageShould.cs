@@ -65,12 +65,36 @@ public class UsageShould(AppFixture fixture) : IntegrationTest(fixture)
 
   [Fact]
   public async Task Answer_400_for_a_name_that_is_not_on_the_list() =>
-    await Host.Scenario(s =>
+    await ShouldRefuseTheBody("""{"visitId":"0b7e5c1d-0000-4000-8000-0000000000aa","event":"SomethingElse"}""", "Invalid JSON format");
+
+  /// <summary>
+  /// #347: a body Wolverine can't read is a 400, as it was before Wolverine 7.2 made it a 422 by default. The released app
+  /// shows a 400's <c>detail</c> (<c>GameSession</c>), and every endpoint shares this setting.
+  /// </summary>
+  [Fact]
+  public async Task Answer_400_for_a_body_that_is_not_json() =>
+    await ShouldRefuseTheBody("not json", "Invalid JSON format");
+
+  /// <summary>#347: a JSON <c>null</c> body is refused with the same status (Wolverine's <c>RejectNullRequestBodies</c>).</summary>
+  [Fact]
+  public async Task Answer_400_for_a_null_body() =>
+    await ShouldRefuseTheBody("null", "Request body is required");
+
+  private async Task ShouldRefuseTheBody(string body, string title)
+  {
+    var result = await Host.Scenario(s =>
     {
-      s.Post.Text("""{"visitId":"0b7e5c1d-0000-4000-8000-0000000000aa","event":"SomethingElse"}""").ToUrl(SendUsage.Route);
+      s.Post.Text(body).ToUrl(SendUsage.Route);
       s.WithRequestHeader("Content-Type", "application/json");
       s.StatusCodeShouldBe(400);
+      s.ContentTypeShouldBe("application/problem+json");
     });
+
+    var problem = (await result.ReadAsJsonAsync<ProblemDetails>())!;
+    problem.Status.Should().Be(400);
+    problem.Title.Should().Be(title);
+    Logs.For<UsageLog>().Should().BeEmpty();
+  }
 
   [Fact]
   public async Task Answer_429_once_a_visit_has_sent_its_share()

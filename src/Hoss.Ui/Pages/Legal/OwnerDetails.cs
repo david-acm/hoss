@@ -33,7 +33,7 @@ public static class OwnerDetails
   public static readonly string? Audience = "Adults and teenagers 13 and over; Hoss is not directed at children under 13";
 
   /// <summary>The date this version of the policy takes effect.</summary>
-  public static readonly string? EffectiveDate = "December 22, 2026";
+  public static readonly string? EffectiveDate = "December 23, 2026";
 
   /// <summary>
   /// The date the terms of use take effect: given by the owner when they approve the wording (issue 295). Not one of the

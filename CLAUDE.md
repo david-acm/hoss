@@ -346,6 +346,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
+12. **An unreadable JSON body is a 400, set by hand (#347):** Wolverine.HTTP 7.2 answers a malformed, empty or
+    wrong-typed body (an enum name off the list, say) with `InvalidRequestBodyStatusCode`, 422 by default; `Program.cs`
+    sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 
 ## Testing layers
 
@@ -686,6 +689,10 @@ citations in [`docs/privacy-inventory.md`](docs/privacy-inventory.md). **Any cha
 (server or browser), logs, or sends to a third party (telemetry, cookies, localStorage keys, fonts, CDNs, a new
 feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Legal/PrivacyInventoryShould` and
 `Legal/PrivacyShould` fail on new browser storage, a third-party load in `App.razor`, or an unlisted feedback field.
+`Legal/PolicyDateShould` fails a change to the policy's stored items that leaves `OwnerDetails.EffectiveDate` where it was
+(#415; the record is `tests/Hoss.UiTests/Legal/privacy-stored-items.txt`). **That record changes only in a PR that
+moves the date**, which is the owner's: never re-record the list to make the test pass. Before an App Store submission, fill in
+[Before you submit](docs/ios-release.md#releasing).
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
