@@ -5,9 +5,10 @@
 }
 
 /* The hand ended in front of you: the count starts once the last trick has gone to its winner (the same
-   timings as TrickArea's collect and CardMotion.TakenTrick). */
+   timings as TrickArea's collect and CardMotion.LastTakenTrick: the last trick is held 1000ms longer,
+   CardMotion.LastTrickLinger). */
 .counting.after-trick {
-  --count-wait: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + var(--hoss-motion-trick-collect));
+  --count-wait: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + 1000ms + var(--hoss-motion-trick-collect));
 }
 
 /* The count is drawn by the ::after over the real number, which keeps its place (and its width). */

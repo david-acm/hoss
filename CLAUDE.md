@@ -346,6 +346,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
+12. **An unreadable JSON body is a 400, set by hand (#347):** Wolverine.HTTP 7.2 answers a malformed, empty or
+    wrong-typed body (an enum name off the list, say) with `InvalidRequestBodyStatusCode`, 422 by default; `Program.cs`
+    sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 
 ## Testing layers
 
@@ -503,8 +506,11 @@ the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; re
 on a card's flight time, its impact (`MotionSlamImpact`) inside the trick's hold, and `TableCues` plays `slam` (sound and
 pattern) in place of `card`. Both themes run their
 event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
-tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
-summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
+tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). A hand's
+last trick (taken as the table moves to the hand's end, `Overlay`) is held `CardMotion.LastTrickLinger` (1 s, the owner's,
+not paced) longer than the others, then gathered as usual; it is never laid out again. The hand summary opens once it has
+gone (`CardMotion.LastTakenTrick`), and so does the game-won screen after the game's last trick (#467: the table stays
+until then). `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the

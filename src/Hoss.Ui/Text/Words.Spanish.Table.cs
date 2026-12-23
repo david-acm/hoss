@@ -240,6 +240,7 @@ public sealed partial record Words
     PlayAgain = "JUGAR OTRA",
     PlayGame = game => $"JUGAR LA PARTIDA {game}",
     Home = "INICIO",
+    PlayWithFamily = "Juega con tu familia",
     Series = (game, us, them) => $"PARTIDA {game} · NOSOTROS {us} – ELLOS {them}",
     HandByHand = "RONDA A RONDA",
     Contract = "APUESTA",

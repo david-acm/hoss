@@ -61,8 +61,13 @@ app.UseHossVisits();
 app.UseHossRateLimits();
 // A database fault on an API call is a 503 the page can explain, not a 500 (#96).
 DatabaseUnavailable.Guard(app);
-// Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md).
-app.MapWolverineEndpoints(opts => opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards));
+// Every seat move must carry its seat's token (docs/decisions/0005-seat-tokens.md). A JSON body that can't be read stays a
+// 400 (#347): Wolverine 7.2 made it a 422 by default, and the released app shows a 400's detail.
+app.MapWolverineEndpoints(opts =>
+{
+  opts.InvalidRequestBodyStatusCode = StatusCodes.Status400BadRequest;
+  opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards);
+});
 app.MapHub<GameHub>("/hubs/game");
 
 // The owner's feedback inbox page is a plain 404, like any unknown path, while the inbox is off (no key configured).

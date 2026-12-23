@@ -272,7 +272,7 @@ public static class TableCues
 
   /// <summary>When the summary opens after the change that scored a hand: once its last trick has gone, if it was on the felt.</summary>
   private static TimeSpan SummaryOpens(TableView before, TableView after, CueTiming timing) =>
-    before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
+    before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.LastTakenTrick : TimeSpan.Zero;
 
   /// <summary>The sounds and vibrations of a change, and when the hand's last card landed if it did (null otherwise).</summary>
   private static (TableCue Cue, TimeSpan? LastCard) Moment(TableView before, TableView after, CueTiming timing, TimeSpan leadWait)
@@ -290,17 +290,24 @@ public static class TableCues
 
     if (gameOver)
     {
-      // The game-won screen takes the table's place at once: the outcome and its pattern, nothing else. A spectator
-      // hears the plain outcome and feels nothing (the ladder is your team's).
+      // The game ended in front of the player (issue 467): its last cards land and the trick goes to its winner, held a
+      // second longer, before the game-won screen takes the table's place (Game.razor). Then the outcome and its pattern.
+      // A spectator hears the plain outcome and feels nothing (the ladder is your team's).
+      var opens = TimeSpan.Zero;
+      if (before.Stage == GameStage.Playing && after.Game.LastTrick is not null)
+      {
+        Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
+        opens = timing.Cards.LastTakenTrick;
+      }
       var won = after.Game.Winner == after.Us;
       if (impact is { Tier: Tier.Game } game)
       {
-        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, TimeSpan.Zero));
-        buzzes.Add(new(PatternOf(game), TimeSpan.Zero));
+        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, opens));
+        buzzes.Add(new(PatternOf(game), opens));
       }
       else
-        tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
-      return (new(tones, buzzes), null);
+        tones.Add(new(won ? Sound.Success : Sound.Fail, opens));
+      return (new(tones, Merge(buzzes)), null);
     }
 
     if (scored)
@@ -313,9 +320,10 @@ public static class TableCues
         var landed = Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
         if (buzzes.Count > taps)
           lastCard = landed;
-        // Every trick your team takes buzzes, the hand's last one too (the hand's own verdict follows as the summary opens).
+        // Every trick your team takes buzzes, the hand's last one too, as it is gathered (held a second longer than the
+        // others, CardMotion.LastTrickLinger); the hand's own verdict follows as the summary opens.
         if (Impact.OfTrick(before, after) is { Side: Side.Good })
-          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
+          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold + CardMotion.LastTrickLinger));
       }
       var opens = SummaryOpens(before, after, timing);
       if (impact is { Tier: Tier.Big } big)

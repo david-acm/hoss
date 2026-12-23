@@ -44,8 +44,7 @@ public sealed class ReactionsAfterTheLastTrickShould : UiTest
     await PushAsync(cut, SetOnTheLastTrick());
 
     cut.FindAll("[data-testid=reaction]").Should().BeEmpty("the last trick is still going to Dee");
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Table.CardMotion.For(Hoss.Ui.Theme.HossThemes.Default.Palette).TakenTrick));
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
+    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Table.CardMotion.For(Hoss.Ui.Theme.HossThemes.Default.Palette).LastTakenTrick));
 
     cut.WaitForElement("[data-testid=hand-summary]");
     cut.WaitForElement("[data-testid=reaction][data-kind=Set]");

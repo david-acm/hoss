@@ -27,7 +27,7 @@ public sealed class ReviewAskShould : UiTest
   private const int Ana = 1, Ben = 2;
   private const string Module = "./_content/Hoss.Ui/hoss-celebrate.js";
 
-  private static readonly TimeSpan TrickGone = CardMotion.For(HossThemes.All[0].Palette).TakenTrick;
+  private static readonly TimeSpan TrickGone = CardMotion.For(HossThemes.All[0].Palette).LastTakenTrick;
 
   private int _asked;
 
@@ -111,9 +111,10 @@ public sealed class ReviewAskShould : UiTest
   }
 
   [Fact]
-  public void ComeLastInTheUsageEvents()
+  public void ComeAfterTheEventsBeforeIt()
   {
-    Enum.GetNames<Hoss.Features.Usage.UsageEvent>().Last().Should().Be("RatingAsked");
+    var names = Enum.GetNames<Hoss.Features.Usage.UsageEvent>();
+    Array.IndexOf(names, "RatingAsked").Should().Be(Array.IndexOf(names, "TipThanked") + 1, "it was appended, never inserted");
   }
 
   [Fact]
