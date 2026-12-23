@@ -94,7 +94,7 @@ public sealed class SummaryShould(HossAppFixture app)
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, "08-game-won-neon", $"/games/{code}/play?playerId={alice}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid=history-row]").Last).ToBeVisibleAsync();
-      await page.WaitForFunctionAsync("getComputedStyle(document.documentElement).getPropertyValue('--hoss-font').includes('Inter')");
+      await page.WaitForFunctionAsync("() => getComputedStyle(document.documentElement).getPropertyValue('--hoss-font').includes('Inter')");
       await Screens.AssertSparklesClearOfTheTitleAsync(page);
     }, theme: "neon");
 
