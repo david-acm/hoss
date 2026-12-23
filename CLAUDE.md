@@ -280,7 +280,9 @@ dropped). `GameChangedDeliveryShould` holds the experiments.
 **Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
 seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
 3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
-answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
+answer); never stored, never logged. New ids go after the others (build 112 shows an unknown id as nothing; the bots'
+answers are seeded by an id's place); the four classic ones (#370) are English-only (`QuickReactionWords.EnglishOnly`): a Spanish
+fan leaves them out, and one said shows as said. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
 `IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
 44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
 (`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
@@ -346,6 +348,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
+12. **An unreadable JSON body is a 400, set by hand (#347):** Wolverine.HTTP 7.2 answers a malformed, empty or
+    wrong-typed body (an enum name off the list, say) with `InvalidRequestBodyStatusCode`, 422 by default; `Program.cs`
+    sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 
 ## Testing layers
 
@@ -500,8 +505,11 @@ the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; re
 on a card's flight time, its impact (`MotionSlamImpact`) inside the trick's hold, and `TableCues` plays `slam` (sound and
 pattern) in place of `card`. Both themes run their
 event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
-tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
-summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
+tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). A hand's
+last trick (taken as the table moves to the hand's end, `Overlay`) is held `CardMotion.LastTrickLinger` (1 s, the owner's,
+not paced) longer than the others, then gathered as usual; it is never laid out again. The hand summary opens once it has
+gone (`CardMotion.LastTakenTrick`), and so does the game-won screen after the game's last trick (#467: the table stays
+until then). `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
@@ -686,6 +694,10 @@ citations in [`docs/privacy-inventory.md`](docs/privacy-inventory.md). **Any cha
 (server or browser), logs, or sends to a third party (telemetry, cookies, localStorage keys, fonts, CDNs, a new
 feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Legal/PrivacyInventoryShould` and
 `Legal/PrivacyShould` fail on new browser storage, a third-party load in `App.razor`, or an unlisted feedback field.
+`Legal/PolicyDateShould` fails a change to the policy's stored items that leaves `OwnerDetails.EffectiveDate` where it was
+(#415; the record is `tests/Hoss.UiTests/Legal/privacy-stored-items.txt`). **That record changes only in a PR that
+moves the date**, which is the owner's: never re-record the list to make the test pass. Before an App Store submission, fill in
+[Before you submit](docs/ios-release.md#releasing).
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules

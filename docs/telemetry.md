@@ -182,7 +182,7 @@ and again when it changes; the ways in: `JoinByCode` (the landing page's GOT A C
 `AppVisit` (once a visit, only in the iOS app: `Sharing.ByHost`) and `LastWayBots` / `LastWayFriends` /
 `LastWayJoined` (once a visit, from the device key `hoss-way-in`, how this device came in last time; nothing when the
 key is absent); optional tips: `TipSheetOpened` (the Support Hoss sheet opened from Settings or the game-won screen) and
-`TipThanked` (a tip completed; no amount or transaction id); `RatingAsked` (the App Store rating prompt was asked for in the iOS app, #303)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
+`TipThanked` (a tip completed; no amount or transaction id); `RatingAsked` (the App Store rating prompt was asked for in the iOS app, #303); `FamilyInviteTapped` ("Play with your family" tapped on the game-won screen after a game with bots, #304: a friends table opened from there)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
 `FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
@@ -369,6 +369,38 @@ customEvents
 | extend Order = indexof("TipSheetOpened TipThanked", Step)
 | order by Order asc
 | project Step, Visits
+```
+
+**Play with your family, per day** (tables opened from the game-won screen after a game with bots, how many someone else joined, how many were played; `family-invite.kql`):
+
+```kusto
+// "Play with your family" (flag FamilyInvite, #304), per day over 30 days: tables opened from the game-won screen after a
+// game with bots, how many someone else sat down at, and how many were played (a hand dealt). A family table is the
+// game the same visit created in the minute before its FamilyInviteTapped event (sent once the table is open).
+let since = ago(30d);
+let ev = customEvents
+  | where timestamp > since and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           GameId = toint(customDimensions.GameId)
+  | where isnotempty(VisitId);
+let taps = ev | where name == "Hoss.FamilyInviteTapped" | project VisitId, TappedAt = timestamp;
+let tables = ev
+  | where Milestone == "GameCreated"
+  | project VisitId, GameId, CreatedAt = timestamp
+  | join kind=inner taps on VisitId
+  | where TappedAt >= CreatedAt and TappedAt < CreatedAt + 1m
+  | summarize arg_max(CreatedAt, GameId) by VisitId, TappedAt
+  | project GameId, Host = VisitId, Day = startofday(TappedAt);
+let joins = ev | where Milestone == "PlayerJoined" | summarize Joiners = make_set(VisitId) by GameId;
+let dealt = customEvents                                     // a bot's deal carries no visit: not from ev
+  | where timestamp > since and name startswith "Hoss." and tostring(customDimensions.Milestone) == "HandDealt"
+  | extend GameId = toint(customDimensions.GameId) | distinct GameId | extend Dealt = true;
+tables
+| join kind=leftouter joins on GameId
+| join kind=leftouter dealt on GameId
+| extend Others = array_length(set_difference(Joiners, pack_array(Host)))
+| summarize Opened = count(), SomeoneJoined = countif(Others > 0), Played = countif(Dealt == true) by Day
+| order by Day desc
 ```
 
 **Feature flags seen** (visits that saw each flag on or off; `flags-seen.kql`):

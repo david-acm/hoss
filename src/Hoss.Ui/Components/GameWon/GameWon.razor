@@ -79,7 +79,9 @@
 
   @* Two buttons at the foot (owner feedback on PR 373). Support offered (TipJar, our win, TipPromptMemory says it is
      due): PLAY AGAIN + SUPPORT, and HOME moves to an icon in the top-left corner, mirroring the corner bar.
-     Otherwise (a supporter, a loss, no prompt due): PLAY AGAIN + HOME, as ever. *@
+     Otherwise (a supporter, a loss, no prompt due): PLAY AGAIN + HOME, as ever. After a game with bots (FamilyInvite,
+     issue 304) one quiet line under them starts a friends table and opens its lobby with the code and the invite ready. *@
+  <div class="ways">
   <div class="actions">
     <button type="button" class="main" data-testid="play-again" data-rematch="@Rematched"
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
@@ -91,6 +93,15 @@
     {
       <button type="button" class="quiet" data-testid="home" @onclick="OnHome">@View.W.Home</button>
     }
+  </div>
+  @if (FamilyOffered)
+  {
+    <button type="button" class="family" data-testid="family-invite" disabled="@Busy" @onclick="OnFamilyInvite">@View.W.PlayWithFamily</button>
+    @if (FamilyError is { } error)
+    {
+      <div class="family-error" data-testid="family-invite-error" role="alert">@error</div>
+    }
+  }
   </div>
   <SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
 </section>
@@ -118,6 +129,13 @@
   private bool _supportOpen;
 
   private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
+
+  /// <summary>
+  /// "Play with your family" (FamilyInvite): a seated player whose three others were all bots of their own (a stand-in for
+  /// a friend who left still makes it a friends table, which PLAY AGAIN covers).
+  /// </summary>
+  private bool FamilyOffered => Flags.IsOn(HossFeatures.FamilyInvite) && View.Me is { Left: false } me
+    && View.Game.Players.Where(p => p.PlayerId != me.PlayerId).All(p => p is { Bot: not null, Left: false });
 
   /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN: TipJar on, tips available, our win, a prompt due.</summary>
   private bool SupportOffered => Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is not null;
@@ -216,6 +234,14 @@
 
   [Parameter]
   public bool Busy { get; set; }
+
+  /// <summary>"Play with your family" was tapped: a new friends table and its lobby.</summary>
+  [Parameter]
+  public EventCallback OnFamilyInvite { get; set; }
+
+  /// <summary>Why the family table could not be opened (in the page's language), or null.</summary>
+  [Parameter]
+  public string? FamilyError { get; set; }
 
   /// <summary>The game-won celebration to play around the headline (a win seen happen, with Reactions on), or null.</summary>
   [Parameter]

@@ -118,12 +118,47 @@ public sealed class SpanishShoutsShould : UiTest
   [Fact]
   public void SayTheQuickReactionsInSpanish()
   {
-    QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Text).Should()
+    var translated = QuickReactions.All.Except(QuickReactionWords.EnglishOnly).ToList();
+
+    translated.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Text).Should()
       .Equal("¡Bien!", "Perdón, pareja", "Bien jugado", "Ups", "👀", "😅", "🎉", "¡Te toca!");
-    QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Spoken).Should()
-      .NotIntersectWith(QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id)!.Spoken), "each one read out in Spanish");
+    translated.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Spoken).Should()
+      .NotIntersectWith(translated.Select(id => QuickReactionWords.ShoutOf(id)!.Spoken), "each one read out in Spanish");
     QuickReactionWords.For(2, QuickReactions.Oops, Language.Spanish)!.Text.Should().Be("Ups");
   }
+
+  /// <summary>
+  /// The classic table reactions (#370) are English idioms the issue asks not to translate: a Spanish fan leaves them
+  /// out, and one said by an English player still shows at a Spanish table, in the words that were said.
+  /// </summary>
+  [Fact]
+  public void LeaveTheEnglishOnlyReactionsOutOfTheSpanishFanButShowThemWhenSaid()
+  {
+    string[] spanishFan = ["nice", "sorry-partner", "well-played", "oops", "eyes", "phew", "party", "your-turn"];
+
+    QuickReactionWords.Offered(Language.Spanish).Should().Equal(spanishFan);
+    QuickReactionWords.For(3, QuickReactions.BlessYourHeart, Language.Spanish)!.Text.Should().Be("Bless your heart.");
+
+    var cut = Render<ReactionFan>(p => p.Add(f => f.Open, true).AddCascadingValue(Words.Spanish));
+
+    cut.FindAll("[data-testid=reaction-fan] button").Select(b => b.GetAttribute("data-testid")).Should()
+      .Equal(spanishFan.Select(id => $"quick-{id}"));
+  }
+
+  /// <summary>
+  /// An English-only reaction said at a Spanish table is marked as English, so a screen reader reads it in an English
+  /// voice; the Spanish ones, and every shout at an English table, carry no mark of their own (the page's language).
+  /// </summary>
+  [Fact]
+  public void MarkAnEnglishReactionAtASpanishTableAsEnglish()
+  {
+    WordsOf(QuickReactionWords.For(3, QuickReactions.BlessYourHeart, Language.Spanish)!).GetAttribute("lang").Should().Be("en");
+    WordsOf(QuickReactionWords.For(3, QuickReactions.Oops, Language.Spanish)!).HasAttribute("lang").Should().BeFalse();
+    WordsOf(QuickReactionWords.For(3, QuickReactions.BlessYourHeart)!).HasAttribute("lang").Should().BeFalse();
+  }
+
+  private AngleSharp.Dom.IElement WordsOf(Reaction said) =>
+    Render<ReactionBubble>(p => p.Add(b => b.Reaction, said)).Find("[data-testid=reaction] .words");
 
   [Fact]
   public void OfferTheQuickReactionsInSpanishInTheFan()

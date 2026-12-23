@@ -11,6 +11,7 @@
 @inject ReactionHintMemory HintMemory
 @inject IJSRuntime JS
 @inject ReviewAsk Review
+@inject PlayerMemory Player
 @using Hoss.Features.SummaryReady
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
@@ -18,10 +19,11 @@
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
 <div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? (_summaryClosing ? "closing" : "open") : null)">
-  @if (View is { Stage: GameStage.Finished } won)
+  @* The game-won screen takes the table's place, once the game's last trick has gone to its winner (issue 467). *@
+  @if (View is { Stage: GameStage.Finished } won && !_gameWonWaits)
   {
     <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration"
-             CelebrationDone="GameCelebrationDone" />
+             CelebrationDone="GameCelebrationDone" OnFamilyInvite="PlayWithFamilyAsync" FamilyError="@_familyError" />
   }
   else
   {
@@ -42,7 +44,7 @@
       {
         var seat = view.SeatAt(position);
         var place = Place(position);
-        <div class="seat seat-@place @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@place" style="@DealFrom(view, seat)">
+        <div class="seat seat-@place @(view.CanReplace(seat) ? "replaceable" : "")" data-testid="table-seat-@place" style="@DealFrom(view, seat, BacksDealMotion)">
           <SeatBadge Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Us="view.IsUs(seat)" Turn="view.IsTurn(seat) && !BiddingHeld" Arrived="_motion.TurnArrived == seat"
                      Out="view.IsSittingOut(seat)" Left="view.Waits(seat)" Bot="view.At(seat)?.Bot" Face="@FaceOf(view, seat)">
             @if (view.WinningBidTag(seat) is { } won)
@@ -60,12 +62,12 @@
             <ReplaceSeat Seat="seat" ShowHard="Flags.IsOn(HossFeatures.HardBot)" Name="@(view.At(seat)!.Name)" Busy="_busy" OnReplace="level => ReplaceAsync(seat, level)" />
           }
           <CardBacks Seat="seat" Name="@(view.At(seat)?.Name ?? "—")" Count="@(DealHeld ? 0 : view.At(seat)?.Cards ?? 0)" Out="view.IsSittingOut(seat)"
-                     Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, seat, 0)" />
+                     Dealt="BacksDealMotion" DealOrder="TableMotion.DealStep(view, seat, 0)" />
         </div>
       }
     </div>
 
-    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "") @(_handDwell ? "dwelling" : "")" data-testid="table">
+    <div class="felt @(view.CanReplace(view.SeatAt(SeatPosition.Top)) ? "top-replace" : "")" data-testid="table">
       @* In season: a few snowflakes falling inside the felt, first, so everything on it (the trump mark too) paints over. *@
       <FeltSnow />
       @* Trump, pressed into the felt behind everything else, from the swap until the next deal (option C). Outside the
@@ -85,27 +87,14 @@
       <SeasonSprig TestId="felt-season" Class="felt-corner" />
       @* In season: a small still cross in the felt's other top corner, in the same style. *@
       <SeasonCross TestId="felt-cross" Class="felt-corner-right" />
-      @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner.
-         Outside the stage scene: the scene is keyed by the stage, and re-keying it would drop the collect. *@
-      @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
+      @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner (held a second
+         longer than the others, CardMotion.LastTrickLinger). Outside the stage scene: the scene is keyed by the stage,
+         and re-keying it would drop the collect. *@
+      @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal or GameStage.Finished)
       {
-        <TrickArea Slots="@(_handDwell ? view.LastTrickSlots : view.TrickSlots)" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="view.TrumpShown"
-                   Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing" HoldForDwell="_handDwell"
+        <TrickArea Slots="view.TrickSlots" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="view.TrumpShown"
+                   Dimmed="view.ShowingLastTrick" Fill="true" Moving="true" Overlay="view.Stage != GameStage.Playing"
                    Caption="@(view.ShowingLastTrick ? W.Table.LastTrick : null)" />
-      }
-      @if (_handDwell && _summary is { } dwellSummary)
-      {
-        <div class="hand-dwell-ribbon @(dwellSummary.Made ? "made" : "set") @(dwellSummary.Ours ? "ours" : "theirs")"
-             data-testid="hand-dwell-ribbon" role="status" aria-live="polite">
-          <span class="dwell-headline">@dwellSummary.Headline</span>
-          <span class="dwell-points">@dwellSummary.Points</span>
-          <span class="dwell-sep" aria-hidden="true">·</span>
-          <span class="dwell-line"><SuitText Text="@dwellSummary.TrumpLine" /></span>
-        </div>
-        <div class="hand-dwell-countdown" data-testid="hand-dwell-countdown" aria-hidden="true"
-             style="--dwell: @(HandDwell.TotalMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture))ms">
-          <span></span>
-        </div>
       }
       @* The bids, played like cards into the trick spots while bids go round, then gathered to the winner. Outside the
          stage scene for the same reason as the trick. *@
@@ -137,9 +126,9 @@
       {
         <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
       }
-      else if (_summary is null)
+      else if (_summary is null && view.Stage != GameStage.Finished)
       {
-        @* Not while the summary is up: the chip would peek out from behind it. *@
+        @* Not while the summary is up: the chip would peek out from behind it. Nor while the game's last trick goes. *@
         <div class="stage-placeholder" data-testid="stage-placeholder" data-stage="@PlaceholderStage(view)">
           <span class="stage-title">@PlaceholderTitle(view)</span>
           @if (view.Stage is not (GameStage.ReadyToDeal or GameStage.Lobby))
@@ -182,10 +171,10 @@
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
 
-    <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
+    <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat, DealMotion) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
       {
-        <Hand Cards="view.Hand" Trump="view.Trump"
+        <Hand Cards="view.Hand" Trump="view.Trump" Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
               Playable="@(SwapCardsOpen(view) && !_busy ? view.Hand.ToHashSet() : null)"
               Selected="SwapCard(view)" SelectedChanged="ChooseSwapCard"
               SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
@@ -291,7 +280,7 @@
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits ? CardMotion.For(Themes.Current.Palette).TakenTrick + HandDwell : TimeSpan.Zero)" />
+  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_summaryWaits || _gameWonWaits ? CardMotion.For(Themes.Current.Palette).LastTakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -317,11 +306,10 @@
   /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
   private int? _handsOpen;
   private int? _summaryHand;
-  /// <summary>How long the unobstructed completed felt stays visible after the final trick before HandSummaryModal opens.</summary>
-  public static readonly TimeSpan HandDwell = TimeSpan.FromSeconds(3);
-
   private bool _summaryWaits;
-  private bool _handDwell;
+  // The game ended in front of the player: the table stays until its last trick has gone to its winner (issue 467).
+  private bool _gameWonWaits;
+  private int? _gameWonSeen;
   private int? _summaryUnlockedHand;
   // The next deal closes it: it fades out with the button it had (CONTINUE stays CONTINUE), then goes.
   private bool _summaryClosing;
@@ -410,6 +398,7 @@
     var before = view is not null && _motionView is { } shown && shown.Game.GameId == view.Game.GameId && shown.MySeat == view.MySeat ? shown : null;
     _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
+    FollowTheReleasedDeal(view);
     Sequence(before, view);
     _previousView = before;
     Celebrate(before, view);
@@ -427,6 +416,8 @@
     var cue = TableCues.For(before, view, timing, leadWait);
     if (cue.CollectEnds is { } collected)
       _collectEnds = now + collected;
+    if (DealHeld)
+      cue = TableCue.None;   // the reveal hides the hand: its deal and your move play as it is released (issue 444)
     if (!cue.IsEmpty)
       _cue = cue;
   }
@@ -542,10 +533,15 @@
       await ReadReducedMotionAsync();
     await WantSoundAsync();
     await WatchForPeekAsync();
-    if (_cue is not { } cue)
-      return;
-    _cue = null;
-    await PlayAsync(cue);
+    // The released deal's cue and the table's go out together, so their taps are merged as one cue's would be.
+    var cue = (_releasedCue, _cue) switch
+    {
+      ({ } released, { } table) => released.With(table),
+      var (released, table) => released ?? table,
+    };
+    (_releasedCue, _cue) = (null, null);
+    if (cue is not null)
+      await PlayAsync(cue);
   }
 
   private bool _soundWanted;
@@ -666,14 +662,41 @@
   private bool _pairingChecked;
   private bool _pairingReveal;
 
-  /// <summary>The deal animation held back until the pairing reveal ended, played once the cards are on the table.</summary>
-  private bool _dealAfterReveal;
+  /// <summary>
+  /// The deal the reveal held back and released: its hand, whether it flew into the swap hand (Exchanging) or the hand,
+  /// until when it is flying in, and whether your hand is done with it. Past bidding too, when a bot's Hoss ended the
+  /// bidding while the reveal was up (issue 444). The swap hand and the hand are two components, so the first stage
+  /// change that draws the other one ends your hand's part for good (<see cref="FollowTheReleasedDeal"/>): the cards
+  /// show still there, and never fly in twice. The seats' backs are drawn by the same components in every stage, so
+  /// theirs plays out its time.
+  /// </summary>
+  private (int Hand, bool Swap, DateTimeOffset Until, bool HandDone)? _releasedDeal;
+
+  /// <summary>The released deal's cue, kept apart from the table's own so a move landing before it plays can't replace it.</summary>
+  private TableCue? _releasedCue;
 
   /// <summary>The pairing reveal is up: the deal (and the bidding on the felt) waits for it.</summary>
   private bool DealHeld => _pairingReveal;
 
   /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
-  private bool DealMotion => !DealHeld && (_motion.Dealt || (_dealAfterReveal && View is { Stage: GameStage.Bidding }));
+  private bool DealMotion => !DealHeld && (_motion.Dealt || HandsReleasedDealFlying);
+
+  private bool HandsReleasedDealFlying => _releasedDeal is { HandDone: false } && ReleasedDealFlying;
+
+  /// <summary>The seats' card backs: the same components in every stage, so the released deal's time alone ends theirs.</summary>
+  private bool BacksDealMotion => !DealHeld && (_motion.Dealt || ReleasedDealFlying);
+
+  private bool ReleasedDealFlying =>
+    _releasedDeal is { } released && View?.Game.HandNumber == released.Hand && Clock.GetUtcNow() < released.Until;
+
+  /// <summary>Your hand's part of the released deal ends for good once a stage change draws the other hand component.</summary>
+  private void FollowTheReleasedDeal(TableView? view)
+  {
+    if (_releasedDeal is not { HandDone: false } released || view is null)
+      return;
+    if ((view.Stage == GameStage.Exchanging) != released.Swap)
+      _releasedDeal = released with { HandDone = true };
+  }
 
   /// <summary>Shows the pairing reveal at game start to every seated player, new or returning.</summary>
   private async Task DecidePairingRevealAsync()
@@ -691,9 +714,22 @@
   private void PairingRevealDone()
   {
     _pairingReveal = false;
-    _dealAfterReveal = View is { } view && (view.Hand.Count > 0 || view.Game.Players.Any(p => p.Cards > 0));
-    if (_dealAfterReveal && View is { Stage: GameStage.Bidding } dealt)
-      HoldBidding(dealt.Game.HandNumber);   // the deal the reveal held back lands now; the bidding waits for it
+    if (View is not { } released || (released.Hand.Count == 0 && !released.Game.Players.Any(p => p.Cards > 0)))
+    {
+      StateHasChanged();
+      return;
+    }
+
+    // The held deal flies in now, in whichever stage the table has reached; the table waits for it to land.
+    var until = Clock.GetUtcNow() + StageTiming.For(Themes.Current).DealSettled(_reducedMotion);
+    _releasedDeal = (released.Game.HandNumber, released.Stage == GameStage.Exchanging, until, HandDone: false);
+    if (until > _tableFreeAt)
+      _tableFreeAt = until;
+    // Its taps start with its cards, sent once they are on screen (OnAfterRenderAsync), like any cue.
+    if (TableCues.ReleasedDeal(released, CueTiming.For(Themes.Current)) is { IsEmpty: false } cue)
+      _releasedCue = cue;
+    if (released.Stage == GameStage.Bidding)
+      HoldBidding(released.Game.HandNumber);   // the bidding waits for the deal to land
     StateHasChanged();
   }
 
@@ -830,9 +866,9 @@
   }
 
   /// <summary>Where a seat's dealt cards fly in from (CSS variables), while the deal runs.</summary>
-  private string? DealFrom(TableView view, int seat)
+  private static string? DealFrom(TableView view, int seat, bool dealing)
   {
-    if (!DealMotion)
+    if (!dealing)
       return null;
     var (x, y) = TableMotion.DealFrom(view, seat);
     return FormattableString.Invariant($"--deal-x: {x:0.##}; --deal-y: {y:0.##}");
@@ -991,7 +1027,6 @@
       _summaryHand = hand.HandNumber;
       _summary = HandSummary.For(view);
       _summaryClosing = false;
-      _handDwell = false;
       _summaryUnlockedHand = null;
       _summaryWaits = _stageSeen == GameStage.Playing && view.Game.LastTrick is not null;
       _countAfterTrick = _summaryWaits;
@@ -1009,6 +1044,14 @@
     else if (_summary is not null && !_summaryClosing && View is { Stage: not (GameStage.ReadyToDeal or GameStage.Finished or GameStage.Lobby) } dealt
              && dealt.Game.HandNumber != _summaryHand)
       CloseSummaryForTheDeal();
+    if (View is { Stage: GameStage.Finished } over && _gameWonSeen != over.Game.GameId)
+    {
+      _gameWonSeen = over.Game.GameId;
+      _gameWonWaits = _stageSeen == GameStage.Playing && over.Game.LastTrick is not null;
+      _countAfterTrick = _gameWonWaits;
+      if (_gameWonWaits)
+        _ = ShowGameWonAfterTheLastTrickAsync(over.Game.GameId);
+    }
     _stageSeen = stage;
   }
 
@@ -1021,7 +1064,6 @@
   {
     if (_summaryWaits)
     {
-      _handDwell = false;
       _summary = null;
       return;
     }
@@ -1051,10 +1093,36 @@
     }
   }
 
+  /// <summary>
+  /// The game's last trick is held, then gathered to its winner like any hand's last trick, and only then does the
+  /// game-won screen (and its celebration) take the table's place (issue 467).
+  /// </summary>
+  private async Task ShowGameWonAfterTheLastTrickAsync(int game)
+  {
+    await Task.Delay(CardMotion.For(Themes.Current.Palette).LastTakenTrick, Clock);
+    try
+    {
+      await InvokeAsync(() =>
+      {
+        if (_gameWonSeen != game || !_gameWonWaits)
+          return;
+        _gameWonWaits = false;
+        StateHasChanged();
+      });
+    }
+    catch (ObjectDisposedException)
+    {
+      // The player left the table meanwhile.
+    }
+  }
+
+  /// <summary>
+  /// The hand's last trick is held on the felt a second longer than the others, then gathered to its winner as usual
+  /// (TrickArea), and only then does the summary (or a big win's celebration) open. Nothing is played again.
+  /// </summary>
   private async Task OpenSummaryAfterTheLastTrickAsync(int hand)
   {
-    await Task.Delay(CardMotion.For(Themes.Current.Palette).TakenTrick, Clock);
-    var shouldDwell = false;
+    await Task.Delay(CardMotion.For(Themes.Current.Palette).LastTakenTrick, Clock);
     try
     {
       await InvokeAsync(() =>
@@ -1067,23 +1135,7 @@
           _celebrationPending = null;
         }
         else
-        {
-          _handDwell = true;
-          shouldDwell = true;
-        }
-        StateHasChanged();
-      });
-
-      if (!shouldDwell)
-        return;
-
-      await Task.Delay(HandDwell, Clock);
-      await InvokeAsync(() =>
-      {
-        if (_summaryHand != hand || !_handDwell)
-          return;
-        _handDwell = false;
-        _summaryWaits = false;
+          _summaryWaits = false;
         StateHasChanged();
       });
     }
@@ -1141,7 +1193,7 @@
     _ratingBusy = true;
     try
     {
-      if (view is { Stage: GameStage.Finished, Game.Winner: { } winner })
+      if (view is { Stage: GameStage.Finished, Game.Winner: { } winner } && !_gameWonWaits)
       {
         if (_finishedCounted != view.Game.GameId)
         {
@@ -1279,6 +1331,44 @@
   }
 
   private void GoHome() => Navigation.NavigateTo("/");
+
+  /// <summary>Why "Play with your family" could not open a table, shown under it; null otherwise.</summary>
+  private string? _familyError;
+
+  /// <summary>
+  /// "Play with your family" (issue 304): PLAY WITH FRIENDS under this seat's name (a new table, this player on North-South),
+  /// remembered as the way back, then its lobby, where the code and INVITE / COPY LINK are. If the table can't be opened
+  /// the finished game stays on screen with the reason under the line.
+  /// </summary>
+  private async Task PlayWithFamilyAsync()
+  {
+    // A second tap can arrive before the button is drawn disabled: one table only.
+    if (_busy || Session.Me is not { } me)
+      return;
+    _busy = true;
+    _familyError = null;
+    try
+    {
+      Session.Name = me.Name;
+      if (await Session.PlayWithFriendsAsync() is { } gameId && Session.PlayerId is { } seat)
+      {
+        _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
+        await Memory.RememberAsync(gameId, seat, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Friends);
+        Navigation.NavigateTo($"/games/{gameId}?playerId={seat}");
+        return;
+      }
+
+      _familyError = Session.ErrorIn(W);
+      // The table may have been opened without the seat: show the finished game again.
+      if (Session.GameId != GameId)
+        await Session.LoadAsync(GameId, PlayerId, await Memory.TokenForAsync(GameId, PlayerId));
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
 
   private async Task GiveAsync(TableView view)
   {
