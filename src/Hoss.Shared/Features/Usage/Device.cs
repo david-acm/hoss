@@ -12,5 +12,6 @@ public static class Device
   public const string Header = "X-Hoss-Device";
 
   /// <summary>The device id in <paramref name="value"/>, or null when it is missing or not a non-empty GUID.</summary>
-  public static Guid? Parse(string? value) => throw new NotImplementedException();
+  public static Guid? Parse(string? value) =>
+    Guid.TryParse(value, out var id) && id != Guid.Empty ? id : null;
 }

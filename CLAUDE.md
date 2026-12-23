@@ -31,7 +31,8 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags,
-                              Usage/ (SendUsage + UsageEvent: the allow-list of usage events; Visit: the X-Hoss-Visit header)
+                              Usage/ (SendUsage + UsageEvent: the allow-list of usage events; Visit: the X-Hoss-Visit header;
+                              Device: the X-Hoss-Device header)
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
   Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
@@ -335,7 +336,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
    `Hoss.WebTests/Telemetry/DomainLogShould` (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a
    case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`GameSession.VisitId`, sent as
    `X-Hoss-Visit`; never derived from the player), carried on milestone and usage customEvents (`Hoss.<Name>`, by
-   `HossLogProcessor`) and stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
+   `HossLogProcessor`) and stored with feedback. Each browser or app install also has a random **device id**
+   (localStorage `hoss-device`, `PlayerMemory.RecallDeviceAsync`, sent as `X-Hoss-Device` once `Layout/VisitKeeper` hands it to
+   `GameSession.UseDevice`), the telemetry's `user_Id`; never derived from the player, never stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
    re-reads under it. A saved query lives once in `docs/telemetry/*.kql`, shown in the doc and loaded by the Grafana
    dashboard.
 10. `describe` dumps every config value — don't paste its output anywhere.

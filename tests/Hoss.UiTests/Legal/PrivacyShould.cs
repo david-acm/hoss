@@ -241,8 +241,8 @@ public sealed class PrivacyShould : UiTest
     var listed = page.FindAll("[data-testid=privacy-device] li:has(code[data-key])");
     var appOnly = listed.Count(li => TextOf(li).Contains("only the iOS app keeps this"));
 
-    (listed.Count - appOnly, appOnly).Should().Be((11, 3), "the page counts them in words");
-    TextOf(page.Find("[data-testid=privacy-device]")).Should().Contain("up to eleven things").And.Contain("three more");
+    (listed.Count - appOnly, appOnly).Should().Be((12, 3), "the page counts them in words");
+    TextOf(page.Find("[data-testid=privacy-device]")).Should().Contain("up to twelve things").And.Contain("three more");
     TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("the same things").And.Contain("three of its own")
       .And.NotContain("five things");
   }

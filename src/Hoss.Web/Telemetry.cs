@@ -87,22 +87,26 @@ public static class Telemetry
     !path.StartsWithSegments("/health") && !path.StartsWithSegments("/hubs");
 
   /// <summary>
-  /// Runs every request in the visit its <c>X-Hoss-Visit</c> header names (<see cref="VisitScope"/>, so its milestone lines
-  /// carry it) and tags its span with the visit and the game's code from the route, when there is a span (docs/telemetry.md).
+  /// Runs every request in the visit its <c>X-Hoss-Visit</c> header names and from the device its <c>X-Hoss-Device</c> names
+  /// (<see cref="VisitScope"/>, so its milestone lines carry them) and tags its span with the visit (the session), the device
+  /// (the user) and the game's code from the route, when there is a span (docs/telemetry.md).
   /// </summary>
   public static IApplicationBuilder UseHossVisits(this IApplicationBuilder app) =>
     app.Use(async (context, next) =>
     {
       var visit = Visit.Parse(context.Request.Headers[Visit.Header]);
+      var device = Device.Parse(context.Request.Headers[Device.Header]);
       if (Activity.Current is { } span)
       {
         if (visit is { } id)
           span.SetTag(Tags.VisitId, id.ToString()).SetTag(Tags.SessionId, id.ToString());
+        if (device is { } user)
+          span.SetTag(Tags.UserId, user.ToString());
         if (context.Request.RouteValues.TryGetValue("gameId", out var gameId) && gameId is not null)
           span.SetTag(Tags.GameId, gameId.ToString());
       }
 
-      using (VisitScope.Begin(visit))
+      using (VisitScope.Begin(visit, device))
         await next(context);
     });
 }
