@@ -420,6 +420,131 @@ public sealed class TableCuesShould
     TableCues.Merge([new(Pattern.Card, Ms(300)), new(Pattern.BigWon, Ms(310))]).Should().Equal(new Buzz(Pattern.BigWon, Ms(300)));
   }
 
+  [Theory]
+  [InlineData(Bid.Hoss, Mood.Hoss)]
+  [InlineData(Bid.DoubleHoss, Mood.DoubleHoss)]
+  public void LiftTheMusicAsAHossIsCalled(Bid bid, Mood mood)
+  {
+    var before = Dealt(GameStage.Bidding, dealer: 3, current: 1);
+    var after = before with { CurrentSeat = 2, Bids = [new(2, 1, bid)] };
+
+    Cue(before, after).Shifts.Should().Equal(new Shift(mood, TimeSpan.Zero));
+  }
+
+  [Fact]
+  public void LeaveTheMusicAloneThroughAnOrdinaryHand()
+  {
+    Cue(BeforeTrick(), TrumpedTheAce()).Shifts.Should().BeEmpty();
+    Cue(Dealt(GameStage.Bidding, dealer: 3, current: 1), Dealt(GameStage.Bidding, dealer: 3, current: 2) with { Bids = [new(2, 1, Bid.Two)] })
+      .Shifts.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void GoToTheBrinkAndBeatOnceAsTheLastTrickOnTheLineIsLaidBare()
+  {
+    // Ana's team bid four and has two; Ana's 10♥ takes the fifth trick: the sixth makes the bid or sets them.
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 2, EastWest: 2) };
+    var after = TrumpedTheAce() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+
+    var cue = Cue(before, after);
+
+    cue.CollectEnds.Should().Be(Ms(1500));
+    cue.Shifts.Should().Equal(new Shift(Mood.Brink, Ms(1500)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.Brink, Ms(1500)));
+  }
+
+  [Fact]
+  public void HitHardAsTheDecidingCardLandsAndCalmTheMusicWithIt()
+  {
+    // The sixth trick on the line: Ana's 10♥ trumps Ben's ace and makes the bid.
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+    var after = Scored(bidder: 0, bid: Bid.Four, taken: 4, points: 4) with { LastTrick = LastTrick(wonBy: 0) };
+
+    var cue = Cue(before, after);
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.HandWon, Timing.Cards.TakenTrick));
+    cue.Tones.Should().Contain(new Tone(Sound.Card, Ms(400)), "the card still sounds like a card");
+    cue.Shifts.Should().Equal(new Shift(Mood.Calm, Ms(400)));
+  }
+
+  [Fact]
+  public void HitHardAsTheCardThatSetsALoneHandLands()
+  {
+    // Ana went Hoss, Cy sits out: Ben's A♠ takes the second trick and sets her at once.
+    var lone = Playing(["10S", "KS"], current: 0, leader: 1, plays: [(1, "AS"), (3, "9S")]) with
+    {
+      WinningBid = new BidView(1, 0, Bid.Hoss),
+      Bids = [new(1, 0, Bid.Hoss)],
+      LoneSeat = 0,
+      SittingOut = 2,
+      TricksTaken = new TricksView(NorthSouth: 1, EastWest: 0),
+    };
+    var set = Scored(bidder: 0, bid: Bid.Hoss, taken: 1, points: -12, lone: 0, played: 2) with
+    {
+      LastTrick = new TrickView(1, [new(1, Card.Parse("AS")), new(3, Card.Parse("9S")), new(0, Card.Parse("10S"))], WonBy: 1),
+    };
+
+    var cue = Cue(lone, set);
+
+    cue.Buzzes.First().Should().Be(new Buzz(Pattern.Decisive, Ms(400)));
+    cue.Shifts.Should().Equal(new Shift(Mood.Calm, Ms(400)));
+  }
+
+  [Fact]
+  public void SlamTheDecidingRightBarAsAHit()
+  {
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+    var after = Scored(bidder: 0, bid: Bid.Four, taken: 4, points: 4) with { LastTrick = LastTrick(wonBy: 0, card: "JH") };
+
+    var cue = Cue(before, after);
+
+    cue.Tones.Should().Contain(new Tone(Sound.Slam, Ms(400)));
+    cue.Buzzes.First().Should().Be(new Buzz(Pattern.Decisive, Ms(400)), "the deciding card's hit replaces the slam's thud");
+  }
+
+  [Fact]
+  public void KeepATapForALastCardThatDecidedNothing()
+  {
+    // The bid was made already: the last trick only adds a trick.
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 4, EastWest: 1) };
+    var after = Scored(bidder: 0, bid: Bid.Four, taken: 5, points: 5) with { LastTrick = LastTrick(wonBy: 0) };
+
+    var cue = Cue(before, after);
+
+    cue.Buzzes.First().Should().Be(new Buzz(Pattern.Card, Ms(400)));
+    cue.Shifts.Should().BeEmpty();
+  }
+
+  [Fact]
+  public void ShiftTheMusicButBuzzOnlyTheTapsForASpectator()
+  {
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 2, EastWest: 2) };
+    var after = TrumpedTheAce() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+
+    var cue = TableCues.For(TableView.For(before, null), TableView.For(after, null), Timing);
+
+    cue.Shifts.Should().Equal(new Shift(Mood.Brink, Ms(1500)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)));
+  }
+
+  [Fact]
+  public void CalmTheMusicAtOnceWhenTheGameEndsOnTheBrink()
+  {
+    var before = BeforeTrick(10) with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+
+    Cue(before, Won()).Shifts.Should().Equal(new Shift(Mood.Calm, TimeSpan.Zero));
+  }
+
+  [Fact]
+  public void CountAMusicShiftAloneAsSomethingToPlay()
+  {
+    (TableCue.None with { Shifts = [new(Mood.Hoss, TimeSpan.Zero)] }).IsEmpty.Should().BeFalse();
+  }
+
+  /// <summary>The sixth trick: Ben led A♠, Cy 9♠, Dee K♠, then Ana's <paramref name="card"/>.</summary>
+  private static TrickView LastTrick(int wonBy, string card = "10H") =>
+    new(1, [new(1, Card.Parse("AS")), new(2, Card.Parse("9S")), new(3, Card.Parse("KS")), new(0, Card.Parse(card))], WonBy: wonBy);
+
   /// <summary>Hand <paramref name="hand"/>: Ben led Q♠, Cy played A♠, Dee 9♠; Ana to play.</summary>
   private static GameResponse BeforePartnersTrick(int hand) =>
     Playing(hand: ["10S", "KS"], current: 0, leader: 1, plays: [(1, "QS"), (2, "AS"), (3, "9S")]) with { HandNumber = hand };

@@ -106,6 +106,12 @@ public enum Pattern
 
   /// <summary>Your move has waited 60 s: two thuds and a long buzz (the idle reminder's last, the strongest).</summary>
   NudgeLast,
+
+  /// <summary>The hand's last trick begins with the hand on the line: one heartbeat (issue 372).</summary>
+  Brink,
+
+  /// <summary>The card that decided the hand lands: a heavy hit in place of its tap (issue 372).</summary>
+  Decisive,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>
@@ -126,6 +132,9 @@ public sealed record Buzz(Pattern Pattern, TimeSpan At);
 public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buzzes, TimeSpan? CollectEnds = null)
 {
   public static TableCue None { get; } = new([], []);
+
+  /// <summary>The music's mood shifts of the change, in time order (none for most changes).</summary>
+  public IReadOnlyList<Shift> Shifts { get; init; } = [];
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
 

@@ -90,7 +90,7 @@ public sealed class HostHapticsShould : UiTest
       await relay.Vibrate(pattern.ToString().ToLowerInvariant());
 
     _felt.Should().Equal("deal", "card", "turn", "win", "loss", "nudge", "trickwon", "tricklost", "hoss", "doublehoss", "handwon",
-      "handlost", "bigwon", "biglost", "slam", "nudgeagain", "nudgelast");
+      "handlost", "bigwon", "biglost", "slam", "nudgeagain", "nudgelast", "brink", "decisive");
   }
 
   [Fact]
@@ -119,7 +119,7 @@ public sealed class HostHapticsShould : UiTest
 
     cut.WaitForAssertion(() => module.VerifyInvoke("play"));
     var args = module.VerifyInvoke("play").Arguments;
-    args.Should().HaveCount(3, "the app's taps go through the same scheduler as the web's");
+    args.Should().HaveCount(4, "the app's taps go through the same scheduler as the web's (the fourth: the music's mood shifts)");
     args[1].Should().BeEquivalentTo(new[] { new { Pattern = "turn", At = 0 } });
     await RunTheSchedule(module, Relay(module));
     _felt.Should().Equal("turn");

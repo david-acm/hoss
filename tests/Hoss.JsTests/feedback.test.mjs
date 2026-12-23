@@ -279,3 +279,42 @@ test('a page hidden again before the check keeps its context', async () => {
   env.clock.advance(2000);
   assert.equal(fx.audioContext(), ctx);
 });
+
+test('passes the table\'s mood shifts on at their times, whatever the Sound switch says (issue 372)', async () => {
+  const { env, fx } = await page();
+  const heard = [];
+  const stop = fx.onMood(name => heard.push([env.clock.now, name]));
+  fx.want(false);
+  fx.play([], [], 'wood', [{ mood: 'hoss', at: 0 }, { mood: 'brink', at: 1500 }]);
+  assert.deepEqual(heard, []);
+  env.clock.advance(1500);
+  assert.deepEqual(heard, [[0, 'hoss'], [1500, 'brink']]);
+  stop();
+  fx.mood('calm');
+  assert.equal(heard.length, 2, 'stops telling a listener once it unsubscribes');
+});
+
+test('settle drops the shifts still on their way and calms the music now, as the table closes (issue 372)', async () => {
+  const { env, fx } = await page();
+  const heard = [];
+  fx.onMood(name => heard.push(name));
+  fx.onMood(() => {
+    throw new Error('a broken listener');
+  });
+  fx.play([], [], 'wood', [{ mood: 'brink', at: 1000 }]);
+  fx.settle();
+  env.clock.advance(5000);
+  assert.deepEqual(heard, ['calm'], 'the brink that was on its way never comes, and a failing listener stops nothing');
+  assert.equal(env.clock.pending, 0);
+});
+
+test('the thrilling moments\' patterns: one heartbeat, and a hit harder than the slam (issue 372)', async () => {
+  const { env, fx } = await page();
+  const busy = pattern => pattern.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
+  assert.equal(fx.patterns.brink.filter((_, i) => i % 2 === 0).length, 2, 'lub, dub');
+  assert.ok(busy(fx.patterns.decisive) > busy(fx.patterns.slam), 'the deciding card buzzes longer than the right bar');
+  assert.ok(Math.max(...fx.patterns.decisive) > Math.max(...fx.patterns.slam), 'and with a longer first hit');
+  fx.play([], [{ pattern: 'decisive', at: 400 }], 'wood');
+  env.clock.advance(400);
+  assert.deepEqual(env.vibrations, [{ at: 400, pattern: fx.patterns.decisive }]);
+});
