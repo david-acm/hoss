@@ -128,6 +128,10 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
   public static TableCue None { get; } = new([], []);
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
+
+  /// <summary>This cue without the deal's sounds and taps: while the pairing reveal holds the cards back (#444).</summary>
+  public TableCue WithoutTheDeal() =>
+    this with { Tones = [.. Tones.Where(t => t.Sound != Sound.Deal)], Buzzes = [.. Buzzes.Where(b => b.Pattern != Pattern.Deal)] };
 }
 
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
@@ -155,6 +159,19 @@ public static class TableCues
   /// so nothing plays). <paramref name="leadWait"/> is how long a new lead still waits for a trick being collected
   /// (TrickArea's wait). Times count from the change being on screen, on the same tokens the motion uses.
   /// </summary>
+  /// <summary>
+  /// Your dealt cards landing one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart), timed from
+  /// the deal starting on screen: with a new hand, or when the pairing reveal releases the deal it held back (#444).
+  /// </summary>
+  public static TableCue Deal(TableView view, CueTiming timing)
+  {
+    if (!view.Seated)
+      return TableCue.None;
+    var order = TableMotion.DealStep(view, view.MySeat, 0);
+    var at = Enumerable.Range(0, view.Hand.Count).Select(i => timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight).ToList();
+    return new([.. at.Select(t => new Tone(Sound.Deal, t))], Merge(at.Select(t => new Buzz(Pattern.Deal, t))));
+  }
+
   public static TableCue For(TableView? before, TableView after, CueTiming timing, TimeSpan leadWait = default)
   {
     if (before is null || ReferenceEquals(before.Game, after.Game) || before.Game.GameId != after.Game.GameId || before.MySeat != after.MySeat)
@@ -208,14 +225,9 @@ public static class TableCues
 
     if (!sameHand && after.Stage == GameStage.Bidding && after.Seated)
     {
-      // Your dealt cards land one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart).
-      var order = TableMotion.DealStep(after, after.MySeat, 0);
-      for (var i = 0; i < after.Hand.Count; i++)
-      {
-        var at = timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight;
-        tones.Add(new(Sound.Deal, at));
-        buzzes.Add(new(Pattern.Deal, at));
-      }
+      var deal = Deal(after, timing);
+      tones.AddRange(deal.Tones);
+      buzzes.AddRange(deal.Buzzes);
     }
     else if (sameHand && TrickTaken(before, after))
     {

@@ -185,7 +185,7 @@
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
       {
-        <Hand Cards="view.Hand" Trump="view.Trump"
+        <Hand Cards="view.Hand" Trump="view.Trump" Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
               Playable="@(SwapCardsOpen(view) && !_busy ? view.Hand.ToHashSet() : null)"
               Selected="SwapCard(view)" SelectedChanged="ChooseSwapCard"
               SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
@@ -427,6 +427,8 @@
     var cue = TableCues.For(before, view, timing, leadWait);
     if (cue.CollectEnds is { } collected)
       _collectEnds = now + collected;
+    if (DealHeld)
+      cue = cue.WithoutTheDeal();   // no card is on screen yet: the deal's taps come as the reveal releases it (#444)
     if (!cue.IsEmpty)
       _cue = cue;
   }
@@ -669,11 +671,20 @@
   /// <summary>The deal animation held back until the pairing reveal ended, played once the cards are on the table.</summary>
   private bool _dealAfterReveal;
 
+  /// <summary>
+  /// The hand whose held deal the reveal released, and until when it is flying in: past bidding too, when a bot's Hoss
+  /// ended the bidding while the reveal was up (#444).
+  /// </summary>
+  private (int Hand, DateTimeOffset Until)? _releasedDeal;
+
   /// <summary>The pairing reveal is up: the deal (and the bidding on the felt) waits for it.</summary>
   private bool DealHeld => _pairingReveal;
 
   /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
-  private bool DealMotion => !DealHeld && (_motion.Dealt || (_dealAfterReveal && View is { Stage: GameStage.Bidding }));
+  private bool DealMotion => !DealHeld && (_motion.Dealt || (_dealAfterReveal && (View is { Stage: GameStage.Bidding } || ReleasedDealFlying)));
+
+  private bool ReleasedDealFlying =>
+    _releasedDeal is { } released && View?.Game.HandNumber == released.Hand && Clock.GetUtcNow() < released.Until;
 
   /// <summary>Shows the pairing reveal at game start to every seated player, new or returning.</summary>
   private async Task DecidePairingRevealAsync()
@@ -692,6 +703,14 @@
   {
     _pairingReveal = false;
     _dealAfterReveal = View is { } view && (view.Hand.Count > 0 || view.Game.Players.Any(p => p.Cards > 0));
+    if (_dealAfterReveal && View is { } released)
+    {
+      var settled = StageTiming.For(Themes.Current).DealSettled(_reducedMotion);
+      _releasedDeal = (released.Game.HandNumber, Clock.GetUtcNow() + settled);
+      // Its taps start with its cards, sent once they are on screen (OnAfterRenderAsync), like any cue.
+      if (TableCues.Deal(released, CueTiming.For(Themes.Current)) is { IsEmpty: false } deal)
+        _cue = deal;
+    }
     if (_dealAfterReveal && View is { Stage: GameStage.Bidding } dealt)
       HoldBidding(dealt.Game.HandNumber);   // the deal the reveal held back lands now; the bidding waits for it
     StateHasChanged();
