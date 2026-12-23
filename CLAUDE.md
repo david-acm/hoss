@@ -66,6 +66,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               across the rematch chain with Polecat's masking rules, rebuilds the snapshots), FeedbackRemoval
                               (tombstones a feedback stream, deletes its note); run by Hoss.Web/DataRequests' JasperFx
                               commands redact-player and remove-feedback, which print codes, seats and ids, never a name
+  Keys/                       ASP.NET Core Data Protection's keys in the database (#295): KeyStorage.AddHossDataProtection
+                              (application name Hoss), PolecatKeyRepository (an IXmlRepository over ProtectionKey documents),
+                              so a restart or redeploy keeps the antiforgery cookie and circuits readable
   CritterStack.cs             AddHoss(connectionString): AddPolecat + IntegrateWithWolverine + AddWolverine
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
@@ -113,7 +116,10 @@ src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Co
                               Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
-                              their VisitId), FeatureFlagsSetup.cs
+                              their VisitId), SecurityHeaders.cs (every response's browser security headers: the content
+                              security policy, no framing, nosniff, referrer, permissions, HSTS outside Development; a new
+                              script, style, font or connection from another site needs a line there, or E2E
+                              SecurityPolicyShould fails), FeatureFlagsSetup.cs
                               (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
@@ -680,6 +686,9 @@ Owner-only facts (operator, contact email, jurisdiction, region, retention, audi
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
 summary is one component, `Components/HowHossWorks`, shared by the info sheet, the support page and the guide.
+**Terms of use** (`/terms`, `Pages/Legal/Terms.razor`, #295): plain words for a free game with optional tips, linked
+from the support page (not from the landing page's foot). Its effective date is the owner's (`OwnerDetails.TermsEffectiveDate`,
+not in `Missing`); a change to tips, accounts or what players may do updates it in the same PR (`Legal/TermsShould`).
 
 **How to play** (`/how-to-play`, `/como-jugar`: `Pages/Legal/HowToPlayGuide`, words in `Text/HowToPlayWords`, from
 `docs/rules.md` only; a rule that changes there changes both languages here): the one page `App.razor` prerenders, so
