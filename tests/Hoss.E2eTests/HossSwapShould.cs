@@ -61,6 +61,26 @@ public sealed class HossSwapShould(HossAppFixture app)
   }
 
   [Fact]
+  public async Task ClearThePartnersCardOffTheFeltOnceItHasCrossed()
+  {
+    // #472: everyone but Ana sees Cy's card cross the felt face down. The element stays for the rest of the hand and
+    // only its animation's last frame hides it, so a rule that never applies leaves a card back in the middle.
+    using var api = app.Api();
+    var (code, ids) = await HossDeclaredAsync(api);
+    var ben = await OpenAsync($"/games/{code}/play?playerId={ids["Ben"]}");
+
+    var anaHand = await HandAsync(api, code, ids["Ana"]);
+    await PostAsync(api, $"/api/games/{code}/players/{ids["Ana"]}/partner-card", new { request = "BestOf", suit = "Spades", discard = anaHand[^1] });
+    await Assertions.Expect(ben.Locator("[data-testid=exchange-waiting]")).ToContainTextAsync("Asked Cy for the best");
+    var cyHand = await HandAsync(api, code, ids["Cy"]);
+    await PostAsync(api, $"/api/games/{code}/players/{ids["Cy"]}/given-card", new { card = cyHand[0] });
+
+    var crossing = ben.Locator("[data-testid=handover] [data-testid=card-back]");
+    await Assertions.Expect(crossing).ToHaveAttributeAsync("data-motion", "handover");
+    await Assertions.Expect(crossing).ToHaveCSSAsync("opacity", "0");
+  }
+
+  [Fact]
   public async Task DealTheSameCardsInEveryGame()
   {
     // The swap screens above depend on who holds what (#122): the E2E host deals one seeded deck, whatever ran before.
