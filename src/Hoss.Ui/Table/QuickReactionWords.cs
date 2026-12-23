@@ -5,7 +5,7 @@ namespace Hoss.Ui.Table;
 /// <summary>
 /// The quick reactions (the QuickReactions feature flag) as the fan and the bubble show them: each id of
 /// <see cref="QuickReactions.All"/> with its shout and the mood its bubble is drawn in. An emoji alone carries the words a
-/// screen reader says for it. The classic table reactions (#370) are English idioms with no Spanish (owner's call):
+/// screen reader says for it. The classic table reactions (issue 370) are English idioms with no Spanish (owner's call):
 /// <see cref="EnglishOnly"/>.
 /// </summary>
 public static class QuickReactionWords

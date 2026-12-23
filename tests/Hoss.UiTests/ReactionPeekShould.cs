@@ -157,7 +157,7 @@ public sealed class ReactionPeekShould : UiTest
     cut.Find("[data-testid=reaction-peek]").Click();
 
     // The tap's render may land after the one the page was drawing (its after-render work talks to the browser).
-    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(8));
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(QuickReactions.All.Count));
     cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty();
     Hub.Reactions.Should().BeEmpty("a tap on the peek says nothing");
   }
@@ -172,7 +172,7 @@ public sealed class ReactionPeekShould : UiTest
 
     cut.Find("[data-testid=my-badge]").Click();
 
-    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(8));
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-fan] button").Should().HaveCount(QuickReactions.All.Count));
     cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty();
   }
 
