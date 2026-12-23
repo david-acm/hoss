@@ -130,6 +130,20 @@ public class LessonHoldsShould
   }
 
   [Fact]
+  public void Let_a_turn_through_as_the_hold_runs_out_without_waiting_for_another_thread()
+  {
+    // #439: once the hold ran out, the wait still finished on another thread-pool thread (CancellationTokenSource.CancelAsync),
+    // so on a busy CI runner the 2 s wait above ran out first. Now the timer's own thread lets the turn through.
+    var holds = new LessonHolds(_clock);
+    holds.Hold(GameCode);
+    var waiting = holds.WaitAsync(GameCode, CancellationToken.None);
+
+    _clock.Advance(LessonHold.Longest);
+
+    waiting.IsCompletedSuccessfully.Should().BeTrue("nothing is left to wait for once the hold ran out");
+  }
+
+  [Fact]
   public async Task Let_a_turn_through_once_the_longest_hold_is_over()
   {
     var holds = new LessonHolds(_clock);
@@ -252,8 +266,18 @@ public class LessonHoldsShould
       List<Timer> due;
       lock (_timers)
         due = [.. _timers.Where(t => t.Due is { } at && at <= _now)];
-      foreach (var timer in due)
-        timer.Fire();
+      // A real timer fires on a thread-pool thread with no synchronization context, not on the test's (xUnit's) one.
+      var before = SynchronizationContext.Current;
+      SynchronizationContext.SetSynchronizationContext(null);
+      try
+      {
+        foreach (var timer in due)
+          timer.Fire();
+      }
+      finally
+      {
+        SynchronizationContext.SetSynchronizationContext(before);
+      }
     }
 
     private sealed class Timer(TickingClock clock, TimerCallback callback, object? state) : ITimer
