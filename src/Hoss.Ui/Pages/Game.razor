@@ -22,7 +22,7 @@
   @if (View is { Stage: GameStage.Finished } won)
   {
     <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration"
-             CelebrationDone="GameCelebrationDone" OnFamilyInvite="PlayWithFamilyAsync" FamilyError="_familyError" />
+             CelebrationDone="GameCelebrationDone" OnFamilyInvite="PlayWithFamilyAsync" FamilyError="@_familyError" />
   }
   else
   {
