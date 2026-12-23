@@ -166,7 +166,10 @@ first read of a game it opened on) have none. `UseHossVisits` puts it on the req
 Application Insights reads as **`user_Id`**, and runs the request from it (`VisitScope.CurrentDevice`), so
 `HossLogProcessor` stamps it on the milestone and usage customEvents as `user_Id` too. It is not stored with feedback or in
 the event store. A device whose storage is cleared (or a private window, or a reinstalled app) gets a new one, and one
-person on a phone and a laptop is two devices, so read it as devices, not people. Before it shipped, `user_Id` is empty.
+person on a phone and a laptop is two devices, so read it as devices, not people. Before it shipped (Dec 23, 2026 on the
+web), `user_Id` is empty, and it stays empty from the iOS app until an app build with it is installed: build 112 (1.0)
+has no device id, so each of its launches is a new visit with no device. The live smoke run after each deploy holds one
+fixed id (`tests/Hoss.E2eTests/SmokeDevice`), which the [launch scorecard](#launch-scorecard) leaves out.
 
 ### Usage events
 
@@ -543,62 +546,93 @@ customMetrics
 
 The day-90 review of the App Store launch (#310: whether to unlock the supporter extras, pitch Apple Arcade, test search
 ads) rests on five numbers. **Launch scorecard** on the dashboard (`launch-scorecard.kql`) gives them one row per launch
-week: week 1 starts Tuesday Dec 22, 2026 (1.0, build 112), week 13 ends on day 91. Every count is of people at tables: a
-seat a person took (a `PlayerJoined` with a visit), never a bot, and never a curl smoke game.
+week. Weeks are UTC: week 1 starts Dec 22, 2026 at 00:00 UTC (Dec 21, 7 PM in Pennsylvania; 1.0, build 112, went live
+on Dec 22), week 13 ends on day 91. Every count is of people at tables: a seat a person took (a `PlayerJoined` with a
+visit), never a bot or a curl smoke game, and never the live smoke run (its device id, `SmokeDevice`, is in the query's
+`leftOut` list, with every visit that sent it; a device of yours or a tester's can go there too).
 
 | The number | Columns | How to read it |
 |---|---|---|
 | Installs | (none) | Not in telemetry. App Store Connect → App Analytics, week by week. |
-| Games finished per player | `GamesFinished`, `FinishedPerPlayer` | Games won that week that a person sat in, and the finished seats per player (a friend table of three counts once in `GamesFinished` and three times in the seats). |
-| Friend tables started | `FriendTables`, `InvitesOpened`, `JoinedByCode` | Tables that week with two or more people; visits that began on an invite link, and visits that typed a code. |
-| Players coming back | `Players`, `NewPlayers`, `Returning`, `BackNextWeekPct`, `ReturningDeviceVisits` | Players are devices ([Devices](#devices)); `Returning` sat down in an earlier launch week too; `BackNextWeekPct` is the share seated again the week after, shown once that week is over; `ReturningDeviceVisits` is visits whose device had played before (`LastWay*`, which works without the device id). Apple's retention for opted-in users is in App Store Connect. |
-| Share who tip | `TipSheet`, `Tipped`, `TipPct` | Players who opened Support Hoss and who completed a tip (#302), and tippers as a share of that week's players. |
+| Games finished per player | `Games`, `Rematches`, `GamesFinished`, `FinishedPerPlayer` | Tables a person sat at (rematches among them), the ones won, and the won seats per player (a friend table of three counts once in `GamesFinished` and three times in the seats). |
+| Friend tables started | `FriendTables`, `InvitesOpened`, `JoinedByCode` | New tables (not rematches) with two or more people; visits that began on an invite link, and visits that typed a code. |
+| Players coming back | `Players`, `AppPlayers`, `Devices`, `NewDevices`, `ReturningDevices`, `BackNextWeekPct`, `ReturningDeviceVisits` | A player is a device ([Devices](#devices)), or a visit where none was sent; `AppPlayers` are the ones in the iOS app. Coming back is counted on devices only: `ReturningDevices` sat down in an earlier launch week too, `BackNextWeekPct` is the share of the week's devices seated again the week after (shown once that week is over). `ReturningDeviceVisits` is visits whose browser or app had played before (`LastWay*`, which build 112 sends too). Apple's retention for opted-in users is in App Store Connect. |
+| Share who tip | `TipSheet`, `Tipped`, `TipPct` | Players who opened Support Hoss and who completed an App Store tip (#302), and tippers as a share of `AppPlayers`. Ko-fi tips on the website are not recorded, so the web has no share. |
 
-Read it as devices, not people: a phone and a laptop are two players, and a cleared browser is a new one. Before the
-device id shipped (the first days of week 1), each visit counts as a player, so week 1's `Players` runs high and its
-`Returning` low. With a handful of players a week, read the counts, not the percentages.
+How the counts behave:
+
+- **A rematch** seats every person of the old game inside the presser's request, so its joins all carry one visit and
+  device. The scorecard counts a rematch's seats (in `GamesFinished` and the won seats) but takes its players from their
+  own joins of the first game; a player whose only table in a week was a rematch is not in that week's `Players`.
+- **iOS build 112 sends no device id**, so until players install a later build every app launch that sits down is a new
+  player: `Players` and `AppPlayers` count launches there, `FinishedPerPlayer` and `TipPct` run low, and the iOS app adds
+  nothing to the coming-back columns except `ReturningDeviceVisits`. The web has device ids from Dec 23 (week 1).
+- **Devices, not people:** a phone and a laptop are two players, and a cleared browser is a new one. Any two people at a
+  table make a friend table, you and a tester included, unless their devices are in `leftOut`. With a handful of players
+  a week, read the counts, not the percentages.
 
 **The history.** The workspace keeps 30 days, but the scorecard needs 90, so `workload.bicep` keeps the one table it reads,
 `AppEvents` (the milestone and usage customEvents), for 90 days. Application Insights tables keep 90 days at no charge,
-so the budget is untouched; requests, traces and the rest stay at 30. A longer retention also keeps the launch-week rows
-already ingested, so nothing needs a snapshot. From about Mar 21, 2027 the earliest weeks start to empty: take the day-90
-reading by then (copy the panel's rows) if they are wanted later.
+so the budget is untouched; requests, traces and the rest stay at the workspace's 30. A longer retention also keeps the
+launch-week rows already ingested, so nothing needs a snapshot. Ninety days is just short of the whole window: week 1
+starts to empty on Mar 22, 2027, the last day of week 13, and week 12's `BackNextWeekPct` needs week 13 to end. Read the
+day-90 numbers by Mar 21 (copy the panel's rows), or keep `AppEvents` longer: about 120 days covers it, at Log Analytics'
+retention price for the days past 90.
+
+**Tested on sample telemetry:** `tests/scripts/launch-scorecard.test.sh` runs the query on a Kusto engine over
+`tests/telemetry/launch-scorecard.sample.kql` (a rematch, the smoke run, build 112 launches, a tip, a week's first
+second) and compares the rows with `launch-scorecard.expected.csv`. It needs `KUSTO_URL` (the free Kusto emulator,
+`mcr.microsoft.com/azuredataexplorer/kustainer-linux`); without it, as in CI, it says it was skipped.
 
 ```kusto
 // The 90-day launch scorecard (#310): one row per launch week, the numbers the day-90 review decides on (supporter
-// unlock, Arcade pitch, search ads test). Week 1 starts Tuesday Dec 22, 2026 (App Store 1.0, build 112); week 13 ends on
-// day 91. A player is a device id (user_Id, docs/telemetry.md#devices); before the device id shipped, each visit counts
-// as one. Only seats a person took count, so curl smoke games (no visit) and bots drop out. Installs are not in
-// telemetry: read them in App Store Connect, App Analytics. AppEvents keeps 90 days (workload.bicep), so read the early
-// weeks by about Mar 21; after that they start to empty.
+// unlock, Arcade pitch, search ads test). Weeks are UTC: week 1 runs from Dec 22, 2026 00:00 UTC (Dec 21, 7 PM ET; App
+// Store 1.0, build 112) and week 13 ends on day 91. Only seats a person took count: bots, curl smoke games (no visit) and
+// the live smoke run (its device id, below) drop out. A player is a device id (user_Id, docs/telemetry.md#devices), or a
+// visit where none was sent: iOS build 112 sends none, so there each app launch that sat down is one player.
+// Installs are not in telemetry: App Store Connect, App Analytics. How to read it: docs/telemetry.md#launch-scorecard.
 let launch = datetime(2026-12-22);
-let ev = customEvents
+let leftOut = dynamic(["e2e5e0ce-0000-4000-8000-000000000000"]);   // the live smoke run (SmokeDevice); add testers' here
+let raw = customEvents
   | where timestamp >= launch and name startswith "Hoss."
   | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
-           GameId = toint(customDimensions.GameId)
+           GameId = toint(customDimensions.GameId), Seat = toint(customDimensions.Seat);
+let leftVisits = raw | where user_Id in (leftOut) and isnotempty(VisitId) | distinct VisitId;
+let ev = raw
+  | where user_Id !in (leftOut) and VisitId !in (leftVisits)
   | extend Player = case(isnotempty(user_Id), user_Id, isnotempty(VisitId), strcat("visit:", VisitId), ""),
            Week = bin_at(timestamp, 7d, launch);
-let seats = ev | where Milestone == "PlayerJoined" and isnotempty(Player) | distinct Player, GameId, Week;
-let weeks = seats | distinct Player, Week;
+let appVisits = ev | where name == "Hoss.AppVisit" and isnotempty(VisitId) | distinct VisitId;
+// A rematch seats every person of the old game in the presser's request, so its joins carry one visit: count its seats,
+// not its players (they were counted at their own join).
+let rematches = ev | where Milestone == "RematchStarted" | distinct GameId = toint(customDimensions.NewGameId);
+let joins = ev | where Milestone == "PlayerJoined" and isnotempty(Player);
+let seats = joins | where GameId !in (rematches)
+  | summarize App = max(toint(VisitId in (appVisits))) by Player, GameId, Week;
+let weeks = seats | summarize App = max(App) by Player, Week;
+let deviceWeeks = weeks | where Player !startswith "visit:" | project Player, Week;
 let players = weeks
-  | join kind=inner (weeks | summarize First = min(Week) by Player) on Player
-  | summarize Players = count(), NewPlayers = countif(First == Week), Returning = countif(First < Week) by Week;
-let back = weeks
-  | join kind=inner (weeks | project Player, Next = Week) on Player
+  | join kind=leftouter (deviceWeeks | summarize First = min(Week) by Player) on Player
+  | summarize Players = count(), AppPlayers = countif(App == 1), Devices = countif(isnotnull(First)),
+              NewDevices = countif(First == Week), ReturningDevices = countif(First < Week) by Week;
+let back = deviceWeeks
+  | join kind=inner (deviceWeeks | project Player, Next = Week) on Player
   | where Next == Week + 7d
-  | summarize Back = dcount(Player) by Week;        // this week's players seated again next week (shown once it ends)
-let games = seats | summarize People = dcount(Player), Week = min(Week) by GameId
-  | summarize Games = count(), FriendTables = countif(People >= 2) by Week;
-let won = ev | where Milestone == "GameWon" | summarize WonAt = min(timestamp) by GameId;
-let finished = seats | distinct Player, GameId
-  | join kind=inner won on GameId
-  | summarize GamesFinished = dcount(GameId), FinishedSeats = count() by Week = bin_at(WonAt, 7d, launch);
+  | summarize Back = dcount(Player) by Week;        // this week's devices seated again next week (shown once it ends)
+let tables = union
+    (seats | summarize People = dcount(Player), Week = min(Week) by GameId | extend Rematch = false),
+    (joins | where GameId in (rematches) | summarize People = dcount(Seat), Week = min(Week) by GameId | extend Rematch = true);
+let games = tables
+  | summarize Games = count(), Rematches = countif(Rematch), FriendTables = countif(People >= 2 and not(Rematch)) by Week;
+let finished = tables
+  | join kind=inner (ev | where Milestone == "GameWon" | summarize WonAt = min(timestamp) by GameId) on GameId
+  | summarize GamesFinished = count(), FinishedSeats = sum(People) by Week = bin_at(WonAt, 7d, launch);
 let marks = ev
   | summarize InvitesOpened = dcountif(VisitId, name == "Hoss.InviteOpened" and isnotempty(VisitId)),
               JoinedByCode = dcountif(VisitId, name == "Hoss.JoinByCode" and isnotempty(VisitId)),
-              ReturningDeviceVisits = dcountif(VisitId, name startswith "Hoss.LastWay" and isnotempty(VisitId)),  // came in before
+              ReturningDeviceVisits = dcountif(VisitId, name startswith "Hoss.LastWay" and isnotempty(VisitId)),
               TipSheet = dcountif(Player, name == "Hoss.TipSheetOpened" and isnotempty(Player)),
-              Tipped = dcountif(Player, name == "Hoss.TipThanked" and isnotempty(Player))
+              Tipped = dcountif(Player, name == "Hoss.TipThanked" and isnotempty(Player))   // App Store tips only
            by Week;
 range Week from launch to min_of(now(), launch + 90d) step 7d
 | join kind=leftouter players on Week
@@ -606,16 +640,16 @@ range Week from launch to min_of(now(), launch + 90d) step 7d
 | join kind=leftouter games on Week
 | join kind=leftouter finished on Week
 | join kind=leftouter marks on Week
-| extend Players = coalesce(Players, 0)
+| extend Players = coalesce(Players, 0), AppPlayers = coalesce(AppPlayers, 0), Devices = coalesce(Devices, 0)
 | project LaunchWeek = toint((Week - launch) / 7d) + 1, From = format_datetime(Week, "yyyy-MM-dd"),
-          Players, NewPlayers = coalesce(NewPlayers, 0), Returning = coalesce(Returning, 0),
-          BackNextWeekPct = iff(Week + 14d > now() or Players == 0, real(null), round(100.0 * coalesce(Back, 0) / Players, 0)),
-          Games = coalesce(Games, 0), GamesFinished = coalesce(GamesFinished, 0),
+          Players, AppPlayers, Devices, NewDevices = coalesce(NewDevices, 0), ReturningDevices = coalesce(ReturningDevices, 0),
+          BackNextWeekPct = iff(Week + 14d > now() or Devices == 0, real(null), round(100.0 * coalesce(Back, 0) / Devices, 0)),
+          Games = coalesce(Games, 0), Rematches = coalesce(Rematches, 0), GamesFinished = coalesce(GamesFinished, 0),
           FinishedPerPlayer = iff(Players == 0, real(null), round(1.0 * coalesce(FinishedSeats, 0) / Players, 1)),
           FriendTables = coalesce(FriendTables, 0), InvitesOpened = coalesce(InvitesOpened, 0),
           JoinedByCode = coalesce(JoinedByCode, 0), ReturningDeviceVisits = coalesce(ReturningDeviceVisits, 0),
           TipSheet = coalesce(TipSheet, 0), Tipped = coalesce(Tipped, 0),
-          TipPct = iff(Players == 0, real(null), round(100.0 * coalesce(Tipped, 0) / Players, 0))
+          TipPct = iff(AppPlayers == 0, real(null), round(100.0 * coalesce(Tipped, 0) / AppPlayers, 0))
 | order by LaunchWeek asc
 ```
 
