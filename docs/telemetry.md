@@ -150,7 +150,7 @@ Each page load (a Blazor circuit on the web, a launch of the iOS app) makes one 
 `GameSession` (`Guid.NewGuid()`), never derived from anything about the player, the device or the seat, and forgotten
 when the page closes (it is in no storage). `GameSession` sends it as the `X-Hoss-Visit` header on every API call
 (`Hoss.Shared/Features/Usage/Visit`). The host's `UseHossVisits` middleware puts it on the request's span
-(`hoss.visit_id`, `session.id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
+(`hoss.visit_id`, `microsoft.session.id`, which Application Insights reads as `session_Id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
 the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
 its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention); a note keeps it
@@ -415,6 +415,25 @@ firsts
          Where = iff(App > 0, "iOS app", "web")
 | summarize Visits = count() by Way, Level, LastTime, Where
 | order by Visits desc
+```
+
+**Visits per day** (distinct visits, and how many of them took a seat; a visit is a page load or an app launch, not a
+person; `visits-per-day.kql`):
+
+```kusto
+// Visits per day (UTC), over 30 days: every visit id seen on a usage event, a milestone or an API request, and how many
+// of those visits took a seat. A visit is one page load or app launch, so one person who reloads counts twice; there is no
+// id that outlives a visit (docs/telemetry.md#visits). Curl smoke games send no visit and are not counted.
+let since = ago(30d);
+union
+  (customEvents | where timestamp > since and name startswith "Hoss."
+                | project timestamp, VisitId = tostring(customDimensions.VisitId),
+                          Seated = tostring(customDimensions.Milestone) == "PlayerJoined"),
+  (requests | where timestamp > since
+            | project timestamp, VisitId = tostring(customDimensions["hoss.visit_id"]), Seated = false)
+| where isnotempty(VisitId)
+| summarize Visits = dcount(VisitId), VisitsThatSat = dcountif(VisitId, Seated) by Day = bin(timestamp, 1d)
+| order by Day desc
 ```
 
 **Request failures** (server errors; a 400 is a rejection and is counted by the first query; `request-failures.kql`):
