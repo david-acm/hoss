@@ -22,7 +22,7 @@
     @foreach (var id in QuickReactionWords.Offered(W.Language))
     {
       var shout = QuickReactionWords.ShoutOf(id, W.Language)!;
-      <button type="button" role="menuitem" class="quick @(shout.Alone ? "solo" : "")" data-testid="quick-@id"
+      <button type="button" role="menuitem" class="quick @(shout.Alone ? "solo" : "")" data-testid="quick-@id" lang="@shout.Lang"
               disabled="@Waiting" aria-label="@shout.Spoken" @onclick="() => OnPick.InvokeAsync(id)">@shout.Text</button>
     }
   </div>

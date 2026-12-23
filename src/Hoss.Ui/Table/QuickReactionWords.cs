@@ -5,7 +5,7 @@ namespace Hoss.Ui.Table;
 /// <summary>
 /// The quick reactions (the QuickReactions feature flag) as the fan and the bubble show them: each id of
 /// <see cref="QuickReactions.All"/> with its shout and the mood its bubble is drawn in. An emoji alone carries the words a
-/// screen reader says for it. The classic table reactions (issue 370) are English idioms with no Spanish (owner's call):
+/// screen reader says for it. The classic table reactions (issue 370) are English idioms the issue asks not to translate:
 /// <see cref="EnglishOnly"/>.
 /// </summary>
 public static class QuickReactionWords
@@ -45,6 +45,9 @@ public static class QuickReactionWords
   public static Reaction? For(int seat, string reaction, Text.Language language = Text.Language.English) =>
     Words.TryGetValue(reaction, out var said) ? new Reaction(ReactionKind.Quick, seat, said.Mood, In(reaction, said.Shout, language)) : null;
 
+  // At a Spanish table an English-only reaction keeps its English words, marked as English for screen readers.
   private static Shout In(string reaction, Shout english, Text.Language language) =>
-    language == Text.Language.Spanish && SpanishShouts.Quick.TryGetValue(reaction, out var spanish) ? spanish : english;
+    language != Text.Language.Spanish ? english
+    : SpanishShouts.Quick.TryGetValue(reaction, out var spanish) ? spanish
+    : english with { Lang = "en" };
 }
