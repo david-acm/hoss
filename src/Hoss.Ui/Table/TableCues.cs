@@ -128,10 +128,6 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
   public static TableCue None { get; } = new([], []);
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
-
-  /// <summary>This cue without the deal's sounds and taps: while the pairing reveal holds the cards back (issue 444).</summary>
-  public TableCue WithoutTheDeal() =>
-    this with { Tones = [.. Tones.Where(t => t.Sound != Sound.Deal)], Buzzes = [.. Buzzes.Where(b => b.Pattern != Pattern.Deal)] };
 }
 
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
@@ -155,11 +151,6 @@ public static class TableCues
   public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
 
   /// <summary>
-  /// The cue for <paramref name="after"/> replacing <paramref name="before"/> on screen (null: the page just opened,
-  /// so nothing plays). <paramref name="leadWait"/> is how long a new lead still waits for a trick being collected
-  /// (TrickArea's wait). Times count from the change being on screen, on the same tokens the motion uses.
-  /// </summary>
-  /// <summary>
   /// Your dealt cards landing one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart), timed from
   /// the deal starting on screen: with a new hand, or when the pairing reveal releases the deal it held back (issue 444).
   /// </summary>
@@ -172,6 +163,24 @@ public static class TableCues
     return new([.. at.Select(t => new Tone(Sound.Deal, t))], Merge(at.Select(t => new Buzz(Pattern.Deal, t))));
   }
 
+  /// <summary>
+  /// The deal the pairing reveal held back, as it is released (issue 444): its cards' taps, then your move's, the way
+  /// <see cref="For"/> plays a deal seen live, since nothing was played while the reveal was up.
+  /// </summary>
+  public static TableCue ReleasedDeal(TableView view, CueTiming timing)
+  {
+    var deal = Deal(view, timing);
+    if (!view.IsMyMove)
+      return deal;
+    var at = deal.Tones.Count == 0 ? TimeSpan.Zero : deal.Tones.Max(t => t.At) + TurnGap;
+    return new([.. deal.Tones, new(Sound.Turn, at)], Merge([.. deal.Buzzes, new(Pattern.Turn, at)]));
+  }
+
+  /// <summary>
+  /// The cue for <paramref name="after"/> replacing <paramref name="before"/> on screen (null: the page just opened,
+  /// so nothing plays). <paramref name="leadWait"/> is how long a new lead still waits for a trick being collected
+  /// (TrickArea's wait). Times count from the change being on screen, on the same tokens the motion uses.
+  /// </summary>
   public static TableCue For(TableView? before, TableView after, CueTiming timing, TimeSpan leadWait = default)
   {
     if (before is null || ReferenceEquals(before.Game, after.Game) || before.Game.GameId != after.Game.GameId || before.MySeat != after.MySeat)

@@ -428,7 +428,7 @@
     if (cue.CollectEnds is { } collected)
       _collectEnds = now + collected;
     if (DealHeld)
-      cue = cue.WithoutTheDeal();   // no card is on screen yet: the deal's taps come as the reveal releases it (issue 444)
+      cue = TableCue.None;   // the reveal hides the hand: its deal and your move play as it is released (issue 444)
     if (!cue.IsEmpty)
       _cue = cue;
   }
@@ -544,6 +544,11 @@
       await ReadReducedMotionAsync();
     await WantSoundAsync();
     await WatchForPeekAsync();
+    if (_releasedCue is { } released)
+    {
+      _releasedCue = null;
+      await PlayAsync(released);
+    }
     if (_cue is not { } cue)
       return;
     _cue = null;
@@ -668,23 +673,28 @@
   private bool _pairingChecked;
   private bool _pairingReveal;
 
-  /// <summary>The deal animation held back until the pairing reveal ended, played once the cards are on the table.</summary>
-  private bool _dealAfterReveal;
-
   /// <summary>
-  /// The hand whose held deal the reveal released, and until when it is flying in: past bidding too, when a bot's Hoss
-  /// ended the bidding while the reveal was up (issue 444).
+  /// The deal the reveal held back and released: its hand, whether it flew into the swap hand (Exchanging) or the hand,
+  /// and until when it is flying in. Past bidding too, when a bot's Hoss ended the bidding while the reveal was up
+  /// (issue 444). It plays in the hand it was released into only: a stage change that draws the other one (the swap
+  /// hand and the hand are two components) shows the cards still, so they never fly in twice.
   /// </summary>
-  private (int Hand, DateTimeOffset Until)? _releasedDeal;
+  private (int Hand, bool Swap, DateTimeOffset Until)? _releasedDeal;
+
+  /// <summary>The released deal's cue, kept apart from the table's own so a move landing before it plays can't replace it.</summary>
+  private TableCue? _releasedCue;
 
   /// <summary>The pairing reveal is up: the deal (and the bidding on the felt) waits for it.</summary>
   private bool DealHeld => _pairingReveal;
 
   /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
-  private bool DealMotion => !DealHeld && (_motion.Dealt || (_dealAfterReveal && (View is { Stage: GameStage.Bidding } || ReleasedDealFlying)));
+  private bool DealMotion => !DealHeld && (_motion.Dealt || ReleasedDealFlying);
 
-  private bool ReleasedDealFlying =>
-    _releasedDeal is { } released && View?.Game.HandNumber == released.Hand && Clock.GetUtcNow() < released.Until;
+  private bool ReleasedDealFlying => _releasedDeal is { } released && View is { } view && StillFlying(released, view);
+
+  private bool StillFlying((int Hand, bool Swap, DateTimeOffset Until) released, TableView view) =>
+    view.Game.HandNumber == released.Hand && (view.Stage == GameStage.Exchanging) == released.Swap
+    && Clock.GetUtcNow() < released.Until;
 
   /// <summary>Shows the pairing reveal at game start to every seated player, new or returning.</summary>
   private async Task DecidePairingRevealAsync()
@@ -702,17 +712,22 @@
   private void PairingRevealDone()
   {
     _pairingReveal = false;
-    _dealAfterReveal = View is { } view && (view.Hand.Count > 0 || view.Game.Players.Any(p => p.Cards > 0));
-    if (_dealAfterReveal && View is { } released)
+    if (View is not { } released || (released.Hand.Count == 0 && !released.Game.Players.Any(p => p.Cards > 0)))
     {
-      var settled = StageTiming.For(Themes.Current).DealSettled(_reducedMotion);
-      _releasedDeal = (released.Game.HandNumber, Clock.GetUtcNow() + settled);
-      // Its taps start with its cards, sent once they are on screen (OnAfterRenderAsync), like any cue.
-      if (TableCues.Deal(released, CueTiming.For(Themes.Current)) is { IsEmpty: false } deal)
-        _cue = deal;
+      StateHasChanged();
+      return;
     }
-    if (_dealAfterReveal && View is { Stage: GameStage.Bidding } dealt)
-      HoldBidding(dealt.Game.HandNumber);   // the deal the reveal held back lands now; the bidding waits for it
+
+    // The held deal flies in now, in whichever stage the table has reached; the table waits for it to land.
+    var until = Clock.GetUtcNow() + StageTiming.For(Themes.Current).DealSettled(_reducedMotion);
+    _releasedDeal = (released.Game.HandNumber, released.Stage == GameStage.Exchanging, until);
+    if (until > _tableFreeAt)
+      _tableFreeAt = until;
+    // Its taps start with its cards, sent once they are on screen (OnAfterRenderAsync), like any cue.
+    if (TableCues.ReleasedDeal(released, CueTiming.For(Themes.Current)) is { IsEmpty: false } cue)
+      _releasedCue = cue;
+    if (released.Stage == GameStage.Bidding)
+      HoldBidding(released.Game.HandNumber);   // the bidding waits for the deal to land
     StateHasChanged();
   }
 
