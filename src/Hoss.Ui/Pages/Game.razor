@@ -597,13 +597,19 @@
   /// </summary>
   private string SoundSet => Flags.IsOn(HossFeatures.ThemeSounds) ? Themes.Current.Name : HossThemes.Neon.Name;
 
-  /// <summary>Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on; nothing with both off.</summary>
+  /// <summary>
+  /// Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on, its music shifts with
+  /// Music on (issue 372: the music follows its own switch); nothing with all three off.
+  /// </summary>
   private async Task PlayAsync(TableCue cue)
   {
     var tones = Settings.Sound ? cue.Tones : [];
     var buzzes = Settings.Vibration ? cue.Buzzes : [];
-    if (tones.Count == 0 && buzzes.Count == 0)
+    var shifts = Settings.Music ? cue.Shifts : [];
+    if (tones.Count == 0 && buzzes.Count == 0 && shifts.Count == 0)
       return;
+    if (shifts.Count > 0)
+      _shifted = true;
 
     try
     {
@@ -611,7 +617,8 @@
       await _feedback.InvokeVoidAsync("play",
         tones.Select(t => new ToneCall(t.Sound.ToString().ToLowerInvariant(), (int)t.At.TotalMilliseconds)).ToArray(),
         buzzes.Select(b => new BuzzCall(b.Pattern.ToString().ToLowerInvariant(), (int)b.At.TotalMilliseconds)).ToArray(),
-        SoundSet);
+        SoundSet,
+        shifts.Select(s => new ShiftCall(s.Mood.ToString().ToLowerInvariant(), (int)s.At.TotalMilliseconds)).ToArray());
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
@@ -867,6 +874,24 @@
   private sealed record ToneCall(string Sound, int At);
 
   private sealed record BuzzCall(string Pattern, int At);
+
+  /// <summary>One music mood shift as hoss-feedback.js's play takes it (issue 372).</summary>
+  private sealed record ShiftCall(string Mood, int At);
+
+  /// <summary>Whether this table has shifted the music's mood: then it settles it back to calm as it closes.</summary>
+  private bool _shifted;
+
+  private static async Task SettleMoodAsync(IJSObjectReference feedback)
+  {
+    try
+    {
+      await feedback.InvokeVoidAsync("settle", "calm");
+    }
+    catch (Exception e) when (e is JSException or InvalidOperationException or TaskCanceledException)
+    {
+      // No music to settle: it stays as it was, best effort like every cue.
+    }
+  }
 
   /// <summary>Guided mode: on your turn with your partner winning, the cards that would take the trick from them.</summary>
   private Func<Card, string?>? PartnerHint(TableView view)
@@ -1468,6 +1493,9 @@
     {
       try
       {
+        // The music leaves the table's mood with it (issue 372): a lone hand left mid-way never keeps it lifted.
+        if (_shifted)
+          await SettleMoodAsync(_feedback);
         await _feedback.DisposeAsync();
       }
       catch (JSDisconnectedException)

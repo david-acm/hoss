@@ -128,7 +128,10 @@ public sealed record Tone(Sound Sound, TimeSpan At);
 /// <summary>A vibration, <see cref="At"/> after the change is on screen.</summary>
 public sealed record Buzz(Pattern Pattern, TimeSpan At);
 
-/// <summary>What one change of the table sounds and feels like; <see cref="CollectEnds"/> is when a trick it took is gone.</summary>
+/// <summary>
+/// What one change of the table sounds and feels like; <see cref="CollectEnds"/> is when a trick it took is gone, and
+/// <see cref="Shifts"/> how the music's mood changes with it (issue 372).
+/// </summary>
 public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buzzes, TimeSpan? CollectEnds = null)
 {
   public static TableCue None { get; } = new([], []);
@@ -136,11 +139,14 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
   /// <summary>The music's mood shifts of the change, in time order (none for most changes).</summary>
   public IReadOnlyList<Shift> Shifts { get; init; } = [];
 
-  public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
+  public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0 && Shifts.Count == 0;
 
   /// <summary>This cue and <paramref name="other"/> as one, from the same moment: taps too close together merge.</summary>
   public TableCue With(TableCue other) =>
-    new([.. Tones, .. other.Tones], TableCues.Merge([.. Buzzes, .. other.Buzzes]), CollectEnds ?? other.CollectEnds);
+    new([.. Tones, .. other.Tones], TableCues.Merge([.. Buzzes, .. other.Buzzes]), CollectEnds ?? other.CollectEnds)
+    {
+      Shifts = [.. Shifts, .. other.Shifts],
+    };
 }
 
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
@@ -199,6 +205,47 @@ public static class TableCues
     if (before is null || ReferenceEquals(before.Game, after.Game) || before.Game.GameId != after.Game.GameId || before.MySeat != after.MySeat)
       return TableCue.None;
 
+    var (cue, lastCard) = Moment(before, after, timing, leadWait);
+    return Thrilled(before, after, cue, lastCard);
+  }
+
+  /// <summary>
+  /// The thrilling moments of a change (issue 372): the music shifts when the table's <see cref="Thrill.MoodOf"/>
+  /// changes (to the brink as the last trick on the line is laid bare, back to calm as the hand's last card lands, else
+  /// at once); the brink's heartbeat; the card that decided the hand lands with a heavy hit in place of its tap. Both
+  /// buzzes are the seated viewer's only: a spectator gets the taps.
+  /// </summary>
+  private static TableCue Thrilled(TableView before, TableView after, TableCue cue, TimeSpan? lastCard)
+  {
+    var from = Thrill.MoodOf(before);
+    var to = Thrill.MoodOf(after);
+    if (from == to)
+      return cue;
+
+    var buzzes = cue.Buzzes.ToList();
+    TimeSpan at;
+    if (to == Mood.Brink)
+    {
+      at = cue.CollectEnds ?? TimeSpan.Zero;
+      if (after.Seated)
+        buzzes.Add(new(Pattern.Brink, at));
+    }
+    else if (lastCard is { } landed)
+    {
+      at = landed;
+      if (after.Seated && Thrill.Decides(before) && buzzes.FindLastIndex(b => b.At == landed && b.Pattern is Pattern.Card or Pattern.Slam) is var i and >= 0)
+        buzzes[i] = new(Pattern.Decisive, landed);
+    }
+    else
+      at = TimeSpan.Zero;
+
+    return cue with { Buzzes = Merge(buzzes), Shifts = [new(to, at)] };
+  }
+
+  /// <summary>The sounds and vibrations of a change, and when the hand's last card landed if it did (null otherwise).</summary>
+  private static (TableCue Cue, TimeSpan? LastCard) Moment(TableView before, TableView after, CueTiming timing, TimeSpan leadWait)
+  {
+
     var tones = new List<Tone>();
     var buzzes = new List<Buzz>();
     TimeSpan? collectEnds = null;
@@ -221,15 +268,19 @@ public static class TableCues
       }
       else
         tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
-      return new(tones, buzzes);
+      return (new(tones, buzzes), null);
     }
 
     if (scored)
     {
       // The hand's last cards land, then the summary opens once the trick has gone (Game.razor), with the shout.
+      TimeSpan? lastCard = null;
       if (sameHand)
       {
+        var taps = buzzes.Count;
         var landed = Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
+        if (buzzes.Count > taps)
+          lastCard = landed;
         // Every trick your team takes buzzes, the hand's last one too (the hand's own verdict follows as the summary opens).
         if (Impact.OfTrick(before, after) is { Side: Side.Good })
           buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
@@ -242,7 +293,7 @@ public static class TableCues
       tones.Add(new(Sound.Count, opens + timing.Count));
       if (impact is not null)
         buzzes.Add(new(PatternOf(impact), opens));
-      return new(tones, Merge(buzzes));
+      return (new(tones, Merge(buzzes)), lastCard);
     }
 
     if (!sameHand && after.Stage == GameStage.Bidding && after.Seated)
@@ -286,7 +337,7 @@ public static class TableCues
       buzzes.Add(new(Pattern.Turn, at));
     }
 
-    return new(tones, Merge(buzzes), collectEnds);
+    return (new(tones, Merge(buzzes), collectEnds), null);
   }
 
   /// <summary>How a reaction sounds for a viewer on team <paramref name="us"/>: a won trick only cheers, a lost one is only swept.</summary>

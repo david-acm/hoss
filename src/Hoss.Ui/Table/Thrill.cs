@@ -1,3 +1,6 @@
+using Hoss.Domain;
+using Hoss.Features.GetGame;
+
 namespace Hoss.Ui.Table;
 
 /// <summary>
@@ -28,12 +31,47 @@ public sealed record Shift(Mood Mood, TimeSpan At);
 /// </summary>
 public static class Thrill
 {
-  /// <summary>The music's mood for a table (not yet written: its tests come first).</summary>
-  public static Mood MoodOf(TableView view) => throw new NotImplementedException();
+  /// <summary>
+  /// The music's mood for a table: <see cref="Mood.Brink"/> on the last trick on the line, <see cref="Mood.Hoss"/> or
+  /// <see cref="Mood.DoubleHoss"/> from the call until the lone hand is over, otherwise <see cref="Mood.Calm"/>.
+  /// </summary>
+  public static Mood MoodOf(TableView view)
+  {
+    var game = view.Game;
+    if (view.Stage is GameStage.Bidding)
+      return game.Bids.Any(b => b.Bid == Bid.DoubleHoss) ? Mood.DoubleHoss
+        : game.Bids.Any(b => b.Bid == Bid.Hoss) ? Mood.Hoss
+        : Mood.Calm;
+    if (view.Stage is not (GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing) || game.WinningBid is not { } won)
+      return Mood.Calm;
+    if (OnTheLine(view))
+      return Mood.Brink;
+    return won.Bid switch
+    {
+      Bid.DoubleHoss => Mood.DoubleHoss,
+      Bid.Hoss => Mood.Hoss,
+      _ => Mood.Calm,
+    };
+  }
 
-  /// <summary>The hand's last trick is being played and decides it (not yet written).</summary>
-  public static bool OnTheLine(TableView view) => throw new NotImplementedException();
+  /// <summary>
+  /// The hand's last trick is being played and decides it: the bidding side has not made its bid yet, so winning the
+  /// trick makes it and losing it sets them. That is always so on a lone hand's sixth trick (it ends at its first lost
+  /// trick), and on an ordinary hand when the bidders have one trick less than their bid.
+  /// </summary>
+  public static bool OnTheLine(TableView view)
+  {
+    var game = view.Game;
+    if (view.Stage != GameStage.Playing || game.WinningBid is not { } won)
+      return false;
+    var played = game.TricksTaken.NorthSouth + game.TricksTaken.EastWest;
+    var bidders = new Seat(won.Seat).Team == Team.NorthSouth ? game.TricksTaken.NorthSouth : game.TricksTaken.EastWest;
+    return played == HandScore.TricksPerHand - 1 && bidders < Math.Min((int)won.Bid, HandScore.TricksPerHand);
+  }
 
-  /// <summary>The hand's last card was one that decided it (not yet written).</summary>
-  public static bool Decides(TableView before) => throw new NotImplementedException();
+  /// <summary>
+  /// The hand's last card was one that decided it: it ended a lone hand, or settled a hand on its last trick. Its tap
+  /// becomes <see cref="Pattern.Decisive"/>.
+  /// </summary>
+  public static bool Decides(TableView before) => MoodOf(before) is Mood.Hoss or Mood.DoubleHoss or Mood.Brink && before.Stage == GameStage.Playing;
 }

@@ -13,7 +13,8 @@
 //
 // For other audio on the page (hoss-music.js): audioContext() is the one shared AudioContext, and onCue(callback)
 // reports each cue as it is scheduled, so music can duck under it; onRenew(callback) says when the context was replaced
-// (iOS can leave it stuck after the app was in the background: revive).
+// (iOS can leave it stuck after the app was in the background: revive); onMood(callback) hears the table's thrilling
+// moments (issue 372) as they come, whatever the Sound switch says: the music follows its own switch.
 
 const MASTER = 0.35;
 let audio = null;
@@ -23,6 +24,8 @@ let wanted = false;
 let host = null;
 const listeners = new Set();
 const renewals = new Set();
+const moods = new Set(); // hoss-music.js: the table's thrilling moments (onMood)
+let moodTimers = [];
 const REVIVE = 1500; // ms back in view for the context to be running again before it is replaced
 
 // The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move, and the feedback
@@ -50,6 +53,10 @@ export const patterns = {
   loss: [140, 110, 260],
   // The right bar slammed on the felt: a heavy thud and a small aftershock, far more than a card's tap.
   slam: [60, 45, 25],
+  // The thrilling moments (issue 372): one heartbeat (lub-dub) as the hand's last trick begins with the hand on the line,
+  // and a heavy hit with two aftershocks as the card that decided the hand lands (in place of its tap).
+  brink: [30, 110, 55],
+  decisive: [90, 45, 45, 45, 25],
 };
 
 /** The cue set a theme plays: neon's chiptune for "neon", the wooden table's for every other name (the default). */
@@ -662,11 +669,47 @@ export function vibrate(name) {
 }
 
 /**
- * One change of the table: tones [{ sound, at }] and buzzes [{ pattern, at }], `at` in ms from now, the moment the
- * change is on screen and its animations start, in the theme on screen (its name: "wood", "neon"). With reduced motion
- * the deal's cards only fade in, so its taps become one; the sounds stay (they are not motion).
+ * Calls back with the table's mood (issue 372: "calm", "hoss", "doublehoss", "brink") as each shift comes, so the music
+ * can follow it. Returns the function that stops the calls.
  */
-export function play(tones, buzzes, theme) {
+export function onMood(callback) {
+  moods.add(callback);
+  return () => moods.delete(callback);
+}
+
+/** Tells the music the table's mood now (each shift of play, when it is due). */
+export function mood(name) {
+  if (typeof name !== 'string') return;
+  moods.forEach(listener => {
+    try {
+      listener(name);
+    } catch {
+      // A listener's own failure never stops the table.
+    }
+  });
+}
+
+/** Drops the mood shifts still on their way and tells the music the table's mood now: the table is closing. */
+export function settle(name = 'calm') {
+  moodTimers.forEach(clearTimeout);
+  moodTimers = [];
+  mood(name);
+}
+
+/**
+ * One change of the table: tones [{ sound, at }] and buzzes [{ pattern, at }], `at` in ms from now, the moment the
+ * change is on screen and its animations start, in the theme on screen (its name: "wood", "neon"), and the music's mood
+ * shifts [{ mood, at }] (issue 372). With reduced motion the deal's cards only fade in, so its taps become one; the
+ * sounds stay (they are not motion).
+ */
+export function play(tones, buzzes, theme, shifts = []) {
+  shifts.forEach(s => {
+    const timer = setTimeout(() => {
+      moodTimers = moodTimers.filter(t => t !== timer);
+      mood(s.mood);
+    }, s.at);
+    moodTimers.push(timer);
+  });
   if (tones.length > 0) {
     wanted = true;
     tones.forEach(t => sound(t.sound, theme, t.at / 1000));

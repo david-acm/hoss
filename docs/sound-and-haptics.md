@@ -42,6 +42,8 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 | A stuck dealer | (only the bid tok) | none | A tease: the shout says it. |
 | Hand scored | `success` (made it, set them) or `fail` (set, they made it) as the summary opens (after the last trick has gone, like the shout); a **big** hand (a Hoss or Double Hoss made or set, the lead swinging) plays `successbig` / `failbig` instead; then `count`: one light ding as the score lands (`+ Count`: a counter bell on wood, a coin on neon) | the hand's rung, as the summary opens: `handwon` / `handlost`, `bigwon` / `biglost`, or `tricklost` when they made their bid; plus `trickwon` at the gather if your team took the last trick | The hand's one big verdict, then a single chime instead of a tick per point. |
 | Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
+| The hand's last trick begins with the hand on the line (below) | none (the music goes to the brink) | `brink`: one heartbeat (30, 110, 55 ms), as the fifth trick is gathered away | The table holds its breath: the next trick makes the bid or sets it. |
+| The card that decides the hand lands (it ends a lone hand, or settles a hand on its last trick) | `card` or `slam` as usual | `decisive` (90, 45, 45, 45, 25 ms) in place of its tap | The thrilling moment's one hard hit; the hand's own verdict still follows as the summary opens. |
 | Your move arrives (bid, trump, swap, give, play, deal) | `turn`: a double knock on the tabletop on wood, two notes sliding up (660 → 880 Hz) on neon; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
 | Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge` / `nudgeagain` / `nudgelast`: firmer each time (below) | A reminder that grows firmer the longer the table waits. |
 | The page opens, reloads, or comes back with a different game or seat | nothing | nothing | Nothing animates then either. |
@@ -64,6 +66,49 @@ Shout → sound, from the viewer's side (`TableCues.OutcomeOf`, pinned by `Table
 The sound goes by the shout's moment and mood, never its words: an emoji shout sounds like any other.
 The outcome sound follows the Sound switch, not the Reactions switch: it marks what happened, the shout is its
 words. With Reactions off, the same tricks still get their success sound.
+
+## Thrilling moments
+
+Issue 372: the table's most thrilling moments shift the music and get haptics of their own. `Table/Thrill` reads the
+music's **mood** from one view; `TableCues` compares the mood before and after a change and, when it differs, adds a
+shift to the cue (`TableCue.Shifts`), which `Game.razor` sends with it (`play(tones, buzzes, theme, shifts)`) and
+`hoss-feedback.js` passes on at its time to `hoss-music.js` (`onMood`).
+
+| Moment | Mood, from → to | Music (`moods` in `hoss-music.js`) | Haptics |
+|---|---|---|---|
+| A Hoss called | the call (at once) → the lone hand's last card | `hoss`: lifted 1.35× (+2.6 dB) over 0.5 s; a quiet steady drone on the tune's key note, its fifth and octave | `hoss`, as before |
+| A Double Hoss called | the overcall → its last card | `doublehoss`: lifted 1.5× (+3.5 dB); the drone a little louder, throbbing 1.5 times a second | `doublehoss`, as before |
+| The last trick on the line (below) | the fifth trick gathered away (`CollectEnds`) → the hand's last card | `brink`: the tune muffled through an 800 Hz low-pass over about half a second, lifted 1.25×, the drone at its loudest and throbbing three times a second | `brink`: one heartbeat |
+| The card that decides the hand | lands (its landing time) → `calm` | back to `calm`: the low-pass opens within a few tenths of a second (the breath out), the lift and the drone settle over about a second | `decisive` in place of its tap |
+
+- **On the line** (`Thrill.OnTheLine`): the hand's sixth trick while the bidding side has not made its bid, so winning it
+  makes the bid and losing it sets them. A lone hand's sixth trick always is (it ends at its first lost trick); an
+  ordinary hand's when the bidders have one trick less than their bid (bid 4, three taken). A last trick played only for
+  extra tricks decides nothing and stays calm.
+- **The deciding card** (`Thrill.Decides`): the card that ends a lone hand (its sixth trick won, or the trick that sets
+  it), and the last card of a last trick on the line. It still sounds like a card (or the slam); only its tap becomes
+  the hit. The hand's rung (`handwon`, `bigwon`…) follows as the summary opens, as before.
+- **The drone** holds the tune's key note (`keys`: D for the waltz and Silent Night and Deck the Halls, A for the night
+  shift, G for Jingle Bells), a triangle with a sine fifth and octave, so it sits under any of the tune's chords. It goes
+  into the tune's own gain, so it ducks, hides, fades and cross-fades with the tune, and a tune that starts later
+  (a carol handing over, the page shown again) starts in the table's mood with its own drone.
+- **Switches:** the shifts follow the **Music** switch (and the `Music` flag), not Sound or Vibration: with Sound and
+  Vibration off and Music on the table still sends them; with Music off it sends none, and the module is never loaded.
+  The two patterns follow Vibration like every other; a spectator gets the mood (it is the table's music) but not the
+  two patterns (the ladder's rule: a spectator gets the taps).
+- **No catch-up bursts, no stale mood:** nothing shifts on the first look; a catch-up shifts once, to the latest mood.
+  When the table closes (leaving it, the game's end, a new page) `Game.razor` calls `settle("calm")`, which drops any
+  shift still on its way and calms the music, so a lone hand left mid-way never keeps it lifted on the landing page.
+- **Seasons and themes:** nothing about the files changes, so the carols in season and both theme tunes shift alike; a
+  theme change mid-moment carries the mood on to the other theme's tune.
+- **iOS app:** `brink` is a medium impact (0.5) then a heavy one (0.8) 140 ms later; `decisive` a full heavy impact,
+  then rigid ones at 135 ms (0.7) and 225 ms (0.4). iOS's own haptics setting still applies; on the web, Safari has no
+  vibration and the music still shifts.
+- Pinned by `ThrillShould` (the moods), `TableCuesShould` (the shifts' times, the heartbeat, the hit, a spectator),
+  `MusicMoodShould` (bUnit: sent with the cue behind the Music switch, settled as the table closes),
+  `tests/Hoss.JsTests/feedback.test.mjs` (the shifts on their timers, settle, the patterns) and `music.test.mjs` (the
+  lift, low-pass and drone per mood, the drone's key, a later tune starting in the mood, the drone stopping with its
+  tune).
 
 ## The feedback ladder
 
@@ -410,6 +455,7 @@ for every cue as it is scheduled, so music can duck under it; it returns the fun
 - `src/Hoss.Ui/Haptics.cs`, `src/Hoss.Ui/Layout/HostHaptics.razor`: the host haptics hook and its relay (the iOS app).
 - `src/Hoss.Ui/Layout/MusicPlayer.razor`, `src/Hoss.Ui/Theme/ThemeMusic.cs`, `src/Hoss.Ui/wwwroot/hoss-music.js`: the
   music (above); `tools/music/`: its scores and renderer.
+- `src/Hoss.Ui/Table/Thrill.cs`: the thrilling moments' moods (above), pure, read by `TableCues`.
 
 ## The iOS app
 
@@ -441,6 +487,8 @@ Vibration switch:
 | `win` | 20, 50, 28, 50, 36, 50, 48, 120, 180 | success, heavy impacts 0.6 / 0.8 / 1.0 at 220 / 330 / 440 ms, success at 640 ms |
 | `loss` | 140, 110, 260 | error, then a heavy impact (0.5) at 300 ms |
 | `slam` | 60, 45, 25 | a full heavy impact, then a rigid one (0.6) 65 ms later |
+| `brink` | 30, 110, 55 | a heartbeat: medium (0.5), then heavy (0.8) 140 ms later |
+| `decisive` | 90, 45, 45, 45, 25 | a full heavy impact, then rigid ones at 135 ms (0.7) and 225 ms (0.4) |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing
   else needs a permission. An unknown name is logged as a warning and not played. From iOS 17.5 the generators are
