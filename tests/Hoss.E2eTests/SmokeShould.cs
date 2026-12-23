@@ -111,6 +111,7 @@ public sealed class SmokeShould(HossAppFixture app)
   private async Task<IPage> NewPlayerAsync()
   {
     var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await SmokeDevice.HoldAsync(context);   // the live run's players stay out of the launch scorecard
     return await context.NewPageAsync();
   }
 

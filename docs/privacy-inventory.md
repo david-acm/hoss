@@ -98,7 +98,8 @@ Insights browser script.
   sent with every API call from then on; the host's `UseHossVisits` puts it on request spans (`enduser.pseudo.id`, i.e.
   `user_Id`) and runs the request from it (`VisitScope.CurrentDevice`), so `HossLogProcessor` stamps it on the milestone
   and usage customEvents (`user_Id`). Random, never derived from the player or the device; not stored with feedback or in
-  the event store; kept 30 days in the diagnostics. Clearing the site's data or deleting the app makes a new one.
+  the event store; kept 30 days in the diagnostics, 90 on the milestone and usage customEvents (`AppEvents`, Retention
+  below). Clearing the site's data or deleting the app makes a new one.
 - **Usage events** (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event name (LEARN TO PLAY started, skipped,
   finished, each coach idea reached; a feature flag seen on or off, with the flag's name; `JoinByCode` when the landing
   page's code field opened a lobby; `InviteOpened` when the visit began on a lobby the visitor was not seated in;
@@ -117,8 +118,10 @@ Insights browser script.
   address.** The counts behind the limits are in memory only, keyed by address (or, for a web page's reads, its visit
   id), as are the live connections each address holds, and gone on restart.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
-- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner
-  confirms it in `OwnerDetails.TelemetryRetention`.
+- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`), and its
+  `AppEvents` table (the milestone and usage customEvents, with their visit and device ids) to 90 days, for the launch
+  scorecard (#310, [telemetry.md](telemetry.md#launch-scorecard)); the owner confirms both in
+  `OwnerDetails.TelemetryRetention`.
 - Container console logs also go to the Container Apps environment.
 
 ## In the iOS app (`src/Hoss.Shell`)

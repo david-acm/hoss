@@ -61,6 +61,7 @@ public static class Screens
         HasTouch = touch,
       });
       await SeatBook.RememberIn(context, seatOf ?? path);   // the seat's token, as the browser that took the seat holds it
+      await SmokeDevice.HoldAsync(context);   // a live smoke run's screens stay out of the launch scorecard too
       if (theme is not null)
         await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
       foreach (var (key, value) in storage ?? new Dictionary<string, string>())

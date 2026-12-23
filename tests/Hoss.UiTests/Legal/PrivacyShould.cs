@@ -219,6 +219,17 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void SayTheGameAndUsageEventsAreKeptNinetyDaysForTheLaunchScorecard()
+  {
+    // workload.bicep keeps AppEvents 90 days (issue 310); the rest of the diagnostics stay at 30.
+    var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));
+    var retention = TextOf(Render<Privacy>().Find("[data-testid=privacy-retention]"));
+
+    telemetry.Should().Contain("Diagnostics are kept 30 days").And.Contain("kept 90 days");
+    retention.Should().Contain("90 days");
+  }
+
+  [Fact]
   public void SayWhichScreensAndButtonsAndLessonStepsAreRecorded()
   {
     var telemetry = TextOf(Render<Privacy>().Find("[data-testid=privacy-telemetry]"));

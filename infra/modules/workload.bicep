@@ -163,6 +163,23 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 }
 
 // ---------------------------------------------------------------------------
+// The 90-day launch scorecard (#310, docs/telemetry.md#launch-scorecard) reads AppEvents (the game milestone and usage
+// customEvents) back to launch day, so that table alone keeps 90 days. Application Insights tables keep up to 90 days at
+// no charge, so this adds nothing to the bill; requests, traces and every other table stay at the workspace's 30. The
+// table's schema is the platform's: only its plan and retention are set here.
+// ---------------------------------------------------------------------------
+resource appEventsRetention 'Microsoft.OperationalInsights/workspaces/tables@2025-02-01' = {
+  parent: logAnalytics
+  name: 'AppEvents'
+  properties: {
+    plan: 'Analytics'
+    retentionInDays: 90
+    totalRetentionInDays: 90
+  }
+  dependsOn: [ appInsights ]
+}
+
+// ---------------------------------------------------------------------------
 // The telemetry dashboard (Azure Monitor dashboards with Grafana: free, preview), its panels the saved queries of
 // docs/telemetry/*.kql; shown under the Application Insights resource (docs/telemetry.md#the-dashboard).
 // ---------------------------------------------------------------------------

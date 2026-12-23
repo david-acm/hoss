@@ -248,7 +248,7 @@ ContactEmail|Contact email for support and privacy requests|
 Jurisdiction|Governing jurisdiction (country, and state if it matters)|
 HostingRegion|Hosting region|Central US (Microsoft Azure)
 GameDataRetention|How long games, names and feedback are kept|Until deleted on request
-TelemetryRetention|How long diagnostics and logs are kept|30 days
+TelemetryRetention|How long diagnostics and logs are kept|30 days (the game and usage events, 90 days)
 Audience|Intended audience, incl. whether children are intended|Adults and teenagers 13 and over; Hoss is not directed at children under 13
 EffectiveDate|Effective date|TODAY
 FACTS
