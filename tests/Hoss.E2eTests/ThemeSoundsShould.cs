@@ -240,6 +240,29 @@ public sealed class ThemeSoundsShould(HossAppFixture app)
     (await page.EvaluateAsync<double>("n => __differ(n)", "slam")).Should().BeGreaterThan(0.5, "each theme slams in its own style");
   }
 
+  /// <summary>
+  /// The heartbeat that beats under the muffled music (issue 372): a low lub-dub about as loud as a card landing, never
+  /// much above it, so it beats on without taking over the table's sounds; heard and short in both themes.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task BeatTheHeartbeatSoftlyUnderACard(string theme)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await OpenAsync(context);
+    await page.EvaluateAsync(Measure);
+
+    var heartbeat = await MeasureAsync(page, theme, "heartbeat");
+    var card = await MeasureAsync(page, theme, "card");
+
+    heartbeat.Nan.Should().BeFalse();
+    heartbeat.Peak.Should().BeInRange(0.005, 0.3, "it sounds, softly");
+    heartbeat.Before.Should().BeLessThan(0.0005, "it starts at its time");
+    heartbeat.After.Should().BeLessThan(heartbeat.Peak * 0.02, "it has died away by the end onCue reports, before the next beat");
+    heartbeat.LoudDb.Should().BeInRange(card.LoudDb - 6, card.LoudDb + 2, "about a card landing: it beats on and on");
+  }
+
   [Fact]
   public async Task SoundDifferentOnTheWoodenTableAndOnNeon()
   {

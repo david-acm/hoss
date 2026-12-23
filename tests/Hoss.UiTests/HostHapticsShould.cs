@@ -90,7 +90,7 @@ public sealed class HostHapticsShould : UiTest
       await relay.Vibrate(pattern.ToString().ToLowerInvariant());
 
     _felt.Should().Equal("deal", "card", "turn", "win", "loss", "nudge", "trickwon", "tricklost", "hoss", "doublehoss", "handwon",
-      "handlost", "bigwon", "biglost", "slam", "nudgeagain", "nudgelast", "brink", "decisive");
+      "handlost", "bigwon", "biglost", "slam", "nudgeagain", "nudgelast", "heartbeat", "decisive");
   }
 
   [Fact]

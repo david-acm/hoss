@@ -440,7 +440,7 @@ public sealed class TableCuesShould
   }
 
   [Fact]
-  public void GoToTheBrinkAndBeatOnceAsTheLastTrickOnTheLineIsLaidBare()
+  public void GoToTheBrinkAsTheLastTrickOnTheLineIsLaidBare()
   {
     // Ana's team bid four and has two; Ana's 10♥ takes the fifth trick: the sixth makes the bid or sets them.
     var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 2, EastWest: 2) };
@@ -450,7 +450,8 @@ public sealed class TableCuesShould
 
     cue.CollectEnds.Should().Be(Ms(1500));
     cue.Shifts.Should().Equal(new Shift(Mood.Brink, Ms(1500)));
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.Brink, Ms(1500)));
+    cue.Buzzes.Should().Equal([new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100))],
+      "the heartbeat beats with the shift itself (hoss-feedback.js), not as a buzz of the cue");
   }
 
   [Fact]

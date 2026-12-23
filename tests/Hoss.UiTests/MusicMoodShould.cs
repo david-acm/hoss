@@ -7,9 +7,10 @@ using static Hoss.UiTests.Harness.Tables;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The table's thrilling moments reach the music (issue 372): Game.razor sends each change's mood shifts with its cue to
-/// hoss-feedback.js, which passes them on to hoss-music.js. They follow the Music switch, not Sound or Vibration, and the
-/// table calms the music as it closes. What shifts when is TableCuesShould's and ThrillShould's.
+/// The table's thrilling moments reach the music and the heartbeat (issue 372): Game.razor sends each change's mood
+/// shifts with its cue to hoss-feedback.js, which muffles the music (hoss-music.js) and beats the heartbeat. Each shift
+/// says whether its heartbeat sounds (Sound) and vibrates (Vibration); none is sent with Music, Sound and Vibration all
+/// off, and the table calms the music as it closes. What shifts when is TableCuesShould's and ThrillShould's.
 /// </summary>
 public sealed class MusicMoodShould : UiTest
 {
@@ -45,7 +46,7 @@ public sealed class MusicMoodShould : UiTest
   }
 
   [Fact]
-  public async Task SendTheMoodShiftWithTheCue()
+  public async Task SendTheMoodShiftWithTheCueAndWhetherItsHeartbeatSoundsAndVibrates()
   {
     var module = Feedback();
     var cut = Open(BensTurnToBid());
@@ -55,7 +56,24 @@ public sealed class MusicMoodShould : UiTest
     cut.WaitForAssertion(() => module.VerifyInvoke("play"));
     var args = module.VerifyInvoke("play").Arguments;
     args.Should().HaveCount(4);
-    args[3].Should().BeEquivalentTo(new[] { new { Mood = "hoss", At = 0 } });
+    args[3].Should().BeEquivalentTo(new[] { new { Mood = "hoss", At = 0, Sound = true, Vibration = true } });
+  }
+
+  [Fact]
+  public async Task SendTheShiftWithMusicOffSoTheHeartbeatStillBeats()
+  {
+    Settings.SetMusic(false);
+    Settings.SetSound(false);
+    var module = Feedback();
+    var cut = Open(BensTurnToBid());
+
+    await CallHossAsync(cut);
+
+    cut.WaitForAssertion(() => module.VerifyInvoke("play"));
+    var args = module.VerifyInvoke("play").Arguments;
+    args[0].Should().BeEquivalentTo(Array.Empty<object>(), "Sound is off");
+    args[3].Should().BeEquivalentTo(new[] { new { Mood = "hoss", At = 0, Sound = false, Vibration = true } },
+      "the heartbeat still vibrates; there is no music to muffle");
   }
 
   [Fact]
@@ -70,22 +88,24 @@ public sealed class MusicMoodShould : UiTest
 
     cut.WaitForAssertion(() => module.VerifyInvoke("play"));
     var args = module.VerifyInvoke("play").Arguments;
-    args[0].Should().BeEquivalentTo(Array.Empty<object>(), "Sound is off");
     args[1].Should().BeEquivalentTo(Array.Empty<object>(), "Vibration is off");
-    args[3].Should().BeEquivalentTo(new[] { new { Mood = "hoss", At = 0 } }, "the music follows its own switch");
+    args[3].Should().BeEquivalentTo(new[] { new { Mood = "hoss", At = 0, Sound = false, Vibration = false } },
+      "the music muffles on its own switch, with no heartbeat");
   }
 
   [Fact]
-  public async Task SendNoMoodWithMusicOff()
+  public async Task SendNothingWithMusicSoundAndVibrationAllOff()
   {
     Settings.SetMusic(false);
+    Settings.SetSound(false);
+    Settings.SetVibration(false);
     var module = Feedback();
     var cut = Open(BensTurnToBid());
 
     await CallHossAsync(cut);
 
-    cut.WaitForAssertion(() => module.VerifyInvoke("play"));
-    module.VerifyInvoke("play").Arguments[3].Should().BeEquivalentTo(Array.Empty<object>());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]"));
+    module.Invocations.Should().NotContain(i => i.Identifier == "play");
   }
 
   [Fact]

@@ -280,18 +280,84 @@ test('a page hidden again before the check keeps its context', async () => {
   assert.equal(fx.audioContext(), ctx);
 });
 
-test('passes the table\'s mood shifts on at their times, whatever the Sound switch says (issue 372)', async () => {
+test('passes the table\'s mood shifts on at their times (issue 372)', async () => {
   const { env, fx } = await page();
   const heard = [];
   const stop = fx.onMood(name => heard.push([env.clock.now, name]));
-  fx.want(false);
-  fx.play([], [], 'wood', [{ mood: 'hoss', at: 0 }, { mood: 'brink', at: 1500 }]);
+  fx.play([], [], 'wood', [{ mood: 'hoss', at: 0, sound: false, vibration: false }, { mood: 'brink', at: 1500, sound: false, vibration: false }]);
   assert.deepEqual(heard, []);
   env.clock.advance(1500);
   assert.deepEqual(heard, [[0, 'hoss'], [1500, 'brink']]);
   stop();
   fx.mood('calm');
   assert.equal(heard.length, 2, 'stops telling a listener once it unsubscribes');
+});
+
+// The heartbeat that beats with a mood (issue 372): its sounds as onCue hears them, its vibrations as the page felt them.
+async function beating(wants = { sound: true, vibration: true }) {
+  const { env, fx } = await page();
+  fx.want(true);
+  env.tap();
+  const sounds = [];
+  fx.onCue(cue => cue.sound === 'heartbeat' && sounds.push(env.clock.now));
+  const beats = () => env.vibrations.filter(v => v.pattern === fx.patterns.heartbeat).map(v => v.at);
+  const shift = (mood, at = 0) => fx.play([], [], 'wood', [{ mood, at, ...wants }]);
+  return { env, fx, sounds, beats, shift };
+}
+
+test('beats a few heartbeats as a Hoss is called, the sound and the buzz together (issue 372)', async () => {
+  const { env, fx, sounds, beats, shift } = await beating();
+  shift('hoss');
+  env.clock.advance(10000);
+  assert.deepEqual(sounds, [0, 1000, 2000, 3000]);
+  assert.deepEqual(beats(), [0, 1000, 2000, 3000]);
+  assert.equal(fx.hearts.doublehoss.beats > fx.hearts.hoss.beats, true, 'a Double Hoss beats a little longer');
+});
+
+test('beats faster on the brink until the deciding card calms it (issue 372)', async () => {
+  const { env, sounds, shift } = await beating();
+  shift('brink');
+  shift('calm', 2000);
+  env.clock.advance(10000);
+  assert.deepEqual(sounds, [0, 750, 1500], 'every 750 ms, and none after calm');
+});
+
+test('the brink stops beating on its own after 40 beats, if no calm ever comes (issue 372)', async () => {
+  const { env, sounds, shift } = await beating();
+  shift('brink');
+  env.clock.advance(60000);
+  assert.equal(sounds.length, 40);
+});
+
+test('the heartbeat follows the Sound and Vibration switches the shift carries (issue 372)', async () => {
+  const quiet = await beating({ sound: false, vibration: true });
+  quiet.shift('hoss');
+  quiet.env.clock.advance(5000);
+  assert.deepEqual(quiet.sounds, []);
+  assert.equal(quiet.beats().length, 4);
+
+  const still = await beating({ sound: true, vibration: false });
+  still.shift('hoss');
+  still.env.clock.advance(5000);
+  assert.equal(still.sounds.length, 4);
+  assert.deepEqual(still.beats(), []);
+});
+
+test('a hidden page neither sounds nor feels the heartbeat, and settle stops it (issue 372)', async () => {
+  const { env, fx, sounds, beats, shift } = await beating();
+  shift('brink');
+  env.clock.advance(0);
+  env.hide();
+  env.clock.advance(1600);
+  assert.deepEqual(sounds, [0], 'only the beat before the page was hidden');
+  env.show();
+  env.clock.advance(800);
+  assert.equal(sounds.length, 2, 'back in view, it beats on');
+  fx.settle();
+  env.clock.advance(5000);
+  assert.equal(sounds.length, 2);
+  assert.equal(beats().length, 2);
+  assert.equal(env.clock.pending, 0, 'nothing left waiting');
 });
 
 test('settle drops the shifts still on their way and calms the music now, as the table closes (issue 372)', async () => {
@@ -301,17 +367,17 @@ test('settle drops the shifts still on their way and calms the music now, as the
   fx.onMood(() => {
     throw new Error('a broken listener');
   });
-  fx.play([], [], 'wood', [{ mood: 'brink', at: 1000 }]);
+  fx.play([], [], 'wood', [{ mood: 'brink', at: 1000, sound: true, vibration: true }]);
   fx.settle();
   env.clock.advance(5000);
   assert.deepEqual(heard, ['calm'], 'the brink that was on its way never comes, and a failing listener stops nothing');
   assert.equal(env.clock.pending, 0);
 });
 
-test('the thrilling moments\' patterns: one heartbeat, and a hit harder than the slam (issue 372)', async () => {
+test('the thrilling moments\' patterns: a lub-dub, and a hit harder than the slam (issue 372)', async () => {
   const { env, fx } = await page();
   const busy = pattern => pattern.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
-  assert.equal(fx.patterns.brink.filter((_, i) => i % 2 === 0).length, 2, 'lub, dub');
+  assert.equal(fx.patterns.heartbeat.filter((_, i) => i % 2 === 0).length, 2, 'lub, dub');
   assert.ok(busy(fx.patterns.decisive) > busy(fx.patterns.slam), 'the deciding card buzzes longer than the right bar');
   assert.ok(Math.max(...fx.patterns.decisive) > Math.max(...fx.patterns.slam), 'and with a longer first hit');
   fx.play([], [{ pattern: 'decisive', at: 400 }], 'wood');

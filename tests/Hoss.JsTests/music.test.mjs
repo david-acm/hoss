@@ -653,9 +653,8 @@ test('carries the position between a carol and a theme tune when the season star
   assert.ok(Math.abs(tunes(env)[1].started.offset - 7) < 1e-9, `the carol starts at ${tunes(env)[1].started.offset}, expected 7 s`);
 });
 
-// The table's thrilling moments (issue 372): the bus after the duck (lift, then the low-pass) and the tune's drone.
-const liftOf = env => tunes(env)[0].outputs[0].outputs[0].outputs[0];
-const toneOf = env => liftOf(env).outputs[0];
+// The table's thrilling moments (issue 372): the low-pass after the duck, and nothing else: the tune only muffles.
+const toneOf = env => tunes(env)[0].outputs[0].outputs[0].outputs[0];
 const oscillators = env => env.audio.made.flatMap(ctx => ctx.started).filter(node => node.kind === 'oscillator');
 const lastTarget = param => param.events.filter(e => e[0] === 'target').at(-1);
 
@@ -667,80 +666,54 @@ async function playing(name = 'brass-rail-waltz') {
   return { env, music, fx };
 }
 
-test('plays the tune as it is, with no drone, while the table is calm (issue 372)', async () => {
+test('plays the tune through an open low-pass while the table is calm (issue 372)', async () => {
   const { env, music } = await playing();
   assert.equal(music.state().mood, 'calm');
-  assert.equal(oscillators(env).length, 0, 'no drone is made before a mood wants one');
   assert.equal(toneOf(env).type, 'lowpass');
-  assert.equal(toneOf(env).outputs[0], env.audio.made[0].destination);
+  assert.equal(toneOf(env).frequency.value, 4000, 'wide open (the fake page runs at 8 kHz)');
+  assert.equal(toneOf(env).outputs[0], env.audio.made[0].destination, 'straight on to the speakers: no gain stage of its own');
 });
 
-test('lifts the tune with a steady drone on its key note for a Hoss (issue 372)', async () => {
+test('muffles the tune a little for a Hoss, more for a Double Hoss, deep on the brink, and never louder (issue 372)', async () => {
   const { env, music } = await playing();
-  env.clock.advance(3000);
-  music.mood('hoss');
-  assert.equal(music.state().mood, 'hoss');
-  assert.deepEqual(lastTarget(liftOf(env).gain), ['target', 1.35, 3, 0.5]);
-  assert.deepEqual(lastTarget(toneOf(env).frequency), ['target', 4000, 3, 0.3], 'the low-pass stays open (the fake page runs at 8 kHz)');
-  const drone = oscillators(env);
-  assert.deepEqual(drone.map(o => o.frequency.events[0][1]), [146.83, 146.83 * 1.5, 146.83 * 2, 0.1], 'D, its fifth and octave, and the throb');
-  assert.deepEqual(drone.map(o => o.type), ['triangle', 'sine', 'sine', undefined]);
-  const level = drone[0].outputs[0].outputs[0];
-  assert.deepEqual(lastTarget(level.gain), ['target', 0.035, 3, 0.5]);
-  assert.equal(level.outputs[0].outputs[0], tunes(env)[0].outputs[0], 'into the tune\'s own gain, so it fades with it');
+  for (const [mood, cutoff] of [['hoss', 1400], ['doublehoss', 1100], ['brink', 650]]) {
+    music.mood(mood);
+    assert.equal(music.state().mood, mood);
+    assert.deepEqual(lastTarget(toneOf(env).frequency), ['target', cutoff, 0, 0.25]);
+  }
+  assert.deepEqual(tunes(env)[0].outputs[0].gain.events.filter(e => e[0] !== 'set').length, 1, 'the tune\'s level only ever had its fade-in');
+  assert.equal(oscillators(env).length, 0, 'no drone, no hum');
 });
 
-test('muffles the tune and throbs the drone on the brink, then opens up at once back to calm (issue 372)', async () => {
+test('opens up at once back to calm, from where the muffle had reached (issue 372)', async () => {
   const { env, music } = await playing();
   music.mood('brink');
-  const drone = oscillators(env);
-  const level = drone[0].outputs[0].outputs[0];
-  const throb = level.outputs[0];
-  assert.deepEqual(lastTarget(toneOf(env).frequency), ['target', 800, 0, 0.25]);
-  assert.deepEqual(lastTarget(level.gain), ['target', 0.065, 0, 0.25]);
-  assert.deepEqual(lastTarget(drone[3].frequency), ['target', 3, 0, 0.25], 'three throbs a second');
-  assert.deepEqual(lastTarget(throb.gain), ['target', 0.6, 0, 0.25]);
   env.clock.advance(2000);
   music.mood('calm');
   assert.deepEqual(lastTarget(toneOf(env).frequency), ['target', 4000, 2, 0.08], 'the breath out: open within a few tenths');
   assert.deepEqual(toneOf(env).frequency.events.slice(-3).map(e => e[0]), ['cancel', 'set', 'target'],
     'held where the shift had reached before the next one (no cancelAndHoldAtTime here), so nothing jumps');
-  assert.deepEqual(lastTarget(liftOf(env).gain), ['target', 1, 2, 0.4]);
-  assert.deepEqual(lastTarget(level.gain), ['target', 0, 2, 0.4]);
-  assert.equal(oscillators(env).length, 4, 'the same drone, faded out');
-});
-
-test('holds the drone on the tune\'s own key: A under the night shift (issue 372)', async () => {
-  const { env, music } = await playing('night-shift');
-  music.mood('doublehoss');
-  assert.deepEqual(oscillators(env).slice(0, 3).map(o => o.frequency.events[0][1]), [110, 165, 220]);
-  assert.deepEqual(lastTarget(oscillators(env)[3].frequency), ['target', 1.5, 0, 0.4], 'a Double Hoss throbs slowly');
 });
 
 test('a tune that starts later starts in the table\'s mood (issue 372)', async () => {
   const { env, music } = await page();
   music.want('brass-rail-waltz');
   music.mood('hoss');
-  assert.equal(oscillators(env).length, 0, 'nothing plays yet');
   env.tap();
   await env.settle();
-  assert.equal(oscillators(env).length, 4);
-  assert.deepEqual(lastTarget(liftOf(env).gain), ['target', 1.35, 0, 0.5]);
+  assert.deepEqual(lastTarget(toneOf(env).frequency), ['target', 1400, 0, 0.25]);
 });
 
-test('the drone stops with its tune, and the next tune gets its own (issue 372)', async () => {
-  const { env, music } = await playing();
-  music.mood('hoss');
-  env.clock.advance(5000);
-  music.want('night-shift');
-  await env.settle();
-  assert.ok(oscillators(env).slice(0, 4).every(o => o.stopped === 5 + 1.5 + 0.05), 'faded out with the waltz');
-  assert.deepEqual(oscillators(env).slice(4, 7).map(o => o.frequency.events[0][1]), [110, 165, 220], 'the night shift\'s own');
+test('does not duck under the heartbeat that beats with the muffle (issue 372)', async () => {
+  const { env, music, fx } = await playing();
+  fx.sound('heartbeat', 'wood');
+  assert.deepEqual(tunes(env)[0].outputs[0].outputs[0].gain.events, []);
+  assert.equal(music.state().duck, 1);
 });
 
 test('follows the table\'s shifts through hoss-feedback.js, and ignores a mood it does not know (issue 372)', async () => {
   const { env, music, fx } = await playing();
-  fx.play([], [], 'wood', [{ mood: 'brink', at: 1500 }]);
+  fx.play([], [], 'wood', [{ mood: 'brink', at: 1500, sound: false, vibration: false }]);
   env.clock.advance(1500);
   assert.equal(music.state().mood, 'brink');
   music.mood('panic');
