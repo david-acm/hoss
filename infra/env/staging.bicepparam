@@ -18,8 +18,8 @@ param sqlAdminClientId = readEnvironmentVariable('SQL_ADMIN_CLIENT_ID', '')
 var sizeInput = readEnvironmentVariable('HOSS_SIZE', '')
 var size = empty(sizeInput) ? 'prod-shape' : sizeInput
 var sizes = {
-  // Prod today (infra/env/prod.bicepparam + workload.bicep): Basic 5 DTU, one 0.5 vCPU / 1 GiB replica.
-  'prod-shape': { databaseSku: 'Basic', webCpu: '0.5' }
+  // Prod today (infra/env/prod.bicepparam + workload.bicep): S0 10 DTU, one 0.5 vCPU / 1 GiB replica.
+  'prod-shape': { databaseSku: 'S0', webCpu: '0.5' }
   s0: { databaseSku: 'S0', webCpu: '0.5' }
   s1: { databaseSku: 'S1', webCpu: '0.5' }
   s2: { databaseSku: 'S2', webCpu: '0.5' }
