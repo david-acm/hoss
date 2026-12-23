@@ -62,6 +62,7 @@ public sealed class FamilyInviteShould : UiTest
     TextOf(cut.Find(Line)).Should().Be("Play with your family");
     cut.FindAll(".actions button").Select(b => b.GetAttribute("data-testid")).Should().Equal("play-again", "home");
     cut.FindAll($".actions {Line}").Should().BeEmpty("the line sits under the two buttons, not beside them");
+    cut.FindAll("[data-testid=family-invite-error]").Should().BeEmpty("nothing has failed");
   }
 
   [Fact]
@@ -191,7 +192,8 @@ public sealed class FamilyInviteShould : UiTest
     cut.Find(Line).Click();
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=family-invite-error]").Should().NotBeNull());
-    TextOf(cut.Find("[data-testid=family-invite-error]")).Should().NotBeNullOrWhiteSpace();
+    TextOf(cut.Find("[data-testid=family-invite-error]")).Should().Be(Session.ErrorIn(Words.English));
+    Session.ErrorIn(Words.English).Should().NotBeNullOrWhiteSpace();
     Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId={Ana}");
     cut.Find("[data-testid=game-won]").Should().NotBeNull();
   }
