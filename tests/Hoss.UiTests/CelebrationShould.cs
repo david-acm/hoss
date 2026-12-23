@@ -18,7 +18,7 @@ public sealed class CelebrationShould : UiTest
   private const int Ana = 1;
   private const string Module = "./_content/Hoss.Ui/hoss-celebrate.js";
 
-  private static readonly TimeSpan TrickGone = CardMotion.For(HossThemes.All[0].Palette).TakenTrick;
+  private static readonly TimeSpan TrickGone = CardMotion.For(HossThemes.All[0].Palette).LastTakenTrick;
 
   private IRenderedComponent<Game> Open(GameResponse game)
   {
@@ -147,7 +147,6 @@ public sealed class CelebrationShould : UiTest
 
     await PushAsync(cut, HossMadeOnTheLastTrick());
     await cut.InvokeAsync(() => Clock.Advance(TrickGone));
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
 
     cut.WaitForElement("[data-testid=hand-summary]");
     cut.FindAll("[data-testid=celebration]").Should().BeEmpty();
@@ -161,7 +160,6 @@ public sealed class CelebrationShould : UiTest
 
     await PushAsync(cut, FourMadeOnTheLastTrick());
     await cut.InvokeAsync(() => Clock.Advance(TrickGone));
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
 
     cut.WaitForElement("[data-testid=hand-summary]");
     cut.FindAll("[data-testid=celebration]").Should().BeEmpty();

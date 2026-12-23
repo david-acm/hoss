@@ -194,8 +194,7 @@ public sealed partial class CardMotionShould : UiTest
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the last trick goes to Dee first");
     cut.FindAll("[data-testid=stage-placeholder]").Should().BeEmpty("the felt shows only the trick being taken");
 
-    await cut.InvokeAsync(() => Clock.Advance(CardMotion.For(HossThemes.Default.Palette).TakenTrick));
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
+    await cut.InvokeAsync(() => Clock.Advance(CardMotion.For(HossThemes.Default.Palette).LastTakenTrick));
 
     cut.WaitForElement("[data-testid=hand-summary]");
   }
@@ -215,52 +214,72 @@ public sealed partial class CardMotionShould : UiTest
   }
 
   [Fact]
-  public async Task DwellOnTheCompletedFeltForThreeSecondsBeforeOpeningTheSummary()
+  public async Task HoldATrickInTheHandOnlyForTheUsualHold()
   {
-    Hoss.Ui.Pages.Game.HandDwell.Should().Be(TimeSpan.FromSeconds(3));
-    var takenTrick = CardMotion.For(HossThemes.Default.Palette).TakenTrick;
+    var motion = CardMotion.For(HossThemes.Default.Palette);
     var cut = Open(AnasTurnToFollowSpades());
 
-    await PushAsync(cut, Scored() with
-    {
-      LastTrick = new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("KS"))], WonBy: 3),
-    });
+    await PushAsync(cut, DeeTookTheTrick());
 
-    await cut.InvokeAsync(() => Clock.Advance(takenTrick));
+    Ms(cut.WaitForElement("[data-testid=trick-collect]").GetAttribute("style"), "--collect-delay")
+      .Should().Be((int)(motion.Play + motion.Hold).TotalMilliseconds, "Ana's card lands, then the hold; no extra second mid-hand");
+  }
 
-    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the 3 s felt dwell holds the modal back");
-    cut.WaitForElement("[data-testid=hand-dwell-ribbon]").TextContent.Should().Contain("WE MADE IT!");
-    cut.Find("[data-testid=hand-dwell-countdown]").GetAttribute("style").Should().Contain("--dwell: 3000ms");
+  [Fact]
+  public async Task HoldTheHandsLastTrickOneSecondLongerThanTheOthers()
+  {
+    var motion = CardMotion.For(HossThemes.Default.Palette);
+    CardMotion.LastTrickLinger.Should().Be(TimeSpan.FromSeconds(1), "the owner's second");
+    var cut = Open(AnasTurnToFollowSpades());
 
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell - TimeSpan.FromMilliseconds(1)));
+    await PushAsync(cut, Scored() with { LastTrick = LastTrickToDee });
+
+    var last = cut.WaitForElement("[data-testid=trick-collect][data-collect-to=right]");
+    Ms(last.GetAttribute("style"), "--collect-delay").Should().Be((int)(motion.Play + motion.Hold).TotalMilliseconds + 1000,
+      "the hand's last trick stays a second longer than the others");
+    last.QuerySelector(".won [data-testid=card-AS]")!.ClassList.Should().Contain("winning", "the card that took it is the one lifted");
+    motion.LastTakenTrick.Should().Be(motion.TakenTrick + TimeSpan.FromSeconds(1));
+  }
+
+  [Fact]
+  public async Task OpenTheSummaryOnceTheLastTrickHasGoneWithoutPlayingItAgain()
+  {
+    var motion = CardMotion.For(HossThemes.Default.Palette);
+    var cut = Open(AnasTurnToFollowSpades());
+
+    await PushAsync(cut, Scored() with { LastTrick = LastTrickToDee });
+
+    await cut.InvokeAsync(() => Clock.Advance(motion.TakenTrick));
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the last trick is still held its extra second");
+    cut.FindAll("[data-testid=trick-collect]").Should().ContainSingle("the trick is only collected, once");
+    cut.FindAll("[data-testid=table] [data-testid=trick-right]").Should().BeEmpty("the trick is not laid out on the felt again");
+
+    await cut.InvokeAsync(() => Clock.Advance(CardMotion.LastTrickLinger - TimeSpan.FromMilliseconds(1)));
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
 
     await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(1)));
     cut.WaitForElement("[data-testid=hand-summary]");
+    cut.FindAll("[data-testid=table] [data-testid=trick-right]").Should().BeEmpty("no replay before or under the summary");
     cut.FindAll("[data-testid=hand-dwell-ribbon]").Should().BeEmpty();
     cut.FindAll("[data-testid=hand-dwell-countdown]").Should().BeEmpty();
   }
 
   [Fact]
-  public async Task ClearTheFeltDwellIfTheNextHandIsDealtEarly()
+  public async Task NotOpenTheSummaryIfTheNextHandIsDealtDuringTheLastTrick()
   {
-    var takenTrick = CardMotion.For(HossThemes.Default.Palette).TakenTrick;
     var cut = Open(AnasTurnToFollowSpades());
-
-    await PushAsync(cut, Scored() with
-    {
-      LastTrick = new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("KS"))], WonBy: 3),
-    });
-    await cut.InvokeAsync(() => Clock.Advance(takenTrick));
-    cut.WaitForElement("[data-testid=hand-dwell-ribbon]");
+    await PushAsync(cut, Scored() with { LastTrick = LastTrickToDee });
+    await cut.InvokeAsync(() => Clock.Advance(CardMotion.For(HossThemes.Default.Palette).TakenTrick));
 
     await PushAsync(cut, Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS") with { HandNumber = 10 });
-    await cut.InvokeAsync(() => Clock.Advance(Hoss.Ui.Pages.Game.HandDwell));
+    await cut.InvokeAsync(() => Clock.Advance(CardMotion.LastTrickLinger));
 
-    cut.FindAll("[data-testid=hand-dwell-ribbon]").Should().BeEmpty();
-    cut.FindAll("[data-testid=hand-dwell-countdown]").Should().BeEmpty();
     cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty();
   }
+
+  /// <summary>The hand's sixth trick: Ben led Q♠, Cy 9♠, Dee A♠ (takes it), Ana K♠.</summary>
+  private static readonly TrickView LastTrickToDee =
+    new(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S")), new(3, Card.Parse("AS")), new(0, Card.Parse("KS"))], WonBy: 3);
 
   /// <summary>Ben led Q♠ (hearts trump); Ana holds no J♥, so the right bar is someone else's.</summary>
   private static GameResponse BenLedWithoutTheRightBar(params (int Seat, string Card)[] more) =>

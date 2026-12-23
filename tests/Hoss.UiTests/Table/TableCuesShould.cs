@@ -191,7 +191,7 @@ public sealed class TableCuesShould
 
     var cue = Cue(before, Scored(bidder: 0, points: 5) with { LastTrick = lastTrick });
 
-    var opens = Timing.Cards.TakenTrick;
+    var opens = Timing.Cards.LastTakenTrick;
     cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Success, opens), new Tone(Sound.Count, opens + Ms(700)));
     cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.HandWon, opens));
   }
@@ -394,7 +394,21 @@ public sealed class TableCuesShould
 
     var cue = Cue(before, Scored(bidder: 0, points: 5) with { LastTrick = lastTrick });
 
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.HandWon, Timing.Cards.TakenTrick));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.TrickWon, Ms(2100)), new Buzz(Pattern.HandWon, Timing.Cards.LastTakenTrick));
+  }
+
+  [Fact]
+  public void LandTheGamesLastCardThenSoundTheOutcomeAsTheGameWonScreenOpens()
+  {
+    // Issue 467: Ana's A♠ takes the game's last trick in front of her.
+    var before = Playing(["AS"], current: 0, leader: 1, plays: [(1, "QS"), (3, "9S")]);
+    var won = Won() with { LastTrick = new TrickView(1, [new(1, Card.Parse("QS")), new(3, Card.Parse("9S")), new(0, Card.Parse("AS"))], WonBy: 0) };
+
+    var cue = Cue(before, won);
+
+    var opens = Timing.Cards.LastTakenTrick;
+    cue.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)), new Tone(Sound.Fanfare, opens));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Card, Ms(400)), new Buzz(Pattern.Win, opens));
   }
 
   [Fact]

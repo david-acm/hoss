@@ -17,6 +17,16 @@ public sealed record CardMotion(TimeSpan Play, TimeSpan Stagger, TimeSpan Hold, 
   /// <summary>From a card landing to its trick gone: hold, then gather to the winner.</summary>
   public TimeSpan TakenTrick => Play + Hold + Collect;
 
+  /// <summary>
+  /// How much longer the hand's last trick stays on the felt than the others (the owner's 1 s), before the card that
+  /// took it is lifted and the trick is gathered to its winner as usual. Not paced: a second is a second. CountUp's
+  /// <c>.after-trick</c> wait adds the same 1000ms.
+  /// </summary>
+  public static readonly TimeSpan LastTrickLinger = TimeSpan.FromSeconds(1);
+
+  /// <summary>From the hand's last card landing to its trick gone: held <see cref="LastTrickLinger"/> longer, then gathered.</summary>
+  public TimeSpan LastTakenTrick => TakenTrick + LastTrickLinger;
+
   /// <summary>From bidding ending to the bids gone to the winner: the last bid lands (if it just came), held, gathered.</summary>
   public TimeSpan BidsGathered(bool landing) => (landing ? Play : TimeSpan.Zero) + Hold + Collect;
 
