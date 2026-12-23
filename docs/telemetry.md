@@ -367,6 +367,36 @@ customEvents
 | project Step, Visits
 ```
 
+**Play with your family, per day** (tables opened from the game-won screen after a game with bots, how many someone else joined, how many were played; `family-invite.kql`):
+
+```kusto
+// "Play with your family" (flag FamilyInvite, #304), per day over 30 days: tables opened from the game-won screen after a
+// game with bots, how many someone else sat down at, and how many were played (a hand dealt). A family table is the
+// game the same visit created in the minute before its FamilyInviteTapped event (sent once the table is open).
+let since = ago(30d);
+let ev = customEvents
+  | where timestamp > since and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           GameId = toint(customDimensions.GameId)
+  | where isnotempty(VisitId);
+let taps = ev | where name == "Hoss.FamilyInviteTapped" | project VisitId, TappedAt = timestamp;
+let tables = ev
+  | where Milestone == "GameCreated"
+  | project VisitId, GameId, CreatedAt = timestamp
+  | join kind=inner taps on VisitId
+  | where TappedAt >= CreatedAt and TappedAt < CreatedAt + 1m
+  | summarize arg_max(CreatedAt, GameId) by VisitId, TappedAt
+  | project GameId, Host = VisitId, Day = startofday(TappedAt);
+let joins = ev | where Milestone == "PlayerJoined" | summarize Joiners = make_set(VisitId) by GameId;
+let dealt = ev | where Milestone == "HandDealt" | distinct GameId | extend Dealt = true;
+tables
+| join kind=leftouter joins on GameId
+| join kind=leftouter dealt on GameId
+| extend Others = array_length(set_difference(Joiners, pack_array(Host)))
+| summarize Opened = count(), SomeoneJoined = countif(Others > 0), Played = countif(Dealt == true) by Day
+| order by Day desc
+```
+
 **Feature flags seen** (visits that saw each flag on or off; `flags-seen.kql`):
 
 ```kusto

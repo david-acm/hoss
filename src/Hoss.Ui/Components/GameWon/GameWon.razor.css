@@ -227,9 +227,9 @@
   gap: 10px;
 }
 
-/* "Play with your family": one quiet underlined line, the landing page foot's look, a 40px tap. */
+/* "Play with your family": one quiet underlined line, the landing page foot's look, a 44px tap. */
 .family {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border: 0;
   background: var(--hoss-clear);
@@ -377,7 +377,6 @@
   .hero ::deep .sparkles .s2,
   .hero ::deep .sparkles .s7 { display: none; }
   .actions button { height: 48px; }
-  .family { min-height: 34px; }
 }
 
 /* Wide screens held sideways: the headline, score and buttons on the left, the hand-by-hand table on the right. A wide

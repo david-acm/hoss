@@ -1291,16 +1291,17 @@
   /// </summary>
   private async Task PlayWithFamilyAsync()
   {
-    if (Session.Me is not { } me)
+    // A second tap can arrive before the button is drawn disabled: one table only.
+    if (_busy || Session.Me is not { } me)
       return;
     _busy = true;
     _familyError = null;
     try
     {
-      _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);
       Session.Name = me.Name;
       if (await Session.PlayWithFriendsAsync() is { } gameId && Session.PlayerId is { } seat)
       {
+        _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
         await Memory.RememberAsync(gameId, seat, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Friends);
         Navigation.NavigateTo($"/games/{gameId}?playerId={seat}");
