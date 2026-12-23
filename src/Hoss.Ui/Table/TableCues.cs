@@ -181,6 +181,9 @@ public static class TableCues
   /// <summary>How long the flatline holds before the music opens up again (hoss-feedback.js's span for it, rounded down).</summary>
   public static readonly TimeSpan FlatlineLength = TimeSpan.FromMilliseconds(1600);
 
+  /// <summary>How long after the deciding card's hit a loss flatlines.</summary>
+  public static readonly TimeSpan FlatlineAfter = TimeSpan.FromMilliseconds(1);
+
   /// <summary>Your move's sound and pattern come this long after the moment they follow.</summary>
   public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
 
