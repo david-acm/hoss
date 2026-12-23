@@ -89,7 +89,7 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, AppVersionMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, SupporterMemory.StorageKey, TipPromptMemory.StorageKey, ReviewAsk.StorageKey, "hoss-inbox-key", "hoss-recover"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, AppVersionMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, PlayerMemory.DeviceKey, SupporterMemory.StorageKey, TipPromptMemory.StorageKey, ReviewAsk.StorageKey, "hoss-inbox-key", "hoss-recover"]);
   }
 
   [Fact]
@@ -106,6 +106,23 @@ public sealed class PrivacyShould : UiTest
     var item = Render<Privacy>().Find($"[data-key={PlayerMemory.WayInKey}]").ParentElement!;
 
     TextOf(item).Should().Contain("bots, friends or joined").And.Contain("once a visit");
+  }
+
+  [Fact]
+  public void SayTheDeviceIdIsRandomSentForCountingAndHowToClearIt()
+  {
+    var item = TextOf(Render<Privacy>().Find($"[data-key={PlayerMemory.DeviceKey}]").ParentElement!);
+
+    item.Should().Contain("random").And.Contain("not made from anything about you").And.Contain("count")
+      .And.Contain("Clearing this site's data");
+  }
+
+  [Fact]
+  public void SayTheDiagnosticsCarryTheDeviceId()
+  {
+    var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
+
+    visit.Should().Contain("device id").And.Contain("how many different devices");
   }
 
   [Fact]

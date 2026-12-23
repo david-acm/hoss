@@ -13,6 +13,12 @@ public static class VisitScope
   /// <summary>The visit of the work running now, or null.</summary>
   public static Guid? Current => Visit.Value;
 
+  /// <summary>The device (<see cref="Features.Usage.Device"/>) of the work running now, or null.</summary>
+  public static Guid? CurrentDevice => throw new NotImplementedException();
+
+  /// <summary>Runs what follows in <paramref name="visit"/> and <paramref name="device"/> until the result is disposed.</summary>
+  public static IDisposable Begin(Guid? visit, Guid? device) => throw new NotImplementedException();
+
   /// <summary>Runs what follows in <paramref name="visit"/> until the result is disposed, then restores the one before.</summary>
   public static IDisposable Begin(Guid? visit)
   {

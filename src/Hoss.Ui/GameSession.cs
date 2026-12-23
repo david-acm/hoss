@@ -44,6 +44,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// </summary>
   public Guid VisitId { get; } = Stamp(http);
 
+  /// <summary>Sends <paramref name="device"/> (<see cref="Device"/>) with every call from now on (<c>Layout/VisitKeeper</c>).</summary>
+  public void UseDevice(Guid device) => throw new NotImplementedException();
+
   private static Guid Stamp(HttpClient http)
   {
     var visit = Guid.NewGuid();

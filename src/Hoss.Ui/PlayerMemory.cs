@@ -27,6 +27,10 @@ public sealed class PlayerMemory(IJSRuntime js)
 {
   public const string NameKey = "hoss-name";
   public const string WayInKey = "hoss-way-in";
+  public const string DeviceKey = "hoss-device";
+
+  /// <summary>This device's random id (<see cref="Features.Usage.Device"/>), made and kept the first time; null without storage.</summary>
+  public Task<Guid?> RecallDeviceAsync() => throw new NotImplementedException();
 
   /// <summary>The name this device last played under, or null.</summary>
   public async Task<string?> RecallNameAsync() => await ReadAsync(NameKey) is { } name && !string.IsNullOrWhiteSpace(name) ? name : null;

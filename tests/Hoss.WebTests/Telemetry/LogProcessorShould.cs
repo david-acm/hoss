@@ -57,6 +57,26 @@ public sealed class LogProcessorShould : IDisposable
   }
 
   [Fact]
+  public void Stamp_the_device_of_the_request_that_wrote_the_line_as_its_user()
+  {
+    var device = Guid.NewGuid();
+
+    using (VisitScope.Begin(Guid.NewGuid(), device))
+      Milestones.Log("hoss-123456", new V1.PlayerLeft(new PlayerId(2), new Seat(1)));
+
+    Attribute("enduser.pseudo.id").Should().Be(device.ToString(), "Application Insights reads it as user_Id");
+  }
+
+  [Fact]
+  public void Leave_a_line_written_with_no_device_without_a_user()
+  {
+    using (VisitScope.Begin(Guid.NewGuid()))
+      Milestones.Log("hoss-123456", new V1.PlayerLeft(new PlayerId(2), new Seat(1)));
+
+    Attribute("enduser.pseudo.id").Should().BeNull();
+  }
+
+  [Fact]
   public void Leave_a_line_written_in_no_visit_without_one()
   {
     Milestones.Log("hoss-123456", new V1.GameWon(Team.EastWest));
