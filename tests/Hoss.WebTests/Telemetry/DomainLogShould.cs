@@ -100,6 +100,25 @@ public class DomainLogShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Write_a_milestone_with_the_device_whose_request_caused_it()
+  {
+    var visit = Guid.NewGuid();
+    var device = Guid.NewGuid();
+
+    await TrackScenarioAsync(s =>
+    {
+      s.WithRequestHeader(Hoss.Features.Usage.Visit.Header, visit.ToString());
+      s.WithRequestHeader(Hoss.Features.Usage.Device.Header, device.ToString());
+      s.Post.Url("/api/games");
+      s.StatusCodeShouldBeOk();
+    });
+
+    var line = Logs.For<GameMilestones>().Should().ContainSingle().Subject;
+    line.Visit.Should().Be(visit);
+    line.Device.Should().Be(device);
+  }
+
+  [Fact]
   public async Task Write_a_milestone_in_no_visit_when_the_request_names_none_or_a_bad_one()
   {
     await TrackScenarioAsync(s =>
