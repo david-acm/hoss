@@ -3,6 +3,6 @@ id: 2026-12-23-classic-table-reactions
 title: Four classic things to say at the table
 audience: players
 flag: QuickReactions
-testers: With QuickReactions on, tap your own badge and check the fan ends with Jiminy Christmas!, Good night nurse!, For Pete's sake! and Bless your heart.; each pops by your seat on every screen. Play a few hands in English: the table and the bots now and then say them too (a lost trick, being trumped, a big swing or sweep against you, setting the bidders). With Spanish on, the fan leaves these four out, and one said by an English player still shows at your seat in English.
+testers: With QuickReactions on, tap your badge: the fan ends with the four classics, each popping by your seat on every screen. In English, play a few hands: the table and bots now and then say them (a lost trick, being trumped, a swing or sweep against you, setting the bidders). With Spanish on, the fan leaves them out.
 ---
 The reactions you can send the table now include four classics: Jiminy Christmas!, Good night nurse!, For Pete's sake! and Bless your heart. You'll hear them from the table and the bots now and then, too.
