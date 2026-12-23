@@ -279,7 +279,9 @@ dropped). `GameChangedDeliveryShould` holds the experiments.
 **Quick reactions** (flag `QuickReactions`): the one thing a client *says* on the hub is `GameHub.React(gameId, playerId,
 seatToken, reaction)`: a fixed id of `QuickReactions.All`, the seat's token checked as `SeatGuard` does, one per seat per
 3 s (`ReactionThrottle`, in memory), relayed to the group as `Reacted` (`ReactionSent`, with `BotReplies`' rare bot
-answer); never stored, never logged. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
+answer); never stored, never logged. New ids go after the others (build 112 shows an unknown id as nothing; the bots'
+answers are seeded by an id's place); the four classic ones (#370) are English-only (`QuickReactionWords.EnglishOnly`): a Spanish
+fan leaves them out, and one said shows as said. `TableReactions.Quick` shows it; "Your turn!" pokes the waiting player's
 `IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
 44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
 (`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
