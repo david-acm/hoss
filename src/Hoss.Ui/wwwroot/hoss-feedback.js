@@ -1,6 +1,6 @@
 // Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
-// downloaded. Each theme has its own set of the same sixteen cues (cueSets; the heartbeat and the flatline are one sound for both): the wooden table plays paper, wood, brass
+// downloaded. Each theme has its own set of the same sixteen cues (cueSets; the heartbeat and the wah-wah are one sound for both): the wooden table plays paper, wood, brass
 // and plucked strings, neon plays chiptune. A cue keeps its moment, timing and loudness in both; only the instrument
 // changes. Notes start within 300 ms (the game's fanfare and fall within 750 ms), start and end softly, and go through
 // one quiet master gain and a low-pass, so nothing is harsh; plucked strings and the bell ring out a little longer.
@@ -58,9 +58,9 @@ export const patterns = {
   // heavy hit with two aftershocks as the card that decided the hand lands (in place of its tap).
   heartbeat: [30, 110, 55],
   decisive: [90, 45, 45, 45, 25],
-  // The result of a hand on the line, as the summary would open: one long buzz with the flatline for a loss, three
-  // firm buzzes with the celebration for a win.
-  flatline: [700],
+  // The result of a hand on the line: a buzz with each note of the wah-wah for a loss (the last one long), three firm
+  // buzzes with the celebration for a win.
+  wahwah: [150, 230, 150, 230, 150, 230, 650],
   triumph: [70, 90, 70, 90, 70],
 };
 
@@ -73,11 +73,11 @@ export function themeOf(theme) {
 export const spans = {
   wood: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.6, turn: 0.26, success: 0.9, fail: 0.45, hoss: 0.47,
-    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3, heartbeat: 0.35, flatline: 1.65,
+    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3, heartbeat: 0.35, wahwah: 2,
   },
   neon: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.3, turn: 0.25, success: 0.3, fail: 0.31, hoss: 0.46,
-    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3, heartbeat: 0.35, flatline: 1.65,
+    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3, heartbeat: 0.35, wahwah: 2,
   },
 };
 
@@ -344,25 +344,54 @@ export function cueSets(ctx, out) {
     sine(at + 0.14, 200, 0.05, 0.05, 130);
   };
 
-  // The flatline (issue 372), the same at both tables: the monitor's one held tone as a hand on the line is lost, in
-  // place of the loss's sound and no louder than it; held, then let go before its span ends.
-  const flatline = at => {
-    const tone = ctx.createOscillator();
-    tone.type = 'sine';
-    tone.frequency.setValueAtTime(880, at);
-    const level = ctx.createGain();
-    level.gain.setValueAtTime(0.0001, at);
-    level.gain.exponentialRampToValueAtTime(0.05, at + 0.015);
-    level.gain.setValueAtTime(0.05, at + 1.3);
-    level.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
-    tone.connect(level).connect(out);
-    tone.start(at);
-    tone.stop(at + 1.62);
+  // The sad wah-wah (issue 372), the same at both tables, in place of the loss's sound as a hand on the line is lost:
+  // four falling notes a semitone apart (B♭3 A3 A♭3 G3) on a muted horn of our own, a sawtooth through a resonant
+  // low-pass that opens and closes on each note (the "wah"), the last held, wobbling and drooping; no louder than the
+  // loss it replaces (ThemeSoundsShould).
+  const wahwah = at => {
+    const notes = [[233.08, 0, 0.32], [220, 0.38, 0.32], [207.65, 0.76, 0.32], [196, 1.14, 0.8]];
+    notes.forEach(([frequency, start, length], i) => {
+      const t = at + start;
+      const last = i === notes.length - 1;
+      const horn = ctx.createOscillator();
+      horn.type = 'sawtooth';
+      horn.frequency.setValueAtTime(frequency, t);
+      if (last) {
+        horn.frequency.setValueAtTime(frequency, t + length - 0.3);
+        horn.frequency.exponentialRampToValueAtTime(frequency * 0.94, t + length);
+      }
+      const mute = ctx.createBiquadFilter();
+      mute.type = 'lowpass';
+      mute.Q.value = 6;
+      mute.frequency.setValueAtTime(350, t);
+      mute.frequency.exponentialRampToValueAtTime(1300, t + Math.min(0.12, length / 3));
+      mute.frequency.exponentialRampToValueAtTime(500, t + length);
+      const level = ctx.createGain();
+      level.gain.setValueAtTime(0.0001, t);
+      level.gain.exponentialRampToValueAtTime(0.05, t + 0.03);
+      level.gain.setValueAtTime(0.05, t + length - 0.08);
+      level.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      horn.connect(mute).connect(level).connect(out);
+      horn.start(t);
+      horn.stop(t + length + 0.02);
+      if (!last) return;
+      // The last note's wobble: a slow vibrato on the pitch and on the mute.
+      const wobble = ctx.createOscillator();
+      wobble.frequency.setValueAtTime(5.5, t);
+      const depth = ctx.createGain();
+      depth.gain.setValueAtTime(4, t);
+      wobble.connect(depth).connect(horn.frequency);
+      const sweep = ctx.createGain();
+      sweep.gain.setValueAtTime(250, t);
+      wobble.connect(sweep).connect(mute.frequency);
+      wobble.start(t);
+      wobble.stop(t + length + 0.02);
+    });
   };
 
   const wood = {
     heartbeat,
-    flatline,
+    wahwah,
     deal: at => brush(at, 0.045, 2400, 0.16),
     card: at => {
       brush(at, 0.06, 1600, 0.22);
@@ -424,7 +453,7 @@ export function cueSets(ctx, out) {
 
   const neon = {
     heartbeat,
-    flatline,
+    wahwah,
     // The card sounds, a little brighter, with a console's touch: a tick on the deal, a kick drum under the card, a
     // rising zap as the trick is gathered.
     deal: at => {

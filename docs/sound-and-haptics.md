@@ -44,7 +44,7 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 | Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
 | A Hoss or Double Hoss called; the hand's last trick on the line (Thrilling moments, below) | `heartbeat`: a low lub-dub, about a card's level, beating with the muffled music | `heartbeat` (30, 110, 55 ms), in step with each beat | The table holds its breath; the music muffles, never louder. |
 | The card that decides the hand lands (it ends a lone hand, or settles a hand on its last trick) | `card` or `slam` as usual | `decisive` (90, 45, 45, 45, 25 ms) in place of its tap | The thrilling moment's one hard hit; the heart stops. |
-| That hand's result | a win, as the summary would open: its own success sound; a loss, 0.35 s after the hit (`TableCues.FlatlineAfter`): `flatline` in place of `fail` / `failbig` | a win: `triumph` (three buzzes) with a celebration; a loss: `flatline` (one 700 ms buzz); in place of the hand's rung | The seated viewer's only; a spectator hears and feels the hand as usual. |
+| That hand's result | a win, as the summary would open: its own success sound; a loss, 0.35 s after the hit (`TableCues.WahwahAfter`): `wahwah` in place of `fail` / `failbig` | a win: `triumph` (three buzzes) with a celebration; a loss: `wahwah` (a buzz with each note, the last long); in place of the hand's rung | The seated viewer's only; a spectator hears and feels the hand as usual. |
 | Your move arrives (bid, trump, swap, give, play, deal) | `turn`: a double knock on the tabletop on wood, two notes sliding up (660 → 880 Hz) on neon; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
 | Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge` / `nudgeagain` / `nudgelast`: firmer each time (below) | A reminder that grows firmer the longer the table waits. |
 | The page opens, reloads, or comes back with a different game or seat | nothing | nothing | Nothing animates then either. |
@@ -74,7 +74,8 @@ Issue 372: the table's most thrilling moments muffle the music and beat a heartb
 owner's choices after hearing the first version (2026-12-23): no louder music ("Let's not increase volume"); keep the
 muffling and pair it with a heartbeat sound and a vibration in step with it. After the second: the heartbeat quickens
 toward the last trick, and the result is a flatline if your side lost, a celebration and three buzzes if it won. After
-the third: less delay between the heartbeat and the flatline, so a loss flatlines just after the deciding card's hit. `Table/Thrill` reads the table's **mood**
+the third: less delay between the heartbeat and the flatline, so the loss's sound comes just after the deciding card's
+hit. After the fourth: a sad "wah wah wah" in place of the flatline. `Table/Thrill` reads the table's **mood**
 from one view; `TableCues` compares the mood before and after a change and, when it differs, adds a shift to the cue
 (`TableCue.Shifts`), which `Game.razor` sends with it (`play(tones, buzzes, theme, shifts)`, each shift carrying the
 Sound and Vibration switches). `hoss-feedback.js` passes the mood on at its time to `hoss-music.js` (`onMood`), which
@@ -86,7 +87,7 @@ muffles the music, and beats that mood's heartbeat itself (`hearts`).
 | A Double Hoss called | the overcall → its last card | low-pass to 1100 Hz | 6 beats, 0.9 s apart |
 | The last trick on the line (below) | the fifth trick gathered away (`CollectEnds`) → the hand's last card | low-pass to 650 Hz | quickening: 1 s apart at first, each gap 8% shorter, down to 0.42 s, until the deciding card (at most 40) |
 | The card that decides the hand | lands (its landing time) → `hush` | still 650 Hz | stops; `decisive` buzzes in place of the card's tap |
-| Its result: a win as the summary would open (`opens`), a loss 0.35 s after the hit | `hush` → `calm`: at once for a win, after the flatline (`TableCues.FlatlineLength`, 1.6 s) for a loss | open again within a few tenths of a second (the breath out) | none; the result's own sound and buzz (above) |
+| Its result: a win as the summary would open (`opens`), a loss 0.35 s after the hit | `hush` → `calm`: at once for a win, after the wah-wah (`TableCues.WahwahLength`, 2 s) for a loss | open again within a few tenths of a second (the breath out) | none; the result's own sound and buzz (above) |
 
 - **On the line** (`Thrill.OnTheLine`): the hand's sixth trick while the bidding side has not made its bid, so winning it
   makes the bid and losing it sets them. A lone hand's sixth trick always is (it ends at its first lost trick); an
@@ -98,7 +99,9 @@ muffles the music, and beats that mood's heartbeat itself (`hearts`).
 - **The result** (`TableCues.Thrilled`, seated only): a win keeps its success sound and gets `triumph` and, with
   Reactions on, a big-win celebration over the felt (`Celebrations.For`: a hand `Thrill.Decides` that went your way,
   labelled MADE IT! for your bid, SET 'EM! for theirs; a Hoss keeps its own label); a loss's `fail` or `failbig` becomes
-  `flatline`, an 880 Hz sine held 1.3 s and let go by 1.6 s, the same at both tables, no louder than the `failbig` it
+  `wahwah`, four falling notes a semitone apart (B♭3 A3 A♭3 G3) on a muted horn of our own (a sawtooth through a
+  resonant low-pass that opens and closes on each note), the last held with a wobble and a droop, over by 2 s, the same
+  at both tables, no louder than the `failbig` it
   replaces (`ThemeSoundsShould`); the music ducks under it as under any cue. The `trickwon` buzz of that last trick is
   dropped, so the deciding hit and the result stand alone. A game won or lost on the deciding card goes straight to the
   game-won screen, whose own cues and celebrations are unchanged.
@@ -117,7 +120,7 @@ muffles the music, and beats that mood's heartbeat itself (`hearts`).
 - **Seasons and themes:** the files do not change, so the carols in season and both theme tunes muffle alike; a theme
   change mid-moment carries the mood on to the other theme's tune.
 - **iOS app:** `heartbeat` is a medium impact (0.5) then a heavy one (0.8) 140 ms later; `decisive` a full heavy impact,
-  then rigid ones at 135 ms (0.7) and 225 ms (0.4); `flatline` soft impacts (0.6) 50 ms apart for 700 ms; `triumph`
+  then rigid ones at 135 ms (0.7) and 225 ms (0.4); `wahwah` three medium impacts (0.7) 380 ms apart, then soft ones (0.6) 50 ms apart for 650 ms; `triumph`
   three heavy impacts 160 ms apart.
 - Pinned by `ThrillShould` (the moods), `TableCuesShould` (the shifts' times, the hit, the result, a spectator),
   `CelebrationsShould` (a thrilling win celebrates, a loss never), `MusicMoodShould`
@@ -446,7 +449,7 @@ fail falls a major third, a bigger rung is one note further, the game is four no
 | `fall` | slow muted plucks G4 E♭4, then a low C dying on a thunk | game over: G4 E♭4 C4, slow, the last sinking with a wide wobble |
 | `slam` | the right bar slammed down: the card's slap, a deep tabletop thump, its wood ringing and a crack of splinters | the flick over a big kick drum dropping away, the noise channel's crash and a falling zap |
 | `heartbeat` | a low lub-dub (issue 372): the same at both tables | the same |
-| `flatline` | one held 880 Hz tone (issue 372): the same at both tables | the same |
+| `wahwah` | a sad wah wah wah wahhh on a muted horn (issue 372): the same at both tables | the same |
 
 How they are made: wood blocks, the knock and the bell are a few decaying sine partials (modal synthesis) with a
 little filtered noise; the strings are Karplus-Strong plucks, computed once per pitch into a small buffer and kept,
@@ -507,7 +510,7 @@ Vibration switch:
 | `slam` | 60, 45, 25 | a full heavy impact, then a rigid one (0.6) 65 ms later |
 | `heartbeat` | 30, 110, 55 | a heartbeat: medium (0.5), then heavy (0.8) 140 ms later |
 | `decisive` | 90, 45, 45, 45, 25 | a full heavy impact, then rigid ones at 135 ms (0.7) and 225 ms (0.4) |
-| `flatline` | 700 | soft impacts (0.6) 50 ms apart for 700 ms |
+| `wahwah` | 150, 230, 150, 230, 150, 230, 650 | three medium impacts (0.7) 380 ms apart, then soft ones (0.6) 50 ms apart for 650 ms |
 | `triumph` | 70, 90, 70, 90, 70 | three heavy impacts, 160 ms apart |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing

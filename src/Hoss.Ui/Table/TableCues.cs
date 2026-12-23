@@ -55,7 +55,7 @@ public enum Sound
   /// <summary>A heartbeat, lub-dub: hoss-feedback.js beats it with the moods (issue 372), never a cue of its own.</summary>
   Heartbeat,
 
-  /// <summary>A hand on the line went against your team: one held monitor tone in place of the loss's sound (issue 372).</summary>
+  /// <summary>A hand on the line went against your team: a sad wah-wah, four falling notes, in place of the loss's sound (issue 372).</summary>
   Wahwah,
 }
 
@@ -119,7 +119,7 @@ public enum Pattern
   /// <summary>The card that decided the hand lands: a heavy hit in place of its tap (issue 372).</summary>
   Decisive,
 
-  /// <summary>A hand on the line went against your team: one long buzz with the flatline (issue 372).</summary>
+  /// <summary>A hand on the line went against your team: a buzz with each note of the wah-wah, the last long (issue 372).</summary>
   Wahwah,
 
   /// <summary>A hand on the line went your team's way: three buzzes with the celebration (issue 372).</summary>
@@ -178,12 +178,13 @@ public static class TableCues
   /// <summary>Taps closer than this are merged into one.</summary>
   public static readonly TimeSpan MinTapGap = TimeSpan.FromMilliseconds(40);
 
-  /// <summary>How long the flatline holds before the music opens up again (hoss-feedback.js's span for it, rounded down).</summary>
-  public static readonly TimeSpan WahwahLength = TimeSpan.FromMilliseconds(1600);
+  /// <summary>How long the wah-wah plays before the music opens up again (hoss-feedback.js's span for it).</summary>
+  public static readonly TimeSpan WahwahLength = TimeSpan.FromMilliseconds(2000);
 
   /// <summary>
-  /// How long after the deciding card's hit a loss flatlines: just past the hit's aftershocks, so the heartbeat, the hit
-  /// and the flatline follow one another (the owner's ask, 2026-12-23: "less delay between the heartbeat and the flatline").
+  /// How long after the deciding card's hit a loss's wah-wah starts: just past the hit's aftershocks, so the heartbeat, the
+  /// hit and the wah-wah follow one another (the owner's asks, 2026-12-23: less delay after the heartbeat, a wah-wah in
+  /// place of the flatline).
   /// </summary>
   public static readonly TimeSpan WahwahAfter = TimeSpan.FromMilliseconds(350);
 
@@ -235,7 +236,7 @@ public static class TableCues
   /// (to the brink as the last trick on the line is laid bare, else at once; hoss-feedback.js muffles the music and beats
   /// the heartbeat with it). The card that decides a thrilling hand lands with a heavy hit in place of its tap and hushes
   /// the heart; as the summary would open the result comes: three buzzes for your team's win (the celebration is
-  /// <see cref="Celebrations"/>'); its loss flatlines just after the hit (<see cref="WahwahAfter"/>) with one long
+  /// <see cref="Celebrations"/>'); its loss plays a sad wah-wah just after the hit (<see cref="WahwahAfter"/>) with one long
   /// buzz, in place of the hand's own buzz and loss sound, and the music opens up once it has died away. A spectator gets the shifts and the plain taps and sounds.
   /// </summary>
   private static TableCue Thrilled(TableView before, TableView after, TableCue cue, TimeSpan? lastCard, CueTiming timing)
@@ -261,19 +262,19 @@ public static class TableCues
     var buzzes = cue.Buzzes.Where(b => b.Pattern != Pattern.TrickWon && !(b.At == opens && b.Pattern == PatternOf(impact))).ToList();
     if (buzzes.FindLastIndex(b => b.At == landed && b.Pattern is Pattern.Card or Pattern.Slam) is var i and >= 0)
       buzzes[i] = new(Pattern.Decisive, landed);
-    var flat = landed + WahwahAfter;
-    buzzes.Add(won ? new(Pattern.Triumph, opens) : new(Pattern.Wahwah, flat));
+    var wah = landed + WahwahAfter;
+    buzzes.Add(won ? new(Pattern.Triumph, opens) : new(Pattern.Wahwah, wah));
     if (!won)
     {
       tones.RemoveAll(t => t.At == opens && t.Sound is Sound.Fail or Sound.FailBig);
-      tones.Add(new(Sound.Wahwah, flat));
+      tones.Add(new(Sound.Wahwah, wah));
     }
 
     return cue with
     {
       Tones = [.. tones.OrderBy(t => t.At)],
       Buzzes = Merge(buzzes),
-      Shifts = [new(Mood.Hush, landed), new(to, won ? opens : flat + WahwahLength)],
+      Shifts = [new(Mood.Hush, landed), new(to, won ? opens : wah + WahwahLength)],
     };
   }
 
