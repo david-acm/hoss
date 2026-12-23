@@ -110,8 +110,10 @@ Insights browser script.
   address.** The counts behind the limits are in memory only, keyed by address (or, for a web page's reads, its visit
   id), as are the live connections each address holds, and gone on restart.
 - Microsoft may derive a rough location from the client IP; Application Insights does not keep the IP by default.
-- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`); the owner
-  confirms it in `OwnerDetails.TelemetryRetention`.
+- Retention: the Log Analytics workspace is set to 30 days (`retentionInDays: 30` in `workload.bicep`), and its
+  `AppEvents` table (the milestone and usage customEvents, with their visit and device ids) to 90 days, for the launch
+  scorecard (#310, [telemetry.md](telemetry.md#launch-scorecard)); the owner confirms both in
+  `OwnerDetails.TelemetryRetention`.
 - Container console logs also go to the Container Apps environment.
 
 ## In the iOS app (`src/Hoss.Shell`)
