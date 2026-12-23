@@ -29,8 +29,8 @@ public sealed class FamilyInviteShould : UiTest
     Players = [.. Won(winner).Players.Select(p => p.PlayerId == Ana ? p : p with { Bot = BotLevel.Medium })],
   };
 
-  private void FlagOn(bool on = true, bool spanish = false) =>
-    Flags.Set(new Dictionary<string, bool> { ["FamilyInvite"] = on, ["Spanish"] = spanish });
+  private void FlagOn(bool on = true, bool spanish = false, bool tipJar = false) =>
+    Flags.Set(new Dictionary<string, bool> { ["FamilyInvite"] = on, ["Spanish"] = spanish, ["TipJar"] = tipJar });
 
   private IRenderedComponent<Game> Open(GameResponse game, int? playerId = Ana, Words? words = null)
   {
@@ -107,6 +107,34 @@ public sealed class FamilyInviteShould : UiTest
     cut.FindAll(Line).Should().BeEmpty();
   }
 
+  // Ana left mid-game and a stand-in bot played her seat to the end: the table is not hers to invite from.
+  [Fact]
+  public void LeaveItOutForAPlayerWhoLeftWhileABotPlayedTheirSeat()
+  {
+    FlagOn();
+    var game = BotsGame();
+
+    var cut = Open(game with { Players = [.. game.Players.Select(p => p.PlayerId == Ana ? p with { Left = true, Bot = BotLevel.Easy } : p)] });
+
+    cut.FindAll(Line).Should().BeEmpty();
+  }
+
+  // SUPPORT in HOME's place (TipJar, a win, the prompt due): the line still sits under the two buttons, HOME in the corner.
+  [Fact]
+  public void SitUnderPlayAgainAndSupportWhenSupportIsOffered()
+  {
+    FlagOn(tipJar: true);
+    JSInterop.Setup<string?>("localStorage.getItem", "hoss-tip-prompt").SetResult(
+      JsonSerializer.Serialize(new { v = 1, winsSinceShown = 2, shownCount = 0, lastShownAt = (string?)null, lastCountedGame = Code - 1 }));
+
+    var cut = Open(BotsGame());
+
+    cut.WaitForAssertion(() => cut.FindAll(".actions button").Select(b => b.GetAttribute("data-testid")).Should().Equal("play-again", "support-hoss"));
+    cut.Find("[data-testid=home-corner]").Should().NotBeNull();
+    TextOf(cut.Find(Line)).Should().Be("Play with your family");
+    cut.FindAll($".actions {Line}").Should().BeEmpty();
+  }
+
   [Fact]
   public void LeaveItOutWhenTheFlagIsOff()
   {
@@ -172,6 +200,26 @@ public sealed class FamilyInviteShould : UiTest
     cut.Find(Line).Click();
 
     cut.WaitForAssertion(() => Api.Usage.Should().Contain(("FamilyInviteTapped", null)));
+    Api.Usage.Count(u => u.Event == "FamilyInviteTapped").Should().Be(1);
+  }
+
+  // A second tap while the first is still opening the table (Blazor Server can take it before the button is disabled).
+  [Fact]
+  public void OpenOneTableForTwoQuickTaps()
+  {
+    FlagOn();
+    ScriptTheNewTable();
+    var cut = Open(BotsGame());
+    Api.Game = Game(NewTable, Player(NewSeat, "Ana", 0));
+    var held = Api.HoldBeforeArrival(HttpMethod.Post, "/api/games", 1);
+
+    cut.Find(Line).Click();
+    cut.Find(Line).Click();
+    held.SetResult();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{NewTable}?playerId={NewSeat}"));
+    Api.Requests.Count(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/games").Should().Be(1);
+    Api.Requests.Count(r => r.Method == HttpMethod.Post && r.PathAndQuery == $"/api/games/{NewTable}/players").Should().Be(1);
   }
 
   [Fact]
@@ -196,6 +244,7 @@ public sealed class FamilyInviteShould : UiTest
     Session.ErrorIn(Words.English).Should().NotBeNullOrWhiteSpace();
     Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId={Ana}");
     cut.Find("[data-testid=game-won]").Should().NotBeNull();
+    Api.Usage.Should().NotContain(u => u.Event == "FamilyInviteTapped", "the event counts tables opened from here, not taps");
   }
 
   // The table was opened but the seat could not be taken: the page goes back to the finished game it shows.
