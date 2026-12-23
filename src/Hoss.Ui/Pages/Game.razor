@@ -11,6 +11,7 @@
 @inject ReactionHintMemory HintMemory
 @inject IJSRuntime JS
 @inject ReviewAsk Review
+@inject PlayerMemory Player
 @using Hoss.Features.SummaryReady
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
@@ -22,7 +23,7 @@
   @if (View is { Stage: GameStage.Finished } won && !_gameWonWaits)
   {
     <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration"
-             CelebrationDone="GameCelebrationDone" />
+             CelebrationDone="GameCelebrationDone" OnFamilyInvite="PlayWithFamilyAsync" FamilyError="@_familyError" />
   }
   else
   {
@@ -1330,6 +1331,44 @@
   }
 
   private void GoHome() => Navigation.NavigateTo("/");
+
+  /// <summary>Why "Play with your family" could not open a table, shown under it; null otherwise.</summary>
+  private string? _familyError;
+
+  /// <summary>
+  /// "Play with your family" (issue 304): PLAY WITH FRIENDS under this seat's name (a new table, this player on North-South),
+  /// remembered as the way back, then its lobby, where the code and INVITE / COPY LINK are. If the table can't be opened
+  /// the finished game stays on screen with the reason under the line.
+  /// </summary>
+  private async Task PlayWithFamilyAsync()
+  {
+    // A second tap can arrive before the button is drawn disabled: one table only.
+    if (_busy || Session.Me is not { } me)
+      return;
+    _busy = true;
+    _familyError = null;
+    try
+    {
+      Session.Name = me.Name;
+      if (await Session.PlayWithFriendsAsync() is { } gameId && Session.PlayerId is { } seat)
+      {
+        _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
+        await Memory.RememberAsync(gameId, seat, Session.Name, Session.Token);
+        await Player.RememberAsync(Session.Name, WayIn.Friends);
+        Navigation.NavigateTo($"/games/{gameId}?playerId={seat}");
+        return;
+      }
+
+      _familyError = Session.ErrorIn(W);
+      // The table may have been opened without the seat: show the finished game again.
+      if (Session.GameId != GameId)
+        await Session.LoadAsync(GameId, PlayerId, await Memory.TokenForAsync(GameId, PlayerId));
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
 
   private async Task GiveAsync(TableView view)
   {

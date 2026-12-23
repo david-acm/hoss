@@ -434,6 +434,9 @@ public sealed record TableWords
 
   public required string Home { get; init; }
 
+  /// <summary>The game-won screen's quiet line after a game with bots (issue 304): a new friends table and its invite.</summary>
+  public required string PlayWithFamily { get; init; }
+
   /// <summary>Tonight's series (game, our wins, theirs): "GAME 3 · US 2 – THEM 0".</summary>
   public required Func<int, int, int, string> Series { get; init; }
 
