@@ -343,6 +343,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
+12. **An unreadable JSON body is a 400, set by hand (#347):** Wolverine.HTTP 7.2 answers a malformed, empty or
+    wrong-typed body (an enum name off the list, say) with `InvalidRequestBodyStatusCode`, 422 by default; `Program.cs`
+    sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 
 ## Testing layers
 
