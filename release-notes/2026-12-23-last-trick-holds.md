@@ -1,6 +1,6 @@
 ---
 id: 2026-12-23-last-trick-holds
-title: The last trick stays a moment, then goes to its winner
+title: The last trick now stays a moment longer
 audience: players
 testers: Play a hand to its end and watch the last trick stay a second longer, go to its winner and the summary open, with no replay. Then finish a game and see its last card land before the game-won screen.
 ---
