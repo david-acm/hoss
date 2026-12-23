@@ -69,6 +69,7 @@ public sealed record ErrorWords
   public required string BotsNeedAHuman { get; init; }
   public required string SeatTokenRequired { get; init; }
   public required string DatabaseUnavailable { get; init; }
+  public required string TooManyRequests { get; init; }
 
   /// <summary>A ProblemDetails title (a rule error's name) in these words, or null for a title this build does not know.</summary>
   public string? ForTitle(string? title) => title switch
@@ -101,6 +102,7 @@ public sealed record ErrorWords
     "BotsNeedAHuman" => BotsNeedAHuman,
     ProblemTitles.SeatTokenRequired => SeatTokenRequired,
     ProblemTitles.DatabaseUnavailable => DatabaseUnavailable,
+    ProblemTitles.TooManyRequests => TooManyRequests,
     _ => null,
   };
 }

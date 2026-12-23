@@ -3,6 +3,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Keys;
 using Hoss.Tables;
 using Hoss.Telemetry;
 using JasperFx.Events;
@@ -34,6 +35,8 @@ public static class CritterStack
         // The owner's feedback inbox: one document per feedback-{id} stream, paged newest first by its index.
         opts.Projections.Add<FeedbackNoteProjection>(ProjectionLifecycle.Inline);
         opts.Schema.For<FeedbackNote>().Index(n => n.SubmittedAt);
+        // ASP.NET Core Data Protection's keys (Keys/KeyStorage, #295): one document per key, kept across restarts.
+        opts.Schema.For<ProtectionKey>();
         // Removing a name on request (docs/data-requests.md): a join's name masked to the removal's placeholder. Applied
         // only by PlayerRedaction's masking pass, to the one person's joins; outside it the rules change nothing.
         opts.Events.AddMaskingRuleForProtectedInformation<HossEvents.V1.PlayerJoined>(e => DataRequests.Redaction.Mask(e, DataRequests.Redaction.Current));
@@ -43,6 +46,9 @@ public static class CritterStack
       // [WriteAggregate] on a fresh database fails with "Invalid object name". Build everything at startup.
       .ApplyAllDatabaseChangesOnStartup()
       .IntegrateWithWolverine();
+
+    // Data Protection's keys in the database, not the container (Keys/KeyStorage, #295).
+    services.AddHossDataProtection();
 
     // One log line per game milestone, after the commit, whoever appended (docs/telemetry.md).
     services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(new GameMilestones(sp.GetRequiredService<ILogger<GameMilestones>>())));
@@ -59,6 +65,8 @@ public static class CritterStack
     services.TryAddSingleton(TimeProvider.System);
     services.AddSingleton<Realtime.ReactionThrottle>();
     services.AddSingleton<Features.Usage.UsageThrottle>();
+    services.AddSingleton<RateLimits.RequestBudget>();       // the rate limits' counts (docs/decisions/0012-rate-limits.md)
+    services.AddSingleton<RateLimits.LiveConnections>();     // the live connections each client holds (same ADR)
     services.AddSingleton<Features.GetAppVersion.AppVersionCeiling>();   // caps the update prompts at the App Store's version (#414)
     services.AddSingleton<Features.GetGame.AdviceCache>();   // Hard's advice per game, version and seat (ADR 0010)
     services.AddSingleton<TurnMetrics>();                    // per-turn think-time histogram (docs/telemetry.md)

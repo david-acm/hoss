@@ -49,7 +49,7 @@ public sealed partial class TexturesShould
   [InlineData("src/Hoss.Ui/Components/BidCards/BidCards.razor.css")]
   public void DrawEveryCardFaceOnTheStock(string file)
   {
-    var css = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    var css = File.ReadAllText(Path.Join(RepositoryRoot(), file));
 
     css.Should().Contain("background: var(--hoss-card-stock);").And.NotContain("background: var(--hoss-card-face);");
   }
@@ -63,13 +63,13 @@ public sealed partial class TexturesShould
           $"{token} in {theme} draws only this library's own tiles or inline drawings");
 
     foreach (var (_, token, file, _, _) in Tiles())
-      File.Exists(Path.Combine(Wwwroot(), "textures", file)).Should().BeTrue($"{token}'s {file} is served from {Folder}");
+      File.Exists(Path.Join(Wwwroot(), "textures", file)).Should().BeTrue($"{token}'s {file} is served from {Folder}");
   }
 
   [Fact]
   public void KeepEveryTileTogetherUnderTheBudget()
   {
-    var files = Directory.GetFiles(Path.Combine(Wwwroot(), "textures"));
+    var files = Directory.GetFiles(Path.Join(Wwwroot(), "textures"));
 
     files.Should().NotBeEmpty();
     files.Sum(f => new FileInfo(f).Length).Should().BeLessThanOrEqualTo(Budget, "the textures stay small (tools/textures/render.py)");
@@ -81,7 +81,7 @@ public sealed partial class TexturesShould
     Tiles().Should().NotBeEmpty();
     foreach (var (theme, token, file, width, height) in Tiles())
     {
-      var (pixelsWide, pixelsHigh) = WebpSize(File.ReadAllBytes(Path.Combine(Wwwroot(), "textures", file)));
+      var (pixelsWide, pixelsHigh) = WebpSize(File.ReadAllBytes(Path.Join(Wwwroot(), "textures", file)));
       (pixelsWide / width).Should().BeApproximately(pixelsHigh / height, 0.02, $"{file} keeps its shape in {token} ({theme})");
       (pixelsWide / width).Should().BeGreaterThanOrEqualTo(1.5, $"{file} has at least 1.5 pixels per CSS pixel in {token} ({theme})");
     }
@@ -90,9 +90,9 @@ public sealed partial class TexturesShould
   [Fact]
   public void ShipEveryTileWithTheScriptThatRendersIt()
   {
-    File.Exists(Path.Combine(RepositoryRoot(), "tools", "textures", "render.py")).Should().BeTrue();
-    foreach (var file in Directory.GetFiles(Path.Combine(Wwwroot(), "textures")))
-      File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "textures", "render.py"))
+    File.Exists(Path.Join(RepositoryRoot(), "tools", "textures", "render.py")).Should().BeTrue();
+    foreach (var file in Directory.GetFiles(Path.Join(Wwwroot(), "textures")))
+      File.ReadAllText(Path.Join(RepositoryRoot(), "tools", "textures", "render.py"))
         .Should().Contain($"\"{Path.GetFileName(file)}\"", $"{Path.GetFileName(file)} is rendered by tools/textures/render.py");
   }
 
@@ -115,12 +115,12 @@ public sealed partial class TexturesShould
   [GeneratedRegex(@"url\('/_content/Hoss\.Ui/textures/(?<file>[^']+)'\)[^,/]*/\s*(?<w>[\d.]+)px\s+(?<h>[\d.]+)px")]
   private static partial Regex Tile();
 
-  private static string Wwwroot() => Path.Combine(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
+  private static string Wwwroot() => Path.Join(RepositoryRoot(), "src", "Hoss.Ui", "wwwroot");
 
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

@@ -44,10 +44,19 @@ public sealed class ExternalLinksShould : UiTest
     InTheApp();
 
     var links = Render<LegalLinks>(ps => ps.Add(l => l.NewTab, true));
-    links.Find("a[href='https://hoss.example/privacy']").Click();
-    links.Find("a[href='https://hoss.example/support']").Click();
+    links.Find("a[href='https://hoss.example/privacy?from=ios']").Click();
+    links.Find("a[href='https://hoss.example/support?from=ios']").Click();
 
-    _opened.Should().Equal(new Uri("https://hoss.example/privacy"), new Uri("https://hoss.example/support"));
+    // from=ios: the site's page knows the app sent the player, so it shows no outside tip link (issue 305)
+    _opened.Should().Equal(new Uri("https://hoss.example/privacy?from=ios"), new Uri("https://hoss.example/support?from=ios"));
+  }
+
+  [Fact]
+  public void Leave_the_sites_pages_unmarked_on_the_web()
+  {
+    var links = Render<LegalLinks>(ps => ps.Add(l => l.NewTab, true));
+
+    links.FindAll("a").Select(a => a.GetAttribute("href")).Should().Equal("/privacy", "/support");
   }
 
   [Fact]

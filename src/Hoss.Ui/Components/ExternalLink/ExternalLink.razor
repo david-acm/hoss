@@ -22,5 +22,5 @@ else
   [Parameter(CaptureUnmatchedValues = true)]
   public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-  private Uri Address => Links.Resolve(Href, Navigation);
+  private Uri Address => Links.ToOpen(Href, Navigation);
 }

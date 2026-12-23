@@ -18,7 +18,7 @@ public sealed class AppIconsShould
   [Fact]
   public void BeLinkedFromThePageHeadForTheSeason()
   {
-    var app = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "Components", "App.razor"));
+    var app = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Web", "Components", "App.razor"));
     var head = app[..app.IndexOf("</head>", StringComparison.Ordinal)];
 
     head.Should().Contain("<IconLinks />", "the links come from the season (IconLinksShould)")
@@ -66,7 +66,7 @@ public sealed class AppIconsShould
   [InlineData("christmas/icon-ios.svg")]
   public void DrawTheSvgIconsWithoutAFont(string file)
   {
-    var svg = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
+    var svg = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
 
     svg.Should().StartWith("<svg").And.NotContain("<text", "an icon shown as an image loads no web font: its H is outlined");
   }
@@ -86,7 +86,7 @@ public sealed class AppIconsShould
   [InlineData("src/Hoss.Web/wwwroot/icons/christmas/icon-ios.svg")]
   public void CentreTheHsOutlineOnThePlaque(string file)
   {
-    var (minX, minY, maxX, maxY) = OutlineBounds(File.ReadAllText(Path.Combine(RepositoryRoot(), file)));
+    var (minX, minY, maxX, maxY) = OutlineBounds(File.ReadAllText(Path.Join(RepositoryRoot(), file)));
 
     ((minX + maxX) / 2).Should().BeApproximately(Centre, 0.1, "the H's ink is centred across the face");
     ((minY + maxY) / 2).Should().BeApproximately(Centre, 0.1, "the H's ink is centred down the face, not set on a baseline");
@@ -123,7 +123,7 @@ public sealed class AppIconsShould
   [InlineData("src/Hoss.Web/wwwroot/icons/christmas/icon-ios.svg")]
   public void DrawTheWoodenIconInPolishedBrass(string file)
   {
-    var svg = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    var svg = File.ReadAllText(Path.Join(RepositoryRoot(), file));
     var rim = Regex.Match(svg, "<rect[^>]*>").Value;
     var letter = Regex.Matches(svg, "<path[^>]*>")[^1].Value;
 
@@ -136,7 +136,7 @@ public sealed class AppIconsShould
   [InlineData("src/Hoss.Shell/Resources/Splash/splash.svg", "icon-wood.svg", 128)]
   public void GiveTheAppTheSitesIcon(string file, string siteIcon, int size)
   {
-    var copy = File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    var copy = File.ReadAllText(Path.Join(RepositoryRoot(), file));
     var svg = copy[copy.IndexOf("<svg", StringComparison.Ordinal)..].Trim()
       .Replace($" width=\"{size}\" height=\"{size}\"", "", StringComparison.Ordinal);
 
@@ -165,18 +165,18 @@ public sealed class AppIconsShould
   public void GiveTheAppTheChristmasIconAsAnAlternateIcon()
   {
     var root = RepositoryRoot();
-    var set = Path.Combine(root, Catalog, $"{IconSet.Christmas.IosName}.appiconset");
+    var set = Path.Join(root, Catalog, $"{IconSet.Christmas.IosName}.appiconset");
 
-    File.Exists(Path.Combine(root, Catalog, "Contents.json")).Should().BeTrue("an asset catalog has its own Contents.json");
-    File.ReadAllText(Path.Combine(set, "Contents.json")).Should()
+    File.Exists(Path.Join(root, Catalog, "Contents.json")).Should().BeTrue("an asset catalog has its own Contents.json");
+    File.ReadAllText(Path.Join(set, "Contents.json")).Should()
       .Contain("\"filename\" : \"icon-1024.png\"").And.Contain("\"size\" : \"1024x1024\"").And.Contain("\"platform\" : \"ios\"");
-    File.ReadAllBytes(Path.Combine(set, "icon-1024.png")).Should().Equal(Icon("christmas/icon-1024-ios.png"));
+    File.ReadAllBytes(Path.Join(set, "icon-1024.png")).Should().Equal(Icon("christmas/icon-1024-ios.png"));
   }
 
   [Fact]
   public void DeclareTheAlternateIconToTheBuild()
   {
-    var project = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Hoss.Shell", "Hoss.Shell.csproj"));
+    var project = File.ReadAllText(Path.Join(RepositoryRoot(), "src", "Hoss.Shell", "Hoss.Shell.csproj"));
 
     project.Should().Contain($"<AlternateAppIcon Include=\"{IconSet.Christmas.IosName}\" />");
   }
@@ -192,7 +192,7 @@ public sealed class AppIconsShould
   }
 
   private static byte[] Icon(string file) =>
-    File.ReadAllBytes(Path.Combine(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
+    File.ReadAllBytes(Path.Join(RepositoryRoot(), "src", "Hoss.Web", "wwwroot", "icons", file));
 
   /// <summary>Width, height and colour type from the PNG IHDR chunk.</summary>
   private static (int Width, int Height, byte ColourType) Header(byte[] png) =>
@@ -201,7 +201,7 @@ public sealed class AppIconsShould
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

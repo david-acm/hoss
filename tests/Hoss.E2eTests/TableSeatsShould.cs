@@ -93,7 +93,7 @@ public sealed class TableSeatsShould(HossAppFixture app)
       await BidAsync(api, code, ids, "Four");
       var gather = page.Locator("[data-testid=bid-collect]");
       await Assertions.Expect(gather).ToHaveAttributeAsync("data-collect-to", Place(bidder));
-      await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, "31-table-bids-gathering-wood-mobile.png") });
+      await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, "31-table-bids-gathering-wood-mobile.png") });
       await Assertions.Expect(page.Locator("[data-testid=won-bid]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("bid 4$"));
     }
 
