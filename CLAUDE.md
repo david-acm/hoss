@@ -116,7 +116,10 @@ src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Co
                               Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with
-                              their VisitId), FeatureFlagsSetup.cs
+                              their VisitId), SecurityHeaders.cs (every response's browser security headers: the content
+                              security policy, no framing, nosniff, referrer, permissions, HSTS outside Development; a new
+                              script, style, font or connection from another site needs a line there, or E2E
+                              SecurityPolicyShould fails), FeatureFlagsSetup.cs
                               (Azure App Configuration + Microsoft.FeatureManagement -> FeatureFlags, docs/feature-flags.md),
                               Internal/Generated (committed codegen)
 src/Hoss.Shell/               the iOS app: .NET MAUI Blazor Hybrid (BlazorWebView) hosting Hoss.Ui's Routes (com.davidacm.hoss);
