@@ -118,11 +118,30 @@ public sealed class SpanishShoutsShould : UiTest
   [Fact]
   public void SayTheQuickReactionsInSpanish()
   {
-    QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Text).Should()
+    var translated = QuickReactions.All.Except(QuickReactionWords.EnglishOnly).ToList();
+
+    translated.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Text).Should()
       .Equal("¡Bien!", "Perdón, pareja", "Bien jugado", "Ups", "👀", "😅", "🎉", "¡Te toca!");
-    QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Spoken).Should()
-      .NotIntersectWith(QuickReactions.All.Select(id => QuickReactionWords.ShoutOf(id)!.Spoken), "each one read out in Spanish");
+    translated.Select(id => QuickReactionWords.ShoutOf(id, Language.Spanish)!.Spoken).Should()
+      .NotIntersectWith(translated.Select(id => QuickReactionWords.ShoutOf(id)!.Spoken), "each one read out in Spanish");
     QuickReactionWords.For(2, QuickReactions.Oops, Language.Spanish)!.Text.Should().Be("Ups");
+  }
+
+  /// <summary>
+  /// The classic table reactions (#370) are English idioms with no Spanish to match (owner's call): a Spanish fan leaves
+  /// them out, and one said by an English player still shows at a Spanish table, in the words that were said.
+  /// </summary>
+  [Fact]
+  public void LeaveTheEnglishOnlyReactionsOutOfTheSpanishFanButShowThemWhenSaid()
+  {
+    QuickReactionWords.Offered(Language.Spanish).Should().Equal(QuickReactions.All.Except(QuickReactionWords.EnglishOnly))
+      .And.NotContain(QuickReactionWords.EnglishOnly);
+    QuickReactionWords.For(3, QuickReactions.BlessYourHeart, Language.Spanish)!.Text.Should().Be("Bless your heart.");
+
+    var cut = Render<ReactionFan>(p => p.Add(f => f.Open, true).AddCascadingValue(Words.Spanish));
+
+    cut.FindAll("[data-testid=reaction-fan] button").Select(b => b.GetAttribute("data-testid")).Should()
+      .Equal(QuickReactionWords.Offered(Language.Spanish).Select(id => $"quick-{id}"));
   }
 
   [Fact]
