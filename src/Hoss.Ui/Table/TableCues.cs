@@ -181,8 +181,11 @@ public static class TableCues
   /// <summary>How long the flatline holds before the music opens up again (hoss-feedback.js's span for it, rounded down).</summary>
   public static readonly TimeSpan FlatlineLength = TimeSpan.FromMilliseconds(1600);
 
-  /// <summary>How long after the deciding card's hit a loss flatlines.</summary>
-  public static readonly TimeSpan FlatlineAfter = TimeSpan.FromMilliseconds(1);
+  /// <summary>
+  /// How long after the deciding card's hit a loss flatlines: just past the hit's aftershocks, so the heartbeat, the hit
+  /// and the flatline follow one another (the owner's ask, 2026-12-23: "less delay between the heartbeat and the flatline").
+  /// </summary>
+  public static readonly TimeSpan FlatlineAfter = TimeSpan.FromMilliseconds(350);
 
   /// <summary>Your move's sound and pattern come this long after the moment they follow.</summary>
   public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
@@ -232,8 +235,8 @@ public static class TableCues
   /// (to the brink as the last trick on the line is laid bare, else at once; hoss-feedback.js muffles the music and beats
   /// the heartbeat with it). The card that decides a thrilling hand lands with a heavy hit in place of its tap and hushes
   /// the heart; as the summary would open the result comes: three buzzes for your team's win (the celebration is
-  /// <see cref="Celebrations"/>'), a flatline and one long buzz for its loss, in place of the hand's own buzz and loss
-  /// sound, and the music opens up once it has died away. A spectator gets the shifts and the plain taps and sounds.
+  /// <see cref="Celebrations"/>'); its loss flatlines just after the hit (<see cref="FlatlineAfter"/>) with one long
+  /// buzz, in place of the hand's own buzz and loss sound, and the music opens up once it has died away. A spectator gets the shifts and the plain taps and sounds.
   /// </summary>
   private static TableCue Thrilled(TableView before, TableView after, TableCue cue, TimeSpan? lastCard, CueTiming timing)
   {
@@ -258,18 +261,19 @@ public static class TableCues
     var buzzes = cue.Buzzes.Where(b => b.Pattern != Pattern.TrickWon && !(b.At == opens && b.Pattern == PatternOf(impact))).ToList();
     if (buzzes.FindLastIndex(b => b.At == landed && b.Pattern is Pattern.Card or Pattern.Slam) is var i and >= 0)
       buzzes[i] = new(Pattern.Decisive, landed);
-    buzzes.Add(new(won ? Pattern.Triumph : Pattern.Flatline, opens));
+    var flat = landed + FlatlineAfter;
+    buzzes.Add(won ? new(Pattern.Triumph, opens) : new(Pattern.Flatline, flat));
     if (!won)
     {
       tones.RemoveAll(t => t.At == opens && t.Sound is Sound.Fail or Sound.FailBig);
-      tones.Add(new(Sound.Flatline, opens));
+      tones.Add(new(Sound.Flatline, flat));
     }
 
     return cue with
     {
       Tones = [.. tones.OrderBy(t => t.At)],
       Buzzes = Merge(buzzes),
-      Shifts = [new(Mood.Hush, landed), new(to, won ? opens : opens + FlatlineLength)],
+      Shifts = [new(Mood.Hush, landed), new(to, won ? opens : flat + FlatlineLength)],
     };
   }
 

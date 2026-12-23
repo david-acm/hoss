@@ -44,7 +44,7 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 | Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
 | A Hoss or Double Hoss called; the hand's last trick on the line (Thrilling moments, below) | `heartbeat`: a low lub-dub, about a card's level, beating with the muffled music | `heartbeat` (30, 110, 55 ms), in step with each beat | The table holds its breath; the music muffles, never louder. |
 | The card that decides the hand lands (it ends a lone hand, or settles a hand on its last trick) | `card` or `slam` as usual | `decisive` (90, 45, 45, 45, 25 ms) in place of its tap | The thrilling moment's one hard hit; the heart stops. |
-| That hand's result, as the summary would open | a win: its own success sound; a loss: `flatline` in place of `fail` / `failbig` | a win: `triumph` (three buzzes) with a celebration; a loss: `flatline` (one 700 ms buzz); in place of the hand's rung | The seated viewer's only; a spectator hears and feels the hand as usual. |
+| That hand's result | a win, as the summary would open: its own success sound; a loss, 0.35 s after the hit (`TableCues.FlatlineAfter`): `flatline` in place of `fail` / `failbig` | a win: `triumph` (three buzzes) with a celebration; a loss: `flatline` (one 700 ms buzz); in place of the hand's rung | The seated viewer's only; a spectator hears and feels the hand as usual. |
 | Your move arrives (bid, trump, swap, give, play, deal) | `turn`: a double knock on the tabletop on wood, two notes sliding up (660 → 880 Hz) on neon; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
 | Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge` / `nudgeagain` / `nudgelast`: firmer each time (below) | A reminder that grows firmer the longer the table waits. |
 | The page opens, reloads, or comes back with a different game or seat | nothing | nothing | Nothing animates then either. |
@@ -73,7 +73,8 @@ words. With Reactions off, the same tricks still get their success sound.
 Issue 372: the table's most thrilling moments muffle the music and beat a heartbeat, heard and felt together. The
 owner's choices after hearing the first version (2026-12-23): no louder music ("Let's not increase volume"); keep the
 muffling and pair it with a heartbeat sound and a vibration in step with it. After the second: the heartbeat quickens
-toward the last trick, and the result is a flatline if your side lost, a celebration and three buzzes if it won. `Table/Thrill` reads the table's **mood**
+toward the last trick, and the result is a flatline if your side lost, a celebration and three buzzes if it won. After
+the third: less delay between the heartbeat and the flatline, so a loss flatlines just after the deciding card's hit. `Table/Thrill` reads the table's **mood**
 from one view; `TableCues` compares the mood before and after a change and, when it differs, adds a shift to the cue
 (`TableCue.Shifts`), which `Game.razor` sends with it (`play(tones, buzzes, theme, shifts)`, each shift carrying the
 Sound and Vibration switches). `hoss-feedback.js` passes the mood on at its time to `hoss-music.js` (`onMood`), which
@@ -85,7 +86,7 @@ muffles the music, and beats that mood's heartbeat itself (`hearts`).
 | A Double Hoss called | the overcall → its last card | low-pass to 1100 Hz | 6 beats, 0.9 s apart |
 | The last trick on the line (below) | the fifth trick gathered away (`CollectEnds`) → the hand's last card | low-pass to 650 Hz | quickening: 1 s apart at first, each gap 8% shorter, down to 0.42 s, until the deciding card (at most 40) |
 | The card that decides the hand | lands (its landing time) → `hush` | still 650 Hz | stops; `decisive` buzzes in place of the card's tap |
-| Its result, as the summary would open (`opens`) | `hush` → `calm`: at once for a win, after the flatline (`TableCues.FlatlineLength`, 1.6 s) for a loss | open again within a few tenths of a second (the breath out) | none; the result's own sound and buzz (above) |
+| Its result: a win as the summary would open (`opens`), a loss 0.35 s after the hit | `hush` → `calm`: at once for a win, after the flatline (`TableCues.FlatlineLength`, 1.6 s) for a loss | open again within a few tenths of a second (the breath out) | none; the result's own sound and buzz (above) |
 
 - **On the line** (`Thrill.OnTheLine`): the hand's sixth trick while the bidding side has not made its bid, so winning it
   makes the bid and losing it sets them. A lone hand's sixth trick always is (it ends at its first lost trick); an
