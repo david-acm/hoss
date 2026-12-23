@@ -36,7 +36,7 @@ public class PortableUiShould
   [InlineData("src/Hoss.Shared/Hoss.Shared.csproj")]
   public void Name_no_server_project_or_framework_in_the_project_file(string project)
   {
-    var text = File.ReadAllText(Path.Combine(RepositoryRoot(), project));
+    var text = File.ReadAllText(Path.Join(RepositoryRoot(), project));
 
     text.Should().NotContain("FrameworkReference", "Microsoft.AspNetCore.App has no iOS runtime pack")
       .And.NotContain("Sdk.Web")
@@ -49,7 +49,7 @@ public class PortableUiShould
   [Fact]
   public void Leave_the_render_mode_to_the_web_host()
   {
-    var offences = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "Hoss.Ui"), "*.*", SearchOption.AllDirectories)
+    var offences = Directory.EnumerateFiles(Path.Join(RepositoryRoot(), "src", "Hoss.Ui"), "*.*", SearchOption.AllDirectories)
       .Where(path => path.EndsWith(".razor", StringComparison.Ordinal) || path.EndsWith(".cs", StringComparison.Ordinal))
       .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
       .Where(path => File.ReadAllText(path) is var text && (text.Contains("@rendermode", StringComparison.Ordinal) || text.Contains("RenderMode", StringComparison.Ordinal)))
@@ -70,7 +70,7 @@ public class PortableUiShould
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

@@ -28,7 +28,7 @@ public static class Screens
     ("fold", 344, 882),
   ];
 
-  public static string Directory { get; } = Path.Combine(RepositoryRoot(), "test-results", "screenshots");
+  public static string Directory { get; } = Path.Join(RepositoryRoot(), "test-results", "screenshots");
 
   /// <summary>
   /// Opens <paramref name="path"/> in a fresh context per viewport, prepares it, and saves a frame. A
@@ -71,7 +71,7 @@ public static class Screens
       await page.GotoAsync(path);
       await prepare(page);
 
-      var file = Path.Combine(Directory, $"{step}-{name}.png");
+      var file = Path.Join(Directory, $"{step}-{name}.png");
       var png = await page.ScreenshotAsync(new() { Path = file, FullPage = true, Animations = ScreenshotAnimations.Disabled });
 
       var (pngWidth, pngHeight) = SizeOf(png);
@@ -239,7 +239,7 @@ public static class Screens
   internal static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     return AppContext.BaseDirectory;
   }

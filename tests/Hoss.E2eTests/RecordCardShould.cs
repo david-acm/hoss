@@ -44,7 +44,7 @@ public sealed class RecordCardShould(HossAppFixture app)
     await page.GotoAsync($"/games/{code}/play?playerId={alice}");
     await Assertions.Expect(page.Locator("[data-testid=won-new-best]")).ToBeVisibleAsync();
     await Assertions.Expect(page.Locator("[data-testid=feat-toast]")).ToContainTextAsync("Won without a set");   // North-South never set
-    await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, "records-feat-toast-mobile.png"), Animations = ScreenshotAnimations.Allow });
+    await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, "records-feat-toast-mobile.png"), Animations = ScreenshotAnimations.Allow });
     var first = await RecordAsync(page);
     (first.Played, first.Won, first.LongestStreak).Should().Be((2, 2, 2));
     first.Counted.Should().Equal(1, int.Parse(code));
@@ -96,7 +96,7 @@ public sealed class RecordCardShould(HossAppFixture app)
         overlaps.Should().BeEmpty($"the feat toast stays clear of the screen's corners at {at}");
         (await page.EvaluateAsync<bool>("() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth"))
           .Should().BeTrue($"the game-won screen with the feat toast does not scroll at {at}");
-        await page.ScreenshotAsync(new() { Path = Path.Combine(Screens.Directory, $"records-feat-toast-{theme}-{name}.png") });
+        await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"records-feat-toast-{theme}-{name}.png") });
       }
   }
 

@@ -81,7 +81,7 @@ public sealed partial class IosInfoPlistShould
   private static partial Regex Entry();
 
   private static string StringsFile(string language) =>
-    Path.Combine(Ios(), "Resources", $"{language}.lproj", "InfoPlist.strings");
+    Path.Join(Ios(), "Resources", $"{language}.lproj", "InfoPlist.strings");
 
   private static List<string> Strings(XElement array) => array.Elements("string").Select(s => s.Value).ToList();
 
@@ -95,16 +95,16 @@ public sealed partial class IosInfoPlistShould
   private static XElement InfoPlist()
   {
     var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
-    using var reader = XmlReader.Create(Path.Combine(Ios(), "Info.plist"), settings);
+    using var reader = XmlReader.Create(Path.Join(Ios(), "Info.plist"), settings);
     return XDocument.Load(reader).Root!.Element("dict")!;
   }
 
-  private static string Ios() => Path.Combine(RepositoryRoot(), "src", "Hoss.Shell", "Platforms", "iOS");
+  private static string Ios() => Path.Join(RepositoryRoot(), "src", "Hoss.Shell", "Platforms", "iOS");
 
   private static string RepositoryRoot()
   {
     for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-      if (File.Exists(Path.Combine(dir.FullName, "Hoss.sln")))
+      if (File.Exists(Path.Join(dir.FullName, "Hoss.sln")))
         return dir.FullName;
     throw new InvalidOperationException("Hoss.sln not found above the test output.");
   }

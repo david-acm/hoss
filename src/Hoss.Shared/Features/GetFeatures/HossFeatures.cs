@@ -54,6 +54,13 @@ public static class HossFeatures
   /// </summary>
   public const string PushPayload = nameof(PushPayload);
 
+  /// <summary>
+  /// The rate limits answer 429 (docs/decisions/0012-rate-limits.md). On by default, so production enforces them (owner
+  /// decision, 2026-12-22). Off (staging and dev pin it off for load tests): a request past a limit still goes through,
+  /// and the first one per limit, client and window is logged.
+  /// </summary>
+  public const string RateLimits = nameof(RateLimits);
+
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
   {
@@ -72,5 +79,6 @@ public static class HossFeatures
     [TipJar] = false,
     [RatingPrompt] = false,
     [PushPayload] = false,
+    [RateLimits] = true,
   };
 }

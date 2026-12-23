@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.Polecat;
+using Wolverine.Runtime;
 using Wolverine.Runtime.Handlers;
 
 namespace Hoss.Features.Bots;
@@ -23,11 +24,24 @@ public static class BotTurnHandler
   /// A human (or another turn) wrote to the stream first: drop the turn, the next GameChanged reschedules. That race is
   /// routine, so Wolverine's "failed to process" line for a bot turn is a Warning, not an Error (#95). A turn that
   /// really fails still ends in the error queue, which Wolverine logs at Error.
+  /// The race is dropped on every attempt (#402): Wolverine's <c>Discard()</c> covers the first attempt only, so a turn
+  /// that failed once (a SQL blip, <see cref="GameMessageRetries"/>) and then lost the race on its retry was
+  /// dead-lettered.
   /// </summary>
   public static void Configure(HandlerChain chain)
   {
-    chain.OnException<ConcurrencyException>().Discard();
+    chain.OnException<ConcurrencyException>().ContinueWith(DropLostRace.Instance);
     chain.FailureLogLevel = LogLevel.Warning;
+  }
+
+  /// <summary>Discards the turn, whichever attempt it was: <c>ContinueWith</c> applies a source on every attempt.</summary>
+  private sealed class DropLostRace : IContinuationSource
+  {
+    public static readonly DropLostRace Instance = new();
+
+    public string Description => "Discard the bot turn: the stream moved past it";
+
+    public IContinuation Build(Exception ex, Envelope envelope) => new DiscardEnvelope(ex);
   }
 
   public static (Events, GameChanged?) Handle(

@@ -206,7 +206,7 @@ public sealed class MusicPlayerShould : UiTest
   [Fact]
   public void SitInTheLayoutOfEveryPage()
   {
-    File.ReadAllText(Path.Combine(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"))
+    File.ReadAllText(Path.Join(Repository.Root(), "src", "Hoss.Ui", "Layout", "MainLayout.razor"))
       .Should().Contain("<MusicPlayer />", "the music plays on the landing page, the lobby and the table");
   }
 }

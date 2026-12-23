@@ -53,7 +53,7 @@ param budgetAlertEmail = ''
 // Mirror any flag prod has switched on that changes server work, e.g. HardBot (CPU-heavy bots).
 param useSharedAppConfig = false
 param appSettings = {
-  // Rate limits (draft #296) log only, so they never refuse the load (issue #99, phase 1). No effect until it ships.
+  // Rate limits (ADR 0012): on by default (prod enforces them); off here, so they log but never refuse the load (#99).
   FeatureManagement__RateLimits: 'false'
 }
 
