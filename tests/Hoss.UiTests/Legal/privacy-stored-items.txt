@@ -1,0 +1,22 @@
+# The privacy policy as last recorded (#415): its effective date (OwnerDetails.EffectiveDate) and the stored items its
+# "What your browser keeps" list names (the data-key codes). PolicyDateShould fails when that list changes and the date
+# does not. Change this record only in a PR that moves that date: PolicyDateShould then prints the new record, to
+# paste below these comment lines. Re-recording the list with the date unchanged hides the stale date.
+effective: December 23, 2026
+hoss-bot-level
+hoss-device
+hoss-features
+hoss-inbox-key
+hoss-name
+hoss-rating
+hoss-reaction-hint
+hoss-records
+hoss-recover
+hoss-seat
+hoss-settings
+hoss-supporter
+hoss-theme
+hoss-tip-prompt
+hoss-update-dismissed
+hoss-way-in
+hoss-whats-new
