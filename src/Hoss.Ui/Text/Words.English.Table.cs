@@ -226,6 +226,7 @@ public sealed partial record Words
     PlayAgain = "PLAY AGAIN",
     PlayGame = game => $"PLAY GAME {game}",
     Home = "HOME",
+    PlayWithFamily = "Play with your family",
     Series = (game, us, them) => $"GAME {game} · US {us} – THEM {them}",
     HandByHand = "HAND BY HAND",
     Contract = "CONTRACT",

@@ -150,11 +150,23 @@ Each page load (a Blazor circuit on the web, a launch of the iOS app) makes one 
 `GameSession` (`Guid.NewGuid()`), never derived from anything about the player, the device or the seat, and forgotten
 when the page closes (it is in no storage). `GameSession` sends it as the `X-Hoss-Visit` header on every API call
 (`Hoss.Shared/Features/Usage/Visit`). The host's `UseHossVisits` middleware puts it on the request's span
-(`hoss.visit_id`, `session.id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
+(`hoss.visit_id`, `microsoft.session.id`, which Application Insights reads as `session_Id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
 the visit stores it too (`FeedbackSubmittedV2.VisitId`, shown in the owner's inbox), which is how a note is joined to what
 its sender did before sending it (query below). Telemetry keeps it 30 days (the workspace's retention); a note keeps it
 as long as the note.
+
+### Devices
+
+The **device id** counts distinct devices: a random GUID the UI makes the first time a visit starts on a browser or in the
+iOS app and keeps in localStorage `hoss-device` (`PlayerMemory.RecallDeviceAsync`, called by `Layout/VisitKeeper`), never
+derived from anything about the player or the device. `GameSession.UseDevice` sends it as the `X-Hoss-Device` header on
+every API call from then on (`Hoss.Shared/Features/Usage/Device`), so the calls a page makes before its first render (the
+first read of a game it opened on) have none. `UseHossVisits` puts it on the request's span as `enduser.pseudo.id`, which
+Application Insights reads as **`user_Id`**, and runs the request from it (`VisitScope.CurrentDevice`), so
+`HossLogProcessor` stamps it on the milestone and usage customEvents as `user_Id` too. It is not stored with feedback or in
+the event store. A device whose storage is cleared (or a private window, or a reinstalled app) gets a new one, and one
+person on a phone and a laptop is two devices, so read it as devices, not people. Before it shipped, `user_Id` is empty.
 
 ### Usage events
 
@@ -167,7 +179,7 @@ and again when it changes; the ways in: `JoinByCode` (the landing page's GOT A C
 `AppVisit` (once a visit, only in the iOS app: `Sharing.ByHost`) and `LastWayBots` / `LastWayFriends` /
 `LastWayJoined` (once a visit, from the device key `hoss-way-in`, how this device came in last time; nothing when the
 key is absent); optional tips: `TipSheetOpened` (the Support Hoss sheet opened from Settings or the game-won screen) and
-`TipThanked` (a tip completed; no amount or transaction id); `RatingAsked` (the App Store rating prompt was asked for in the iOS app, #303)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
+`TipThanked` (a tip completed; no amount or transaction id); `RatingAsked` (the App Store rating prompt was asked for in the iOS app, #303); `FamilyInviteTapped` ("Play with your family" tapped on the game-won screen after a game with bots, #304: a friends table opened from there)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
 `FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
@@ -355,6 +367,38 @@ customEvents
 | project Step, Visits
 ```
 
+**Play with your family, per day** (tables opened from the game-won screen after a game with bots, how many someone else joined, how many were played; `family-invite.kql`):
+
+```kusto
+// "Play with your family" (flag FamilyInvite, #304), per day over 30 days: tables opened from the game-won screen after a
+// game with bots, how many someone else sat down at, and how many were played (a hand dealt). A family table is the
+// game the same visit created in the minute before its FamilyInviteTapped event (sent once the table is open).
+let since = ago(30d);
+let ev = customEvents
+  | where timestamp > since and name startswith "Hoss."
+  | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
+           GameId = toint(customDimensions.GameId)
+  | where isnotempty(VisitId);
+let taps = ev | where name == "Hoss.FamilyInviteTapped" | project VisitId, TappedAt = timestamp;
+let tables = ev
+  | where Milestone == "GameCreated"
+  | project VisitId, GameId, CreatedAt = timestamp
+  | join kind=inner taps on VisitId
+  | where TappedAt >= CreatedAt and TappedAt < CreatedAt + 1m
+  | summarize arg_max(CreatedAt, GameId) by VisitId, TappedAt
+  | project GameId, Host = VisitId, Day = startofday(TappedAt);
+let joins = ev | where Milestone == "PlayerJoined" | summarize Joiners = make_set(VisitId) by GameId;
+let dealt = customEvents                                     // a bot's deal carries no visit: not from ev
+  | where timestamp > since and name startswith "Hoss." and tostring(customDimensions.Milestone) == "HandDealt"
+  | extend GameId = toint(customDimensions.GameId) | distinct GameId | extend Dealt = true;
+tables
+| join kind=leftouter joins on GameId
+| join kind=leftouter dealt on GameId
+| extend Others = array_length(set_difference(Joiners, pack_array(Host)))
+| summarize Opened = count(), SomeoneJoined = countif(Others > 0), Played = countif(Dealt == true) by Day
+| order by Day desc
+```
+
 **Feature flags seen** (visits that saw each flag on or off; `flags-seen.kql`):
 
 ```kusto
@@ -415,6 +459,27 @@ firsts
          Where = iff(App > 0, "iOS app", "web")
 | summarize Visits = count() by Way, Level, LastTime, Where
 | order by Visits desc
+```
+
+**Visits and devices per day** (distinct visits, how many of them took a seat, and distinct devices; a visit is a page
+load or an app launch, a device a browser or an app install, neither a person; `visits-per-day.kql`):
+
+```kusto
+// Visits and devices per day (UTC), over 30 days: every visit id seen on a usage event, a milestone or an API request,
+// how many of those visits took a seat, and the distinct device ids (user_Id) among them. A visit is one page load or app
+// launch; a device is one browser or app install (docs/telemetry.md#devices), empty before the device id shipped. Curl
+// smoke games send neither and are not counted.
+let since = ago(30d);
+union
+  (customEvents | where timestamp > since and name startswith "Hoss."
+                | project timestamp, VisitId = tostring(customDimensions.VisitId), Device = user_Id,
+                          Seated = tostring(customDimensions.Milestone) == "PlayerJoined"),
+  (requests | where timestamp > since
+            | project timestamp, VisitId = tostring(customDimensions["hoss.visit_id"]), Device = user_Id, Seated = false)
+| where isnotempty(VisitId)
+| summarize Visits = dcount(VisitId), VisitsThatSat = dcountif(VisitId, Seated), Devices = dcountif(Device, isnotempty(Device))
+         by Day = bin(timestamp, 1d)
+| order by Day desc
 ```
 
 **Request failures** (server errors; a 400 is a rejection and is counted by the first query; `request-failures.kql`):

@@ -29,6 +29,7 @@ public class FeatureFlagsShould
       ["RatingPrompt"] = false,
       ["PushPayload"] = false,
       ["RateLimits"] = true,
+      ["FamilyInvite"] = false,
     });
   }
 

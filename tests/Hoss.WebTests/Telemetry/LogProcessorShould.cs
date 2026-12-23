@@ -41,7 +41,7 @@ public sealed class LogProcessorShould : IDisposable
     UsageLog.Write(_logging.CreateLogger<UsageLog>(), new SendUsage(visit, UsageEvent.LearnSkipped));
 
     Attribute("microsoft.custom_event.name").Should().Be("Hoss.LearnSkipped");
-    Attribute("session.id").Should().Be(visit.ToString(), "the visit is App Insights' session");
+    Attribute("microsoft.session.id").Should().Be(visit.ToString(), "the visit is App Insights' session");
   }
 
   [Fact]
@@ -53,7 +53,27 @@ public sealed class LogProcessorShould : IDisposable
       Milestones.Log("hoss-123456", new V1.PlayerLeft(new PlayerId(2), new Seat(1)));
 
     Attribute("VisitId").Should().Be(visit.ToString());
-    Attribute("session.id").Should().Be(visit.ToString());
+    Attribute("microsoft.session.id").Should().Be(visit.ToString());
+  }
+
+  [Fact]
+  public void Stamp_the_device_of_the_request_that_wrote_the_line_as_its_user()
+  {
+    var device = Guid.NewGuid();
+
+    using (VisitScope.Begin(Guid.NewGuid(), device))
+      Milestones.Log("hoss-123456", new V1.PlayerLeft(new PlayerId(2), new Seat(1)));
+
+    Attribute("enduser.pseudo.id").Should().Be(device.ToString(), "Application Insights reads it as user_Id");
+  }
+
+  [Fact]
+  public void Leave_a_line_written_with_no_device_without_a_user()
+  {
+    using (VisitScope.Begin(Guid.NewGuid()))
+      Milestones.Log("hoss-123456", new V1.PlayerLeft(new PlayerId(2), new Seat(1)));
+
+    Attribute("enduser.pseudo.id").Should().BeNull();
   }
 
   [Fact]
@@ -62,7 +82,7 @@ public sealed class LogProcessorShould : IDisposable
     Milestones.Log("hoss-123456", new V1.GameWon(Team.EastWest));
 
     Attribute("VisitId").Should().BeNull("a bot's move belongs to no visit");
-    Attribute("session.id").Should().BeNull();
+    Attribute("microsoft.session.id").Should().BeNull();
   }
 
   [Fact]
@@ -75,7 +95,7 @@ public sealed class LogProcessorShould : IDisposable
       Milestones.Log(FeedbackEvents.StreamKeyFor(id),
         new FeedbackEvents.V2.FeedbackSubmittedV2(id, "Hi", FeedbackCategory.Idea, "/", null, null, null, null, null, named));
 
-    Attribute("session.id").Should().Be(named.ToString());
+    Attribute("microsoft.session.id").Should().Be(named.ToString());
     Attribute("microsoft.custom_event.name").Should().Be("Hoss.FeedbackSubmitted");
   }
 

@@ -599,7 +599,7 @@ jobs:
           # Plus ~30 s per step before the first test, and ~3 min of build, SQL Server and browser start-up per job.
           # The heaviest: ButtonCornersShould ~197 -> ~250 s, ChristmasShould ~131 -> ~181 s, PhoneFitShould ~165 -> ~174 s.
           - shard: 1   # ~342 s on main -> ~434 s with #352
-            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould SharedLinkShould SecurityPolicyShould
+            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould SharedLinkShould SecurityPolicyShould FamilyInviteShould
           - shard: 2   # ~341 s on main -> ~437 s with #352
             e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould
           - shard: 3   # ~339 s on main -> ~437 s with #352

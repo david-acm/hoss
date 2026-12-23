@@ -61,6 +61,12 @@ public static class HossFeatures
   /// </summary>
   public const string RateLimits = nameof(RateLimits);
 
+  /// <summary>
+  /// "Play with your family" on the game-won screen after a game with bots (#304): one tap starts a friends table and opens
+  /// its lobby, the code and the invite ready. Off: the screen keeps PLAY AGAIN and HOME only.
+  /// </summary>
+  public const string FamilyInvite = nameof(FamilyInvite);
+
   /// <summary>Every flag and its default, in this order.</summary>
   public static IReadOnlyDictionary<string, bool> Defaults { get; } = new Dictionary<string, bool>
   {
@@ -80,5 +86,6 @@ public static class HossFeatures
     [RatingPrompt] = false,
     [PushPayload] = false,
     [RateLimits] = true,
+    [FamilyInvite] = false,
   };
 }

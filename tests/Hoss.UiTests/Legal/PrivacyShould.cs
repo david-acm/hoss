@@ -89,7 +89,7 @@ public sealed class PrivacyShould : UiTest
   {
     var keys = Render<Privacy>().Find("[data-testid=privacy-device]").QuerySelectorAll("[data-key]").Select(e => e.GetAttribute("data-key"));
 
-    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, AppVersionMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, SupporterMemory.StorageKey, TipPromptMemory.StorageKey, ReviewAsk.StorageKey, "hoss-inbox-key", "hoss-recover"]);
+    keys.Should().BeEquivalentTo([SeatMemory.StorageKey, BotLevelMemory.StorageKey, SettingsMemory.StorageKey, WhatsNewMemory.StorageKey, ReactionHintMemory.StorageKey, FeatureMemory.StorageKey, AppVersionMemory.StorageKey, RecordMemory.StorageKey, HossThemeProvider.StorageKey, PlayerMemory.NameKey, PlayerMemory.WayInKey, PlayerMemory.DeviceKey, SupporterMemory.StorageKey, TipPromptMemory.StorageKey, ReviewAsk.StorageKey, "hoss-inbox-key", "hoss-recover"]);
   }
 
   [Fact]
@@ -109,12 +109,37 @@ public sealed class PrivacyShould : UiTest
   }
 
   [Fact]
+  public void SayTheDeviceIdIsRandomSentForCountingAndHowToClearIt()
+  {
+    var item = TextOf(Render<Privacy>().Find($"[data-key={PlayerMemory.DeviceKey}]").ParentElement!);
+
+    item.Should().Contain("random").And.Contain("not made from anything about you").And.Contain("count")
+      .And.Contain("Clearing this site's data");
+  }
+
+  [Fact]
+  public void SayTheDiagnosticsCarryTheDeviceId()
+  {
+    var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
+
+    visit.Should().Contain("device id").And.Contain("how many different devices");
+  }
+
+  [Fact]
   public void NameTheWaysInTheUsageEventsReport()
   {
     var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
 
     visit.Should().Contain("joined by typing a code").And.Contain("invite link").And.Contain("iOS app")
       .And.Contain("how this device came in last time");
+  }
+
+  [Fact]
+  public void NameTheRatingPromptAndTheFamilyTableInTheUsageEvents()
+  {
+    var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
+
+    visit.Should().Contain("App Store rating").And.Contain("Play with your family");
   }
 
   [Fact]
@@ -224,8 +249,8 @@ public sealed class PrivacyShould : UiTest
     var listed = page.FindAll("[data-testid=privacy-device] li:has(code[data-key])");
     var appOnly = listed.Count(li => TextOf(li).Contains("only the iOS app keeps this"));
 
-    (listed.Count - appOnly, appOnly).Should().Be((11, 3), "the page counts them in words");
-    TextOf(page.Find("[data-testid=privacy-device]")).Should().Contain("up to eleven things").And.Contain("three more");
+    (listed.Count - appOnly, appOnly).Should().Be((12, 3), "the page counts them in words");
+    TextOf(page.Find("[data-testid=privacy-device]")).Should().Contain("up to twelve things").And.Contain("three more");
     TextOf(page.Find("[data-testid=privacy-app]")).Should().Contain("the same things").And.Contain("three of its own")
       .And.NotContain("five things");
   }

@@ -128,6 +128,10 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
   public static TableCue None { get; } = new([], []);
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
+
+  /// <summary>This cue and <paramref name="other"/> as one, from the same moment: taps too close together merge.</summary>
+  public TableCue With(TableCue other) =>
+    new([.. Tones, .. other.Tones], TableCues.Merge([.. Buzzes, .. other.Buzzes]), CollectEnds ?? other.CollectEnds);
 }
 
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
@@ -151,6 +155,32 @@ public static class TableCues
   public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
 
   /// <summary>
+  /// Your dealt cards landing one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart), timed from
+  /// the deal starting on screen: with a new hand, or when the pairing reveal releases the deal it held back (issue 444).
+  /// </summary>
+  public static TableCue Deal(TableView view, CueTiming timing)
+  {
+    if (!view.Seated)
+      return TableCue.None;
+    var order = TableMotion.DealStep(view, view.MySeat, 0);
+    var at = Enumerable.Range(0, view.Hand.Count).Select(i => timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight).ToList();
+    return new([.. at.Select(t => new Tone(Sound.Deal, t))], Merge(at.Select(t => new Buzz(Pattern.Deal, t))));
+  }
+
+  /// <summary>
+  /// The deal the pairing reveal held back, as it is released (issue 444): its cards' taps, then your move's, the way
+  /// <see cref="For"/> plays a deal seen live, since nothing was played while the reveal was up.
+  /// </summary>
+  public static TableCue ReleasedDeal(TableView view, CueTiming timing)
+  {
+    var deal = Deal(view, timing);
+    if (!view.IsMyMove)
+      return deal;
+    var at = deal.Tones.Count == 0 ? TimeSpan.Zero : deal.Tones.Max(t => t.At) + TurnGap;
+    return new([.. deal.Tones, new(Sound.Turn, at)], Merge([.. deal.Buzzes, new(Pattern.Turn, at)]));
+  }
+
+  /// <summary>
   /// The cue for <paramref name="after"/> replacing <paramref name="before"/> on screen (null: the page just opened,
   /// so nothing plays). <paramref name="leadWait"/> is how long a new lead still waits for a trick being collected
   /// (TrickArea's wait). Times count from the change being on screen, on the same tokens the motion uses.
@@ -172,17 +202,24 @@ public static class TableCues
 
     if (gameOver)
     {
-      // The game-won screen takes the table's place at once: the outcome and its pattern, nothing else. A spectator
-      // hears the plain outcome and feels nothing (the ladder is your team's).
+      // The game ended in front of the player (issue 467): its last cards land and the trick goes to its winner, held a
+      // second longer, before the game-won screen takes the table's place (Game.razor). Then the outcome and its pattern.
+      // A spectator hears the plain outcome and feels nothing (the ladder is your team's).
+      var opens = TimeSpan.Zero;
+      if (before.Stage == GameStage.Playing && after.Game.LastTrick is not null)
+      {
+        Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
+        opens = timing.Cards.LastTakenTrick;
+      }
       var won = after.Game.Winner == after.Us;
       if (impact is { Tier: Tier.Game } game)
       {
-        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, TimeSpan.Zero));
-        buzzes.Add(new(PatternOf(game), TimeSpan.Zero));
+        tones.Add(new(won ? Sound.Fanfare : Sound.Fall, opens));
+        buzzes.Add(new(PatternOf(game), opens));
       }
       else
-        tones.Add(new(won ? Sound.Success : Sound.Fail, TimeSpan.Zero));
-      return new(tones, buzzes);
+        tones.Add(new(won ? Sound.Success : Sound.Fail, opens));
+      return new(tones, Merge(buzzes));
     }
 
     if (scored)
@@ -191,11 +228,12 @@ public static class TableCues
       if (sameHand)
       {
         var landed = Land(TakenFresh(before, after), trump, TimeSpan.Zero, timing, tones, buzzes);
-        // Every trick your team takes buzzes, the hand's last one too (the hand's own verdict follows as the summary opens).
+        // Every trick your team takes buzzes, the hand's last one too, as it is gathered (held a second longer than the
+        // others, CardMotion.LastTrickLinger); the hand's own verdict follows as the summary opens.
         if (Impact.OfTrick(before, after) is { Side: Side.Good })
-          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold));
+          buzzes.Add(new(Pattern.TrickWon, landed + timing.Cards.Hold + CardMotion.LastTrickLinger));
       }
-      var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.TakenTrick : TimeSpan.Zero;
+      var opens = before.Stage == GameStage.Playing && after.Game.LastTrick is not null ? timing.Cards.LastTakenTrick : TimeSpan.Zero;
       if (impact is { Tier: Tier.Big } big)
         tones.Add(new(big.Side == Side.Good ? Sound.SuccessBig : Sound.FailBig, opens));
       else if (Outcome(before, after) is { } outcome)
@@ -208,14 +246,9 @@ public static class TableCues
 
     if (!sameHand && after.Stage == GameStage.Bidding && after.Seated)
     {
-      // Your dealt cards land one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart).
-      var order = TableMotion.DealStep(after, after.MySeat, 0);
-      for (var i = 0; i < after.Hand.Count; i++)
-      {
-        var at = timing.DealStep * ((double)i * Seat.Count + order) + timing.DealFlight;
-        tones.Add(new(Sound.Deal, at));
-        buzzes.Add(new(Pattern.Deal, at));
-      }
+      var deal = Deal(after, timing);
+      tones.AddRange(deal.Tones);
+      buzzes.AddRange(deal.Buzzes);
     }
     else if (sameHand && TrickTaken(before, after))
     {

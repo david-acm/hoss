@@ -43,7 +43,7 @@ public sealed partial class GreetingShould(HossAppFixture app)
     await page.Keyboard.PressAsync("ControlOrMeta+a");
     await page.Keyboard.TypeAsync("Ray");
     await page.Keyboard.PressAsync("Tab");
-    await page.WaitForFunctionAsync("localStorage.getItem('hoss-name') === 'Ray'");
+    await page.WaitForFunctionAsync("() => localStorage.getItem('hoss-name') === 'Ray'");
 
     await page.ReloadAsync();
     await Assertions.Expect(page.Locator("[data-testid=greeting]")).ToContainTextAsync("Ray");

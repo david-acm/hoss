@@ -31,7 +31,8 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
   Features/<Slice>/           each slice's wire records: <Command>.cs (command + HTTP body) and <Command>Response.cs;
                               GetGame/GameResponse, FeedbackInbox/FeedbackNote + InboxKey, ProblemTitles,
                               GetFeatures/HossFeatures (every feature flag's name and default) + FeatureFlags,
-                              Usage/ (SendUsage + UsageEvent: the allow-list of usage events; Visit: the X-Hoss-Visit header)
+                              Usage/ (SendUsage + UsageEvent: the allow-list of usage events; Visit: the X-Hoss-Visit header;
+                              Device: the X-Hoss-Device header)
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
   Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
@@ -337,7 +338,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
    `Hoss.WebTests/Telemetry/DomainLogShould` (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a
    case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`GameSession.VisitId`, sent as
    `X-Hoss-Visit`; never derived from the player), carried on milestone and usage customEvents (`Hoss.<Name>`, by
-   `HossLogProcessor`) and stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
+   `HossLogProcessor`) and stored with feedback. Each browser or app install also has a random **device id**
+   (localStorage `hoss-device`, `PlayerMemory.RecallDeviceAsync`, sent as `X-Hoss-Device` once `Layout/VisitKeeper` hands it to
+   `GameSession.UseDevice`), the telemetry's `user_Id`; never derived from the player, never stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
    re-reads under it. A saved query lives once in `docs/telemetry/*.kql`, shown in the doc and loaded by the Grafana
    dashboard.
 10. `describe` dumps every config value — don't paste its output anywhere.
@@ -345,6 +348,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
     `_framework/blazor.web.js` comes from the `Microsoft.AspNetCore.App.Internal.Assets` package, which
     restore only adds when it can see the Razor sources. Without it the image serves blank pages while
     Development (and the tests) look fine. CI's `Container image` job checks the script is in the image.
+12. **An unreadable JSON body is a 400, set by hand (#347):** Wolverine.HTTP 7.2 answers a malformed, empty or
+    wrong-typed body (an enum name off the list, say) with `InvalidRequestBodyStatusCode`, 422 by default; `Program.cs`
+    sets it back to 400, the status the released app shows a `detail` for. `UsageShould` pins it.
 
 ## Testing layers
 
@@ -499,8 +505,11 @@ the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; re
 on a card's flight time, its impact (`MotionSlamImpact`) inside the trick's hold, and `TableCues` plays `slam` (sound and
 pattern) in place of `card`. Both themes run their
 event motion at `MotionPace.Table` (1.2, the owner's pace): `HossThemes` applies `Paced` once, scaling the duration
-tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). The hand
-summary opens once the last trick has gone. `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
+tokens, never Quick, the reduced-motion fade, the loops, the shouts' pop or the easings (`MotionPaceShould`). A hand's
+last trick (taken as the table moves to the hand's end, `Overlay`) is held `CardMotion.LastTrickLinger` (1 s, the owner's,
+not paced) longer than the others, then gathered as usual; it is never laid out again. The hand summary opens once it has
+gone (`CardMotion.LastTakenTrick`), and so does the game-won screen after the game's last trick (#467: the table stays
+until then). `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
 and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
@@ -685,6 +694,10 @@ citations in [`docs/privacy-inventory.md`](docs/privacy-inventory.md). **Any cha
 (server or browser), logs, or sends to a third party (telemetry, cookies, localStorage keys, fonts, CDNs, a new
 feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Legal/PrivacyInventoryShould` and
 `Legal/PrivacyShould` fail on new browser storage, a third-party load in `App.razor`, or an unlisted feedback field.
+`Legal/PolicyDateShould` fails a change to the policy's stored items that leaves `OwnerDetails.EffectiveDate` where it was
+(#415; the record is `tests/Hoss.UiTests/Legal/privacy-stored-items.txt`). **That record changes only in a PR that
+moves the date**, which is the owner's: never re-record the list to make the test pass. Before an App Store submission, fill in
+[Before you submit](docs/ios-release.md#releasing).
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may
 scroll vertically (the no-scroll rule is for game screens; `Screens.CaptureAsync(..., scroll: true)`). The rules
