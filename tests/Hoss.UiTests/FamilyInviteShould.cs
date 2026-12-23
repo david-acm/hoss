@@ -125,7 +125,7 @@ public sealed class FamilyInviteShould : UiTest
   {
     FlagOn(tipJar: true);
     JSInterop.Setup<string?>("localStorage.getItem", "hoss-tip-prompt").SetResult(
-      JsonSerializer.Serialize(new { v = 1, winsSinceShown = 2, shownCount = 0, lastShownAt = (string?)null, lastCountedGame = Code - 1 }));
+      $$"""{"v":1,"winsSinceShown":2,"shownCount":0,"lastShownAt":null,"lastCountedGame":{{Code - 1}}}""");
 
     var cut = Open(BotsGame());
 
