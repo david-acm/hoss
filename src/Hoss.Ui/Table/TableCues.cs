@@ -129,7 +129,7 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
 
-  /// <summary>This cue without the deal's sounds and taps: while the pairing reveal holds the cards back (#444).</summary>
+  /// <summary>This cue without the deal's sounds and taps: while the pairing reveal holds the cards back (issue 444).</summary>
   public TableCue WithoutTheDeal() =>
     this with { Tones = [.. Tones.Where(t => t.Sound != Sound.Deal)], Buzzes = [.. Buzzes.Where(b => b.Pattern != Pattern.Deal)] };
 }
@@ -161,7 +161,7 @@ public static class TableCues
   /// </summary>
   /// <summary>
   /// Your dealt cards landing one by one (Hand: card i is the deal's (i * 4 + order)th, one deal step apart), timed from
-  /// the deal starting on screen: with a new hand, or when the pairing reveal releases the deal it held back (#444).
+  /// the deal starting on screen: with a new hand, or when the pairing reveal releases the deal it held back (issue 444).
   /// </summary>
   public static TableCue Deal(TableView view, CueTiming timing)
   {

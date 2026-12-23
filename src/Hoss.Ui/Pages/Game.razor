@@ -428,7 +428,7 @@
     if (cue.CollectEnds is { } collected)
       _collectEnds = now + collected;
     if (DealHeld)
-      cue = cue.WithoutTheDeal();   // no card is on screen yet: the deal's taps come as the reveal releases it (#444)
+      cue = cue.WithoutTheDeal();   // no card is on screen yet: the deal's taps come as the reveal releases it (issue 444)
     if (!cue.IsEmpty)
       _cue = cue;
   }
@@ -673,7 +673,7 @@
 
   /// <summary>
   /// The hand whose held deal the reveal released, and until when it is flying in: past bidding too, when a bot's Hoss
-  /// ended the bidding while the reveal was up (#444).
+  /// ended the bidding while the reveal was up (issue 444).
   /// </summary>
   private (int Hand, DateTimeOffset Until)? _releasedDeal;
 
