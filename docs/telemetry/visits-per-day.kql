@@ -1,0 +1,15 @@
+// Visits and devices per day (UTC), over 30 days: every visit id seen on a usage event, a milestone or an API request,
+// how many of those visits took a seat, and the distinct device ids (user_Id) among them. A visit is one page load or app
+// launch; a device is one browser or app install (docs/telemetry.md#devices), empty before the device id shipped. Curl
+// smoke games send neither and are not counted.
+let since = ago(30d);
+union
+  (customEvents | where timestamp > since and name startswith "Hoss."
+                | project timestamp, VisitId = tostring(customDimensions.VisitId), Device = user_Id,
+                          Seated = tostring(customDimensions.Milestone) == "PlayerJoined"),
+  (requests | where timestamp > since
+            | project timestamp, VisitId = tostring(customDimensions["hoss.visit_id"]), Device = user_Id, Seated = false)
+| where isnotempty(VisitId)
+| summarize Visits = dcount(VisitId), VisitsThatSat = dcountif(VisitId, Seated), Devices = dcountif(Device, isnotempty(Device))
+         by Day = bin(timestamp, 1d)
+| order by Day desc
