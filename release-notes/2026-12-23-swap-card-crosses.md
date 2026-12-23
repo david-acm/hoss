@@ -1,6 +1,6 @@
 ---
 id: 2026-12-23-swap-card-crosses
-title: No stray card on the table after a Hoss swap
+title: No stray card after a Hoss swap
 audience: players
 testers: Sit at a table where someone else goes Hoss and asks their partner for a card. Once the partner gives it, the face-down card should cross to the player going alone and disappear, never stay in the middle of the table.
 ---
