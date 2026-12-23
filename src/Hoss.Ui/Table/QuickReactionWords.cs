@@ -3,9 +3,10 @@ using Hoss.Features.QuickReactions;
 namespace Hoss.Ui.Table;
 
 /// <summary>
-/// The eight quick reactions (the QuickReactions feature flag) as the fan and the bubble show them: each id of
+/// The quick reactions (the QuickReactions feature flag) as the fan and the bubble show them: each id of
 /// <see cref="QuickReactions.All"/> with its shout and the mood its bubble is drawn in. An emoji alone carries the words a
-/// screen reader says for it.
+/// screen reader says for it. The classic table reactions (#370) are English idioms with no Spanish (owner's call):
+/// <see cref="EnglishOnly"/>.
 /// </summary>
 public static class QuickReactionWords
 {
@@ -19,7 +20,22 @@ public static class QuickReactionWords
     [QuickReactions.Phew] = (Shout.Only("😅", "Phew!"), ReactionMood.Groan),
     [QuickReactions.Party] = (Shout.Only("🎉", "Hooray!"), ReactionMood.Cheer),
     [QuickReactions.YourTurn] = ("Your turn!", ReactionMood.Tease),
+    [QuickReactions.JiminyChristmas] = ("Jiminy Christmas!", ReactionMood.Wow),
+    [QuickReactions.GoodNightNurse] = ("Good night nurse!", ReactionMood.Wow),
+    [QuickReactions.ForPetesSake] = ("For Pete's sake!", ReactionMood.Groan),
+    [QuickReactions.BlessYourHeart] = ("Bless your heart.", ReactionMood.Tease),
   };
+
+  /// <summary>
+  /// The reactions with no words in Spanish, in the fan's order: a Spanish fan leaves them out, and one said at the table
+  /// shows in the English that was said.
+  /// </summary>
+  public static IReadOnlyList<string> EnglishOnly { get; } =
+    [.. QuickReactions.All.Where(id => !SpanishShouts.Quick.ContainsKey(id))];
+
+  /// <summary>The reactions a fan in this language offers, in the fan's order.</summary>
+  public static IReadOnlyList<string> Offered(Text.Language language) =>
+    language == Text.Language.Spanish ? [.. QuickReactions.All.Except(EnglishOnly)] : QuickReactions.All;
 
   /// <summary>The shout for a reaction id (null for an id this build does not know: a newer server's, shown as nothing).</summary>
   public static Shout? ShoutOf(string reaction, Text.Language language = Text.Language.English) =>

@@ -27,8 +27,16 @@ public static class QuickReactions
   public const string Party = "party";
   public const string YourTurn = "your-turn";
 
+  // The classic table reactions (#370), English idioms. Added after the first eight, never between them: the released
+  // app (build 112) shows an id it doesn't know as nothing, and the bots' answers are seeded by a reaction's place here.
+  public const string JiminyChristmas = "jiminy-christmas";
+  public const string GoodNightNurse = "good-night-nurse";
+  public const string ForPetesSake = "for-petes-sake";
+  public const string BlessYourHeart = "bless-your-heart";
+
   /// <summary>Every reaction id, in the order the fan shows them; the hub accepts nothing else.</summary>
-  public static IReadOnlyList<string> All { get; } = [Nice, SorryPartner, WellPlayed, Oops, Eyes, Phew, Party, YourTurn];
+  public static IReadOnlyList<string> All { get; } =
+    [Nice, SorryPartner, WellPlayed, Oops, Eyes, Phew, Party, YourTurn, JiminyChristmas, GoodNightNurse, ForPetesSake, BlessYourHeart];
 
   public static bool IsKnown(string? reaction) => reaction is not null && All.Contains(reaction, StringComparer.Ordinal);
 }
