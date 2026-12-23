@@ -34,7 +34,7 @@ public sealed class SecurityPolicyShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=status]")).ToHaveTextAsync(MyTurn, new() { Timeout = 30_000 });
     await Assertions.Expect(page.Locator(Selectors.HandCards)).ToHaveCountAsync(6);
 
-    foreach (var path in new[] { "/privacy", "/support", "/how-to-play" })
+    foreach (var path in new[] { "/privacy", "/support", "/terms", "/how-to-play" })
     {
       await page.GotoAsync(path);
       await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
