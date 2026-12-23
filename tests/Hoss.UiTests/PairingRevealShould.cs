@@ -236,6 +236,49 @@ public sealed partial class PairingRevealShould : UiTest
   }
 
   [Fact]
+  public async Task DealTheHeldCardsInEvenWhenABotsHossEndedTheBiddingDuringThePairingReveal()
+  {
+    // #444: bots bid on while the reveal is up. When a Hoss ends the bidding before it is over (the dealer's partner,
+    // or an opponent and then the dealer passing), the table is past bidding once the cards show: they still fly in.
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, BiddingDealt() with { Stage = GameStage.SelectingTrump, CurrentSeat = 1 });
+
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=hand] [data-motion=dealt]").Count
+      .Should().Be(6, "the held deal flies in even though the bidding ended while it was held"));
+  }
+
+  [Fact]
+  public async Task FeelTheDealOnlyAsTheHeldCardsFlyIn()
+  {
+    // The deal's taps follow its cards: none while the reveal holds them back, each card's tap once they fly in.
+    var feedback = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-feedback.js");
+    feedback.SetupVoid("play", _ => true).SetVoidResult();
+    feedback.SetupVoid("want", _ => true).SetVoidResult();
+    var cut = Open(Dealt(GameStage.ReadyToDeal, dealer: 3));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
+
+    await PushAsync(cut, BiddingDealt());
+
+    cut.Find("[data-testid=pairing-reveal]");
+    DealTaps(feedback).Should().Be(0, "no card is on screen yet, so no card's tap");
+
+    Clock.Advance(PairingRevealRule.FallbackDuration);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=pairing-reveal]").Should().BeEmpty());
+    cut.WaitForAssertion(() => DealTaps(feedback).Should().Be(6, "one tap as each of Ana's six cards lands"));
+  }
+
+  private static int DealTaps(BunitJSModuleInterop feedback) =>
+    feedback.Invocations.Where(i => i.Identifier == "play")
+      .SelectMany(i => (IEnumerable<object>)i.Arguments[1]!)
+      .Count(b => (string)b.GetType().GetProperty("Pattern")!.GetValue(b)! == "deal");
+
+  [Fact]
   public void DealAtOnceWhenThePairingRevealIsDismissedEarly()
   {
     var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");
