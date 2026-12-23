@@ -194,8 +194,9 @@ jobs:
       # (infra/modules/telemetry-dashboard.bicep) show; this fails when they drift. Builds the module with bicep if present.
       - name: Script tests (telemetry queries)
         run: |
-          shellcheck tests/scripts/telemetry-queries.test.sh
+          shellcheck tests/scripts/telemetry-queries.test.sh tests/scripts/launch-scorecard.test.sh
           bash tests/scripts/telemetry-queries.test.sh
+          bash tests/scripts/launch-scorecard.test.sh   # needs a Kusto engine (KUSTO_URL): says it was skipped here
 
       - name: Script tests (coverage gate)
         run: |

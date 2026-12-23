@@ -407,6 +407,22 @@ public sealed class ReactionsShould
   }
 
   /// <summary>
+  /// The classic table reactions (#370) are said at the table by itself too, by people's seats and bots' alike, each in a
+  /// moment of its own mood (owner, Dec 23): English only, since a Spanish table has its own lists.
+  /// </summary>
+  [Fact]
+  public void SayTheClassicTableReactionsInTheirMoments()
+  {
+    TrickWords.Loser.Words.Should().Contain("For Pete's sake!");
+    GameOverWords.Lost.Words.Should().Contain("For Pete's sake!");
+    TrumpedWords.Victim.Words.Should().Contain("Good night nurse!");
+    CleanSweepWords.Theirs.Words.Should().Contain("Good night nurse!");
+    DoubleHossWords.Table.Words.Should().Contain("Jiminy Christmas!");
+    SwingWords.Theirs.Words.Should().Contain("Jiminy Christmas!");
+    SetWords.Theirs.Words.Should().Contain("Bless your heart.");
+  }
+
+  /// <summary>
   /// The owner-approved emoji: Unicode 6–11 single code points with emoji presentation of their own (no ZWJ
   /// sequence, skin tone or VS16, which fall back to a black glyph in the display face), none culturally loaded.
   /// </summary>

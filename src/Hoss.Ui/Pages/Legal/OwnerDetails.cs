@@ -26,8 +26,11 @@ public static class OwnerDetails
   /// </summary>
   public static readonly string? GameDataRetention = "kept until you ask us to remove them";
 
-  /// <summary>How long diagnostics and server logs are kept (the Log Analytics workspace is set to 30 days).</summary>
-  public static readonly string? TelemetryRetention = "30 days";
+  /// <summary>
+  /// How long diagnostics and server logs are kept: the Log Analytics workspace is set to 30 days, and its AppEvents table
+  /// (the game and usage events) to 90, for the launch scorecard (issue 310, docs/telemetry.md, Launch scorecard).
+  /// </summary>
+  public static readonly string? TelemetryRetention = "30 days (the game and usage events, 90 days)";
 
   /// <summary>Who Hoss is for, in particular whether children are an intended audience.</summary>
   public static readonly string? Audience = "Adults and teenagers 13 and over; Hoss is not directed at children under 13";

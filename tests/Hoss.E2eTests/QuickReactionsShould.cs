@@ -66,7 +66,7 @@ public sealed class QuickReactionsShould(HossAppFixture app)
 
       await page.Locator("[data-testid=my-badge]").ClickAsync();
 
-      await Assertions.Expect(page.Locator("[data-testid=reaction-fan] button")).ToHaveCountAsync(8);
+      await Assertions.Expect(page.Locator("[data-testid=reaction-fan] button")).ToHaveCountAsync(global::Hoss.Features.QuickReactions.QuickReactions.All.Count);
       await AssertInViewAsync(page, "[data-testid=reaction-fan]");
     });
 
