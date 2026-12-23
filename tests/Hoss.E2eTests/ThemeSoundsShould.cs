@@ -263,6 +263,31 @@ public sealed class ThemeSoundsShould(HossAppFixture app)
     heartbeat.LoudDb.Should().BeInRange(card.LoudDb - 6, card.LoudDb + 2, "about a card landing: it beats on and on");
   }
 
+  /// <summary>
+  /// The flatline that sounds as a hand on the line is lost (issue 372): one held tone in place of the loss's sound,
+  /// no louder than the sound it replaces, held on and then gone by the end onCue reports; the same in both themes.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task HoldTheFlatlineNoLouderThanTheLossItReplaces(string theme)
+  {
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var page = await OpenAsync(context);
+    await page.EvaluateAsync(Measure);
+
+    var flatline = await MeasureAsync(page, theme, "flatline");
+    var fail = await MeasureAsync(page, theme, "failbig");
+    var card = await MeasureAsync(page, theme, "card");
+
+    flatline.Nan.Should().BeFalse();
+    flatline.Peak.Should().BeInRange(0.005, 0.3, "it sounds, softly");
+    flatline.Before.Should().BeLessThan(0.0005, "it starts at its time");
+    flatline.After.Should().BeLessThan(flatline.Peak * 0.02, "it has died away by the end onCue reports");
+    flatline.LoudDb.Should().BeLessThanOrEqualTo(fail.LoudDb + 1, "never louder than the loss it replaces");
+    flatline.LoudDb.Should().BeGreaterThan(card.LoudDb - 6, "and still heard over the table");
+  }
+
   [Fact]
   public async Task SoundDifferentOnTheWoodenTableAndOnNeon()
   {

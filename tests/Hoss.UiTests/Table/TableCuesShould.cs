@@ -455,7 +455,7 @@ public sealed class TableCuesShould
   }
 
   [Fact]
-  public void HitHardAsTheDecidingCardLandsAndCalmTheMusicWithIt()
+  public void HitHardAsTheDecidingCardLandsThenBuzzThreeTimesAsYourBidIsMade()
   {
     // The sixth trick on the line: Ana's 10♥ trumps Ben's ace and makes the bid.
     var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
@@ -463,9 +463,26 @@ public sealed class TableCuesShould
 
     var cue = Cue(before, after);
 
-    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.TrickWon, Ms(1100)), new Buzz(Pattern.HandWon, Timing.Cards.TakenTrick));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Triumph, Timing.Cards.TakenTrick));
     cue.Tones.Should().Contain(new Tone(Sound.Card, Ms(400)), "the card still sounds like a card");
-    cue.Shifts.Should().Equal(new Shift(Mood.Calm, Ms(400)));
+    cue.Tones.Should().Contain(new Tone(Sound.Success, Timing.Cards.TakenTrick), "a win keeps its own sound");
+    cue.Tones.Select(t => t.Sound).Should().NotContain(Sound.Flatline);
+    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, Timing.Cards.TakenTrick));
+  }
+
+  [Fact]
+  public void FlatlineAsYourBidIsSetOnTheLastTrick()
+  {
+    // The sixth trick on the line: Ana's 10♠ can't beat Ben's ace, and the bid is set.
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+    var after = Scored(bidder: 0, bid: Bid.Four, taken: 3, points: -4) with { LastTrick = LastTrick(wonBy: 1, card: "10S") };
+
+    var cue = Cue(before, after);
+
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Flatline, Timing.Cards.TakenTrick));
+    cue.Tones.Should().Contain(new Tone(Sound.Flatline, Timing.Cards.TakenTrick));
+    cue.Tones.Select(t => t.Sound).Should().NotContain([Sound.Fail, Sound.FailBig], "the flatline is the loss's sound");
+    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, Timing.Cards.TakenTrick + TableCues.FlatlineLength));
   }
 
   [Fact]
@@ -487,8 +504,22 @@ public sealed class TableCuesShould
 
     var cue = Cue(lone, set);
 
-    cue.Buzzes.First().Should().Be(new Buzz(Pattern.Decisive, Ms(400)));
-    cue.Shifts.Should().Equal(new Shift(Mood.Calm, Ms(400)));
+    cue.Buzzes.Should().Equal(new Buzz(Pattern.Decisive, Ms(400)), new Buzz(Pattern.Flatline, Timing.Cards.TakenTrick));
+    cue.Tones.Should().Contain(new Tone(Sound.Flatline, Timing.Cards.TakenTrick));
+    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, Timing.Cards.TakenTrick + TableCues.FlatlineLength));
+  }
+
+  [Fact]
+  public void KeepTheResultPlainForASpectator()
+  {
+    var before = BeforeTrick() with { TricksTaken = new TricksView(NorthSouth: 3, EastWest: 2) };
+    var after = Scored(bidder: 0, bid: Bid.Four, taken: 3, points: -4) with { LastTrick = LastTrick(wonBy: 1, card: "10S") };
+
+    var cue = TableCues.For(TableView.For(before, null), TableView.For(after, null), Timing);
+
+    cue.Buzzes.Select(b => b.Pattern).Should().NotContain([Pattern.Decisive, Pattern.Flatline, Pattern.Triumph]);
+    cue.Tones.Select(t => t.Sound).Should().NotContain(Sound.Flatline);
+    cue.Shifts.Should().Equal(new Shift(Mood.Hush, Ms(400)), new Shift(Mood.Calm, Timing.Cards.TakenTrick));
   }
 
   [Fact]

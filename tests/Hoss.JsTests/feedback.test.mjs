@@ -314,12 +314,25 @@ test('beats a few heartbeats as a Hoss is called, the sound and the buzz togethe
   assert.equal(fx.hearts.doublehoss.beats > fx.hearts.hoss.beats, true, 'a Double Hoss beats a little longer');
 });
 
-test('beats faster on the brink until the deciding card calms it (issue 372)', async () => {
-  const { env, sounds, shift } = await beating();
+test('beats faster and faster on the brink until the deciding card hushes it (issue 372)', async () => {
+  const { env, fx, sounds, shift } = await beating();
+  const heard = [];
+  fx.onMood(name => heard.push(name));
   shift('brink');
-  shift('calm', 2000);
+  shift('hush', 3000);
   env.clock.advance(10000);
-  assert.deepEqual(sounds, [0, 750, 1500], 'every 750 ms, and none after calm');
+  assert.deepEqual(sounds, [0, 1000, 1920, 2766], 'a second apart at first, each beat 8% sooner, and none once hushed');
+  assert.deepEqual(heard, ['brink', 'hush'], 'the hush still reaches the music');
+});
+
+test('the brink\'s beat quickens to a floor and stays there (issue 372)', async () => {
+  const { env, fx, sounds, shift } = await beating();
+  shift('brink');
+  env.clock.advance(60000);
+  const gaps = sounds.slice(1).map((at, i) => at - sounds[i]);
+  gaps.slice(1).forEach((gap, i) => assert.ok(gap <= gaps[i], `beat ${i + 2} is no slower than the one before`));
+  assert.equal(Math.min(...gaps), fx.hearts.brink.fastest);
+  assert.equal(gaps.at(-1), fx.hearts.brink.fastest);
 });
 
 test('the brink stops beating on its own after 40 beats, if no calm ever comes (issue 372)', async () => {
@@ -383,4 +396,21 @@ test('the thrilling moments\' patterns: a lub-dub, and a hit harder than the sla
   fx.play([], [{ pattern: 'decisive', at: 400 }], 'wood');
   env.clock.advance(400);
   assert.deepEqual(env.vibrations, [{ at: 400, pattern: fx.patterns.decisive }]);
+});
+
+test('the result of a hand on the line: one long flatline buzz for a loss, three for a win (issue 372)', async () => {
+  const { env, fx } = await page();
+  const on = pattern => pattern.filter((_, i) => i % 2 === 0);
+  assert.equal(on(fx.patterns.flatline).length, 1, 'one buzz');
+  assert.ok(fx.patterns.flatline[0] >= 600, 'and a long one');
+  assert.equal(on(fx.patterns.triumph).length, 3, 'three buzzes');
+  fx.play([], [{ pattern: 'flatline', at: 0 }, { pattern: 'triumph', at: 2000 }], 'wood');
+  env.clock.advance(2000);
+  assert.deepEqual(env.vibrations, [{ at: 0, pattern: fx.patterns.flatline }, { at: 2000, pattern: fx.patterns.triumph }]);
+});
+
+test('the flatline is one held tone, the same at both tables, that lasts as long as the table waits for it (issue 372)', async () => {
+  const { fx } = await page();
+  assert.equal(fx.spans.wood.flatline, fx.spans.neon.flatline);
+  assert.ok(fx.spans.wood.flatline >= 1.6, 'TableCues.FlatlineLength calms the music once it has died away');
 });

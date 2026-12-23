@@ -68,6 +68,35 @@ public sealed class CelebrationsShould
     For(LastTrickToPlay(), Scored(bidder: 0, points: 5, northSouth: 23)).Should().BeNull("rarity keeps a celebration special");
   }
 
+  /// <summary>The sixth trick to play with the bid on the line: Ana's Four (or Ben's, with <paramref name="theirs"/>), three to two.</summary>
+  private static GameResponse OnTheLine(bool theirs = false) => LastTrickToPlay() with
+  {
+    WinningBid = theirs ? new BidView(2, 1, Bid.Four) : new BidView(1, 0, Bid.Four),
+    TricksTaken = theirs ? new TricksView(NorthSouth: 2, EastWest: 3) : new TricksView(NorthSouth: 3, EastWest: 2),
+  };
+
+  [Fact]
+  public void CelebrateMakingYourBidOnTheLastTrick()
+  {
+    var cue = For(OnTheLine(), Scored(bidder: 0, taken: 4, points: 4, northSouth: 22));
+
+    cue.Should().NotBeNull("a hand that came down to its last trick and went your way is worth a celebration (issue 372)");
+    Celebrations.BigWins.Should().Contain(cue!.Name);
+    cue.Label.Should().Be("MADE IT!");
+  }
+
+  [Fact]
+  public void CelebrateSettingTheirBidOnTheLastTrick()
+  {
+    For(OnTheLine(theirs: true), Scored(bidder: 1, taken: 3, points: -4))!.Label.Should().Be("SET 'EM!");
+  }
+
+  [Fact]
+  public void NeverCelebrateALossOnTheLastTrick()
+  {
+    For(OnTheLine(), Scored(bidder: 0, taken: 3, points: -4, northSouth: 14)).Should().BeNull();
+  }
+
   [Fact]
   public void StayStillOnTheFirstLook()
   {

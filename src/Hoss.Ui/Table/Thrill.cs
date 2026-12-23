@@ -4,22 +4,25 @@ using Hoss.Features.GetGame;
 namespace Hoss.Ui.Table;
 
 /// <summary>
-/// How the background music feels at the table (issue 372, docs/sound-and-haptics.md#thrilling-moments): hoss-music.js
-/// shifts the tune it plays (its level, a low-pass and a quiet drone in its key) to match.
+/// How the table feels (issue 372, docs/sound-and-haptics.md#thrilling-moments): hoss-music.js muffles the tune it plays
+/// (a low-pass, never louder) and hoss-feedback.js beats a heartbeat with it.
 /// </summary>
 public enum Mood
 {
   /// <summary>The tune as it is.</summary>
   Calm,
 
-  /// <summary>A lone hand, from the Hoss call to its last card: the music lifts and a low drone comes in under it.</summary>
+  /// <summary>A lone hand called: the tune a little muffled, a few heartbeats.</summary>
   Hoss,
 
-  /// <summary>A Double Hoss, from the overcall to its last card: lifted a little more, the drone pulsing.</summary>
+  /// <summary>A Double Hoss called: muffled a little more, a few more heartbeats.</summary>
   DoubleHoss,
 
-  /// <summary>The last trick with the hand still in the balance: the tune muffled, the drone pulsing quickly.</summary>
+  /// <summary>The last trick with the hand still in the balance: the tune deeply muffled, the heartbeat quickening.</summary>
   Brink,
+
+  /// <summary>The card that decided the hand has landed: still muffled, the heart stopped, until the result.</summary>
+  Hush,
 }
 
 /// <summary>The music shifting to <see cref="Mood"/>, <see cref="At"/> after the change is on screen.</summary>

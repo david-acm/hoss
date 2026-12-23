@@ -674,9 +674,9 @@ test('plays the tune through an open low-pass while the table is calm (issue 372
   assert.equal(toneOf(env).outputs[0], env.audio.made[0].destination, 'straight on to the speakers: no gain stage of its own');
 });
 
-test('muffles the tune a little for a Hoss, more for a Double Hoss, deep on the brink, and never louder (issue 372)', async () => {
+test('muffles the tune a little for a Hoss, more for a Double Hoss, deep on the brink and in the hush after it, and never louder (issue 372)', async () => {
   const { env, music } = await playing();
-  for (const [mood, cutoff] of [['hoss', 1400], ['doublehoss', 1100], ['brink', 650]]) {
+  for (const [mood, cutoff] of [['hoss', 1400], ['doublehoss', 1100], ['brink', 650], ['hush', 650]]) {
     music.mood(mood);
     assert.equal(music.state().mood, mood);
     assert.deepEqual(lastTarget(toneOf(env).frequency), ['target', cutoff, 0, 0.25]);

@@ -54,6 +54,9 @@ public enum Sound
 
   /// <summary>A heartbeat, lub-dub: hoss-feedback.js beats it with the moods (issue 372), never a cue of its own.</summary>
   Heartbeat,
+
+  /// <summary>A hand on the line went against your team: one held monitor tone in place of the loss's sound (issue 372).</summary>
+  Flatline,
 }
 
 /// <summary>The vibration patterns (navigator.vibrate), defined in hoss-feedback.js.</summary>
@@ -115,6 +118,12 @@ public enum Pattern
 
   /// <summary>The card that decided the hand lands: a heavy hit in place of its tap (issue 372).</summary>
   Decisive,
+
+  /// <summary>A hand on the line went against your team: one long buzz with the flatline (issue 372).</summary>
+  Flatline,
+
+  /// <summary>A hand on the line went your team's way: three buzzes with the celebration (issue 372).</summary>
+  Triumph,
 }
 
 /// <summary>How a reaction sounds for the viewer.</summary>
@@ -168,6 +177,9 @@ public static class TableCues
 {
   /// <summary>Taps closer than this are merged into one.</summary>
   public static readonly TimeSpan MinTapGap = TimeSpan.FromMilliseconds(40);
+
+  /// <summary>How long the flatline holds before the music opens up again (hoss-feedback.js's span for it, rounded down).</summary>
+  public static readonly TimeSpan FlatlineLength = TimeSpan.FromMilliseconds(1600);
 
   /// <summary>Your move's sound and pattern come this long after the moment they follow.</summary>
   public static readonly TimeSpan TurnGap = TimeSpan.FromMilliseconds(250);
