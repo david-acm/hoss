@@ -51,6 +51,9 @@ public enum Sound
 
   /// <summary>The right bar slammed on the felt: a card landing, much heavier.</summary>
   Slam,
+
+  /// <summary>A heartbeat, lub-dub: hoss-feedback.js beats it with the moods (issue 372), never a cue of its own.</summary>
+  Heartbeat,
 }
 
 /// <summary>The vibration patterns (navigator.vibrate), defined in hoss-feedback.js.</summary>
@@ -107,8 +110,8 @@ public enum Pattern
   /// <summary>Your move has waited 60 s: two thuds and a long buzz (the idle reminder's last, the strongest).</summary>
   NudgeLast,
 
-  /// <summary>The hand's last trick begins with the hand on the line: one heartbeat (issue 372).</summary>
-  Brink,
+  /// <summary>A heartbeat, lub-dub, in step with its sound: hoss-feedback.js beats it with the moods (issue 372).</summary>
+  Heartbeat,
 
   /// <summary>The card that decided the hand lands: a heavy hit in place of its tap (issue 372).</summary>
   Decisive,
@@ -210,10 +213,10 @@ public static class TableCues
   }
 
   /// <summary>
-  /// The thrilling moments of a change (issue 372): the music shifts when the table's <see cref="Thrill.MoodOf"/>
-  /// changes (to the brink as the last trick on the line is laid bare, back to calm as the hand's last card lands, else
-  /// at once); the brink's heartbeat; the card that decided the hand lands with a heavy hit in place of its tap. Both
-  /// buzzes are the seated viewer's only: a spectator gets the taps.
+  /// The thrilling moments of a change (issue 372): the table's mood shifts when its <see cref="Thrill.MoodOf"/> changes
+  /// (to the brink as the last trick on the line is laid bare, back to calm as the hand's last card lands, else at once;
+  /// hoss-feedback.js muffles the music and beats the heartbeat with it); the card that decided the hand lands with a
+  /// heavy hit in place of its tap, for the seated viewer only (a spectator gets the taps).
   /// </summary>
   private static TableCue Thrilled(TableView before, TableView after, TableCue cue, TimeSpan? lastCard)
   {
@@ -225,11 +228,7 @@ public static class TableCues
     var buzzes = cue.Buzzes.ToList();
     TimeSpan at;
     if (to == Mood.Brink)
-    {
       at = cue.CollectEnds ?? TimeSpan.Zero;
-      if (after.Seated)
-        buzzes.Add(new(Pattern.Brink, at));
-    }
     else if (lastCard is { } landed)
     {
       at = landed;

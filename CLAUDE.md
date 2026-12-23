@@ -467,9 +467,9 @@ vibrates: a light tap per card landing (your dealt cards, every card played, on 
 win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). The **feedback ladder** (`Table/Impact`:
 trick, Hoss, hand, big, game, from your team's side) picks a pattern per rung (wins rise, losses fall) and, for big hands
 and the game, the same motif a note further; the **thrilling moments** (#372, `Table/Thrill`: a lone hand from its call, the
-last trick on the line) shift the music (`TableCue.Shifts` → `play`'s fourth argument → `hoss-feedback.js` `onMood` →
-`hoss-music.js` `mood`: lifted with a drone on the tune's key, muffled on the brink, behind the Music switch; `settle`
-as the table closes), with a heartbeat (`brink`) and a hard hit for the card that decides the hand (`decisive`); the **idle reminder** (`Components/IdleReminder` + `wwwroot/hoss-reminder.js`)
+last trick on the line) muffle the music, never louder, and beat a heartbeat heard and felt together (`TableCue.Shifts` →
+`play`'s fourth argument, with the Sound and Vibration switches → `hoss-feedback.js`: `hearts` and `onMood` →
+`hoss-music.js` `mood`; `settle` as the table closes), and the card that decides the hand hits hard (`decisive`); the **idle reminder** (`Components/IdleReminder` + `wwwroot/hoss-reminder.js`)
 ticks and breathes the status banner 15/30/60 s into your move's wait, each tick firmer than the last (`IdleReminder.PatternOf`: `nudge`, `nudgeagain`, `nudgelast`), never with a sound. A big win plays one of six **celebrations** on the felt before the summary opens (`Table/Celebrations`, `Components/Celebration`, `wwwroot/hoss-celebrate.js`; a tap skips it), the game won one of three on the won screen; they follow Reactions. Sound and Vibration are on by default; on iOS (Safari 17+ and the app) the audio session is ambient, so the silent switch
 mutes the sounds and silent mode is vibration only.
 In the iOS app (no `navigator.vibrate` in WKWebView) the same scheduler hands each due pattern to the host's relay

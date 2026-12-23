@@ -18,8 +18,8 @@ namespace Hoss.Shell;
 /// (<c>doublehoss</c>: two more, ending harder); <c>handwon</c> / <c>handlost</c>: the success / warning notification;
 /// <c>bigwon</c>: success, then a heavy impact; <c>biglost</c>: the error notification; <c>win</c>: success, three heavy
 /// impacts rising, success again; <c>loss</c>: error, then one soft heavy impact; <c>slam</c> (the right bar hitting
-/// the felt): a full heavy impact, then a rigid one 65 ms later; <c>brink</c> (the hand's last trick on the line, issue 372):
-/// a heartbeat, medium then heavy 140 ms later; <c>decisive</c> (the card that decided the hand): a full heavy impact, then
+/// the felt): a full heavy impact, then a rigid one 65 ms later; <c>heartbeat</c> (issue 372, beaten with its sound while the music is
+/// muffled): medium then heavy 140 ms later; <c>decisive</c> (the card that decided the hand): a full heavy impact, then
 /// rigid ones fading at 135 and 225 ms. iOS plays nothing when the phone's
 /// system haptics are off, in Low Power Mode, or on a device without a Taptic Engine.
 /// </summary>
@@ -76,9 +76,9 @@ internal static class NativeHaptics
     ["loss"] = ("the error notification, then a soft heavy impact",
       new[] { Notify(0, UINotificationFeedbackType.Error), Impact(300, UIImpactFeedbackStyle.Heavy, 0.5) }),
     ["slam"] = ("a heavy impact, then a rigid one", new[] { Impact(0, UIImpactFeedbackStyle.Heavy, 1.0), Impact(65, UIImpactFeedbackStyle.Rigid, 0.6) }),
-    // The thrilling moments (issue 372): a heartbeat as the hand's last trick begins on the line, a hard hit and two
-    // fading aftershocks as the card that decided the hand lands.
-    ["brink"] = ("a heartbeat: a soft medium impact, then a firmer one", new[] { Impact(0, UIImpactFeedbackStyle.Medium, 0.5), Impact(140, UIImpactFeedbackStyle.Heavy, 0.8) }),
+    // The thrilling moments (issue 372): the heartbeat, in step with its sound, while the music is muffled; a hard hit
+    // and two fading aftershocks as the card that decided the hand lands.
+    ["heartbeat"] = ("a heartbeat: a soft medium impact, then a firmer one", new[] { Impact(0, UIImpactFeedbackStyle.Medium, 0.5), Impact(140, UIImpactFeedbackStyle.Heavy, 0.8) }),
     ["decisive"] = ("a hard heavy impact, then two fading rigid ones",
       new[] { Impact(0, UIImpactFeedbackStyle.Heavy, 1.0), Impact(135, UIImpactFeedbackStyle.Rigid, 0.7), Impact(225, UIImpactFeedbackStyle.Rigid, 0.4) }),
   };

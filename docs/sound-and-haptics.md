@@ -42,7 +42,7 @@ pace (`MotionPace.Table`, 1.2): the registry scales the tokens, so the taps stay
 | A stuck dealer | (only the bid tok) | none | A tease: the shout says it. |
 | Hand scored | `success` (made it, set them) or `fail` (set, they made it) as the summary opens (after the last trick has gone, like the shout); a **big** hand (a Hoss or Double Hoss made or set, the lead swinging) plays `successbig` / `failbig` instead; then `count`: one light ding as the score lands (`+ Count`: a counter bell on wood, a coin on neon) | the hand's rung, as the summary opens: `handwon` / `handlost`, `bigwon` / `biglost`, or `tricklost` when they made their bid; plus `trickwon` at the gather if your team took the last trick | The hand's one big verdict, then a single chime instead of a tick per point. |
 | Game over | `fanfare` or `fall`, at once (the game-won screen replaces the table); a spectator hears plain `success` / `fail` | `win` / `loss` (none for a spectator) | The longest patterns in the game. |
-| The hand's last trick begins with the hand on the line (below) | none (the music goes to the brink) | `brink`: one heartbeat (30, 110, 55 ms), as the fifth trick is gathered away | The table holds its breath: the next trick makes the bid or sets it. |
+| A Hoss or Double Hoss called; the hand's last trick on the line (Thrilling moments, below) | `heartbeat`: a low lub-dub, about a card's level, beating with the muffled music | `heartbeat` (30, 110, 55 ms), in step with each beat | The table holds its breath; the music muffles, never louder. |
 | The card that decides the hand lands (it ends a lone hand, or settles a hand on its last trick) | `card` or `slam` as usual | `decisive` (90, 45, 45, 45, 25 ms) in place of its tap | The thrilling moment's one hard hit; the hand's own verdict still follows as the summary opens. |
 | Your move arrives (bid, trump, swap, give, play, deal) | `turn`: a double knock on the tabletop on wood, two notes sliding up (660 → 880 Hz) on neon; 250 ms after the change's other sounds | `turn`: a double knock (35, 60, 35 ms) | Waiting for your input. Not on a scored hand or game over: the summary or the game-won screen is the cue. |
 | Your move has waited 15, 30 and 60 s (the idle reminder, below) | none | `nudge` / `nudgeagain` / `nudgelast`: firmer each time (below) | A reminder that grows firmer the longer the table waits. |
@@ -69,17 +69,20 @@ words. With Reactions off, the same tricks still get their success sound.
 
 ## Thrilling moments
 
-Issue 372: the table's most thrilling moments shift the music and get haptics of their own. `Table/Thrill` reads the
-music's **mood** from one view; `TableCues` compares the mood before and after a change and, when it differs, adds a
-shift to the cue (`TableCue.Shifts`), which `Game.razor` sends with it (`play(tones, buzzes, theme, shifts)`) and
-`hoss-feedback.js` passes on at its time to `hoss-music.js` (`onMood`).
+Issue 372: the table's most thrilling moments muffle the music and beat a heartbeat, heard and felt together. The
+owner's choices after hearing the first version (2026-12-23): no louder music ("Let's not increase volume"); keep the
+muffling and pair it with a heartbeat sound and a vibration in step with it. `Table/Thrill` reads the table's **mood**
+from one view; `TableCues` compares the mood before and after a change and, when it differs, adds a shift to the cue
+(`TableCue.Shifts`), which `Game.razor` sends with it (`play(tones, buzzes, theme, shifts)`, each shift carrying the
+Sound and Vibration switches). `hoss-feedback.js` passes the mood on at its time to `hoss-music.js` (`onMood`), which
+muffles the music, and beats that mood's heartbeat itself (`hearts`).
 
-| Moment | Mood, from → to | Music (`moods` in `hoss-music.js`) | Haptics |
+| Moment | Mood, from → to | Music (`moods` in `hoss-music.js`) | Heartbeat (`hearts`: sound and buzz together) |
 |---|---|---|---|
-| A Hoss called | the call (at once) → the lone hand's last card | `hoss`: lifted 1.35× (+2.6 dB) over 0.5 s; a quiet steady drone on the tune's key note, its fifth and octave | `hoss`, as before |
-| A Double Hoss called | the overcall → its last card | `doublehoss`: lifted 1.5× (+3.5 dB); the drone a little louder, throbbing 1.5 times a second | `doublehoss`, as before |
-| The last trick on the line (below) | the fifth trick gathered away (`CollectEnds`) → the hand's last card | `brink`: the tune muffled through an 800 Hz low-pass over about half a second, lifted 1.25×, the drone at its loudest and throbbing three times a second | `brink`: one heartbeat |
-| The card that decides the hand | lands (its landing time) → `calm` | back to `calm`: the low-pass opens within a few tenths of a second (the breath out), the lift and the drone settle over about a second | `decisive` in place of its tap |
+| A Hoss called | the call (at once) → the lone hand's last card | low-pass to 1400 Hz over about half a second | 4 beats, one a second, as the call lands |
+| A Double Hoss called | the overcall → its last card | low-pass to 1100 Hz | 6 beats, 0.9 s apart |
+| The last trick on the line (below) | the fifth trick gathered away (`CollectEnds`) → the hand's last card | low-pass to 650 Hz | a beat every 0.75 s until the deciding card (at most 40) |
+| The card that decides the hand | lands (its landing time) → `calm` | open again within a few tenths of a second (the breath out) | stops; `decisive` buzzes in place of the card's tap |
 
 - **On the line** (`Thrill.OnTheLine`): the hand's sixth trick while the bidding side has not made its bid, so winning it
   makes the bid and losing it sets them. A lone hand's sixth trick always is (it ends at its first lost trick); an
@@ -88,27 +91,26 @@ shift to the cue (`TableCue.Shifts`), which `Game.razor` sends with it (`play(to
 - **The deciding card** (`Thrill.Decides`): the card that ends a lone hand (its sixth trick won, or the trick that sets
   it), and the last card of a last trick on the line. It still sounds like a card (or the slam); only its tap becomes
   the hit. The hand's rung (`handwon`, `bigwon`…) follows as the summary opens, as before.
-- **The drone** holds the tune's key note (`keys`: D for the waltz and Silent Night and Deck the Halls, A for the night
-  shift, G for Jingle Bells), a triangle with a sine fifth and octave, so it sits under any of the tune's chords. It goes
-  into the tune's own gain, so it ducks, hides, fades and cross-fades with the tune, and a tune that starts later
-  (a carol handing over, the page shown again) starts in the table's mood with its own drone.
-- **Switches:** the shifts follow the **Music** switch (and the `Music` flag), not Sound or Vibration: with Sound and
-  Vibration off and Music on the table still sends them; with Music off it sends none, and the module is never loaded.
-  The two patterns follow Vibration like every other; a spectator gets the mood (it is the table's music) but not the
-  two patterns (the ladder's rule: a spectator gets the taps).
+- **Never louder:** the moods only move the music's low-pass; its level, the ducking and the per-tune gains are as
+  before. The heartbeat is its own cue (`heartbeat` in both themes' sets: a falling 110 Hz sine with its octave and a
+  puff of low noise, then a softer one 140 ms later, about a card's loudness, `ThemeSoundsShould`); the music does not
+  duck under it.
+- **Switches:** the muffling follows **Music**; the heartbeat's sound follows **Sound** and its buzz **Vibration**, as the
+  shift says. With all three off nothing is sent; with Music off the heartbeat still beats. A spectator gets the mood
+  and the heartbeat (they are the table's); `decisive` is the seated viewer's only, like the ladder. A hidden page
+  neither sounds nor vibrates the heartbeat.
 - **No catch-up bursts, no stale mood:** nothing shifts on the first look; a catch-up shifts once, to the latest mood.
-  When the table closes (leaving it, the game's end, a new page) `Game.razor` calls `settle("calm")`, which drops any
-  shift still on its way and calms the music, so a lone hand left mid-way never keeps it lifted on the landing page.
-- **Seasons and themes:** nothing about the files changes, so the carols in season and both theme tunes shift alike; a
-  theme change mid-moment carries the mood on to the other theme's tune.
-- **iOS app:** `brink` is a medium impact (0.5) then a heavy one (0.8) 140 ms later; `decisive` a full heavy impact,
-  then rigid ones at 135 ms (0.7) and 225 ms (0.4). iOS's own haptics setting still applies; on the web, Safari has no
-  vibration and the music still shifts.
-- Pinned by `ThrillShould` (the moods), `TableCuesShould` (the shifts' times, the heartbeat, the hit, a spectator),
-  `MusicMoodShould` (bUnit: sent with the cue behind the Music switch, settled as the table closes),
-  `tests/Hoss.JsTests/feedback.test.mjs` (the shifts on their timers, settle, the patterns) and `music.test.mjs` (the
-  lift, low-pass and drone per mood, the drone's key, a later tune starting in the mood, the drone stopping with its
-  tune).
+  When the table closes `Game.razor` calls `settle("calm")`, which drops any shift still on its way, stops the
+  heartbeat and opens the music, so a lone hand left mid-way never keeps it muffled on the landing page.
+- **Seasons and themes:** the files do not change, so the carols in season and both theme tunes muffle alike; a theme
+  change mid-moment carries the mood on to the other theme's tune.
+- **iOS app:** `heartbeat` is a medium impact (0.5) then a heavy one (0.8) 140 ms later; `decisive` a full heavy impact,
+  then rigid ones at 135 ms (0.7) and 225 ms (0.4).
+- Pinned by `ThrillShould` (the moods), `TableCuesShould` (the shifts' times, the hit, a spectator), `MusicMoodShould`
+  (bUnit: sent with the cue and the switches, settled as the table closes), `tests/Hoss.JsTests/feedback.test.mjs` (the
+  shifts on their timers, the heartbeat's beats, switches, hidden page and cap, settle, the patterns), `music.test.mjs`
+  (the low-pass per mood, never louder, a later tune starting in the mood) and the E2E `ThemeSoundsShould` (the
+  heartbeat's loudness).
 
 ## The feedback ladder
 
@@ -429,6 +431,7 @@ fail falls a major third, a bigger rung is one note further, the game is four no
 | `fanfare` | a quick autoharp strum, then the dulcimer up C5 E5 G5 C6 with a bell | level clear: C5 E5 G5, a held C6 with vibrato over a sparkling arpeggio |
 | `fall` | slow muted plucks G4 E♭4, then a low C dying on a thunk | game over: G4 E♭4 C4, slow, the last sinking with a wide wobble |
 | `slam` | the right bar slammed down: the card's slap, a deep tabletop thump, its wood ringing and a crack of splinters | the flick over a big kick drum dropping away, the noise channel's crash and a falling zap |
+| `heartbeat` | a low lub-dub (issue 372): the same at both tables | the same |
 
 How they are made: wood blocks, the knock and the bell are a few decaying sine partials (modal synthesis) with a
 little filtered noise; the strings are Karplus-Strong plucks, computed once per pitch into a small buffer and kept,
@@ -487,7 +490,7 @@ Vibration switch:
 | `win` | 20, 50, 28, 50, 36, 50, 48, 120, 180 | success, heavy impacts 0.6 / 0.8 / 1.0 at 220 / 330 / 440 ms, success at 640 ms |
 | `loss` | 140, 110, 260 | error, then a heavy impact (0.5) at 300 ms |
 | `slam` | 60, 45, 25 | a full heavy impact, then a rigid one (0.6) 65 ms later |
-| `brink` | 30, 110, 55 | a heartbeat: medium (0.5), then heavy (0.8) 140 ms later |
+| `heartbeat` | 30, 110, 55 | a heartbeat: medium (0.5), then heavy (0.8) 140 ms later |
 | `decisive` | 90, 45, 45, 45, 25 | a full heavy impact, then rigid ones at 135 ms (0.7) and 225 ms (0.4) |
 
   iOS plays nothing when the phone's system haptics are off, in Low Power Mode, or without a Taptic Engine; nothing

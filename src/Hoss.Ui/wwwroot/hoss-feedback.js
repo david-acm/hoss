@@ -1,6 +1,6 @@
 // Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
-// downloaded. Each theme has its own set of the same fourteen cues (cueSets): the wooden table plays paper, wood, brass
+// downloaded. Each theme has its own set of the same fifteen cues (cueSets; the heartbeat is one sound for both): the wooden table plays paper, wood, brass
 // and plucked strings, neon plays chiptune. A cue keeps its moment, timing and loudness in both; only the instrument
 // changes. Notes start within 300 ms (the game's fanfare and fall within 750 ms), start and end softly, and go through
 // one quiet master gain and a low-pass, so nothing is harsh; plucked strings and the bell ring out a little longer.
@@ -26,6 +26,7 @@ const listeners = new Set();
 const renewals = new Set();
 const moods = new Set(); // hoss-music.js: the table's thrilling moments (onMood)
 let moodTimers = [];
+let heart = null; // the next heartbeat's timer (hearts)
 const REVIVE = 1500; // ms back in view for the context to be running again before it is replaced
 
 // The vibration patterns (ms on, off, on…): light taps for cards, distinct shapes for your move, and the feedback
@@ -53,9 +54,9 @@ export const patterns = {
   loss: [140, 110, 260],
   // The right bar slammed on the felt: a heavy thud and a small aftershock, far more than a card's tap.
   slam: [60, 45, 25],
-  // The thrilling moments (issue 372): one heartbeat (lub-dub) as the hand's last trick begins with the hand on the line,
-  // and a heavy hit with two aftershocks as the card that decided the hand lands (in place of its tap).
-  brink: [30, 110, 55],
+  // The thrilling moments (issue 372): the heartbeat (lub-dub, with its sound: hearts) while the music is muffled, and a
+  // heavy hit with two aftershocks as the card that decided the hand lands (in place of its tap).
+  heartbeat: [30, 110, 55],
   decisive: [90, 45, 45, 45, 25],
 };
 
@@ -68,11 +69,11 @@ export function themeOf(theme) {
 export const spans = {
   wood: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.6, turn: 0.26, success: 0.9, fail: 0.45, hoss: 0.47,
-    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3,
+    successbig: 1.1, failbig: 0.75, fanfare: 1.5, fall: 1.1, slam: 0.3, heartbeat: 0.35,
   },
   neon: {
     deal: 0.07, card: 0.1, collect: 0.24, bid: 0.09, count: 0.3, turn: 0.25, success: 0.3, fail: 0.31, hoss: 0.46,
-    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3,
+    successbig: 0.45, failbig: 0.48, fanfare: 0.72, fall: 0.75, slam: 0.3, heartbeat: 0.35,
   },
 };
 
@@ -328,7 +329,19 @@ export function cueSets(ctx, out) {
   // (C5 E5 G5 C6) or the fall, slower. A Hoss call is the bid's sound four times, quickening.
   const C4 = 261.63, Eb4 = 311.13, G4 = 392, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
 
+  // A heartbeat (issue 372), the same at both tables: a low thump (lub), then a softer one (dub) 140 ms later, each a
+  // falling sine with a touch of its octave and a puff of low noise, so a phone's small speaker plays it too. In step
+  // with the heartbeat pattern (30 ms, 110 ms off, 55 ms).
+  const heartbeat = at => {
+    sine(at, 110, 0.16, 0.11, 52);
+    sine(at, 220, 0.06, 0.07, 140);
+    brush(at, 0.05, 300, 0.06, null, 0.8);
+    sine(at + 0.14, 100, 0.15, 0.08, 50);
+    sine(at + 0.14, 200, 0.05, 0.05, 130);
+  };
+
   const wood = {
+    heartbeat,
     deal: at => brush(at, 0.045, 2400, 0.16),
     card: at => {
       brush(at, 0.06, 1600, 0.22);
@@ -389,6 +402,7 @@ export function cueSets(ctx, out) {
   };
 
   const neon = {
+    heartbeat,
     // The card sounds, a little brighter, with a console's touch: a tick on the deal, a kick drum under the card, a
     // rising zap as the trick is gathered.
     deal: at => {
@@ -677,6 +691,36 @@ export function onMood(callback) {
   return () => moods.delete(callback);
 }
 
+/**
+ * The heartbeat that goes with each thrilling moment (issue 372): `beats` beats `every` ms from the shift on. A Hoss's
+ * few beats mark the call; the brink beats until the next mood (the deciding card) and at most 40 times. Each beat sounds
+ * and vibrates together, as the shift's Sound and Vibration switches say; a hidden page neither sounds nor vibrates.
+ */
+export const hearts = {
+  hoss: { beats: 4, every: 1000 },
+  doublehoss: { beats: 6, every: 900 },
+  brink: { beats: 40, every: 750 },
+};
+
+// Starts the heartbeat of `name` (none for calm), in place of any still beating.
+function beat(name, wants, theme) {
+  clearTimeout(heart);
+  heart = null;
+  const plan = hearts[name];
+  if (!plan || !(wants.sound || wants.vibration)) return;
+  let left = plan.beats;
+  const once = () => {
+    heart = null;
+    if (left-- <= 0) return;
+    if (!document.hidden) {
+      if (wants.sound) sound('heartbeat', theme);
+      if (wants.vibration && (host || canVibrate())) buzz('heartbeat');
+    }
+    heart = setTimeout(once, plan.every);
+  };
+  once();
+}
+
 /** Tells the music the table's mood now (each shift of play, when it is due). */
 export function mood(name) {
   if (typeof name !== 'string') return;
@@ -693,13 +737,16 @@ export function mood(name) {
 export function settle(name = 'calm') {
   moodTimers.forEach(clearTimeout);
   moodTimers = [];
+  clearTimeout(heart);
+  heart = null;
   mood(name);
 }
 
 /**
  * One change of the table: tones [{ sound, at }] and buzzes [{ pattern, at }], `at` in ms from now, the moment the
- * change is on screen and its animations start, in the theme on screen (its name: "wood", "neon"), and the music's mood
- * shifts [{ mood, at }] (issue 372). With reduced motion the deal's cards only fade in, so its taps become one; the
+ * change is on screen and its animations start, in the theme on screen (its name: "wood", "neon"), and the table's mood
+ * shifts [{ mood, at, sound, vibration }] (issue 372: the music muffles; the heartbeat sounds and vibrates as the two
+ * switches say). With reduced motion the deal's cards only fade in, so its taps become one; the
  * sounds stay (they are not motion).
  */
 export function play(tones, buzzes, theme, shifts = []) {
@@ -707,6 +754,7 @@ export function play(tones, buzzes, theme, shifts = []) {
     const timer = setTimeout(() => {
       moodTimers = moodTimers.filter(t => t !== timer);
       mood(s.mood);
+      beat(s.mood, s, theme);
     }, s.at);
     moodTimers.push(timer);
   });

@@ -598,14 +598,15 @@
   private string SoundSet => Flags.IsOn(HossFeatures.ThemeSounds) ? Themes.Current.Name : HossThemes.Neon.Name;
 
   /// <summary>
-  /// Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on, its music shifts with
-  /// Music on (issue 372: the music follows its own switch); nothing with all three off.
+  /// Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on, and its mood shifts
+  /// with any of Music, Sound and Vibration on (issue 372: the music muffles with Music on, the heartbeat sounds with
+  /// Sound on and beats with Vibration on, each shift saying which); nothing with all three off.
   /// </summary>
   private async Task PlayAsync(TableCue cue)
   {
     var tones = Settings.Sound ? cue.Tones : [];
     var buzzes = Settings.Vibration ? cue.Buzzes : [];
-    var shifts = Settings.Music ? cue.Shifts : [];
+    var shifts = Settings.Music || Settings.Sound || Settings.Vibration ? cue.Shifts : [];
     if (tones.Count == 0 && buzzes.Count == 0 && shifts.Count == 0)
       return;
     if (shifts.Count > 0)
@@ -618,7 +619,7 @@
         tones.Select(t => new ToneCall(t.Sound.ToString().ToLowerInvariant(), (int)t.At.TotalMilliseconds)).ToArray(),
         buzzes.Select(b => new BuzzCall(b.Pattern.ToString().ToLowerInvariant(), (int)b.At.TotalMilliseconds)).ToArray(),
         SoundSet,
-        shifts.Select(s => new ShiftCall(s.Mood.ToString().ToLowerInvariant(), (int)s.At.TotalMilliseconds)).ToArray());
+        shifts.Select(s => new ShiftCall(s.Mood.ToString().ToLowerInvariant(), (int)s.At.TotalMilliseconds, Settings.Sound, Settings.Vibration)).ToArray());
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
@@ -875,8 +876,8 @@
 
   private sealed record BuzzCall(string Pattern, int At);
 
-  /// <summary>One music mood shift as hoss-feedback.js's play takes it (issue 372).</summary>
-  private sealed record ShiftCall(string Mood, int At);
+  /// <summary>One mood shift as hoss-feedback.js's play takes it, with whether its heartbeat sounds and vibrates (issue 372).</summary>
+  private sealed record ShiftCall(string Mood, int At, bool Sound, bool Vibration);
 
   /// <summary>Whether this table has shifted the music's mood: then it settles it back to calm as it closes.</summary>
   private bool _shifted;

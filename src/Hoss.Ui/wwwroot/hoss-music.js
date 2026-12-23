@@ -17,11 +17,10 @@
 //   through and then another, cross-fading as one ends; shuffled each round, never the same carol twice in a row. The
 //   two seasonal playlists share the round, so a theme change keeps the same carol, in the other theme's style, and the
 //   carols still to come in the round (#351).
-// - The table's thrilling moments (issue 372, Table/Thrill.cs) shift the tune that plays, never the file (`moods`): a
-//   lone hand lifts it a few dB with a quiet drone on the tune's own key note under it (a Double Hoss lifts it more and
-//   the drone pulses); the hand's last trick on the line muffles it through a low-pass while the drone pulses quickly;
-//   back to calm the tune opens up at once and the drone dies away. hoss-feedback.js passes the moods on (onMood), so
-//   they follow the Music switch, not the Sound one.
+// - The table's thrilling moments (issue 372, Table/Thrill.cs) muffle the tune that plays through a low-pass, never
+//   louder (`moods`): a little for a lone hand, from the Hoss call to its last card (a Double Hoss a little more), deep
+//   on the hand's last trick on the line; back to calm it opens up at once. hoss-feedback.js passes the moods on
+//   (onMood) and beats the heartbeat that goes with them; the muffling follows the Music switch.
 // Best effort throughout: no audio, a file that will not load or decode, just stays quiet; nothing here throws.
 
 import { audioContext, onCue, onMood, onRenew } from './hoss-feedback.js';
@@ -66,39 +65,26 @@ const gains = {
   'deck-the-halls-arcade': 2.37,
   'jingle-bells-arcade': 1.96,
 };
-// The moods (issue 372): `lift` the music's gain over its level, `cutoff` the low-pass (Hz; OPEN lets everything
-// through), `drone` the drone's level (in the file's own scale, so a tune's gain applies to it too), `pulse` how fast the
-// drone throbs (Hz, 0 for a steady drone); `level` and `filter` are the time constants (s) the shift moves with.
+// The moods (issue 372): `cutoff` the low-pass (Hz; OPEN lets everything through) and `filter` the time constant (s)
+// the shift moves with. Never a change of level: the owner's choice (2026-12-23), the tune only muffles.
 const OPEN = 20000;
 export const moods = {
-  calm: { lift: 1, cutoff: OPEN, drone: 0, pulse: 0, level: 0.4, filter: 0.08 },
-  hoss: { lift: 1.35, cutoff: OPEN, drone: 0.035, pulse: 0, level: 0.5, filter: 0.3 },
-  doublehoss: { lift: 1.5, cutoff: OPEN, drone: 0.05, pulse: 1.5, level: 0.4, filter: 0.3 },
-  brink: { lift: 1.25, cutoff: 800, drone: 0.065, pulse: 3, level: 0.25, filter: 0.25 },
+  calm: { cutoff: OPEN, filter: 0.08 },
+  hoss: { cutoff: 1400, filter: 0.25 },
+  doublehoss: { cutoff: 1100, filter: 0.25 },
+  brink: { cutoff: 650, filter: 0.25 },
 };
-// Each tune's key note (Hz), which the drone holds with its fifth and octave: D, A, D, D and G.
-export const keys = {
-  'brass-rail-waltz': 146.83,
-  'night-shift': 110,
-  'silent-night-folk': 146.83,
-  'deck-the-halls-folk': 146.83,
-  'jingle-bells-folk': 98,
-  'silent-night-arcade': 146.83,
-  'deck-the-halls-arcade': 146.83,
-  'jingle-bells-arcade': 98,
-};
-const THROB = 0.4; // how deep the drone's pulse goes (its gain swings between 1 - 2 * THROB and 1)
 const FADE = 1.5; // out, and the outgoing half of the theme cross-fade
 const START = 0.05; // in: just enough to avoid a click, so the music comes in cleanly (#335)
 const HIDE = 0.6; // out when the page is hidden
 const DUCK = 0.45; // about -7 dB under a cue
-const CALM = new Set(['deal', 'card', 'collect', 'bid']); // too small and too frequent to duck for
+const CALM = new Set(['deal', 'card', 'collect', 'bid', 'heartbeat']); // too small and too frequent to duck for (the heartbeat beats under the muffled tune)
 const NEXT = 2.5; // a carol hands over to the next this long before its file ends (the files fade out over 2.5 s)
 const LOADING = 20000; // ms a tune may take to fetch and decode before it is given up (a stuck context can hang decoding)
 
 let wanted = null; // the tune or playlist Layout/MusicPlayer asked for, or null
-let bus = null; // { ctx, duck: GainNode -> lift: GainNode -> tone: low-pass } -> ctx.destination
-let current = null; // { name, source, gain, origin, drone } playing (origin: context time at the tune's start)
+let bus = null; // { ctx, duck: GainNode -> tone: low-pass } -> ctx.destination
+let current = null; // { name, source, gain, origin } playing (origin: context time at the tune's start)
 let feeling = 'calm'; // the table's mood (mood()), kept for the next tune when none plays
 let stopped = null; // { name, at } the tune that last stopped and where it was (seconds into it)
 let duckUntil = 0;
@@ -247,13 +233,12 @@ function load(ctx, name) {
 function output(ctx) {
   if (!bus || bus.ctx !== ctx) {
     const duck = ctx.createGain();
-    const lift = ctx.createGain();
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
     tone.frequency.value = Math.min(OPEN, ctx.sampleRate / 2);
     tone.Q.value = 0.7;
-    duck.connect(lift).connect(tone).connect(ctx.destination);
-    bus = { ctx, duck, lift, tone };
+    duck.connect(tone).connect(ctx.destination);
+    bus = { ctx, duck, tone };
   }
   return bus;
 }
@@ -271,52 +256,12 @@ function toward(param, value, constant, now) {
   param.setTargetAtTime(value, now, constant);
 }
 
-// The tune's drone, made the first time a mood wants it: the key note (triangle), its fifth and octave (sines), through
-// a level and a throb (an LFO on its gain) into the tune's own gain, so it fades, hides and cross-fades with the tune.
-function droneOf(playing) {
-  if (playing.drone) return playing.drone;
-  const ctx = bus.ctx;
-  const now = ctx.currentTime;
-  const level = ctx.createGain();
-  level.gain.setValueAtTime(0, now);
-  const throb = ctx.createGain();
-  throb.gain.setValueAtTime(1, now);
-  const depth = ctx.createGain();
-  depth.gain.setValueAtTime(0, now);
-  const lfo = ctx.createOscillator();
-  lfo.frequency.setValueAtTime(0.1, now);
-  lfo.connect(depth).connect(throb.gain);
-  const root = keys[playing.name] ?? 146.83;
-  const voices = [['triangle', 1, 1], ['sine', 1.5, 0.5], ['sine', 2, 0.3]].map(([type, ratio, loud]) => {
-    const osc = ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(root * ratio, now);
-    const amount = ctx.createGain();
-    amount.gain.setValueAtTime(loud, now);
-    osc.connect(amount).connect(level);
-    osc.start(now);
-    return osc;
-  });
-  level.connect(throb).connect(playing.gain);
-  lfo.start(now);
-  playing.drone = { level, throb, depth, lfo, oscillators: [...voices, lfo] };
-  return playing.drone;
-}
-
-// Shapes the tune playing to the table's mood: its lift, the low-pass and its drone.
+// Shapes the tune playing to the table's mood: the low-pass.
 function shape() {
   if (!bus || !current) return;
   try {
     const m = moods[feeling];
-    const now = bus.ctx.currentTime;
-    toward(bus.lift.gain, m.lift, m.level, now);
-    toward(bus.tone.frequency, Math.min(m.cutoff, bus.ctx.sampleRate / 2), m.filter, now);
-    if (m.drone === 0 && !current.drone) return;
-    const drone = droneOf(current);
-    toward(drone.level.gain, m.drone, m.level, now);
-    toward(drone.lfo.frequency, Math.max(m.pulse, 0.1), m.level, now);
-    toward(drone.depth.gain, m.pulse > 0 ? THROB : 0, m.level, now);
-    toward(drone.throb.gain, m.pulse > 0 ? 1 - THROB : 1, m.level, now);
+    toward(bus.tone.frequency, Math.min(m.cutoff, bus.ctx.sampleRate / 2), m.filter, bus.ctx.currentTime);
   } catch {
     // The tune plays on as it is.
   }
@@ -358,7 +303,7 @@ function start(ctx, name, buffer) {
   } else {
     source.start(now, at);
   }
-  current = { name, source, gain, origin: now - at, drone: null };
+  current = { name, source, gain, origin: now - at };
   if (!loop) handOver(current, buffer.duration);
   shape();
 }
@@ -386,7 +331,7 @@ function handOver(playing, duration) {
 
 function stop(fade) {
   if (!current) return;
-  const { name, source, gain, origin, timer, drone } = current;
+  const { name, source, gain, origin, timer } = current;
   const ctx = bus.ctx;
   const now = ctx.currentTime;
   clearTimeout(timer);
@@ -402,7 +347,6 @@ function stop(fade) {
     gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + fade);
     source.stop(now + fade + 0.05);
-    drone?.oscillators.forEach(osc => osc.stop(now + fade + 0.05));
     source.onended = () => {
       gain.disconnect();
       // Keep only the decoded tunes that may play again soon (a decoded loop is several MB, a carol more).
