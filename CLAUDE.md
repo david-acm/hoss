@@ -684,7 +684,8 @@ citations in [`docs/privacy-inventory.md`](docs/privacy-inventory.md). **Any cha
 feedback field) updates `Privacy.razor` and that inventory in the same PR**; `Legal/PrivacyInventoryShould` and
 `Legal/PrivacyShould` fail on new browser storage, a third-party load in `App.razor`, or an unlisted feedback field.
 `Legal/PolicyDateShould` fails a change to the policy's stored items that leaves `OwnerDetails.EffectiveDate` where it was
-(#415; the record is `tests/Hoss.UiTests/Legal/privacy-stored-items.txt`); before an App Store submission, fill in
+(#415; the record is `tests/Hoss.UiTests/Legal/privacy-stored-items.txt`). **That record changes only in a PR that
+moves the date**, which is the owner's: never re-record the list to make the test pass. Before an App Store submission, fill in
 [Before you submit](docs/ios-release.md#releasing).
 Owner-only facts (operator, contact email, jurisdiction, region, retention, audience, effective date) live in
 `OwnerDetails.cs`; while any is `null` the pages show highlighted placeholders and a draft notice. These pages may

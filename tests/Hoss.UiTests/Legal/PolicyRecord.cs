@@ -39,8 +39,9 @@ public sealed record PolicyRecord(DateOnly Effective, IReadOnlyList<string> Stor
     if (current.Effective == recorded.Effective)
       return changed
         ? $"The privacy policy's stored items changed ({Changes(added, removed)}) but its effective date is still " +
-          $"{Written(recorded.Effective)}. Move OwnerDetails.EffectiveDate (the owner's date) and record the new list in " +
-          "tests/Hoss.UiTests/Legal/privacy-stored-items.txt."
+          $"{Written(recorded.Effective)}. Move OwnerDetails.EffectiveDate (the owner's date). Leave " +
+          "tests/Hoss.UiTests/Legal/privacy-stored-items.txt as it is: it changes only in the PR that moves the date, " +
+          "and this test then prints the new record."
         : null;
 
     if (current.Effective < recorded.Effective)

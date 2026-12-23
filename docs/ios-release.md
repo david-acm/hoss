@@ -248,12 +248,14 @@ The App Store Connect lines are the owner's: only the owner can see or change th
 ```markdown
 ## Before you submit: <version> (build <N>)
 
-**Flags live in production** (`az appconfig feature list --name "$STORE" --auth-mode login -o table`, no label = prod;
-an unset flag is its default in `HossFeatures`, `docs/feature-flags.md`)
+**Flags live in production** (`az appconfig feature list --name "$STORE" --label '\0' --auth-mode login -o table`: prod
+reads the flags with no label, and without `--label` the list mixes in dev's; an unset flag is its default in
+`HossFeatures`, `docs/feature-flags.md`)
 - [ ] Each flag that is on in prod works in this build (a flag the build doesn't know does nothing; one it shows needs
       the build's screens and words ready): <flags on>
-- [ ] `TipJar` on: the tip products (`com.davidacm.hoss.tip.coffee`, `.pizza`, `.feast`, `NativeTipStore.ProductIds`)
-      are attached to this version in App Store Connect, each Ready to Submit (owner)
+- [ ] `TipJar` on: each tip product (`com.davidacm.hoss.tip.coffee`, `.pizza`, `.feast`, `NativeTipStore.ProductIds`)
+      is Approved in App Store Connect; a product that is new since the last release is attached to this version
+      instead, so it goes to review with it (owner)
 - [ ] No flag needs to be switched before or after the release; or, which and when: <…>
 
 **Public claims** (true of this build and of what is live)
@@ -261,6 +263,9 @@ an unset flag is its default in `HossFeatures`, `docs/feature-flags.md`)
 - [ ] Nothing sold: the privacy policy says "we don't sell your data", and tips are optional and handled by Apple
 - [ ] Source: nothing calls Hoss open source while `LICENSE` reserves all rights (support page, README, store text)
 - [ ] The store listing (`store/<locale>/*.txt`) and the review notes (`store/review-notes.txt`) match the build
+- [ ] The iOS build shows no Ko-fi or other outside payment link (tips there are Apple's in-app purchases only:
+      `Tips.OutsideLink`, and pages the app opens in Safari carry `from=ios`, #420)
+- [ ] The privacy policy and the terms say the same about what is collected (a tip, an email, a name, a message)
 
 **Privacy policy** (`/privacy`, `src/Hoss.Ui/Pages/Legal/Privacy.razor`)
 - [ ] Its effective date (`OwnerDetails.EffectiveDate`) is on or after the last change to what it describes
