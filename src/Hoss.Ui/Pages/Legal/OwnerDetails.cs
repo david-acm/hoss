@@ -28,7 +28,7 @@ public static class OwnerDetails
 
   /// <summary>
   /// How long diagnostics and server logs are kept: the Log Analytics workspace is set to 30 days, and its AppEvents table
-  /// (the game and usage events) to 90, for the launch scorecard (#310, docs/telemetry.md#launch-scorecard).
+  /// (the game and usage events) to 90, for the launch scorecard (issue 310, docs/telemetry.md, Launch scorecard).
   /// </summary>
   public static readonly string? TelemetryRetention = "30 days (the game and usage events, 90 days)";
 
