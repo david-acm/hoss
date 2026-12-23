@@ -128,6 +128,10 @@ public sealed record TableCue(IReadOnlyList<Tone> Tones, IReadOnlyList<Buzz> Buz
   public static TableCue None { get; } = new([], []);
 
   public bool IsEmpty => Tones.Count == 0 && Buzzes.Count == 0;
+
+  /// <summary>This cue and <paramref name="other"/> as one, from the same moment: taps too close together merge.</summary>
+  public TableCue With(TableCue other) =>
+    new([.. Tones, .. other.Tones], TableCues.Merge([.. Buzzes, .. other.Buzzes]), CollectEnds ?? other.CollectEnds);
 }
 
 /// <summary>The theme's timings the cues follow: the same tokens the card motion and the deal animate with.</summary>
