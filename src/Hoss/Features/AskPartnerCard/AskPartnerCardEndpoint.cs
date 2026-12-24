@@ -21,7 +21,13 @@ public static class AskPartnerCardEndpoint
   public static (Results<Ok<AskPartnerCardResponse>, Rejected>, Events, GameChanged?) Post(
     [AsParameters] Request request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game) =>
-    Move.Answer(game, AskPartnerCardDecider.Decide(request.Command, game), (after, _) =>
-      new AskPartnerCardResponse(
-        request.GameId, request.PlayerId, request.Body.Request, request.Body.Suit, after.Stage, after.CurrentSeat!.Value.Number));
+    Move.Answer(game, AskPartnerCardDecider.Decide(request.Command, game), (after, _) => Response(request, after));
+
+  private static AskPartnerCardResponse Response(Request request, HossGame after) => new(
+    GameId: request.GameId,
+    PlayerId: request.PlayerId,
+    Request: request.Body.Request,
+    Suit: request.Body.Suit,
+    Stage: after.Stage,
+    CurrentSeat: after.CurrentSeat!.Value.Number);
 }

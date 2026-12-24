@@ -21,8 +21,14 @@ public static class PlaceBidEndpoint
   public static (Results<Ok<PlaceBidResponse>, Rejected>, Events, GameChanged?) Post(
     [AsParameters] Request request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game) =>
-    Move.Answer(game, PlaceBidDecider.Decide(request.Command, game), (after, _) =>
-      new PlaceBidResponse(
-        request.GameId, request.PlayerId, request.Body.Bid, after.Stage, after.CurrentSeat!.Value.Number,
-        after.WinningBid?.PlayerId.Value, after.WinningBid?.Bid));
+    Move.Answer(game, PlaceBidDecider.Decide(request.Command, game), (after, _) => Response(request, after));
+
+  private static PlaceBidResponse Response(Request request, HossGame after) => new(
+    GameId: request.GameId,
+    PlayerId: request.PlayerId,
+    Bid: request.Body.Bid,
+    Stage: after.Stage,
+    CurrentSeat: after.CurrentSeat!.Value.Number,
+    WinnerPlayerId: after.WinningBid?.PlayerId.Value,
+    WinningBid: after.WinningBid?.Bid);
 }
