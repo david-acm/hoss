@@ -42,6 +42,7 @@ builder.Services.AddSingleton(RelayKey.New());
 var tipsWebLink = Tips.WebLinkFrom(builder.Configuration["Tips:WebLink"]);   // Hoss's Ko-fi page unless configured
 var configuredAppStore = builder.Configuration["AppStore:Url"];
 var appStoreUrl = configuredAppStore is null ? AppStoreListing.DefaultUrl : AppStoreListing.Parse(configuredAppStore);
+builder.Services.AddHossApiAddress();   // where the pages call the API and the hub: Api:Address, else where this server listens
 builder.Services.AddHossUi(tipsWebLink: tipsWebLink, appStoreUrl: appStoreUrl);
 
 var app = builder.Build();

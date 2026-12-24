@@ -66,7 +66,7 @@ public sealed class AppStoreButtonShould : UiTest
   [Fact]
   public void HideDownloadButtonInsideTheNativeIosApp()
   {
-    Services.AddSingleton(new ExternalLinks(ApiAddress.SameOrigin, _ => Task.CompletedTask));
+    Services.AddSingleton(new ExternalLinks(open: _ => Task.CompletedTask));
     EmulateIosMobile(true);
 
     var cut = Render<Home>();

@@ -28,14 +28,16 @@ address from `NavigationManager`, which in a web view is the app's own origin (`
   - `SeatToken` (header, `New`, `Hash`) is shared; `Proves` became `SeatedPlayer.Proves(token)` in `Hoss`.
   - `ProblemTitles` holds the two non-rule ProblemDetails titles; `SeatGuard.Title` and `DatabaseUnavailable.Title`
     point at them. `SubmitFeedback.MaxMessageLength`/`MaxContextLength`; the decider's constants point at them.
-- **The API address is a host setting.** `AddHossUi(apiAddress, openLink)`: `ApiAddress` is the page's own origin when
-  `apiAddress` is null (the web host, unchanged) or the configured server; `GameSession`'s `HttpClient` and
-  `GameHubClient`'s hub URL resolve against it. Every session shares one `HttpClientHandler` (each platform's own HTTP
-  stack: `SocketsHttpHandler` on the server, the native one on iOS) in place of `IHttpClientFactory`.
+- **The API address is a host setting.** `ApiAddress` is the host's own, for every page alike: the iOS app passes the
+  server's to `AddHossUi(apiAddress, openLink)`; the web host registers its own (`Hoss.Web/HostApiAddress`: the
+  `Api:Address` setting, else the address it listens on; #477, until then the page's own origin). `GameSession`'s
+  `HttpClient`, `GameHubClient`'s hub URL and `ConnectionStatus` resolve against it. Every session shares one
+  `HttpClientHandler` (each platform's own HTTP stack: `SocketsHttpHandler` on the server, the native one on iOS) in
+  place of `IHttpClientFactory`.
 - **Links out of the game are a host setting too.** `ExternalLinks` / `Components/ExternalLink` render GitHub and the
   table's privacy/support links as a new tab on the web; a host with no tabs passes `openLink` and gets the address
-  (a site path resolved against `ApiAddress`) to open in the system browser. The landing page's privacy/support
-  links stay plain in-app links.
+  (a site path resolved against the site's address: the app's `apiAddress`, the page's origin on the web) to open in
+  the system browser. The landing page's privacy/support links stay plain in-app links.
 - **Guarded** by `Hoss.UiTests/PortableUiShould`: `Hoss.Ui` references no `Hoss`, Polecat, Wolverine, JasperFx, SqlClient
   or ASP.NET Core assembly beyond the components and the SignalR client; `Hoss.Shared` references only the base class
   library; neither project file names a framework reference or a server project; and no file in `Hoss.Ui` picks a

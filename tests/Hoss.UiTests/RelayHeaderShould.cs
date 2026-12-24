@@ -17,7 +17,7 @@ public class RelayHeaderShould
   {
     var key = new RelayKey("the-hosts-key");
     var api = new Recording();
-    await using var services = Ui(api, services => services.AddSingleton(key).AddHossUi());
+    await using var services = Ui(api, services => services.AddSingleton(key).AddSingleton(new ApiAddress(new Uri("https://api.example/"))).AddHossUi());
 
     await services.CreateScope().ServiceProvider.GetRequiredService<GameSession>().CreateGameAsync();
 
@@ -27,7 +27,7 @@ public class RelayHeaderShould
   [Fact]
   public async Task Send_the_hosts_relay_key_on_the_live_connection()
   {
-    await using var services = Ui(new Recording(), services => services.AddSingleton(new RelayKey("the-hosts-key")).AddHossUi());
+    await using var services = Ui(new Recording(), services => services.AddSingleton(new RelayKey("the-hosts-key")).AddSingleton(new ApiAddress(new Uri("https://api.example/"))).AddHossUi());
     var options = new HttpConnectionOptions();
 
     services.CreateScope().ServiceProvider.GetRequiredService<GameHubClient>().Prepare(options);

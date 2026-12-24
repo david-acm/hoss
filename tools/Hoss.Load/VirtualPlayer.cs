@@ -2,7 +2,6 @@ using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Features.SummaryReady;
 using Hoss.Ui;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.Extensions.Logging;
 
@@ -139,18 +138,10 @@ public sealed class VirtualPlayer : IAsyncDisposable
 
   /// <summary>The real hub client, addressed at the target, its negotiate timed like any other call.</summary>
   private sealed class LoadHubClient(Uri target, HubLog log, Measurements measurements, TimeProvider clock)
-    : GameHubClient(new LoadNavigation(target), log, new ApiAddress(target))
+    : GameHubClient(new ApiAddress(target), log)
   {
     protected override void ConfigureConnection(HttpConnectionOptions options) =>
       options.HttpMessageHandlerFactory = inner => new MeasuringHandler(measurements, clock) { InnerHandler = inner };
-  }
-
-  /// <summary>The page's address: the hub client resolves nothing against it (the API address is set), but needs one.</summary>
-  private sealed class LoadNavigation : NavigationManager
-  {
-    public LoadNavigation(Uri target) => Initialize(target.ToString(), target.ToString());
-
-    protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
   }
 
   /// <summary>Counts the hub client's "No live updates" lines: its only sign that a connect failed.</summary>

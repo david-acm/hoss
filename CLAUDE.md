@@ -108,12 +108,14 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
                               WhatsNewMemory (the notes this device has seen, localStorage hoss-whats-new),
                               Components/WhatsNewList + WhatsNewSheet (the landing page's What's new),
-                              HossUi.AddHossUi(apiAddress, openLink, share, haptic): ApiAddress (API + hub at the page's origin
-                              unless a host sets the server's), ExternalLinks (Components/ExternalLink: a new tab on the web,
+                              HossUi.AddHossUi(apiAddress, openLink, share, haptic): ApiAddress (API, hub and connection check:
+                              the host's own setting), ExternalLinks (the addresses players see or share,
+                              at the page's origin on the web; Components/ExternalLink: a new tab on the web,
                               the host's opener in the app), Sharing (the lobby's INVITE: the browser's Web Share
                               API on the web, the host's share sheet in the app) and Haptics (Layout/HostHaptics: the
                               browser vibrates on the web, the host's native haptics in the app)
-src/Hoss.Web/                 ASP.NET host: Program.cs, Components/App.razor, Components/LinkPreview (the title, description and
+src/Hoss.Web/                 ASP.NET host: Program.cs, HostApiAddress.cs (where the pages call the API: Api:Address, set by Bicep in
+                              Azure, else the address the server listens on), Components/App.razor, Components/LinkPreview (the title, description and
                               Open Graph tags of the first HTML, from the route alone, always on playhoss.app), appsettings, Telemetry.cs (OpenTelemetry ->
                               Application Insights, only with APPLICATIONINSIGHTS_CONNECTION_STRING; Blazor's spans and meters;
                               UseHossVisits), HossLogProcessor.cs (milestone and usage lines -> customEvents Hoss.<Name> with

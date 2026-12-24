@@ -146,7 +146,7 @@ public class LessonHoldShould(AppFixture fixture) : IntegrationTest(fixture)
     return screen;
   }
 
-  private sealed class Screen(Func<IAlbaHost> host) : GameHubClient(new ChaosNavigation(), NullLogger<GameHubClient>.Instance)
+  private sealed class Screen(Func<IAlbaHost> host) : GameHubClient(new ApiAddress(ChaosIngress.BaseAddress), NullLogger<GameHubClient>.Instance)
   {
     public async Task<LessonHoldOutcome> HoldAsync(int gameId, JoinGameResponse seat, bool hold) =>
       await HoldForLessonAsync(gameId, seat.PlayerId, seat.SeatToken, hold) ?? throw new InvalidOperationException("no live connection");

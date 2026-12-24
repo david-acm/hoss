@@ -4,7 +4,6 @@ using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui;
 using Hoss.Ui.Table;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.Extensions.Logging;
@@ -284,7 +283,7 @@ public sealed class ChaosPlayer : IAsyncDisposable
 /// The real <see cref="GameHubClient"/>, its connection handed to the in-memory host through <see cref="ChaosIngress"/>
 /// (the client's transport hook), retrying on a short beat. Long polling: the in-memory test server has no WebSockets.
 /// </summary>
-public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient> log, ChaosOutage? outage = null) : GameHubClient(new ChaosNavigation(), log)
+public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient> log, ChaosOutage? outage = null) : GameHubClient(new ApiAddress(ChaosIngress.BaseAddress), log)
 {
   protected override void ConfigureConnection(HttpConnectionOptions options)
   {
@@ -294,14 +293,6 @@ public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient
 
   /// <summary>Reconnects (and retries a failed rejoin) at once, a short beat apart, so no experiment waits on SignalR's 2-30 s schedule.</summary>
   protected override TimeSpan RetryDelay(int retry) => TimeSpan.FromMilliseconds(50);
-}
-
-/// <summary>The circuit's <see cref="NavigationManager"/>: the app at <see cref="ChaosIngress.BaseAddress"/>.</summary>
-public sealed class ChaosNavigation : NavigationManager
-{
-  public ChaosNavigation() => Initialize(ChaosIngress.BaseAddress.ToString(), ChaosIngress.BaseAddress.ToString());
-
-  protected override void NavigateToCore(string uri, bool forceLoad) => Uri = ToAbsoluteUri(uri).ToString();
 }
 
 /// <summary>
