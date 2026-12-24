@@ -4,20 +4,34 @@
 // The devices: A and B on the web (B joins A's table by invite and code), C new in week 2 (at the very start of the
 // week), A back in week 2; two iOS build 112 launches (no device id, I1 tips); the live smoke run (device e2e5e0ce-...,
 // one of its visits sent its invite before its device id); a curl smoke game (no visit); A's rematch seats both people
-// in A's one request. Device ids: A aaaaaaaa-..., B bbbbbbbb-..., C cccccccc-..., the smoke run e2e5e0ce-....
+// in A's one request. Deploy tests from before the smoke run had its device id (17:06 UTC on Dec 23): the web visits vD1-vD5
+// at one table, two with random devices. vS6 is a later smoke visit that never sent the id; vE1 is a person's invite, opened
+// without a device id away from any smoke run. The app launch vI0 began before the release and won a rematch after it.
+// Device ids: A aaaaaaaa-..., B bbbbbbbb-..., C cccccccc-..., the smoke run e2e5e0ce-....
 let customEvents = datatable(timestamp: datetime, name: string, user_Id: string, customDimensions: dynamic) [
+  datetime(2026-12-23T01:05:00Z), "Hoss.AppVisit", "", dynamic({"Usage":"AppVisit","VisitId":"vI0"}),
+  datetime(2026-12-23T01:28:00Z), "Hoss.RematchStarted", "", dynamic({"Milestone":"RematchStarted","GameId":"98","NewGameId":"106","VisitId":"vI0"}),
+  datetime(2026-12-23T01:28:00Z), "Hoss.PlayerJoined", "", dynamic({"Milestone":"PlayerJoined","GameId":"106","Seat":"0","VisitId":"vI0"}),
+  datetime(2026-12-23T01:46:00Z), "Hoss.GameWon", "", dynamic({"Milestone":"GameWon","GameId":"106","Team":"NorthSouth"}),
+  datetime(2026-12-23T06:05:00Z), "Hoss.PlayerJoined", "dddddddd-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"107","Seat":"0","VisitId":"vD1"}),
+  datetime(2026-12-23T06:05:05Z), "Hoss.InviteOpened", "", dynamic({"Usage":"InviteOpened","VisitId":"vD5"}),
+  datetime(2026-12-23T06:05:10Z), "Hoss.JoinByCode", "dddddddd-0000-4000-8000-000000000002", dynamic({"Usage":"JoinByCode","VisitId":"vD2"}),
+  datetime(2026-12-23T06:05:11Z), "Hoss.PlayerJoined", "dddddddd-0000-4000-8000-000000000002", dynamic({"Milestone":"PlayerJoined","GameId":"107","Seat":"1","VisitId":"vD2"}),
+  datetime(2026-12-23T06:05:20Z), "Hoss.PlayerJoined", "", dynamic({"Milestone":"PlayerJoined","GameId":"107","Seat":"2","VisitId":"vD3"}),
+  datetime(2026-12-24T09:00:00Z), "Hoss.InviteOpened", "", dynamic({"Usage":"InviteOpened","VisitId":"vE1"}),
+  datetime(2026-12-25T06:00:50Z), "Hoss.InviteOpened", "", dynamic({"Usage":"InviteOpened","VisitId":"vS6"}),
   datetime(2026-12-23T01:08:59Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"99","Seat":"0","VisitId":"vA0"}),
-  datetime(2026-12-23T10:00:00Z), "Hoss.GameCreated", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"GameCreated","GameId":"100","VisitId":"vA1"}),
-  datetime(2026-12-23T10:00:01Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"100","Seat":"0","VisitId":"vA1"}),
-  datetime(2026-12-23T10:01:00Z), "Hoss.InviteOpened", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Usage":"InviteOpened","VisitId":"vB1"}),
-  datetime(2026-12-23T10:01:30Z), "Hoss.JoinByCode", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Usage":"JoinByCode","VisitId":"vB1"}),
-  datetime(2026-12-23T10:02:00Z), "Hoss.PlayerJoined", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Milestone":"PlayerJoined","GameId":"100","Seat":"1","VisitId":"vB1"}),
-  datetime(2026-12-23T10:30:00Z), "Hoss.GameWon", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Milestone":"GameWon","GameId":"100","Team":"EastWest","VisitId":"vB1"}),
-  datetime(2026-12-23T10:31:00Z), "Hoss.RematchStarted", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"RematchStarted","GameId":"100","NewGameId":"101","VisitId":"vA1"}),
-  datetime(2026-12-23T10:31:00Z), "Hoss.GameCreated", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"GameCreated","GameId":"101","VisitId":"vA1"}),
-  datetime(2026-12-23T10:31:00Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"101","Seat":"0","VisitId":"vA1"}),
-  datetime(2026-12-23T10:31:00Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"101","Seat":"1","VisitId":"vA1"}),
-  datetime(2026-12-23T11:00:00Z), "Hoss.GameWon", "", dynamic({"Milestone":"GameWon","GameId":"101","Team":"NorthSouth"}),
+  datetime(2026-12-23T18:00:00Z), "Hoss.GameCreated", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"GameCreated","GameId":"100","VisitId":"vA1"}),
+  datetime(2026-12-23T18:00:01Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"100","Seat":"0","VisitId":"vA1"}),
+  datetime(2026-12-23T18:01:00Z), "Hoss.InviteOpened", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Usage":"InviteOpened","VisitId":"vB1"}),
+  datetime(2026-12-23T18:01:30Z), "Hoss.JoinByCode", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Usage":"JoinByCode","VisitId":"vB1"}),
+  datetime(2026-12-23T18:02:00Z), "Hoss.PlayerJoined", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Milestone":"PlayerJoined","GameId":"100","Seat":"1","VisitId":"vB1"}),
+  datetime(2026-12-23T18:30:00Z), "Hoss.GameWon", "bbbbbbbb-0000-4000-8000-000000000002", dynamic({"Milestone":"GameWon","GameId":"100","Team":"EastWest","VisitId":"vB1"}),
+  datetime(2026-12-23T18:31:00Z), "Hoss.RematchStarted", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"RematchStarted","GameId":"100","NewGameId":"101","VisitId":"vA1"}),
+  datetime(2026-12-23T18:31:00Z), "Hoss.GameCreated", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"GameCreated","GameId":"101","VisitId":"vA1"}),
+  datetime(2026-12-23T18:31:00Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"101","Seat":"0","VisitId":"vA1"}),
+  datetime(2026-12-23T18:31:00Z), "Hoss.PlayerJoined", "aaaaaaaa-0000-4000-8000-000000000001", dynamic({"Milestone":"PlayerJoined","GameId":"101","Seat":"1","VisitId":"vA1"}),
+  datetime(2026-12-23T19:00:00Z), "Hoss.GameWon", "", dynamic({"Milestone":"GameWon","GameId":"101","Team":"NorthSouth"}),
   datetime(2026-12-23T09:00:00Z), "Hoss.AppVisit", "", dynamic({"Usage":"AppVisit","VisitId":"vI1"}),
   datetime(2026-12-23T09:01:00Z), "Hoss.GameCreated", "", dynamic({"Milestone":"GameCreated","GameId":"102","VisitId":"vI1"}),
   datetime(2026-12-23T09:01:00Z), "Hoss.PlayerJoined", "", dynamic({"Milestone":"PlayerJoined","GameId":"102","Seat":"0","VisitId":"vI1"}),

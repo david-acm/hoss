@@ -35,6 +35,9 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>The feedback inbox's key in the tests (a test may switch the inbox off; each test starts with it on).</summary>
   public const string InboxKey = "inbox-key-of-the-tests-0123456789-abcdefghijklmnopqrstuvwxyz";
 
+  /// <summary>The container's SQL Server, for a test that opens its own connection.</summary>
+  public string ConnectionString => _sql.GetConnectionString();
+
   public IAlbaHost Host { get; private set; } = null!;
 
   /// <summary>What the realtime handler pushed, in place of the real hub context.</summary>

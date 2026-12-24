@@ -80,7 +80,7 @@ game updates to our own server only.
 `src/Hoss.Web/Telemetry.cs`, details in [`telemetry.md`](telemetry.md). Server side only; there is no Application
 Insights browser script.
 
-- Requests (path and query, status, duration, user agent; not `/health/*`), SQL and HTTP dependencies, Wolverine and
+- Requests (path and query, status, duration, user agent; not `/health/*`), SQL dependencies (not the routine background polling) and HTTP dependencies, Wolverine and
   Polecat spans and metrics, exceptions, standard metrics. Aggregated metrics with fixed tags and no game, seat, player
   or visit (`src/Hoss/Telemetry`): turn duration, bot queue wait and lateness, the game hub's open connections; and
   ASP.NET Core's Hosting, Kestrel and SignalR connection meters (`Telemetry.ServerMeters`).

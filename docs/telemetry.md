@@ -13,7 +13,7 @@ The wiring is one file, `src/Hoss.Web/Telemetry.cs`.
 | Signal | Source | Where it lands (App Insights / workspace table) |
 |---|---|---|
 | Incoming HTTP requests (API and the Blazor circuit; not the `/health/*` probes nor the long-lived `/hubs/*` connections) | distro (ASP.NET Core) | `requests` / `AppRequests` |
-| SQL Server calls (Polecat, Wolverine's outbox) | distro (SqlClient) | `dependencies` / `AppDependencies` |
+| SQL Server calls (Polecat, Wolverine's outbox) made for a request, a push or a bot's turn; of the background polling only the failed and the slow calls ([Cost](#cost)) | distro (SqlClient), `BackgroundSqlProcessor` | `dependencies` / `AppDependencies` |
 | Outgoing HTTP calls (not the host's own `/hubs/*` negotiate) | distro (HttpClient) | `dependencies` / `AppDependencies` |
 | Blazor: circuits, page navigations and the button a click ran (`HandleEvent`), so a click is the root of the API call it makes | `Microsoft.AspNetCore.Components`, `...Components.Server.Circuits` activity sources (.NET 10) | `dependencies` / `requests`, in the circuit's trace |
 | Blazor metrics (circuits open, render and event durations) | `Microsoft.AspNetCore.Components`, `...Components.Lifecycle`, `...Components.Server.Circuits` meters | `customMetrics` / `AppMetrics` |
@@ -222,6 +222,13 @@ Pinned by `tests/Hoss.WebTests/Chaos/ConcurrencyStormShould` (`Log_*` and `Still
   sampled period still adds up.
 - Logs are **not** sampled with the traces (`EnableTraceBasedLogsSampler = false`): every domain line arrives.
   Volume is held down by the log levels above instead.
+- **The background database polling is not sent** (`BackgroundSqlProcessor`). Wolverine and Polecat poll the database
+  around the clock, players or not, and those spans were about 200 MB a day in December 2026, most of what production
+  sent. Left out: a SQL call with no parent span, and Wolverine's `wolverine_node_assignments` check with its SQL calls,
+  when it succeeded in under 250 ms. Kept: every SQL call made for a request, a push or a bot's turn, and any
+  background call that failed or took 250 ms or longer. So a count or an average over the background calls that are
+  left says nothing about how many ran or how fast they usually are; the database's own metrics (`sqldb-hoss` →
+  Metrics) do.
 - Everything lands in the Log Analytics workspace, whose **0.5 GB/day cap** and 30-day retention cover
   Application Insights too; `AppEvents` alone keeps 90 days for the [launch scorecard](#launch-scorecard), which
   Application Insights tables get at no charge.
@@ -583,6 +590,11 @@ week. Weeks are UTC and start at the App Store release of 1.0 (build 112): week 
 visit), never a bot or a curl smoke game, and never the live smoke run (its device id, `SmokeDevice`, is in the query's
 `leftOut` list, with every visit that sent it; a device of yours or a tester's can go there too).
 
+**The smoke run without its id.** It holds that id since Dec 23, 2026 at 17:06 UTC; the deploys between the release and
+then ran as ordinary browsers. The query therefore counts no web visit from before 17:06 (every web game of those hours
+was a smoke run's; a real web visit then would be lost too), and after it no web visit without a device id within a
+minute of a smoke run. App launches are never left out this way.
+
 | The number | Columns | How to read it |
 |---|---|---|
 | Installs | (none) | Not in telemetry. App Store Connect → App Analytics, week by week. |
@@ -614,7 +626,7 @@ day-90 numbers by Mar 22 (copy the panel's rows), or keep `AppEvents` longer: ab
 retention price for the days past 90.
 
 **Tested on sample telemetry:** `tests/scripts/launch-scorecard.test.sh` runs the query on a Kusto engine over
-`tests/telemetry/launch-scorecard.sample.kql` (a rematch, the smoke run, build 112 launches, a tip, the second before
+`tests/telemetry/launch-scorecard.sample.kql` (a rematch, the smoke run with and without its device id, build 112 launches, one open since before the release, a tip, the second before
 the release and a week's first second) and compares the rows with `launch-scorecard.expected.csv`. It needs `KUSTO_URL` (the free Kusto emulator,
 `mcr.microsoft.com/azuredataexplorer/kustainer-linux`); without it, as in CI, it says it was skipped.
 
@@ -622,7 +634,7 @@ the release and a week's first second) and compares the rows with `launch-scorec
 // The 90-day launch scorecard (#310): one row per launch week, the numbers the day-90 review decides on (supporter
 // unlock, Arcade pitch, search ads test). Weeks are UTC, from the App Store release of 1.0 (build 112): week 1 runs from
 // Dec 23, 2026 01:09 UTC (Dec 22, 8:09 PM ET) and week 13 ends on day 91. Only seats a person took count: bots, curl smoke games (no visit) and
-// the live smoke run (its device id, below) drop out. A player is a device id (user_Id, docs/telemetry.md#devices), or a
+// the live smoke run (its device id, below, and its earlier runs without one) drop out. A player is a device id (user_Id, docs/telemetry.md#devices), or a
 // visit where none was sent: iOS build 112 sends none, so there each app launch that sat down is one player.
 // Installs are not in telemetry: App Store Connect, App Analytics. How to read it: docs/telemetry.md#launch-scorecard.
 let launch = datetime(2026-12-23T01:09:00Z);
@@ -631,12 +643,27 @@ let raw = materialize(customEvents
   | where timestamp >= launch and name startswith "Hoss."
   | extend VisitId = tostring(customDimensions.VisitId), Milestone = tostring(customDimensions.Milestone),
            GameId = toint(customDimensions.GameId), Seat = toint(customDimensions.Seat));
-let leftVisits = raw | where user_Id in (leftOut) and isnotempty(VisitId) | distinct VisitId;
+// App launches, from a day before the release: one open since then still plays on in week 1.
+let appVisits = customEvents
+  | where timestamp >= launch - 1d and name == "Hoss.AppVisit"
+  | distinct VisitId = tostring(customDimensions.VisitId)
+  | where isnotempty(VisitId);
+// The smoke run holds its device id since Dec 23, 2026 17:06 UTC. Until then its browsers look like players, and every
+// web game since the release was one of its own, so no web visit before that counts. Since then, one of its pages can
+// still leave before it sends the id: a web visit without a device within a minute of the smoke run is its own.
+let smokeMarked = datetime(2026-12-23T17:06:00Z);
+let smokeMinutes = raw | where user_Id == tostring(leftOut[0]) | distinct Minute = bin(timestamp, 1m)
+  | mv-expand Near = pack_array(Minute - 1m, Minute, Minute + 1m) to typeof(datetime) | distinct Near;
+let leftVisits = union
+    (raw | where user_Id in (leftOut) and isnotempty(VisitId) | distinct VisitId),
+    (raw | where isnotempty(VisitId) and VisitId !in (appVisits)
+      | summarize Start = min(timestamp), Device = max(user_Id) by VisitId
+      | where Start < smokeMarked or (isempty(Device) and bin(Start, 1m) in (smokeMinutes))
+      | project VisitId);
 let ev = materialize(raw
   | where user_Id !in (leftOut) and VisitId !in (leftVisits)
   | extend Player = case(isnotempty(user_Id), user_Id, isnotempty(VisitId), strcat("visit:", VisitId), ""),
            Week = bin_at(timestamp, 7d, launch));
-let appVisits = ev | where name == "Hoss.AppVisit" and isnotempty(VisitId) | distinct VisitId;
 // A rematch seats every person of the old game in the presser's request, so its joins carry one visit: count its seats,
 // not its players (they were counted at their own join).
 let rematches = ev | where Milestone == "RematchStarted" | distinct GameId = toint(customDimensions.NewGameId);

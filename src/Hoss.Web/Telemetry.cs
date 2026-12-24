@@ -42,6 +42,8 @@ public static class Telemetry
     // Milestone lines and usage events become customEvents Hoss.<Name>, with their visit (HossLogProcessor). Registered
     // before the distro so it runs ahead of the exporter's batch processor, which reads the line later on its own thread.
     services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddProcessor(new HossLogProcessor()));
+    // The background database polling is left out, ahead of the exporter for the same reason.
+    services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new BackgroundSqlProcessor()));
 
     services.AddOpenTelemetry()
       // Requests, HttpClient and SQL client dependencies, logs and standard metrics come with the distro.
