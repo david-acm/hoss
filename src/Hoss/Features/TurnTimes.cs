@@ -11,7 +11,9 @@ namespace Hoss.Features;
 /// </summary>
 public static class TurnTimes
 {
-  public static bool Times(HttpChain chain) => chain.Method.HandlerType == typeof(PlayCard.PlayCardEndpoint);
+  /// <summary>Every endpoint that writes to a game; <see cref="TurnMetrics"/> skips the events that are not a turn.</summary>
+  public static bool Times(HttpChain chain) =>
+    chain.Method.Method.GetParameters().Any(p => p.ParameterType == typeof(HossGame) && p.IsDefined(typeof(WriteAggregateAttribute), true));
 
   public static void AfterCommit(HossGame game, Events events, TurnMetrics turns) => turns.Record(game, events);
 }

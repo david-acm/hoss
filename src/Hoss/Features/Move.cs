@@ -13,7 +13,7 @@ public static class Move
 {
   public static (Results<Ok<TResponse>, Rejected>, Events, GameChanged?) Answer<TResponse>(
     HossGame game, IReadOnlyList<object> decided, Func<HossGame, IReadOnlyList<object>, TResponse> respond) =>
-    decided.OfType<IHossError>().FirstOrDefault() is { } error
-      ? (new Rejected(game.GameId.Value, error), new Events(), null)
+    Rejected.From(decided, game.GameId.Value) is { } rejected
+      ? (rejected, new Events(), null)
       : (TypedResults.Ok(respond(HossGame.Fold(game, decided), decided)), new Events(decided), new GameChanged(game.GameId.Value));
 }

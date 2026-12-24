@@ -2,7 +2,6 @@
 #pragma warning disable
 using Hoss.Features;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
 using Wolverine.Http;
@@ -17,15 +16,13 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Hoss.Features.TablesFull _tablesFull;
-        private readonly Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> _loggerOfRejection;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_games_with_bots(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.TablesFull tablesFull, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> loggerOfRejection, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_games_with_bots(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.TablesFull tablesFull, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _tablesFull = tablesFull;
-            _loggerOfRejection = loggerOfRejection;
             _outboxedSessionFactory = outboxedSessionFactory;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -45,7 +42,7 @@ namespace Internal.Generated.WolverineHandlers
                 if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfJoinGameResponseAndProblemHttpResult, var polecatOp, var gameChanged) = Hoss.Features.PlayWithBots.PlayWithBotsEndpoint.Post(command, _tablesFull, httpContext, _loggerOfRejection);
+                (var resultsOfOkOfJoinGameResponseAndRejectedAndProblemHttpResult, var polecatOp, var gameChanged) = Hoss.Features.PlayWithBots.PlayWithBotsEndpoint.Post(command, _tablesFull, httpContext);
 
                 if (polecatOp != null)
                 {
@@ -62,7 +59,7 @@ namespace Internal.Generated.WolverineHandlers
                 // Save all pending changes to this Polecat session
                 await documentSession.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
 
-                await resultsOfOkOfJoinGameResponseAndProblemHttpResult.ExecuteAsync(httpContext).ConfigureAwait(false);
+                await resultsOfOkOfJoinGameResponseAndRejectedAndProblemHttpResult.ExecuteAsync(httpContext).ConfigureAwait(false);
                 
                 // Have to flush outgoing messages just in case Marten did nothing because of https://github.com/JasperFx/wolverine/issues/536
                 await Wolverine.Persistence.FlushOutgoingMessages.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);

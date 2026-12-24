@@ -324,30 +324,35 @@ public class TurnMetricsShould
     using var listener = new Capture(metrics);
     var shuffler = new Shuffler(new Random(42));
     using var bots = new BotMetrics(clock);
-    var log = NullLogger<Hoss.Features.Rejection>.Instance;
 
     var game = ReadyTable(100008);
-    var (_, dealEvents, _) = DealHandEndpoint.Post(100008, new DealHand(new PlayerId(2)), shuffler, game, metrics, log);
+    var (_, dealEvents, _) = DealHandEndpoint.Post(100008, new DealHand(new PlayerId(2)), shuffler, game);
+    TurnTimes.AfterCommit(game, dealEvents, metrics);
     game = HossGame.Fold(game, dealEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, log);
+    var (_, bidEvents, _) = PlaceBidEndpoint.Post(new(100008, 3, new BidRequest(Bid.Hoss)), game);
+    TurnTimes.AfterCommit(game, bidEvents, metrics);
     game = HossGame.Fold(game, bidEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, 2, new BidRequest(Bid.Pass), game, metrics, log);
+    var (_, passEvents, _) = PlaceBidEndpoint.Post(new(100008, 2, new BidRequest(Bid.Pass)), game);
+    TurnTimes.AfterCommit(game, passEvents, metrics);
     game = HossGame.Fold(game, passEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, trumpEvents, _) = SelectTrumpEndpoint.Post(100008, 3, new TrumpRequest(Suit.Hearts), game, metrics, log);
+    var (_, trumpEvents, _) = SelectTrumpEndpoint.Post(new(100008, 3, new TrumpRequest(Suit.Hearts)), game);
+    TurnTimes.AfterCommit(game, trumpEvents, metrics);
     game = HossGame.Fold(game, trumpEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, askEvents, _) = AskPartnerCardEndpoint.Post(100008, 3, new PartnerCardBody(PartnerCardRequest.BestCard, null, game.Hands[new Seat(2)][0]), game, metrics, log);
+    var (_, askEvents, _) = AskPartnerCardEndpoint.Post(new(100008, 3, new PartnerCardBody(PartnerCardRequest.BestCard, null, game.Hands[new Seat(2)][0])), game);
+    TurnTimes.AfterCommit(game, askEvents, metrics);
     game = HossGame.Fold(game, askEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, giveEvents, _) = GivePartnerCardEndpoint.Post(100008, 1, new GiveCardBody(game.Hands[new Seat(0)][0]), game, metrics, log);
+    var (_, giveEvents, _) = GivePartnerCardEndpoint.Post(new(100008, 1, new GiveCardBody(game.Hands[new Seat(0)][0])), game);
+    TurnTimes.AfterCommit(game, giveEvents, metrics);
     game = HossGame.Fold(game, giveEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
@@ -356,17 +361,20 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, playEvents);
 
     // Seat 3 (Dee) leaves, is replaced by a Hard bot (which plays via BotTurnHandler), then returns.
-    var (_, leaveEvents, _) = LeaveGameEndpoint.Post(100008, 4, game, metrics, log);
+    var (_, leaveEvents, _) = LeaveGameEndpoint.Post(100008, 4, game);
+    TurnTimes.AfterCommit(game, leaveEvents, metrics);
     game = HossGame.Fold(game, leaveEvents);
 
-    var (_, replaceEvents, _) = ReplaceWithBotEndpoint.Post(100008, 1, new ReplaceWithBotRequest(3, BotLevel.Hard), game, metrics, log);
+    var (_, replaceEvents, _) = ReplaceWithBotEndpoint.Post(new(100008, 1, new ReplaceWithBotRequest(3, BotLevel.Hard)), game);
+    TurnTimes.AfterCommit(game, replaceEvents, metrics);
     game = HossGame.Fold(game, replaceEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1400));
     var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
     game = HossGame.Fold(game, botEvents);
 
-    ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);
+    var (_, returnEvents, _) = ReturnToSeatEndpoint.Post(100008, 4, game);
+    TurnTimes.AfterCommit(game, returnEvents, metrics);
 
     listener.Recorded.Should().HaveCount(7);
     listener.Recorded[^1].Value.Should().Be(1400);

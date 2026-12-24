@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using Hoss.Domain;
 using Hoss.Features;
@@ -5,6 +6,7 @@ using Hoss.Features.PlayCard;
 using Hoss.Telemetry;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Slices;
@@ -56,27 +58,31 @@ public class PlayCardShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Time_the_turn_of_a_saved_card_and_not_of_a_rejected_one()
+  public async Task Time_every_saved_turn_and_not_a_rejected_one()
   {
-    var table = await Host.BiddingWonByCidAsync();
-    await Host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
-    var hands = (await SnapshotOf(table.GameId))!.Hands;
-    var plays = 0;
+    var turns = Host.Services.GetRequiredService<TurnMetrics>();   // this host's only: other hosts run at the same time
+    var stages = new ConcurrentQueue<string>();
     using var listener = new MeterListener();
-    listener.InstrumentPublished = (instrument, l) => { if (instrument.Name == TurnMetrics.MetricName) l.EnableMeasurementEvents(instrument); };
+    listener.InstrumentPublished = (instrument, l) => { if (ReferenceEquals(instrument.Meter.Scope, turns)) l.EnableMeasurementEvents(instrument); };
     listener.SetMeasurementEventCallback<double>((_, _, tags, _) =>
     {
       foreach (var tag in tags)
-        if (tag is { Key: "stage", Value: "play" })
-          Interlocked.Increment(ref plays);
+        if (tag is { Key: "stage", Value: string stage })
+          stages.Enqueue(stage);
     });
     listener.Start();
 
+    var table = await Host.BiddingWonByCidAsync();
+    await Host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
+    string[] beforePlay = ["bidding", "bidding", "bidding", "bidding", "trump"];
+    stages.Should().Equal(beforePlay);
+    var hands = (await SnapshotOf(table.GameId))!.Hands;
+
     await Play(table.Dee.PlayerId, hands[new Seat(3)][0], 400);
-    plays.Should().Be(0, "it was not Dee's turn");
+    stages.Should().Equal(beforePlay, "it was not Dee's turn");
 
     await Play(table.Cid.PlayerId, hands[new Seat(2)][0], 200);
-    plays.Should().Be(1);
+    stages.Should().Equal([.. beforePlay, "play"]);
 
     Task Play(int player, Card card, int status) => TrackScenarioAsync(s =>
     {

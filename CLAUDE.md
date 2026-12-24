@@ -40,6 +40,8 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Features/<Slice>/           one folder per slice: <Command>Decider.cs, <Command>Endpoint.cs (its records are in
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
+  Features/Move.cs            a decider's answer -> response, events and push; Rejected.cs is the broken rule as a result
+  Features/TurnTimes.cs       times a turn after its commit, on every endpoint that writes to a game
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/TablesFull.cs      the door for a new table (CreateGame, PlayWithBots only): 400 BotTablesFull (friends still get in) or TablesFull, + Retry-After + one log line
   Tables/                     TableLimits (Hoss:TableLimits:Bots/Friends, unset = no limit), TablesInPlay (the count, in memory, fed
@@ -208,16 +210,18 @@ as `CurrentTrick`) and `TricksTaken`. `HossGame.ActiveSeats` is the one place th
    Wolverine, ASP.NET, clock or randomness. Randomness/ids are chosen at the endpoint and passed in.
 3. **Endpoint** — a static `[WolverinePost]` method; `[WriteAggregate(FromMethod = nameof(StreamId))] HossGame`
    loads the stream (`StreamId(int gameId) => "hoss-{gameId}"`; a missing stream is a 404 for free).
-   Returns `(Results<Ok<TResponse>, ProblemHttpResult>, Events, GameChanged?)`. On an `IHossError` return
-   `Rejection.From(events, gameId, log)` (the endpoint takes an `ILogger<Rejection> log`; it logs the rule),
-   an **empty** `new Events()` and `null`; otherwise `new Events(events)` and `new GameChanged(gameId)`. Build the response from `HossGame.Fold(state, events)` — no re-read. New
-   streams use `PolecatOps.StartStream<HossGame>`.
+   Returns `(Results<Ok<TResponse>, Rejected>, Events, GameChanged?)`, built by `Move.Answer(game, decided, respond)`:
+   a broken rule becomes a `Rejected` (it logs the rule and answers the 400) with nothing saved or pushed; otherwise
+   `respond(after, events)` builds the response from the folded game, no re-read. A route plus a body arrive as one
+   `[AsParameters] Request` record in the endpoint, whose `Command` builds the slice's command. Turn timing isn't the
+   endpoint's job: `TurnTimes` runs after the commit on every endpoint that writes to a game. An endpoint that starts a
+   stream (`PolecatOps.StartStream<HossGame>`) returns its own tuple and uses `Rejected.From`.
 4. **Response** — a record of primitives/enums in the slice's `src/Hoss.Shared` folder (the UI reads it too).
 5. **Tests** — decider tests first (`tests/Hoss.Tests/Features/<Slice>/`), then one Alba test per slice
    (happy path + one representative 400) in `tests/Hoss.WebTests/Slices/`.
 6. **Regenerate codegen** (see Commands) and commit `src/Hoss.Web/Internal/Generated`.
 
-A slice may use `Domain/`, `Features/Rejection.cs` and `Features/GameChanged.cs`, never another slice.
+A slice may use `Domain/` and the shared files directly in `Features/` (`Move`, `Rejected`, `GameChanged`), never another slice.
 Cross-slice needs go in `Domain/`. **The one exception is `Features/Bots`**, which plays bot moves through the
 other slices' deciders so bots obey exactly the human rules ([ADR 0003](docs/decisions/0003-bots.md)), and
 `Features/PlayWithBots`, which builds its table through CreateGame's, JoinGame's, AddBot's and ReadyUp's deciders for
