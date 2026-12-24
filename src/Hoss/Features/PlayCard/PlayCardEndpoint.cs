@@ -25,8 +25,14 @@ public static class PlayCardEndpoint
     Move.Answer(game, PlayCardDecider.Decide(request.Command, game), (after, events) => Response(request, after, events));
 
   private static PlayCardResponse Response(Request request, HossGame after, IReadOnlyList<object> events) => new(
-    request.GameId, request.PlayerId, request.Body.Card, after.Stage, after.CurrentSeat?.Number,
-    events.OfType<V1.TrickWon>().SingleOrDefault()?.Seat.Number,
-    events.OfType<V1.HandScored>().SingleOrDefault()?.Points,
-    after.Scores.NorthSouth, after.Scores.EastWest, after.Winner);
+    GameId: request.GameId,
+    PlayerId: request.PlayerId,
+    Card: request.Body.Card,
+    Stage: after.Stage,
+    CurrentSeat: after.CurrentSeat?.Number,
+    TrickWonBy: events.OfType<V1.TrickWon>().SingleOrDefault()?.Seat.Number,
+    HandPoints: events.OfType<V1.HandScored>().SingleOrDefault()?.Points,
+    NorthSouth: after.Scores.NorthSouth,
+    EastWest: after.Scores.EastWest,
+    Winner: after.Winner);
 }
