@@ -1,5 +1,6 @@
 using System.Diagnostics.Metrics;
 using Hoss.Domain;
+using Hoss.Features;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
@@ -350,7 +351,8 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, giveEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, playEvents, _) = PlayCardEndpoint.Post(100008, 3, new CardRequest(game.Hands[new Seat(2)][0]), game, metrics, log);
+    var (_, playEvents, _) = PlayCardEndpoint.Post(new(100008, 3, new CardRequest(game.Hands[new Seat(2)][0])), game);
+    TurnTimes.AfterCommit(game, playEvents, metrics);
     game = HossGame.Fold(game, playEvents);
 
     // Seat 3 (Dee) leaves, is replaced by a Hard bot (which plays via BotTurnHandler), then returns.

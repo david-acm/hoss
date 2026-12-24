@@ -1,6 +1,8 @@
+using System.Diagnostics.Metrics;
 using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.PlayCard;
+using Hoss.Telemetry;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
 using static Hoss.Domain.HossEvents;
@@ -51,5 +53,35 @@ public class PlayCardShould(AppFixture fixture) : IntegrationTest(fixture)
     (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(NotYourTurn));
     (await EventsOf(table.GameId)).Should().HaveCount(before);
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task Time_the_turn_of_a_saved_card_and_not_of_a_rejected_one()
+  {
+    var table = await Host.BiddingWonByCidAsync();
+    await Host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
+    var hands = (await SnapshotOf(table.GameId))!.Hands;
+    var plays = 0;
+    using var listener = new MeterListener();
+    listener.InstrumentPublished = (instrument, l) => { if (instrument.Name == TurnMetrics.MetricName) l.EnableMeasurementEvents(instrument); };
+    listener.SetMeasurementEventCallback<double>((_, _, tags, _) =>
+    {
+      foreach (var tag in tags)
+        if (tag is { Key: "stage", Value: "play" })
+          Interlocked.Increment(ref plays);
+    });
+    listener.Start();
+
+    await Play(table.Dee.PlayerId, hands[new Seat(3)][0], 400);
+    plays.Should().Be(0, "it was not Dee's turn");
+
+    await Play(table.Cid.PlayerId, hands[new Seat(2)][0], 200);
+    plays.Should().Be(1);
+
+    Task Play(int player, Card card, int status) => TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{table.GameId}/players/{player}/cards");
+      s.StatusCodeShouldBe(status);
+    });
   }
 }
