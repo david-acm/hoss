@@ -9,6 +9,7 @@ using Hoss.Features.GetFeatures;
 using Hoss.RateLimits;
 using Hoss.Realtime;
 using Hoss.Tables;
+using Hoss.Web;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,6 +71,7 @@ public sealed class AppFixture : IAsyncLifetime
       // The rate limits only log here, as in staging and dev: tests make many calls from one address. RateLimitsShould
       // switches them on.
       .UseSetting("FeatureManagement:RateLimits", "false")
+      .UseSetting(HostApiAddress.Setting, "http://localhost/")   // the in-memory server listens on no address
       .UseSetting(AppVersionPolicy.RecommendedKey, "1.3.0")
       .UseSetting(AppVersionPolicy.MandatoryKey, "1.1.0")
       .ConfigureServices(services =>

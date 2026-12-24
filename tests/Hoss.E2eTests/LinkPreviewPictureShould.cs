@@ -72,7 +72,7 @@ public sealed class LinkPreviewPictureShould(HossAppFixture app)
   /// <summary>One of the game's components as markup, with the services it asks for and no season.</summary>
   private static async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters) where T : IComponent
   {
-    await using var services = new ServiceCollection().AddLogging().AddHossUi().AddScoped<IJSRuntime, NoBrowser>().BuildServiceProvider();
+    await using var services = new ServiceCollection().AddLogging().AddHossUi(new Uri("https://playhoss.app/")).AddScoped<IJSRuntime, NoBrowser>().BuildServiceProvider();
     await using var scope = services.CreateAsyncScope();
     await using var renderer = new HtmlRenderer(scope.ServiceProvider, services.GetRequiredService<ILoggerFactory>());
     return await renderer.Dispatcher.InvokeAsync(async () =>

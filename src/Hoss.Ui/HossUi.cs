@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Hoss.Features.GetFeatures;
@@ -11,9 +10,10 @@ namespace Hoss.Ui;
 public static class HossUi
 {
   /// <summary>
-  /// MudBlazor plus the per-circuit services (session, hub client, theme). The API and the hub are at
-  /// <paramref name="apiAddress"/>, or at the page's own origin when it is null (the web host, which serves both). A host
-  /// that isn't the API server (the iOS app) passes the server's address, and a host with no browser tabs passes
+  /// MudBlazor plus the per-circuit services (session, hub client, theme). The API and the hub are at the host's
+  /// <see cref="ApiAddress"/>: a host that isn't the API server (the iOS app) passes the server's address as
+  /// <paramref name="apiAddress"/>, which its links use too; the web host, which serves both, passes none and registers its
+  /// own (<c>AddHossApiAddress</c>), its links staying at the page's address. A host with no browser tabs passes
   /// <paramref name="openLink"/> to open pages outside the game (<see cref="ExternalLinks"/>). A host whose web view has no
   /// share sheet (navigator.share) passes <paramref name="share"/> for the lobby's INVITE (<see cref="Sharing"/>), and one
   /// whose web view can't vibrate passes <paramref name="haptic"/> to play the table's vibration patterns natively
@@ -31,9 +31,9 @@ public static class HossUi
     string? appVersion = null)
   {
     services.AddMudServices();
-    var api = new ApiAddress(apiAddress);
-    services.AddSingleton(api);
-    services.AddSingleton(new ExternalLinks(api, openLink));
+    if (apiAddress is not null)
+      services.AddSingleton(new ApiAddress(apiAddress));
+    services.AddSingleton(new ExternalLinks(apiAddress, openLink));
     services.AddSingleton(new Sharing(share));
     services.AddSingleton(new Haptics(haptic));
     services.AddSingleton(new MotionAccess(motion));
@@ -50,7 +50,6 @@ public static class HossUi
     services.AddScoped(sp => new ConnectionStatus(
       sp.GetRequiredService<HttpMessageHandler>(),
       sp.GetRequiredService<ApiAddress>(),
-      sp.GetRequiredService<NavigationManager>(),
       sp.GetRequiredService<TimeProvider>()));
     services.AddScoped<GameHubClient>();
     services.AddScoped<GameSettings>();
@@ -86,7 +85,7 @@ public static class HossUi
   {
     var http = new HttpClient(sp.GetRequiredService<HttpMessageHandler>(), disposeHandler: false)
     {
-      BaseAddress = sp.GetRequiredService<ApiAddress>().For(sp.GetRequiredService<NavigationManager>()),
+      BaseAddress = sp.GetRequiredService<ApiAddress>().Base,
     };
     if (sp.GetService<RelayKey>() is { } relay)
       http.DefaultRequestHeaders.Add(RelayKey.Header, relay.Value);

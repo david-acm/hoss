@@ -13,7 +13,7 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// </summary>
 public sealed class ChaosIngress(Func<IAlbaHost> server, ChaosOutage? outage = null) : HttpMessageHandler
 {
-  /// <summary>The base address every client uses: what <c>NavigationManager.BaseUri</c> is in the app.</summary>
+  /// <summary>The base address every client uses: what <see cref="Hoss.Ui.ApiAddress"/> is in the app.</summary>
   public static readonly Uri BaseAddress = new("http://localhost/");
 
   private static readonly ConditionalWeakTable<IAlbaHost, HttpMessageInvoker> Invokers = new();
