@@ -1,5 +1,4 @@
 using Hoss.Ui;
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 
 namespace Hoss.UiTests;
@@ -14,7 +13,7 @@ public class GameHubClientShould
   public async Task Log_no_live_updates_when_the_hub_cannot_be_reached()
   {
     var log = new ListLog();
-    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), log);   // the discard port: refused at once
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), log);   // the discard port: refused at once
     var raised = 0;
     hub.GameChanged += _ => { raised++; return Task.CompletedTask; };
 
@@ -28,7 +27,7 @@ public class GameHubClientShould
   [Fact]
   public async Task Send_no_reaction_without_a_live_connection()
   {
-    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog());
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog());
 
     (await hub.ReactAsync(42, 1, "token", "nice")).Should().BeNull("a reaction belongs to its moment: never queued");
   }
@@ -36,7 +35,7 @@ public class GameHubClientShould
   [Fact]
   public async Task Hold_no_lesson_without_a_live_connection()
   {
-    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog());
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog());
 
     (await hub.HoldForLessonAsync(42, 1, "token", hold: true)).Should().BeNull("the bots simply do not wait");
   }
@@ -44,7 +43,7 @@ public class GameHubClientShould
   [Fact]
   public async Task Dismiss_no_hand_summary_without_a_live_connection()
   {
-    await using var hub = new GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog());
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog());
 
     (await hub.DismissHandSummaryAsync(42, 1, "token", 1)).Should().BeNull("a summary dismiss is ephemeral: never queued");
   }
@@ -59,14 +58,9 @@ public class GameHubClientShould
     hub.Delay(int.MaxValue).Should().Be(TimeSpan.FromSeconds(30));
   }
 
-  private sealed class Schedule() : GameHubClient(new Navigation("http://127.0.0.1:9/"), new ListLog())
+  private sealed class Schedule() : GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog())
   {
     public TimeSpan Delay(int retry) => RetryDelay(retry);
-  }
-
-  private sealed class Navigation : NavigationManager
-  {
-    public Navigation(string baseUri) => Initialize(baseUri, baseUri);
   }
 
   private sealed class ListLog : ILogger<GameHubClient>

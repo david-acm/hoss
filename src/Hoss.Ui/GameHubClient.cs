@@ -4,7 +4,6 @@ using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Hoss.Features.RateLimits;
 using Hoss.Features.SummaryReady;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.Connections.Client;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -21,10 +20,10 @@ namespace Hoss.Ui;
 /// Once connected it stays connected for as long as the page is open (#97): a dropped connection is retried on SignalR's
 /// schedule and then every 30 s, never given up; after every reconnect it rejoins the game's group (retrying a failed
 /// join) and raises <see cref="GameChanged"/> so the page catches up on what it missed.
-/// The hub is at the <see cref="ApiAddress"/>: the page's own origin unless the host set another.
+/// The hub is at the host's <see cref="ApiAddress"/>, like the API.
 /// Methods are virtual so component tests can stand in for the socket.
 /// </summary>
-public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> logger, ApiAddress? api = null, RelayKey? relay = null) : IAsyncDisposable
+public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayKey? relay = null) : IAsyncDisposable
 {
   public const string HubPath = "hubs/game";
 
@@ -57,7 +56,7 @@ public class GameHubClient(NavigationManager navigation, ILogger<GameHubClient> 
 
     var live = _live = new CancellationTokenSource();
     var connection = new HubConnectionBuilder()
-      .WithUrl(new Uri((api ?? ApiAddress.SameOrigin).For(navigation), HubPath), Prepare)
+      .WithUrl(new Uri(api.Base, HubPath), Prepare)
       .WithAutomaticReconnect(new KeepTrying(this))
       .Build();
 

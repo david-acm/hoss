@@ -1,28 +1,22 @@
-using Microsoft.AspNetCore.Components;
-
 namespace Hoss.Ui;
 
 /// <summary>
-/// Where the Hoss API and its hub live (docs/decisions/0008-shared-contracts.md). Unset, it is the page's own origin:
-/// the web host serves the pages, the API and the hub together. A host that is not the API server (the iOS app, whose
-/// pages come from <c>app://</c>) sets it to the server's address.
+/// Where the Hoss API and its hub live (docs/decisions/0008-shared-contracts.md): the host's own setting, the same for
+/// every page. The web host serves the API itself and registers its own address (<c>Hoss.Web/HostApiAddress</c>); a host
+/// that is not the API server (the iOS app) passes the server's to <see cref="HossUi.AddHossUi"/>. The addresses a player
+/// sees or shares are <see cref="ExternalLinks"/>'.
 /// </summary>
 public sealed record ApiAddress
 {
-  /// <param name="configured">The API server's absolute address, or null for the page's own origin.</param>
-  public ApiAddress(Uri? configured)
+  /// <param name="address">The API server's absolute address.</param>
+  public ApiAddress(Uri address)
   {
-    if (configured is { IsAbsoluteUri: false })
-      throw new ArgumentException("The API address must be absolute.", nameof(configured));
+    if (!address.IsAbsoluteUri)
+      throw new ArgumentException("The API address must be absolute.", nameof(address));
     // A base address ends in a slash, or "api/games" would replace its last segment instead of following it.
-    Configured = configured is null || configured.AbsolutePath.EndsWith('/') ? configured : new Uri(configured + "/");
+    Base = address.AbsolutePath.EndsWith('/') ? address : new Uri(address + "/");
   }
 
-  /// <summary>The page's own origin: the web host.</summary>
-  public static ApiAddress SameOrigin { get; } = new((Uri?)null);
-
-  public Uri? Configured { get; }
-
-  /// <summary>The base address the API calls and the hub URL are resolved against.</summary>
-  public Uri For(NavigationManager navigation) => Configured ?? new Uri(navigation.BaseUri);
+  /// <summary>The base address the API calls, the connection check and the hub URL are resolved against.</summary>
+  public Uri Base { get; }
 }

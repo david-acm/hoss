@@ -72,9 +72,9 @@ public sealed class ExternalLinksShould : UiTest
 
   private void InTheApp()
   {
-    var api = new ApiAddress(new Uri("https://hoss.example/"));
-    Services.AddSingleton(api);
-    Services.AddSingleton(new ExternalLinks(api, uri =>
+    var site = new Uri("https://hoss.example/");
+    Services.AddSingleton(new ApiAddress(site));
+    Services.AddSingleton(new ExternalLinks(site, uri =>
     {
       _opened.Add(uri);
       return Task.CompletedTask;

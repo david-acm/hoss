@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Components;
-
 namespace Hoss.Ui;
 
 /// <summary>What the connection status notice says for issue 332; <see cref="None"/> shows nothing.</summary>
@@ -52,9 +50,9 @@ public sealed class ConnectionStatus : IDisposable
   private ITimer? _slowTimer;
   private ITimer? _retryTimer;
 
-  public ConnectionStatus(HttpMessageHandler handler, ApiAddress api, NavigationManager navigation, TimeProvider clock)
+  public ConnectionStatus(HttpMessageHandler handler, ApiAddress api, TimeProvider clock)
   {
-    _http = new HttpClient(handler, disposeHandler: false) { BaseAddress = api.For(navigation) };
+    _http = new HttpClient(handler, disposeHandler: false) { BaseAddress = api.Base };
     _clock = clock;
   }
 

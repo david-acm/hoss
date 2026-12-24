@@ -6,9 +6,11 @@ namespace Hoss.Ui;
 /// How the UI opens a page outside the game: GitHub, and the privacy policy and support when opened from the table
 /// (docs/decisions/0008-shared-contracts.md). On the web the browser does it, in a new tab. A host with no tabs (the iOS
 /// app's web view) passes <paramref name="open"/>, which takes the page to the system browser at the site's own address.
-/// Rendered by <c>Components/ExternalLink</c>.
+/// Rendered by <c>Components/ExternalLink</c>. These are the addresses the browser or a player gets, never where the host
+/// calls the API (<see cref="ApiAddress"/>): <paramref name="site"/> is the site's address for a host whose pages come from
+/// elsewhere (the iOS app), null for the page's own origin (the web).
 /// </summary>
-public sealed class ExternalLinks(ApiAddress api, Func<Uri, Task>? open = null)
+public sealed class ExternalLinks(Uri? site = null, Func<Uri, Task>? open = null)
 {
   /// <summary>
   /// Marks a site page the app opens in the system browser, so the page shows no outside tip link there (issue 305:
@@ -20,7 +22,7 @@ public sealed class ExternalLinks(ApiAddress api, Func<Uri, Task>? open = null)
   public bool InNewTab => open is null;
 
   /// <summary>Where <paramref name="href"/> points: an absolute address as it is, a site path at the site's address.</summary>
-  public Uri Resolve(string href, NavigationManager navigation) => new(api.For(navigation), href);
+  public Uri Resolve(string href, NavigationManager navigation) => new(site ?? new Uri(navigation.BaseUri), href);
 
   /// <summary>
   /// The address <c>Components/ExternalLink</c> opens: <see cref="Resolve"/>'s, and from the app (a host with an opener)

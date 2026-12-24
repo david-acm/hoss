@@ -17,7 +17,7 @@ public sealed class AppVersionPromptShould : UiTest
   {
     var check = new AppVersionCheck(installedVersion);
     Services.AddSingleton(check);
-    Services.AddSingleton(new ExternalLinks(ApiAddress.SameOrigin, uri =>
+    Services.AddSingleton(new ExternalLinks(open: uri =>
     {
       _opened.Add(uri);
       return Task.CompletedTask;
