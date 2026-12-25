@@ -16,7 +16,7 @@ public sealed partial class AppVersionCeiling(ILogger<AppVersionCeiling> log)
   /// The newest version released in the App Store. Raise it in the PR that records a new version's baseline, once that
   /// version is live (docs/ios-release.md#releasing, step 7); only then can a threshold ask for it.
   /// </summary>
-  public const string Released = "1.0";
+  public const string Released = "1.0.1";
 
   private readonly ConcurrentDictionary<(string Key, string Value), byte> _warned = new();
 
