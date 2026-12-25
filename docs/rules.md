@@ -39,14 +39,16 @@ the game end at 31 — a whole game can be played — and a rematch.
 ## 5. Bidding
 - Bid values: Pass, 1–6, Hoss (12), Double Hoss (24).
 - Bidding starts with the player after the dealer and goes clockwise once round the table; the dealer
-  bids last (decision 10).
+  bids last (decision 10), unless someone calls Hoss first (below).
 - A bid is Pass or strictly higher than every earlier bid.
 - If the first three pass, the dealer may not pass and must bid at least 1 (decision 4).
-- **Hoss** (going alone): see decisions 1, 6, 7 and 8. A Hoss ends bidding at once, except for the
-  dealer's Double Hoss overcall (decision 5).
-  - Turn order: when a player on the dealer's opposing team calls Hoss, the seats between them and the
-    dealer are skipped and the dealer bids next, with Pass or Double Hoss as the only choices (any other
-    bid is not higher than the Hoss). When the dealer's partner or the dealer calls Hoss, bidding ends.
+- **Hoss** (going alone): see decisions 1, 6, 7 and 8. A Hoss ends the round of bids, except that either
+  opponent of the caller may still answer it with a Double Hoss (decision 5).
+  - Turn order: each opponent is asked once, clockwise from the caller, whoever deals and whether or not
+    they have already bid or passed, with Pass or Double Hoss as the only choices (any other bid is not
+    higher than the Hoss). The caller's partner is not asked. Bidding ends at the first Double Hoss, which
+    nobody can top, or when both opponents have passed. *Implementation choice (not an owner decision):*
+    the clockwise order, as in the rest of the bidding.
   - The Hoss or Double Hoss winner goes alone; their partner sits out the hand.
 - The highest bid wins; ties are impossible because bids strictly increase.
 
@@ -115,13 +117,13 @@ These replace the "Open rule decisions" list. Legacy behaviour differs where not
 2. **Defenders score 0.** Only the bidding team's score changes in a hand.
 3. **Made bid scores the tricks taken** (bid 3, take 4 → +4). A set bid scores −bid.
 4. **All pass → "stick the dealer":** the dealer bids last and may not pass if the three before passed; must bid at least 1. (Legacy: first bidder "won" with a Pass.)
-5. **Double Hoss (24) is kept, as an overcall:** only the **dealer**, only **after a player on the other team called Hoss**. The overcalled Hoss is cancelled; that team defends and scores 0. The dealer plays alone; taking one card from their partner is **optional** (partner sits out either way). +24 for all 6 tricks, otherwise −24.
-6. **Overcalling a Hoss:** only via rule 5 (the dealer's Double Hoss). Otherwise a Hoss ends bidding immediately.
+5. **Double Hoss (24) is kept, as an overcall (changed 2026-12-25):** "Any opponent" of the player who called Hoss, not just the dealer, and only **after that Hoss**. An opponent who already bid or passed may still answer it, and so may the opponents of a dealer who calls Hoss. The overcalled Hoss is cancelled; that team defends and scores 0. The player who called the Double Hoss plays alone; taking one card from their partner is **optional** (partner sits out either way). +24 for all 6 tricks, otherwise −24. This replaces the earlier decision (2026-12-12) that only the dealer could overcall; games stored before the change replay as they were played.
+6. **Overcalling a Hoss:** only via rule 5 (an opponent's Double Hoss). Otherwise nobody bids after a Hoss.
 7. **Regular Hoss:** taking a card from the partner is **optional** (if taken, the hosser discards one); the partner sits out either way. (Legacy: always takes one.) *Clarified:* "The card exchange happens in the same move. The hoss caller needs to select a card to get rid of before accepting the new card."
 8. **Partner's card (updated):** the hosser asks for either **"your best ♥/♦/♠/♣"** (a named suit) or **"your best card"**.
    - *Updated:* "The player giving the card can choose any card." The ask is a request, recorded and visible to everyone; it is not enforced. The partner gives any card they hold.
 9. **Game end:** first team to 31 or more wins. A tie can't happen because only the bidding team scores. Scores may go negative; no losing floor.
-10. **Rotation:** the deal moves one seat clockwise each hand; the player after the dealer bids first, so the dealer always bids last.
+10. **Rotation:** the deal moves one seat clockwise each hand; the player after the dealer bids first, so the dealer bids last. (Since 2026-12-25 a Hoss stops that round, and the caller's opponents answer it: decision 5.)
 11. **First lead (changed 2026-12-13):** "bid winner starts the first play." The bid winner leads the first trick. After a Hoss or Double Hoss the lone player is the bid winner, so they lead once the partner exchange is answered (a skip, or the partner's card given). This replaces the earlier decision (2026-12-12) that the player after the dealer led whoever won the bid, with the next active seat leading when that player sat out; games stored before the change replay as they were played.
 12. **A set hand ends at once (generalised 2026-12-13):** "If a team has been set the round should end there is no point in keeping playing." As soon as the bidding team can no longer make its bid — the defenders have taken more than 6 − bid tricks — the hand ends: the bidding team scores −bid (decision 3), the remaining cards are not played, and the deal moves one seat as after any scored hand (or the game ends if a total reaches 31, as in decision 9). A team that has made its bid plays on to the sixth trick, since extra tricks count (decision 3). The earlier decision for lone hands is now the special case of this rule: "Losing any trick when hossing should end up in an immediate set." A Hoss or Double Hoss needs all six, so the first trick the defenders take sets it (−12 / −24 at once); a lone player who keeps winning still plays all six tricks for +12 / +24. *Confirmed:* a Double Hoss works the same way (immediate −24 at the first lost trick).
 13. **Leaving a game (owner, approved with the feature):** a player may leave a game in play. Their seat keeps its cards and **play pauses** when it is that seat's move, until someone still at the table gives the seat to a bot ("Replace with a bot", Easy or Medium; any person still seated may, the first tap wins, there is no host) or the player comes back. The bot then plays that seat's cards by the same rules as any bot. The player who left may **come back even after a bot took the seat**: the bot steps out and they get the seat with its current cards. If nobody is left at the table to replace the seat, the game just stays paused. Mechanics: [ADR 0004](decisions/0004-leaving-a-game.md).

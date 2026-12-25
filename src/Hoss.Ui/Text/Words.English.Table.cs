@@ -348,7 +348,7 @@ public sealed partial record Words
     CardNotInHand = "That card isn't in your hand.",
     BidTooLow = "Bid higher than the high bid.",
     DealerMustBid = "Everyone passed, so you must bid.",
-    DoubleHossNotAllowed = "Only the dealer can answer a Hoss with a Double Hoss.",
+    DoubleHossNotAllowed = "A Double Hoss can only answer the other team's Hoss.",
     UnknownBid = "That's not a bid.",
     WrongStage = "That can't be done right now.",
     PartnerCardAlreadyAsked = "The swap was already asked for.",

@@ -28,10 +28,10 @@ public static class HossEvents
     /// </summary>
     public record HandDealt(int HandNumber, Seat Dealer, IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands);
 
-    /// <summary>A player bid (Pass is a bid). The turn moves one seat clockwise.</summary>
+    /// <summary>A player bid (Pass is a bid). <see cref="BidOrder"/> says who bids next.</summary>
     public record BidPlaced(PlayerId PlayerId, Bid Bid);
 
-    /// <summary>All four have bid; the highest bidder won and names trump next.</summary>
+    /// <summary>Nobody is left to bid; the highest bidder won and names trump next.</summary>
     public record BiddingWon(PlayerId PlayerId, Bid Bid);
 
     /// <summary>

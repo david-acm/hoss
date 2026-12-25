@@ -377,7 +377,7 @@ public sealed partial record Words
     CardNotInHand = "Esa carta no está entre tus cartas.",
     BidTooLow = "Apuesta más alto que la apuesta más alta.",
     DealerMustBid = "Todos pasaron, así que tienes que apostar.",
-    DoubleHossNotAllowed = "Solo quien reparte puede responder un Hoss con un Doble Hoss.",
+    DoubleHossNotAllowed = "Un Doble Hoss solo puede responder a un Hoss del otro equipo.",
     UnknownBid = "Esa no es una apuesta.",
     WrongStage = "Eso no se puede hacer ahora.",
     PartnerCardAlreadyAsked = "El cambio ya se pidió.",

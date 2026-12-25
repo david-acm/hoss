@@ -10,7 +10,7 @@ CÓMO SE JUEGA
 - Una baraja de 24 cartas: A, K, Q, J, 10 y 9 de cada palo. Seis cartas para cada quien.
 - Apuesta de 1 a 6 manos, o pasa. Cada apuesta supera a la anterior, y quien reparte apuesta al final.
 - Quien gana la apuesta elige el trump. La J del trump (el bar derecho) es la carta más alta, y la otra J del mismo color (el bar izquierdo) también es trump.
-- Ve de Hoss para jugar a solas por las seis manos; antes puedes cambiar una carta con tu pareja. Solo quien reparte puede superarlo, con un Doble Hoss.
+- Ve de Hoss para jugar a solas por las seis manos; antes puedes cambiar una carta con tu pareja. Cualquier rival puede superarlo con un Doble Hoss.
 - Si cumples tu apuesta sumas cada mano que ganaste; si no, pierdes lo apostado. El primer equipo en llegar a 31 gana.
 
 HECHO PARA LA MESA

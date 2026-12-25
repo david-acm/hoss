@@ -3,7 +3,8 @@ namespace Hoss.Domain;
 /// <summary>
 /// Which bid values a player may make on their turn (section 5, rules 4 and 5). The PlaceBid decider
 /// rejects with <see cref="Reject"/>; the UI offers <see cref="Legal"/> — one rule, two readers.
-/// Whose turn it is stays with the decider.
+/// Whose turn it is stays with the server (BidOrder): after a Hoss only the caller's opponents get one, so whoever may
+/// bid then may answer it with a Double Hoss.
 /// </summary>
 public static class BidRules
 {
@@ -14,7 +15,7 @@ public static class BidRules
       return new UnknownBid(bid);
 
     var placed = earlier as IReadOnlyCollection<Bid> ?? [.. earlier];
-    if (bid == Bid.DoubleHoss && !(isDealer && placed.Contains(Bid.Hoss)))
+    if (bid == Bid.DoubleHoss && !placed.Contains(Bid.Hoss))
       return new DoubleHossNotAllowed(player);
 
     var highest = placed.DefaultIfEmpty(Bid.Pass).Max();

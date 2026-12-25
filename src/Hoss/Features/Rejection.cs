@@ -46,7 +46,7 @@ public sealed partial class Rejection
     UnknownBid => "That's not a bid.",
     BidTooLow => "Bid higher than the high bid.",
     DealerMustBid => "Everyone passed, so the dealer must bid.",
-    DoubleHossNotAllowed => "Only the dealer can answer a Hoss with a Double Hoss.",
+    DoubleHossNotAllowed => "A Double Hoss can only answer the other team's Hoss.",
     UnknownSuit => "That's not a suit.",
     CardNotInHand => "That card isn't in your hand.",
     MustFollowSuit => "Follow the suit that was led.",

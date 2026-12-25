@@ -91,10 +91,10 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The last scored hand as it was dealt, with its Hoss swap; kept from its scoring until the next deal.</summary>
   public DealtHand? LastDeal { get; init; }
 
-  /// <summary>This hand's bids in bidding order.</summary>
+  /// <summary>This hand's bids in bidding order. A seat can be in it twice: its own bid, then its answer to a Hoss.</summary>
   public IReadOnlyList<PlacedBid> Bids { get; init; } = [];
 
-  /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
+  /// <summary>The bid that won the bidding this hand, once it is over.</summary>
   public PlacedBid? WinningBid { get; init; }
 
   /// <summary>The seat playing alone this hand (Hoss or Double Hoss), or null.</summary>
@@ -211,11 +211,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.BidPlaced e)
   {
-    // A Hoss hands the turn to the dealer: either the dealer may still overcall it (rule 5), or bidding
-    // ended and BiddingWon moves the turn on to the winner anyway.
-    var seat = Player(e.PlayerId)!.Seat;
-    var next = e.Bid == Bid.Hoss ? Dealer!.Value : seat.Next();
-    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = next };
+    // Nobody left to bid (null): bidding is over, and BiddingWon, in the same append, gives the winner the turn.
+    IReadOnlyList<PlacedBid> bids = [.. Bids, new PlacedBid(e.PlayerId, Player(e.PlayerId)!.Seat, e.Bid)];
+    return this with { Bids = bids, CurrentSeat = BidOrder.Next(Dealer!.Value, bids) };
   }
 
   public HossGame Apply(V1.BiddingWon e)

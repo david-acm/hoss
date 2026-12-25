@@ -18,7 +18,7 @@ public enum ReactionKind
   /// <summary>An opponent answering a Hoss bid.</summary>
   HossCalled,
 
-  /// <summary>The dealer overcalled a Hoss (centre).</summary>
+  /// <summary>An opponent overcalled a Hoss (centre).</summary>
   DoubleHoss,
 
   /// <summary>The dealer had to bid after three passes.</summary>

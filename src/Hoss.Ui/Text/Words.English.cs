@@ -243,7 +243,7 @@ public sealed partial record Words
       Lines =
       [
         "Four players in two teams; partners sit across. 24 cards, 9 to A; six each.",
-        "Bid once each, starting left of the dealer: pass, 1–6 tricks, or Hoss (play alone for all 6). If everyone passes, the dealer must bid.",
+        "Bid once each, starting left of the dealer: pass, 1–6 tricks, or Hoss (play alone for all 6). If everyone passes, the dealer must bid. After a Hoss, either opponent may answer with a Double Hoss.",
         "The high bidder names trump and leads the first trick. The jack of trump (right bar) is highest, then the other jack of that colour (left bar, which counts as trump), then A K Q 10 9 of trump.",
         "Follow the suit that was asked if you can. Highest trump wins, otherwise the highest card of the suit asked.",
         "Only the bidding team scores: the tricks they took if they made the bid, minus the bid if not. The hand ends as soon as they can no longer make it. Hoss is ±12 (Double Hoss ±24), so the first trick the other team takes ends it. First to 31 wins.",
@@ -265,7 +265,7 @@ public sealed partial record Words
       Bidding = "A bid is how many of the six tricks your team will take. You pass, or you bid higher than every bid before yours. The dealer bids last. If the first three players pass, the dealer must bid at least 1.",
       Example = "Bid 3 and take 4, and your team scores 4. Take fewer than 3, and it loses 3. The other team scores nothing either way.",
       HossTitle = "Going Hoss",
-      Alone = "A Hoss is a bid to take all six tricks alone, while your partner sits the hand out. It ends the bidding, except when the dealer is on the other team: the dealer may still call a Double Hoss. That cancels the Hoss, and the dealer plays alone instead.",
+      Alone = "A Hoss is a bid to take all six tricks alone, while your partner sits the hand out. It ends the bidding, except that each player on the other team, even one who has already bid or passed, may still call a Double Hoss. That cancels the Hoss, and whoever called the Double Hoss plays alone instead.",
       Swap = "Whoever goes alone may swap one card once trump is named: they pick a card to give up, then ask their partner for their best card, or for their best card of one suit. The partner may give any card they hold.",
       EndTitle = "Hands and the game",
       End = "The bid winner leads the first trick, and whoever wins a trick leads the next. A team that has made its bid plays on, because extra tricks count. The deal then moves one seat clockwise. Scores can go below zero, and the first team to reach 31 or more wins.",
