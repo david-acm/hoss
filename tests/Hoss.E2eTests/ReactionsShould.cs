@@ -13,7 +13,7 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The table's shouts in a real browser. Four players sit down through the API and Bob (seat 1) deals; Alice
 /// (seat 0) watches. Her partner Carol goes Hoss: Dave, on Alice's right, answers it in a bubble by his seat.
-/// Bob, the dealer, overcalls with a Double Hoss: the table bursts out in the centre. Frames in both themes at
+/// Dave passes and Bob overcalls with a Double Hoss: the table bursts out in the centre. Frames in both themes at
 /// the three viewports, taken while the bubble holds.
 /// </summary>
 [Collection(nameof(E2eCollection))]
@@ -42,6 +42,7 @@ public sealed class ReactionsShould(HossAppFixture app)
     {
       var (code, ids) = await DealtGameAsync(api);
       await PostAsync(api, $"/api/games/{code}/players/{ids[2]}/bids", new { bid = "Hoss" });
+      await PostAsync(api, $"/api/games/{code}/players/{ids[3]}/bids", new { bid = "Pass" });
       await OpenAsAliceAsync(page, code, ids);
 
       await PostAsync(api, $"/api/games/{code}/players/{ids[1]}/bids", new { bid = "DoubleHoss" });
@@ -477,13 +478,12 @@ public sealed class ReactionsShould(HossAppFixture app)
   private static async Task PlayAHossHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids, int lone = 0,
     string trump = "Spades")
   {
-    // Bob (seat 1) deals and Carol bids first. A Hoss hands Bob the last word (he passes), unless he is the lone
-    // player's partner: then bidding ends at once (rules 5, 6).
+    // Bob (seat 1) deals and Carol bids first. Both opponents of the Hoss pass on it, clockwise from the lone player (rule 5).
     foreach (var seat in new[] { 2, 3, 0, 1 }.TakeWhile(s => s != lone))
       await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid = "Pass" });
     await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/bids", new { bid = "Hoss" });
-    if (lone % 2 == 0)
-      await PostAsync(api, $"/api/games/{code}/players/{ids[1]}/bids", new { bid = "Pass" });
+    foreach (var opponent in new[] { (lone + 1) % 4, (lone + 3) % 4 })
+      await PostAsync(api, $"/api/games/{code}/players/{ids[opponent]}/bids", new { bid = "Pass" });
 
     await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/trump", new { suit = trump });
     await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/partner-card", new { request = "Skip" });

@@ -76,11 +76,14 @@ public class GameViewResultsShould
   }
 
   [Fact]
-  public void Let_the_dealer_answer_a_hoss_with_a_double_hoss()
+  public void Let_each_opponent_answer_a_hoss_with_a_double_hoss()
   {
-    var game = After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass));
+    var first = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
+    var second = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass));
 
-    GameView.For(game, viewer: Bob).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    GameView.For(first, viewer: Ann).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    GameView.For(second, viewer: Cid).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "Cid already bid Two and is asked again");
+    GameView.For(second, viewer: Bob).LegalBids.Should().BeEmpty("the caller's partner is never asked, dealer or not");
   }
 
   [Fact]

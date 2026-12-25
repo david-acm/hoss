@@ -47,8 +47,9 @@ public class HossHandWithExchangeShould
     Step(g => PlaceBidDecider.Decide(new PlaceBid(Cid, Bid.Pass), g));
     Step(g => PlaceBidDecider.Decide(new PlaceBid(Dee, Bid.Pass), g));
     Step(g => PlaceBidDecider.Decide(new PlaceBid(Ann, Bid.Hoss), g));
-    Step(g => PlaceBidDecider.Decide(new PlaceBid(Bob, Bid.Pass), g))
-      .Should().Equal(Placed(Bob, Bid.Pass), new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)));
+    Step(g => PlaceBidDecider.Decide(new PlaceBid(Bob, Bid.Pass), g));
+    Step(g => PlaceBidDecider.Decide(new PlaceBid(Dee, Bid.Pass), g))
+      .Should().Equal(Placed(Dee, Bid.Pass), new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)));
 
     Step(g => SelectTrumpDecider.Decide(new SelectTrump(Ann, Suit.Spades), g));
     _game.Stage.Should().Be(GameStage.Exchanging);

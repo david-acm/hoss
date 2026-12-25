@@ -60,7 +60,7 @@ public static class TableApi
   }
 
   /// <summary>
-  /// Ready table, Bob deals, Cid (NS, seat 2) calls Hoss, Bob passes and Cid names Hearts: Cid plays alone,
+  /// Ready table, Bob deals, Cid (NS, seat 2) calls Hoss, Dee and Bob pass and Cid names Hearts: Cid plays alone,
   /// Ann (seat 0) sits out, and Cid answers the exchange next.
   /// </summary>
   public static async Task<(int GameId, JoinGameResponse Ann, JoinGameResponse Bob, JoinGameResponse Cid, JoinGameResponse Dee)>
@@ -69,6 +69,7 @@ public static class TableApi
     var table = await host.ReadyTableAsync();
     await host.DealAsync(table.GameId, table.Bob.PlayerId);
     await host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Hoss);
+    await host.BidAsync(table.GameId, table.Dee.PlayerId, Bid.Pass);
     await host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
     await host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
     return table;

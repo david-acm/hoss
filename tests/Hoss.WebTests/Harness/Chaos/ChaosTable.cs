@@ -112,11 +112,11 @@ public sealed class ChaosTable
     new V1.BiddingWon(Cid, Bid.One), new V1.TrumpSelected(Cid, Suit.Spades),
   ];
 
-  /// <summary>Hand 1: Ann hosses over two passes, names Spades and skips the swap. Cid sits out; Ann leads.</summary>
+  /// <summary>Hand 1: Ann hosses over two passes, nobody overcalls, she names Spades and skips the swap. Cid sits out; Ann leads.</summary>
   public static object[] AnnAloneInSpades { get; } =
   [
     new V1.HandDealt(1, new Seat(1), Hands),
-    new V1.BidPlaced(Cid, Bid.Pass), new V1.BidPlaced(Dee, Bid.Pass), new V1.BidPlaced(Ann, Bid.Hoss), new V1.BidPlaced(Bob, Bid.Pass),
+    new V1.BidPlaced(Cid, Bid.Pass), new V1.BidPlaced(Dee, Bid.Pass), new V1.BidPlaced(Ann, Bid.Hoss), new V1.BidPlaced(Bob, Bid.Pass), new V1.BidPlaced(Dee, Bid.Pass),
     new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, Suit.Spades),
     new V1.PartnerCardAsked(Ann, PartnerCardRequest.Skip, null),
   ];

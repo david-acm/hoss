@@ -38,29 +38,32 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Send_the_dealer_alone_with_a_Double_Hoss_over_the_other_teams_Hoss()
+  public async Task Send_an_opponent_who_already_bid_alone_with_a_Double_Hoss_over_a_Hoss()
   {
     var table = await Host.ReadyTableAsync();
     await Host.DealAsync(table.GameId, table.Bob.PlayerId);
-    await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Hoss);
+    await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Pass);
+    await Host.BidAsync(table.GameId, table.Dee.PlayerId, Bid.Two);
+    await Host.BidAsync(table.GameId, table.Ann.PlayerId, Bid.Hoss);
+    await Host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
 
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
-      s.Post.Json(new BidRequest(Bid.DoubleHoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Bob.PlayerId}/bids");
+      s.Post.Json(new BidRequest(Bid.DoubleHoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Dee.PlayerId}/bids");
       s.StatusCodeShouldBeOk();
     });
 
     (await result.ReadAsJsonAsync<PlaceBidResponse>()).Should().Be(new PlaceBidResponse(
-      table.GameId, table.Bob.PlayerId, Bid.DoubleHoss, GameStage.SelectingTrump, CurrentSeat: 1,
-      WinnerPlayerId: table.Bob.PlayerId, WinningBid: Bid.DoubleHoss));
+      table.GameId, table.Dee.PlayerId, Bid.DoubleHoss, GameStage.SelectingTrump, CurrentSeat: 3,
+      WinnerPlayerId: table.Dee.PlayerId, WinningBid: Bid.DoubleHoss));
     (await EventsOf(table.GameId)).TakeLast(3).Should().Equal(
-      new V1.BidPlaced(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
-      new V1.BiddingWon(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
-      new V1.PlayingAlone(new PlayerId(table.Bob.PlayerId), new Seat(3)));
+      new V1.BidPlaced(new PlayerId(table.Dee.PlayerId), Bid.DoubleHoss),
+      new V1.BiddingWon(new PlayerId(table.Dee.PlayerId), Bid.DoubleHoss),
+      new V1.PlayingAlone(new PlayerId(table.Dee.PlayerId), new Seat(1)));
 
     var snapshot = (await SnapshotOf(table.GameId))!;
-    snapshot.LoneSeat.Should().Be(new Seat(1));
-    snapshot.SittingOut.Should().Be(new Seat(3));
+    snapshot.LoneSeat.Should().Be(new Seat(3));
+    snapshot.SittingOut.Should().Be(new Seat(1));
     tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 

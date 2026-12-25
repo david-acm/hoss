@@ -58,6 +58,14 @@ public sealed class TableViewBiddingShould
   public void WriteAHossInWords(Bid bid, string text) =>
     TableView.For(Bidding(dealer: 0, current: 0, (1, bid)), Ana).BidSlots.First().Bid.Should().Be(text);
 
+  /// <summary>After a Hoss an opponent may bid twice: the spot shows the later one, and the seat still to answer an empty one.</summary>
+  [Fact]
+  public void LayAnOpponentsAnswerToAHossOverItsEarlierBid() =>
+    TableView.For(Bidding(dealer: 1, current: 1, (2, Bid.Two), (3, Bid.Three), (0, Bid.Hoss), (1, Bid.Pass), (3, Bid.Pass)), Ana)
+      .BidSlots.Where(s => s.Seat is 0 or 3).Should().Equal(
+        new BidSlot(SeatPosition.Right, 3, "DEE", "PASS", Passed: true),
+        new BidSlot(SeatPosition.Bottom, 0, "YOU", "HOSS", High: true, Us: true));
+
   [Fact]
   public void LayNoBidsBeforeTheFirstButTheFirstBiddersSpot() =>
     TableView.For(Bidding(dealer: 3, current: 0), Ana).BidSlots.Should().Equal(new BidSlot(SeatPosition.Bottom, 0, "YOU", null, Next: "YOUR BID"));

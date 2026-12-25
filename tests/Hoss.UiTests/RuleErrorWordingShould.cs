@@ -31,7 +31,7 @@ public sealed class RuleErrorWordingShould : UiTest
     { nameof(CardNotInHand), "That card isn't in your hand." },
     { nameof(BidTooLow), "Bid higher than the high bid." },
     { nameof(DealerMustBid), "Everyone passed, so you must bid." },
-    { nameof(DoubleHossNotAllowed), "Only the dealer can answer a Hoss with a Double Hoss." },
+    { nameof(DoubleHossNotAllowed), "A Double Hoss can only answer the other team's Hoss." },
     { nameof(UnknownBid), "That's not a bid." },
     { nameof(WrongStage), "That can't be done right now." },
     { nameof(PartnerCardAlreadyAsked), "The swap was already asked for." },

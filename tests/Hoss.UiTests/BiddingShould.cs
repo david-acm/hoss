@@ -112,7 +112,7 @@ public sealed class BiddingShould : UiTest
     Enabled(cut).Should().Equal("bid-Pass", "bid-Four", "bid-Five", "bid-Six", "bid-Hoss");
     cut.FindAll("[data-testid=bid-pad] button[disabled]").Select(b => b.GetAttribute("data-testid"))
       .Should().Equal("bid-One", "bid-Two", "bid-Three");
-    cut.FindAll("[data-testid=bid-DoubleHoss]").Should().BeEmpty("only the dealer may overcall, and only a Hoss");
+    cut.FindAll("[data-testid=bid-DoubleHoss]").Should().BeEmpty("only a Hoss can be overcalled");
   }
 
   [Fact]
@@ -160,6 +160,19 @@ public sealed class BiddingShould : UiTest
     cut.Find("[data-testid=bid-DoubleHoss]").Click();
 
     cut.WaitForAssertion(() => Api.BodyOf<BidRequest>(HttpMethod.Post, BidPath).Should().Be(new BidRequest(Bid.DoubleHoss)));
+  }
+
+  /// <summary>Ana deals nothing and bid Three before Dee's Hoss: she is asked again, her Three making room for her answer.</summary>
+  [Fact]
+  public void OfferAnOpponentWhoAlreadyBidTheDoubleHoss()
+  {
+    var cut = Open(Bidding(dealer: 3, current: 0, (0, Bid.Three), (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss)));
+
+    cut.Find("[data-testid=status]").TextContent.Should().Be("YOUR BID");
+    cut.Find("[data-testid=status-detail]").TextContent.Should().Be("Overcall or pass");
+    cut.Find("[data-testid=bid-next]").TextContent.Should().Contain("YOUR BID");
+    cut.Find("[data-testid=bid-right] .bid-card").ClassList.Should().Contain("high", "Dee's Hoss stands");
+    Enabled(cut).Should().Equal("bid-Pass", "bid-DoubleHoss");
   }
 
   [Fact]

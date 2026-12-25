@@ -154,8 +154,8 @@ public sealed class PhoneFitShould(HossAppFixture app)
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
 
-    // Seat 1 deals; Christopher and Dee pass, Alexandra goes Hoss, Bob passes; she names spades.
-    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass" })
+    // Seat 1 deals; Christopher and Dee pass, Alexandra goes Hoss, both opponents pass; she names spades.
+    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass", "Pass" })
       await BidAsync(api, code, ids, bid);
     await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
 

@@ -26,11 +26,11 @@ public sealed class MotionSequenceShould(HossAppFixture app)
   public async Task BringTheTrumpScreenInOnlyOnceTheBidsHaveGoneToTheWinner()
   {
     using var api = app.Api();
-    var (code, ids) = await BiddingAsync(api, ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"));
+    var (code, ids) = await BiddingAsync(api, ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"), ("Ben", "Pass"));
     var ana = await OpenAsync($"/games/{code}/play?playerId={ids["Ana"]}");
     await ana.EvaluateAsync(Recorder);
 
-    await PostAsync(api, $"/api/games/{code}/players/{ids["Ben"]}/bids", new { bid = "Pass" });
+    await PostAsync(api, $"/api/games/{code}/players/{ids["Dee"]}/bids", new { bid = "Pass" });
 
     await ana.WaitForFunctionAsync("() => window.hossAnimations.some(a => a.type === 'animationstart' && a.name.startsWith('scene-in'))");
     await ana.WaitForFunctionAsync("() => window.hossAnimations.some(a => a.type === 'animationend' && a.name.startsWith('bid-collect'))");
@@ -44,7 +44,7 @@ public sealed class MotionSequenceShould(HossAppFixture app)
   public async Task LandThePartnersCardInTheLonePlayersHandOnlyOnce()
   {
     using var api = app.Api();
-    var (code, ids) = await BiddingAsync(api, ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"), ("Ben", "Pass"));
+    var (code, ids) = await BiddingAsync(api, ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"), ("Ben", "Pass"), ("Dee", "Pass"));
     await PostAsync(api, $"/api/games/{code}/players/{ids["Ana"]}/trump", new { suit = "Spades" });
     var ana = await OpenAsync($"/games/{code}/play?playerId={ids["Ana"]}");
     var cy = await OpenAsync($"/games/{code}/play?playerId={ids["Cy"]}");

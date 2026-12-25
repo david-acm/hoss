@@ -79,12 +79,12 @@ public static class Table
     [.. SpadesHand.Take(tricks).SelectMany(t => t.Plays.Cast<object>().Append(new V1.TrickWon(t.Winner)))];
 
   /// <summary>
-  /// Ann (NS, seat 0) hosses over two passes, Bob (the dealer) does not overcall, and Ann names
+  /// Ann (NS, seat 0) hosses over two passes, neither Bob nor Dee overcalls, and Ann names
   /// <paramref name="trump"/>: her partner Cid (seat 2) sits out and Ann answers the exchange next.
   /// </summary>
   public static object[] AnnHosses(Suit trump) =>
   [
-    .. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Hoss), Placed(Bob, Bid.Pass),
+    .. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Hoss), Placed(Bob, Bid.Pass), Placed(Dee, Bid.Pass),
     new V1.BiddingWon(Ann, Bid.Hoss), new V1.PlayingAlone(Ann, new Seat(2)), new V1.TrumpSelected(Ann, trump),
   ];
 

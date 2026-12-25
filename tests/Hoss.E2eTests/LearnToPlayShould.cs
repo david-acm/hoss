@@ -100,7 +100,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
     taught.Should().StartWith(["YOUR TABLE", "DEAL"]).And.Contain("THE OTHER SUITS").And.EndWith("SCORING");
     // The bots choose by the game's random code (SeededDeck): now and then (about 1 lesson in 180) the learner's partner
-    // goes Hoss before the learner, the dealer, bids, and a Hoss by the dealer's partner ends the bidding (docs/rules.md),
+    // goes Hoss before the learner, the dealer, bids, and a Hoss is never put to the caller's partner (docs/rules.md),
     // so the learner is never asked to bid (#441, and #248's YOUR BID failures). The lesson then teaches GOING HOSS instead.
     if (await PartnerWentHossFirstAsync(page))
       taught.Should().Contain("GOING HOSS").And.NotContain("YOUR BID", "the learner was never asked to bid");

@@ -131,7 +131,7 @@ public sealed class TableSeatsShould(HossAppFixture app)
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
 
-    // Two passes, then the dealer's opponent goes Hoss: the turn jumps to the dealer to answer it.
+    // Two passes, then seat 0 goes Hoss: the opponent on their left, the dealer, answers it first.
     foreach (var bid in new[] { "Pass", "Pass", "Hoss" })
       await BidAsync(api, code, ids, bid);
     await CaptureAsync("34-table-bidding-hoss", Table(code, ids[0]), async page =>
