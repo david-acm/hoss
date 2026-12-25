@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Text.RegularExpressions;
-using Hoss.Domain;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 
@@ -74,8 +73,10 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
     var taught = new List<string>();
     var trace = new List<string>();
+    bool? asked = null;
     for (var look = 0; !taught.Contains("SCORING"); look++)
     {
+      asked ??= await LearnerWasAskedToBidAsync(page);
       trace.Add(await page.EvaluateAsync<string>(Moment));
       Directory.CreateDirectory(Screens.Directory);
       await File.WriteAllLinesAsync(Path.Join(Screens.Directory, $"61-learn-trace-{viewport}.txt"), trace);
@@ -99,13 +100,14 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     }
 
     taught.Should().StartWith(["YOUR TABLE", "DEAL"]).And.Contain("THE OTHER SUITS").And.EndWith("SCORING");
-    // The bots choose by the game's random code (SeededDeck): now and then (about 1 lesson in 180) the learner's partner
-    // goes Hoss before the learner, the dealer, bids, and a Hoss is never put to the caller's partner (docs/rules.md),
-    // so the learner is never asked to bid (#441, and #248's YOUR BID failures). The lesson then teaches GOING HOSS instead.
-    if (await PartnerWentHossFirstAsync(page))
-      taught.Should().Contain("GOING HOSS").And.NotContain("YOUR BID", "the learner was never asked to bid");
-    else
+    // The bots choose by the game's random code (SeededDeck): now and then the bidding ends before the learner, the dealer,
+    // is asked (#441, and #248's YOUR BID failures). Their partner goes Hoss, which is never put to the caller's partner, or a
+    // Hoss is answered with a Double Hoss before their turn (docs/rules.md). The lesson then teaches GOING HOSS instead.
+    asked.Should().NotBeNull("the lesson looks at the table while the hand is played");
+    if (asked!.Value)
       taught.Should().Contain("YOUR BID");
+    else
+      taught.Should().Contain("GOING HOSS").And.NotContain("YOUR BID", "the learner was never asked to bid");
     taught.Should().Contain(t => t.StartsWith("TRUMP IS ", StringComparison.Ordinal), "the trump ladder's first part");
     taught.IndexOf("THE OTHER SUITS").Should().Be(taught.FindIndex(t => t.StartsWith("TRUMP IS ", StringComparison.Ordinal)) + 1, "NEXT leads from the trump ladder to the other suits");
     await Assertions.Expect(page.Locator("[data-testid=coach-text]")).ToContainTextAsync("Only the bidders score");
@@ -163,15 +165,14 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   private static Task SettledAsync(IPage page) =>
     page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
 
-  /// <summary>Whether the lesson hand's bid went to the learner's partner as a Hoss: the bidding ended before the learner's turn.</summary>
-  private async Task<bool> PartnerWentHossFirstAsync(IPage page)
+  /// <summary>Whether the learner bid in the lesson hand, once its bidding is over; null before that and after the hand (its bids are gone).</summary>
+  private async Task<bool?> LearnerWasAskedToBidAsync(IPage page)
   {
     var at = Regex.Match(page.Url, @"/games/(\d+)/play\?playerId=(\d+)");
-    var (code, me) = (at.Groups[1].Value, int.Parse(at.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
+    var me = int.Parse(at.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
     using var api = app.Api();
-    var game = await PhoneFitShould.ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={me}"));
-    var learner = game.Players.Single(p => p.PlayerId == me).Seat;
-    return game.History.OrderBy(h => h.HandNumber).First() is { Bid: Bid.Hoss } first && first.Bidder == (learner + 2) % 4;
+    var game = await PhoneFitShould.ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{at.Groups[1].Value}"));
+    return game is { HandNumber: 1, WinningBid: not null, Bids.Count: > 0 } ? game.Bids.Any(b => b.PlayerId == me) : null;
   }
 
   /// <summary>The coach's step on screen, its id and title read together (a step can change between two reads).</summary>
