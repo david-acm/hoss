@@ -9,13 +9,13 @@ public sealed class GetAppVersionShould(AppFixture fixture) : IntegrationTest(fi
 {
   /// <summary>
   /// Issue #414: the fixture sets Recommended 1.3.0 and Mandatory 1.1.0, both above the newest App Store version
-  /// (<see cref="AppVersionCeiling.Released"/>, 1.0), so neither reaches the app and each is logged at most once per value,
+  /// (<see cref="AppVersionCeiling.Released"/>, 1.0.1), so neither reaches the app and each is logged at most once per value,
   /// however often the app asks (a read in an earlier test may already have logged it).
   /// </summary>
   [Fact]
   public async Task Leave_out_versions_above_the_newest_app_store_release_and_warn_once()
   {
-    AppVersionCeiling.Released.Should().Be("1.0", "the fixture's thresholds are chosen above it");
+    AppVersionCeiling.Released.Should().Be("1.0.1", "the fixture's thresholds are chosen above it");
 
     for (var read = 0; read < 2; read++)
     {
