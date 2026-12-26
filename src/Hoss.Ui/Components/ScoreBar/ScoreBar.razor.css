@@ -61,3 +61,11 @@
   outline-color: var(--hoss-text);
   outline-offset: -3px;
 }
+
+/* A phone: the bar keeps the height it had with the score in it, so a bubble over the top seat (ReactionBubble) stays clear
+   of the corner bar above it. */
+@media (max-width: 599px) {
+  .score-bar {
+    min-height: 55px;
+  }
+}
