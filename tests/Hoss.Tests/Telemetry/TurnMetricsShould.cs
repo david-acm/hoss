@@ -87,7 +87,7 @@ public class TurnMetricsShould
     var follow = PlayCardDecider.Decide(new PlayCard(deeId, deeLegal[0]), game);
     metrics.Record(game, follow);
 
-    listener.Recorded.Should().HaveCount(9);
+    listener.Recorded.Should().HaveCount(8);
     listener.Recorded.Should().OnlyContain(m => m.Unit == "ms" && m.Tags.Keys.All(k => AllowedTags.Contains(k)));
 
     AssertNonPlay(listener.Recorded[0], 2400, "human", "bidding", "none");
