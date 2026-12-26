@@ -106,6 +106,12 @@ public sealed record TableWords
   /// <summary>What the bidders need: (our team, tricks, all of them): "NEED 4", "THEY NEED 3", "NEED ALL 6".</summary>
   public required Func<bool, int, bool, string> Need { get; init; }
 
+  /// <summary>
+  /// What the bidders still need, under the trick race (our team, tricks still to take, tricks still to be played):
+  /// "WE NEED 2 MORE", "THEY NEED THE LAST 2", "WE NEED ALL 6".
+  /// </summary>
+  public required Func<bool, int, int, string> StillNeed { get; init; }
+
   /// <summary>A lone player's target (name, you): "You play alone and need all 6." / "Ana plays alone and needs all 6."</summary>
   public required Func<string, bool, string> AloneNeeds { get; init; }
 
@@ -281,6 +287,9 @@ public sealed record TableWords
 
   public required Func<int, string> FirstTo { get; init; }
 
+  /// <summary>The top bar's reminder of what wins the game, on a phone: "FIRST TO 31".</summary>
+  public required Func<int, string> WinsAt { get; init; }
+
   /// <summary>The score read out (us, them, target).</summary>
   public required Func<int, int, int, string> ScoreLabel { get; init; }
 
@@ -304,7 +313,7 @@ public sealed record TableWords
 
   public required string Tricks { get; init; }
 
-  /// <summary>Floating badge on the winning seat's tag when a trick lands: "+1 TRICK".</summary>
+  /// <summary>What drops into the race for the bid when a trick is taken: "+1 TRICK".</summary>
   public required string PlusOneTrick { get; init; }
 
   /// <summary>The tricks line read out (us, them): "Tricks this hand: us 1, them 2".</summary>

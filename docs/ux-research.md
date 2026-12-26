@@ -10,8 +10,7 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Teams.** Teams read "US" / "THEM", with your own team first. The game screens never say NS/EW. Show
   partner names where they fit.
 - **Top bar (phone).**
-  - Score block "GAME SCORE · FIRST TO 31 / ● US 18 · ○ THEM 24" (on a phone two short lines, "● US 18" over
-    "○ THEM 24", the caption left to the info sheet, so all the round buttons fit), plus a round 44 px ⓘ button
+  - "FIRST TO 31" (the score itself is on the felt, below), plus a round 44 px ⓘ button
     (aria-label "Game info") and, left of it in the same pill, a round exit button (aria-label "Leave game", only for a
     seated player in a game in play) that asks STAY / LEAVE in a centred dialog before the seat is given up.
   - The button pulls down a **game info sheet** with: the score with partners, hand number, dealer, trump,
@@ -67,7 +66,21 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     - the suit beside the winning bid ("bid 4 ♦") and in the summary line ("Cy bid 2 ♦ · took 6"), and with its glyph
       in the desktop side panel.
     - The suit asked needs no label: the led card's "LED", the follow hint and the dimmed cards say it.
-  - Bottom left: "TRICKS ● US 0 · ○ THEM 1 · NEED 4" ("NEED ALL 6" in a Hoss).
+  - **The score, along the felt's foot (owner's pick, Dec 26, 2026, from the mockups of four trick displays and four total
+    displays; it replaced the two lines in the top bar and "TRICKS ● US 0 · ○ THEM 1 · NEED 4").** `Components/ScoreStrip`,
+    in the same place at every stage:
+    - each team's total in its corner, ours on the left, theirs on the right, the team ahead with a lit rim;
+    - between them the hand as one bar of its six tricks (`Components/TrickRace`), from the bid being won until the next
+      deal: ours fill from our end (a dot), theirs from the other (a ring over stripes), and the bid is a line with a flag.
+      One line serves both teams, since six tricks are shared: the bidders make it by filling up to it, the defenders set
+      them by crossing it. The flag flies over the side that has to fill, "HOSS" at the very end;
+    - under the bar what is still needed, counting down: "WE NEED 2 MORE", "THEY NEED THE LAST 2", "WE MADE IT!", "SET!";
+    - a taken trick fills its cell as the cards reach the winner's seat, the hand's last trick included. Its "+1 TRICK", in
+      the team's colour, pops up in the middle of the trick and drops into that cell (owner, Dec 26, 2026; it used to float
+      over the winner's name).
+    - On a short felt (an iPhone SE) the words go and the flag stays; on a very short one, on an iPad held sideways (all but
+      the 13-inch) and on a small laptop the number sits on the line, and the side panel has the words.
+    - A bid that fails is slashed through on its flag, so it doesn't rest on a colour close to theirs.
 - **Unplayable cards.**
   - *Standard* (the default): the card stays in place with a light dim and a dashed edge. Tapping it shows
     a small inline hint ("Follow ♠") and plays nothing.

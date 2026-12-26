@@ -72,6 +72,9 @@ public sealed partial record Words
     Winning = (name, card) => $"{name} va ganando con {card}",
     Follow = suit => $"Sigue el {suit}",
     Need = (us, tricks, all) => $"{(us ? "META" : "SU META")} {(all ? $"LAS {tricks}" : tricks.ToString())}",
+    StillNeed = (us, more, left) => $"{(us ? "NOS" : "LES")} {(more == 1 ? "FALTA" : "FALTAN")} " + (more == HandScore.TricksPerHand ? $"LAS {more}"
+      : more < left ? $"{more}"
+      : more == 1 ? "LA ÚLTIMA" : $"LAS {more} ÚLTIMAS"),
     AloneNeeds = (name, you) => you ? "Juegas sin pareja y necesitas las 6." : $"{name} juega sin pareja y necesita las 6.",
     PairNeeds = (first, second, tricks) => $"{first} y {second} necesitan {tricks} {Plural(tricks, "mano", "manos")}.",
     BidsNext = " SIGUE",   // shortened: APUESTA ran out of the narrow dashed spot at 375 wide
@@ -148,6 +151,7 @@ public sealed partial record Words
     ScoreCaption = target => $"MARCADOR · A {target}",
     GameScore = "MARCADOR",
     FirstTo = target => $"· A {target}",
+    WinsAt = target => $"GANA QUIEN LLEGUE A {target}",
     ScoreLabel = (us, them, target) => $"Marcador: nosotros {us}, ellos {them}, a {target}",
     LeaveGame = "Salir de la partida",
     GameInfo = "Info de la partida",

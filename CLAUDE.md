@@ -75,7 +75,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
-                              Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
+                              Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar (the top bar: FIRST TO 31 and its buttons), ScoreStrip (the
+                              felt's foot: each team's total at its end, TrickRace between them: the hand's six tricks as one bar, the bid its
+                              line, from TableView.Race), TricksLine (the side panel's and the sheet's counts),
                               TrumpMark, TrickArea, StatusLine, GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
                               SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
@@ -509,7 +511,7 @@ game plays on as normal. Nothing is remembered: every LEARN TO PLAY starts the f
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
-then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
+then gathered to the winner, while its "+1 TRICK" drops into the cell it fills on the race for the bid (`TrickRace`); cards landing together are staggered and a lead waits for the trick being
 collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The right bar (`CardMotion.Slams`,
 from `Trumps.IsRightBar`) arrives with a slam (`data-slam`: lifted big, dropped hard, a squash, an impact ring and bits in
 the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; reduced motion: a fade and a glowing ring)
