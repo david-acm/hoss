@@ -6,7 +6,8 @@ namespace Hoss.Features.Bots;
 
 /// <summary>
 /// A scheduled bot move: the bot at <paramref name="Seat"/> plays in game <paramref name="GameId"/> if the
-/// stream is still at <paramref name="Version"/> (nothing happened since it was scheduled).
+/// stream is still at <paramref name="Version"/> (nothing happened since it was scheduled). At a person's seat it is
+/// their time to answer a Hoss running out (<see cref="TimeUp"/>).
 /// </summary>
 public record BotTurn(int GameId, Seat Seat, long Version)
 {
@@ -40,6 +41,14 @@ public record BotTurn(int GameId, Seat Seat, long Version)
         return new BotTurn(game.GameId.Value, seat, game.Version);
     return null;
   }
+
+  /// <summary>
+  /// The turn that ends the wait for people who have not answered a Hoss in time (rule 5), at the first of their seats; null
+  /// when no Hoss waits for an answer, or a bot still has to give one (it does by itself, and the change that makes brings
+  /// this turn). It passes for every seat still asked (<see cref="PlaceBid.PlaceBidDecider.TimeUp"/>).
+  /// </summary>
+  public static BotTurn? TimeUp(HossGame game) =>
+    game.AnsweringAHoss && Due(game) is null ? new BotTurn(game.GameId.Value, game.ToMove[0], game.Version) : null;
 
   /// <summary>
   /// How long to wait before this game's due bot moves: the deal after a scored hand waits

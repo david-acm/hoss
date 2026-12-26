@@ -57,6 +57,7 @@ public sealed partial record Words
     WaitingForBoth = (one, other) => $"Waiting for {one} and {other} to bid",
     OvercallOrPass = "Overcall or pass",
     TakeOverOrPass = "Take it over or pass",
+    TimeToAnswer = seconds => $"{seconds} seconds to answer",
     Beat = bid => $"Beat {bid}",
     EveryonePassed = "Everyone passed. You must bid.",
     TeamWinning = "Your team is winning this trick",

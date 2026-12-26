@@ -84,6 +84,9 @@ public sealed record TableWords
   /// <summary>Your partner already went Double Hoss over the Hoss: calling it too takes it from them.</summary>
   public required string TakeOverOrPass { get; init; }
 
+  /// <summary>"3 seconds to answer": the bar that runs out while a Hoss is answered, read aloud.</summary>
+  public required Func<int, string> TimeToAnswer { get; init; }
+
   /// <summary>"Beat 3".</summary>
   public required Func<int, string> Beat { get; init; }
 

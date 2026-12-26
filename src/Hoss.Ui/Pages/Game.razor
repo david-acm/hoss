@@ -216,7 +216,7 @@
       }
       else if (view.IsMyBid)
       {
-        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" Suggested="focus?.Bid" />
+        <BidPad Legal="view.LegalBids" Busy="_busy" OnBid="BidAsync" Suggested="focus?.Bid" Limit="_lesson is null ? BidRules.HossAnswerTime : null" />
       }
       else if (view.NamesTrump)
       {

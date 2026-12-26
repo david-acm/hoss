@@ -87,6 +87,10 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     : CurrentSeat is { } seat ? [seat]
     : [];
 
+  /// <summary>A Hoss waits for an opponent's answer: they have <see cref="BidRules.HossAnswerTime"/> for it.</summary>
+  [JsonIgnore]
+  public bool AnsweringAHoss => Stage == GameStage.Bidding && Bids.Any(b => b.Bid == Bid.Hoss) && ToMove.Count > 0;
+
   /// <summary>
   /// Each seat's cards. Empty until the deal and between hands; never sent to a client as is — <c>GameView</c> redacts it.
   /// </summary>

@@ -49,4 +49,11 @@ public sealed class BotSettings
   /// has landed. A person deals only once their reveal is over, so their first hand never waits for it.
   /// </summary>
   public TimeSpan RevealDelay { get; set; } = TimeSpan.FromMilliseconds(1000);
+
+  /// <summary>
+  /// How long after a Hoss an opponent who has not answered it passes: the 3 s the table shows
+  /// (<see cref="Domain.BidRules.HossAnswerTime"/>) and half a second more, for the Hoss to reach a phone and the answer to
+  /// come back. The bots answer well inside it. 0 sets no limit (the tests' hosts).
+  /// </summary>
+  public TimeSpan HossAnswerTime { get; set; } = Domain.BidRules.HossAnswerTime + TimeSpan.FromMilliseconds(500);
 }
