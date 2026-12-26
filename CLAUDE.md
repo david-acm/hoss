@@ -75,7 +75,9 @@ src/Hoss/                     core: the rest of the domain + slices (references 
 src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and never Hoss (PortableUiShould; it must run
                               in the iOS app, which has no ASP.NET Core): Pages/ (Home, Lobby, TeamPanel, Game = the table at
                               /games/{id}/play?playerId=N), Layout/MainLayout,
-                              Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar, TricksLine,
+                              Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar (the top bar: FIRST TO 31 and its buttons), ScoreStrip (the
+                              felt's foot: each team's total at its end, TrickRace between them: the hand's six tricks as one bar, the bid its
+                              line, from TableView.Race), TricksLine (the side panel's and the sheet's counts),
                               TrumpMark, TrickArea, StatusLine, GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
                               SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,

@@ -1,0 +1,140 @@
+/* Along the felt's foot, inside its frame: a total in each corner, the race between them. The two overlap in one box, so
+   the totals keep their place with or without a race. Nothing here takes a tap. */
+.score-strip {
+  --total-w: 58px;
+  zoom: var(--hoss-zoom);   /* larger on a tablet held upright and on a large desktop */
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  align-items: end;
+  pointer-events: none;
+}
+
+.totals,
+.race {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.totals {
+  display: flex;
+  justify-content: space-between;
+}
+
+.race {
+  margin: 0 calc(var(--total-w) + 9px);
+  container-type: inline-size;   /* its words are sized from its width */
+  animation: race-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+}
+
+.total {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--total-w);
+  height: 46px;
+  padding: 3px 0 2px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-surface);
+}
+
+/* The team ahead: a lit rim, with a soft one round it. */
+.total.leads {
+  border-color: var(--hoss-ring-colour);
+}
+
+.total::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid var(--hoss-ring-colour);
+  border-radius: var(--hoss-radius);
+  opacity: 0;
+}
+
+.total.leads::after {
+  opacity: .35;
+}
+
+/* A new leader: the rims keep the old lead until the total counts up (CountUp's wait, the hand's last trick included). */
+.totals {
+  --lead-wait: 0ms;
+}
+
+.totals.after-trick {
+  --lead-wait: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + 1000ms + var(--hoss-motion-trick-collect));
+}
+
+.total[data-lead="won"] {
+  animation: rim-lit var(--hoss-motion-count) var(--hoss-motion-ease-out) var(--lead-wait) backwards;
+}
+
+.total[data-lead="won"]::after {
+  animation: glow-lit var(--hoss-motion-count) var(--hoss-motion-ease-out) var(--lead-wait) backwards;
+}
+
+.total[data-lead="lost"] {
+  animation: rim-out var(--hoss-motion-count) var(--hoss-motion-ease-out) var(--lead-wait) backwards;
+}
+
+.total[data-lead="lost"]::after {
+  animation: glow-out var(--hoss-motion-count) var(--hoss-motion-ease-out) var(--lead-wait) backwards;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(12px * var(--hoss-label-scale));
+  line-height: 12px;
+}
+
+.points {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(23px * var(--hoss-display-scale)));
+  line-height: 25px;
+}
+
+.us { color: var(--hoss-team-us); }
+.them { color: var(--hoss-team-them); }
+
+@keyframes rim-lit {
+  from { border-color: var(--hoss-lines); }
+}
+
+@keyframes glow-lit {
+  from { opacity: 0; }
+}
+
+@keyframes rim-out {
+  from { border-color: var(--hoss-ring-colour); }
+}
+
+@keyframes glow-out {
+  from { opacity: .35; }
+}
+
+@keyframes race-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race {
+    animation-duration: var(--hoss-motion-quick);
+  }
+
+  .total[data-lead],
+  .total[data-lead]::after {
+    animation: none;
+  }
+}

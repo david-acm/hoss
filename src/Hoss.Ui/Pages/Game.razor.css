@@ -85,13 +85,6 @@
   justify-content: center;
 }
 
-.tricks {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-}
-
 .stage-placeholder {
   display: flex;
   flex-direction: column;
@@ -380,9 +373,10 @@
     margin: 17px 0 13px;
   }
 
-  /* While a trick is played the tricks line runs along the bottom: the bottom card starts above it. */
-  .game[data-stage="Playing"] .felt {
-    --inset-bottom: calc(36px + var(--spot-label) * 2);   /* the tricks line may take two lines on a narrow felt */
+  /* From the first card to the next deal the race for the bid runs along the bottom (ScoreStrip): the bottom card starts
+     above its flag. The race is lower on a very short felt (its number on the line), and has words under it on a tall one. */
+  .game:is([data-stage="Playing"], [data-stage="ReadyToDeal"], [data-stage="Finished"]) .felt {
+    --inset-bottom: calc(clamp(38px, (100cqh - 319px) * 1000, 57px) + var(--spot-label) * 1.15);
   }
 
   .seat {
@@ -450,11 +444,11 @@
     box-sizing: border-box;
   }
 
-  /* While bids go round the bid cards sit in the trick spots: the bid order gets the felt's width under your spot
-     (and gives it up on a short felt, where the seats' turn ring and the spots say whose bid is next). */
+  /* While bids go round the bid cards sit in the trick spots: the bid order gets the room between the totals under your
+     spot, three lines of it for long names on the narrowest phone (and gives it up on a short felt, where the seats' turn ring and the spots say whose bid is next). */
   .game[data-stage="Bidding"] .felt {
     --inset-top: 34px;
-    --inset-bottom: calc(18px + var(--spot-label) * 2);
+    --inset-bottom: calc(18px + var(--spot-label) * 3);
   }
 
   /* A seat that someone left, across the table: "Replace with a bot" hangs under its badge, so the top spot starts lower. */
@@ -471,16 +465,13 @@
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
     align-self: end;
-    margin-bottom: 64px;   /* room for the bid winner's "bid 4" under the badge */
+    margin-bottom: 92px;   /* above the totals in the felt's lower corners, with room for the bid winner's "bid 4" under the badge */
   }
 
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {
-    padding: 24px 8px 116px;
+    padding: 24px 8px 144px;
   }
 
-  .tricks {
-    bottom: 16px;
-  }
 }
 
 /* Short phones (an iPhone SE or a 15 in Safari, a 360×640 Android): a lower action bar leaves the felt more room. */
@@ -498,8 +489,21 @@
     margin-bottom: 10px;
   }
 
-  /* Naming trump and the swap: the opponents step down only to the felt's lower corners, so the choices keep the
-     felt's height (TrumpChoice and SwapPanel compact themselves on a short felt). */
+  /* Naming trump and the swap: the opponents step down only as far as the totals in the felt's lower corners, so the
+     choices keep the felt's height (TrumpChoice and SwapPanel compact themselves on a short felt). */
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
+    margin-bottom: 86px;
+  }
+
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {
+    padding-bottom: 118px;
+  }
+}
+
+/* The shortest (an iPhone SE in Safari): no room for the choices, the seats and the score at once, so the score steps out
+   while trump is named and cards are swapped (nobody scores meanwhile; the ⓘ sheet has it), and the seats take its place. */
+@media (max-width: 1023px) and (max-height: 600px) {
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
     margin-bottom: 30px;
@@ -507,6 +511,10 @@
 
   .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .scene {
     padding-bottom: 62px;
+  }
+
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) ::deep .score-strip {
+    display: none;
   }
 }
 
@@ -573,12 +581,18 @@
     --trick-inset: 72px var(--felt-side-clear) 84px;
   }
 
-  .game .scene {
-    padding-top: 30px;
+  /* The race for the bid and the totals are zoomed here: the bottom card and the lower seats start higher. */
+  .game:is([data-stage="Playing"], [data-stage="ReadyToDeal"], [data-stage="Finished"]) .felt {
+    --trick-inset: 72px var(--felt-side-clear) 98px;
   }
 
-  .game .tricks {
-    bottom: 20px;
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-left,
+  .game:is([data-stage="SelectingTrump"], [data-stage="Exchanging"]) .seat-right {
+    margin-bottom: 116px;
+  }
+
+  .game .scene {
+    padding-top: 30px;
   }
 
   .hand-row {
@@ -683,9 +697,9 @@
     max-width: 100%;
   }
 
-  /* The trick spreads over the felt: the top card's tag clears the rim, the bottom card the tricks line. */
+  /* The trick spreads over the felt: the top card's tag clears the rim, the bottom card the race for the bid. */
   .felt {
-    --trick-inset: 18px 18px 42px;
+    --trick-inset: 18px 18px calc(74px * var(--hoss-zoom));
     grid-area: felt;
     margin: 6px 0;
   }
@@ -718,8 +732,8 @@
     flex: 0 1 calc(var(--hand-card-w) * 6 + 30px);
   }
 
-  /* The side panel owns the game score here: the top bar keeps only the ⓘ button. */
-  .game:not([data-stage="Finished"]) .top ::deep .score {
+  /* The side panel says FIRST TO 31 here: the top bar keeps only the sign and the buttons. */
+  .game:not([data-stage="Finished"]) .top ::deep .score-bar .caption {
     display: none;
   }
 
@@ -780,6 +794,14 @@
 @media (min-width: 1024px) and (max-height: 780px) and (orientation: landscape) {
   .game:not([data-stage="Finished"]) {
     --panel-card-w: 34px;
+  }
+}
+
+/* The same and a small laptop (1280×800): the race for the bid is at its lowest here (TrickRace), so the bottom card comes
+   down to it, and the trick keeps its size and leaves the trump mark in view. */
+@media (min-width: 1024px) and (max-height: 800px) and (orientation: landscape) {
+  .felt {
+    --trick-inset: 18px 18px 42px;
   }
 }
 

@@ -29,8 +29,7 @@
   {
   <header class="top">
     <span class="top-logo" data-testid="top-logo" aria-hidden="true">HOSS</span>
-    <ScoreBar Us="@(View?.ScoreUs ?? 0)" Them="@(View?.ScoreThem ?? 0)" UsFrom="_motion.ScoreUsFrom" ThemFrom="_motion.ScoreThemFrom" Big="_motion.BigSwing" AfterTrick="_countAfterTrick"
-              SheetOpen="_sheetOpen" OnToggle="ToggleSheet" CanLeave="CanLeave" LeaveOpen="_confirmLeave" OnLeave="AskToLeave" @ref="_scoreBar" />
+    <ScoreBar SheetOpen="_sheetOpen" OnToggle="ToggleSheet" CanLeave="CanLeave" LeaveOpen="_confirmLeave" OnLeave="AskToLeave" @ref="_scoreBar" />
   </header>
 
   @if (View is { } view)
@@ -87,6 +86,9 @@
       <SeasonSprig TestId="felt-season" Class="felt-corner" />
       @* In season: a small still cross in the felt's other top corner, in the same style. *@
       <SeasonCross TestId="felt-cross" Class="felt-corner-right" />
+      @* The totals in the felt's lower corners and the hand's race for the bid between them, under every stage. Before the
+         cards, so a card on its way to its winner passes over it. *@
+      <ScoreStrip View="view" Motion="_motion" AfterTrick="_countAfterTrick" />
       @* One TrickArea from play into the hand's end, so the last trick is still collected to its winner (held a second
          longer than the others, CardMotion.LastTrickLinger). Outside the stage scene: the scene is keyed by the stage,
          and re-keying it would drop the collect. *@
@@ -108,7 +110,7 @@
       <div class="scene" @key="SceneKey(view)" data-scene="@view.Stage" data-enter="@(_motion.SceneEntered ? "true" : null)" style="@Waits(_sceneWait)">
       @if (view.Stage == GameStage.Playing)
       {
-        <div class="tricks"><TricksLine Us="view.TricksUs" Them="view.TricksThem" Need="@view.Need" /></div>
+        @* The trick (TrickArea) and the race for the bid (ScoreStrip) are the whole of it. *@
       }
       else if (BiddingHeld)
       {

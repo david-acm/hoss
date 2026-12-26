@@ -8,54 +8,19 @@
   padding-right: calc(3 * 44px + 6px + 2 * 44px + 8px);
 }
 
-.score {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-}
-
 .caption {
+  min-width: 0;
   font-family: var(--hoss-font-label);
   font-weight: 600;
   font-size: calc(13px * var(--hoss-label-scale));
-  letter-spacing: 1px;
-  color: var(--hoss-text-muted);
-}
-
-.teams {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.team {
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: .5px;
-}
-
-.points {
-  font-family: var(--hoss-font-display);
-  font-size: max(var(--hoss-display-min), calc(18px * var(--hoss-display-scale)));
+  line-height: 1.2;
   letter-spacing: .05em;
-}
-
-.us {
-  color: var(--hoss-team-us);
-}
-
-.them {
-  color: var(--hoss-team-them);
-}
-
-.gap {
-  width: 12px;
+  color: var(--hoss-text-muted);
 }
 
 /* The round buttons (Leave game, ⓘ): one pill with the corner bar's look (Layout/CornerBar), its edge an outline so it
    takes no width. Fixed just left of the corner bar by the same offsets (HossThemeProvider), not laid out in this bar:
-   in the flow it followed the table's column and the score's height, and drifted off the corner bar's line on a tablet. */
+   in the flow it followed the table's column and the bar's height, and drifted off the corner bar's line on a tablet. */
 .corners {
   position: fixed;
   top: var(--hoss-corner-top);
@@ -95,29 +60,4 @@
   outline-style: solid;
   outline-color: var(--hoss-text);
   outline-offset: -3px;
-}
-
-/* A phone: the caption goes (the info sheet and the won screen say FIRST TO 31) and the score is two short lines, US over
-   THEM, so the score, the Leave game and ⓘ pill and the corner bar fit on one line down to a 344px fold cover screen. */
-@media (max-width: 599px) {
-  .score .caption {
-    display: none;
-  }
-
-  .teams {
-    display: grid;
-    grid-template-columns: auto auto auto;
-    align-items: center;
-    column-gap: 6px;
-    row-gap: 2px;
-  }
-
-  .gap {
-    display: none;
-  }
-}
-
-/* A changing score pops away from its label, not over it. */
-.points ::deep .count {
-  transform-origin: left center;
 }

@@ -1,0 +1,266 @@
+/* The bar, the bid's line through it with a flag above, and a line of words below. --line is where the line stands, in
+   tricks from our end; --bar, --above and --below are the bar's height and how far the line stands out of it. */
+.trick-race {
+  --bar: 20px;
+  --above: 21px;
+  --below: 4px;
+  --at: clamp(2px, calc(100% * var(--line) / 6), calc(100% - 2px));
+  --tick-delay: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + var(--hoss-motion-trick-collect) * .7);
+  position: relative;
+  padding-top: var(--above);
+}
+
+/* The hand's last trick is held 1000ms longer than the others (CardMotion.LastTrickLinger), like the totals' count (CountUp). */
+.after-trick {
+  --tick-delay: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + 1000ms + var(--hoss-motion-trick-collect) * .7);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  height: var(--bar);
+  overflow: hidden;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
+  outline-width: 1.5px;
+  outline-style: solid;
+  outline-color: var(--hoss-brass-edge);
+  outline-offset: 1px;
+}
+
+.cell {
+  position: relative;
+}
+
+/* An open trick is tinted for the team that has to fill it to win the hand. */
+.cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .28;
+}
+
+.to-us::before { background: var(--hoss-team-us); }
+.to-them::before { background: var(--hoss-team-them); }
+
+/* A taken trick: the team's colour and its mark, a dot for us; for them a ring over stripes. */
+.cell.us::after,
+.cell.them::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.cell.us::after {
+  background-color: var(--hoss-team-us);
+  background-image: radial-gradient(circle, var(--hoss-surface) 0 3.5px, var(--hoss-clear) 4px);
+}
+
+.cell.them::after {
+  background-color: var(--hoss-team-them);
+  background-image:
+    radial-gradient(circle, var(--hoss-team-them) 0 2px, var(--hoss-surface) 2.5px 4.5px, var(--hoss-team-them) 5px 6.5px, var(--hoss-clear) 7px),
+    repeating-linear-gradient(135deg, var(--hoss-clear) 0 4px, var(--hoss-felt-edge-them) 4px 5px, var(--hoss-surface) 5px 6px);
+}
+
+.pole {
+  position: absolute;
+  left: var(--at);
+  top: 0;
+  width: 3px;
+  height: calc(var(--above) + var(--bar) + var(--below));
+  translate: -50% 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-brass-hi);
+  box-shadow: var(--hoss-card-shadow);
+}
+
+/* The flag flies over the side that has to fill: to the left of the line when we bid, to the right when they did. */
+.flag {
+  position: absolute;
+  top: 0;
+  height: 16px;
+  min-width: 26px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  background: var(--hoss-team-us);
+  color: var(--hoss-background);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(14px * var(--hoss-display-scale)));
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ours .flag {
+  right: calc(100% - var(--at));
+  padding-left: 11px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 5px 50%);
+}
+
+.theirs .flag {
+  left: var(--at);
+  padding-right: 11px;
+  background: var(--hoss-team-them);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%);
+}
+
+.trick-race.made .flag { background: var(--hoss-success); }
+.trick-race.set .flag { background: var(--hoss-error); }
+
+.flag.word {
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(13px * var(--hoss-label-scale));
+  letter-spacing: .04em;
+}
+
+.words {
+  display: grid;
+  margin-top: 4px;
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: min(calc(13.5px * var(--hoss-label-scale)), calc(7cqw * var(--hoss-label-scale)));
+  line-height: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .03em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--hoss-team-us);
+}
+
+.words > span { grid-area: 1 / 1; }
+.theirs .words { color: var(--hoss-team-them); }
+.made .words .now { color: var(--hoss-success); }
+.set .words .now { color: var(--hoss-error); }
+
+/* A short felt (an iPhone SE) has no room for the words: the bar and its flag say it. */
+@container (max-height: 399px) {
+  .words {
+    display: none;
+  }
+}
+
+/* A very short one (a coach's line above a small phone's hand): the number sits on the line, inside the bar. */
+@container (max-height: 319px) {
+  .trick-race {
+    --above: 2px;
+    --below: 2px;
+  }
+
+  .flag {
+    top: calc(var(--above) + 2px);
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: var(--hoss-radius-pill);
+  }
+
+  .ours .flag,
+  .theirs .flag {
+    left: var(--at);
+    right: auto;
+    padding: 0 5px;
+    translate: -50% 0;
+    clip-path: none;
+  }
+
+  .flag.word {
+    display: none;
+  }
+}
+
+/* The same on a small tablet held sideways or a small laptop, where the trick needs the felt's height (Game.razor.css) and the side panel
+   has the words. */
+@media (min-width: 1024px) and (max-height: 800px) and (orientation: landscape) {
+  .trick-race {
+    --above: 2px;
+    --below: 2px;
+  }
+
+  .flag {
+    top: calc(var(--above) + 2px);
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: var(--hoss-radius-pill);
+  }
+
+  .ours .flag,
+  .theirs .flag {
+    left: var(--at);
+    right: auto;
+    padding: 0 5px;
+    translate: -50% 0;
+    clip-path: none;
+  }
+
+  .flag.word {
+    display: none;
+  }
+
+  .words {
+    display: none;
+  }
+}
+
+/* ---- A trick just taken: everything waits until its cards reach the winner's seat. ---- */
+.cell[data-ticked]::after {
+  animation: race-fill var(--hoss-motion-trick-tick) var(--hoss-motion-card-ease) var(--tick-delay) both;
+}
+
+.cell.us[data-ticked]::after { transform-origin: left center; }
+.cell.them[data-ticked]::after { transform-origin: right center; }
+
+.ticking .words .was {
+  animation: race-was var(--hoss-motion-trick-tick) step-start var(--tick-delay) forwards;
+}
+
+.ticking .words .was + .now {
+  animation: race-now var(--hoss-motion-trick-tick) var(--hoss-motion-card-ease) var(--tick-delay) both;
+}
+
+/* The flag turns as the line is reached (or crossed). */
+.ticking.made .flag,
+.ticking.set .flag {
+  animation: race-flag-ours var(--hoss-motion-trick-tick) var(--hoss-motion-card-ease) var(--tick-delay) backwards;
+}
+
+.ticking.theirs.made .flag,
+.ticking.theirs.set .flag {
+  animation-name: race-flag-theirs;
+}
+
+@keyframes race-fill {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+@keyframes race-was {
+  to { opacity: 0; }
+}
+
+@keyframes race-now {
+  0% { opacity: 0; scale: 1.25; }
+  1% { opacity: 1; }
+  100% { opacity: 1; scale: 1; }
+}
+
+@keyframes race-flag-ours {
+  from { background: var(--hoss-team-us); }
+}
+
+@keyframes race-flag-theirs {
+  from { background: var(--hoss-team-them); }
+}
+
+@keyframes race-show {
+  0%, 99% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Reduced motion: the same moment, without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .cell[data-ticked]::after,
+  .ticking .words .was + .now {
+    animation: race-show var(--hoss-motion-trick-tick) step-start var(--tick-delay) both;
+  }
+}

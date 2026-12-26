@@ -155,8 +155,18 @@ public sealed class TableView
     : won.Bid is Bid.Hoss or Bid.DoubleHoss ? W.Need(new Seat(won.Seat).Team == Us, TricksPerHand, true)
     : W.Need(new Seat(won.Seat).Team == Us, (int)won.Bid, false);
 
-  /// <summary>The race for this hand's tricks. A stub.</summary>
-  public HandRace? Race => null;
+  /// <summary>
+  /// The race for this hand's tricks (Components/TrickRace), from the bid being won until the next deal: a scored hand
+  /// stays as it ended. Null while there is no bid to reach.
+  /// </summary>
+  public HandRace? Race => Stage switch
+  {
+    GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing when Game.WinningBid is { } won =>
+      new(IsUs(won.Seat), won.Bid, TricksUs, TricksThem),
+    GameStage.ReadyToDeal or GameStage.Finished when Game.LastHand is { WinningBid: var won } hand =>
+      new(IsUs(won.Seat), won.Bid, In(hand.Tricks, Us), In(hand.Tricks, Them)),
+    _ => null,
+  };
 
   /// <summary>The bidding team's target as a sentence for the sheet: "You and Cy need 4 tricks."</summary>
   public string? NeedSentence
@@ -421,6 +431,8 @@ public sealed class TableView
 
   private int Score(Team team) => team == Team.NorthSouth ? Game.Scores.NorthSouth : Game.Scores.EastWest;
 
-  private int Tricks(Team team) => team == Team.NorthSouth ? Game.TricksTaken.NorthSouth : Game.TricksTaken.EastWest;
+  private int Tricks(Team team) => In(Game.TricksTaken, team);
+
+  private static int In(TricksView tricks, Team team) => team == Team.NorthSouth ? tricks.NorthSouth : tricks.EastWest;
 
 }
