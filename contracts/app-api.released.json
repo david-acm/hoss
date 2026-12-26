@@ -1,5 +1,5 @@
 {
-  "release": "App Store 1.0 (build 112, 9fb86b2)",
+  "release": "App Store 1.0.1 (build 132, ddd9cb7)",
   "requests": [
     {
       "calls": [
@@ -362,7 +362,7 @@
       ],
       "body": {
         "visitId": "uuid",
-        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked|RatingAsked)",
+        "event": "enum(LearnStarted|LearnSkipped|LearnFinished|CoachBidding|CoachHoss|CoachTrump|CoachBars|CoachFollow|CoachScoring|FlagOn|FlagOff|CoachSeats|CoachDeal|CoachYourBid|CoachOtherSuits|CoachLead|JoinByCode|InviteOpened|AppVisit|LastWayBots|LastWayFriends|LastWayJoined|TipSheetOpened|TipThanked|RatingAsked|FamilyInviteTapped)",
         "flag": "string?"
       }
     }
