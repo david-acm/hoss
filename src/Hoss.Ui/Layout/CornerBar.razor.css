@@ -1,13 +1,13 @@
 /* The corner bar: fixed in the top-right corner, so it adds no scroll and needs no room in any page's flow. One pill
    of three round buttons (Sound, Settings, Send feedback), each a 44px tap target; the pill's edge is an outline, so
-   it takes no width. It lines up with the table's Leave game and ⓘ (ScoreBar, the same look), which sit just left of
-   it: on a phone the table column has 10px sides and the score bar 8px above it; from 1024px the top bar has 6px above
-   and 20px sides. The bar zooms on a large desktop, the corner's offsets don't. Its width, 3 × 44px, is what ScoreBar,
-   the info sheet's head, the lobby's header and the landing page's cards keep free. */
+   it takes no width. The table's Leave game and ⓘ (ScoreBar, the same look) sit just left of it, fixed by the same
+   offsets (--hoss-corner-top and -side, HossThemeProvider), so the two are on one line whatever the zoom, the safe
+   area or the width of the table's column. Its width, 3 × 44px, is what ScoreBar, the info sheet's head, the lobby's
+   header and the landing page's cards keep free. */
 .corner-bar {
   position: fixed;
-  top: calc(12px + var(--hoss-safe-top));
-  right: calc(10px + var(--hoss-safe-right));
+  top: var(--hoss-corner-top);
+  right: calc(var(--hoss-corner-side) + var(--hoss-safe-right) / var(--hoss-zoom));
   z-index: 40;   /* above the hand summary (30) and the table's shouts (35); below the settings sheet and dialogs */
   zoom: var(--hoss-zoom);
   display: flex;
@@ -17,13 +17,6 @@
   outline-style: solid;
   outline-color: var(--hoss-lines);
   outline-offset: -1.5px;
-}
-
-@media (min-width: 1024px) and (orientation: landscape) {
-  .corner-bar {
-    top: calc(6px + 4px * var(--hoss-zoom) + var(--hoss-safe-top));
-    right: calc(20px + var(--hoss-safe-right));
-  }
 }
 
 .corner-button {
