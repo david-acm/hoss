@@ -120,7 +120,7 @@ public sealed class HossSwapShould(HossAppFixture app)
       await PostAsync(api, $"/api/games/{code}/players/{id}/ready", null);
 
     await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids["Ben"] });
-    foreach (var (name, bid) in new[] { ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"), ("Ben", "Pass") })
+    foreach (var (name, bid) in new[] { ("Cy", "Pass"), ("Dee", "Pass"), ("Ana", "Hoss"), ("Ben", "Pass"), ("Cy", "Pass"), ("Dee", "Pass") })
       await PostAsync(api, $"/api/games/{code}/players/{ids[name]}/bids", new { bid });
     await PostAsync(api, $"/api/games/{code}/players/{ids["Ana"]}/trump", new { suit = "Spades" });
 

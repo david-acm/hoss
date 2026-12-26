@@ -15,10 +15,10 @@ namespace Hoss.Features.Bots;
 /// </summary>
 public static class BotMoves
 {
-  public static IReadOnlyList<object> Run(BotMove move, PlayerId player, HossGame game, Shuffler shuffler) => move switch
+  public static IReadOnlyList<object> Run(BotMove move, PlayerId player, HossGame game, Shuffler shuffler, int? hossAnswerSeconds = null) => move switch
   {
     BotMove.Deal => DealHandDecider.Decide(new DealHand.DealHand(player), shuffler.Shuffle(Deck.All), game),
-    BotMove.Bid bid => PlaceBidDecider.Decide(new PlaceBid.PlaceBid(player, bid.Value), game),
+    BotMove.Bid bid => PlaceBidDecider.Decide(new PlaceBid.PlaceBid(player, bid.Value), game, hossAnswerSeconds),
     BotMove.NameTrump trump => SelectTrumpDecider.Decide(new SelectTrump.SelectTrump(player, trump.Trump), game),
     BotMove.AskPartner ask => AskPartnerCardDecider.Decide(new AskPartnerCard.AskPartnerCard(player, ask.Request, ask.Suit, ask.Discard), game),
     BotMove.GiveCard give => GivePartnerCardDecider.Decide(new GivePartnerCard.GivePartnerCard(player, give.Card), game),

@@ -64,7 +64,7 @@ public sealed class DesktopShould(HossAppFixture app)
       await TrumpNamedInFullAsync(page);
     }, theme);
 
-    var (swap, lone) = await IntoPlayAsync(api, ["Pass", "Pass", "Hoss", "Pass"], plays: 0);
+    var (swap, lone) = await IntoPlayAsync(api, ["Pass", "Pass", "Hoss", "Pass", "Pass", "Pass"], plays: 0);
     await Screens.CaptureAsync(app.Browser, app.BaseUrl, $"19-trump-swap-{theme}", $"/games/{swap}/play?playerId={lone}", async page =>
     {
       await page.Locator("[data-testid=exchange-ask]").WaitForAsync();

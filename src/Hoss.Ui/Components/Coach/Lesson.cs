@@ -7,14 +7,16 @@ namespace Hoss.Ui.Components;
 /// One LEARN TO PLAY lesson on the table page: which steps are taken, the step on screen, and the lesson hold. The step
 /// is the coach's (<see cref="Coach"/>, pure); this keeps it as worded when it came, drops it once its moment has passed
 /// (an action step when the move is made), reports each step once as a usage event, and while a step that covers the
-/// felt is up (the trump ladder) asks the server to hold the bots (<see cref="GameHubClient.HoldForLessonAsync"/>),
+/// felt is up (the trump ladder), or while the learner answers a Hoss (which has a time limit at any other table), asks the
+/// server to hold the table (<see cref="GameHubClient.HoldForLessonAsync"/>),
 /// letting them go when it ends, on SKIP or when the page closes. Nothing is remembered: a new lesson starts over.
 /// </summary>
 public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
 {
   private readonly HashSet<CoachTip> _seen = [];
   private readonly HashSet<CoachTip> _reported = [];
-  private CoachTip? _heldFor;
+  private static readonly object AnsweringAHoss = new();   // a hold with no step of its own: the learner's time is not limited
+  private object? _heldFor;
 
   /// <summary>The step on screen, or null.</summary>
   public CoachLine? Line { get; private set; }
@@ -34,7 +36,7 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
       Line ??= Coach.Next(view, _seen);
     if (Line is { } line && _reported.Add(line.Tip))
       _ = session.SendUsageAsync(CoachBubble.UsageOf(line.Tip));
-    Hold(Line is { HoldsBots: true } holding && !paused ? holding.Tip : null);
+    Hold(view.AnswersAHoss ? AnsweringAHoss : Line is { HoldsBots: true } holding && !paused ? holding.Tip : null);
     return paused ? null : Line;
   }
 
@@ -73,13 +75,13 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
     Hold(null);
   }
 
-  /// <summary>Holds the bots for <paramref name="tip"/> (each holding step asks again, so each gets its own minute), or lets them go.</summary>
-  private void Hold(CoachTip? tip)
+  /// <summary>Holds the table for <paramref name="reason"/>, a step or the answer to a Hoss (each asks again, so each gets its own minute), or lets it go.</summary>
+  private void Hold(object? reason)
   {
-    if (tip == _heldFor || session.PlayerId is not { } playerId)
+    if (Equals(reason, _heldFor) || session.PlayerId is not { } playerId)
       return;
-    var hold = tip is not null;
-    _heldFor = tip;
+    var hold = reason is not null;
+    _heldFor = reason;
     _ = hub.HoldForLessonAsync(gameId, playerId, session.Token, hold);
   }
 }

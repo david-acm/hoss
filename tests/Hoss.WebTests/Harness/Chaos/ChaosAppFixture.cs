@@ -2,6 +2,7 @@ using Hoss.Testing;
 using Alba;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Features.PlaceBid;
 using Hoss.Realtime;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -302,7 +303,9 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   private async Task<IAlbaHost> StartAsync()
   {
     // The rate limits only log here, as in staging and dev: every chaos player calls from the same address.
-    return await AlbaHost.For<Program>(builder => builder.UseSetting("FeatureManagement:RateLimits", "false").ConfigureServices(services =>
+    return await AlbaHost.For<Program>(builder => builder.UseSetting("FeatureManagement:RateLimits", "false")
+      .UseSetting(HossAnswerTime.Key, "0")   // no limit: an experiment answers a Hoss when it does
+      .ConfigureServices(services =>
     {
       services.ConfigurePolecat(opts => opts.Connection(_connectionString));   // last Connection() wins
       services.DisableAllExternalWolverineTransports();

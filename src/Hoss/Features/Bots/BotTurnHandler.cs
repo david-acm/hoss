@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Domain.Bots;
 using Hoss.Features.DealHand;
+using Hoss.Features.PlaceBid;
 using Hoss.Telemetry;
 using JasperFx;
 using Microsoft.Extensions.Logging;
@@ -50,19 +51,27 @@ public static class BotTurnHandler
     Shuffler shuffler,
     TurnMetrics turns,
     BotMetrics bots,
+    HossAnswerTime answerTime,
     Envelope envelope,
     ILogger<BotTurn> logger)
   {
     System.Diagnostics.Activity.Current?.SetTag(Telemetry.Tags.GameId, turn.GameId);   // find a game's bot turns in its traces
     bots.QueueWaited(BotMetrics.BotTurnMessage, envelope.SentAt);
-    var stale = game.Version != turn.Version || BotTurn.Due(game) is not { } due || due.Seat != turn.Seat;
+    var stale = game.Version != turn.Version || (BotTurn.Due(game) ?? BotTurn.TimeUp(game))?.Seat != turn.Seat;
     bots.TurnStarted(turn.DueAt, game, turn.Seat, stale);
     if (stale)
       return (new Events(), null);
 
     var bot = game.Players.Single(p => p.Seat == turn.Seat);
-    var move = BotBrain.Decide(BotView.For(game, turn.Seat)!, bot.Bot!.Value, turn.Dice());
-    var events = BotMoves.Run(move, bot.Id, game, shuffler);
+    if (bot.Bot is null)   // a person's time to answer a Hoss is up
+    {
+      var passed = PlaceBidDecider.TimeUp(game);
+      turns.Record(game, passed);
+      return (new Events(passed), new GameChanged(turn.GameId));
+    }
+
+    var move = BotBrain.Decide(BotView.For(game, turn.Seat)!, bot.Bot.Value, turn.Dice());
+    var events = BotMoves.Run(move, bot.Id, game, shuffler, answerTime.Seconds);
     if (events.OfType<IHossError>().FirstOrDefault() is { } error)
     {
       // A strategy bug, never a player's doing: log it and leave the table as it is.

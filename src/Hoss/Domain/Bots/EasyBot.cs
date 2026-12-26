@@ -3,13 +3,15 @@ namespace Hoss.Domain.Bots;
 /// <summary>
 /// The Easy strategy: a careless beginner. Every move is a random legal one. Bids are weighted towards the
 /// low end (Pass most often, Five and Six never unless nothing else is legal, a Hoss now and then): bidding
-/// uniformly would make a table of beginners go set nearly every hand, and their games would never reach 31.
+/// uniformly would make a table of beginners go set nearly every hand, and their games would never reach 31. The one thing
+/// it never does is take its partner's Hoss or Double Hoss over: a random Double Hoss would lose a person their hand, and 24.
 /// </summary>
 public static class EasyBot
 {
   public static BotMove Decide(BotView view, Random rng) => view.Decision switch
   {
     BotDecision.Deal => new BotMove.Deal(),
+    BotDecision.Bid when view.PartnerGoesAlone => new BotMove.Bid(Domain.Bid.Pass),
     BotDecision.Bid => new BotMove.Bid(Weighted(view.LegalBids, BidWeight, rng)),
     BotDecision.NameTrump => new BotMove.NameTrump(Pick(Enum.GetValues<Suit>(), rng)),
     BotDecision.AskPartner => Ask(view, rng),

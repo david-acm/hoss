@@ -6,6 +6,7 @@ using Hoss.Features.GetAppVersion;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Features.PlaceBid;
 using Hoss.RateLimits;
 using Hoss.Realtime;
 using Hoss.Tables;
@@ -109,8 +110,13 @@ public sealed class AppFixture : IAsyncLifetime
     configuration[TableLimits.FriendsKey] = friends?.ToString(CultureInfo.InvariantCulture);
   }
 
+  /// <summary>The time to answer a Hoss (docs/hoss-answer-time.md), as the owner sets it on the running host; each test starts with 0, no limit.</summary>
+  public void LimitHossAnswers(int seconds) =>
+    Host.Services.GetRequiredService<IConfiguration>()[HossAnswerTime.Key] = seconds.ToString(CultureInfo.InvariantCulture);
+
   public Task ResetAsync()
   {
+    LimitHossAnswers(0);
     Hub.Clear();
     Seats.Clear();
     Logs.Clear();

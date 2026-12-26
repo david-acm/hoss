@@ -151,7 +151,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
           return;
         }
 
-        if (server.CurrentSeat is not { } seat)
+        if (SteadyState.SeatToMove(server) is not { } seat)
           throw new InvalidOperationException($"No seat is to move at v{server.Version} ({server.Stage}), and the game is not over.");
 
         var at = server.Players.Single(p => p.Seat == seat);
@@ -251,7 +251,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
           return;
         if (window.IsCancellationRequested)
           throw new InvalidOperationException(
-            $"No stuck table: the bot on seat {server.CurrentSeat} was to move at v{server.Version} ({server.Stage}) and its turn never came within {BotPatience.TotalSeconds:0}s");
+            $"No stuck table: the bot on seat {SteadyState.SeatToMove(server)} was to move at v{server.Version} ({server.Stage}) and its turn never came within {BotPatience.TotalSeconds:0}s");
         await Task.WhenAny(_gate.ReachedWithin(BotPatience), pushed);
       }
     }
@@ -635,7 +635,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
       await ConvergeAsync();                                                                 // 4. every page converges
 
       var server = await test.ReadServerAsync(Code);                                         // 1, 2. the game can go on
-      if (server.Stage != GameStage.Finished && server.CurrentSeat is { } seat)
+      if (server.Stage != GameStage.Finished && SteadyState.SeatToMove(server) is { } seat)
       {
         var at = server.Players.Single(p => p.Seat == seat);
         if (at.Bot is null && at.Left)

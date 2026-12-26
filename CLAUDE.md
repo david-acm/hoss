@@ -35,8 +35,9 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
                               Device: the X-Hoss-Device header)
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
-  Domain/                     Deck, Trick, ActiveSeats, Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat
-                              token), HossEvents (V1, V2), FeedbackEvents
+  Domain/                     Deck, Trick, ActiveSeats, BidOrder (who may bid now: after a Hoss the other three players at once,
+                              the last Double Hoss gets it), Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat token), HossEvents (V1, V2),
+                              FeedbackEvents
   Features/<Slice>/           one folder per slice: <Command>Decider.cs, <Command>Endpoint.cs (its records are in
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
@@ -231,6 +232,9 @@ A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After
 `Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1 s, more again on a first
 hand a bot dealt: the page holds the bidding until the deal has landed and rested, `StageTiming.DealSettled`, #352) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
+A person asked to answer a Hoss has `Hoss:HossAnswerSeconds` (default 3, 0 = no limit; `Features/PlaceBid/HossAnswerTime`, read
+live, docs/hoss-answer-time.md). The Hoss's event keeps it (`BidPlaced.AnswerSeconds`), and the bar (`GameResponse.AnswerSeconds`),
+the bots' pace and the server's wait (that and 0.5 s, from the Hoss's own time in the stream) all read it from there: then `BotTurn.TimeUp`'s turn passes for them (`PlaceBidDecider.TimeUp`).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
 stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
@@ -531,7 +535,7 @@ deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its see
 per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
 (`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
-The test host sets `Bots:MoveDelay` (a fixed delay), `Bots:DealDelay`, `Bots:FirstBidDelay` and `Bots:RevealDelay` to 0, so a tracked request runs every bot move
+The test host sets `Bots:MoveDelay` (a fixed delay), `Bots:DealDelay`, `Bots:FirstBidDelay`, `Bots:RevealDelay` and `Hoss:HossAnswerSeconds` to 0, so a tracked request runs every bot move
 it triggers before it returns.
 
 Seat tokens in the tests: the Alba harness's `Harness/SeatKeys` remembers the token of every seat `Api.JoinAsync`
@@ -552,13 +556,14 @@ those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`,
 first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
 summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
 `RETRY_MAX` (5) failures is not retried, and neither is an aborted run (a hang or a crashed test host), even when tests
-failed before it: a hang fails the step with `::error title=Test hang::` naming the running test. **Every retry files an
-issue (#222):** with `FLAKY_RECORDS` set (CI's test jobs) the script leaves a record per retried test (its name, the
+failed before it: a hang fails the step with `::error title=Test hang::` naming the running test. **A retry that
+passed files an issue (#222):** with `FLAKY_RECORDS` set (CI's test jobs) the script leaves a record per retried test (its name, the
 step, the rerun's verdict, the first failure's message), uploaded as `flaky-records-*`; ci.yml's **Flaky test issues**
 job (the only one with `issues: write`; pushes to main and same-repo PRs, never a fork; after Build & test, Chaos and
 E2E) runs `.github/scripts/ci-issues.sh flaky`: ONE open issue per test, "Flaky: Class.Method", label `flaky` (created if
-missing), never a duplicate, and a comment per retry with the run, the PR or branch, the date and the first failure; a
-second retry within 7 days adds a line that the test moves to the nightly (nothing is moved automatically). A refused
+missing), never a duplicate, and a comment per retry with the run, the PR or branch, the date and the first failure.
+**Only a test whose rerun passed, in a job where no other rerun failed, is filed and counted:** one that fails its rerun
+too is broken (by the PR, as a rule), and the job summary names it without an issue. A refused
 GitHub call is a warning, never a red job (tested by `tests/scripts/ci-issues.test.sh`, fake `gh`). The retry is a
 signal, not a fix: **a test that needed a retry twice in a week
 is quarantined by CI**, with no code edit: `ci-issues.sh` labels its `flaky` issue `quarantined` (a comment and a
@@ -783,7 +788,7 @@ asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK r
 `dotnet build src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -r iossimulator-arm64` (a Mac whose Xcode matches the workload).
 
 **Release notes and where a change shipped** ([`docs/release-notes.md`](docs/release-notes.md)): each user-facing PR
-adds `release-notes/<YYYY-MM-DD>-<slug>.md` (front matter `id` = file name, `title` ≤ 60 characters in players' words,
+adds `release-notes/<YYYY-MM-DD>-<slug>.md` (front matter `id` = file name, `title` ≤ 40 characters in players' words (`testers` notes: 60),
 `audience: players | testers`, optional `testers:` how-to-test line; then one or two plain sentences, no PR numbers);
 CI's **Release notes** job checks every note (`.github/scripts/release-notes-check.sh`; a note-only PR runs it and Build
 & test). Nothing is committed to `main` after a merge: **TestFlight processing** (`testflight-status.yml`) collects the

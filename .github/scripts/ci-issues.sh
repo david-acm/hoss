@@ -3,8 +3,13 @@
 # on one of them.
 #
 #   ci-issues.sh flaky <records dir>   ci.yml's "Flaky test issues" job: the records test-retry.sh left, one per retried
-#                                      test (test, step, rerun verdict, first failure message)
+#                                      test (test, step, rerun verdict, first failure message), in a folder per job
 #   ci-issues.sh chaos <shards dir>    chaos-nightly.yml's summary job: the seed-<n>.txt outcomes of the seeded run
+#
+# A retried test is a flake only when its rerun passed and no other rerun in its job failed. A test that fails its rerun
+# too is broken, by the change under test as a rule, and one that passed beside it often shares its cause (a rate limit
+# the whole job ran into). Those are named in the job summary, not filed and not counted towards the quarantine: their
+# job is red already.
 #
 # Each finding has ONE open issue, found by its exact title among the open issues with its label (`flaky`: "Flaky:
 # Class.Method"; `chaos`: "Chaos: seed <n> broke an invariant"); a missing one is opened, a missing label created. Every
@@ -49,6 +54,24 @@ else
 fi
 [[ ${#findings[@]} -eq 0 ]] && exit 0
 
+# Only the flakes are filed: the rest go to the summary. A record's folder is its job's artifact.
+if [[ $mode == flaky ]]; then
+  declare -A broken=()   # the jobs with a rerun that failed
+  for record in "${findings[@]}"; do
+    [[ $(sed -n 's/^rerun: //p' "$record" | head -1) == passed ]] || broken[$(dirname "$record")]=1
+  done
+  { echo "### Flaky test issues"; echo; echo "| Test | Issue |"; echo "|---|---|"; } >> "$summary"
+  flakes=()
+  for record in "${findings[@]}"; do
+    if [[ -z ${broken[$(dirname "$record")]:-} ]]; then flakes+=("$record"); continue; fi
+    why="the rerun failed too"
+    [[ $(sed -n 's/^rerun: //p' "$record" | head -1) == passed ]] && why="another retry in its job failed"
+    echo "| \`$(sed -n 's/^test: //p' "$record" | head -1)\` | not filed: $why |" >> "$summary"
+  done
+  findings=("${flakes[@]}")
+  [[ ${#findings[@]} -eq 0 ]] && exit 0
+fi
+
 if [[ -z ${GH_TOKEN:-} || -z $REPO ]]; then
   warn "no GH_TOKEN or repository: ${#findings[@]} finding(s) not filed as issues"
   exit 0
@@ -90,12 +113,13 @@ issue_for() {
   echo "$n"
 }
 
-# recent_marks <issue> <mark>: how many of its comments carry the mark and were written in the last 7 days.
+# recent_marks <issue> <mark>: how many of its comments carry the mark and were written in the last 7 days, but for a
+# rerun that failed too (filed as a retry until those stopped being filed).
 recent_marks() {
   local comments
   comments=$(gh api --paginate "repos/$REPO/issues/$1/comments" 2>"$work/err") || { echo 0; return; }
   jq -s --arg m "$2" --argjson since "$((now - 7 * 24 * 3600))" \
-    'add // [] | map(select((.body | contains($m)) and ((.created_at | fromdateiso8601) >= $since))) | length' <<<"$comments"
+    'add // [] | map(select((.body | contains($m) and (contains(": the rerun failed too.") | not)) and ((.created_at | fromdateiso8601) >= $since))) | length' <<<"$comments"
 }
 
 # comment_on <issue> <body file>
@@ -112,18 +136,16 @@ link() { echo "${GITHUB_SERVER_URL:-https://github.com}/$REPO/issues/$1"; }
 
 if [[ $mode == flaky ]]; then
   ensure_label flaky d93f0b "A test CI had to retry (test-retry.sh)"
-  { echo "### Flaky test issues"; echo; echo "| Test | Issue |"; echo "|---|---|"; } >> "$summary"
   for record in "${findings[@]}"; do
     test=$(sed -n 's/^test: //p' "$record" | head -1)
     step=$(sed -n 's/^step: //p' "$record" | head -1)
-    verdict=$(sed -n 's/^rerun: //p' "$record" | head -1)
     sed '1,/^message:$/d' "$record" > "$work/message"
     [[ -s $work/message ]] || echo "(no message in the log)" > "$work/message"
     [[ -n $test ]] || { warn "a record without a test: $record"; continue; }
     short=$(awk -F. '{ print (NF > 1 ? $(NF-1) "." $NF : $0) }' <<<"$test")
     title="Flaky: $short"
     {
-      echo "\`$test\` failed in CI and \`tests/scripts/test-retry.sh\` reran it."
+      echo "\`$test\` failed in CI and passed when \`tests/scripts/test-retry.sh\` reran it."
       echo
       echo "Each retry is a comment below, with its run and the first failure. The rule (CLAUDE.md, \"Flaky tests\"): a test"
       echo "that needed a retry twice in a week is quarantined by CI (the label \`quarantined\`): CI's test steps leave it out"
@@ -134,7 +156,6 @@ if [[ $mode == flaky ]]; then
     } > "$work/body"
     n=$(issue_for flaky "$title" "$work/body") || continue
     count=$(( $(recent_marks "$n" "$FLAKY_MARK") + 1 ))
-    if [[ $verdict == failed ]]; then outcome="the rerun failed too"; else outcome="the rerun passed"; fi
     quarantine=""   # empty: not due; new | already | refused
     if (( count >= 2 )); then
       if gh api "repos/$REPO/issues/$n" 2>/dev/null | jq -e '.labels | map(.name) | index("quarantined")' >/dev/null; then
@@ -151,7 +172,7 @@ if [[ $mode == flaky ]]; then
     fi
     {
       echo "$FLAKY_MARK"
-      echo "Retried in [run]($RUN_URL) (step \`$step\`) on $where, $when: $outcome."
+      echo "Retried in [run]($RUN_URL) (step \`$step\`) on $where, $when: the rerun passed."
       echo
       echo "First failure:"
       echo

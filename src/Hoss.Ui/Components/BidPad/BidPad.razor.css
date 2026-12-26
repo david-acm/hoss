@@ -46,6 +46,35 @@
   box-shadow: var(--hoss-card-shadow);
 }
 
+/* The time to answer a Hoss, running out. */
+.time-left {
+  grid-column: 1 / 5;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-action-disabled-background);
+}
+
+.time-left span {
+  display: block;
+  height: 100%;
+  background: var(--hoss-error);
+  transform-origin: left;
+  animation: time-left var(--time-left) linear forwards;
+}
+
+@keyframes time-left {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* No sliding: a piece of the bar goes with each second. */
+@media (prefers-reduced-motion: reduce) {
+  .time-left span {
+    animation-timing-function: steps(var(--seconds), end);
+  }
+}
+
 .bid:disabled {
   border-style: dashed;
   border-color: var(--hoss-lines);
