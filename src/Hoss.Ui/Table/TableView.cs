@@ -155,6 +155,9 @@ public sealed class TableView
     : won.Bid is Bid.Hoss or Bid.DoubleHoss ? W.Need(new Seat(won.Seat).Team == Us, TricksPerHand, true)
     : W.Need(new Seat(won.Seat).Team == Us, (int)won.Bid, false);
 
+  /// <summary>The race for this hand's tricks. A stub.</summary>
+  public HandRace? Race => null;
+
   /// <summary>The bidding team's target as a sentence for the sheet: "You and Cy need 4 tricks."</summary>
   public string? NeedSentence
   {

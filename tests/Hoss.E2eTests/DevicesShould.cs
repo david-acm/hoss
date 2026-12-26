@@ -449,8 +449,9 @@ public sealed class DevicesShould(HossAppFixture app)
       const box = s => document.querySelector(s)?.getBoundingClientRect();
       const groups = {
         seat: '[data-testid^=seat-badge-]',
-        tricks: '[data-testid=tricks-line]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
-        hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', score: '[data-testid=game-score]',
+        tricks: '[data-testid=tricks-line]', totals: '[data-testid=total-us], [data-testid=total-them]',
+        race: '[data-testid=race-cell], [data-testid=race-flag], [data-testid=race-words]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
+        hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', top: '[data-testid=first-to]',
         info: '[data-testid=game-info]', corner: '[data-testid=corner-bar]',
         trick: '[data-testid=trick-area] [data-testid^=trick-]:not([data-testid=trick-area]):not([data-testid=trick-caption])',
       };

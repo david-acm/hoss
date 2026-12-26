@@ -106,6 +106,9 @@ public sealed record TableWords
   /// <summary>What the bidders need: (our team, tricks, all of them): "NEED 4", "THEY NEED 3", "NEED ALL 6".</summary>
   public required Func<bool, int, bool, string> Need { get; init; }
 
+  /// <summary>What the bidders still need (our team, tricks still to take, tricks still to be played). A stub.</summary>
+  public Func<bool, int, int, string> StillNeed { get; init; } = (_, _, _) => "";
+
   /// <summary>A lone player's target (name, you): "You play alone and need all 6." / "Ana plays alone and needs all 6."</summary>
   public required Func<string, bool, string> AloneNeeds { get; init; }
 

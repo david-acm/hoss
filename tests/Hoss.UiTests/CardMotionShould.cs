@@ -390,10 +390,12 @@ public sealed partial class CardMotionShould : UiTest
 
     await PushAsync(cut, DeeTookTheTrick());
 
-    var them = cut.WaitForElement("[data-testid=table] [data-testid=tricks-them][data-ticked]");
+    var them = cut.WaitForElement("[data-testid=side-panel] [data-testid=tricks-them][data-ticked]");
     them.QuerySelector(".was")!.TextContent.Should().Be("1");
     them.QuerySelector(".now")!.TextContent.Should().Be("2");
-    cut.FindAll("[data-testid=table] [data-testid=tricks-us][data-ticked]").Should().BeEmpty();
+    cut.FindAll("[data-testid=side-panel] [data-testid=tricks-us][data-ticked]").Should().BeEmpty();
+    cut.FindAll("[data-testid=table] [data-testid=race-cell][data-ticked]").Should().ContainSingle("the race on the felt moves with it")
+      .Which.GetAttribute("data-side").Should().Be("them");
   }
 
   [Fact]
@@ -422,6 +424,7 @@ public sealed partial class CardMotionShould : UiTest
   [Theory]
   [InlineData("Components/TrickArea/TrickArea.razor.css")]
   [InlineData("Components/TricksLine/TricksLine.razor.css")]
+  [InlineData("Components/TrickRace/TrickRace.razor.css")]
   public void GiveEveryCardAnimationAReducedMotionVersion(string file)
   {
     var css = File.ReadAllText(Path.Join(UiSource(), file));
