@@ -556,13 +556,14 @@ those, once (the step's own filter ANDed with `FullyQualifiedName~Class.Method`,
 first run's output, without coverage), and if they pass the job goes on with a `::warning::` per retried test and a **Retried tests** table in the job
 summary; a second failure fails the job. A run that names no failed test (a build error, a crashed host) or more than
 `RETRY_MAX` (5) failures is not retried, and neither is an aborted run (a hang or a crashed test host), even when tests
-failed before it: a hang fails the step with `::error title=Test hang::` naming the running test. **Every retry files an
-issue (#222):** with `FLAKY_RECORDS` set (CI's test jobs) the script leaves a record per retried test (its name, the
+failed before it: a hang fails the step with `::error title=Test hang::` naming the running test. **A retry that
+passed files an issue (#222):** with `FLAKY_RECORDS` set (CI's test jobs) the script leaves a record per retried test (its name, the
 step, the rerun's verdict, the first failure's message), uploaded as `flaky-records-*`; ci.yml's **Flaky test issues**
 job (the only one with `issues: write`; pushes to main and same-repo PRs, never a fork; after Build & test, Chaos and
 E2E) runs `.github/scripts/ci-issues.sh flaky`: ONE open issue per test, "Flaky: Class.Method", label `flaky` (created if
-missing), never a duplicate, and a comment per retry with the run, the PR or branch, the date and the first failure; a
-second retry within 7 days adds a line that the test moves to the nightly (nothing is moved automatically). A refused
+missing), never a duplicate, and a comment per retry with the run, the PR or branch, the date and the first failure.
+**Only a test whose rerun passed, in a job where no other rerun failed, is filed and counted:** one that fails its rerun
+too is broken (by the PR, as a rule), and the job summary names it without an issue. A refused
 GitHub call is a warning, never a red job (tested by `tests/scripts/ci-issues.test.sh`, fake `gh`). The retry is a
 signal, not a fix: **a test that needed a retry twice in a week
 is quarantined by CI**, with no code edit: `ci-issues.sh` labels its `flaky` issue `quarantined` (a comment and a
@@ -787,7 +788,7 @@ asks for (the iOS SDK builds only with its matching Xcode), and the iOS 27 SDK r
 `dotnet build src/Hoss.Shell/Hoss.Shell.csproj -f net10.0-ios -r iossimulator-arm64` (a Mac whose Xcode matches the workload).
 
 **Release notes and where a change shipped** ([`docs/release-notes.md`](docs/release-notes.md)): each user-facing PR
-adds `release-notes/<YYYY-MM-DD>-<slug>.md` (front matter `id` = file name, `title` ≤ 60 characters in players' words,
+adds `release-notes/<YYYY-MM-DD>-<slug>.md` (front matter `id` = file name, `title` ≤ 40 characters in players' words (`testers` notes: 60),
 `audience: players | testers`, optional `testers:` how-to-test line; then one or two plain sentences, no PR numbers);
 CI's **Release notes** job checks every note (`.github/scripts/release-notes-check.sh`; a note-only PR runs it and Build
 & test). Nothing is committed to `main` after a merge: **TestFlight processing** (`testflight-status.yml`) collects the
