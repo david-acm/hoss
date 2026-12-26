@@ -34,6 +34,14 @@ public class EasyBotShould
     Moves(ViewOf([.. Bidding, Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass)], 1))
       .Cast<BotMove.Bid>().Should().OnlyContain(b => b.Value != Bid.Pass);
 
+  /// <summary>A beginner still leaves its partner's Hoss to them, but may answer the other team's with anything legal.</summary>
+  [Fact]
+  public void Leave_its_partners_hoss_alone()
+  {
+    Moves(ViewOf([.. Bidding, Placed(Cid, Bid.Hoss)], 0)).Should().AllBeEquivalentTo(new BotMove.Bid(Bid.Pass));
+    Moves(ViewOf([.. Bidding, Placed(Cid, Bid.Hoss)], 1)).Cast<BotMove.Bid>().Select(b => b.Value).Should().Contain([Bid.Pass, Bid.DoubleHoss]);
+  }
+
   [Fact]
   public void Name_a_trump_suit() =>
     Moves(ViewOf(SelectingTrump, 2)).Cast<BotMove.NameTrump>().Should().OnlyContain(m => Enum.IsDefined(m.Trump));
