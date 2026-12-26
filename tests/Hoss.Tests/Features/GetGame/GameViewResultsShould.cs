@@ -76,11 +76,53 @@ public class GameViewResultsShould
   }
 
   [Fact]
-  public void Let_the_dealer_answer_a_hoss_with_a_double_hoss()
+  public void Let_everyone_else_answer_a_hoss_with_a_double_hoss()
   {
-    var game = After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass));
+    var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
 
-    GameView.For(game, viewer: Bob).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    GameView.For(game, viewer: Ann).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    GameView.For(game, viewer: Cid).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "Cid already bid Two and is asked again");
+    GameView.For(game, viewer: Bob).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "the caller's partner may take it over");
+    GameView.For(game, viewer: Dee).LegalBids.Should().BeEmpty("Dee called it");
+  }
+
+  /// <summary>The released apps offer a bid only to the current seat, so each player asked reads their own seat there.</summary>
+  [Fact]
+  public void Tell_everyone_asked_about_a_hoss_that_it_is_their_move()
+  {
+    var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
+
+    GameView.For(game, viewer: Ann).CurrentSeat.Should().Be(0);
+    GameView.For(game, viewer: Bob).CurrentSeat.Should().Be(1);
+    GameView.For(game, viewer: Cid).CurrentSeat.Should().Be(2);
+    new[] { Ann, Bob, Cid, Dee }.Select(viewer => GameView.For(game, viewer).AskedSeats).Append(GameView.For(game, viewer: null).AskedSeats)
+      .Should().AllSatisfy(asked => asked.Should().Equal(0, 1, 2));
+
+    var answered = GameView.For(After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.DoubleHoss)), viewer: Ann);
+    (answered.CurrentSeat, answered.LegalBids.Count).Should().Be((1, 0), "Ann answered: the table waits for Bob and Cid");
+    answered.AskedSeats.Should().Equal(1, 2);
+  }
+
+  /// <summary>The table's bar runs as long as the server waits: the time kept with the Hoss, the same in every view and the push.</summary>
+  [Fact]
+  public void Say_how_long_the_answer_to_this_Hoss_may_take()
+  {
+    var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss) with { AnswerSeconds = 8 });
+    int? For(HossGame state, PlayerId? viewer = null) => GameView.For(state, viewer).AnswerSeconds;
+
+    new[] { For(game), For(game, Ann), For(game, Dee) }.Should().Equal(8, 8, 8);
+    For(HossGame.Fold(game, [Placed(Ann, Bid.Pass)])).Should().Be(8, "Bob and Cid are still asked");
+    For(After(Placed(Dee, Bid.Hoss))).Should().Be(3, "a Hoss stored before the time was kept with it");
+    For(After(Placed(Dee, Bid.Hoss) with { AnswerSeconds = 0 })).Should().BeNull("no limit");
+    For(After(Placed(Cid, Bid.Two))).Should().BeNull();
+    For(HossGame.Fold(game, Hoss.Features.PlaceBid.PlaceBidDecider.TimeUp(game))).Should().BeNull("the bidding is over");
+  }
+
+  [Fact]
+  public void Name_the_one_seat_asked_while_bids_go_round_and_none_outside_bidding()
+  {
+    GameView.For(After(Placed(Cid, Bid.Two)), viewer: null).AskedSeats.Should().Equal(3);
+    GameView.For(Given(SelectingTrump), viewer: null).AskedSeats.Should().BeEmpty();
   }
 
   [Fact]

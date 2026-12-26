@@ -192,7 +192,15 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
     Bots.FailuresFor(gameId).Should().BePositive();
     output.WriteLine($"A bot turn that failed for real: {Describe(ErrorLines())}");
     ErrorLines().Should().NotBeEmpty("a bot turn lost to a database failure is an error");
+
+    // Issue 464: the first Error line comes long before the turn runs out of retries (GameMessageRetries' cooldowns add
+    // up to about 2.6 s). Wait for its dead-letter line too, so that line lands in this test and not in the next one,
+    // whose captured logs are cleared at its start (AppFixture.ResetAsync).
+    await WaitForAsync(() => DeadLettered(gameId));
   }
+
+  private bool DeadLettered(int gameId) => Fixture.Logs.All.Any(e => e.Category == typeof(GameMessageRetries).FullName
+    && e.Properties.GetValueOrDefault("GameId") is int id && id == gameId);
 
   // --- The storm's moves ---
 

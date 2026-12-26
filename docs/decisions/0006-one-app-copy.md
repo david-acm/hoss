@@ -16,7 +16,8 @@ The Container App runs `maxReplicas: 1` with `activeRevisionsMode: Single`, so t
 a deploy takes to switch revisions.
 
 ## Decision
-Keep one app copy: `maxReplicas: 1` (`infra/modules/workload.bicep`), no backplane, and keep the server-to-self calls.
+Keep one app copy: `maxReplicas: 1` (`infra/modules/workload.bicep`), no backplane, and keep the server-to-self calls
+(since #477 at the app's own configured address, `Api__Address`, instead of the page's).
 Cost: $0.
 
 ## Consequences

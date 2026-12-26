@@ -6,9 +6,11 @@ using Hoss.Features.GetAppVersion;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Features.PlaceBid;
 using Hoss.RateLimits;
 using Hoss.Realtime;
 using Hoss.Tables;
+using Hoss.Web;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,9 @@ public sealed class AppFixture : IAsyncLifetime
 
   /// <summary>The feedback inbox's key in the tests (a test may switch the inbox off; each test starts with it on).</summary>
   public const string InboxKey = "inbox-key-of-the-tests-0123456789-abcdefghijklmnopqrstuvwxyz";
+
+  /// <summary>The container's SQL Server, for a test that opens its own connection.</summary>
+  public string ConnectionString => _sql.GetConnectionString();
 
   public IAlbaHost Host { get; private set; } = null!;
 
@@ -70,6 +75,7 @@ public sealed class AppFixture : IAsyncLifetime
       // The rate limits only log here, as in staging and dev: tests make many calls from one address. RateLimitsShould
       // switches them on.
       .UseSetting("FeatureManagement:RateLimits", "false")
+      .UseSetting(HostApiAddress.Setting, "http://localhost/")   // the in-memory server listens on no address
       .UseSetting(AppVersionPolicy.RecommendedKey, "1.3.0")
       .UseSetting(AppVersionPolicy.MandatoryKey, "1.1.0")
       .ConfigureServices(services =>
@@ -104,8 +110,13 @@ public sealed class AppFixture : IAsyncLifetime
     configuration[TableLimits.FriendsKey] = friends?.ToString(CultureInfo.InvariantCulture);
   }
 
+  /// <summary>The time to answer a Hoss (docs/hoss-answer-time.md), as the owner sets it on the running host; each test starts with 0, no limit.</summary>
+  public void LimitHossAnswers(int seconds) =>
+    Host.Services.GetRequiredService<IConfiguration>()[HossAnswerTime.Key] = seconds.ToString(CultureInfo.InvariantCulture);
+
   public Task ResetAsync()
   {
+    LimitHossAnswers(0);
     Hub.Clear();
     Seats.Clear();
     Logs.Clear();

@@ -322,8 +322,8 @@
    mirrored (Layout/CornerBar), fixed, so it takes no room in the screen and adds no scroll. */
 .home-corner {
   position: fixed;
-  top: calc(12px + var(--hoss-safe-top));
-  left: calc(10px + var(--hoss-safe-left));
+  top: var(--hoss-corner-top);
+  left: calc(var(--hoss-corner-side) + var(--hoss-safe-left) / var(--hoss-zoom));
   z-index: 40;
   zoom: var(--hoss-zoom);
   display: flex;
@@ -348,13 +348,6 @@
   outline-width: 3px;
   outline-color: var(--hoss-text);
   outline-offset: -3px;
-}
-
-@media (min-width: 1024px) and (orientation: landscape) {
-  .home-corner {
-    top: calc(6px + 4px * var(--hoss-zoom) + var(--hoss-safe-top));
-    left: calc(20px + var(--hoss-safe-left));
-  }
 }
 
 .actions button:focus-visible {

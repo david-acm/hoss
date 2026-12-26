@@ -19,9 +19,10 @@ public static class PlaceBidEndpoint
     BidRequest request,
     [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
     TurnMetrics turns,
+    HossAnswerTime answerTime,
     ILogger<Rejection> log)
   {
-    var events = PlaceBidDecider.Decide(new PlaceBid(new PlayerId(playerId), request.Bid), game);
+    var events = PlaceBidDecider.Decide(new PlaceBid(new PlayerId(playerId), request.Bid), game, answerTime.Seconds);
     if (Rejection.From(events, gameId, log) is { } problem)
       return (problem, new Events(), null);
 

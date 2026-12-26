@@ -1,5 +1,6 @@
 using Alba;
 using Hoss.Domain;
+using Hoss.Features.Bots;
 using Microsoft.Extensions.DependencyInjection;
 using Polecat;
 using Wolverine.Tracking;
@@ -25,6 +26,9 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 
   protected void LimitTables(int? bots, int? friends) => fixture.LimitTables(bots, friends);
 
+  /// <summary>The time limit on answering a Hoss in seconds (docs/hoss-answer-time.md); each test starts with 0, no limit.</summary>
+  protected void LimitHossAnswers(int seconds) => fixture.LimitHossAnswers(seconds);
+
   public Task InitializeAsync() => fixture.ResetAsync();
 
   public Task DisposeAsync() => Task.CompletedTask;
@@ -44,6 +48,14 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
     await using var session = Host.Services.GetRequiredService<IDocumentStore>().QuerySession();
     var events = await session.Events.FetchStreamAsync(GameId.StreamKeyFor(gameId));
     return [.. events.Select(e => e.Data)];
+  }
+
+  /// <summary>When each event of the game was stored.</summary>
+  protected async Task<IReadOnlyList<DateTimeOffset>> TimesOf(int gameId)
+  {
+    await using var session = Host.Services.GetRequiredService<IDocumentStore>().QuerySession();
+    var events = await session.Events.FetchStreamAsync(GameId.StreamKeyFor(gameId));
+    return [.. events.Select(e => e.Timestamp)];
   }
 
   protected async Task<HossGame?> SnapshotOf(int gameId)

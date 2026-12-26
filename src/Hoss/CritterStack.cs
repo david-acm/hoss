@@ -59,6 +59,10 @@ public static class CritterStack
     services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(sp.GetRequiredService<TablesInPlay>()));
     services.AddHostedService<TablesRestore>();   // after AddPolecat's schema, before the web server listens
 
+    // How long the others have to answer a Hoss (docs/hoss-answer-time.md), method-injected into the bid and the bot's turn.
+    services.AddSingleton<Features.PlaceBid.HossAnswerTime>();
+    services.AddHostedService(sp => sp.GetRequiredService<Features.PlaceBid.HossAnswerTime>());   // logs it when it changes
+
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();
     // Quick reactions: one per seat per 3 s, remembered in memory (Realtime/GameHub.React).

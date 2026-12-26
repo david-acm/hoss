@@ -69,6 +69,23 @@ public class MediumBotShould
       .Should().Be(Bid.DoubleHoss);
 
   [Fact]
+  public void Not_take_over_its_partners_hoss_or_double_hoss()
+  {
+    BidFor(Bidding("JS JC AS KS QS AH", Me, By(Left, Bid.Hoss), By(Partner, Bid.DoubleHoss))).Should().Be(Bid.Pass);
+    BidFor(Bidding("JS JC AS KS QS AH", Me, By(Partner, Bid.Hoss))).Should().Be(Bid.Pass);
+  }
+
+  [Fact]
+  public void Win_the_bidding_back_from_the_other_team_after_its_partners_hoss() =>
+    BidFor(Bidding("JS JC AS KS QS AH", Me, By(Partner, Bid.Hoss), By(Right, Bid.DoubleHoss)))
+      .Should().Be(Bid.DoubleHoss);
+
+  [Fact]
+  public void Overcall_an_opponents_hoss_when_it_does_not_deal_and_has_already_bid() =>
+    BidFor(Bidding("JS JC AS KS QS AH", Right, By(Me, Bid.Five), By(Left, Bid.Pass), By(Partner, Bid.Pass), By(Right, Bid.Hoss)))
+      .Should().Be(Bid.DoubleHoss);
+
+  [Fact]
   public void Never_make_an_illegal_bid()
   {
     BotView[] views =

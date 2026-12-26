@@ -48,6 +48,9 @@ public sealed partial record HossTheme(string Name, HossPalette Palette)
   /// <summary>A tablet held upright (iPad mini to iPad Pro 13): the phone's table, scaled up (Game.razor.css).</summary>
   public const string TabletUpright = "(min-width: 700px) and (min-height: 900px) and (orientation: portrait)";
 
+  /// <summary>A tablet held sideways and any desktop: the table with a top bar and a side panel (Game.razor.css).</summary>
+  public const string TableSideways = "(min-width: 1024px) and (orientation: landscape)";
+
   /// <summary>
   /// How much the chrome is zoomed on a <see cref="TabletUpright"/>, as <c>--hoss-zoom</c>; and the screens around the
   /// table (landing page, lobby, hand summary, game won) with it, as <c>--hoss-screen-zoom</c>: the phone's screens

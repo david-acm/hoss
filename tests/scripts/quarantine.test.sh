@@ -76,6 +76,13 @@ t_list_names_each_quarantined_test_with_its_issue() {
     && grep -qF 'issues?labels=flaky,quarantined&state=open' "$FAKE_LOG"
 }
 
+t_list_names_a_quarantined_test_of_the_server_project() {
+  # The server's own project is Hoss.Tests: nothing between "Hoss." and "Tests" (issue 462 was never left out).
+  issue 462 "Flaky: SummaryReadinessShould.Wake" '`Hoss.Tests.Features.Bots.SummaryReadinessShould.Wake` failed in CI and `tests/scripts/test-retry.sh` reran it.'
+  list
+  exit_is 0 && listed '462\tHoss.Tests.Features.Bots.SummaryReadinessShould.Wake' && ! says '::warning'
+}
+
 t_list_skips_flaky_issues_not_quarantined_and_closed_ones() {
   music; issue 241 "Flaky: ChristmasShould.Walk" '`Hoss.E2eTests.ChristmasShould.Walk` failed' flaky
   issue 250 "Flaky: A.B" '`Hoss.Tests.A.B` failed' flaky,quarantined closed
@@ -188,6 +195,7 @@ check "list skips flaky issues not quarantined, and closed ones" t_list_skips_fl
 check "list brings back the tests the PR closes" t_list_brings_back_the_tests_the_pr_closes
 check "list reads every closing keyword, not a mention or another number" t_list_reads_every_closing_keyword_but_not_a_mention
 check "list warns about an issue without the test's full name" t_list_warns_about_an_issue_without_the_full_name
+check "list names a quarantined test of the server project" t_list_names_a_quarantined_test_of_the_server_project
 check "list refuses a name that is not a test name" t_list_ignores_a_name_that_is_not_a_test_name
 check "GitHub refusing warns and quarantines nothing" t_github_refusing_warns_and_quarantines_nothing
 check "no token warns and quarantines nothing" t_no_token_warns_and_quarantines_nothing

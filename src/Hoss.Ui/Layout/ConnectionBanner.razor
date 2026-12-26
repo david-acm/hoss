@@ -1,7 +1,7 @@
 @namespace Hoss.Ui.Layout
 @implements IAsyncDisposable
 @inject ConnectionStatus Status
-@inject ApiAddress Api
+@inject ExternalLinks Links
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @* The upfront connection status for issue 332, in MainLayout so it is on every screen: when the device has no network or the
@@ -61,8 +61,8 @@
     {
       _self = DotNetObjectReference.Create(this);
       _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-connection.js");
-      // The server's address, for the script's own check once the browser is back online.
-      var check = new Uri(Api.For(Navigation), ConnectionStatus.CheckPath).ToString();
+      // The site's address as the browser reaches it, for the script's own check once it is back online.
+      var check = Links.Resolve(ConnectionStatus.CheckPath, Navigation).ToString();
       online = await _module.InvokeAsync<bool?>("watch", _self, _banner, check) ?? true;
     }
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
