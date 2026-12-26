@@ -30,7 +30,7 @@ public sealed class TurnMetrics : IDisposable
   public const int MaxEntries = 1024;
 
   private readonly TimeProvider _clock;
-  private readonly Meter _meter = new(MeterName);
+  private readonly Meter _meter;
   private readonly Histogram<double> _duration;
   private readonly Lock _gate = new();
   private readonly Dictionary<int, TurnClock> _clocks = [];
@@ -38,6 +38,7 @@ public sealed class TurnMetrics : IDisposable
   public TurnMetrics(TimeProvider clock)
   {
     _clock = clock;
+    _meter = new(new MeterOptions(MeterName) { Scope = this });   // a listener can tell one host's meter from another's
     _duration = _meter.CreateHistogram<double>(MetricName, Unit,
       "Per-turn think time from when the previous turn became actionable until the move was submitted.");
   }

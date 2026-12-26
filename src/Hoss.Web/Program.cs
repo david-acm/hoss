@@ -68,6 +68,7 @@ app.MapWolverineEndpoints(opts =>
 {
   opts.InvalidRequestBodyStatusCode = StatusCodes.Status400BadRequest;
   opts.AddMiddleware(typeof(SeatGuard), SeatGuard.Guards);
+  opts.AddMiddleware(typeof(TurnTimes), TurnTimes.Times);
 });
 app.MapHub<GameHub>("/hubs/game");
 

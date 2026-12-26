@@ -53,6 +53,36 @@ public class SeatTokensShould(AppFixture fixture) : IntegrationTest(fixture)
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
   }
 
+  /// <summary>
+  /// A move's body is read before the seat check, so one nobody can read is a 400 with or without the token: it says
+  /// nothing about the seat, and nothing runs.
+  /// </summary>
+  [Theory]
+  [InlineData("bids")]
+  [InlineData("trump")]
+  [InlineData("partner-card")]
+  [InlineData("given-card")]
+  [InlineData("cards")]
+  [InlineData("replace-with-bot")]
+  [InlineData("bots")]
+  public async Task Answer_400_and_append_nothing_for_a_body_it_cannot_read_even_without_the_token(string move)
+  {
+    var gameId = await Host.CreateGameAsync();
+    var ann = await Host.JoinAsync(gameId, "Ann", Team.NorthSouth);
+    var before = (await EventsOf(gameId)).Count;
+
+    await Host.Scenario(s =>
+    {
+      s.Post.Text("not json").ToUrl($"/api/games/{gameId}/players/{ann.PlayerId}/{move}");
+      s.WithRequestHeader("Content-Type", "application/json");
+      s.WithRequestHeader(SeatToken.Header, "");
+      s.StatusCodeShouldBe(400);
+      s.ContentTypeShouldBe("application/problem+json");
+    });
+
+    (await EventsOf(gameId)).Should().HaveCount(before);
+  }
+
   [Fact]
   public async Task Answer_403_for_a_wrong_token() =>
     await Ready(await Host.JoinAsync(await Host.CreateGameAsync(), "Ann", Team.NorthSouth), token: "a-guessed-token", status: 403);

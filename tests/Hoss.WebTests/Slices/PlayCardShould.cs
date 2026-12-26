@@ -1,8 +1,12 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.PlayCard;
+using Hoss.Telemetry;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Slices;
@@ -51,5 +55,39 @@ public class PlayCardShould(AppFixture fixture) : IntegrationTest(fixture)
     (await result.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(nameof(NotYourTurn));
     (await EventsOf(table.GameId)).Should().HaveCount(before);
     tracked.Executed.MessagesOf<GameChanged>().Should().BeEmpty();
+  }
+
+  [Fact]
+  public async Task Time_every_saved_turn_and_not_a_rejected_one()
+  {
+    var turns = Host.Services.GetRequiredService<TurnMetrics>();   // this host's only: other hosts run at the same time
+    var stages = new ConcurrentQueue<string>();
+    using var listener = new MeterListener();
+    listener.InstrumentPublished = (instrument, l) => { if (ReferenceEquals(instrument.Meter.Scope, turns)) l.EnableMeasurementEvents(instrument); };
+    listener.SetMeasurementEventCallback<double>((_, _, tags, _) =>
+    {
+      foreach (var tag in tags)
+        if (tag is { Key: "stage", Value: string stage })
+          stages.Enqueue(stage);
+    });
+    listener.Start();
+
+    var table = await Host.BiddingWonByCidAsync();
+    await Host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
+    string[] beforePlay = ["bidding", "bidding", "bidding", "bidding", "trump"];
+    stages.Should().Equal(beforePlay);
+    var hands = (await SnapshotOf(table.GameId))!.Hands;
+
+    await Play(table.Dee.PlayerId, hands[new Seat(3)][0], 400);
+    stages.Should().Equal(beforePlay, "it was not Dee's turn");
+
+    await Play(table.Cid.PlayerId, hands[new Seat(2)][0], 200);
+    stages.Should().Equal([.. beforePlay, "play"]);
+
+    Task Play(int player, Card card, int status) => TrackScenarioAsync(s =>
+    {
+      s.Post.Json(new CardRequest(card)).ToUrl($"/api/games/{table.GameId}/players/{player}/cards");
+      s.StatusCodeShouldBe(status);
+    });
   }
 }

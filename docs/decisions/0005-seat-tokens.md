@@ -26,6 +26,9 @@ rematch, leave, replace-with-bot, return). It runs after `[WriteAggregate]` load
 wrong token with a 403 ProblemDetails titled `SeatTokenRequired`, before the decider runs, so nothing is appended.
 `DealHand` names its seat in the body, so it has its own `Before` calling the same check. An unknown player passes
 through to the decider's 400 (`PlayerNotInGame`) and a missing game to the 404: there is no seat to protect.
+A move that takes a body has it read before the check, so a body that can't be read is a 400 with or without the token
+(it was a 403 without one until the moves took their request as one record). It gives nothing away about the seat, and
+nothing is loaded or appended.
 
 **The read never 403s.** `GET /api/games/{id}?playerId=N` shows seat N's cards only with its token; otherwise it
 returns the public view (card counts), as it does with no `playerId`.

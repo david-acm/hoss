@@ -1,8 +1,7 @@
 using Hoss.Domain;
-using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;
 using Wolverine.Polecat;
 
@@ -10,24 +9,18 @@ namespace Hoss.Features.GivePartnerCard;
 
 public static class GivePartnerCardEndpoint
 {
+  /// <summary>The request: who gives at which table comes from the route, the card from the body.</summary>
+  public record Request([FromRoute] int GameId, [FromRoute] int PlayerId, [FromBody] GiveCardBody Body)
+  {
+    public GivePartnerCard Command => new(new PlayerId(PlayerId), Body.Card);
+  }
+
   public static string StreamId(int gameId) => GameId.StreamKeyFor(gameId);
 
   [WolverinePost("/api/games/{gameId:int}/players/{playerId:int}/given-card")]
-  public static (Results<Ok<GivePartnerCardResponse>, ProblemHttpResult>, Events, GameChanged?) Post(
-    int gameId,
-    int playerId,
-    GiveCardBody request,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
-    TurnMetrics turns,
-    ILogger<Rejection> log)
-  {
-    var events = GivePartnerCardDecider.Decide(new GivePartnerCard(new PlayerId(playerId), request.Card), game);
-    if (Rejection.From(events, gameId, log) is { } problem)
-      return (problem, new Events(), null);
-
-    turns.Record(game, events);
-    var after = HossGame.Fold(game, events);
-    return (TypedResults.Ok(new GivePartnerCardResponse(gameId, playerId, request.Card, after.Stage, after.CurrentSeat!.Value.Number)),
-      new Events(events), new GameChanged(gameId));
-  }
+  public static (Results<Ok<GivePartnerCardResponse>, Rejected>, Events, GameChanged?) Post(
+    [AsParameters] Request request,
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game) =>
+    Move.Answer(game, GivePartnerCardDecider.Decide(request.Command, game), (after, _) =>
+      new GivePartnerCardResponse(request.GameId, request.PlayerId, request.Body.Card, after.Stage, after.CurrentSeat!.Value.Number));
 }
