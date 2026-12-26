@@ -7,7 +7,7 @@ namespace Hoss.UiTests.Table;
 
 public sealed class TableViewBiddingShould
 {
-  private const int Ana = 1, Ben = 2;
+  private const int Ana = 1, Ben = 2, Cy = 3;
 
   [Fact]
   public void OfferOnlyTheBidsThatBeatTheHighest()
@@ -127,6 +127,38 @@ public sealed class TableViewBiddingShould
   [Fact]
   public void AskTheDealerToOvercallTheOtherTeamsHoss() =>
     TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).StatusDetail.Should().Be("Overcall or pass");
+
+  [Fact]
+  public void AskBothOpponentsOfAHossAtTheSameTime()
+  {
+    foreach (var (player, seat) in new[] { (Ana, 0), (Cy, 2) })
+    {
+      var view = TableView.For(BothAskedAboutDeesHoss(current: seat), player);
+
+      (view.IsMyBid, view.Status, view.StatusDetail).Should().Be((true, "YOUR BID", "Overcall or pass"));
+      view.LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+      view.BidSlots.Where(s => s.Next is not null).Select(s => s.Seat).Should().BeEquivalentTo([0, 2]);
+    }
+  }
+
+  [Fact]
+  public void NameBothOpponentsOfAHossToEveryoneElse()
+  {
+    var view = TableView.For(BothAskedAboutDeesHoss(current: 0), Ben);
+
+    view.IsMyBid.Should().BeFalse();
+    view.Status.Should().Be("Waiting for Ana and Cy to bid");
+    (view.IsTurn(0), view.IsTurn(1), view.IsTurn(2), view.IsTurn(3)).Should().Be((true, false, true, false));
+  }
+
+  [Fact]
+  public void OfferToTakeOverAPartnersDoubleHoss()
+  {
+    var view = TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss), (2, Bid.DoubleHoss)) with { AskedSeats = [0] }, Ana);
+
+    view.LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    view.StatusDetail.Should().Be("Take it over or pass");
+  }
 
   [Fact]
   public void SayWhoIsBiddingToEveryoneElse() =>

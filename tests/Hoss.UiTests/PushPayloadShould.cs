@@ -102,6 +102,15 @@ public sealed class PushPayloadShould : IDisposable
   }
 
   [Fact]
+  public async Task Read_the_game_again_when_the_push_asks_the_seat_beside_another()
+  {
+    var session = await SessionAsync(BensTurn());
+
+    // Both opponents of a Hoss are asked at once; a push names the first of them as current, whoever reads it.
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 2) with { AskedSeats = [2, 0] })).Should().Be(PushHandling.Reread);
+  }
+
+  [Fact]
   public async Task Read_the_game_again_when_the_seats_card_count_changed()
   {
     var session = await SessionAsync(BensTurn());

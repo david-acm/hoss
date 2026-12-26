@@ -78,12 +78,34 @@ public class GameViewResultsShould
   [Fact]
   public void Let_each_opponent_answer_a_hoss_with_a_double_hoss()
   {
-    var first = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
-    var second = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass));
+    var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
 
-    GameView.For(first, viewer: Ann).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
-    GameView.For(second, viewer: Cid).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "Cid already bid Two and is asked again");
-    GameView.For(second, viewer: Bob).LegalBids.Should().BeEmpty("the caller's partner is never asked, dealer or not");
+    GameView.For(game, viewer: Ann).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    GameView.For(game, viewer: Cid).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "Cid already bid Two and is asked again");
+    GameView.For(game, viewer: Bob).LegalBids.Should().BeEmpty("the caller's partner is never asked, dealer or not");
+  }
+
+  /// <summary>The released apps offer a bid only to the current seat, so each opponent reads their own seat there.</summary>
+  [Fact]
+  public void Tell_each_opponent_of_a_hoss_that_it_is_their_move()
+  {
+    var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
+
+    GameView.For(game, viewer: Ann).CurrentSeat.Should().Be(0);
+    GameView.For(game, viewer: Cid).CurrentSeat.Should().Be(2);
+    new[] { Ann, Bob, Cid, Dee }.Select(viewer => GameView.For(game, viewer).AskedSeats).Append(GameView.For(game, viewer: null).AskedSeats)
+      .Should().AllSatisfy(asked => asked.Should().Equal(0, 2));
+
+    var answered = GameView.For(After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.DoubleHoss)), viewer: Ann);
+    (answered.CurrentSeat, answered.LegalBids.Count).Should().Be((2, 0), "Ann answered: the table waits for Cid");
+    answered.AskedSeats.Should().Equal(2);
+  }
+
+  [Fact]
+  public void Name_the_one_seat_asked_while_bids_go_round_and_none_outside_bidding()
+  {
+    GameView.For(After(Placed(Cid, Bid.Two)), viewer: null).AskedSeats.Should().Equal(3);
+    GameView.For(Given(SelectingTrump), viewer: null).AskedSeats.Should().BeEmpty();
   }
 
   [Fact]

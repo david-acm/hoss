@@ -26,6 +26,7 @@ public class BidRulesShould
   {
     BidRules.Legal(isDealer: true, [Bid.Hoss]).Should().Equal(Bid.Pass, Bid.DoubleHoss);
     BidRules.Legal(isDealer: false, [Bid.Two, Bid.Hoss, Bid.Pass]).Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    BidRules.Legal(isDealer: false, [Bid.Hoss, Bid.DoubleHoss]).Should().Equal([Bid.Pass, Bid.DoubleHoss], "the last Double Hoss gets it");
   }
 
   [Fact]

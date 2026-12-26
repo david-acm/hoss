@@ -25,6 +25,19 @@ public class BotTurnShould
   public void Not_be_due_when_a_human_is_to_move() =>
     BotTurn.Due(Given(Bidding)).Should().BeNull();
 
+  /// <summary>Ann (a person, seat 0) and Bix (a bot, seat 2) are both asked about seat 3's Hoss: Bix does not wait for Ann, nor Ann's answer stop her.</summary>
+  [Fact]
+  public void Be_due_for_a_bot_asked_about_a_Hoss_beside_a_person()
+  {
+    var bots = AnnAndThreeBots.OfType<V1.BotSeated>().ToDictionary(b => b.Seat.Number, b => b.PlayerId);
+    var asked = Given([.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss)]);
+    var annAnswered = Given([.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss), Placed(Ann, Bid.DoubleHoss)]);
+
+    asked.ToMove.Should().Equal(new Seat(0), new Seat(2));
+    BotTurn.Due(asked)!.Seat.Should().Be(new Seat(2));
+    BotTurn.Due(annAnswered)!.Seat.Should().Be(new Seat(2));
+  }
+
   [Fact]
   public void Not_be_due_in_the_lobby() =>
     BotTurn.Due(Given(AnnAndThreeBots.SkipLast(1).ToArray())).Should().BeNull();

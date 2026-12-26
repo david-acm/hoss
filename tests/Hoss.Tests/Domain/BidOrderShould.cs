@@ -2,48 +2,56 @@ using Hoss.Domain;
 
 namespace Hoss.Tests.Domain;
 
-/// <summary>Who bids next. Seat 1 deals, so the round goes 2, 3, 0, 1; seats 0 and 2 are one team, 1 and 3 the other.</summary>
+/// <summary>Who may bid now. Seat 1 deals, so the round goes 2, 3, 0, 1; seats 0 and 2 are one team, 1 and 3 the other.</summary>
 public class BidOrderShould
 {
   private static readonly Seat Dealer = new(1);
 
-  private static int? Next(params (int Seat, Bid Bid)[] bids) =>
-    BidOrder.Next(Dealer, [.. bids.Select(b => new PlacedBid(new PlayerId(b.Seat + 1), new Seat(b.Seat), b.Bid))])?.Number;
+  private static IReadOnlyList<PlacedBid> Bids(params (int Seat, Bid Bid)[] bids) =>
+    [.. bids.Select(b => new PlacedBid(new PlayerId(b.Seat + 1), new Seat(b.Seat), b.Bid))];
+
+  private static IEnumerable<int> Asked(params (int Seat, Bid Bid)[] bids) => BidOrder.Asked(Dealer, Bids(bids)).Select(s => s.Number);
 
   [Fact]
   public void Go_once_round_the_table_and_end_with_the_dealer()
   {
-    Next().Should().Be(2);
-    Next((2, Bid.Pass)).Should().Be(3);
-    Next((2, Bid.Pass), (3, Bid.Two)).Should().Be(0);
-    Next((2, Bid.Pass), (3, Bid.Two), (0, Bid.Pass)).Should().Be(1);
-    Next((2, Bid.Pass), (3, Bid.Two), (0, Bid.Pass), (1, Bid.Pass)).Should().BeNull();
+    Asked().Should().Equal(2);
+    Asked((2, Bid.Pass)).Should().Equal(3);
+    Asked((2, Bid.Pass), (3, Bid.Two)).Should().Equal(0);
+    Asked((2, Bid.Pass), (3, Bid.Two), (0, Bid.Pass)).Should().Equal(1);
+    Asked((2, Bid.Pass), (3, Bid.Two), (0, Bid.Pass), (1, Bid.Pass)).Should().BeEmpty();
   }
 
-  /// <summary>Whoever called it, dealer included: the caller's left, then the caller's right, then nobody.</summary>
+  /// <summary>Whoever called it, dealer included: both opponents at once, then whichever has not answered, then nobody.</summary>
   [Theory]
   [InlineData(2, 3, 1)]
   [InlineData(3, 0, 2)]
   [InlineData(0, 1, 3)]
   [InlineData(1, 2, 0)]
-  public void Ask_both_opponents_of_a_Hoss_clockwise_from_the_caller(int caller, int first, int second)
+  public void Ask_both_opponents_of_a_Hoss_at_the_same_time(int caller, int one, int other)
   {
-    var before = new[] { 2, 3, 0, 1 }.TakeWhile(s => s != caller).Select(s => (s, Bid.Pass)).ToArray();
+    (int, Bid)[] called = [.. new[] { 2, 3, 0, 1 }.TakeWhile(s => s != caller).Select(s => (s, Bid.Pass)), (caller, Bid.Hoss)];
 
-    Next([.. before, (caller, Bid.Hoss)]).Should().Be(first);
-    Next([.. before, (caller, Bid.Hoss), (first, Bid.Pass)]).Should().Be(second);
-    Next([.. before, (caller, Bid.Hoss), (first, Bid.Pass), (second, Bid.Pass)]).Should().BeNull();
+    Asked(called).Should().Equal(one, other);
+    Asked([.. called, (one, Bid.Pass)]).Should().Equal(other);
+    Asked([.. called, (other, Bid.Pass)]).Should().Equal(one);
+    Asked([.. called, (other, Bid.Pass), (one, Bid.Pass)]).Should().BeEmpty();
   }
 
   [Fact]
-  public void End_at_a_Double_Hoss()
+  public void Still_ask_the_other_opponent_after_a_Double_Hoss()
   {
-    Next((2, Bid.Hoss), (3, Bid.DoubleHoss)).Should().BeNull();
-    Next((2, Bid.Hoss), (3, Bid.Pass), (1, Bid.DoubleHoss)).Should().BeNull();
+    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss)).Should().Equal(1);
+    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss), (1, Bid.DoubleHoss)).Should().BeEmpty();
   }
 
-  /// <summary>A hand stored under the earlier rule asked the dealer (seat 1) first: the other opponent is still asked.</summary>
   [Fact]
-  public void Ask_the_other_opponent_when_the_dealer_already_answered() =>
-    Next((2, Bid.Hoss), (1, Bid.Pass)).Should().Be(3);
+  public void Give_the_bidding_to_the_highest_bid_and_to_the_later_of_two_Double_Hosses()
+  {
+    BidOrder.Winner(Bids((2, Bid.Two), (3, Bid.Four), (0, Bid.Pass), (1, Bid.Pass))).Seat.Number.Should().Be(3);
+    BidOrder.Winner(Bids((2, Bid.Hoss), (3, Bid.Pass), (1, Bid.Pass))).Seat.Number.Should().Be(2);
+    BidOrder.Winner(Bids((2, Bid.Hoss), (3, Bid.DoubleHoss), (1, Bid.Pass))).Seat.Number.Should().Be(3);
+    BidOrder.Winner(Bids((2, Bid.Hoss), (3, Bid.DoubleHoss), (1, Bid.DoubleHoss))).Seat.Number.Should().Be(1);
+    BidOrder.Winner(Bids((2, Bid.Hoss), (1, Bid.DoubleHoss), (3, Bid.DoubleHoss))).Seat.Number.Should().Be(3);
+  }
 }

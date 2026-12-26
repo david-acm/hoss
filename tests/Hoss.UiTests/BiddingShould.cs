@@ -176,6 +176,16 @@ public sealed class BiddingShould : UiTest
   }
 
   [Fact]
+  public void LeaveAnEmptySpotForEachOpponentAskedAboutAHoss()
+  {
+    var cut = Open(BothAskedAboutDeesHoss(current: 0));
+
+    TextOf(cut.Find("[data-testid=bid-bottom] [data-testid=bid-next]")).Should().Be("YOUR BID");
+    TextOf(cut.Find("[data-testid=bid-top] [data-testid=bid-next]")).Should().Be("CY BIDS NEXT");
+    Enabled(cut).Should().Equal("bid-Pass", "bid-DoubleHoss");
+  }
+
+  [Fact]
   public void ShowARefusedBidInTheStatusLine()
   {
     var cut = Open(AnasBidToBeatThree());

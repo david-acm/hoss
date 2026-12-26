@@ -107,6 +107,10 @@ public class AdvisorShould
   }
 
   [Fact]
+  public void Say_to_leave_the_partner_their_double_hoss() =>
+    Why(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), SeatOfBob, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.PartnerHasTheBid);
+
+  [Fact]
   public void Say_to_pass_when_the_partner_has_the_high_bid()
   {
     Why(After(Placed(Cid, Bid.Three), Placed(Dee, Bid.Pass)), SeatOfAnn, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.PartnerHasTheBid);

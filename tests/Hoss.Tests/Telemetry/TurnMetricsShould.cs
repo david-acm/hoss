@@ -33,7 +33,7 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, dealt);
     listener.Recorded.Should().BeEmpty("dealing starts the clock but is not a turn");
 
-    // Bidding: Cid calls Hoss after 2400 ms, then the opponents answer: Dee passes after 700 ms, Bob after 1100 ms.
+    // Bidding: Cid calls Hoss after 2400 ms, then both opponents are asked: Dee passes after 700 ms, Bob 1100 ms later.
     clock.Advance(TimeSpan.FromMilliseconds(2400));
     var cidId = game.Players.Single(p => p.Seat == new Seat(2)).Id;
     var cidBid = PlaceBidDecider.Decide(new PlaceBid(cidId, Bid.Hoss), game);
@@ -89,7 +89,7 @@ public class TurnMetricsShould
 
     AssertNonPlay(listener.Recorded[0], 2400, "human", "bidding", "none");
     AssertNonPlay(listener.Recorded[1], 700, "human", "bidding", "none");
-    AssertNonPlay(listener.Recorded[2], 1100, "human", "bidding", "none");
+    AssertNonPlay(listener.Recorded[2], 1800, "human", "bidding", "none");   // asked with Dee, so from the Hoss too
     AssertNonPlay(listener.Recorded[3], 3100, "human", "trump", "none");
     AssertNonPlay(listener.Recorded[4], 1900, "human", "hoss_swap", "none");
     AssertNonPlay(listener.Recorded[5], 1500, "human", "hoss_swap", "none");

@@ -23,6 +23,13 @@ public static class BiddingTables
       Bids = [.. bids.Select(b => new BidView(b.Seat + 1, b.Seat, b.Bid))],
     });
 
+  /// <summary>
+  /// Dee went Hoss after Ben passed and Cy passed: Ana and Cy are asked at the same time, and each reads their own seat as the
+  /// current one, as the server sends it (<see cref="GameResponse.AskedSeats"/>).
+  /// </summary>
+  public static GameResponse BothAskedAboutDeesHoss(int current) =>
+    Bidding(dealer: 0, current, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss)) with { AskedSeats = [0, 2] };
+
   /// <summary>The mock-up's moment: Ana deals; Ben bid 2, Cy passed, Dee bid 3, and it is Ana's bid.</summary>
   public static GameResponse AnasBidToBeatThree() =>
     Bidding(dealer: 0, current: 0, (1, Bid.Two), (2, Bid.Pass), (3, Bid.Three));

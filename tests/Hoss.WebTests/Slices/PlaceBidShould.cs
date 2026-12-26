@@ -38,14 +38,14 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Send_an_opponent_who_already_bid_alone_with_a_Double_Hoss_over_a_Hoss()
+  public async Task Send_the_last_opponent_to_call_a_Double_Hoss_alone_even_one_who_already_bid()
   {
     var table = await Host.ReadyTableAsync();
     await Host.DealAsync(table.GameId, table.Bob.PlayerId);
     await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Pass);
     await Host.BidAsync(table.GameId, table.Dee.PlayerId, Bid.Two);
     await Host.BidAsync(table.GameId, table.Ann.PlayerId, Bid.Hoss);
-    await Host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.Pass);
+    await Host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.DoubleHoss);
 
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
