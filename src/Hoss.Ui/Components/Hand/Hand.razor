@@ -79,6 +79,10 @@
   [Parameter]
   public string? Hint { get; set; }
 
+  /// <summary>The selected card's last tap came too early in your turn to play it: the card asks for another.</summary>
+  [Parameter]
+  public bool TapAgain { get; set; }
+
   /// <summary>LEARN TO PLAY: the cards that glow (the suggested card, or your trumps while the ladder shows).</summary>
   [Parameter]
   public IReadOnlySet<Card>? Glow { get; set; }

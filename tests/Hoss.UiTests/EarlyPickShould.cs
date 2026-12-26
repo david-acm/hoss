@@ -148,19 +148,44 @@ public sealed class EarlyPickShould : UiTest
   }
 
   [Fact]
-  public async Task LetTheCardGoWhenTheTapWasMeantForTheMomentBeforeYourTurn()
+  public async Task AskForAnotherTapWhenTheFirstLandsJustAsYourTurnStarts()
   {
-    // Ana taps K♠ to let it go; Dee's card gets here first and it is Ana's turn when the tap is read.
+    // Ana taps K♠ to let it go; Dee's card gets here first and it is Ana's turn when the tap is read. It neither plays the
+    // card nor undoes her choice: the card says what the next tap will do.
+    Api.Reply(HttpMethod.Post, PlayCardPath, new PlayCardResponse(Code, Ana, Card.Parse("KS"), GameStage.Playing, 1, 3, null, 18, 24, null));
     var cut = Open(SpadesLed());
     cut.Find("[data-testid=card-KS]").Click();
     await ChangeAsync(cut, AnasTurn());
     cut.WaitForAssertion(() => cut.Find("[data-testid=play]:not([disabled])"));
-    Clock.Advance(TimeSpan.FromMilliseconds(400));
 
+    foreach (var _ in new[] { 1, 2 })   // however often it is tapped in that half second
+    {
+      Clock.Advance(TimeSpan.FromMilliseconds(200));
+      cut.Find("[data-testid=card-KS]").Click();
+      Chosen(cut).Should().Equal("card-KS");
+      cut.Find("[data-testid=card-KS] [data-testid=card-hint]").TextContent.Should().Be("Tap again");
+      Commands.Should().Be(0, "a tap meant for the moment before never plays a card");
+    }
+
+    Clock.Advance(TimeSpan.FromMilliseconds(100));
     cut.Find("[data-testid=card-KS]").Click();
+    cut.WaitForAssertion(() => Api.BodyOf<CardRequest>(HttpMethod.Post, PlayCardPath)!.Card.Should().Be(Card.Parse("KS")));
+  }
 
-    Chosen(cut).Should().BeEmpty();
-    Commands.Should().Be(0, "a tap to let a card go never plays it");
+  [Fact]
+  public async Task StopAskingForAnotherTapOnceAnotherCardIsChosen()
+  {
+    var cut = Open(SpadesLed());
+    cut.Find("[data-testid=card-KS]").Click();
+    await ChangeAsync(cut, AnasTurn());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=play]:not([disabled])"));
+    cut.Find("[data-testid=card-KS]").Click();
+    cut.Find("[data-testid=card-hint]");
+
+    cut.Find("[data-testid=card-10S]").Click();
+
+    Chosen(cut).Should().Equal("card-10S");
+    cut.FindAll("[data-testid=card-hint]").Should().BeEmpty();
   }
 
   [Fact]

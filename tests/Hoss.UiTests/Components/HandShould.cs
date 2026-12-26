@@ -161,4 +161,35 @@ public sealed class HandShould : UiTest
     cut.Render(p => p.Add(h => h.Playable, Cards("10S", "AH", "KS", "JD", "JH").ToHashSet()));
     cut.FindAll("[data-testid=card-hint]").Should().BeEmpty();
   }
+
+  [Theory]
+  [InlineData(true, "Ace of hearts is back in your hand. Follow ♠")]
+  [InlineData(false, "")]   // standard mode's hint over the card is announced itself
+  public void TellAScreenReaderInGuidedModeThatTheCardYouChoseWentBack(bool guided, string said)
+  {
+    _selected = Card.Parse("AH");
+    var cut = Early(choosable: ["10S", "AH", "KS", "JD", "JH"], guided);
+    var status = cut.Find("[data-testid=hand] [data-testid=hand-says]");
+    status.GetAttribute("role").Should().Be("status", "it is on the page before it speaks, or it is not announced");
+    status.TextContent.Should().BeEmpty();
+
+    cut.Render(p => p.Add(h => h.Playable, Cards("KS", "10S").ToHashSet()).Add(h => h.Selected, (Card?)null));
+    cut.Find("[data-testid=hand-says]").TextContent.Should().Be(said);
+
+    cut.Find("[data-testid=card-KS]").Click();
+    cut.Find("[data-testid=hand-says]").TextContent.Should().BeEmpty("the next choice takes it away");
+  }
+
+  [Fact]
+  public void AskForAnotherTapOverTheSelectedCard()
+  {
+    _selected = Card.Parse("KS");
+
+    var cut = Mine();
+    cut.FindAll("[data-testid=card-hint]").Should().BeEmpty();
+    cut.Render(p => p.Add(h => h.TapAgain, true));
+
+    cut.Find("[data-testid=card-KS] [data-testid=card-hint]").TextContent.Should().Be("Tap again");
+    cut.FindAll("[data-testid=card-hint]").Should().ContainSingle();
+  }
 }

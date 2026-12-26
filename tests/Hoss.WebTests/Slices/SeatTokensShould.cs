@@ -129,6 +129,20 @@ public class SeatTokensShould(AppFixture fixture) : IntegrationTest(fixture)
     (await View(url, token: "")).Players.Select(p => p.Cards).Should().Equal(6, 6, 6, 6);   // the public view, not a 403
   }
 
+  [Fact]
+  public async Task Tell_a_seat_which_cards_will_follow_only_with_its_token()
+  {
+    var table = await Host.BiddingWonByCidAsync();
+    await Host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
+    await Host.PlayCardAsync(table.GameId, table.Cid.PlayerId, (await SnapshotOf(table.GameId))!.Hands[new Seat(2)][0]);
+    var url = $"/api/games/{table.GameId}?playerId={table.Ann.PlayerId}";   // Cid led, Dee is next, then Ann
+
+    (await View(url, table.Ann.SeatToken)).NextPlays.Should().NotBeEmpty();
+    (await View(url, token: "")).NextPlays.Should().BeEmpty("no token: the public view, which holds nobody's cards");
+    (await View(url, token: "a-guessed-token")).NextPlays.Should().BeEmpty();
+    (await View(url, table.Dee.SeatToken)).NextPlays.Should().BeEmpty("another seat's token opens only that seat");
+  }
+
   private Task Ready(JoinGameResponse player, string token, int status) =>
     TrackAsync(() => Host.Scenario(s =>
     {
