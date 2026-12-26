@@ -66,6 +66,22 @@ public sealed class LastTrickOfTheGameShould : UiTest
     cut.FindAll("[data-testid=table]").Should().BeEmpty("the game-won screen has the page");
   }
 
+  /// <summary>The page's layout goes by the stage, and "Finished" is the game-won screen's: the table keeps its own until then.</summary>
+  [Fact]
+  public async Task KeepTheTablesLayoutWhileTheWinningTrickIsHeld()
+  {
+    var cut = Open(BenAndDeePlayed());
+
+    await PushAsync(cut, WonOnTheLastTrick());
+
+    cut.WaitForElement("[data-testid=trick-collect]");
+    cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("ReadyToDeal", "as after any hand's last trick");
+
+    await cut.InvokeAsync(() => Clock.Advance(CardMotion.For(HossThemes.Default.Palette).LastTakenTrick));
+    cut.WaitForElement("[data-testid=game-won]");
+    cut.Find("[data-testid=game]").GetAttribute("data-stage").Should().Be("Finished");
+  }
+
   [Fact]
   public async Task ShowTheGameWonScreenAtOnceWhenTheGameEndedOutOfSight()
   {

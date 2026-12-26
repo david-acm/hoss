@@ -63,41 +63,6 @@
     felt.animate([at(0, 0), at(0, 1), at(-.7, -.45), at(.5, .3), at(-.25, -.1), at(0, 0)], { duration, delay, easing: 'ease-out' });
   }
 
-  function winnerBadge(place) {
-    if (place === 'bottom')
-      return shown(document.querySelector('[data-testid=my-badge]'));
-    return shown(document.querySelector(`[data-testid=table-seat-${place}] [data-testid^="seat-badge-"]`));
-  }
-
-  function celebrateWinnerBadge(layer) {
-    const place = layer.dataset.collectTo;
-    const badge = winnerBadge(place);
-    if (!badge) return;
-    const delay = parseFloat(getComputedStyle(layer).getPropertyValue('--collect-delay')) || 0;
-    const collectMs = parseFloat(token('trick-collect')) || 0;
-    const arriveAt = reduced.matches ? delay : delay + collectMs;
-    const plusText = layer.dataset.trickPlus || '+1 TRICK';
-
-    setTimeout(() => {
-      if (reduced.matches) {
-        badge.setAttribute('data-trick-won', 'reduced');
-        setTimeout(() => badge.removeAttribute('data-trick-won'), 680);
-        return;
-      }
-      badge.setAttribute('data-trick-won', 'pop');
-      const plus = document.createElement('span');
-      plus.className = 'trick-plus';
-      plus.setAttribute('data-testid', 'trick-plus');
-      plus.setAttribute('aria-hidden', 'true');
-      plus.textContent = plusText;
-      badge.appendChild(plus);
-      setTimeout(() => {
-        badge.removeAttribute('data-trick-won');
-        plus.remove();
-      }, 680);
-    }, arriveAt);
-  }
-
   function collect(layer) {
     const area = centre(layer.getBoundingClientRect());
     const target = seat(layer.dataset.collectTo);
@@ -125,7 +90,15 @@
       }
     });
     layer.setAttribute('data-armed', '');
-    celebrateWinnerBadge(layer);
+  }
+
+  // The "+1 TRICK" on its way to the race for the bid (Components/TrickRace) starts from the middle of the felt: how far up
+  // that is from the bar, in the zoomed score strip's own pixels.
+  function drop(plus) {
+    const felt = plus.closest('[data-testid=table]');
+    if (!felt || !felt.offsetHeight) return;
+    const zoom = parseFloat(getComputedStyle(plus).getPropertyValue('--hoss-zoom')) || 1;
+    plus.style.setProperty('--rise', px(felt.offsetHeight / 2 / zoom));
   }
 
   // Your hand after a card left it: each card starts where it was and slides into its new place.
@@ -155,6 +128,7 @@
     // An element can be added and inside another added one in the same batch: each is armed once.
     new Set(added.flatMap(n => within(n, '[data-collect-to]:not([data-armed])'))).forEach(collect);
     new Set(added.flatMap(n => within(n, '[data-arrive-from]:not([data-armed])'))).forEach(arrive);
+    new Set(added.flatMap(n => within(n, '[data-testid=trick-plus]'))).forEach(drop);
     if (records.some(r => r.removedNodes.length > 0 && r.target.nodeType === 1 && r.target.matches('[data-testid=hand]')))
       closeGap();
     rememberHand();

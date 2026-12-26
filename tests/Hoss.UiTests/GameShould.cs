@@ -169,7 +169,7 @@ public sealed class GameShould : UiTest
   {
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 1 });
 
-    cut.FindAll("[data-testid=hand] button").Should().BeEmpty();
+    cut.Find("[data-testid=hand]").ClassList.Should().NotContain("active", "a card may be chosen early (EarlyPickShould), but the hand isn't the control for a move");
     cut.Find("[data-testid=status]").TextContent.Should().Be("Waiting for Ben to play");
     cut.Find("[data-testid=play]").HasAttribute("disabled").Should().BeTrue();
   }

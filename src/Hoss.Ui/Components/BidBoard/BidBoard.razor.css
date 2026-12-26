@@ -13,12 +13,13 @@
 
 .order {
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: calc(12px + 66px * var(--hoss-zoom));   /* between the two totals (ScoreStrip) */
+  right: calc(12px + 66px * var(--hoss-zoom));
   bottom: 12px;
   font-family: var(--hoss-font-label);
   font-weight: 600;
   font-size: calc(13px * var(--hoss-label-scale));
+  line-height: 1.1;
   letter-spacing: .06em;
   color: var(--hoss-text-muted);
 }

@@ -42,6 +42,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 | partner | **pareja** | Avoids compañero/compañera. |
 | team / us / them | equipo / **NOSOTROS** / **ELLOS** | Where room is short (the felt's trick line, the hand-by-hand columns): **NOS** / **ELLOS**. |
 | need N (tricks the bidders need) | **META N** / SU META N / META LAS 6 | "MANOS ◆ NOS 0 · ● ELLOS 1 · META 4". |
+| WE / THEY NEED N MORE (under the trick race) | **NOS / LES FALTAN N** | "NOS FALTA LA ÚLTIMA", "LES FALTAN LAS 2 ÚLTIMAS", "NOS FALTAN LAS 6". Not yet seen by the owner. |
 | your move: pick a card to play / to give up | **JUEGA UNA CARTA** / **DEJA UNA CARTA** | "ELIGE UNA CARTA PARA …" squeezed the name beside the banner. |
 | your own bid spot / X bids next | **TE TOCA** / **X SIGUE** | The dashed spot is narrow: APUESTA overflowed it. |
 | game score · first to 31 | **MARCADOR · A 31** | |
@@ -55,7 +56,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 | bot levels Easy / Medium / Hard | Fácil / Medio / Difícil | A bot seat read out: "Bot fácil". |
 | Learn to play / Guided | Aprende a jugar / Guiado | |
 | resume / start new (the way back, its question) | continuar / nueva | "Continuar" on the strip; "CONTINUAR" / "NUEVA" in "Sigues en la partida N" (the owner's pick: CONTINUAR, not SEGUIR; EMPEZAR OTRA touched its button's edges on a phone, so NUEVA). |
-| first to 31 | a 31 | Tagline: "4 JUGADORES · 2 EQUIPOS · A 31" ("HASTA 31" wrapped on neon at 390 wide). |
+| first to 31 | a 31; alone in the top bar **GANA QUIEN LLEGUE A 31** | Tagline: "4 JUGADORES · 2 EQUIPOS · A 31" ("HASTA 31" wrapped on neon at 390 wide). |
 | Settings / Sound / Vibration / Music / Reactions / Theme / Language | Ajustes / Sonido / Vibración / Música / Reacciones / Tema / Idioma | |
 | feedback | comentarios | "ENVIAR COMENTARIOS". |
 | suits | picas, corazones, diamantes, tréboles | Phase 2. Card faces keep A K Q J. |

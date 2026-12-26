@@ -1,5 +1,5 @@
-// hoss-card-motion.js Option B tests (issue #349): curved arc variables, winner SeatBadge bold pop + floating
-// "+1 TRICK" badge on arrival, and prefers-reduced-motion: reduce fallback.
+// hoss-card-motion.js: a taken trick's cards curve to the winner's seat, and nothing else happens there: the "+1 TRICK"
+// goes to the race for the bid (Components/TrickRace), not to the player.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh } from './fresh.mjs';
@@ -101,63 +101,43 @@ async function setupMotion({ reducedMotion = false } = {}) {
   }
 }
 
-test('sets curved arc variables and triggers winner SeatBadge pop and +1 TRICK badge on arrival', async () => {
-  const { observers, timers, badge, restore } = await setupMotion({ reducedMotion: false });
+for (const reducedMotion of [false, true]) {
+  test(`gathers a taken trick to its winner and leaves the winner's badge alone (reduced motion: ${reducedMotion})`, async () => {
+    const { observers, timers, badge, restore } = await setupMotion({ reducedMotion });
+    try {
+      const card = makeElement({ rect: { left: 150, top: 200, width: 60, height: 84 } });
+      const layer = makeElement({
+        rect: { left: 100, top: 150, width: 200, height: 200 },
+        dataset: { collectTo: 'right' },
+        styleProps: { '--collect-delay': '1150ms' },
+        matches: sel => sel.includes('[data-collect-to]'),
+        querySelectorAll: sel => (sel === '.card-motion' ? [card] : []),
+      });
+
+      observers[0].cb([{ addedNodes: [layer], removedNodes: [], target: layer }]);
+
+      assert.equal(layer.hasAttribute('data-armed'), true);
+      assert.notEqual(card.style.getPropertyValue('--arc-x'), '', 'curved arc --arc-x should be set');
+      assert.notEqual(card.style.getPropertyValue('--arc-y'), '', 'curved arc --arc-y should be set');
+      assert.equal(timers.length, 0, 'nothing is scheduled for the badge');
+      assert.equal(badge.hasAttribute('data-trick-won'), false);
+      assert.equal(badge.children.length, 0);
+    } finally {
+      restore();
+    }
+  });
+}
+
+test('drops the +1 from the middle of the felt, in the zoomed strip\'s own pixels', async () => {
+  const { observers, restore } = await setupMotion();
   try {
-    const card = makeElement({ rect: { left: 150, top: 200, width: 60, height: 84 } });
-    const layer = makeElement({
-      rect: { left: 100, top: 150, width: 200, height: 200 },
-      dataset: { collectTo: 'right', trickPlus: '+1 TRICK' },
-      styleProps: { '--collect-delay': '1150ms' },
-      matches: sel => sel.includes('[data-collect-to]'),
-      querySelectorAll: sel => (sel === '.card-motion' ? [card] : []),
-    });
+    const plus = makeElement({ styleProps: { '--hoss-zoom': '1.3' }, matches: sel => sel === '[data-testid=trick-plus]' });
+    plus.closest = sel => (sel === '[data-testid=table]' ? makeElement({ rect: { left: 0, top: 0, width: 780, height: 650 } }) : null);
 
-    observers[0].cb([{ addedNodes: [layer], removedNodes: [], target: docElOr(layer) }]);
+    observers[0].cb([{ addedNodes: [plus], removedNodes: [], target: plus }]);
 
-    assert.equal(layer.hasAttribute('data-armed'), true);
-    assert.notEqual(card.style.getPropertyValue('--arc-x'), '', 'curved arc --arc-x should be set');
-    assert.notEqual(card.style.getPropertyValue('--arc-y'), '', 'curved arc --arc-y should be set');
-    assert.ok(timers.length >= 1, 'should schedule winner badge arrival pop');
-
-    // Fire arrival timer
-    timers[0].fn();
-    assert.equal(badge.getAttribute('data-trick-won'), 'pop');
-    assert.equal(badge.children.length, 1);
-    assert.equal(badge.children[0].textContent, '+1 TRICK');
-    assert.equal(badge.children[0].getAttribute('data-testid'), 'trick-plus');
-
-    // Fire cleanup timer
-    assert.ok(timers.length >= 2, 'should schedule badge cleanup');
-    timers[1].fn();
-    assert.equal(badge.hasAttribute('data-trick-won'), false);
-    assert.equal(badge.children.length, 0);
+    assert.equal(plus.style.getPropertyValue('--rise'), '250px');
   } finally {
     restore();
   }
 });
-
-test('uses reduced-motion instant highlight without floating +1 travel when prefers-reduced-motion is reduce', async () => {
-  const { observers, timers, badge, restore } = await setupMotion({ reducedMotion: true });
-  try {
-    const card = makeElement({ rect: { left: 150, top: 200, width: 60, height: 84 } });
-    const layer = makeElement({
-      rect: { left: 100, top: 150, width: 200, height: 200 },
-      dataset: { collectTo: 'right', trickPlus: '+1 TRICK' },
-      styleProps: { '--collect-delay': '1150ms' },
-      matches: sel => sel.includes('[data-collect-to]'),
-      querySelectorAll: sel => (sel === '.card-motion' ? [card] : []),
-    });
-
-    observers[0].cb([{ addedNodes: [layer], removedNodes: [], target: docElOr(layer) }]);
-    assert.ok(timers.length >= 1, 'should schedule reduced-motion highlight');
-
-    timers[0].fn();
-    assert.equal(badge.getAttribute('data-trick-won'), 'reduced');
-    assert.equal(badge.children.length, 0, 'no floating +1 travel in reduced motion');
-  } finally {
-    restore();
-  }
-});
-
-function docElOr(node) { return node; }

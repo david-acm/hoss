@@ -1,9 +1,10 @@
 @namespace Hoss.Ui.Components
 @* Your cards in one row, in table order (trump first with both bars in it). While you may play, a tap on
    a playable card selects it and a second tap plays it; a tap on a card you can't play shows the hint
-   (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
+   (standard) or does nothing (guided: those cards are faded, lowered and locked). Before your turn (Early) the same
+   cards are grayed out and a tap only chooses a card, or lets it go: it is played on your turn. *@
 
-<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
+<div class="hand @(Playable is null || Early ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
   @foreach (var (card, i) in HandOrder.Sort(Cards, Trump).Select((c, i) => (c, i)))
   {
     <PlayingCard Card="card"
@@ -12,12 +13,16 @@
                  Trump="Trump"
                  PreviewTrump="PreviewTrump"
                  State="StateOf(card)"
+                 Early="Early"
                  Tag="@TagOf?.Invoke(card)"
                  Note="@NoteOf?.Invoke(card)"
                  Glow="@(Glow?.Contains(card) == true)"
-                 Hint="@(card == _hinted && !Guided ? Hint : null)"
+                 Hint="@HintOver(card)"
                  OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
   }
+  @* Read out only: Guided mode shows a lock, not a hint, on the card the suit led put back. On the page from the start, so a
+     screen reader is listening when it speaks. *@
+  <span class="says" role="status" data-testid="hand-says">@(Guided && _putBack is { } back ? W.Table.ChoicePutBack(CardText.Describe(back, Trump, W.Table), Hint ?? "").TrimEnd() : "")</span>
 </div>
 
 @code {
@@ -37,9 +42,16 @@
   [Parameter]
   public Suit? PreviewTrump { get; set; }
 
-  /// <summary>The cards that may be played now; null while it isn't your turn (no taps).</summary>
+  /// <summary>The cards that may be played now, or chosen for your turn (<see cref="Early"/>); null when the hand takes no taps.</summary>
   [Parameter]
   public IReadOnlySet<Card>? Playable { get; set; }
+
+  /// <summary>
+  /// It isn't your turn yet: <see cref="Playable"/> is what you may choose for it. A tap chooses a card or lets it go and
+  /// never plays it, and the hand isn't marked as the control for a move.
+  /// </summary>
+  [Parameter]
+  public bool Early { get; set; }
 
   [Parameter]
   public bool Guided { get; set; }
@@ -70,6 +82,10 @@
   [Parameter]
   public string? Hint { get; set; }
 
+  /// <summary>The selected card's last tap came too early in your turn to play it: the card asks for another.</summary>
+  [Parameter]
+  public bool TapAgain { get; set; }
+
   /// <summary>LEARN TO PLAY: the cards that glow (the suggested card, or your trumps while the ladder shows).</summary>
   [Parameter]
   public IReadOnlySet<Card>? Glow { get; set; }
@@ -88,10 +104,25 @@
 
   private string? MotionOf(Card card) => card == Received ? "received" : Dealt ? "dealt" : null;
 
+  private string? HintOver(Card card) =>
+    TapAgain && card == Selected ? W.Table.TapAgain
+    : card == _hinted && !Guided ? Hint
+    : null;
+
+  // The card raised at the last drawing: when the suit led has just ruled it out, the hand says why it went down, by its
+  // hint, or in Guided mode, which shows none, to a screen reader (_putBack).
+  private Card? _raised;
+  private Card? _putBack;
+
   protected override void OnParametersSet()
   {
-    if (Playable is null)
+    if (Playable is null || _hinted is { } hinted && Playable.Contains(hinted))
       _hinted = null;
+    if (Playable is null || _putBack is { } back && Playable.Contains(back))
+      _putBack = null;
+    if (Playable is not null && _raised is { } dropped && Selected is null && Cards.Contains(dropped) && !Playable.Contains(dropped))
+      _hinted = _putBack = dropped;
+    _raised = Selected;
   }
 
   private CardState StateOf(Card card) => Playable switch
@@ -113,8 +144,8 @@
       return;
     }
 
-    _hinted = null;
-    if (card == Selected && OnPlay.HasDelegate)
+    _hinted = _putBack = null;
+    if (card == Selected && OnPlay.HasDelegate && !Early)
       await OnPlay.InvokeAsync(card);
     else if (card == Selected)
       await SelectedChanged.InvokeAsync(null);
