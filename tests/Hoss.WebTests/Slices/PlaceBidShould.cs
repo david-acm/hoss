@@ -39,7 +39,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Send_the_last_opponent_to_call_a_Double_Hoss_alone_even_one_who_already_bid()
+  public async Task Send_the_last_player_to_call_a_Double_Hoss_alone_even_one_who_already_bid()
   {
     var table = await Host.ReadyTableAsync();
     await Host.DealAsync(table.GameId, table.Bob.PlayerId);
@@ -47,6 +47,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     await Host.BidAsync(table.GameId, table.Dee.PlayerId, Bid.Two);
     await Host.BidAsync(table.GameId, table.Ann.PlayerId, Bid.Hoss);
     await Host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.DoubleHoss);
+    await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.DoubleHoss);
 
     var (result, tracked) = await TrackScenarioAsync(s =>
     {
@@ -68,9 +69,9 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
-  /// <summary>Rule 5's 3 seconds: nobody answers Cid's Hoss but Bob, so Dee passes when the time is up and Bob goes alone.</summary>
+  /// <summary>Rule 5's 3 seconds: nobody answers Cid's Hoss but Bob, so Dee and Ann pass when the time is up and Bob goes alone.</summary>
   [Fact]
-  public async Task Pass_for_an_opponent_who_has_not_answered_a_Hoss_in_time()
+  public async Task Pass_for_everyone_who_has_not_answered_a_Hoss_in_time()
   {
     var limit = TimeSpan.FromMilliseconds(600);
     LimitHossAnswers(limit);
@@ -85,16 +86,17 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     });
 
     tracked.Executed.MessagesOf<BotTurn>().Should().NotBeEmpty();
-    (await EventsOf(table.GameId)).TakeLast(5).Should().Equal(
+    (await EventsOf(table.GameId)).TakeLast(6).Should().Equal(
       new V1.BidPlaced(new PlayerId(table.Cid.PlayerId), Bid.Hoss),
       new V1.BidPlaced(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
       new V1.BidPlaced(new PlayerId(table.Dee.PlayerId), Bid.Pass),
+      new V1.BidPlaced(new PlayerId(table.Ann.PlayerId), Bid.Pass),
       new V1.BiddingWon(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
       new V1.PlayingAlone(new PlayerId(table.Bob.PlayerId), new Seat(3)));
 
     // The time runs from the Hoss: Bob's answer does not start it again, and it is never cut short.
     var times = await TimesOf(table.GameId);
-    (times[^1] - times[^5]).Should().BeGreaterThan(limit - TimeSpan.FromMilliseconds(50));
+    (times[^1] - times[^6]).Should().BeGreaterThan(limit - TimeSpan.FromMilliseconds(50));
   }
 
   [Fact]

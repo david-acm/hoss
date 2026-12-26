@@ -16,8 +16,8 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// The part of a game every seat sees alike and only the server decides: everything in a <see cref="GameResponse"/>
 /// except what is the viewer's own (<see cref="GameResponse.Hand"/>, <see cref="GameResponse.ReceivedCard"/>, its legal plays and bids) (stage, whose
 /// move, bids, trump, the trick, tricks taken, scores, winner, seats, history, ...), and the stream
-/// <see cref="Version"/> it was read at. Two views are the same table when these are equal. While both opponents of a Hoss are
-/// asked, each reads their own seat as the current one: <see cref="GameResponse.AskedSeats"/> is what every seat sees alike.
+/// <see cref="Version"/> it was read at. Two views are the same table when these are equal. While several players answer a Hoss,
+/// each reads their own seat as the current one: <see cref="GameResponse.AskedSeats"/> is what every seat sees alike.
 /// </summary>
 public sealed record SharedView(long Version, string Table)
 {
@@ -55,7 +55,7 @@ public sealed record Ledger(int GameId, IReadOnlyList<IEvent> Events)
 public static class SteadyState
 {
   /// <summary>
-  /// The seat whose move the table waits on: the current one, except that of two opponents asked about a Hoss at the same
+  /// The seat whose move the table waits on: the current one, except that of the players asked about a Hoss at the same
   /// time a bot's comes first, since it answers by itself.
   /// </summary>
   public static int? SeatToMove(GameResponse server) =>

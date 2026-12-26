@@ -25,7 +25,7 @@ public class BotTurnShould
   public void Not_be_due_when_a_human_is_to_move() =>
     BotTurn.Due(Given(Bidding)).Should().BeNull();
 
-  /// <summary>Ann (a person, seat 0) and Bix (a bot, seat 2) are both asked about seat 3's Hoss: Bix does not wait for Ann, nor Ann's answer stop her.</summary>
+  /// <summary>Ann (a person, seat 0) and Bix (a bot, seat 2) are asked about seat 3's Hoss, with the bot in seat 1: Bix does not wait for Ann, nor Ann's answer stop her.</summary>
   [Fact]
   public void Be_due_for_a_bot_asked_about_a_Hoss_beside_a_person()
   {
@@ -33,16 +33,17 @@ public class BotTurnShould
     var asked = Given([.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss)]);
     var annAnswered = Given([.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss), Placed(Ann, Bid.DoubleHoss)]);
 
-    asked.ToMove.Should().Equal(new Seat(0), new Seat(2));
-    BotTurn.Due(asked)!.Seat.Should().Be(new Seat(2));
-    BotTurn.Due(annAnswered)!.Seat.Should().Be(new Seat(2));
+    asked.ToMove.Should().Equal(new Seat(0), new Seat(1), new Seat(2));
+    BotTurn.Due(asked)!.Seat.Should().Be(new Seat(1));
+    BotTurn.Due(annAnswered)!.Seat.Should().Be(new Seat(1));
+    BotTurn.Due(HossGame.Fold(annAnswered, [Placed(bots[1], Bid.Pass)]))!.Seat.Should().Be(new Seat(2));
   }
 
   [Fact]
   public void Run_out_of_time_for_the_people_asked_about_a_Hoss()
   {
     var asked = After(Placed(Cid, Bid.Hoss)) with { Version = 12 };
-    var bobLeft = After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass));
+    var bobLeft = After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass));
 
     BotTurn.TimeUp(asked).Should().Be(new BotTurn(Code.Value, new Seat(3), 12));
     BotTurn.TimeUp(bobLeft)!.Seat.Should().Be(new Seat(1));
@@ -60,7 +61,7 @@ public class BotTurnShould
   public void Let_a_bot_answer_a_Hoss_before_the_persons_time_can_run_out()
   {
     var bots = AnnAndThreeBots.OfType<V1.BotSeated>().ToDictionary(b => b.Seat.Number, b => b.PlayerId);
-    object[] called = [.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss)];
+    object[] called = [.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss), Placed(bots[1], Bid.Pass)];
 
     BotTurn.TimeUp(Given(called)).Should().BeNull("Bix (a bot) is still to answer, and does by itself");
     BotTurn.TimeUp(Given([.. called, Placed(bots[2], Bid.Pass)]))!.Seat.Should().Be(new Seat(0));
@@ -89,6 +90,17 @@ public class BotTurnShould
   public void Wait_within_the_move_delay_before_any_other_move() =>
     Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Pass)), Settings, Pace()))
       .Should().AllSatisfy(delay => delay.Should().BeGreaterThanOrEqualTo(Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.MoveDelayMax));
+
+  /// <summary>Three bots asked about a Hoss answer in turn, yet all inside the 3 seconds people have.</summary>
+  [Fact]
+  public void Wait_less_before_the_next_bots_answer_to_a_Hoss()
+  {
+    var first = Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Hoss)), Settings, Pace())).ToList();
+    var next = Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass)), Settings, Pace())).ToList();
+
+    first.Should().AllSatisfy(delay => delay.Should().BeGreaterThanOrEqualTo(Settings.MoveDelayMin));
+    (first.Max() + next.Max() + next.Max()).Should().BeLessThan(BidRules.HossAnswerTime);
+  }
 
   [Fact]
   public void Wait_for_the_deal_to_land_and_cool_off_before_the_first_bid_of_a_hand() =>

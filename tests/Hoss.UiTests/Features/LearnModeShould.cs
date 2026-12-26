@@ -218,7 +218,7 @@ public sealed class LearnModeShould : UiTest
   public void HoldTheTableWhileTheLearnerAnswersAHoss()
   {
     FlagOn();
-    var cut = Table(BothAskedAboutDeesHoss(current: 0));
+    var cut = Table(EveryoneAskedAboutDeesHoss(current: 0));
     cut.WaitForAssertion(() => Hub.Holds.Select(h => h.Hold).Should().Equal(true));
     cut.FindAll("[data-testid=answer-time]").Should().BeEmpty("the learner has time to read");
 

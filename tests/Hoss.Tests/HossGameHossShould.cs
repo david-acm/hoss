@@ -13,15 +13,15 @@ public class HossGameHossShould
   private static readonly Seat DeeSeat = new(3);
 
   [Fact]
-  public void Give_both_opponents_the_move_after_a_Hoss_until_each_has_answered()
+  public void Give_the_other_three_the_move_after_a_Hoss_until_each_has_answered()
   {
     var called = After(Placed(Cid, Bid.Hoss));
     var bobAnswered = After(Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss));
 
     (called.Stage, called.CurrentSeat).Should().Be((GameStage.Bidding, DeeSeat));
-    called.ToMove.Should().Equal(DeeSeat, BobSeat);
+    called.ToMove.Should().Equal(DeeSeat, AnnSeat, BobSeat);
     (bobAnswered.Stage, bobAnswered.CurrentSeat).Should().Be((GameStage.Bidding, DeeSeat));
-    bobAnswered.ToMove.Should().Equal(DeeSeat);
+    bobAnswered.ToMove.Should().Equal(DeeSeat, AnnSeat);
   }
 
   [Fact]
@@ -57,17 +57,18 @@ public class HossGameHossShould
   }
 
   /// <summary>
-  /// A game stopped on the dealer's answer when the rule changed: its stored snapshot says it is the dealer's turn. Both
-  /// opponents may answer now, and the bidding ends once they have.
+  /// A game stopped on the dealer's answer when the rule changed: its stored snapshot says it is the dealer's turn. All
+  /// three may answer now, and the bidding ends once they have.
   /// </summary>
   [Fact]
   public void Carry_on_a_hand_that_was_waiting_for_the_dealers_answer()
   {
     var stored = After(Placed(Cid, Bid.Hoss)) with { CurrentSeat = BobSeat };
 
-    stored.ToMove.Should().Equal(DeeSeat, BobSeat);
+    stored.ToMove.Should().Equal(DeeSeat, AnnSeat, BobSeat);
     var answered = HossGame.Fold(stored, PlaceBidDecider.Decide(new PlaceBid(Bob, Bid.Pass), stored));
-    var over = HossGame.Fold(answered, PlaceBidDecider.Decide(new PlaceBid(Dee, Bid.Pass), answered));
+    var two = HossGame.Fold(answered, PlaceBidDecider.Decide(new PlaceBid(Dee, Bid.Pass), answered));
+    var over = HossGame.Fold(two, PlaceBidDecider.Decide(new PlaceBid(Ann, Bid.Pass), two));
 
     (answered.Stage, answered.CurrentSeat).Should().Be((GameStage.Bidding, DeeSeat));
     (over.Stage, over.CurrentSeat, over.LoneSeat).Should().Be((GameStage.SelectingTrump, CidSeat, CidSeat));

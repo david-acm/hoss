@@ -76,29 +76,31 @@ public class GameViewResultsShould
   }
 
   [Fact]
-  public void Let_each_opponent_answer_a_hoss_with_a_double_hoss()
+  public void Let_everyone_else_answer_a_hoss_with_a_double_hoss()
   {
     var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
 
     GameView.For(game, viewer: Ann).LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
     GameView.For(game, viewer: Cid).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "Cid already bid Two and is asked again");
-    GameView.For(game, viewer: Bob).LegalBids.Should().BeEmpty("the caller's partner is never asked, dealer or not");
+    GameView.For(game, viewer: Bob).LegalBids.Should().Equal([Bid.Pass, Bid.DoubleHoss], "the caller's partner may take it over");
+    GameView.For(game, viewer: Dee).LegalBids.Should().BeEmpty("Dee called it");
   }
 
-  /// <summary>The released apps offer a bid only to the current seat, so each opponent reads their own seat there.</summary>
+  /// <summary>The released apps offer a bid only to the current seat, so each player asked reads their own seat there.</summary>
   [Fact]
-  public void Tell_each_opponent_of_a_hoss_that_it_is_their_move()
+  public void Tell_everyone_asked_about_a_hoss_that_it_is_their_move()
   {
     var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss));
 
     GameView.For(game, viewer: Ann).CurrentSeat.Should().Be(0);
+    GameView.For(game, viewer: Bob).CurrentSeat.Should().Be(1);
     GameView.For(game, viewer: Cid).CurrentSeat.Should().Be(2);
     new[] { Ann, Bob, Cid, Dee }.Select(viewer => GameView.For(game, viewer).AskedSeats).Append(GameView.For(game, viewer: null).AskedSeats)
-      .Should().AllSatisfy(asked => asked.Should().Equal(0, 2));
+      .Should().AllSatisfy(asked => asked.Should().Equal(0, 1, 2));
 
     var answered = GameView.For(After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.DoubleHoss)), viewer: Ann);
-    (answered.CurrentSeat, answered.LegalBids.Count).Should().Be((2, 0), "Ann answered: the table waits for Cid");
-    answered.AskedSeats.Should().Equal(2);
+    (answered.CurrentSeat, answered.LegalBids.Count).Should().Be((1, 0), "Ann answered: the table waits for Bob and Cid");
+    answered.AskedSeats.Should().Equal(1, 2);
   }
 
   [Fact]

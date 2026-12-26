@@ -82,7 +82,7 @@ public sealed class SpanishTableShould(HossAppFixture app)
     using var spanish = app.WithFeature(HossFeatures.Spanish);
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
-    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass", "Pass" })
+    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass", "Pass", "Pass" })
       await BidAsync(api, code, ids, bid);
     await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
 

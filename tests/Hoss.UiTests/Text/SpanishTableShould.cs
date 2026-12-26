@@ -67,9 +67,9 @@ public sealed class SpanishTableShould : UiTest
   }
 
   [Fact]
-  public void NameBothOpponentsAskedAboutAHoss()
+  public void NameTheTwoStillToAnswerAHoss()
   {
-    var cut = Open(Bidding(dealer: 3, current: 1, (0, Bid.Hoss)) with { AskedSeats = [1, 3] });
+    var cut = Open(Bidding(dealer: 3, current: 1, (0, Bid.Hoss), (2, Bid.Pass)) with { AskedSeats = [1, 3] });
 
     TextOf(cut.Find("[data-testid=status]")).Should().Be("Esperando las apuestas de Ben y Dee");
   }

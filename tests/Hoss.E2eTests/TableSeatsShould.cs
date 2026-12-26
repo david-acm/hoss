@@ -131,14 +131,14 @@ public sealed class TableSeatsShould(HossAppFixture app)
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
 
-    // Two passes, then seat 0 goes Hoss: both opponents are asked, one who passed included, so only their partner's pass still lies there.
+    // Two passes, then seat 0 goes Hoss: the other three are asked, those who passed included, so no pass still lies there.
     foreach (var bid in new[] { "Pass", "Pass", "Hoss" })
       await BidAsync(api, code, ids, bid);
     await CaptureAsync("34-table-bidding-hoss", Table(code, ids[0]), async page =>
     {
       await Assertions.Expect(page.Locator(".bid-card.high .value")).ToHaveTextAsync("HOSS");
-      await Assertions.Expect(page.Locator("[data-testid=bid-cards] .bid-card.passed")).ToHaveCountAsync(1);
-      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToHaveCountAsync(2);
+      await Assertions.Expect(page.Locator("[data-testid=bid-cards] .bid-card.passed")).ToHaveCountAsync(0);
+      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToHaveCountAsync(3);
     });
 
     // The dealer answers it with the bid pad open, so the felt is shorter: the bid cards still fit.

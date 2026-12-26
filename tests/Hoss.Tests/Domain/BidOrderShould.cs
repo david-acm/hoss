@@ -22,36 +22,39 @@ public class BidOrderShould
     Asked((2, Bid.Pass), (3, Bid.Two), (0, Bid.Pass), (1, Bid.Pass)).Should().BeEmpty();
   }
 
-  /// <summary>Whoever called it, dealer included: both opponents at once, then whichever has not answered, then nobody.</summary>
+  /// <summary>Whoever called it, dealer included: the other three at once, then those who have not answered, then nobody.</summary>
   [Theory]
-  [InlineData(2, 3, 1)]
-  [InlineData(3, 0, 2)]
-  [InlineData(0, 1, 3)]
-  [InlineData(1, 2, 0)]
-  public void Ask_both_opponents_of_a_Hoss_at_the_same_time(int caller, int one, int other)
+  [InlineData(2, 3, 0, 1)]
+  [InlineData(3, 0, 1, 2)]
+  [InlineData(0, 1, 2, 3)]
+  [InlineData(1, 2, 3, 0)]
+  public void Ask_everyone_but_the_caller_of_a_Hoss_at_the_same_time(int caller, int left, int partner, int right)
   {
     (int, Bid)[] called = [.. new[] { 2, 3, 0, 1 }.TakeWhile(s => s != caller).Select(s => (s, Bid.Pass)), (caller, Bid.Hoss)];
 
-    Asked(called).Should().Equal(one, other);
-    Asked([.. called, (one, Bid.Pass)]).Should().Equal(other);
-    Asked([.. called, (other, Bid.Pass)]).Should().Equal(one);
-    Asked([.. called, (other, Bid.Pass), (one, Bid.Pass)]).Should().BeEmpty();
+    Asked(called).Should().Equal(left, partner, right);
+    Asked([.. called, (left, Bid.Pass)]).Should().Equal(partner, right);
+    Asked([.. called, (partner, Bid.Pass)]).Should().Equal(left, right);
+    Asked([.. called, (right, Bid.Pass), (left, Bid.Pass)]).Should().Equal(partner);
+    Asked([.. called, (right, Bid.Pass), (partner, Bid.Pass), (left, Bid.Pass)]).Should().BeEmpty();
   }
 
   [Fact]
-  public void Still_ask_the_other_opponent_after_a_Double_Hoss()
+  public void Still_ask_the_others_after_a_Double_Hoss()
   {
-    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss)).Should().Equal(1);
-    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss), (1, Bid.DoubleHoss)).Should().BeEmpty();
+    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss)).Should().Equal(0, 1);
+    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss), (0, Bid.DoubleHoss)).Should().Equal(1);
+    Asked((2, Bid.Hoss), (3, Bid.DoubleHoss), (0, Bid.DoubleHoss), (1, Bid.DoubleHoss)).Should().BeEmpty();
   }
 
   [Fact]
-  public void Give_the_bidding_to_the_highest_bid_and_to_the_later_of_two_Double_Hosses()
+  public void Give_the_bidding_to_the_highest_bid_and_to_the_last_of_several_Double_Hosses()
   {
     BidOrder.Winner(Bids((2, Bid.Two), (3, Bid.Four), (0, Bid.Pass), (1, Bid.Pass))).Seat.Number.Should().Be(3);
     BidOrder.Winner(Bids((2, Bid.Hoss), (3, Bid.Pass), (1, Bid.Pass))).Seat.Number.Should().Be(2);
     BidOrder.Winner(Bids((2, Bid.Hoss), (3, Bid.DoubleHoss), (1, Bid.Pass))).Seat.Number.Should().Be(3);
     BidOrder.Winner(Bids((2, Bid.Hoss), (3, Bid.DoubleHoss), (1, Bid.DoubleHoss))).Seat.Number.Should().Be(1);
-    BidOrder.Winner(Bids((2, Bid.Hoss), (1, Bid.DoubleHoss), (3, Bid.DoubleHoss))).Seat.Number.Should().Be(3);
+    BidOrder.Winner(Bids((2, Bid.Hoss), (1, Bid.DoubleHoss), (3, Bid.DoubleHoss), (0, Bid.DoubleHoss))).Seat.Number.Should().Be(0);
+    BidOrder.Winner(Bids((2, Bid.Hoss), (0, Bid.DoubleHoss), (3, Bid.DoubleHoss), (1, Bid.Pass))).Seat.Number.Should().Be(3);
   }
 }

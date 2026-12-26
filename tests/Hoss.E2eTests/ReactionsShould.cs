@@ -478,12 +478,12 @@ public sealed class ReactionsShould(HossAppFixture app)
   private static async Task PlayAHossHandAsync(HttpClient api, string code, IReadOnlyDictionary<int, int> ids, int lone = 0,
     string trump = "Spades")
   {
-    // Bob (seat 1) deals and Carol bids first. Both opponents of the Hoss pass on it (rule 5).
+    // Bob (seat 1) deals and Carol bids first. The other three pass on the Hoss (rule 5).
     foreach (var seat in new[] { 2, 3, 0, 1 }.TakeWhile(s => s != lone))
       await PostAsync(api, $"/api/games/{code}/players/{ids[seat]}/bids", new { bid = "Pass" });
     await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/bids", new { bid = "Hoss" });
-    foreach (var opponent in new[] { (lone + 1) % 4, (lone + 3) % 4 })
-      await PostAsync(api, $"/api/games/{code}/players/{ids[opponent]}/bids", new { bid = "Pass" });
+    foreach (var other in new[] { (lone + 1) % 4, (lone + 2) % 4, (lone + 3) % 4 })
+      await PostAsync(api, $"/api/games/{code}/players/{ids[other]}/bids", new { bid = "Pass" });
 
     await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/trump", new { suit = trump });
     await PostAsync(api, $"/api/games/{code}/players/{ids[lone]}/partner-card", new { request = "Skip" });

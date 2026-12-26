@@ -106,7 +106,7 @@ public sealed class PushPayloadShould : IDisposable
   {
     var session = await SessionAsync(BensTurn());
 
-    // Both opponents of a Hoss are asked at once; a push names the first of them as current, whoever reads it.
+    // The other three are asked about a Hoss at once; a push names the first of them as current, whoever reads it.
     (await session.OnPushAsync(PushOf(BensTurn(), current: 2) with { AskedSeats = [2, 0] })).Should().Be(PushHandling.Reread);
   }
 

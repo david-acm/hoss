@@ -33,7 +33,7 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, dealt);
     listener.Recorded.Should().BeEmpty("dealing starts the clock but is not a turn");
 
-    // Bidding: Cid calls Hoss after 2400 ms, then both opponents are asked: Dee passes after 700 ms, Bob 1100 ms later.
+    // Bidding: Cid calls Hoss after 2400 ms, then the others are asked: Dee passes after 700 ms, Bob 1100 ms later.
     clock.Advance(TimeSpan.FromMilliseconds(2400));
     var cidId = game.Players.Single(p => p.Seat == new Seat(2)).Id;
     var cidBid = PlaceBidDecider.Decide(new PlaceBid(cidId, Bid.Hoss), game);
@@ -45,6 +45,9 @@ public class TurnMetricsShould
     var deeBid = PlaceBidDecider.Decide(new PlaceBid(deeId, Bid.Pass), game);
     metrics.Record(game, deeBid);
     game = HossGame.Fold(game, deeBid);
+
+    var annsPass = PlaceBidDecider.Decide(new PlaceBid(new PlayerId(1), Bid.Pass), game);   // her partner's Hoss: she passes untimed here
+    game = HossGame.Fold(game, annsPass);
 
     clock.Advance(TimeSpan.FromMilliseconds(1100));
     var bobId = game.Players.Single(p => p.Seat == new Seat(1)).Id;
@@ -84,7 +87,7 @@ public class TurnMetricsShould
     var follow = PlayCardDecider.Decide(new PlayCard(deeId, deeLegal[0]), game);
     metrics.Record(game, follow);
 
-    listener.Recorded.Should().HaveCount(8);
+    listener.Recorded.Should().HaveCount(9);
     listener.Recorded.Should().OnlyContain(m => m.Unit == "ms" && m.Tags.Keys.All(k => AllowedTags.Contains(k)));
 
     AssertNonPlay(listener.Recorded[0], 2400, "human", "bidding", "none");
@@ -340,10 +343,10 @@ public class TurnMetricsShould
     var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, log);
     game = HossGame.Fold(game, bidEvents);
 
-    foreach (var opponent in new[] { 4, 2 })
+    foreach (var other in new[] { 4, 1, 2 })
     {
       clock.Advance(TimeSpan.FromMilliseconds(1000));
-      var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, opponent, new BidRequest(Bid.Pass), game, metrics, log);
+      var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, other, new BidRequest(Bid.Pass), game, metrics, log);
       game = HossGame.Fold(game, passEvents);
     }
 
@@ -376,7 +379,7 @@ public class TurnMetricsShould
 
     ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);
 
-    listener.Recorded.Should().HaveCount(8);
+    listener.Recorded.Should().HaveCount(9);
     listener.Recorded[^1].Value.Should().Be(1400);
     listener.Recorded[^1].Tags["actor"].Should().Be("bot");
     listener.Recorded[^1].Tags["bot_level"].Should().Be("hard");

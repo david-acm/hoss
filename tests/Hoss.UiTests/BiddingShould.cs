@@ -176,19 +176,20 @@ public sealed class BiddingShould : UiTest
   }
 
   [Fact]
-  public void LeaveAnEmptySpotForEachOpponentAskedAboutAHoss()
+  public void LeaveAnEmptySpotForEveryoneAskedAboutAHoss()
   {
-    var cut = Open(BothAskedAboutDeesHoss(current: 0));
+    var cut = Open(EveryoneAskedAboutDeesHoss(current: 0));
 
     TextOf(cut.Find("[data-testid=bid-bottom] [data-testid=bid-next]")).Should().Be("YOUR BID");
     TextOf(cut.Find("[data-testid=bid-top] [data-testid=bid-next]")).Should().Be("CY BIDS NEXT");
+    TextOf(cut.Find("[data-testid=bid-left] [data-testid=bid-next]")).Should().Be("BEN BIDS NEXT");
     Enabled(cut).Should().Equal("bid-Pass", "bid-DoubleHoss");
   }
 
   [Fact]
   public void RunABarOutWithTheTimeToAnswerAHoss()
   {
-    var cut = Open(BothAskedAboutDeesHoss(current: 0));
+    var cut = Open(EveryoneAskedAboutDeesHoss(current: 0));
 
     var bar = cut.Find("[data-testid=bid-pad] [data-testid=answer-time]");
     bar.GetAttribute("style").Should().Contain("--time-left: 3000ms");

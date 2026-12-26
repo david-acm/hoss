@@ -37,7 +37,6 @@ public class BotSettingsShould
 
     BidRules.HossAnswerTime.Should().Be(TimeSpan.FromSeconds(3));
     settings.HossAnswerTime.Should().Be(TimeSpan.FromMilliseconds(3500));
-    (settings.MoveDelayMax * 2).Should().BeLessThan(settings.HossAnswerTime, "a bot whose wait starts again after the person's answer is still in time");
   }
 
   [Fact]

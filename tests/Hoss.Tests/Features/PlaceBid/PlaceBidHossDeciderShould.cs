@@ -14,23 +14,24 @@ public class PlaceBidHossDeciderShould
 
   private static readonly Seat AnnSeat = new(0);
   private static readonly Seat BobSeat = new(1);
+  private static readonly Seat CidSeat = new(2);
   private static readonly Seat DeeSeat = new(3);
 
-  // Rule 5 (changed 2026-12-25): either opponent of the caller may answer a Hoss, so bidding waits for both.
+  // Rule 5 (changed 2026-12-25): anyone else may answer a Hoss, so bidding waits for all three.
   [Fact]
-  public void Wait_for_the_opponents_when_a_Hoss_is_called_first() =>
+  public void Wait_for_the_others_when_a_Hoss_is_called_first() =>
     PlaceBid(After(), Cid, Bid.Hoss).Should().Equal(Placed(Cid, Bid.Hoss));
 
   [Fact]
-  public void Wait_for_the_opponents_when_a_Hoss_is_called_third() =>
+  public void Wait_for_the_others_when_a_Hoss_is_called_third() =>
     PlaceBid(After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Pass)), Ann, Bid.Hoss).Should().Equal(Placed(Ann, Bid.Hoss));
 
   [Fact]
-  public void Wait_for_the_opponents_when_the_dealers_partner_calls_Hoss() =>
+  public void Wait_for_the_others_when_the_dealers_partner_calls_Hoss() =>
     PlaceBid(After(Placed(Cid, Bid.Four)), Dee, Bid.Hoss).Should().Equal(Placed(Dee, Bid.Hoss));
 
   [Fact]
-  public void Wait_for_the_opponents_when_the_dealer_calls_Hoss_last() =>
+  public void Wait_for_the_others_when_the_dealer_calls_Hoss_last() =>
     PlaceBid(After(Placed(Cid, Bid.Three), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass)), Bob, Bid.Hoss)
       .Should().Equal(Placed(Bob, Bid.Hoss));
 
@@ -39,82 +40,85 @@ public class PlaceBidHossDeciderShould
     PlaceBid(After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass)), Bob, Bid.Hoss)
       .Should().Equal(Placed(Bob, Bid.Hoss));
 
-  // Both opponents are asked at the same time: either may answer first, and bidding waits for the other.
+  // The other three are asked at the same time: anyone may answer first, and bidding waits for the rest.
   [Theory]
   [InlineData(Bid.Pass)]
   [InlineData(Bid.DoubleHoss)]
-  public void Take_either_opponents_answer_first_and_wait_for_the_other(Bid answer)
+  public void Take_anyones_answer_first_and_wait_for_the_others(Bid answer)
   {
-    PlaceBid(After(Placed(Cid, Bid.Hoss)), Dee, answer).Should().Equal(Placed(Dee, answer));
-    PlaceBid(After(Placed(Cid, Bid.Hoss)), Bob, answer).Should().Equal(Placed(Bob, answer));
+    foreach (var player in new[] { Dee, Ann, Bob })
+      PlaceBid(After(Placed(Cid, Bid.Hoss)), player, answer).Should().Equal(Placed(player, answer));
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss)), Ann, answer).Should().Equal(Placed(Ann, answer));
   }
 
   [Fact]
-  public void Give_the_Hoss_to_the_caller_when_both_opponents_pass() =>
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass)), Bob, Bid.Pass).Should().Equal(
+  public void Give_the_Hoss_to_the_caller_when_everyone_passes() =>
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass)), Bob, Bid.Pass).Should().Equal(
       Placed(Bob, Bid.Pass), new V1.BiddingWon(Cid, Bid.Hoss), new V1.PlayingAlone(Cid, AnnSeat));
 
   // Rule 5: the Double Hoss cancels the Hoss; whoever gets it goes alone and their partner sits out.
   [Fact]
-  public void Give_a_Double_Hoss_to_the_opponent_who_called_it_when_the_other_passes()
+  public void Give_a_Double_Hoss_to_the_opponent_who_called_it_when_the_others_pass()
   {
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), Bob, Bid.Pass).Should().Equal(
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss), Placed(Ann, Bid.Pass)), Bob, Bid.Pass).Should().Equal(
       Placed(Bob, Bid.Pass), new V1.BiddingWon(Dee, Bid.DoubleHoss), new V1.PlayingAlone(Dee, BobSeat));
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass)), Bob, Bid.DoubleHoss).Should().Equal(
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass)), Bob, Bid.DoubleHoss).Should().Equal(
       Placed(Bob, Bid.DoubleHoss), new V1.BiddingWon(Bob, Bid.DoubleHoss), new V1.PlayingAlone(Bob, DeeSeat));
   }
 
   [Fact]
-  public void Give_the_Double_Hoss_to_the_last_opponent_to_call_it()
+  public void Let_the_callers_partner_take_the_Hoss_over_and_sit_the_caller_out() =>
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Ann, Bid.DoubleHoss), Placed(Dee, Bid.Pass)), Bob, Bid.Pass).Should().Equal(
+      Placed(Bob, Bid.Pass), new V1.BiddingWon(Ann, Bid.DoubleHoss), new V1.PlayingAlone(Ann, CidSeat));
+
+  [Fact]
+  public void Give_the_Double_Hoss_to_the_last_player_to_call_it()
   {
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), Bob, Bid.DoubleHoss).Should().Equal(
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss), Placed(Ann, Bid.DoubleHoss)), Bob, Bid.DoubleHoss).Should().Equal(
       Placed(Bob, Bid.DoubleHoss), new V1.BiddingWon(Bob, Bid.DoubleHoss), new V1.PlayingAlone(Bob, DeeSeat));
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss)), Dee, Bid.DoubleHoss).Should().Equal(
-      Placed(Dee, Bid.DoubleHoss), new V1.BiddingWon(Dee, Bid.DoubleHoss), new V1.PlayingAlone(Dee, BobSeat));
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss), Placed(Dee, Bid.DoubleHoss)), Ann, Bid.DoubleHoss).Should().Equal(
+      Placed(Ann, Bid.DoubleHoss), new V1.BiddingWon(Ann, Bid.DoubleHoss), new V1.PlayingAlone(Ann, CidSeat));
   }
 
   [Theory]
   [InlineData(Bid.Pass)]
   [InlineData(Bid.Three)]
-  public void Let_an_opponent_who_already_passed_or_bid_overcall(Bid earlier) =>
-    PlaceBid(After(Placed(Cid, Bid.Two), Placed(Dee, earlier), Placed(Ann, Bid.Hoss), Placed(Bob, Bid.Pass)), Dee, Bid.DoubleHoss)
+  public void Let_a_player_who_already_passed_or_bid_overcall(Bid earlier) =>
+    PlaceBid(After(Placed(Cid, Bid.Two), Placed(Dee, earlier), Placed(Ann, Bid.Hoss), Placed(Bob, Bid.Pass), Placed(Cid, Bid.Pass)), Dee, Bid.DoubleHoss)
       .Should().Equal(Placed(Dee, Bid.DoubleHoss), new V1.BiddingWon(Dee, Bid.DoubleHoss), new V1.PlayingAlone(Dee, BobSeat));
 
   [Fact]
   public void Let_an_opponent_overcall_the_dealers_own_Hoss() =>
-    PlaceBid(After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.One), Placed(Bob, Bid.Hoss), Placed(Ann, Bid.Pass)), Cid, Bid.DoubleHoss)
+    PlaceBid(After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Pass), Placed(Ann, Bid.One), Placed(Bob, Bid.Hoss), Placed(Ann, Bid.Pass), Placed(Dee, Bid.Pass)), Cid, Bid.DoubleHoss)
       .Should().Equal(Placed(Cid, Bid.DoubleHoss), new V1.BiddingWon(Cid, Bid.DoubleHoss), new V1.PlayingAlone(Cid, AnnSeat));
 
   [Fact]
-  public void Never_ask_the_caller_or_their_partner()
-  {
-    PlaceBid(After(Placed(Cid, Bid.Hoss)), Ann, Bid.DoubleHoss).Should().Equal(new NotYourTurn(Ann, DeeSeat));
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), Cid, Bid.Pass).Should().Equal(new NotYourTurn(Cid, BobSeat));
-  }
+  public void Never_ask_the_caller_to_answer_their_own_Hoss() =>
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), Cid, Bid.DoubleHoss).Should().Equal(new NotYourTurn(Cid, AnnSeat));
 
   [Theory]
   [InlineData(Bid.Pass, Bid.DoubleHoss)]
   [InlineData(Bid.DoubleHoss, Bid.Pass)]
   [InlineData(Bid.DoubleHoss, Bid.DoubleHoss)]
-  public void Not_let_an_opponent_answer_twice(Bid first, Bid second) =>
-    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, first)), Dee, second).Should().Equal(new NotYourTurn(Dee, BobSeat));
+  public void Not_let_a_player_answer_twice(Bid first, Bid second) =>
+    PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, first)), Dee, second).Should().Equal(new NotYourTurn(Dee, AnnSeat));
 
   private static IReadOnlyList<object> TimeUp(HossGame state) => Hoss.Features.PlaceBid.PlaceBidDecider.TimeUp(state);
 
   // Rule 5: 3 seconds to answer, then whoever has not answered passes.
   [Fact]
-  public void Pass_for_both_opponents_when_the_time_is_up() =>
+  public void Pass_for_everyone_when_the_time_is_up() =>
     TimeUp(After(Placed(Cid, Bid.Hoss))).Should().Equal(
-      Placed(Dee, Bid.Pass), Placed(Bob, Bid.Pass), new V1.BiddingWon(Cid, Bid.Hoss), new V1.PlayingAlone(Cid, AnnSeat));
+      Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass), Placed(Bob, Bid.Pass), new V1.BiddingWon(Cid, Bid.Hoss), new V1.PlayingAlone(Cid, AnnSeat));
 
   [Fact]
   public void Keep_the_Double_Hoss_already_called_when_the_time_is_up() =>
     TimeUp(After(Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss))).Should().Equal(
-      Placed(Dee, Bid.Pass), new V1.BiddingWon(Bob, Bid.DoubleHoss), new V1.PlayingAlone(Bob, DeeSeat));
+      Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass), new V1.BiddingWon(Bob, Bid.DoubleHoss), new V1.PlayingAlone(Bob, DeeSeat));
 
   [Fact]
-  public void Pass_for_an_opponent_who_left_when_the_time_is_up() =>
-    TimeUp(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass), new V1.PlayerLeft(Bob, BobSeat))).Should().Equal(
+  public void Pass_for_a_player_who_left_when_the_time_is_up() =>
+    TimeUp(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass), Placed(Ann, Bid.Pass), new V1.PlayerLeft(Bob, BobSeat))).Should().Equal(
       Placed(Bob, Bid.Pass), new V1.BiddingWon(Cid, Bid.Hoss), new V1.PlayingAlone(Cid, AnnSeat));
 
   [Fact]
@@ -137,7 +141,7 @@ public class PlaceBidHossDeciderShould
   public void Let_a_Hoss_top_any_numbered_bid() =>
     PlaceBid(After(Placed(Cid, Bid.Six)), Dee, Bid.Hoss).Should().Equal(Placed(Dee, Bid.Hoss));
 
-  // Double Hoss: only over the other team's Hoss.
+  // Double Hoss: only over a Hoss.
   [Fact]
   public void Reject_a_Double_Hoss_from_the_first_bidder() =>
     PlaceBid(After(), Cid, Bid.DoubleHoss).Should().Equal(new DoubleHossNotAllowed(Cid));
