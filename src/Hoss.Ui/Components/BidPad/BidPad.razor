@@ -2,7 +2,7 @@
 @* The bids as one grid: PASS 1 2 3 / 4 5 6 HOSS. Only the legal ones can be tapped; the rest stay in place,
    dashed. A tap places the bid. The Double Hoss overcall of another player's Hoss gets its own full-width button; on a short phone
    the bids that can't be made then step aside, so PASS and DOUBLE HOSS share one row. A bar under it runs out with the
-   time to answer (Limit); the server then passes for whoever has not answered. *@
+   time to answer (Seconds); the server then passes for whoever has not answered. *@
 
 <div class="bid-pad @(Legal.Contains(Bid.DoubleHoss) ? "overcall" : "")" data-testid="bid-pad" role="group" aria-label="@W.Table.BidPadLabel">
   @foreach (var bid in Grid)
@@ -16,10 +16,9 @@
   {
     <button type="button" class="bid double" data-testid="bid-DoubleHoss" data-coach="@(Suggested == Bid.DoubleHoss ? "focus" : null)" disabled="@Busy" aria-label="@Label(Bid.DoubleHoss)"
             @onclick="() => OnBid.InvokeAsync(Bid.DoubleHoss)">@W.Table.DoubleHossButton</button>
-    @if (Limit is { } limit)
+    @if (Seconds is { } seconds)
     {
-      <div class="time-left" data-testid="answer-time" role="img" aria-label="@W.Table.TimeToAnswer((int)limit.TotalSeconds)"
-           style="--time-left: @(limit.TotalMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture))ms"><span></span></div>
+      <div class="time-left" data-testid="answer-time" role="img" aria-label="@W.Table.TimeToAnswer(seconds)" style="--seconds: @seconds"><span></span></div>
     }
   }
 </div>
@@ -39,9 +38,9 @@
   [Parameter]
   public bool Busy { get; set; }
 
-  /// <summary>How long the answer to a Hoss may take, or null for no limit shown (a LEARN TO PLAY table).</summary>
+  /// <summary>How many seconds the answer to a Hoss may take, or null for no limit shown (a LEARN TO PLAY table).</summary>
   [Parameter]
-  public TimeSpan? Limit { get; set; }
+  public int? Seconds { get; set; }
 
   [Parameter]
   public EventCallback<Bid> OnBid { get; set; }

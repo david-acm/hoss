@@ -87,9 +87,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     : CurrentSeat is { } seat ? [seat]
     : [];
 
-  /// <summary>A Hoss waits for an answer: the others have <see cref="BidRules.HossAnswerTime"/> for it.</summary>
+  /// <summary>A Hoss waits for an answer: the others have <see cref="AnswerSeconds"/> for it.</summary>
   [JsonIgnore]
   public bool AnsweringAHoss => Stage == GameStage.Bidding && Bids.Any(b => b.Bid == Bid.Hoss) && ToMove.Count > 0;
+
+  /// <summary>The time to answer kept with this hand's Hoss (<see cref="V1.BidPlaced.AnswerSeconds"/>); null without one.</summary>
+  public int? HossAnswerSeconds { get; init; }
+
+  /// <summary>How many seconds the Hoss that waits for an answer gives, from the moment it was called; null when none waits, or with no limit.</summary>
+  [JsonIgnore]
+  public int? AnswerSeconds => AnsweringAHoss && (HossAnswerSeconds ?? BidRules.HossAnswerSeconds) is > 0 and var seconds ? seconds : null;
 
   /// <summary>
   /// Each seat's cards. Empty until the deal and between hands; never sent to a client as is — <c>GameView</c> redacts it.
@@ -213,6 +220,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     Dealt = e.Hands,
     LastDeal = null,
     Bids = [],
+    HossAnswerSeconds = null,
     WinningBid = null,
     LoneSeat = null,
     SittingOut = null,
@@ -227,7 +235,12 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   {
     // Nobody left to ask (null): bidding is over, and BiddingWon, in the same append, gives the winner the turn.
     IReadOnlyList<PlacedBid> bids = [.. Bids, new PlacedBid(e.PlayerId, Player(e.PlayerId)!.Seat, e.Bid)];
-    return this with { Bids = bids, CurrentSeat = BidOrder.Asked(Dealer!.Value, bids) is [var next, ..] ? next : null };
+    return this with
+    {
+      Bids = bids,
+      CurrentSeat = BidOrder.Asked(Dealer!.Value, bids) is [var next, ..] ? next : null,
+      HossAnswerSeconds = e.AnswerSeconds ?? HossAnswerSeconds,
+    };
   }
 
   public HossGame Apply(V1.BiddingWon e)

@@ -65,7 +65,7 @@ public sealed partial record Words
     WaitingForEveryone = "Esperando las apuestas de todos",
     OvercallOrPass = "Supera o pasa",
     TakeOverOrPass = "Quédatelo o pasa",
-    TimeToAnswer = seconds => $"{seconds} segundos para responder",
+    TimeToAnswer = seconds => seconds == 1 ? "1 segundo para responder" : $"{seconds} segundos para responder",
     Beat = bid => $"Supera {bid}",
     EveryonePassed = "Todos pasaron. Tienes que apostar.",
     TeamWinning = "Tu equipo va ganando la mano",

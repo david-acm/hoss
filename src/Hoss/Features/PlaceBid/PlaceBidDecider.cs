@@ -14,8 +14,9 @@ public static class PlaceBidDecider
   /// two answers sent together are taken in the order the game's stream accepts them, and a player who lets the time run
   /// out passes (<see cref="TimeUp"/>).
   /// A Hoss or Double Hoss winner goes alone and their partner sits out (<see cref="V1.PlayingAlone"/>).
+  /// A Hoss keeps <paramref name="hossAnswerSeconds"/>, the time to answer in force (<see cref="HossAnswerTime"/>).
   /// </summary>
-  public static IReadOnlyList<object> Decide(PlaceBid command, HossGame state)
+  public static IReadOnlyList<object> Decide(PlaceBid command, HossGame state, int? hossAnswerSeconds = null)
   {
     var player = state.Player(command.PlayerId);
     if (player is null)
@@ -30,11 +31,11 @@ public static class PlaceBidDecider
     if (!state.ToMove.Contains(player.Seat))
       return [new NotYourTurn(command.PlayerId, state.CurrentSeat!.Value)];
 
-    return Place(player, command.Bid, state);
+    return Place(player, command.Bid, state, hossAnswerSeconds);
   }
 
   /// <summary>
-  /// The time to answer a Hoss is up (<see cref="BidRules.HossAnswerTime"/>): every player who has not answered passes,
+  /// The time to answer a Hoss is up (<see cref="HossGame.AnswerSeconds"/>): every player who has not answered passes,
   /// one who left the table included, so the bidding ends. Nothing when no Hoss waits for an answer.
   /// </summary>
   public static IReadOnlyList<object> TimeUp(HossGame state)
@@ -51,13 +52,13 @@ public static class PlaceBidDecider
     return events;
   }
 
-  private static IReadOnlyList<object> Place(SeatedPlayer player, Bid bid, HossGame state)
+  private static IReadOnlyList<object> Place(SeatedPlayer player, Bid bid, HossGame state, int? hossAnswerSeconds = null)
   {
     var isDealer = player.Seat == state.Dealer;
     if (BidRules.Reject(player.Id, bid, isDealer, state.Bids.Select(b => b.Bid)) is { } refused)
       return [refused];
 
-    var placed = new V1.BidPlaced(player.Id, bid);
+    var placed = new V1.BidPlaced(player.Id, bid) { AnswerSeconds = bid == Bid.Hoss ? hossAnswerSeconds : null };
     var bids = state.Apply(placed).Bids;
     if (BidOrder.Asked(state.Dealer!.Value, bids).Count > 0)
       return [placed];

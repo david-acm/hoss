@@ -54,7 +54,7 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// How long to wait before this game's due bot moves: the deal after a scored hand waits
   /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits a time
   /// <paramref name="pace"/> draws between <see cref="BotSettings.MoveDelayMin"/> and <see cref="BotSettings.MoveDelayMax"/>,
-  /// less after the first answer to a Hoss (<see cref="NextAnswer"/>), the first bid of a hand after the deal has landed on screen too (<see cref="BotSettings.FirstBidDelay"/>), and the
+  /// less after the first answer to a Hoss (<see cref="NextAnswer"/>) or with little time for it (<see cref="Hurry"/>), the first bid of a hand after the deal has landed on screen too (<see cref="BotSettings.FirstBidDelay"/>), and the
   /// first bid of a game a bot dealt after the pairing reveal as well (<see cref="BotSettings.RevealDelay"/>).
   /// </summary>
   public static TimeSpan DelayFor(HossGame game, BotSettings settings, BotPace pace)
@@ -62,8 +62,8 @@ public record BotTurn(int GameId, Seat Seat, long Version)
     if (game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0)
       return settings.DealDelay;
     var move = pace.Between(settings.MoveDelayMin, settings.MoveDelayMax);
-    if (game.AnsweringAHoss && game.Bids[^1].Bid != Bid.Hoss)
-      return move * NextAnswer;
+    if (game.AnsweringAHoss)
+      return move * (game.Bids[^1].Bid == Bid.Hoss ? 1 : NextAnswer) * Hurry(game);
     if (game.Stage != GameStage.Bidding || game.Bids.Count > 0)
       return move;
     return move + settings.FirstBidDelay + (FirstDealByABot(game) ? settings.RevealDelay : TimeSpan.Zero);
@@ -72,9 +72,13 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// <summary>
   /// Up to three bots answer a Hoss one after the other, though all were asked at the same time: after the first answer the
   /// next one has had its time to think, so it waits only this share of a move. All three are in well before the time is up
-  /// (<see cref="BidRules.HossAnswerTime"/>).
+  /// (<see cref="BidRules.HossAnswerSeconds"/>, or less: <see cref="Hurry"/>).
   /// </summary>
   private const double NextAnswer = 0.4;
+
+  /// <summary>With less time to answer than the default the bots answer that much sooner; with more, or no limit, no later.</summary>
+  private static double Hurry(HossGame game) =>
+    game.AnswerSeconds is { } seconds ? Math.Min(1.0, (double)seconds / BidRules.HossAnswerSeconds) : 1;
 
   /// <summary>The game's first hand, dealt by a bot: the people at the table watched the pairing reveal meanwhile.</summary>
   private static bool FirstDealByABot(HossGame game) =>

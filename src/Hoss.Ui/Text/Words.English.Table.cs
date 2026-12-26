@@ -58,7 +58,7 @@ public sealed partial record Words
     WaitingForEveryone = "Waiting for everyone to bid",
     OvercallOrPass = "Overcall or pass",
     TakeOverOrPass = "Take it over or pass",
-    TimeToAnswer = seconds => $"{seconds} seconds to answer",
+    TimeToAnswer = seconds => seconds == 1 ? "1 second to answer" : $"{seconds} seconds to answer",
     Beat = bid => $"Beat {bid}",
     EveryonePassed = "Everyone passed. You must bid.",
     TeamWinning = "Your team is winning this trick",

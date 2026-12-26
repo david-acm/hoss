@@ -32,6 +32,12 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   /// </summary>
   public IReadOnlyList<int> AskedSeats { get; init; } = [];
 
+  /// <summary>
+  /// While a Hoss waits for answers: how many seconds its players have, from the Hoss, for the bar that runs out
+  /// (docs/hoss-answer-time.md). Null otherwise, and when there is no limit. Public: the same in every view and the push.
+  /// </summary>
+  public int? AnswerSeconds { get; init; }
+
   public IReadOnlyList<BidView> Bids { get; init; } = [];
 
   public BidView? WinningBid { get; init; }

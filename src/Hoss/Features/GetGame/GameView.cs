@@ -36,6 +36,7 @@ public static class GameView
     Dealer = game.Dealer?.Number,
     CurrentSeat = (MoverOf(game, viewer, GameStage.Bidding)?.Seat ?? game.CurrentSeat)?.Number,
     AskedSeats = game.Stage == GameStage.Bidding ? [.. game.ToMove.Select(seat => seat.Number)] : [],
+    AnswerSeconds = game.AnswerSeconds,
     Bids = [.. game.Bids.Select(ToView)],
     WinningBid = game.WinningBid is { } won ? ToView(won) : null,
     Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),

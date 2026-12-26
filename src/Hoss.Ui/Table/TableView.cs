@@ -182,8 +182,11 @@ public sealed class TableView
   /// <summary>It is the viewer's turn to bid.</summary>
   public bool IsMyBid => Stage == GameStage.Bidding && IsTurnOfMe;
 
-  /// <summary>The viewer is asked to answer a Hoss: a pass or a Double Hoss, within <see cref="BidRules.HossAnswerTime"/>.</summary>
+  /// <summary>The viewer is asked to answer a Hoss: a pass or a Double Hoss, within <see cref="AnswerSeconds"/>.</summary>
   public bool AnswersAHoss => LegalBids.Contains(Bid.DoubleHoss);
+
+  /// <summary>How many seconds the answer to a Hoss may take, as the server waits for it; null for no limit, or when none is asked.</summary>
+  public int? AnswerSeconds => Game.AnswerSeconds;
 
   /// <summary>The bids the viewer may make now, as the server sent them; empty when it isn't their bid.</summary>
   public IReadOnlyList<Bid> LegalBids => IsMyBid ? Game.LegalBids : [];

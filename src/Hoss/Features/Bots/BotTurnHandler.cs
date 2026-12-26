@@ -51,6 +51,7 @@ public static class BotTurnHandler
     Shuffler shuffler,
     TurnMetrics turns,
     BotMetrics bots,
+    HossAnswerTime answerTime,
     Envelope envelope,
     ILogger<BotTurn> logger)
   {
@@ -70,7 +71,7 @@ public static class BotTurnHandler
     }
 
     var move = BotBrain.Decide(BotView.For(game, turn.Seat)!, bot.Bot.Value, turn.Dice());
-    var events = BotMoves.Run(move, bot.Id, game, shuffler);
+    var events = BotMoves.Run(move, bot.Id, game, shuffler, answerTime.Seconds);
     if (events.OfType<IHossError>().FirstOrDefault() is { } error)
     {
       // A strategy bug, never a player's doing: log it and leave the table as it is.

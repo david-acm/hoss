@@ -53,7 +53,7 @@ On a laptop or a big screen the whole table opens up, with the score, the bids a
   the dealer bids last. If the other three pass, the dealer is stuck and must bid at least 1.
 - **Go Hoss** (12) and you promise to take **all six tricks alone** while your partner sits out. Everyone
   else, your partner included, is then asked at once, even if they have already bid or passed: anyone can top
-  it with a **Double Hoss** (24), and if several do, the last to call it gets it. They have 3 seconds.
+  it with a **Double Hoss** (24), and if several do, the last to call it gets it. They have a few seconds.
 - **Name trump.** The bid winner picks a suit and leads the first trick. The Jack of trump is the **right bar**,
   the highest card. The Jack of the same colour is the **left bar**, second highest, and it counts as trump.
 - **The swap.** Going Hoss, you may ask your partner for their best card (or best of a suit) and give up one of

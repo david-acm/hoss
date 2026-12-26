@@ -29,7 +29,14 @@ public static class HossEvents
     public record HandDealt(int HandNumber, Seat Dealer, IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands);
 
     /// <summary>A player bid (Pass is a bid). <see cref="BidOrder"/> says who may bid next.</summary>
-    public record BidPlaced(PlayerId PlayerId, Bid Bid);
+    public record BidPlaced(PlayerId PlayerId, Bid Bid)
+    {
+      /// <summary>
+      /// On a Hoss: how many seconds the others had to answer it, as set when it was called (docs/hoss-answer-time.md), 0 for no
+      /// limit. Null on every other bid, and on a Hoss stored before this was kept (2026-12-25): the default.
+      /// </summary>
+      public int? AnswerSeconds { get; init; }
+    }
 
     /// <summary>Nobody is left to bid; the highest bidder won and names trump next.</summary>
     public record BiddingWon(PlayerId PlayerId, Bid Bid);

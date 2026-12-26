@@ -9,10 +9,10 @@ namespace Hoss.Domain;
 public static class BidRules
 {
   /// <summary>
-  /// How long the other three players have to answer a Hoss, from the Hoss itself (rule 5); then whoever has not answered passes. The
-  /// table counts it down; the server allows a little more for the network (<c>BotSettings.HossAnswerTime</c>).
+  /// How many seconds the others have to answer a Hoss (rule 5) unless the owner sets another number (docs/hoss-answer-time.md):
+  /// then whoever has not answered passes.
   /// </summary>
-  public static readonly TimeSpan HossAnswerTime = TimeSpan.FromSeconds(3);
+  public const int HossAnswerSeconds = 3;
 
   /// <summary>Why <paramref name="bid"/> can't follow <paramref name="earlier"/>, or null when it may.</summary>
   public static IHossError? Reject(PlayerId player, Bid bid, bool isDealer, IEnumerable<Bid> earlier)

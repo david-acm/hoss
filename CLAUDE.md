@@ -232,8 +232,9 @@ A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After
 `Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1 s, more again on a first
 hand a bot dealt: the page holds the bidding until the deal has landed and rested, `StageTiming.DealSettled`, #352) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
-A person asked to answer a Hoss has 3 s (`BidRules.HossAnswerTime`; the server waits `Bots:HossAnswerTime`, 3.5 s from the
-Hoss's own time in the stream, 0 = no limit): then `BotTurn.TimeUp`'s turn passes for them (`PlaceBidDecider.TimeUp`).
+A person asked to answer a Hoss has `Hoss:HossAnswerSeconds` (default 3, 0 = no limit; `Features/PlaceBid/HossAnswerTime`, read
+live, docs/hoss-answer-time.md). The Hoss's event keeps it (`BidPlaced.AnswerSeconds`), and the bar (`GameResponse.AnswerSeconds`),
+the bots' pace and the server's wait (that and 0.5 s, from the Hoss's own time in the stream) all read it from there: then `BotTurn.TimeUp`'s turn passes for them (`PlaceBidDecider.TimeUp`).
 `BotTurnHandler` drops a turn the stream moved past and runs the move through the slice decider
 (`BotMoves`). On start, `BotRecovery` (hosted service) sends the due `BotTurn` of every game in play again, so a
 stop, a crash or a dead-lettered turn never leaves a bot table waiting; the version check makes a repeat harmless. Strategies are pure (`BotBrain.Decide(BotView, BotLevel, Random)`), see only their own
@@ -534,7 +535,7 @@ deck too (`Hoss.E2eTests/SeededDeck`, #122): every shuffle restarts from its see
 per-test hook and bot tables deal in the background, so a seat's cards depend only on who deals
 (`HossSwapShould.DealTheSameCardsInEveryGame`). Bots still choose by the game's random code.
 
-The test host sets `Bots:MoveDelay` (a fixed delay), `Bots:DealDelay`, `Bots:FirstBidDelay`, `Bots:RevealDelay` and `Bots:HossAnswerTime` to 0, so a tracked request runs every bot move
+The test host sets `Bots:MoveDelay` (a fixed delay), `Bots:DealDelay`, `Bots:FirstBidDelay`, `Bots:RevealDelay` and `Hoss:HossAnswerSeconds` to 0, so a tracked request runs every bot move
 it triggers before it returns.
 
 Seat tokens in the tests: the Alba harness's `Harness/SeatKeys` remembers the token of every seat `Api.JoinAsync`
