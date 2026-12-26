@@ -18,7 +18,7 @@
             @onclick="() => OnBid.InvokeAsync(Bid.DoubleHoss)">@W.Table.DoubleHossButton</button>
     @if (Seconds is { } seconds)
     {
-      <div class="time-left" data-testid="answer-time" role="img" aria-label="@W.Table.TimeToAnswer(seconds)" style="--seconds: @seconds"><span></span></div>
+      <div class="time-left" data-testid="answer-time" role="img" aria-label="@W.Table.TimeToAnswer(seconds)" style="@($"--time-left: {seconds}s; --seconds: {seconds}")"><span></span></div>
     }
   }
 </div>

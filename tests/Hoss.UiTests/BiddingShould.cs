@@ -196,7 +196,7 @@ public sealed class BiddingShould : UiTest
     var cut = Open(EveryoneAskedAboutDeesHoss(current: 0) with { AnswerSeconds = seconds });
 
     var bar = cut.Find("[data-testid=bid-pad] [data-testid=answer-time]");
-    bar.GetAttribute("style").Should().Contain($"--seconds: {seconds}");
+    bar.GetAttribute("style").Should().Be($"--time-left: {seconds}s; --seconds: {seconds}");
     bar.GetAttribute("aria-label").Should().Be(label);
   }
 

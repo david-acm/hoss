@@ -60,7 +60,7 @@
   height: 100%;
   background: var(--hoss-error);
   transform-origin: left;
-  animation: time-left calc(var(--seconds) * 1s) linear forwards;
+  animation: time-left var(--time-left) linear forwards;
 }
 
 @keyframes time-left {
