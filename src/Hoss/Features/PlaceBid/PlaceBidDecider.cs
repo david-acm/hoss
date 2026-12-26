@@ -8,10 +8,10 @@ public static class PlaceBidDecider
   /// <summary>
   /// Once round the table, starting left of the dealer; the dealer bids last (rule 10). A bid is Pass or
   /// strictly higher than every earlier bid. If the first three pass, the dealer must bid (rule 4). After
-  /// the dealer's bid the highest bidder wins the bidding. A Hoss stops the round: the caller's two opponents
-  /// are asked at the same time, each to answer once, in either order and even if they have already bid, with Pass or
-  /// the Double Hoss overcall (rules 5, 6). When both go Double Hoss, the later one gets it (<see cref="BidOrder"/>);
-  /// two answers sent together are taken in the order the game's stream accepts them, and an opponent who lets the time run
+  /// the dealer's bid the highest bidder wins the bidding. A Hoss stops the round: the other three players,
+  /// the caller's partner included, are asked at the same time, each to answer once, in either order and even if they have already bid, with Pass or
+  /// the Double Hoss overcall (rules 5, 6). When several go Double Hoss, the last one gets it (<see cref="BidOrder"/>);
+  /// two answers sent together are taken in the order the game's stream accepts them, and a player who lets the time run
   /// out passes (<see cref="TimeUp"/>).
   /// A Hoss or Double Hoss winner goes alone and their partner sits out (<see cref="V1.PlayingAlone"/>).
   /// </summary>
@@ -34,7 +34,7 @@ public static class PlaceBidDecider
   }
 
   /// <summary>
-  /// The time to answer a Hoss is up (<see cref="BidRules.HossAnswerTime"/>): every opponent who has not answered passes,
+  /// The time to answer a Hoss is up (<see cref="BidRules.HossAnswerTime"/>): every player who has not answered passes,
   /// one who left the table included, so the bidding ends. Nothing when no Hoss waits for an answer.
   /// </summary>
   public static IReadOnlyList<object> TimeUp(HossGame state)

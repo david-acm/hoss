@@ -51,7 +51,7 @@ public sealed class BotSettings
   public TimeSpan RevealDelay { get; set; } = TimeSpan.FromMilliseconds(1000);
 
   /// <summary>
-  /// How long after a Hoss an opponent who has not answered it passes: the 3 s the table shows
+  /// How long after a Hoss a player who has not answered it passes: the 3 s the table shows
   /// (<see cref="Domain.BidRules.HossAnswerTime"/>) and half a second more, for the Hoss to reach a phone and the answer to
   /// come back. The bots answer well inside it. 0 sets no limit (the tests' hosts).
   /// </summary>

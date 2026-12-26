@@ -72,7 +72,7 @@ public static class Advisor
       _ when !legal.Contains(Domain.Bid.Pass) => AdviceReason.MustBid,
       Domain.Bid.Hoss => AdviceReason.GoHoss,
       Domain.Bid.DoubleHoss => AdviceReason.GoDoubleHoss,
-      Domain.Bid.Pass when view.PartnerHasTheDoubleHoss => AdviceReason.PartnerHasTheBid,
+      Domain.Bid.Pass when view.PartnerGoesAlone => AdviceReason.PartnerHasTheBid,
       Domain.Bid.Pass when high is { Bid: Domain.Bid.Hoss or Domain.Bid.DoubleHoss } => AdviceReason.TheyWentHoss,
       Domain.Bid.Pass when high is { } h && h.Seat == Partner(view.Seat) => AdviceReason.PartnerHasTheBid,
       Domain.Bid.Pass => AdviceReason.TooWeak,

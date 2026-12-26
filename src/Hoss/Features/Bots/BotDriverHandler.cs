@@ -54,7 +54,7 @@ public static class BotDriverHandler
 
   /// <summary>
   /// A person was asked to answer a Hoss: waits out what is left of <paramref name="limit"/>, counted from the Hoss itself
-  /// (the stream's own time for it, so another opponent's answer or a restart does not start it again), and returns the turn
+  /// (the stream's own time for it, so another player's answer or a restart does not start it again), and returns the turn
   /// that passes for them. An answer in time moves the stream on, and <see cref="BotTurnHandler"/> drops the turn. A learner
   /// takes as long as the lesson holds the table.
   /// </summary>

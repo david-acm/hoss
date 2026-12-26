@@ -30,9 +30,9 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   public Random Dice() => new(unchecked((GameId * 1_000_003) ^ (int)(Version * 7_919) ^ (Seat.Number * 104_729)));
 
   /// <summary>
-  /// The bot turn due now, or null when only humans (or nobody) are to move. After a Hoss both opponents are asked at once:
-  /// a bot among them answers in its own time, whether or not the person beside it has; of two bots, one answers and the
-  /// change that makes brings the other's turn.
+  /// The bot turn due now, or null when only humans (or nobody) are to move. After a Hoss the other three are asked at once:
+  /// a bot among them answers in its own time, whether or not the person beside it has; of several bots, one answers and the
+  /// change that makes brings the next one's turn.
   /// </summary>
   public static BotTurn? Due(HossGame game)
   {
@@ -54,7 +54,7 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// How long to wait before this game's due bot moves: the deal after a scored hand waits
   /// <see cref="BotSettings.DealDelay"/> so the hand summary can be read; every other move waits a time
   /// <paramref name="pace"/> draws between <see cref="BotSettings.MoveDelayMin"/> and <see cref="BotSettings.MoveDelayMax"/>,
-  /// the first bid of a hand after the deal has landed on screen too (<see cref="BotSettings.FirstBidDelay"/>), and the
+  /// less after the first answer to a Hoss (<see cref="NextAnswer"/>), the first bid of a hand after the deal has landed on screen too (<see cref="BotSettings.FirstBidDelay"/>), and the
   /// first bid of a game a bot dealt after the pairing reveal as well (<see cref="BotSettings.RevealDelay"/>).
   /// </summary>
   public static TimeSpan DelayFor(HossGame game, BotSettings settings, BotPace pace)
@@ -62,10 +62,19 @@ public record BotTurn(int GameId, Seat Seat, long Version)
     if (game.Stage == GameStage.ReadyToDeal && game.HandNumber > 0)
       return settings.DealDelay;
     var move = pace.Between(settings.MoveDelayMin, settings.MoveDelayMax);
+    if (game.AnsweringAHoss && game.Bids[^1].Bid != Bid.Hoss)
+      return move * NextAnswer;
     if (game.Stage != GameStage.Bidding || game.Bids.Count > 0)
       return move;
     return move + settings.FirstBidDelay + (FirstDealByABot(game) ? settings.RevealDelay : TimeSpan.Zero);
   }
+
+  /// <summary>
+  /// Up to three bots answer a Hoss one after the other, though all were asked at the same time: after the first answer the
+  /// next one has had its time to think, so it waits only this share of a move. All three are in well before the time is up
+  /// (<see cref="BidRules.HossAnswerTime"/>).
+  /// </summary>
+  private const double NextAnswer = 0.4;
 
   /// <summary>The game's first hand, dealt by a bot: the people at the table watched the pairing reveal meanwhile.</summary>
   private static bool FirstDealByABot(HossGame game) =>

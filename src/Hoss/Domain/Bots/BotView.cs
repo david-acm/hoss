@@ -43,8 +43,9 @@ public sealed record BotView(Seat Seat, BotDecision Decision, IReadOnlyList<Card
   /// <summary>The bids this seat may make now (<see cref="BidRules.Legal"/>).</summary>
   public IReadOnlyList<Domain.Bid> LegalBids => BidRules.Legal(Seat == Dealer, Bids.Select(b => b.Bid));
 
-  /// <summary>Its partner already answered the Hoss with a Double Hoss, which this seat could still take over (rule 5).</summary>
-  public bool PartnerHasTheDoubleHoss => Bids.Any(b => b.Bid == Domain.Bid.DoubleHoss && b.Seat != Seat && b.Seat.Team == Team);
+  /// <summary>Its partner's Hoss or Double Hoss stands so far; a Double Hoss from this seat would take it from them (rule 5).</summary>
+  public bool PartnerGoesAlone =>
+    Bids.Any(b => b.Bid == Domain.Bid.Hoss) && BidOrder.Winner(Bids).Seat is var alone && alone != Seat && alone.Team == Team;
 
   /// <summary>The cards this seat may play to the trick now (follow suit if it can).</summary>
   public IReadOnlyList<Card> LegalPlays => Trick?.LegalPlays(Hand) ?? [];

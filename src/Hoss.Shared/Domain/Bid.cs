@@ -17,6 +17,6 @@ public enum Bid
   /// <summary>Going alone (rules 1, 6, 7, 8): the partner sits out.</summary>
   Hoss = 12,
 
-  /// <summary>An opponent's overcall of a Hoss (rule 5): that opponent goes alone instead, unless the other one calls it later.</summary>
+  /// <summary>Another player's overcall of a Hoss (rule 5), the caller's partner included: they go alone instead, unless someone calls it later.</summary>
   DoubleHoss = 24,
 }

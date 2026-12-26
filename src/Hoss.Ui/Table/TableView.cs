@@ -130,7 +130,7 @@ public sealed class TableView
 
   public bool IsTurn(int seat) => ToMove.Contains(seat) && Stage is not (GameStage.Lobby or GameStage.Finished);
 
-  /// <summary>Whose move it is: one seat, or both opponents of a Hoss while they answer it (<see cref="GameResponse.AskedSeats"/>).</summary>
+  /// <summary>Whose move it is: one seat, or the other players while they answer a Hoss (<see cref="GameResponse.AskedSeats"/>).</summary>
   private IReadOnlyList<int> ToMove => Game.AskedSeats.Count > 0 ? Game.AskedSeats : Game.CurrentSeat is { } seat ? [seat] : [];
 
   public bool IsMyTurn => Seated && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
@@ -188,8 +188,8 @@ public sealed class TableView
   /// <summary>The bids the viewer may make now, as the server sent them; empty when it isn't their bid.</summary>
   public IReadOnlyList<Bid> LegalBids => IsMyBid ? Game.LegalBids : [];
 
-  /// <summary>The highest bid so far, or null while everyone has passed.</summary>
-  public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
+  /// <summary>The highest bid so far (the last of several Double Hosses), or null while everyone has passed.</summary>
+  public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).Reverse().MaxBy(b => b.Bid);
 
   /// <summary>
   /// Each seat's latest bid as a card in its spot on the felt, in bidding order (from left of the dealer), the high bid
@@ -290,6 +290,7 @@ public sealed class TableView
 
   private string WaitingFor => (Stage == GameStage.ReadyToDeal ? Game.Dealer : Game.CurrentSeat, Stage) switch
   {
+    (_, GameStage.Bidding) when ToMove.Count > 2 => W.WaitingForEveryone,
     (_, GameStage.Bidding) when ToMove is [var one, var other] => W.WaitingForBoth(NameOf(one), NameOf(other)),
     ({ } seat, GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing or GameStage.ReadyToDeal) =>
       W.WaitingFor(NameOf(seat), Stage),
@@ -306,8 +307,7 @@ public sealed class TableView
     GameStage.Playing when IsMyTurn => FollowHint,
     GameStage.Bidding when IsMyBid => HighBid switch
     {
-      { Bid: Bid.Hoss } => W.OvercallOrPass,
-      { Bid: Bid.DoubleHoss } => W.TakeOverOrPass,
+      { Bid: Bid.Hoss or Bid.DoubleHoss } alone => IsUs(alone.Seat) ? W.TakeOverOrPass : W.OvercallOrPass,
       { } high => W.Beat((int)high.Bid),
       _ when IsDealer && Game.Bids.Count > 0 => W.EveryonePassed,
       _ => null,

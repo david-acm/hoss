@@ -78,7 +78,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public Seat? CurrentSeat { get; init; }
 
   /// <summary>
-  /// Every seat that may move now: <see cref="CurrentSeat"/> alone, except that after a Hoss both of the caller's opponents
+  /// Every seat that may move now: <see cref="CurrentSeat"/> alone, except that after a Hoss the other three players
   /// are asked at the same time (<see cref="BidOrder"/>), and <see cref="CurrentSeat"/> is the first of them.
   /// </summary>
   [JsonIgnore]
@@ -87,7 +87,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     : CurrentSeat is { } seat ? [seat]
     : [];
 
-  /// <summary>A Hoss waits for an opponent's answer: they have <see cref="BidRules.HossAnswerTime"/> for it.</summary>
+  /// <summary>A Hoss waits for an answer: the others have <see cref="BidRules.HossAnswerTime"/> for it.</summary>
   [JsonIgnore]
   public bool AnsweringAHoss => Stage == GameStage.Bidding && Bids.Any(b => b.Bid == Bid.Hoss) && ToMove.Count > 0;
 
