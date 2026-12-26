@@ -20,7 +20,23 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
 
   public int? Dealer { get; init; }
 
+  /// <summary>
+  /// Whose move it is. After a Hoss the other three players may answer (<see cref="AskedSeats"/>): each of them reads their own seat
+  /// here, so an app that knows only this field offers them their bid; everyone else, and the push, reads the first of them.
+  /// </summary>
   public int? CurrentSeat { get; init; }
+
+  /// <summary>
+  /// While bidding, every seat asked to bid now: one as the bids go round, and after a Hoss each other player
+  /// still to answer. Empty outside bidding. Public: the same in every view and the push.
+  /// </summary>
+  public IReadOnlyList<int> AskedSeats { get; init; } = [];
+
+  /// <summary>
+  /// While a Hoss waits for answers: how many seconds its players have, from the Hoss, for the bar that runs out
+  /// (docs/hoss-answer-time.md). Null otherwise, and when there is no limit. Public: the same in every view and the push.
+  /// </summary>
+  public int? AnswerSeconds { get; init; }
 
   public IReadOnlyList<BidView> Bids { get; init; } = [];
 

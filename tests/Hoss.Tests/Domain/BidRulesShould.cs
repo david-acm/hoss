@@ -22,19 +22,26 @@ public class BidRulesShould
       .Equal(Bid.One, Bid.Two, Bid.Three, Bid.Four, Bid.Five, Bid.Six, Bid.Hoss);
 
   [Fact]
-  public void Offer_the_dealer_a_Double_Hoss_or_a_pass_over_a_Hoss() =>
+  public void Offer_whoever_may_answer_a_Hoss_a_Double_Hoss_or_a_pass()
+  {
     BidRules.Legal(isDealer: true, [Bid.Hoss]).Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    BidRules.Legal(isDealer: false, [Bid.Two, Bid.Hoss, Bid.Pass]).Should().Equal(Bid.Pass, Bid.DoubleHoss);
+    BidRules.Legal(isDealer: false, [Bid.Hoss, Bid.DoubleHoss]).Should().Equal([Bid.Pass, Bid.DoubleHoss], "the last Double Hoss gets it");
+  }
 
   [Fact]
-  public void Never_offer_a_Double_Hoss_to_anyone_but_the_dealer() =>
+  public void Never_offer_a_Double_Hoss_without_a_Hoss_to_answer()
+  {
     BidRules.Legal(isDealer: false, [Bid.Two]).Should().NotContain(Bid.DoubleHoss);
+    BidRules.Legal(isDealer: true, [Bid.Two, Bid.Pass, Bid.Pass]).Should().NotContain(Bid.DoubleHoss);
+  }
 
   [Fact]
   public void Name_why_a_bid_is_refused()
   {
     BidRules.Reject(Ann, Bid.Two, isDealer: false, [Bid.Three]).Should().Be(new BidTooLow(Bid.Two, Bid.Three));
     BidRules.Reject(Ann, Bid.Pass, isDealer: true, [Bid.Pass]).Should().Be(new DealerMustBid(Ann));
-    BidRules.Reject(Ann, Bid.DoubleHoss, isDealer: false, [Bid.Hoss]).Should().Be(new DoubleHossNotAllowed(Ann));
+    BidRules.Reject(Ann, Bid.DoubleHoss, isDealer: true, [Bid.Six]).Should().Be(new DoubleHossNotAllowed(Ann));
     BidRules.Reject(Ann, (Bid)7, isDealer: false, []).Should().Be(new UnknownBid((Bid)7));
     BidRules.Reject(Ann, Bid.Four, isDealer: false, [Bid.Three]).Should().BeNull();
   }

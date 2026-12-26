@@ -173,9 +173,56 @@ public sealed class DevicesShould(HossAppFixture app)
       fit.GetProperty("feltRatio").GetDouble().Should().BeInRange(0.7, 1.5, "the felt is a table, not a tall slot");
       fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
       fit.GetProperty("cornerGap").GetDouble().Should().BeInRange(0, 16, "the ⓘ button sits next to the corner bar (sound, settings, feedback)");
-      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(4, "the ⓘ and the corner bar are on one line");
+      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(1, "the ⓘ and the corner bar are on one line");
       await Screens.AssertTrumpMarkClearAsync(page, $"a trick on a {device}");
     }, [(device, width, height)], theme);
+  }
+
+  /// <summary>
+  /// The table's Leave game and ⓘ pill and the corner bar (sound, settings, feedback) read as one row: level at the top
+  /// and the bottom, and a small gap apart, on every current iPad, upright and sideways, edge to edge as the app draws it
+  /// (the status bar's band on top) and as a browser tab does (no band); also in a smaller window (the table's column is
+  /// narrower than the screen there), on a phone and on desktops.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepTheTablesButtonsOnOneLineWithTheCornerBar(string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var table = $"/games/{code}/play?playerId={viewer}";
+    // iPad mini, iPad 10.2, iPad and Air 11, Pro 11 (M4), Air 13, Pro 13 (M4).
+    (int Width, int Height)[] upright = [(744, 1133), (810, 1080), (820, 1180), (834, 1210), (1024, 1366), (1032, 1376)];
+    (int Width, int Height)[] others = [(1000, 700), (390, 844), (344, 882), (1280, 800), (1920, 1080)];
+    var problems = new List<string>();
+
+    foreach (var top in new[] { 24, 0 })   // an iPad's status bar, then none
+    {
+      await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+      await context.AddInitScriptAsync(new Screens.SafeArea(top, 0).Script);
+      await SeatBook.RememberIn(context, table);
+      var page = await context.NewPageAsync();
+      await page.GotoAsync(table);
+      await page.Locator("[data-testid=leave-game]").WaitForAsync();
+      await page.EvaluateAsync("document.fonts.ready");
+
+      foreach (var (width, height) in upright.Concat(upright.Select(s => (Width: s.Height, Height: s.Width))).Concat(others))
+      {
+        await page.SetViewportSizeAsync(width, height);
+        // Two frames: the media queries of the new size have applied and the page is laid out by them.
+        await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+        var leave = (await page.Locator("[data-testid=leave-game]").BoundingBoxAsync())!;
+        var info = (await page.Locator("[data-testid=game-info]").BoundingBoxAsync())!;
+        var bar = (await page.Locator(FeedbackShould.Corner).BoundingBoxAsync())!;
+        var gap = bar.X - (info.X + info.Width);
+        if (new[] { leave, info }.Any(b => Math.Abs(b.Y - bar.Y) > .5 || Math.Abs(b.Y + b.Height - bar.Y - bar.Height) > .5) || gap is < 4 or > 10)
+          problems.Add($"{width}x{height}, {top}px status bar: Leave game at {leave.Y:0.0}, ⓘ at {info.Y:0.0}, the corner bar at {bar.Y:0.0}, {gap:0.0}px apart");
+      }
+    }
+
+    string.Join("; ", problems).Should().BeEmpty($"Leave game and ⓘ sit level with the corner bar, just left of it ({theme})");
   }
 
   /// <summary>

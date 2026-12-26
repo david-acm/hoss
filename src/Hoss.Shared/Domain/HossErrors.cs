@@ -31,7 +31,7 @@ public record BidTooLow(Bid Bid, Bid Highest) : IHossError;
 /// <summary>Stick the dealer (rule 4): the first three passed, so the dealer must bid at least One.</summary>
 public record DealerMustBid(PlayerId PlayerId) : IHossError;
 
-/// <summary>Double Hoss is only the dealer's overcall of a Hoss the other team called (rule 5).</summary>
+/// <summary>Double Hoss is only an overcall of another player's Hoss (rule 5).</summary>
 public record DoubleHossNotAllowed(PlayerId PlayerId) : IHossError;
 
 public record UnknownSuit(Suit Suit) : IHossError;

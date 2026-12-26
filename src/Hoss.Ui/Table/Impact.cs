@@ -12,7 +12,7 @@ public enum Tier
   /// <summary>Someone bid Hoss: anticipation, not a verdict.</summary>
   Hoss,
 
-  /// <summary>The dealer overcalled a Hoss: anticipation, a notch more.</summary>
+  /// <summary>An opponent overcalled a Hoss: anticipation, a notch more.</summary>
   DoubleHoss,
 
   /// <summary>A hand: your team made its bid or set theirs, or was set.</summary>

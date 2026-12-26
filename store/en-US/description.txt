@@ -10,7 +10,7 @@ HOW HOSS WORKS
 - A 24-card deck: A, K, Q, J, 10 and 9 of each suit. Six cards each.
 - Bid 1 to 6 tricks, or pass. Each bid must beat the last, and the dealer bids last.
 - The bid winner names trump. The Jack of trump (the right bar) is the highest card, and the other Jack of the same colour (the left bar) counts as trump too.
-- Go Hoss to play alone for all six tricks; you may swap a card with your partner first. Only the dealer can top it, with a Double Hoss.
+- Go Hoss to play alone for all six tricks; you may swap a card with your partner first. Anyone else can top it with a Double Hoss, and the last to call it gets it.
 - Make your bid and score every trick you took; miss it and lose the bid. First team to 31 wins.
 
 MADE FOR THE TABLE

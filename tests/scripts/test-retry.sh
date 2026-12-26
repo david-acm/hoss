@@ -23,8 +23,8 @@
 #   or a filter of their own), on the first run and the rerun alike, with a ::notice:: and a section in
 #   $GITHUB_STEP_SUMMARY naming each test and its issue. They run in quarantine-nightly.yml instead.
 # - With $FLAKY_RECORDS set (CI's test jobs), each retried test leaves one record file there: its name, the step's
-#   label, the rerun's verdict and the first run's failure message. ci.yml's "Flaky test issues" job turns them into
-#   one GitHub issue per test (.github/scripts/ci-issues.sh, #222). Unset (a local run), nothing is written.
+#   label, the rerun's verdict and the first run's failure message. ci.yml's "Flaky test issues" job turns the reruns
+#   that passed, in a job where none failed, into one GitHub issue per test (.github/scripts/ci-issues.sh, #222). Unset (a local run), nothing is written.
 set -uo pipefail
 
 if [[ $# -lt 3 || $2 != dotnet ]]; then
@@ -150,7 +150,7 @@ verdict_of() {
     echo "| \`$t\` | failed | $verdict |"
   done
   echo
-  echo "CI files each retried test as a \`flaky\` issue (the Flaky test issues job); a test that needed a retry twice in a week is quarantined: left out of CI and run nightly (CLAUDE.md, flaky tests)."
+  echo "CI files a test whose rerun passed, in a job where no rerun failed, as a \`flaky\` issue (the Flaky test issues job); a test that needed a retry twice in a week is quarantined: left out of CI and run nightly (CLAUDE.md, flaky tests)."
 } >> "$summary"
 
 # The first run's message for <test>: the lines under "Error Message:" after its first "Failed <test>" line, up to its

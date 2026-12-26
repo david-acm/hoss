@@ -20,8 +20,9 @@ public static class PlaceBidEndpoint
   [WolverinePost("/api/games/{gameId:int}/players/{playerId:int}/bids")]
   public static (Results<Ok<PlaceBidResponse>, Rejected>, Events, GameChanged?) Post(
     [AsParameters] Request request,
-    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game) =>
-    Move.Answer(game, PlaceBidDecider.Decide(request.Command, game), (after, _) => Response(request, after));
+    [WriteAggregate(FromMethod = nameof(StreamId))] HossGame game,
+    HossAnswerTime answerTime) =>
+    Move.Answer(game, PlaceBidDecider.Decide(request.Command, game, answerTime.Seconds), (after, _) => Response(request, after));
 
   private static PlaceBidResponse Response(Request request, HossGame after) => new(
     GameId: request.GameId,

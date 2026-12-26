@@ -98,7 +98,7 @@ public sealed class TurnMetrics : IDisposable
       previous = _clocks.TryGetValue(gameId, out var prev) ? prev : null;
       if (handEnded)
         _clocks.Remove(gameId);
-      else
+      else if (before.ToMove.Count == 1 || previous is null || events.Any(e => e is V1.BiddingWon))   // the seats answering a Hoss were asked together: each one's time runs from the Hoss
         SetClockLocked(gameId, new TurnClock(now, AfterTrickWon: trickWon));
     }
 

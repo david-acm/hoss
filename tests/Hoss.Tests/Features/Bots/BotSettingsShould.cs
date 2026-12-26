@@ -1,3 +1,4 @@
+using Hoss.Domain;
 using Hoss.Features.Bots;
 using Microsoft.Extensions.Configuration;
 

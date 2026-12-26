@@ -800,7 +800,8 @@ jobs:
 
   flaky-issues:
     name: Flaky test issues
-    # Files every test test-retry.sh had to rerun as ONE open issue per test (label `flaky`), a comment per retry, and
+    # Files every test whose rerun by test-retry.sh passed, in a job where no rerun failed (the rest are broken, not
+    # flaky: named in this job's summary), as ONE open issue per test (label `flaky`), a comment per retry, and
     # says when one needed a retry twice in 7 days (CLAUDE.md, flaky tests; .github/scripts/ci-issues.sh, #222). The only
     # job with issues: write: the test jobs that run the PR's code stay read-only and hand their records over as
     # artifacts. Pushes to main and same-repo PRs only (a fork's token could not write anyway). Never fails CI: a refused
@@ -822,8 +823,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: flaky-records-*-${{ github.run_id }}
-          path: flaky-records
-          merge-multiple: true
+          path: flaky-records   # a folder per job: ci-issues.sh files nothing from a job where a rerun failed
 
       - name: File the retried tests as issues
         continue-on-error: true

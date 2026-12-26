@@ -78,6 +78,27 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public Seat? CurrentSeat { get; init; }
 
   /// <summary>
+  /// Every seat that may move now: <see cref="CurrentSeat"/> alone, except that after a Hoss the other three players
+  /// are asked at the same time (<see cref="BidOrder"/>), and <see cref="CurrentSeat"/> is the first of them.
+  /// </summary>
+  [JsonIgnore]
+  public IReadOnlyList<Seat> ToMove =>
+    Stage == GameStage.Bidding && Dealer is { } dealer ? BidOrder.Asked(dealer, Bids)
+    : CurrentSeat is { } seat ? [seat]
+    : [];
+
+  /// <summary>A Hoss waits for an answer: the others have <see cref="AnswerSeconds"/> for it.</summary>
+  [JsonIgnore]
+  public bool AnsweringAHoss => Stage == GameStage.Bidding && Bids.Any(b => b.Bid == Bid.Hoss) && ToMove.Count > 0;
+
+  /// <summary>The time to answer kept with this hand's Hoss (<see cref="V1.BidPlaced.AnswerSeconds"/>); null without one.</summary>
+  public int? HossAnswerSeconds { get; init; }
+
+  /// <summary>How many seconds the Hoss that waits for an answer gives, from the moment it was called; null when none waits, or with no limit.</summary>
+  [JsonIgnore]
+  public int? AnswerSeconds => AnsweringAHoss && (HossAnswerSeconds ?? BidRules.HossAnswerSeconds) is > 0 and var seconds ? seconds : null;
+
+  /// <summary>
   /// Each seat's cards. Empty until the deal and between hands; never sent to a client as is — <c>GameView</c> redacts it.
   /// </summary>
   public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
@@ -91,10 +112,10 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The last scored hand as it was dealt, with its Hoss swap; kept from its scoring until the next deal.</summary>
   public DealtHand? LastDeal { get; init; }
 
-  /// <summary>This hand's bids in bidding order.</summary>
+  /// <summary>This hand's bids in bidding order. A seat can be in it twice: its own bid, then its answer to a Hoss.</summary>
   public IReadOnlyList<PlacedBid> Bids { get; init; } = [];
 
-  /// <summary>The bid that won the bidding this hand, once all four have bid.</summary>
+  /// <summary>The bid that won the bidding this hand, once it is over.</summary>
   public PlacedBid? WinningBid { get; init; }
 
   /// <summary>The seat playing alone this hand (Hoss or Double Hoss), or null.</summary>
@@ -199,6 +220,7 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
     Dealt = e.Hands,
     LastDeal = null,
     Bids = [],
+    HossAnswerSeconds = null,
     WinningBid = null,
     LoneSeat = null,
     SittingOut = null,
@@ -211,11 +233,14 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.BidPlaced e)
   {
-    // A Hoss hands the turn to the dealer: either the dealer may still overcall it (rule 5), or bidding
-    // ended and BiddingWon moves the turn on to the winner anyway.
-    var seat = Player(e.PlayerId)!.Seat;
-    var next = e.Bid == Bid.Hoss ? Dealer!.Value : seat.Next();
-    return this with { Bids = [.. Bids, new PlacedBid(e.PlayerId, seat, e.Bid)], CurrentSeat = next };
+    // Nobody left to ask (null): bidding is over, and BiddingWon, in the same append, gives the winner the turn.
+    IReadOnlyList<PlacedBid> bids = [.. Bids, new PlacedBid(e.PlayerId, Player(e.PlayerId)!.Seat, e.Bid)];
+    return this with
+    {
+      Bids = bids,
+      CurrentSeat = BidOrder.Asked(Dealer!.Value, bids) is [var next, ..] ? next : null,
+      HossAnswerSeconds = e.AnswerSeconds ?? HossAnswerSeconds,
+    };
   }
 
   public HossGame Apply(V1.BiddingWon e)
