@@ -74,6 +74,16 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - *Guided* (a switch in the sheet): the card is faded, lowered and locked.
 - **Playing a card.** Tap a card to select it, then confirm with the main button ("PLAY K♠"). Tapping the
   selected card again also plays it.
+- **Choosing a card before your turn** (owner, 2026-12-26: "gray out the ilegal cards as soon as the card is played";
+  "allow players to preselect the card before their turn, they still can only play at their turn though"). As soon as a
+  trick is led, the cards that won't follow are grayed out for everyone still to play to it, as they look on your turn.
+  While someone else is to play, a tap chooses a card (it rises, and PLAY names it but stays off) and a second tap lets it
+  go. A choice never plays itself: on your turn PLAY or a tap on the card plays it. Before a trick is led, and once you
+  have played to it, nothing is ruled out, so any card can be chosen; one the lead then rules out goes back down for good,
+  with the "Follow ♠" hint on it (a lock in Guided mode).
+  - *Implementation choices (not owner decisions):* a tap on the chosen card in the first half second of your turn still
+    lets it go, since it was most likely meant for the moment before (PLAY has no such wait); nothing of a choice is sent
+    to the game's server commands, the hub or the other players; the partner sitting out a Hoss chooses nothing.
 - **Hoss swap is one move.**
   - The ask defaults to the best trump ("ASK CY FOR THE BEST ♠"), so the lone player normally only taps the
     card to give up. One button confirms both: "ASK FOR BEST ♠ & GIVE UP 9♦". A quiet "Ask for something

@@ -1,9 +1,10 @@
 @namespace Hoss.Ui.Components
 @* Your cards in one row, in table order (trump first with both bars in it). While you may play, a tap on
    a playable card selects it and a second tap plays it; a tap on a card you can't play shows the hint
-   (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
+   (standard) or does nothing (guided: those cards are faded, lowered and locked). Before your turn (Early) the same
+   cards are grayed out and a tap only chooses a card, or lets it go: it is played on your turn. *@
 
-<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
+<div class="hand @(Playable is null || Early ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
   @foreach (var (card, i) in HandOrder.Sort(Cards, Trump).Select((c, i) => (c, i)))
   {
     <PlayingCard Card="card"
@@ -12,6 +13,7 @@
                  Trump="Trump"
                  PreviewTrump="PreviewTrump"
                  State="StateOf(card)"
+                 Early="Early"
                  Tag="@TagOf?.Invoke(card)"
                  Note="@NoteOf?.Invoke(card)"
                  Glow="@(Glow?.Contains(card) == true)"
@@ -37,7 +39,7 @@
   [Parameter]
   public Suit? PreviewTrump { get; set; }
 
-  /// <summary>The cards that may be played now; null while it isn't your turn (no taps).</summary>
+  /// <summary>The cards that may be played now, or chosen for your turn (<see cref="Early"/>); null when the hand takes no taps.</summary>
   [Parameter]
   public IReadOnlySet<Card>? Playable { get; set; }
 
@@ -95,10 +97,16 @@
 
   private string? MotionOf(Card card) => card == Received ? "received" : Dealt ? "dealt" : null;
 
+  // The card raised at the last drawing: when the suit led has just ruled it out, its hint says why it went down.
+  private Card? _raised;
+
   protected override void OnParametersSet()
   {
-    if (Playable is null)
+    if (Playable is null || _hinted is { } hinted && Playable.Contains(hinted))
       _hinted = null;
+    if (Playable is not null && _raised is { } dropped && Selected is null && Cards.Contains(dropped) && !Playable.Contains(dropped))
+      _hinted = Guided ? null : dropped;
+    _raised = Selected;
   }
 
   private CardState StateOf(Card card) => Playable switch
@@ -121,7 +129,7 @@
     }
 
     _hinted = null;
-    if (card == Selected && OnPlay.HasDelegate)
+    if (card == Selected && OnPlay.HasDelegate && !Early)
       await OnPlay.InvokeAsync(card);
     else if (card == Selected)
       await SelectedChanged.InvokeAsync(null);
