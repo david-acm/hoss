@@ -264,6 +264,61 @@ public sealed class DevicesShould(HossAppFixture app)
   }
 
   /// <summary>
+  /// The app on a tablet held sideways is shorter than the screen by its status bar and home indicator (24 and 20 px), and the
+  /// layout's height breakpoints don't see that: the trick's cards and names still keep off each other and off the race for
+  /// the bid, and so do the suits while trump is named (an iPad Air's own card once lay over the partner's card and name).
+  /// </summary>
+  [Theory]
+  [InlineData("ipad-mini", 1133, 744)]
+  [InlineData("ipad-10", 1080, 810)]
+  [InlineData("ipad-air-11", 1180, 820)]
+  [InlineData("ipad-pro-11", 1210, 834)]
+  public async Task KeepTheTrickApartInTheAppOnATabletHeldSideways(string device, int width, int height)
+  {
+    using var api = app.Api();
+    var (code, ids) = await PhoneFitShould.SeatAsync(api);
+    var insets = new Screens.SafeArea(24, 20);
+    var problems = new List<string>();
+    async Task<int> SeatToMoveAsync() => (await PhoneFitShould.GameAsync(api, code)).CurrentSeat!.Value;
+    async Task ApartAsync(string step, int seat, string ready, string[] things) =>
+      await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"13-tablet-app-{step}", $"/games/{code}/play?playerId={ids[seat]}", async page =>
+      {
+        await page.Locator(ready).First.WaitForAsync();
+        await page.EvaluateAsync("document.fonts.ready");
+        await page.WaitForFunctionAsync(PhoneFitShould.Settled);
+        var overlaps = await page.EvaluateAsync<string[]>("""
+          things => {
+            const found = things.flatMap(s => [...document.querySelectorAll(s)].map(e => ({ e, name: `${e.closest('[data-place]')?.dataset.place ?? ''} ${e.className} ${e.dataset.testid ?? ''}`.trim(), r: e.getBoundingClientRect() })))
+              .filter(t => t.r.width > 0 && t.r.height > 0);
+            return found.flatMap((a, i) => found.slice(i + 1).map(b => {
+              const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+              const onTheLine = a.e.matches('[data-testid=race-flag]') && b.e.matches('.track');   // a short felt's bid sits on the bar
+              return w > 1 && h > 1 && !onTheLine && !a.e.contains(b.e) && !b.e.contains(a.e) ? `${a.name} over ${b.name} (${Math.round(w)}x${Math.round(h)})` : null;
+            })).filter(o => o);
+          }
+          """, things);
+        problems.AddRange(overlaps.Select(o => $"{step}: {o}"));
+      }, [(device, width, height)], safeArea: insets);
+
+    var dealer = (await PhoneFitShould.GameAsync(api, code)).Dealer!.Value;
+    await PhoneFitShould.PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[dealer] });
+    foreach (var bid in new[] { "Four", "Pass", "Pass", "Pass" })
+      await PhoneFitShould.PostAsync(api, $"/api/games/{code}/players/{ids[await SeatToMoveAsync()]}/bids", new { bid });
+    var picker = await SeatToMoveAsync();
+    await ApartAsync("trump", picker, "[data-testid=trump-choice]",
+      ["[data-testid^=trump-suit-]", "[data-testid=race-flag]", "[data-testid=trick-race] .track", "[data-testid^=total-]"]);
+    await PhoneFitShould.PostAsync(api, $"/api/games/{code}/players/{ids[picker]}/trump", new { suit = "Spades" });
+
+    for (var play = 0; play < 7; play++)   // the last to play in the second trick sees the other three cards
+      await PhoneFitShould.PlayAnyCardAsync(api, code, ids[await SeatToMoveAsync()]);
+    await ApartAsync("trick", await SeatToMoveAsync(), "[data-testid=trick-top] .playing-card",
+      ["[data-testid=trick-area] .playing-card", "[data-testid=trick-area] .placeholder", "[data-testid=trick-area] .slot > .label",
+       "[data-testid=race-flag]", "[data-testid=trick-race] .track", "[data-testid^=total-]"]);
+
+    string.Join("; ", problems).Should().BeEmpty($"nothing lies over anything else on the felt in the app on an {device} held sideways");
+  }
+
+  /// <summary>
   /// The screens around the table on a tablet held upright are the phone's, scaled up as the table is: the landing page,
   /// the lobby, the hand summary and the game won are each drawn at least a quarter bigger than on a phone (one control
   /// measured on both), not a phone-sized column in an empty screen. Every one still fits without scrolling, the control
