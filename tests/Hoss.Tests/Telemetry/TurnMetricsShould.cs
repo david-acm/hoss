@@ -33,12 +33,21 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, dealt);
     listener.Recorded.Should().BeEmpty("dealing starts the clock but is not a turn");
 
-    // Bidding: Cid calls Hoss after 2400 ms, Bob passes after 1100 ms.
+    // Bidding: Cid calls Hoss after 2400 ms, then the others are asked: Dee passes after 700 ms, Bob 1100 ms later.
     clock.Advance(TimeSpan.FromMilliseconds(2400));
     var cidId = game.Players.Single(p => p.Seat == new Seat(2)).Id;
     var cidBid = PlaceBidDecider.Decide(new PlaceBid(cidId, Bid.Hoss), game);
     metrics.Record(game, cidBid);
     game = HossGame.Fold(game, cidBid);
+
+    clock.Advance(TimeSpan.FromMilliseconds(700));
+    var deeId = game.Players.Single(p => p.Seat == new Seat(3)).Id;
+    var deeBid = PlaceBidDecider.Decide(new PlaceBid(deeId, Bid.Pass), game);
+    metrics.Record(game, deeBid);
+    game = HossGame.Fold(game, deeBid);
+
+    var annsPass = PlaceBidDecider.Decide(new PlaceBid(new PlayerId(1), Bid.Pass), game);   // her partner's Hoss: she passes untimed here
+    game = HossGame.Fold(game, annsPass);
 
     clock.Advance(TimeSpan.FromMilliseconds(1100));
     var bobId = game.Players.Single(p => p.Seat == new Seat(1)).Id;
@@ -73,22 +82,23 @@ public class TurnMetricsShould
     // Play trick 1 follow: Dee follows after 800 ms.
     clock.Advance(TimeSpan.FromMilliseconds(800));
     var deeSeat = game.CurrentSeat!.Value;
-    var deeId = game.Players.Single(p => p.Seat == deeSeat).Id;
+    deeSeat.Should().Be(new Seat(3));
     var deeLegal = game.CurrentTrick!.LegalPlays(game.Hands[deeSeat]);
     var follow = PlayCardDecider.Decide(new PlayCard(deeId, deeLegal[0]), game);
     metrics.Record(game, follow);
 
-    listener.Recorded.Should().HaveCount(7);
+    listener.Recorded.Should().HaveCount(8);
     listener.Recorded.Should().OnlyContain(m => m.Unit == "ms" && m.Tags.Keys.All(k => AllowedTags.Contains(k)));
 
     AssertNonPlay(listener.Recorded[0], 2400, "human", "bidding", "none");
-    AssertNonPlay(listener.Recorded[1], 1100, "human", "bidding", "none");
-    AssertNonPlay(listener.Recorded[2], 3100, "human", "trump", "none");
-    AssertNonPlay(listener.Recorded[3], 1900, "human", "hoss_swap", "none");
-    AssertNonPlay(listener.Recorded[4], 1500, "human", "hoss_swap", "none");
+    AssertNonPlay(listener.Recorded[1], 700, "human", "bidding", "none");
+    AssertNonPlay(listener.Recorded[2], 1800, "human", "bidding", "none");   // asked with Dee, so from the Hoss too
+    AssertNonPlay(listener.Recorded[3], 3100, "human", "trump", "none");
+    AssertNonPlay(listener.Recorded[4], 1900, "human", "hoss_swap", "none");
+    AssertNonPlay(listener.Recorded[5], 1500, "human", "hoss_swap", "none");
 
-    listener.Recorded[5].Value.Should().Be(1250);
-    listener.Recorded[5].Tags.Should().Equal(new Dictionary<string, object?>
+    listener.Recorded[6].Value.Should().Be(1250);
+    listener.Recorded[6].Tags.Should().Equal(new Dictionary<string, object?>
     {
       ["actor"] = "human",
       ["stage"] = "play",
@@ -98,10 +108,10 @@ public class TurnMetricsShould
       ["forced"] = "false",
     });
 
-    listener.Recorded[6].Value.Should().Be(800);
-    listener.Recorded[6].Tags["trick_number"].Should().Be(1);
-    listener.Recorded[6].Tags["is_lead"].Should().Be("false");
-    listener.Recorded[6].Tags["forced"].Should().Be(deeLegal.Count == 1 ? "true" : "false");
+    listener.Recorded[7].Value.Should().Be(800);
+    listener.Recorded[7].Tags["trick_number"].Should().Be(1);
+    listener.Recorded[7].Tags["is_lead"].Should().Be("false");
+    listener.Recorded[7].Tags["forced"].Should().Be(deeLegal.Count == 1 ? "true" : "false");
   }
 
   [Fact]
@@ -324,18 +334,22 @@ public class TurnMetricsShould
     var shuffler = new Shuffler(new Random(42));
     using var bots = new BotMetrics(clock);
     var log = NullLogger<Hoss.Features.Rejection>.Instance;
+    using var answerTime = Table.AnswerTime();
 
     var game = ReadyTable(100008);
     var (_, dealEvents, _) = DealHandEndpoint.Post(100008, new DealHand(new PlayerId(2)), shuffler, game, metrics, log);
     game = HossGame.Fold(game, dealEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, log);
+    var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, answerTime, log);
     game = HossGame.Fold(game, bidEvents);
 
-    clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, 2, new BidRequest(Bid.Pass), game, metrics, log);
-    game = HossGame.Fold(game, passEvents);
+    foreach (var other in new[] { 4, 1, 2 })
+    {
+      clock.Advance(TimeSpan.FromMilliseconds(1000));
+      var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, other, new BidRequest(Bid.Pass), game, metrics, answerTime, log);
+      game = HossGame.Fold(game, passEvents);
+    }
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
     var (_, trumpEvents, _) = SelectTrumpEndpoint.Post(100008, 3, new TrumpRequest(Suit.Hearts), game, metrics, log);
@@ -361,12 +375,12 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, replaceEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1400));
-    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
+    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, answerTime, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
     game = HossGame.Fold(game, botEvents);
 
     ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);
 
-    listener.Recorded.Should().HaveCount(7);
+    listener.Recorded.Should().HaveCount(9);
     listener.Recorded[^1].Value.Should().Be(1400);
     listener.Recorded[^1].Tags["actor"].Should().Be("bot");
     listener.Recorded[^1].Tags["bot_level"].Should().Be("hard");

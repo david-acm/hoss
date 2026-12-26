@@ -186,7 +186,8 @@ public class BotMetricsShould
   private static (Wolverine.Polecat.Events, Hoss.Features.GameChanged?) Handle(BotTurn turn, HossGame game, BotMetrics metrics, Envelope envelope)
   {
     using var turns = new TurnMetrics(TimeProvider.System);
-    return BotTurnHandler.Handle(turn, game, new Shuffler(new Random(42)), turns, metrics, envelope, NullLogger<BotTurn>.Instance);
+    using var answerTime = Table.AnswerTime();
+    return BotTurnHandler.Handle(turn, game, new Shuffler(new Random(42)), turns, metrics, answerTime, envelope, NullLogger<BotTurn>.Instance);
   }
 
   internal sealed record Captured(string Name, double Value, string? Unit, Dictionary<string, object?> Tags);

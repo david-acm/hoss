@@ -203,7 +203,7 @@ In the pretend bidding hands, HardBot leads the first trick.
 
 | Order | Question | Answer |
 | --- | --- | --- |
-| 1 | Is **Double Hoss** legal (you're the dealer and the other team bid Hoss)? | `AllSix` ≥ 50% → **Double Hoss**; otherwise Pass. At 50% a Double Hoss breaks even (+24 half the time, −24 half the time). |
+| 1 | Is **Double Hoss** legal (the other team bid Hoss)? | `AllSix` ≥ 50% → **Double Hoss**; otherwise Pass. At 50% a Double Hoss breaks even (+24 half the time, −24 half the time). |
 | 2 | Is **Hoss** legal, and do its average points beat **both** the best 1–6 bid's `Worth` **and +2**? | Yes → **Hoss**. |
 | 3 | Are you the dealer stuck with the bid (everyone else passed)? | Bid the **lowest legal bid**. |
 | 4 | Does your **partner** hold the high bid, or are no 1–6 bids left? | **Pass**. |

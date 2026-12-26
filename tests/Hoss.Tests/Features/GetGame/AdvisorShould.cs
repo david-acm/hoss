@@ -101,8 +101,17 @@ public class AdvisorShould
   [Fact]
   public void Say_to_pass_when_the_other_team_went_hoss()
   {
-    // After a Hoss only the dealer bids again (Double Hoss or pass).
-    Why(After(Placed(Cid, Bid.Hoss)), SeatOfBob, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.TheyWentHoss);
+    // After a Hoss only the caller's opponents bid (Double Hoss or pass).
+    Why(After(Placed(Cid, Bid.Hoss)), SeatOfDee, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.TheyWentHoss);
+    Why(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass)), SeatOfBob, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.TheyWentHoss);
+  }
+
+  [Fact]
+  public void Say_to_leave_the_partner_their_hoss_or_double_hoss()
+  {
+    Why(After(Placed(Cid, Bid.Hoss)), SeatOfAnn, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.PartnerHasTheBid);
+    Why(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), SeatOfAnn, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.TheyWentHoss);
+    Why(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.DoubleHoss)), SeatOfBob, new BotMove.Bid(Bid.Pass)).Should().Be(AdviceReason.PartnerHasTheBid);
   }
 
   [Fact]
@@ -138,7 +147,7 @@ public class AdvisorShould
   public void Say_to_go_hoss_or_double_hoss()
   {
     Why(After(), SeatOfCid, new BotMove.Bid(Bid.Hoss)).Should().Be(AdviceReason.GoHoss);
-    Why(After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass)), SeatOfBob, new BotMove.Bid(Bid.DoubleHoss))
+    Why(After(Placed(Cid, Bid.Pass), Placed(Dee, Bid.Hoss), Placed(Ann, Bid.Pass)), SeatOfCid, new BotMove.Bid(Bid.DoubleHoss))
       .Should().Be(AdviceReason.GoDoubleHoss);
   }
 

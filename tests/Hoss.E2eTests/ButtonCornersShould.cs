@@ -128,8 +128,8 @@ public sealed class ButtonCornersShould(HossAppFixture app)
     using var api = app.Api();
     var (code, ids) = await SeatAsync(api);
     await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[(await GameAsync(api, code)).Dealer!.Value] });
-    // Seat 1 deals: seats 2 and 3 pass, Alexandra (seat 0) goes Hoss, seat 1 passes; she names spades.
-    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass" })
+    // Seat 1 deals: seats 2 and 3 pass, Alexandra (seat 0) goes Hoss, seats 1 and 3 pass; she names spades.
+    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass", "Pass", "Pass" })
       await BidAsync(api, code, ids, bid);
     await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
 

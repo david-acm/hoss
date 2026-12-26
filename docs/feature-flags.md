@@ -74,7 +74,8 @@ az appconfig feature list --name "$STORE" --label dev --auth-mode login -o table
 (`az appconfig feature delete ...`) puts it back to its default.
 
 The store also holds plain settings under `Hoss:` (`az appconfig kv set`): the iOS version thresholds
-([`ios-release.md`](ios-release.md)) and the two table limits ([`table-limits.md`](table-limits.md)). They arrive the same way.
+([`ios-release.md`](ios-release.md)), the two table limits ([`table-limits.md`](table-limits.md)) and the time to answer a Hoss
+([`hoss-answer-time.md`](hoss-answer-time.md)). They arrive the same way.
 
 ## How a change arrives
 

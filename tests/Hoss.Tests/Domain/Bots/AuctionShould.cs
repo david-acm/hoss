@@ -83,6 +83,19 @@ public class AuctionShould
   public void Read_nothing_from_a_pass_once_no_number_is_left() =>
     Read(Partner, By(Left, Bid.Six), By(Right, Bid.Pass)).Misfit(Holding(Right, AlsoStrong, Left, Strong)).Should().Be(0);
 
+  /// <summary>An opponent of the caller answers a Hoss after its own bid: the bid still counts, the pass on the Hoss adds nothing.</summary>
+  [Fact]
+  public void Read_a_seats_own_bid_and_not_its_pass_on_a_hoss()
+  {
+    PlacedBid[] bids = [By(Left, Bid.Pass), By(Partner, Bid.Pass), By(Right, Bid.Four), By(Me, Bid.Hoss), By(Left, Bid.Pass)];
+    var once = Read(Me, bids);
+    var twice = Read(Me, [.. bids, By(Right, Bid.Pass)]);
+
+    foreach (var (right, left) in new[] { (Strong, Weak), (Weak, Strong), (Strong, AlsoStrong) })
+      twice.Misfit(Holding(Right, right, Left, left)).Should().Be(once.Misfit(Holding(Right, right, Left, left)));
+    twice.Misfit(Holding(Right, Weak, Left, Weak)).Should().BePositive("the Four still means a strong hand");
+  }
+
   [Fact]
   public void Deal_an_opponent_who_bid_high_a_strong_hand()
   {

@@ -47,20 +47,26 @@ public sealed partial class BotRecovery(IServiceProvider services, IHostApplicat
 
     var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
     var sent = 0;
-    foreach (var turn in inPlay.Select(DueOrSkipped).OfType<BotTurn>())
+    foreach (var message in inPlay.Select(DueOrSkipped))
     {
-      await bus.PublishAsync(turn);
-      sent++;
+      if (message is null)
+        continue;
+      await bus.PublishAsync(message);
+      if (message is BotTurn)
+        sent++;
     }
     return sent;
   }
 
-  /// <summary>The game's due bot turn; null when none is due, or when the game cannot be read (logged, #313).</summary>
-  private BotTurn? DueOrSkipped(HossGame game)
+  /// <summary>
+  /// The game's due bot turn; for a person's answer to a Hoss a <see cref="GameChanged"/>, so the driver waits out what is
+  /// left of their time; null when nothing is due, or when the game cannot be read (logged, #313).
+  /// </summary>
+  private object? DueOrSkipped(HossGame game)
   {
     try
     {
-      return BotTurn.Due(game);
+      return BotTurn.Due(game) as object ?? (BotTurn.TimeUp(game) is null ? null : new GameChanged(game.GameId.Value));
     }
     catch (Exception e) when (e is NullReferenceException or ArgumentException or InvalidOperationException or KeyNotFoundException
                                or IndexOutOfRangeException)   // a snapshot whose shape the rules cannot read

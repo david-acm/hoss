@@ -124,7 +124,7 @@ public abstract class ChaosExperiment(ChaosAppFixture fixture) : IAsyncLifetime
       var server = await ReadServerAsync(gameId);
       if (players.Any(p => p.Session.Game?.Version != server.Version) || done(await LedgerAsync(gameId)))
         continue;
-      if (server.CurrentSeat is { } seat && server.Players.Single(p => p.Seat == seat).Bot is not null)
+      if (SteadyState.SeatToMove(server) is { } seat && server.Players.Single(p => p.Seat == seat).Bot is not null)
       {
         await SteadyState.BotMovesAsync(() => ReadServerAsync(gameId), Pushes, players, server.Version);
         continue;

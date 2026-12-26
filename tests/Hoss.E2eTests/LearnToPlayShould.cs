@@ -1,8 +1,6 @@
 using System.Buffers.Binary;
 using System.Text.RegularExpressions;
-using Hoss.Domain;
 using Hoss.Features.GetFeatures;
-using Hoss.Features.GetGame;
 
 namespace Hoss.E2eTests;
 
@@ -99,13 +97,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     }
 
     taught.Should().StartWith(["YOUR TABLE", "DEAL"]).And.Contain("THE OTHER SUITS").And.EndWith("SCORING");
-    // The bots choose by the game's random code (SeededDeck): now and then (about 1 lesson in 180) the learner's partner
-    // goes Hoss before the learner, the dealer, bids, and a Hoss by the dealer's partner ends the bidding (docs/rules.md),
-    // so the learner is never asked to bid (#441, and #248's YOUR BID failures). The lesson then teaches GOING HOSS instead.
-    if (await PartnerWentHossFirstAsync(page))
-      taught.Should().Contain("GOING HOSS").And.NotContain("YOUR BID", "the learner was never asked to bid");
-    else
-      taught.Should().Contain("YOUR BID");
+    // The bots choose by the game's random code (SeededDeck), so the bidding differs from one lesson to the next; but the
+    // learner is always asked, a Hoss before their turn included (docs/rules.md, decision 5).
+    taught.Should().Contain("YOUR BID");
     taught.Should().Contain(t => t.StartsWith("TRUMP IS ", StringComparison.Ordinal), "the trump ladder's first part");
     taught.IndexOf("THE OTHER SUITS").Should().Be(taught.FindIndex(t => t.StartsWith("TRUMP IS ", StringComparison.Ordinal)) + 1, "NEXT leads from the trump ladder to the other suits");
     await Assertions.Expect(page.Locator("[data-testid=coach-text]")).ToContainTextAsync("Only the bidders score");
@@ -162,17 +156,6 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   /// <summary>Every finite animation on the page has finished (the ladder's cards have landed).</summary>
   private static Task SettledAsync(IPage page) =>
     page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
-
-  /// <summary>Whether the lesson hand's bid went to the learner's partner as a Hoss: the bidding ended before the learner's turn.</summary>
-  private async Task<bool> PartnerWentHossFirstAsync(IPage page)
-  {
-    var at = Regex.Match(page.Url, @"/games/(\d+)/play\?playerId=(\d+)");
-    var (code, me) = (at.Groups[1].Value, int.Parse(at.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture));
-    using var api = app.Api();
-    var game = await PhoneFitShould.ReadAsync<GameResponse>(await api.GetAsync($"/api/games/{code}?playerId={me}"));
-    var learner = game.Players.Single(p => p.PlayerId == me).Seat;
-    return game.History.OrderBy(h => h.HandNumber).First() is { Bid: Bid.Hoss } first && first.Bidder == (learner + 2) % 4;
-  }
 
   /// <summary>The coach's step on screen, its id and title read together (a step can change between two reads).</summary>
   private static async Task<(string Tip, string Title)?> StepAsync(IPage page)

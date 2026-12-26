@@ -121,15 +121,18 @@ public sealed class PhoneFitShould(HossAppFixture app)
     await CaptureAsync("40-phone-bidding", Table(code, ids[game.CurrentSeat!.Value]), page =>
       page.Locator("[data-testid=bid-pad]").WaitForAsync());
 
-    // A Hoss: the dealer answers it with Double Hoss or a pass, the tallest pad there is.
+    // A Hoss: another player answers it with Double Hoss or a pass, the tallest pad there is.
     await BidAsync(api, code, ids, "Hoss");
     game = await GameAsync(api, code);
     await CaptureAsync("40-phone-bidding-hoss", Table(code, ids[game.CurrentSeat!.Value]), page =>
       page.Locator("[data-testid=bid-DoubleHoss]").WaitForAsync());
 
-    // Someone waiting: the next bidder's spot names them.
-    await CaptureAsync("40-phone-bidding-waiting", Table(code, ids[(game.CurrentSeat!.Value + 1) % 4]), page =>
-      Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToContainTextAsync("BIDS NEXT"));
+    // The caller waits: the spots of the other three, asked at the same time, name them.
+    await CaptureAsync("40-phone-bidding-waiting", Table(code, ids[game.Bids[^1].Seat]), async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid=bid-next]")).ToHaveCountAsync(3);
+      await Assertions.Expect(page.Locator("[data-testid=bid-next]").First).ToContainTextAsync("BIDS NEXT");
+    });
   }
 
   [Fact]
@@ -154,8 +157,8 @@ public sealed class PhoneFitShould(HossAppFixture app)
     using var api = app.Api();
     var (code, ids) = await DealAsync(api);
 
-    // Seat 1 deals; Christopher and Dee pass, Alexandra goes Hoss, Bob passes; she names spades.
-    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass" })
+    // Seat 1 deals; Christopher and Dee pass, Alexandra goes Hoss, both opponents pass; she names spades.
+    foreach (var bid in new[] { "Pass", "Pass", "Hoss", "Pass", "Pass", "Pass" })
       await BidAsync(api, code, ids, bid);
     await PostAsync(api, $"/api/games/{code}/players/{ids[0]}/trump", new { suit = "Spades" });
 

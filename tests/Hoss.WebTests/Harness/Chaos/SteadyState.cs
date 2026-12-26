@@ -16,12 +16,14 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// The part of a game every seat sees alike and only the server decides: everything in a <see cref="GameResponse"/>
 /// except what is the viewer's own (<see cref="GameResponse.Hand"/>, <see cref="GameResponse.ReceivedCard"/>, its legal plays and bids) (stage, whose
 /// move, bids, trump, the trick, tricks taken, scores, winner, seats, history, ...), and the stream
-/// <see cref="Version"/> it was read at. Two views are the same table when these are equal.
+/// <see cref="Version"/> it was read at. Two views are the same table when these are equal. While several players answer a Hoss,
+/// each reads their own seat as the current one: <see cref="GameResponse.AskedSeats"/> is what every seat sees alike.
 /// </summary>
 public sealed record SharedView(long Version, string Table)
 {
   public static SharedView Of(GameResponse view) =>
-    new(view.Version, JsonSerializer.Serialize(view with { Hand = [], ReceivedCard = null, LegalPlays = [], LegalBids = [] }, JsonSerializerOptions.Web));
+    new(view.Version, JsonSerializer.Serialize(view with { Hand = [], ReceivedCard = null, LegalPlays = [], LegalBids = [],
+      CurrentSeat = view.AskedSeats.Count > 1 ? null : view.CurrentSeat }, JsonSerializerOptions.Web));
 
   public override string ToString() => $"v{Version} {Table}";
 }
@@ -52,6 +54,13 @@ public sealed record Ledger(int GameId, IReadOnlyList<IEvent> Events)
 /// </summary>
 public static class SteadyState
 {
+  /// <summary>
+  /// The seat whose move the table waits on: the current one, except that of the players asked about a Hoss at the same
+  /// time a bot's comes first, since it answers by itself.
+  /// </summary>
+  public static int? SeatToMove(GameResponse server) =>
+    server.AskedSeats.Where(seat => server.Players.Single(p => p.Seat == seat).Bot is not null).Cast<int?>().FirstOrDefault() ?? server.CurrentSeat;
+
   /// <summary>How long after a fault clears the players (and a due bot) may take to catch up.</summary>
   public static readonly TimeSpan ConvergenceWindow = TimeSpan.FromSeconds(5);
 
@@ -92,7 +101,7 @@ public static class SteadyState
   public static async Task NoStuckTableAsync(Func<Task<GameResponse>> readServer, ChaosHubFaults pushes, IReadOnlyCollection<ChaosPlayer> players)
   {
     var server = await readServer();
-    if (server.Stage is GameStage.Lobby or GameStage.Finished || server.CurrentSeat is not { } seat)
+    if (server.Stage is GameStage.Lobby or GameStage.Finished || SeatToMove(server) is not { } seat)
       return;
 
     var at = server.Players.Single(p => p.Seat == seat);
@@ -122,7 +131,7 @@ public static class SteadyState
     for (var moves = 0; moves < 200; moves++)
     {
       var server = await readServer();
-      if (server.Stage is GameStage.Lobby or GameStage.Finished || server.CurrentSeat is not { } seat
+      if (server.Stage is GameStage.Lobby or GameStage.Finished || SeatToMove(server) is not { } seat
           || server.Players.Single(p => p.Seat == seat).Bot is null)
         return;
       await BotMovesAsync(readServer, pushes, players, server.Version);
@@ -152,7 +161,7 @@ public static class SteadyState
       catch (OperationCanceledException) when (window.IsCancellationRequested)
       {
         (await readServer()).Version.Should().BeGreaterThan(version,
-          $"the bot on seat {server.CurrentSeat} was to move at v{version} and must move within {limit.TotalSeconds:0}s");
+          $"the bot on seat {SeatToMove(server)} was to move at v{version} and must move within {limit.TotalSeconds:0}s");
         return;
       }
     }

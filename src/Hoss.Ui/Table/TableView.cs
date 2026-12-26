@@ -128,7 +128,10 @@ public sealed class TableView
 
   public bool IsDealer => Seated && Game.Dealer == MySeat;
 
-  public bool IsTurn(int seat) => Game.CurrentSeat == seat && Stage is not (GameStage.Lobby or GameStage.Finished);
+  public bool IsTurn(int seat) => ToMove.Contains(seat) && Stage is not (GameStage.Lobby or GameStage.Finished);
+
+  /// <summary>Whose move it is: one seat, or the other players while they answer a Hoss (<see cref="GameResponse.AskedSeats"/>).</summary>
+  private IReadOnlyList<int> ToMove => Game.AskedSeats.Count > 0 ? Game.AskedSeats : Game.CurrentSeat is { } seat ? [seat] : [];
 
   public bool IsMyTurn => Seated && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
 
@@ -179,15 +182,21 @@ public sealed class TableView
   /// <summary>It is the viewer's turn to bid.</summary>
   public bool IsMyBid => Stage == GameStage.Bidding && IsTurnOfMe;
 
+  /// <summary>The viewer is asked to answer a Hoss: a pass or a Double Hoss, within <see cref="AnswerSeconds"/>.</summary>
+  public bool AnswersAHoss => LegalBids.Contains(Bid.DoubleHoss);
+
+  /// <summary>How many seconds the answer to a Hoss may take, as the server waits for it; null for no limit, or when none is asked.</summary>
+  public int? AnswerSeconds => Game.AnswerSeconds;
+
   /// <summary>The bids the viewer may make now, as the server sent them; empty when it isn't their bid.</summary>
   public IReadOnlyList<Bid> LegalBids => IsMyBid ? Game.LegalBids : [];
 
-  /// <summary>The highest bid so far, or null while everyone has passed.</summary>
-  public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).MaxBy(b => b.Bid);
+  /// <summary>The highest bid so far (the last of several Double Hosses), or null while everyone has passed.</summary>
+  public BidView? HighBid => Game.Bids.Where(b => b.Bid != Bid.Pass).Reverse().MaxBy(b => b.Bid);
 
   /// <summary>
   /// Each seat's latest bid as a card in its spot on the felt, in bidding order (from left of the dealer), the high bid
-  /// crowned; while bids go round the seat to bid has an empty spot instead. Once bidding is over: every bid, the
+  /// crowned; while bids go round each seat asked to bid has an empty spot instead. Once bidding is over: every bid, the
   /// winning one crowned, for gathering to the winner (<see cref="BidsGatherTo"/>). None outside a hand.
   /// </summary>
   public IReadOnlyList<BidSlot> BidSlots
@@ -198,11 +207,11 @@ public sealed class TableView
         return [];
 
       var high = Game.WinningBid ?? HighBid;
-      var next = Stage == GameStage.Bidding ? Game.CurrentSeat : null;
+      IReadOnlyList<int> next = Stage == GameStage.Bidding ? ToMove : [];
       var slots = new List<BidSlot>();
       foreach (var seat in Enumerable.Range(1, Seat.Count).Select(i => (dealer + i) % Seat.Count))
       {
-        if (seat == next)
+        if (next.Contains(seat))
           slots.Add(new BidSlot(PositionOf(seat), seat, Upper(seat), null, Next: IsMe(seat) ? W.YourBidSpot : Upper(seat) + W.BidsNext));
         else if (Game.Bids.LastOrDefault(b => b.Seat == seat) is { } bid)
         {
@@ -267,8 +276,8 @@ public sealed class TableView
     GameStage.Lobby => W.WaitingForPlayers,
     GameStage.Finished => Game.Winner == Us ? W.WeWonTheGame : W.TheyWonTheGame,
     _ when IsAway => At(MySeat) is { Bot: not null } standIn ? W.YouLeftBotPlays(standIn.Name.ToUpperInvariant()) : W.YouLeft,
-    _ when Game.CurrentSeat is { } seat && Waits(seat) => W.SeatLeft(Upper(seat)),
     _ when IsMyMove => YourMove,
+    _ when ToMove.Where(Waits).Cast<int?>().FirstOrDefault() is { } seat => W.SeatLeft(Upper(seat)),
     GameStage.Playing when Seated && IsSittingOut(MySeat) => W.YouSitOut,
     _ => WaitingFor,
   };
@@ -284,6 +293,8 @@ public sealed class TableView
 
   private string WaitingFor => (Stage == GameStage.ReadyToDeal ? Game.Dealer : Game.CurrentSeat, Stage) switch
   {
+    (_, GameStage.Bidding) when ToMove.Count > 2 => W.WaitingForEveryone,
+    (_, GameStage.Bidding) when ToMove is [var one, var other] => W.WaitingForBoth(NameOf(one), NameOf(other)),
     ({ } seat, GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing or GameStage.ReadyToDeal) =>
       W.WaitingFor(NameOf(seat), Stage),
     _ => "",
@@ -299,7 +310,7 @@ public sealed class TableView
     GameStage.Playing when IsMyTurn => FollowHint,
     GameStage.Bidding when IsMyBid => HighBid switch
     {
-      { Bid: Bid.Hoss } => W.OvercallOrPass,
+      { Bid: Bid.Hoss or Bid.DoubleHoss } alone => IsUs(alone.Seat) ? W.TakeOverOrPass : W.OvercallOrPass,
       { } high => W.Beat((int)high.Bid),
       _ when IsDealer && Game.Bids.Count > 0 => W.EveryonePassed,
       _ => null,
@@ -393,7 +404,7 @@ public sealed class TableView
 
   public static string SuitName(Suit suit) => suit.ToString();
 
-  private bool IsTurnOfMe => Seated && Game.CurrentSeat == MySeat;
+  private bool IsTurnOfMe => Seated && ToMove.Contains(MySeat);
 
   private Card? LedCard => Game.CurrentTrick?.Plays.FirstOrDefault()?.Card;
 
