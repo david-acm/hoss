@@ -204,6 +204,10 @@ public sealed partial record Words
     NotPlayableNow = ", no se puede jugar ahora",
     NotPlayable = ", no se puede jugar",
     Playable = ", se puede jugar",
+    Choosable = ", puedes elegirla para tu turno",
+    ChosenEarly = ", elegida para tu turno",
+    TapAgain = "Otra vez",
+    ChoicePutBack = (card, hint) => $"{card} volvió a tu mano. {hint}",
     Headline = (ours, made) => (ours, made) switch
     {
       (true, true) => "¡LO LOGRAMOS!",

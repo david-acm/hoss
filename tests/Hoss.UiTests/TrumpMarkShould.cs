@@ -163,8 +163,8 @@ public sealed class TrumpMarkShould : UiTest
   {
     var cut = Open(Playing(["JS", "AH"], current: 1, leader: 1, plays: [], trump: Suit.Clubs));
 
-    cut.Find("[data-testid=hand] [data-testid=card-JS]").GetAttribute("aria-label").Should().Be("Jack of spades, left bar, trump");
-    cut.Find("[data-testid=hand] [data-testid=card-AH]").GetAttribute("aria-label").Should().Be("Ace of hearts");
+    cut.Find("[data-testid=hand] [data-testid=card-JS]").GetAttribute("aria-label").Should().Be("Jack of spades, left bar, trump, you can choose it for your turn");
+    cut.Find("[data-testid=hand] [data-testid=card-AH]").GetAttribute("aria-label").Should().Be("Ace of hearts, you can choose it for your turn");
   }
 
   [Fact]

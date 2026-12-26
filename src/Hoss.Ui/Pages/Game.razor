@@ -189,8 +189,8 @@
       else if (view.Hand.Count > 0 && !DealHeld)
       {
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
-              Playable="@(view.IsMyTurn && !_busy ? view.Playable : null)"
-              Selected="Selected" SelectedChanged="Select" OnPlay="PlayAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
+              Playable="@(_busy ? null : view.IsMyTurn ? view.Playable : view.MayChooseEarly ? view.Choosable : null)" Early="view.MayChooseEarly"
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayTappedAsync" TapAgain="_tapAgain" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
               Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
       }
     </div>
@@ -212,7 +212,7 @@
             <rect x="7" y="3" width="11" height="15" rx="2" /><path d="M4 7v11a3 3 0 0 0 3 3h8" />
           </svg>@W.Table.Last
         </button>
-        <button type="button" class="main" data-testid="play" disabled="@(Selected is null || _busy)" @onclick="PlaySelectedAsync">
+        <button type="button" class="main" data-testid="play" disabled="@(Selected is null || !view.IsMyTurn || _busy)" @onclick="PlaySelectedAsync">
           <SuitText Text="@(W.Table.Play + (Selected is { } card ? $" {CardText.Short(card)}" : ""))" />
         </button>
       }
@@ -335,8 +335,11 @@
   /// <summary>This browser sits at this table and the game is not over: leaving it asks first, and it is remembered.</summary>
   private bool InProgress => View is { Stage: not (GameStage.Finished or GameStage.Lobby) } && Session.Me is not null;
 
-  /// <summary>The selection, while it is still a card you may play now.</summary>
-  private Card? Selected => _selected is { } card && View is { IsMyTurn: true } v && v.Playable.Contains(card) ? card : null;
+  /// <summary>
+  /// The selection, while it is still a card you may play now or, before your turn, choose for it. A choice stays on this
+  /// page: neither the server's game nor the table hears of it until you play the card.
+  /// </summary>
+  private Card? Selected => _selected is { } card && View is { } v && v.Choosable.Contains(card) ? card : null;
 
   protected override void OnInitialized()
   {
@@ -400,6 +403,7 @@
     var before = view is not null && _motionView is { } shown && shown.Game.GameId == view.Game.GameId && shown.MySeat == view.MySeat ? shown : null;
     _motion = view is null ? TableMotion.None : TableMotion.Next(_motion, before, view);
     _motionView = view;
+    FollowTheChoice(before, view);
     FollowTheReleasedDeal(view);
     Sequence(before, view);
     _previousView = before;
@@ -891,9 +895,40 @@
   /// <summary>The bottom seat's name on its winning-bid tag: YOU, or the seat's player for someone watching.</summary>
   private static string MyName(TableView view) => view.Seated ? view.W.YouOnBidTag : view.NameOf(view.MySeat).ToUpperInvariant();
 
-  private void Select(Card? card) => _selected = card;
+  // Choosing before your turn. A second tap on a chosen card lets it go while you wait and plays it on your turn, so one made
+  // just before your turn, and read just after it, would play a card its player meant to put back. For a moment after the
+  // turn arrives such a tap does neither: the choice stays and the card says "Tap again", so what happens next is asked for.
+  // PLAY, off until your turn, plays at once.
+  private static readonly TimeSpan TurnSettles = TimeSpan.FromMilliseconds(500);
 
-  private Task PlaySelectedAsync() => Selected is { } card ? PlayAsync(card) : Task.CompletedTask;
+  private bool _choseEarly;
+  private bool _tapAgain;
+  private DateTimeOffset _myTurnAt;
+
+  private void Select(Card? card)
+  {
+    _selected = card;
+    _choseEarly = card is not null && View is { MayChooseEarly: true };
+    _tapAgain = false;
+  }
+
+  /// <summary>Follows a new view: a choice the suit led rules out, or whose hand is over, is dropped for good, never put back later.</summary>
+  private void FollowTheChoice(TableView? before, TableView? view)
+  {
+    if (before is not { IsMyTurn: true } && view is { IsMyTurn: true })
+      _myTurnAt = Clock.GetUtcNow();
+    if (_selected is not null && (Selected is null || before?.Game.HandNumber != view?.Game.HandNumber))
+      Select(null);
+  }
+
+  private Task PlaySelectedAsync() => View is { IsMyTurn: true } && Selected is { } card ? PlayAsync(card) : Task.CompletedTask;
+
+  /// <summary>The selected card was tapped again on your turn: play it, unless the tap may have been on its way before the turn came.</summary>
+  private Task PlayTappedAsync(Card card)
+  {
+    _tapAgain = _choseEarly && Clock.GetUtcNow() - _myTurnAt < TurnSettles;
+    return _tapAgain ? Task.CompletedTask : PlayAsync(card);
+  }
 
   private async Task PlayAsync(Card card)
   {
