@@ -34,9 +34,13 @@ public sealed class ReconnectShould(HossAppFixture app)
     await context.DisposeAsync();
   }
 
-  [Fact]
-  public async Task ShowTheReconnectBannerWhileTheConnectionIsDownAndCarryOnOnceItIsBack()
+  public static TheoryData<int> Repeated() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+  [Theory]
+  [MemberData(nameof(Repeated))]
+  public async Task ShowTheReconnectBannerWhileTheConnectionIsDownAndCarryOnOnceItIsBack(int run)
   {
+    _ = run;
     var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
     // Keep every WebSocket the page opens, so the test can drop Blazor's as a sleeping phone would.
     await context.AddInitScriptAsync("""

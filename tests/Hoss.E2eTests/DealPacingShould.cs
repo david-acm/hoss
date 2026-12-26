@@ -44,12 +44,23 @@ public sealed class DealPacingShould(HossAppFixture app)
     })();
     """;
 
-  [Theory]
-  [InlineData("wood", false)]
-  [InlineData("neon", false)]
-  [InlineData("wood", true)]
-  public async Task HoldTheBidsAndTheBidPadUntilTheDealtHandHasLanded(string theme, bool reducedMotion)
+  public static TheoryData<string, bool, int> Repeated()
   {
+    var runs = new TheoryData<string, bool, int>();
+    for (var run = 1; run <= 6; run++)
+    {
+      runs.Add("wood", false, run);
+      runs.Add("neon", false, run);
+      runs.Add("wood", true, run);
+    }
+    return runs;
+  }
+
+  [Theory]
+  [MemberData(nameof(Repeated))]
+  public async Task HoldTheBidsAndTheBidPadUntilTheDealtHandHasLanded(string theme, bool reducedMotion, int run)
+  {
+    _ = run;
     var variant = $"{theme}-{(reducedMotion ? "reduced-motion" : "motion")}";
     await using var context = await app.Browser.NewContextAsync(new()
     {
