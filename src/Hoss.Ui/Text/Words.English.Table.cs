@@ -65,6 +65,9 @@ public sealed partial record Words
     Winning = (name, card) => $"{name} is winning with {card}",
     Follow = suit => $"Follow {suit}",
     Need = (us, tricks, all) => $"{(us ? "" : "THEY ")}NEED {(all ? $"ALL {tricks}" : tricks.ToString())}",
+    StillNeed = (us, more, left) => $"{(us ? "WE" : "THEY")} NEED " + (more == HandScore.TricksPerHand ? $"ALL {more}"
+      : more < left ? $"{more} MORE"
+      : more == 1 ? "THE LAST ONE" : $"THE LAST {more}"),
     AloneNeeds = (name, you) => you ? "You play alone and need all 6." : $"{name} plays alone and needs all 6.",
     PairNeeds = (first, second, tricks) => $"{first} and {second} need {tricks} {Plural(tricks, "trick", "tricks")}.",
     BidsNext = " BIDS NEXT",
@@ -139,6 +142,7 @@ public sealed partial record Words
     ScoreCaption = target => $"GAME SCORE · FIRST TO {target}",
     GameScore = "GAME SCORE",
     FirstTo = target => $"· FIRST TO {target}",
+    WinsAt = target => $"FIRST TO {target}",
     ScoreLabel = (us, them, target) => $"Game score: us {us}, them {them}, first to {target}",
     LeaveGame = "Leave game",
     GameInfo = "Game info",
@@ -188,6 +192,10 @@ public sealed partial record Words
     NotPlayableNow = ", not playable now",
     NotPlayable = ", not playable",
     Playable = ", playable",
+    Choosable = ", you can choose it for your turn",
+    ChosenEarly = ", chosen for your turn",
+    TapAgain = "Tap again",
+    ChoicePutBack = (card, hint) => $"{card} is back in your hand. {hint}",
     Headline = (ours, made) => (ours, made) switch
     {
       (true, true) => "WE MADE IT!",

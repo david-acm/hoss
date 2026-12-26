@@ -30,13 +30,11 @@ public sealed class TableComponentsShould : UiTest
   }
 
   [Fact]
-  public void ShowTheGameScoreUsFirst()
+  public void SayWhatWinsTheGameBesideTheButtons()
   {
-    var cut = Render<ScoreBar>(p => p.Add(s => s.Us, 18).Add(s => s.Them, 24));
+    var cut = Render<ScoreBar>();
 
-    cut.Find("[data-testid=game-score]").TextContent.Should().Contain("GAME SCORE · FIRST TO 31");
-    cut.Find("[data-testid=game-score]").GetAttribute("aria-label").Should().Be("Game score: us 18, them 24, first to 31");
-    (cut.Find("[data-testid=score-us]").TextContent, cut.Find("[data-testid=score-them]").TextContent).Should().Be(("18", "24"));
+    TextOf(cut.Find("[data-testid=first-to]")).Should().Be("FIRST TO 31");
   }
 
   [Fact]

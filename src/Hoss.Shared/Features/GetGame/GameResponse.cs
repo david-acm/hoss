@@ -100,6 +100,14 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
   /// </summary>
   public IReadOnlyList<Card> LegalPlays { get; init; } = [];
 
+  /// <summary>
+  /// The cards the viewer will be able to play when their turn comes in the trick in progress (rule 7): in the viewer's own
+  /// view, once the trick's first card is down and while they are still to play to it, so the app can gray out the others and
+  /// let them choose a card early. Empty otherwise (on their move <see cref="LegalPlays"/> says it; before a card is led
+  /// nothing is ruled out), and always empty in the push (docs/decisions/0010-server-sends-results.md).
+  /// </summary>
+  public IReadOnlyList<Card> NextPlays { get; init; } = [];
+
   /// <summary>The bids the viewer may make now, lowest first (rules 4 and 5): in the viewer's own view, on their bid; empty otherwise and in the push.</summary>
   public IReadOnlyList<Bid> LegalBids { get; init; } = [];
 

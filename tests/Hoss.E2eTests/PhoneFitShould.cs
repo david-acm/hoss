@@ -11,7 +11,8 @@ namespace Hoss.E2eTests;
 /// Android, a folded Fold's 344px cover screen), in both themes. The game is driven through the API with long names
 /// (Alexandra, Bob, Christopher, Dee); each stage is opened by the player who acts and must not scroll (frames 40-47 in
 /// test-results/screenshots). On top of that the page is measured: the hand fits the screen, the pieces on the felt
-/// (seats, bid and trick cards with their tags and names, the trump and swap choices, the status line) don't
+/// (seats, bid and trick cards with their tags and names, the trump and swap choices, the totals and the race for the bid,
+/// the status line) don't
 /// overlap, bid labels stay inside their cards, every enabled control can be tapped (nothing paints over it), and the
 /// status line, the next bidder and the partner's name are not cut short or broken mid-word. Once trump is named, the
 /// trump watermark on the felt stays mostly uncovered, even under a full four-card trick, and paints over nothing.
@@ -58,6 +59,8 @@ public sealed class PhoneFitShould(HossAppFixture app)
         add('seat', '[data-testid^=seat-badge-]');
         add('replace', '[data-testid^=replace-seat-], [data-testid=replace-level]');
         add('tricks', '.game [data-testid=tricks-line]');
+        add('totals', '[data-testid=total-us], [data-testid=total-them]');
+        add('race', '[data-testid=race-cell], [data-testid=race-flag], [data-testid=race-words]');
         add('order', '[data-testid=bid-order]');
         for (const slot of document.querySelectorAll('[data-testid=bid-cards] [data-place], [data-testid=trick-area] > [data-place]'))
           slot.querySelectorAll('.bid-card, .tag, .label, .next, .playing-card, .placeholder, [data-testid=card-tag]').forEach(e => shown(e) && groups.push([slot.dataset.testid, e]));
@@ -69,7 +72,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
         add('my-bid', '.my-bid [data-testid=won-bid]');
         add('hand', '[data-testid=hand] .playing-card');
         add('actions', '.actions button');
-        add('top', '[data-testid=game-score], [data-testid=game-info], [data-testid=corner-bar]');
+        add('top', '[data-testid=first-to], [data-testid=game-info], [data-testid=corner-bar]');
         add('leave', '[data-testid=leave-game]');
         for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
           const [ga, a] = groups[i], [gb, b] = groups[j];
@@ -91,7 +94,7 @@ public sealed class PhoneFitShould(HossAppFixture app)
       }
 
       // Text is never cut short or broken inside a word.
-      for (const e of document.querySelectorAll('[data-testid=status], [data-testid=bid-next], [data-testid=table-seat-top] .name')) {
+      for (const e of document.querySelectorAll('[data-testid=status], [data-testid=bid-next], [data-testid=table-seat-top] .name, [data-testid=race-words]')) {
         if (!shown(e)) continue;
         if (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1) out.push(`"${e.textContent.trim()}" is cut short`);
         const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);

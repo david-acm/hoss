@@ -264,4 +264,45 @@ public sealed class PushPayloadShould : IDisposable
 
     session.Game!.Series.Should().Be(new SeriesView(2, NorthSouth: 1, EastWest: 0));
   }
+
+  /// <summary>Between tricks: Dee (seat 3) is to lead, so nothing is ruled out for Ana yet.</summary>
+  private static GameResponse DeesLead() =>
+    Playing(hand: ["JH", "JD", "AH", "KS", "10S"], current: 3, leader: 3, plays: []) with { Version = Shown };
+
+  [Fact]
+  public async Task Read_the_game_again_once_the_trick_is_led_to_learn_which_cards_will_follow()
+  {
+    var session = await SessionAsync(DeesLead());
+    var reads = Reads;
+    _api.Game = BensTurn() with { Version = Shown + 1 };
+
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 1) with { NextPlays = [] })).Should().Be(PushHandling.Reread,
+      "only Ana's own read says which of her cards will follow");
+
+    Reads.Should().Be(reads + 1);
+    session.Game!.NextPlays.Should().BeEquivalentTo(Cards("KS", "10S"));
+  }
+
+  [Fact]
+  public async Task Keep_the_cards_that_will_follow_while_the_same_trick_goes_on()
+  {
+    var session = await SessionAsync(BensTurn());
+
+    (await session.OnPushAsync(PushOf(BensTurn(), current: 2) with { NextPlays = [] })).Should().Be(PushHandling.Applied);
+
+    session.Game!.NextPlays.Should().BeEquivalentTo(Cards("KS", "10S"), "the suit led does not change within a trick");
+  }
+
+  [Fact]
+  public async Task Forget_the_cards_that_would_follow_once_the_seat_has_played_or_the_trick_is_over()
+  {
+    // Ana led K♠ and Ben is to play: nothing is ruled out for her next card.
+    var led = Playing(hand: ["JH", "JD", "AH", "10S"], current: 1, leader: 0, plays: [(0, "KS")]) with { Version = Shown };
+    var session = await SessionAsync(led with { Players = [.. led.Players.Select(p => p.Seat == 0 ? p with { Cards = 4 } : p)] });
+    var push = PushOf(session.Game!, current: 2) with { NextPlays = [] };
+
+    (await session.OnPushAsync(push)).Should().Be(PushHandling.Applied);
+
+    session.Game!.NextPlays.Should().BeEmpty();
+  }
 }
