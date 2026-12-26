@@ -313,7 +313,7 @@ public sealed record TableWords
 
   public required string Tricks { get; init; }
 
-  /// <summary>Floating badge on the winning seat's tag when a trick lands: "+1 TRICK".</summary>
+  /// <summary>What drops into the race for the bid when a trick is taken: "+1 TRICK".</summary>
   public required string PlusOneTrick { get; init; }
 
   /// <summary>The tricks line read out (us, them): "Tricks this hand: us 1, them 2".</summary>

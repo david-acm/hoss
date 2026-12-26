@@ -75,7 +75,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
       One line serves both teams, since six tricks are shared: the bidders make it by filling up to it, the defenders set
       them by crossing it. The flag flies over the side that has to fill, "HOSS" at the very end;
     - under the bar what is still needed, counting down: "WE NEED 2 MORE", "THEY NEED THE LAST 2", "WE MADE IT!", "SET!";
-    - a taken trick fills its cell as the cards reach the winner's seat, the hand's last trick included.
+    - a taken trick fills its cell as the cards reach the winner's seat, the hand's last trick included. Its "+1 TRICK", in
+      the team's colour, pops up in the middle of the trick and drops into that cell (owner, Dec 26, 2026; it used to float
+      over the winner's name).
     - On a short felt (an iPhone SE) the words go and the flag stays; on a very short one the number sits on the line.
 - **Unplayable cards.**
   - *Standard* (the default): the card stays in place with a light dim and a dashed edge. Tapping it shows

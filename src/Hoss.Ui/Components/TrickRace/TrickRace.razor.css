@@ -116,6 +116,11 @@
   letter-spacing: .04em;
 }
 
+.says {
+  display: block;
+  container-type: inline-size;   /* the words are sized from the bar's width */
+}
+
 .words {
   display: grid;
   margin-top: 4px;
@@ -229,6 +234,74 @@
   animation-name: race-flag-theirs;
 }
 
+/* The "+1 TRICK": it pops up in the middle of the felt while the trick is held (the winner's card says WON), stays to be
+   read, then drops into the cell the trick fills, landing as the cell fills. The box is as wide as the bar, so a share of
+   its own width takes the chip from the bar's middle to any cell; --rise is up to the middle of the felt, measured by
+   hoss-card-motion.js (this is its fallback). */
+.plus {
+  --rise: 170px;
+  --shown: calc(var(--hoss-motion-trick-hold) * .55 + var(--hoss-motion-trick-collect) * .7);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--above) + var(--bar) / 2);
+  height: 0;
+  z-index: 5;   /* over the cards (TrickArea) */
+  pointer-events: none;
+  animation: race-plus-drop var(--shown) linear calc(var(--tick-delay) - var(--shown)) both;
+}
+
+.chip {
+  position: absolute;
+  left: calc(100% * (var(--cell) + .5) / 6);
+  translate: -50% -50%;
+  padding: 3px 10px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-team-us);
+  color: var(--hoss-background);
+  font-family: var(--hoss-font-label);
+  font-size: calc(15px * var(--hoss-label-scale));
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  box-shadow: var(--hoss-trick-badge-burst);
+  animation:
+    race-plus-pop var(--shown) linear calc(var(--tick-delay) - var(--shown)) backwards,
+    race-plus-in var(--hoss-motion-trick-tick) var(--hoss-motion-ease-out) var(--tick-delay) forwards;
+}
+
+.plus[data-side="them"] .chip {
+  background: var(--hoss-team-them);
+}
+
+@keyframes race-plus-drop {
+  0%, 58% {
+    transform: translate(calc(100% * (2.5 - var(--cell)) / 6), calc(-1 * var(--rise)));
+    animation-timing-function: ease-in;
+  }
+
+  100% { transform: none; }
+}
+
+@keyframes race-plus-pop {
+  0% { opacity: 0; scale: .6; }
+  14% { opacity: 1; scale: 1.18; }
+  24%, 60% { opacity: 1; scale: 1; }
+  100% { opacity: 1; scale: .62; }
+}
+
+@keyframes race-plus-in {
+  from { opacity: 1; scale: .62; }
+  to { opacity: 0; scale: .4; }
+}
+
+@keyframes race-plus-fade {
+  0% { opacity: 0; }
+  15%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @keyframes race-fill {
   from { transform: scaleX(0); }
   to { transform: none; }
@@ -262,5 +335,15 @@
   .cell[data-ticked]::after,
   .ticking .words .was + .now {
     animation: race-show var(--hoss-motion-trick-tick) step-start var(--tick-delay) both;
+  }
+
+  /* The "+1 TRICK" shows on the bar itself, over the cell, and fades as the cell turns. */
+  .plus {
+    animation: none;
+  }
+
+  .chip {
+    left: clamp(42px, 100% * (var(--cell) + .5) / 6, 100% - 42px);   /* clear of the totals */
+    animation: race-plus-fade var(--shown) linear calc(var(--tick-delay) - var(--shown)) both;
   }
 }

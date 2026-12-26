@@ -3,7 +3,8 @@
    race for, its flag flying over the side that has to fill. Under it, what the bidders still need. A team is told by the
    end it fills from and by its mark (a dot, a striped ring), never by colour alone.
    When a trick is taken while the table is open, its cell fills (and the words change) as the cards reach the winner's
-   seat (data-ticked), like the trick counts beside it (TricksLine); the hand's last trick is held longer, and so is this. *@
+   seat (data-ticked), like the trick counts beside it (TricksLine); the hand's last trick is held longer, and so is this.
+   A "+1 TRICK" in the team's colour shows in the middle of the trick meanwhile, then drops into that cell as it fills. *@
 
 <div class="trick-race @(Race.Ours ? "ours" : "theirs") @(Race.Made ? "made" : Race.Set ? "set" : "") @(_was is not null ? "ticking" : "") @(_was is not null && AfterTrick ? "after-trick" : "")"
      data-testid="trick-race" role="img" aria-label="@Label" style="--line: @Race.Line">
@@ -19,13 +20,21 @@
   </span>
   <span class="pole"></span>
   <span class="flag @(Race.Bid is Bid.Hoss or Bid.DoubleHoss ? "word" : "")" data-testid="race-flag">@W.Table.BidCard(Race.Bid)</span>
-  <span class="words" @key="Race" data-testid="race-words">
-    @if (_was is { } before && Say(before) != Say(Race))
-    {
-      <span class="was">@Say(before)</span>
-    }
-    <span class="now">@Say(Race)</span>
+  <span class="says">
+    <span class="words" @key="Race" data-testid="race-words">
+      @if (_was is { } before && Say(before) != Say(Race))
+      {
+        <span class="was">@Say(before)</span>
+      }
+      <span class="now">@Say(Race)</span>
+    </span>
   </span>
+  @if (_was is { } last)
+  {
+    var ours = Race.Us > last.Us;
+    <span class="plus" @key="Race" data-testid="trick-plus" data-side="@(ours ? "us" : "them")" aria-hidden="true"
+          style="--cell: @(ours ? Race.Us - 1 : HandRace.Tricks - Race.Them)"><span class="chip">@W.Table.PlusOneTrick</span></span>
+  }
 </div>
 
 @code {

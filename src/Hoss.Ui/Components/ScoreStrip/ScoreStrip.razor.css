@@ -27,7 +27,6 @@
 
 .race {
   margin: 0 calc(var(--total-w) + 9px);
-  container-type: inline-size;   /* its words are sized from its width */
   animation: race-in var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
 }
 

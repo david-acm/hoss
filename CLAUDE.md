@@ -506,7 +506,7 @@ game plays on as normal. Nothing is remembered: every LEARN TO PLAY starts the f
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held
-then gathered to the winner; cards landing together are staggered and a lead waits for the trick being
+then gathered to the winner, while its "+1 TRICK" drops into the cell it fills on the race for the bid (`TrickRace`); cards landing together are staggered and a lead waits for the trick being
 collected (`CardMotion` timings from the theme's `Motion*` tokens, `TimeProvider` for the queue). The right bar (`CardMotion.Slams`,
 from `Trumps.IsRightBar`) arrives with a slam (`data-slam`: lifted big, dropped hard, a squash, an impact ring and bits in
 the theme's `--hoss-slam-*` tokens, the felt jolted by `hoss-card-motion.js`; reduced motion: a fade and a glowing ring)

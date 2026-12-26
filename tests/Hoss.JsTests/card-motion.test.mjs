@@ -127,3 +127,17 @@ for (const reducedMotion of [false, true]) {
     }
   });
 }
+
+test('drops the +1 from the middle of the felt, in the zoomed strip\'s own pixels', async () => {
+  const { observers, restore } = await setupMotion();
+  try {
+    const plus = makeElement({ styleProps: { '--hoss-zoom': '1.3' }, matches: sel => sel === '[data-testid=trick-plus]' });
+    plus.closest = sel => (sel === '[data-testid=table]' ? makeElement({ rect: { left: 0, top: 0, width: 780, height: 650 } }) : null);
+
+    observers[0].cb([{ addedNodes: [plus], removedNodes: [], target: plus }]);
+
+    assert.equal(plus.style.getPropertyValue('--rise'), '250px');
+  } finally {
+    restore();
+  }
+});
