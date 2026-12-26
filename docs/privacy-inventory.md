@@ -154,9 +154,9 @@ server and telemetry holds for it too. What differs:
   Gameplay Content (moves), Customer Support (feedback), purpose App Functionality; Other Diagnostic Data and
   Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above) and Device ID (the device id above), purpose Analytics.
   The last four are declared linked to the user (the telemetry keeps the device id beside a game and seat, and the
-  database keeps the name typed for that seat); the first three are not. None is used for tracking. The App Store Connect answers are a draft in
-  [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted) that names the same types
-  (`tests/Hoss.UiTests/Legal/PrivacyManifestShould` keeps the two in step); the owner submits them.
+  database keeps the name typed for that seat); the first three are not. None is used for tracking. The App Store Connect answers, published by the owner on 2026-12-23, are in
+  [`ios-release.md`](ios-release.md#app-privacy-published) that names the same types
+  (`tests/Hoss.UiTests/Legal/PrivacyManifestShould` keeps the two in step); the owner publishes any change.
 
 ## Third parties
 

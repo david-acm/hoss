@@ -6,7 +6,7 @@ namespace Hoss.UiTests.Legal;
 
 /// <summary>
 /// The iOS app's privacy manifest (src/Hoss.Shell/Platforms/iOS/Resources/PrivacyInfo.xcprivacy) and the App Privacy
-/// answers the owner submits (the draft in docs/ios-release.md, cross-referenced in docs/privacy-inventory.md) must name
+/// answers the owner publishes (the answers in docs/ios-release.md, cross-referenced in docs/privacy-inventory.md) must name
 /// the same data types: Apple compares the label with the manifest, so a type in one and not the other is a mismatch the
 /// owner would sign. The device id and the telemetry read with it are linked to the user (the owner's decision); nothing
 /// tracks.
@@ -31,7 +31,7 @@ public sealed partial class PrivacyManifestShould
     var declared = Collected().Select(c => AppleNames.GetValueOrDefault(c.Type, c.Type));
 
     declared.Should().BeEquivalentTo(DraftedTypes(),
-      "PrivacyInfo.xcprivacy and docs/ios-release.md's App Privacy draft must declare the same data types");
+      "PrivacyInfo.xcprivacy and docs/ios-release.md's App Privacy answers must declare the same data types");
   }
 
   [Fact]
@@ -95,7 +95,7 @@ public sealed partial class PrivacyManifestShould
     var drafted = DraftBullets().ToDictionary(b => b.Type, b => !b.Text.Contains("not linked", StringComparison.Ordinal));
 
     Collected().ToDictionary(c => AppleNames[c.Type], c => c.Linked).Should().BeEquivalentTo(drafted,
-      "PrivacyInfo.xcprivacy and docs/ios-release.md's App Privacy draft must link the same data types");
+      "PrivacyInfo.xcprivacy and docs/ios-release.md's App Privacy answers must link the same data types");
   }
 
   [Fact]
@@ -116,7 +116,7 @@ public sealed partial class PrivacyManifestShould
         Value(d, "NSPrivacyCollectedDataTypePurposes").Elements("string").Select(s => s.Value).ToList()))
       .ToList();
 
-  // The bullets "- *Section → Type*: ..." of the "App Privacy (draft ...)" section of docs/ios-release.md.
+  // The bullets "- *Section → Type*: ..." of the "App Privacy (published)" section of docs/ios-release.md.
   private static IEnumerable<string> DraftedTypes() => DraftBullets().Select(b => b.Type);
 
   // Each bullet's type with its own text, line breaks folded to spaces.
@@ -124,7 +124,7 @@ public sealed partial class PrivacyManifestShould
   {
     var doc = File.ReadAllText(Path.Join(RepositoryRoot(), "docs", "ios-release.md"));
     var start = doc.IndexOf("## App Privacy", StringComparison.Ordinal);
-    start.Should().BeGreaterThan(-1, "docs/ios-release.md has the App Privacy draft");
+    start.Should().BeGreaterThan(-1, "docs/ios-release.md has the App Privacy answers");
     var end = doc.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
     var section = end < 0 ? doc[start..] : doc[start..end];
     return DraftBullet().Matches(section)

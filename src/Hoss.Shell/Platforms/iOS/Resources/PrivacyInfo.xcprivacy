@@ -7,7 +7,7 @@
   (X-Hoss-Device, analytics only). The device id and the telemetry read with it (diagnostics, timings, usage events) are
   declared linked to the user: they name a game and seat, and the database keeps the name typed for that seat. The rest
   is not linked (there are no accounts), and nothing tracks. The owner confirms it with the App Privacy answers
-  (docs/ios-release.md#app-privacy-draft-for-the-owner-not-submitted); keep the two in step.
+  (docs/ios-release.md#app-privacy-published); keep the two in step.
 -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">

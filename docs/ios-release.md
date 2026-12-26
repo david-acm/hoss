@@ -276,7 +276,7 @@ reads the flags with no label, and without `--label` the list mixes in dev's; an
       `docs/privacy-inventory.md`
 
 **App Store privacy answers** (owner, App Store Connect → App Privacy)
-- [ ] Each data type and purpose matches the App Privacy draft in `docs/ios-release.md`, `docs/privacy-inventory.md`
+- [ ] Each data type and purpose matches the App Privacy answers in `docs/ios-release.md`, `docs/privacy-inventory.md`
       and `PrivacyInfo.xcprivacy` (`PrivacyManifestShould`)
 - [ ] "Linked to you" and "Tracking" answers re-read for anything new (an identifier, a new event)
 ```
@@ -386,13 +386,13 @@ xcrun simctl install booted src/Hoss.Shell/bin/Debug/net10.0-ios/iossimulator-ar
 xcrun simctl launch booted com.davidacm.hoss
 ```
 
-## App Privacy (draft for the owner; not submitted)
+## App Privacy (published)
 
 App Store Connect asks this per app, not per build; TestFlight internal testing doesn't need it.
 
-The app now runs the game, so the placeholder's **Data Not Collected** no longer holds. A draft from
+The app now runs the game, so the placeholder's **Data Not Collected** no longer holds. The answers, from
 [`privacy-inventory.md`](privacy-inventory.md), matching `Platforms/iOS/Resources/PrivacyInfo.xcprivacy` (keep the two
-in step); the owner reviews it and submits the answers:
+in step). The owner published them in App Store Connect on 2026-12-23 and publishes any change to them:
   - *User Content → Other User Content*: the player name typed to join a table (shown to the table; not linked to an
     identity; not tracking; purpose: App Functionality).
   - *User Content → Gameplay Content*: the game itself (seats, bids, trump, cards played, scores), stored on the server
