@@ -468,8 +468,8 @@ lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all
 **Choosing before your turn** (owner, docs/ux-research.md): once a trick is led the server tells each seat still to play
 which cards will follow (`GameResponse.NextPlays`, the seat's own read only); `TableView.MayChooseEarly`/`Choosable` gray out
 the rest and let the hand (`Hand Early`) choose or let go of a card, on this page only. Nothing plays by itself: `Game.razor`
-keeps the choice for the turn, drops it for good when the lead rules it out or the hand ends (`FollowTheChoice`), and takes a
-tap on it in the turn's first 500 ms as letting it go (`TurnSettles`), never as a play (`EarlyPickShould`, UI and E2E).
+keeps the choice for the turn, drops it for good when the lead rules it out or the hand ends (`FollowTheChoice`), and
+answers a tap on it in the turn's first 500 ms with "Tap again" (`TurnSettles`): neither a play nor a choice undone (`EarlyPickShould`, UI and E2E).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
 TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"

@@ -188,7 +188,7 @@
       {
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(_busy ? null : view.IsMyTurn ? view.Playable : view.MayChooseEarly ? view.Choosable : null)" Early="view.MayChooseEarly"
-              Selected="Selected" SelectedChanged="Select" OnPlay="PlayTappedAsync" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
+              Selected="Selected" SelectedChanged="Select" OnPlay="PlayTappedAsync" TapAgain="_tapAgain" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
               Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
       }
     </div>
@@ -895,16 +895,19 @@
 
   // Choosing before your turn. A second tap on a chosen card lets it go while you wait and plays it on your turn, so one made
   // just before your turn, and read just after it, would play a card its player meant to put back. For a moment after the
-  // turn arrives the tap still means what it did when the finger went down; PLAY, off until your turn, plays at once.
+  // turn arrives such a tap does neither: the choice stays and the card says "Tap again", so what happens next is asked for.
+  // PLAY, off until your turn, plays at once.
   private static readonly TimeSpan TurnSettles = TimeSpan.FromMilliseconds(500);
 
   private bool _choseEarly;
+  private bool _tapAgain;
   private DateTimeOffset _myTurnAt;
 
   private void Select(Card? card)
   {
     _selected = card;
     _choseEarly = card is not null && View is { MayChooseEarly: true };
+    _tapAgain = false;
   }
 
   /// <summary>Follows a new view: a choice the suit led rules out, or whose hand is over, is dropped for good, never put back later.</summary>
@@ -918,13 +921,11 @@
 
   private Task PlaySelectedAsync() => View is { IsMyTurn: true } && Selected is { } card ? PlayAsync(card) : Task.CompletedTask;
 
-  /// <summary>The selected card was tapped again on your turn: play it, unless the tap was on its way before the turn came.</summary>
+  /// <summary>The selected card was tapped again on your turn: play it, unless the tap may have been on its way before the turn came.</summary>
   private Task PlayTappedAsync(Card card)
   {
-    if (!_choseEarly || Clock.GetUtcNow() - _myTurnAt >= TurnSettles)
-      return PlayAsync(card);
-    Select(null);
-    return Task.CompletedTask;
+    _tapAgain = _choseEarly && Clock.GetUtcNow() - _myTurnAt < TurnSettles;
+    return _tapAgain ? Task.CompletedTask : PlayAsync(card);
   }
 
   private async Task PlayAsync(Card card)

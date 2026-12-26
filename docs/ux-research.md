@@ -80,9 +80,10 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   While someone else is to play, a tap chooses a card (it rises, and PLAY names it but stays off) and a second tap lets it
   go. A choice never plays itself: on your turn PLAY or a tap on the card plays it. Before a trick is led, and once you
   have played to it, nothing is ruled out, so any card can be chosen; one the lead then rules out goes back down for good,
-  with the "Follow ♠" hint on it (a lock in Guided mode).
-  - *Implementation choices (not owner decisions):* a tap on the chosen card in the first half second of your turn still
-    lets it go, since it was most likely meant for the moment before (PLAY has no such wait); nothing of a choice is sent
+  with the "Follow ♠" hint on it (a lock in Guided mode, and a line for screen readers).
+  - *Implementation choices (not owner decisions):* a tap on the chosen card in the first half second of your turn was most
+    likely meant for the moment before (to let the card go), so it neither plays the card nor undoes the choice: the card
+    says "Tap again" and the next tap plays it (PLAY has no such wait); nothing of a choice is sent
     to the game's server commands, the hub or the other players; the partner sitting out a Hoss chooses nothing.
 - **Hoss swap is one move.**
   - The ask defaults to the best trump ("ASK CY FOR THE BEST ♠"), so the lone player normally only taps the
