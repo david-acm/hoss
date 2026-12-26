@@ -114,7 +114,8 @@ and `pull-requests: read`, granted to the `changes` job only. `tests/scripts/ci-
 (a fake `gh`).
 
 **Trade-off.** A test that fails only now and then gets one run per change instead of two (the push run was a second
-sample), so the flaky-test record (`ci-issues.sh`) hears only from PR runs.
+sample), so the flaky-test record (`ci-issues.sh`) hears only from PR runs. It files a test only when its rerun passed and no
+other rerun in its job failed: a test that a PR breaks is that PR's red job, not a flaky test.
 
 ## Deploy
 

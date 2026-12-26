@@ -2,6 +2,7 @@
 # Tests for .github/scripts/ci-issues.sh (#222): CI files what it finds as GitHub issues. `flaky` turns the records
 # test-retry.sh leaves for each retried test into ONE open issue per test (label `flaky`) with a comment per retry, and
 # a line, and the label `quarantined`, once it needed a retry twice in 7 days (CLAUDE.md, flaky tests; quarantine.sh).
+# Only a retry that passed, in a job where no other retry failed, is a flake: the rest are named in the summary, not filed.
 # `chaos` does the same for every failing seed of the Chaos nightly (label `chaos`). A refused GitHub call is a warning:
 # the script never fails the job. Also the wiring in ci.yml and chaos-nightly.yml. A fake gh (python3) keeps issues,
 # comments and labels in a temp dir; no GitHub.
@@ -85,9 +86,10 @@ PY
   chmod +x "$WORK/fakes/gh"
 }
 
-# record <test> <step> passed|failed [message]: one record, as test-retry.sh writes it.
+# record <test> <step> passed|failed [message]: one record, as test-retry.sh writes it, in the folder of the job JOB
+# names (each job's artifact downloads into its own; none: the only job's, which downloads straight into records/).
 record() {
-  local f; f=$(mktemp "$WORK/records/retry-XXXXXX.txt")
+  local f; mkdir -p "$WORK/records/${JOB:-}"; f=$(mktemp "$WORK/records/${JOB:-}/retry-XXXXXX.txt")
   printf 'test: %s\nstep: %s\nrerun: %s\nmessage:\n%s\n' "$1" "$2" "$3" "${4:-Expected true, but found false.}" > "$f"
 }
 # issue <number> <title> <label> [state]: an issue already on GitHub.
@@ -101,13 +103,13 @@ xs.append({"number": n, "title": title, "body": "", "labels": [label], "state": 
 json.dump(xs, open(p, "w"))
 PY
 }
-# retried_before <issue> <created_at>: a retry comment already on that issue.
+# retried_before <issue> <created_at> [text]: a retry comment already on that issue.
 retried_before() {
-  python3 - "$WORK/gh/comments.json" "$1" "$2" <<'PY'
+  python3 - "$WORK/gh/comments.json" "$1" "$2" "${3:-Retried in an earlier run.}" <<'PY'
 import json, os, sys
-p, n, at = sys.argv[1], sys.argv[2], sys.argv[3]
+p, n, at, text = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 cs = json.load(open(p)) if os.path.exists(p) else {}
-cs.setdefault(n, []).append({"id": 1, "body": "<!-- hoss-flaky-retry -->\nRetried in an earlier run.", "created_at": at})
+cs.setdefault(n, []).append({"id": 1, "body": "<!-- hoss-flaky-retry -->\n" + text, "created_at": at})
 json.dump(cs, open(p, "w"))
 PY
 }
@@ -250,10 +252,47 @@ t_a_retry_older_than_7_days_does_not_count() {
   ! has 'Quarantined' "$(last_comment 31)" && [ "$(labels_of 31)" = flaky ]
 }
 
-t_a_failed_rerun_is_said() {
+t_a_test_that_failed_its_rerun_is_not_filed() {
+  # It fails every time: the change under test broke it, and its job is red already.
   record Ns.A.First web failed
   run flaky "$WORK/records"
-  has 'the rerun failed too' "$(last_comment 200)"
+  exit_is 0 && [ ! -s "$FAKE_LOG" ] && [ "$(issue_count)" = 0 ]
+}
+
+t_a_failed_rerun_does_not_reach_an_open_issue() {
+  issue 31 "Flaky: A.First" flaky; retried_before 31 "2026-12-13T08:00:00Z"
+  record Ns.A.First web failed
+  run flaky "$WORK/records"
+  exit_is 0 && [ "$(comment_count 31)" = 1 ] && [ "$(labels_of 31)" = flaky ]
+}
+
+t_a_pass_beside_a_failed_rerun_in_its_job_is_not_filed() {
+  # One cause broke both (a rate limit the whole job ran into): the one that passed alone is no flake.
+  JOB=flaky-records-e2e-3-77 record Ns.A.First e2e passed; JOB=flaky-records-e2e-3-77 record Ns.B.Second e2e failed
+  run flaky "$WORK/records"
+  exit_is 0 && [ ! -s "$FAKE_LOG" ] && [ "$(issue_count)" = 0 ]
+}
+
+t_a_failed_rerun_in_another_job_leaves_a_flake_filed() {
+  JOB=flaky-records-e2e-3-77 record Ns.A.First e2e passed; JOB=flaky-records-build-test-77 record Ns.B.Second ui failed
+  run flaky "$WORK/records"
+  exit_is 0 && [ "$(issue_count)" = 1 ] && [ "$(issues_json | jq -r '.[0].title')" = "Flaky: A.First" ]
+}
+
+t_the_summary_names_what_was_not_filed() {
+  record Ns.A.First e2e passed; record Ns.B.Second e2e failed
+  run flaky "$WORK/records"
+  grep -qF '| `Ns.A.First` | not filed: another retry in its job failed |' "$GITHUB_STEP_SUMMARY" \
+    && grep -qF '| `Ns.B.Second` | not filed: the rerun failed too |' "$GITHUB_STEP_SUMMARY"
+}
+
+t_an_earlier_failed_rerun_does_not_count_towards_the_quarantine() {
+  # Comments from before this rule stay on open issues.
+  issue 31 "Flaky: A.First" flaky
+  retried_before 31 "2026-12-13T08:00:00Z" 'Retried in [run](u) (step `web`) on PR #9 (`feat/y`), 2026-12-13 08:00 UTC: the rerun failed too.'
+  record Ns.A.First web passed
+  run flaky "$WORK/records"
+  [ "$(comment_count 31)" = 2 ] && [ "$(labels_of 31)" = flaky ] && ! has 'Quarantined' "$(last_comment 31)"
 }
 
 t_a_push_to_main_names_the_branch() {
@@ -365,6 +404,12 @@ t_every_retrying_test_job_uploads_its_records() {
   done
 }
 
+t_each_jobs_records_stay_in_their_own_folder() {
+  # ci-issues.sh tells the jobs apart by folder: merging the artifacts would make one job's break hide another's flake.
+  local j; j="$(job ci.yml flaky-issues)"
+  has 'pattern: flaky-records-*' "$j" && ! has 'merge-multiple: true' "$j"
+}
+
 t_ci_result_waits_for_the_filing_job() {
   has 'flaky-issues' "$(job ci.yml result)"
 }
@@ -389,7 +434,12 @@ check "the quarantined label is created when missing" t_the_quarantined_label_is
 check "a test already quarantined is not labelled again" t_a_quarantined_test_is_not_labelled_again
 check "a refused label warns, and the comment says so" t_a_refused_label_warns_and_still_comments
 check "a retry older than 7 days does not count" t_a_retry_older_than_7_days_does_not_count
-check "a rerun that failed too is said" t_a_failed_rerun_is_said
+check "a test that failed its rerun too is not filed" t_a_test_that_failed_its_rerun_is_not_filed
+check "a failed rerun adds nothing to the test's open issue" t_a_failed_rerun_does_not_reach_an_open_issue
+check "a pass beside a failed rerun in its job is not filed" t_a_pass_beside_a_failed_rerun_in_its_job_is_not_filed
+check "a failed rerun in another job leaves a flake filed" t_a_failed_rerun_in_another_job_leaves_a_flake_filed
+check "the job summary names what was not filed, and why" t_the_summary_names_what_was_not_filed
+check "an earlier failed rerun does not count towards the quarantine" t_an_earlier_failed_rerun_does_not_count_towards_the_quarantine
 check "a push to main names the branch, no PR" t_a_push_to_main_names_the_branch
 check "a code fence in the message does not break the comment" t_a_fence_in_the_message_does_not_break_the_comment
 check "the job summary links the issue" t_the_summary_links_the_issue
@@ -406,6 +456,7 @@ check "passing seeds file nothing" t_passing_seeds_file_nothing
 check "ci.yml files flaky issues from a job of its own, never for a fork" t_ci_files_flaky_issues_from_a_job_of_its_own
 check "only the filing job may write issues" t_only_the_filing_job_may_write_issues
 check "every retrying test job uploads its records" t_every_retrying_test_job_uploads_its_records
+check "each job's records stay in their own folder" t_each_jobs_records_stay_in_their_own_folder
 check "CI result waits for the filing job" t_ci_result_waits_for_the_filing_job
 check "the chaos nightly files its failing seeds, from main only" t_the_chaos_nightly_files_its_failing_seeds
 
