@@ -78,7 +78,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     - a taken trick fills its cell as the cards reach the winner's seat, the hand's last trick included. Its "+1 TRICK", in
       the team's colour, pops up in the middle of the trick and drops into that cell (owner, Dec 26, 2026; it used to float
       over the winner's name).
-    - On a short felt (an iPhone SE) the words go and the flag stays; on a very short one the number sits on the line.
+    - On a short felt (an iPhone SE) the words go and the flag stays; on a very short one, on an iPad held sideways (all but
+      the 13-inch) and on a small laptop the number sits on the line, and the side panel has the words.
+    - A bid that fails is slashed through on its flag, so it doesn't rest on a colour close to theirs.
 - **Unplayable cards.**
   - *Standard* (the default): the card stays in place with a light dim and a dashed edge. Tapping it shows
     a small inline hint ("Follow ♠") and plays nothing.

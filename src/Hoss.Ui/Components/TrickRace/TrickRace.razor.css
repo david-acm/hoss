@@ -107,7 +107,10 @@
 }
 
 .trick-race.made .flag { background: var(--hoss-success); }
-.trick-race.set .flag { background: var(--hoss-error); }
+.trick-race.set .flag {   /* struck out: where the words are hidden, its colour alone is close to theirs */
+  background-color: var(--hoss-error);
+  background-image: linear-gradient(to top right, var(--hoss-clear) 45%, var(--hoss-background) 46% 54%, var(--hoss-clear) 55%);
+}
 
 .flag.word {
   font-family: var(--hoss-font-label);
@@ -139,10 +142,12 @@
 .made .words .now { color: var(--hoss-success); }
 .set .words .now { color: var(--hoss-error); }
 
-/* A short felt (an iPhone SE) has no room for the words: the bar and its flag say it. */
+/* A short felt (an iPhone SE) has no room for the words: the bar and its flag say it. Hidden, not taken out: words that come
+   back when the device is turned would otherwise play the last trick's change again. */
 @container (max-height: 399px) {
   .words {
-    display: none;
+    position: absolute;
+    visibility: hidden;
   }
 }
 
@@ -170,13 +175,13 @@
   }
 
   .flag.word {
-    display: none;
+    visibility: hidden;
   }
 }
 
-/* The same on a small tablet held sideways or a small laptop, where the trick needs the felt's height (Game.razor.css) and the side panel
-   has the words. */
-@media (min-width: 1024px) and (max-height: 800px) and (orientation: landscape) {
+/* The same on a tablet held sideways (all but the 13-inch) or a small laptop, where the trick needs the felt's height
+   (Game.razor.css) and the side panel has the words. */
+@media (min-width: 1024px) and (max-height: 870px) and (orientation: landscape) {
   .trick-race {
     --above: 2px;
     --below: 2px;
@@ -199,11 +204,12 @@
   }
 
   .flag.word {
-    display: none;
+    visibility: hidden;
   }
 
   .words {
-    display: none;
+    position: absolute;
+    visibility: hidden;
   }
 }
 

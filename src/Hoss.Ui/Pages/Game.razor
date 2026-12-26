@@ -18,7 +18,7 @@
 
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
 
-<div class="game" data-testid="game" data-stage="@View?.Stage" data-summary="@(_summary is not null && !_summaryWaits ? (_summaryClosing ? "closing" : "open") : null)">
+<div class="game" data-testid="game" data-stage="@(_gameWonWaits ? GameStage.ReadyToDeal : View?.Stage)" data-summary="@(_summary is not null && !_summaryWaits ? (_summaryClosing ? "closing" : "open") : null)">
   @* The game-won screen takes the table's place, once the game's last trick has gone to its winner (issue 467). *@
   @if (View is { Stage: GameStage.Finished } won && !_gameWonWaits)
   {
