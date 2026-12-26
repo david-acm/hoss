@@ -92,6 +92,25 @@ public sealed class TrickRaceShould : UiTest
     Ticked(cut).Should().Be("..x...", "only the newest trick moves");
   }
 
+  /// <summary>The "+1 TRICK" goes to the bar, not to the player who took it (the owner's ask, Dec 26, 2026).</summary>
+  [Theory]
+  [InlineData(3, 1, "us", 2)]
+  [InlineData(2, 2, "them", 4)]
+  public void SendThePlusOneToTheCellItFills(int us, int them, string side, int cell)
+  {
+    var cut = Bar(WeBidFour);
+    cut.FindAll("[data-testid=trick-plus]").Should().BeEmpty("no trick was just taken");
+
+    cut.Render(p => p.Add(r => r.Race, WeBidFour with { Us = us, Them = them }));
+
+    var plus = cut.Find("[data-testid=trick-race] [data-testid=trick-plus]");
+    TextOf(plus).Should().Be("+1 TRICK");
+    plus.GetAttribute("data-side").Should().Be(side);
+    plus.GetAttribute("style").Should().Be($"--cell: {cell}");
+    plus.GetAttribute("aria-hidden").Should().Be("true", "the bar's label already says the count");
+    cut.FindAll("[data-testid=race-cell]")[cell].HasAttribute("data-ticked").Should().BeTrue();
+  }
+
   [Fact]
   public void KeepTheMovingCellWhileTheSameTrickIsDrawnAgain()
   {

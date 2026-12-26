@@ -200,14 +200,14 @@ public sealed partial class CardMotionShould : UiTest
   }
 
   [Fact]
-  public async Task MarkWinningAndLosingCardsAndLocalizedTrickPlusInOptionB()
+  public async Task MarkTheWinningAndLosingCardsAndSendThePlusOneToTheBar()
   {
     var cut = Open(AnasTurnToFollowSpades());
 
     await PushAsync(cut, DeeTookTheTrick());
 
     var collect = cut.WaitForElement("[data-testid=trick-collect]");
-    collect.GetAttribute("data-trick-plus").Should().Be("+1 TRICK");
+    TextOf(cut.Find("[data-testid=trick-race] [data-testid=trick-plus]")).Should().Be("+1 TRICK");
     collect.QuerySelector("[data-testid=collect-right]")!.ClassList.Should().Contain("winner");
     collect.QuerySelectorAll(".card-motion.won").Should().ContainSingle();
     collect.QuerySelectorAll(".card-motion.lost").Should().HaveCount(3);
