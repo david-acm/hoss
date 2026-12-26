@@ -4,7 +4,7 @@
 #
 #   ---
 #   id: 2026-12-14-swap-asks-trump     the file name without .md
-#   title: Swapping asks for trump     player language, at most 60 characters
+#   title: Swapping asks for trump     player language, at most 40 characters (testers' notes: 60)
 #   audience: players                  players | testers (testers: only in the TestFlight notes)
 #   testers: Start a Hoss hand...      optional: how to test it, for TestFlight only
 #   flag: HardBot                      optional: the HossFeatures flag the feature is behind; the app shows the note to
@@ -15,6 +15,9 @@
 # Values may be quoted ("..." or '...'); no comments, no other keys, no key twice, LF line endings. No PR or issue
 # numbers (#123) in the title, the text or the testers line: players never see them.
 #
+# A players' title is the landing page's What's new headline while its note is the newest: a second line there pushes the
+# page down, and the name field under an iPhone's keyboard. Notes dated before PLAYER_TITLE_SINCE keep their titles.
+#
 # Usage: release-notes-check.sh [dir]   (default release-notes; a missing folder has no notes, which passes)
 #        source it for note_field <file> <key> and note_body <file> (release-notes.sh does).
 # Output: one ::error file=...:: line per problem; exit 1 when any note is wrong. Tested by tests/scripts/release-notes.test.sh.
@@ -24,7 +27,7 @@ readonly NOTE_KEYS="id title audience testers flag"
 # The flags a note may name: HossFeatures' nameof constants (not Route). HOSS_FEATURES overrides the file.
 HOSS_FEATURES="${HOSS_FEATURES:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/src/Hoss.Shared/Features/GetFeatures/HossFeatures.cs}"
 hoss_flags() { sed -nE 's/^[[:space:]]*public const string ([A-Za-z0-9_]+) = nameof\(\1\);.*/\1/p' "$HOSS_FEATURES" 2>/dev/null; }
-readonly TITLE_MAX=60 TEXT_MAX=400
+readonly TITLE_MAX=60 PLAYER_TITLE_MAX=40 PLAYER_TITLE_SINCE=2026-12-24 TEXT_MAX=400
 
 # note_front <file>: the front-matter lines (between the first two --- lines), or exit 1 when there is none.
 note_front() { awk 'NR == 1 { if ($0 != "---") exit 1; next } $0 == "---" { done = 1; exit } { print } END { if (!done) exit 1 }' "$1"; }
@@ -39,7 +42,7 @@ note_body() {
 }
 
 check_note() { # check_note <path>: prints one problem per line
-  local f="$1" name id value key keys=() front body
+  local f="$1" name id value key keys=() front body title_max=$TITLE_MAX
   name="$(basename "$f" .md)"
   if [[ ! "$name" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})-[a-z0-9]+(-[a-z0-9]+)*$ ]] || \
      [ "$(date -u -d "${BASH_REMATCH[1]:-x}" +%F 2>/dev/null)" != "${BASH_REMATCH[1]:-}" ]; then
@@ -70,7 +73,8 @@ check_note() { # check_note <path>: prints one problem per line
     fi
   fi
   value="$(note_field "$f" title)"
-  [ "${#value}" -le "$TITLE_MAX" ] || echo "title is ${#value} characters: keep it to $TITLE_MAX"
+  if [ "$(note_field "$f" audience)" = players ] && [[ ! "$name" < "$PLAYER_TITLE_SINCE" ]]; then title_max=$PLAYER_TITLE_MAX; fi
+  [ "${#value}" -le "$title_max" ] || echo "title is ${#value} characters: keep it to $title_max"
   body="$(note_body "$f")"
   [ -n "$(tr -d '[:space:]' <<<"$body")" ] || echo "empty body: write one or two plain sentences for players under the front matter"
   [ "${#body}" -le "$TEXT_MAX" ] || echo "the body is ${#body} characters: keep it to $TEXT_MAX (one or two sentences)"
