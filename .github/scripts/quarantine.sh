@@ -26,8 +26,9 @@ cmd=$1 file=$2 project=${3:-}
 REPO=${REPO:-${GITHUB_REPOSITORY:-}}
 warn() { echo "::warning title=Quarantine::$*"; }
 
-# A full test name, safe in a dotnet test --filter: Hoss.<Project>Tests, then at least Class.Method; letters, digits, _.
-NAME='^Hoss\.[A-Za-z0-9]+Tests(\.[A-Za-z_][A-Za-z0-9_]*){2,}$'
+# A full test name, safe in a dotnet test --filter: Hoss.Tests or Hoss.<Project>Tests, then at least Class.Method; letters,
+# digits, _.
+NAME='^Hoss\.[A-Za-z0-9]*Tests(\.[A-Za-z_][A-Za-z0-9_]*){2,}$'
 
 # The tests of <list> that belong to <project> (all with no project).
 of_project() {
