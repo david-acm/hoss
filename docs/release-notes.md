@@ -29,7 +29,7 @@ When you go Hoss, the swap now asks your partner for their best trump, so you on
 | Key | | |
 |---|---|---|
 | `id` | required | the file name without `.md` |
-| `title` | required | short, in the players' words, at most 60 characters |
+| `title` | required | short, in the players' words, at most 40 characters: while the note is the newest it is the landing page's What's new headline, and a second line pushes the page down. A `testers` note, which is never there, may have 60 (as may the players' notes from before December 24, 2026) |
 | `audience` | required | `players` (the app's What's new and TestFlight) or `testers` (TestFlight only: a change worth testing that players would not notice) |
 | `testers` | optional | how to test it, one line; TestFlight only |
 | `flag` | optional | the `HossFeatures` flag the feature is behind (e.g. `HardBot`): the app shows the note to players only while that flag is on, and counts it new on the landing card once it is switched on; TestFlight keeps it and names the flag on its "To test" line (testers can switch flags); CI accepts only a real flag |
