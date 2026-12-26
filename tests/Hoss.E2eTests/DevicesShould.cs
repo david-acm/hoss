@@ -222,7 +222,7 @@ public sealed class DevicesShould(HossAppFixture app)
       }
     }
 
-    problems.Should().BeEmpty($"Leave game and ⓘ sit level with the corner bar, just left of it ({theme})");
+    string.Join("; ", problems).Should().BeEmpty($"Leave game and ⓘ sit level with the corner bar, just left of it ({theme})");
   }
 
   /// <summary>
