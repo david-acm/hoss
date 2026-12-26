@@ -85,7 +85,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               landing page's question before a new game), Layout/CornerBar (every
                               screen, fixed top-right, in the same place on landing, lobby and table: one pill of Sound (one
                               tap mutes the sounds and the music, the next brings back what was on: GameSettings.Mute/Unmute), Settings (the gear: SettingsSheet) and Layout/FeedbackButton; ScoreBar's Leave
-                              game + ⓘ pill sits left of it, the info sheet, the lobby header and the landing sign keep clear of it;
+                              game + ⓘ pill sits left of it, fixed by the same offsets (--hoss-corner-top/-side, HossThemeProvider), the info sheet, the lobby header and the landing sign keep clear of it;
                               FeedbackShould and SettingsCornerShould check it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; TableMotion: what to animate between the view on
