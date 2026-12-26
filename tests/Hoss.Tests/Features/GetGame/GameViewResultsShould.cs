@@ -103,6 +103,21 @@ public class GameViewResultsShould
     answered.AskedSeats.Should().Equal(1, 2);
   }
 
+  /// <summary>The table's bar runs as long as the server waits: the time kept with the Hoss, the same in every view and the push.</summary>
+  [Fact]
+  public void Say_how_long_the_answer_to_this_Hoss_may_take()
+  {
+    var game = After(Placed(Cid, Bid.Two), Placed(Dee, Bid.Hoss) with { AnswerSeconds = 8 });
+    int? For(HossGame state, PlayerId? viewer = null) => GameView.For(state, viewer).AnswerSeconds;
+
+    new[] { For(game), For(game, Ann), For(game, Dee) }.Should().Equal(8, 8, 8);
+    For(HossGame.Fold(game, [Placed(Ann, Bid.Pass)])).Should().Be(8, "Bob and Cid are still asked");
+    For(After(Placed(Dee, Bid.Hoss))).Should().Be(3, "a Hoss stored before the time was kept with it");
+    For(After(Placed(Dee, Bid.Hoss) with { AnswerSeconds = 0 })).Should().BeNull("no limit");
+    For(After(Placed(Cid, Bid.Two))).Should().BeNull();
+    For(HossGame.Fold(game, Hoss.Features.PlaceBid.PlaceBidDecider.TimeUp(game))).Should().BeNull("the bidding is over");
+  }
+
   [Fact]
   public void Name_the_one_seat_asked_while_bids_go_round_and_none_outside_bidding()
   {

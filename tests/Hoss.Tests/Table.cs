@@ -1,4 +1,7 @@
 using Hoss.Domain;
+using Hoss.Features.PlaceBid;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using static Hoss.Domain.HossEvents;
 using static Hoss.Tests.Lobby;
 
@@ -39,6 +42,9 @@ public static class Table
   public static object[] Bidding { get; } = [.. ReadyToDeal, Dealt];
 
   public static V1.BidPlaced Placed(PlayerId player, Bid bid) => new(player, bid);
+
+  /// <summary>The time to answer a Hoss with nothing set: 3 seconds.</summary>
+  public static HossAnswerTime AnswerTime() => new(new ConfigurationBuilder().Build(), NullLogger<HossAnswerTime>.Instance);
 
   public static HossGame After(params object[] events) => Given([.. Bidding, .. events]);
 

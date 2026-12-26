@@ -69,12 +69,14 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
   }
 
-  /// <summary>Rule 5's 3 seconds: nobody answers Cid's Hoss but Bob, so Dee and Ann pass when the time is up and Bob goes alone.</summary>
+  /// <summary>
+  /// Rule 5's time limit: nobody answers Cid's Hoss but Bob, so Dee and Ann pass when the time is up and Bob goes alone. It is
+  /// set on the running host, and the Hoss keeps the time it was called with: a change meanwhile is for the next one.
+  /// </summary>
   [Fact]
   public async Task Pass_for_everyone_who_has_not_answered_a_Hoss_in_time()
   {
-    var limit = TimeSpan.FromMilliseconds(600);
-    LimitHossAnswers(limit);
+    LimitHossAnswers(1);
     var table = await Host.ReadyTableAsync();
     await Host.DealAsync(table.GameId, table.Bob.PlayerId);
 
@@ -82,12 +84,13 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     {
       // Not BidAsync, which would wait for the Hoss's time to run out before Bob answers.
       await Host.Scenario(s => s.Post.Json(new BidRequest(Bid.Hoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Cid.PlayerId}/bids"));
+      LimitHossAnswers(30);
       await Host.Scenario(s => s.Post.Json(new BidRequest(Bid.DoubleHoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Bob.PlayerId}/bids"));
     });
 
     tracked.Executed.MessagesOf<BotTurn>().Should().NotBeEmpty();
     (await EventsOf(table.GameId)).TakeLast(6).Should().Equal(
-      new V1.BidPlaced(new PlayerId(table.Cid.PlayerId), Bid.Hoss),
+      new V1.BidPlaced(new PlayerId(table.Cid.PlayerId), Bid.Hoss) { AnswerSeconds = 1 },
       new V1.BidPlaced(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
       new V1.BidPlaced(new PlayerId(table.Dee.PlayerId), Bid.Pass),
       new V1.BidPlaced(new PlayerId(table.Ann.PlayerId), Bid.Pass),
@@ -96,7 +99,7 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
 
     // The time runs from the Hoss: Bob's answer does not start it again, and it is never cut short.
     var times = await TimesOf(table.GameId);
-    (times[^1] - times[^6]).Should().BeGreaterThan(limit - TimeSpan.FromMilliseconds(50));
+    (times[^1] - times[^6]).Should().BeGreaterThan(TimeSpan.FromMilliseconds(1450)).And.BeLessThan(TimeSpan.FromSeconds(20));
   }
 
   [Fact]

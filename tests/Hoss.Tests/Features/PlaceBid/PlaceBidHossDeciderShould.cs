@@ -105,7 +105,19 @@ public class PlaceBidHossDeciderShould
 
   private static IReadOnlyList<object> TimeUp(HossGame state) => Hoss.Features.PlaceBid.PlaceBidDecider.TimeUp(state);
 
-  // Rule 5: 3 seconds to answer, then whoever has not answered passes.
+  /// <summary>The time in force when the Hoss was called is kept with it, so a later change of the setting leaves that Hoss alone.</summary>
+  [Fact]
+  public void Keep_the_time_to_answer_with_the_Hoss_and_with_no_other_bid()
+  {
+    var decide = (HossGame state, PlayerId player, Bid bid) =>
+      Hoss.Features.PlaceBid.PlaceBidDecider.Decide(new Hoss.Features.PlaceBid.PlaceBid(player, bid), state, hossAnswerSeconds: 8);
+
+    decide(After(), Cid, Bid.Two).Should().Equal(Placed(Cid, Bid.Two));
+    decide(After(), Cid, Bid.Hoss).Should().Equal(Placed(Cid, Bid.Hoss) with { AnswerSeconds = 8 });
+    decide(After(Placed(Cid, Bid.Hoss) with { AnswerSeconds = 5 }), Dee, Bid.DoubleHoss).Should().Equal(Placed(Dee, Bid.DoubleHoss));
+  }
+
+  // Rule 5: a few seconds to answer, then whoever has not answered passes.
   [Fact]
   public void Pass_for_everyone_when_the_time_is_up() =>
     TimeUp(After(Placed(Cid, Bid.Hoss))).Should().Equal(

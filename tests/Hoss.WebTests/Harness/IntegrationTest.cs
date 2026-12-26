@@ -26,8 +26,8 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 
   protected void LimitTables(int? bots, int? friends) => fixture.LimitTables(bots, friends);
 
-  /// <summary>The time limit on answering a Hoss (<see cref="BotSettings.HossAnswerTime"/>); each test starts with none.</summary>
-  protected void LimitHossAnswers(TimeSpan limit) => fixture.LimitHossAnswers(limit);
+  /// <summary>The time limit on answering a Hoss in seconds (docs/hoss-answer-time.md); each test starts with 0, no limit.</summary>
+  protected void LimitHossAnswers(int seconds) => fixture.LimitHossAnswers(seconds);
 
   public Task InitializeAsync() => fixture.ResetAsync();
 

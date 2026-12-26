@@ -213,7 +213,7 @@ public sealed class LearnModeShould : UiTest
     cut.Find("[data-testid=bid-Four]").HasAttribute("disabled").Should().BeFalse("anything legal can still be bid");
   }
 
-  /// <summary>A Hoss has to be answered in 3 seconds, except by a learner: the table is held until they have.</summary>
+  /// <summary>A Hoss has to be answered in a few seconds, except by a learner: the table is held until they have.</summary>
   [Fact]
   public void HoldTheTableWhileTheLearnerAnswersAHoss()
   {

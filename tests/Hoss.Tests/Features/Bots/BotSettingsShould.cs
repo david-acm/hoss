@@ -31,15 +31,6 @@ public class BotSettingsShould
     new BotSettings().RevealDelay.Should().Be(TimeSpan.FromMilliseconds(1000));
 
   [Fact]
-  public void Give_an_answer_to_a_Hoss_the_3_seconds_on_screen_and_half_a_second_for_the_network_by_default()
-  {
-    var settings = new BotSettings();
-
-    BidRules.HossAnswerTime.Should().Be(TimeSpan.FromSeconds(3));
-    settings.HossAnswerTime.Should().Be(TimeSpan.FromMilliseconds(3500));
-  }
-
-  [Fact]
   public void Bind_the_first_bid_and_reveal_delays_from_the_bots_section()
   {
     var settings = Bind(("FirstBidDelay", "00:00:00.700"), ("RevealDelay", "00:00:00.400"));

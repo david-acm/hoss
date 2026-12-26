@@ -215,7 +215,11 @@ public sealed class HossAppFixture : IAsyncLifetime
       // The rate limits only log here, as in staging and dev: every browser of the run calls from the same address.
       // Configuration, not UseSetting: the factory passes settings as command-line arguments, which JasperFx refuses.
       builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(
-        new Dictionary<string, string?> { ["FeatureManagement:RateLimits"] = "false" }));
+        new Dictionary<string, string?>
+        {
+          ["FeatureManagement:RateLimits"] = "false",
+          [Hoss.Features.PlaceBid.HossAnswerTime.Key] = "0",   // no limit: the captures of an answer take longer
+        }));
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
       // Last, so it wins: where WithFlags switches flags on for a test.
@@ -234,7 +238,6 @@ public sealed class HossAppFixture : IAsyncLifetime
           bots.DealDelay = TimeSpan.FromMilliseconds(500);
           bots.FirstBidDelay = TimeSpan.Zero;   // the page holds an early bid until its deal has landed
           bots.RevealDelay = TimeSpan.Zero;
-          bots.HossAnswerTime = TimeSpan.Zero;  // no limit: the captures of an answer take longer
         });
       });
     }

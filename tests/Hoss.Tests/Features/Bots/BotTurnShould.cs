@@ -91,16 +91,30 @@ public class BotTurnShould
     Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Pass)), Settings, Pace()))
       .Should().AllSatisfy(delay => delay.Should().BeGreaterThanOrEqualTo(Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.MoveDelayMax));
 
-  /// <summary>Three bots asked about a Hoss answer in turn, yet all inside the 3 seconds people have.</summary>
-  [Fact]
-  public void Wait_less_before_the_next_bots_answer_to_a_Hoss()
+  /// <summary>Three bots asked about a Hoss answer in turn, yet all inside the time people have, however short it is set.</summary>
+  [Theory]
+  [InlineData(1)]
+  [InlineData(2)]
+  [InlineData(3)]
+  [InlineData(30)]
+  public void Answer_a_Hoss_inside_the_time_people_have(int seconds)
   {
-    var first = Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Hoss)), Settings, Pace())).ToList();
-    var next = Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass)), Settings, Pace())).ToList();
+    var hoss = Placed(Cid, Bid.Hoss) with { AnswerSeconds = seconds };
+    var pace = Pace();
+    var first = Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(hoss), Settings, pace)).Max();
+    var next = Enumerable.Range(0, 200).Select(_ => BotTurn.DelayFor(After(hoss, Placed(Dee, Bid.Pass)), Settings, pace)).Max();
 
-    first.Should().AllSatisfy(delay => delay.Should().BeGreaterThanOrEqualTo(Settings.MoveDelayMin));
-    (first.Max() + next.Max() + next.Max()).Should().BeLessThan(BidRules.HossAnswerTime);
+    (first + next + next).Should().BeLessThan(TimeSpan.FromSeconds(seconds));
   }
+
+  /// <summary>More time for people, or none set, does not slow the bots down.</summary>
+  [Theory]
+  [InlineData(0)]
+  [InlineData(3)]
+  [InlineData(30)]
+  public void Think_about_a_Hoss_as_about_any_move_when_there_is_time(int seconds) =>
+    BotTurn.DelayFor(After(Placed(Cid, Bid.Hoss) with { AnswerSeconds = seconds }), Settings, Pace()).Should()
+      .BeGreaterThanOrEqualTo(Settings.MoveDelayMin).And.BeLessThanOrEqualTo(Settings.MoveDelayMax);
 
   [Fact]
   public void Wait_for_the_deal_to_land_and_cool_off_before_the_first_bid_of_a_hand() =>

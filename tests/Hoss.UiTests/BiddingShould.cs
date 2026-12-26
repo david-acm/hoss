@@ -186,14 +186,27 @@ public sealed class BiddingShould : UiTest
     Enabled(cut).Should().Equal("bid-Pass", "bid-DoubleHoss");
   }
 
-  [Fact]
-  public void RunABarOutWithTheTimeToAnswerAHoss()
+  /// <summary>As long as the server says it waits, so a change of the setting needs no new app.</summary>
+  [Theory]
+  [InlineData(1, "1 second to answer")]
+  [InlineData(3, "3 seconds to answer")]
+  [InlineData(8, "8 seconds to answer")]
+  public void RunABarOutWithTheTimeToAnswerAHoss(int seconds, string label)
   {
-    var cut = Open(EveryoneAskedAboutDeesHoss(current: 0));
+    var cut = Open(EveryoneAskedAboutDeesHoss(current: 0) with { AnswerSeconds = seconds });
 
     var bar = cut.Find("[data-testid=bid-pad] [data-testid=answer-time]");
-    bar.GetAttribute("style").Should().Contain("--time-left: 3000ms");
-    bar.GetAttribute("aria-label").Should().Be("3 seconds to answer");
+    bar.GetAttribute("style").Should().Contain($"--seconds: {seconds}");
+    bar.GetAttribute("aria-label").Should().Be(label);
+  }
+
+  [Fact]
+  public void ShowNoBarWhenThereIsNoTimeLimit()
+  {
+    var cut = Open(EveryoneAskedAboutDeesHoss(current: 0) with { AnswerSeconds = null });
+
+    cut.Find("[data-testid=bid-DoubleHoss]");
+    cut.FindAll("[data-testid=answer-time]").Should().BeEmpty();
   }
 
   [Fact]

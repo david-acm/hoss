@@ -334,19 +334,20 @@ public class TurnMetricsShould
     var shuffler = new Shuffler(new Random(42));
     using var bots = new BotMetrics(clock);
     var log = NullLogger<Hoss.Features.Rejection>.Instance;
+    using var answerTime = Table.AnswerTime();
 
     var game = ReadyTable(100008);
     var (_, dealEvents, _) = DealHandEndpoint.Post(100008, new DealHand(new PlayerId(2)), shuffler, game, metrics, log);
     game = HossGame.Fold(game, dealEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1000));
-    var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, log);
+    var (_, bidEvents, _) = PlaceBidEndpoint.Post(100008, 3, new BidRequest(Bid.Hoss), game, metrics, answerTime, log);
     game = HossGame.Fold(game, bidEvents);
 
     foreach (var other in new[] { 4, 1, 2 })
     {
       clock.Advance(TimeSpan.FromMilliseconds(1000));
-      var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, other, new BidRequest(Bid.Pass), game, metrics, log);
+      var (_, passEvents, _) = PlaceBidEndpoint.Post(100008, other, new BidRequest(Bid.Pass), game, metrics, answerTime, log);
       game = HossGame.Fold(game, passEvents);
     }
 
@@ -374,7 +375,7 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, replaceEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1400));
-    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
+    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, answerTime, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
     game = HossGame.Fold(game, botEvents);
 
     ReturnToSeatEndpoint.Post(100008, 4, game, metrics, log);

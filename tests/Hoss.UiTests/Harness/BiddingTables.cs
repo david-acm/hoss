@@ -28,7 +28,7 @@ public static class BiddingTables
   /// current one, as the server sends it (<see cref="GameResponse.AskedSeats"/>).
   /// </summary>
   public static GameResponse EveryoneAskedAboutDeesHoss(int current) =>
-    Bidding(dealer: 0, current, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss)) with { AskedSeats = [0, 1, 2] };
+    Bidding(dealer: 0, current, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss)) with { AskedSeats = [0, 1, 2], AnswerSeconds = 3 };
 
   /// <summary>The mock-up's moment: Ana deals; Ben bid 2, Cy passed, Dee bid 3, and it is Ana's bid.</summary>
   public static GameResponse AnasBidToBeatThree() =>
