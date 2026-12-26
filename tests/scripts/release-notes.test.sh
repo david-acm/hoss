@@ -113,6 +113,21 @@ t_check_fails_a_long_title() {
   setup; note "$WORK/release-notes/2026-12-14-a.md" 2026-12-14-a "$(printf 'x%.0s' {1..61})" players
   notes_check release-notes; exit_is 1 && says "title"
 }
+t_check_fails_a_player_title_that_wraps_the_landing_card() {
+  # The newest players' note is the What's new card's headline: a second line pushes the landing page down.
+  setup; note "$WORK/release-notes/2026-12-26-a.md" 2026-12-26-a "$(printf 'x%.0s' {1..41})" players
+  notes_check release-notes; exit_is 1 && says "title is 41 characters: keep it to 40"
+}
+t_check_passes_a_player_title_of_40() {
+  setup; note "$WORK/release-notes/2026-12-26-a.md" 2026-12-26-a "$(printf 'x%.0s' {1..40})" players
+  notes_check release-notes; exit_is 0
+}
+t_check_passes_a_longer_title_off_the_card() {
+  # A testers' note is never on the card, and the players' notes from before the limit are no longer the newest.
+  setup; note "$WORK/release-notes/2026-12-26-a.md" 2026-12-26-a "$(printf 'x%.0s' {1..60})" testers
+  note "$WORK/release-notes/2026-12-16-b.md" 2026-12-16-b "$(printf 'x%.0s' {1..53})" players
+  notes_check release-notes; exit_is 0
+}
 t_check_fails_a_comment_in_front_matter() {
   setup; note "$WORK/release-notes/2026-12-14-a.md" "2026-12-14-a      # = file name" "Title" players
   notes_check release-notes; exit_is 1 && says "comment"
