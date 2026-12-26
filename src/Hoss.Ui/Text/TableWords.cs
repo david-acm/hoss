@@ -373,6 +373,10 @@ public sealed record TableWords
   public required string NotPlayable { get; init; }
   public required string Playable { get; init; }
 
+  /// <summary>Before your turn: a card you may choose for it, and the one you chose (never "playable": it isn't your turn).</summary>
+  public required string Choosable { get; init; }
+  public required string ChosenEarly { get; init; }
+
   // The hand summary.
 
   /// <summary>(ours, made): "WE MADE IT!", "SET!", "THEY MADE IT", "THEY'RE SET!".</summary>

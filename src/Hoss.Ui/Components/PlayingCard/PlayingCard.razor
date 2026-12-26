@@ -85,6 +85,10 @@ else
   [Parameter]
   public CardState State { get; set; }
 
+  /// <summary>The card is offered before your turn: read out as a choice for it, not as playable now.</summary>
+  [Parameter]
+  public bool Early { get; set; }
+
   /// <summary>Ringed: the card winning the trick so far (or the one that won it).</summary>
   [Parameter]
   public bool Winning { get; set; }

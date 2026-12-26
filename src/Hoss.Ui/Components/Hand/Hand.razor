@@ -41,6 +41,13 @@
   [Parameter]
   public IReadOnlySet<Card>? Playable { get; set; }
 
+  /// <summary>
+  /// It isn't your turn yet: <see cref="Playable"/> is what you may choose for it. A tap chooses a card or lets it go and
+  /// never plays it, and the hand isn't marked as the control for a move.
+  /// </summary>
+  [Parameter]
+  public bool Early { get; set; }
+
   [Parameter]
   public bool Guided { get; set; }
 

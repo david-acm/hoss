@@ -100,6 +100,18 @@ public sealed class TableView
   /// <summary>The cards the viewer may play right now, as the server sent them; empty when it isn't their turn to play.</summary>
   public IReadOnlySet<Card> Playable { get; }
 
+  /// <summary>
+  /// The viewer may choose a card before their turn: tricks are being played, they play this hand, and it is someone else's
+  /// move. Only a choice: it stays on this screen, and the card is played on their turn, by their tap.
+  /// </summary>
+  public bool MayChooseEarly => false;
+
+  /// <summary>
+  /// The cards the viewer may choose now: on their turn the ones they may play; before it (<see cref="MayChooseEarly"/>) the
+  /// ones the suit led leaves them (<see cref="GameResponse.NextPlays"/>), or, while nothing is ruled out yet, every card.
+  /// </summary>
+  public IReadOnlySet<Card> Choosable => Playable;
+
   public PlayerView? At(int seat) => Game.Players.FirstOrDefault(p => p.Seat == seat);
 
   public SeatPosition PositionOf(int seat) => (SeatPosition)((seat - MySeat + Seat.Count) % Seat.Count);

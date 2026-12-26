@@ -188,6 +188,8 @@ public sealed partial record Words
     NotPlayableNow = ", not playable now",
     NotPlayable = ", not playable",
     Playable = ", playable",
+    Choosable = ", you can choose it for your turn",
+    ChosenEarly = ", chosen for your turn",
     Headline = (ours, made) => (ours, made) switch
     {
       (true, true) => "WE MADE IT!",
