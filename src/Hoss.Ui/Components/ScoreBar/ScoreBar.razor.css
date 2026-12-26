@@ -4,8 +4,8 @@
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  /* The right end is the corner bar's (Layout/CornerBar: three 44px buttons) + the gap. */
-  padding-right: calc(3 * 44px + 6px);
+  /* The right end is the corner bar's (Layout/CornerBar: three 44px buttons) and the pill's (two), each after a gap. */
+  padding-right: calc(3 * 44px + 6px + 2 * 44px + 8px);
 }
 
 .score {
@@ -53,13 +53,14 @@
   width: 12px;
 }
 
-/* The round buttons at the bar's right end (Leave game, ⓘ): one pill with the corner bar's look (Layout/CornerBar),
-   its edge an outline so it takes no width. It takes the free space, so the buttons sit at the right end even when the
-   score itself is hidden (desktop). */
+/* The round buttons (Leave game, ⓘ): one pill with the corner bar's look (Layout/CornerBar), its edge an outline so it
+   takes no width. Fixed just left of the corner bar by the same offsets (HossThemeProvider), not laid out in this bar:
+   in the flow it followed the table's column and the score's height, and drifted off the corner bar's line on a tablet. */
 .corners {
+  position: fixed;
+  top: var(--hoss-corner-top);
+  right: calc(var(--hoss-corner-side) + var(--hoss-safe-right) / var(--hoss-zoom) + 3 * 44px + 6px);
   display: flex;
-  flex: none;
-  margin-left: auto;
   border-radius: var(--hoss-radius-pill);
   background: var(--hoss-surface);
   outline-width: 1.5px;
