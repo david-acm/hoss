@@ -28,7 +28,7 @@ public static class HossEvents
     /// </summary>
     public record HandDealt(int HandNumber, Seat Dealer, IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands);
 
-    /// <summary>A player bid (Pass is a bid). <see cref="BidOrder"/> says who bids next.</summary>
+    /// <summary>A player bid (Pass is a bid). <see cref="BidOrder"/> says who may bid next.</summary>
     public record BidPlaced(PlayerId PlayerId, Bid Bid);
 
     /// <summary>Nobody is left to bid; the highest bidder won and names trump next.</summary>

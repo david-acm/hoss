@@ -19,7 +19,8 @@ public static class BidRules
       return new DoubleHossNotAllowed(player);
 
     var highest = placed.DefaultIfEmpty(Bid.Pass).Max();
-    if (bid != Bid.Pass && bid <= highest)
+    // Both opponents of a Hoss may go Double Hoss: the later one takes it from the first (rule 5).
+    if (bid is not (Bid.Pass or Bid.DoubleHoss) && bid <= highest)
       return new BidTooLow(bid, highest);
 
     if (bid == Bid.Pass && isDealer && highest == Bid.Pass)

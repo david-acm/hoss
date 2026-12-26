@@ -44,13 +44,16 @@ the game end at 31 — a whole game can be played — and a rematch.
 - If the first three pass, the dealer may not pass and must bid at least 1 (decision 4).
 - **Hoss** (going alone): see decisions 1, 6, 7 and 8. A Hoss ends the round of bids, except that either
   opponent of the caller may still answer it with a Double Hoss (decision 5).
-  - Turn order: each opponent is asked once, clockwise from the caller, whoever deals and whether or not
-    they have already bid or passed, with Pass or Double Hoss as the only choices (any other bid is not
-    higher than the Hoss). The caller's partner is not asked. Bidding ends at the first Double Hoss, which
-    nobody can top, or when both opponents have passed. *Implementation choice (not an owner decision):*
-    the clockwise order, as in the rest of the bidding.
+  - Both opponents are asked at the same time, whoever deals and whether or not they have already bid or
+    passed, with Pass or Double Hoss as the only choices (any other bid is not higher than the Hoss). They
+    answer in either order. The caller's partner is not asked. Bidding ends when both have answered: with no
+    Double Hoss the Hoss stands, and if both call Double Hoss the later one gets it.
+  - *Implementation choices (not owner decisions):* an answer is shown to the table as it is made, like any
+    bid, so the opponent still to answer sees it; each opponent answers once and can't change it. "Later" is
+    the order in which the server takes the answers. An opponent who never answers holds the game, as on any
+    move, and one who left holds it until a bot takes the seat or they come back (decision 13).
   - The Hoss or Double Hoss winner goes alone; their partner sits out the hand.
-- The highest bid wins; ties are impossible because bids strictly increase.
+- The highest bid wins. Bids strictly increase, so the only tie is two Double Hosses: the later one wins.
 
 ## 6. Trump
 - The bid winner names trump; any suit.
@@ -117,7 +120,7 @@ These replace the "Open rule decisions" list. Legacy behaviour differs where not
 2. **Defenders score 0.** Only the bidding team's score changes in a hand.
 3. **Made bid scores the tricks taken** (bid 3, take 4 → +4). A set bid scores −bid.
 4. **All pass → "stick the dealer":** the dealer bids last and may not pass if the three before passed; must bid at least 1. (Legacy: first bidder "won" with a Pass.)
-5. **Double Hoss (24) is kept, as an overcall (changed 2026-12-25):** "Any opponent" of the player who called Hoss, not just the dealer, and only **after that Hoss**. An opponent who already bid or passed may still answer it, and so may the opponents of a dealer who calls Hoss. The overcalled Hoss is cancelled; that team defends and scores 0. The player who called the Double Hoss plays alone; taking one card from their partner is **optional** (partner sits out either way). +24 for all 6 tricks, otherwise −24. This replaces the earlier decision (2026-12-12) that only the dealer could overcall; games stored before the change replay as they were played.
+5. **Double Hoss (24) is kept, as an overcall (changed 2026-12-25):** "Any opponent" of the player who called Hoss, not just the dealer, and only **after that Hoss**. An opponent who already bid or passed may still answer it, and so may the opponents of a dealer who calls Hoss. "Everyone is asked at the same time but only the last one to opt in the double hoss gets it": both opponents are asked together, and when both call Double Hoss the later one gets it. The overcalled Hoss is cancelled; that team defends and scores 0. The player who gets the Double Hoss plays alone; taking one card from their partner is **optional** (partner sits out either way). +24 for all 6 tricks, otherwise −24. This replaces the earlier decision (2026-12-12) that only the dealer could overcall; games stored before the change replay as they were played.
 6. **Overcalling a Hoss:** only via rule 5 (an opponent's Double Hoss). Otherwise nobody bids after a Hoss.
 7. **Regular Hoss:** taking a card from the partner is **optional** (if taken, the hosser discards one); the partner sits out either way. (Legacy: always takes one.) *Clarified:* "The card exchange happens in the same move. The hoss caller needs to select a card to get rid of before accepting the new card."
 8. **Partner's card (updated):** the hosser asks for either **"your best ♥/♦/♠/♣"** (a named suit) or **"your best card"**.

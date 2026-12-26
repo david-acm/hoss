@@ -8,9 +8,10 @@ public static class PlaceBidDecider
   /// <summary>
   /// Once round the table, starting left of the dealer; the dealer bids last (rule 10). A bid is Pass or
   /// strictly higher than every earlier bid. If the first three pass, the dealer must bid (rule 4). After
-  /// the dealer's bid the highest bidder wins the bidding. A Hoss stops the round: only the caller's two
-  /// opponents still answer it, each once and even if they have already bid, with Pass or the Double Hoss
-  /// overcall (rules 5, 6); <see cref="BidOrder"/> says whose turn that makes it, or that bidding is over.
+  /// the dealer's bid the highest bidder wins the bidding. A Hoss stops the round: the caller's two opponents
+  /// are asked at the same time, each to answer once, in either order and even if they have already bid, with Pass or
+  /// the Double Hoss overcall (rules 5, 6). When both go Double Hoss, the later one gets it (<see cref="BidOrder"/>);
+  /// two answers sent together are taken in the order the game's stream accepts them.
   /// A Hoss or Double Hoss winner goes alone and their partner sits out (<see cref="V1.PlayingAlone"/>).
   /// </summary>
   public static IReadOnlyList<object> Decide(PlaceBid command, HossGame state)
@@ -25,7 +26,7 @@ public static class PlaceBidDecider
     if (state.Stage != GameStage.Bidding)
       return [new WrongStage(GameStage.Bidding, state.Stage)];
 
-    if (player.Seat != state.CurrentSeat)
+    if (!state.ToMove.Contains(player.Seat))
       return [new NotYourTurn(command.PlayerId, state.CurrentSeat!.Value)];
 
     var isDealer = player.Seat == state.Dealer;
@@ -34,11 +35,10 @@ public static class PlaceBidDecider
 
     var placed = new V1.BidPlaced(command.PlayerId, command.Bid);
     var bids = state.Apply(placed).Bids;
-    if (BidOrder.Next(state.Dealer!.Value, bids) is not null)
+    if (BidOrder.Asked(state.Dealer!.Value, bids).Count > 0)
       return [placed];
 
-    // Bids strictly increase, so the highest is unique; the stuck dealer guarantees it is not a Pass.
-    var winner = bids.MaxBy(b => b.Bid)!;
+    var winner = BidOrder.Winner(bids);
     var won = new V1.BiddingWon(winner.PlayerId, winner.Bid);
     if (winner.Bid is not (Bid.Hoss or Bid.DoubleHoss))
       return [placed, won];

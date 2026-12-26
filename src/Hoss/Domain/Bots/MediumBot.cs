@@ -30,6 +30,8 @@ public static class MediumBot
   private static Bid Bid(BotView view)
   {
     var legal = view.LegalBids;
+    if (view.PartnerHasTheDoubleHoss)       // calling it too would take it from its partner
+      return Domain.Bid.Pass;
     var lone = LoneStrength(view.Hand);
     if (legal.Contains(Domain.Bid.DoubleHoss))
       return lone.Losers == 0 || (lone.Losers == 1 && lone.Trumps >= 5) ? Domain.Bid.DoubleHoss : Choose(legal, Domain.Bid.Pass);

@@ -1,32 +1,36 @@
 namespace Hoss.Domain;
 
 /// <summary>
-/// Whose turn it is to bid (section 5). Bids go once round the table from left of the dealer. A Hoss stops that round:
-/// from then on only the caller's two opponents are asked, clockwise from the caller, each once, whether or not they have
-/// already bid (decision 5). A Double Hoss ends the bidding. The one place that says so: <see cref="HossGame"/> moves the
-/// turn by it, and the PlaceBid decider ends the bidding when nobody is left to ask.
+/// Who may bid now (section 5). Bids go once round the table from left of the dealer. A Hoss stops that round: from then on
+/// the caller's two opponents are asked at the same time, each to answer once, whether or not they have already bid
+/// (decision 5). The bidding ends when both have answered, and the last Double Hoss gets it. The one place that says so:
+/// <see cref="HossGame.ToMove"/> reads it, and the PlaceBid decider ends the bidding when nobody is left to ask.
 /// </summary>
 public static class BidOrder
 {
-  /// <summary>The seat to bid after <paramref name="bids"/> (this hand's, in bidding order), or null when bidding is over.</summary>
-  public static Seat? Next(Seat dealer, IReadOnlyList<PlacedBid> bids)
+  /// <summary>
+  /// The seats asked to bid after <paramref name="bids"/> (this hand's, in the order they were made): one as the bids go
+  /// round, after a Hoss each opponent still to answer (clockwise from the caller), none when bidding is over.
+  /// </summary>
+  public static IReadOnlyList<Seat> Asked(Seat dealer, IReadOnlyList<PlacedBid> bids)
   {
     if (bids.Count == 0)
-      return dealer.Next();
-
-    if (bids.Any(b => b.Bid == Bid.DoubleHoss))
-      return null;
+      return [dealer.Next()];
 
     if (bids.FirstOrDefault(b => b.Bid == Bid.Hoss) is { } hoss)
     {
-      // Seats alternate teams, so the opponents sit either side of the caller. Read from the answers given, not from the
-      // last seat: a hand stored before December 25, 2026 may have asked the dealer first.
       var answered = bids.SkipWhile(b => b != hoss).Skip(1).Select(b => b.Seat).ToHashSet();
-      Seat[] opponents = [hoss.Seat.Next(), hoss.Seat.Next().Next().Next()];
-      return opponents.Where(seat => !answered.Contains(seat)).Cast<Seat?>().FirstOrDefault();
+      Seat[] opponents = [hoss.Seat.Next(), hoss.Seat.Next().Next().Next()];   // seats alternate teams: either side of the caller
+      return [.. opponents.Where(seat => !answered.Contains(seat))];
     }
 
     var last = bids[^1].Seat;
-    return last == dealer ? null : last.Next();
+    return last == dealer ? [] : [last.Next()];
   }
+
+  /// <summary>
+  /// The bid that wins once bidding is over: the highest, and of two Double Hosses the later one. Any other bid is strictly
+  /// higher than those before it, and the stuck dealer guarantees it is not a Pass.
+  /// </summary>
+  public static PlacedBid Winner(IReadOnlyList<PlacedBid> bids) => bids.Last(b => b.Bid == bids.Max(other => other.Bid));
 }

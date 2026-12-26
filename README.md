@@ -51,8 +51,9 @@ On a laptop or a big screen the whole table opens up, with the score, the bids a
 - **Two teams of two**, partners sitting across from each other: **us** against **them**.
 - **Bid how many of the six tricks your team will take**: 1 to 6, or pass. Each bid must beat the last, and
   the dealer bids last. If the other three pass, the dealer is stuck and must bid at least 1.
-- **Go Hoss** (12) and you promise to take **all six tricks alone** while your partner sits out. Either
-  opponent can top it with a **Double Hoss** (24), even one who has already bid or passed.
+- **Go Hoss** (12) and you promise to take **all six tricks alone** while your partner sits out. Both
+  opponents are then asked at once, even one who has already bid or passed: either can top it with a
+  **Double Hoss** (24), and if both do, the last to call it gets it.
 - **Name trump.** The bid winner picks a suit and leads the first trick. The Jack of trump is the **right bar**,
   the highest card. The Jack of the same colour is the **left bar**, second highest, and it counts as trump.
 - **The swap.** Going Hoss, you may ask your partner for their best card (or best of a suit) and give up one of

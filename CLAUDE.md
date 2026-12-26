@@ -35,8 +35,8 @@ src/Hoss.Shared/              plain net10.0, no packages (ADR 0008): what the se
                               Device: the X-Hoss-Device header)
 src/Hoss/                     core: the rest of the domain + slices (references Hoss.Shared, Polecat/Wolverine, ASP.NET
                               shared framework)
-  Domain/                     Deck, Trick, ActiveSeats, BidOrder (whose turn it is to bid; after a Hoss each opponent of the caller,
-                              in turn), Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat token), HossEvents (V1, V2),
+  Domain/                     Deck, Trick, ActiveSeats, BidOrder (who may bid now: after a Hoss both opponents of the caller at once,
+                              the last Double Hoss gets it), Seating, HossGame (snapshot; SeatedPlayer.Proves checks a seat token), HossEvents (V1, V2),
                               FeedbackEvents
   Features/<Slice>/           one folder per slice: <Command>Decider.cs, <Command>Endpoint.cs (its records are in
                               Hoss.Shared)

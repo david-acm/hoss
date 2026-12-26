@@ -396,7 +396,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       && pushedMine.Seat == mine.Seat
       && pushedMine.Cards == shown.Hand.Count
       && pushed.PartnerAsk == shown.PartnerAsk
-      && pushed.CurrentSeat != mine.Seat
+      && pushed.CurrentSeat != mine.Seat && !pushed.AskedSeats.Contains(mine.Seat)
       && (!InTheLoneHand(shown, mine.Seat) && !InTheLoneHand(pushed, mine.Seat) || pushed.TricksTaken is { NorthSouth: > 0 } or { EastWest: > 0 });
   }
 

@@ -9,8 +9,8 @@ namespace Hoss.Domain.Bots;
 /// <item>Bidding: for each suit as trump it estimates how many tricks its side takes and how often a lone hand (with the
 /// partner's best trump) takes all six, over guessed deals that fit the bids made so far (<see cref="Auction"/>: an
 /// opponent's bid means a strong hand there, a pass a weaker one); it bids the least that wins as the dealer, otherwise
-/// the highest it is three times in four sure to make, goes Hoss or Double Hoss when that pays better, and passes when
-/// even the least bid would lose points on average.</item>
+/// the highest it is three times in four sure to make, goes Hoss or Double Hoss when that pays better (never over its
+/// partner's Double Hoss), and passes when even the least bid would lose points on average.</item>
 /// <item>Trump: the suit that scores best for the bid it won.</item>
 /// <item>The Hoss exchange: the ask and discard that most often take all six tricks over guessed deals that fit the
 /// auction; giving, it gives as Medium does (the best card of what was asked), which is what a lone player counts
@@ -66,6 +66,8 @@ public static class HardBot
   private static Bid Bid(BotView view, List<Outlook> outlook)
   {
     var legal = view.LegalBids;
+    if (view.PartnerHasTheDoubleHoss)   // calling it too would take it from its partner
+      return Domain.Bid.Pass;
     var lone = outlook.Max(o => o.AllSix);
 
     if (legal.Contains(Domain.Bid.DoubleHoss))

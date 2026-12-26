@@ -76,7 +76,13 @@ public sealed record TableWords
   /// <summary>"Waiting for Dee to bid": the seat the table waits on, for the stage at hand.</summary>
   public required Func<string, GameStage, string> WaitingFor { get; init; }
 
+  /// <summary>"Waiting for Dee and Ben to bid": both opponents of a Hoss, asked at the same time.</summary>
+  public required Func<string, string, string> WaitingForBoth { get; init; }
+
   public required string OvercallOrPass { get; init; }
+
+  /// <summary>Your partner already went Double Hoss over the Hoss: calling it too takes it from them.</summary>
+  public required string TakeOverOrPass { get; init; }
 
   /// <summary>"Beat 3".</summary>
   public required Func<int, string> Beat { get; init; }

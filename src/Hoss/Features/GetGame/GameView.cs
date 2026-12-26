@@ -34,7 +34,8 @@ public static class GameView
     Stage = game.Stage,
     HandNumber = game.HandNumber,
     Dealer = game.Dealer?.Number,
-    CurrentSeat = game.CurrentSeat?.Number,
+    CurrentSeat = (MoverOf(game, viewer, GameStage.Bidding)?.Seat ?? game.CurrentSeat)?.Number,
+    AskedSeats = game.Stage == GameStage.Bidding ? [.. game.ToMove.Select(seat => seat.Number)] : [],
     Bids = [.. game.Bids.Select(ToView)],
     WinningBid = game.WinningBid is { } won ? ToView(won) : null,
     Scores = new ScoresView(game.Scores.NorthSouth, game.Scores.EastWest),
@@ -67,7 +68,7 @@ public static class GameView
 
   /// <summary>The viewer, when the game is at <paramref name="stage"/> and the move is theirs (seated, not away): only they get its legal options.</summary>
   private static SeatedPlayer? MoverOf(HossGame game, PlayerId? viewer, GameStage stage) =>
-    viewer is { } id && game.Stage == stage && game.Player(id) is { Left: false } player && game.CurrentSeat == player.Seat ? player : null;
+    viewer is { } id && game.Stage == stage && game.Player(id) is { Left: false } player && game.ToMove.Contains(player.Seat) ? player : null;
 
   // A scored hand only (HossGame keeps nothing else here): every seat, and the swap without the discard.
   private static DealView ToView(DealtHand deal) => new(deal.HandNumber, deal.Dealer.Number,

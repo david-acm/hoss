@@ -78,6 +78,16 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   public Seat? CurrentSeat { get; init; }
 
   /// <summary>
+  /// Every seat that may move now: <see cref="CurrentSeat"/> alone, except that after a Hoss both of the caller's opponents
+  /// are asked at the same time (<see cref="BidOrder"/>), and <see cref="CurrentSeat"/> is the first of them.
+  /// </summary>
+  [JsonIgnore]
+  public IReadOnlyList<Seat> ToMove =>
+    Stage == GameStage.Bidding && Dealer is { } dealer ? BidOrder.Asked(dealer, Bids)
+    : CurrentSeat is { } seat ? [seat]
+    : [];
+
+  /// <summary>
   /// Each seat's cards. Empty until the deal and between hands; never sent to a client as is — <c>GameView</c> redacts it.
   /// </summary>
   public IReadOnlyDictionary<Seat, IReadOnlyList<Card>> Hands { get; init; } = new Dictionary<Seat, IReadOnlyList<Card>>();
@@ -211,9 +221,9 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
 
   public HossGame Apply(V1.BidPlaced e)
   {
-    // Nobody left to bid (null): bidding is over, and BiddingWon, in the same append, gives the winner the turn.
+    // Nobody left to ask (null): bidding is over, and BiddingWon, in the same append, gives the winner the turn.
     IReadOnlyList<PlacedBid> bids = [.. Bids, new PlacedBid(e.PlayerId, Player(e.PlayerId)!.Seat, e.Bid)];
-    return this with { Bids = bids, CurrentSeat = BidOrder.Next(Dealer!.Value, bids) };
+    return this with { Bids = bids, CurrentSeat = BidOrder.Asked(Dealer!.Value, bids) is [var next, ..] ? next : null };
   }
 
   public HossGame Apply(V1.BiddingWon e)

@@ -20,7 +20,17 @@ public record GameResponse(int GameId, IReadOnlyList<PlayerView> Players, bool E
 
   public int? Dealer { get; init; }
 
+  /// <summary>
+  /// Whose move it is. After a Hoss both opponents may answer (<see cref="AskedSeats"/>): each of them reads their own seat
+  /// here, so an app that knows only this field offers them their bid; everyone else, and the push, reads the first of them.
+  /// </summary>
   public int? CurrentSeat { get; init; }
+
+  /// <summary>
+  /// While bidding, every seat asked to bid now: one as the bids go round, and after a Hoss each of the caller's opponents
+  /// still to answer. Empty outside bidding. Public: the same in every view and the push.
+  /// </summary>
+  public IReadOnlyList<int> AskedSeats { get; init; } = [];
 
   public IReadOnlyList<BidView> Bids { get; init; } = [];
 

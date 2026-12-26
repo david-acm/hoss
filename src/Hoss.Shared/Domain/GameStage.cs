@@ -12,7 +12,7 @@ public enum GameStage
   /// <summary>Four seated and ready (or a hand just ended): waiting for the dealer to deal.</summary>
   ReadyToDeal,
 
-  /// <summary>Cards are dealt; each seat bids once, starting left of the dealer, until a Hoss: then its opponents answer it.</summary>
+  /// <summary>Cards are dealt; each seat bids once, starting left of the dealer, until a Hoss: then both its opponents answer it, in either order.</summary>
   Bidding,
 
   /// <summary>Bidding is won; the winner names trump.</summary>

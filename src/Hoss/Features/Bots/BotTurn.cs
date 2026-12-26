@@ -28,13 +28,18 @@ public record BotTurn(int GameId, Seat Seat, long Version)
   /// </summary>
   public Random Dice() => new(unchecked((GameId * 1_000_003) ^ (int)(Version * 7_919) ^ (Seat.Number * 104_729)));
 
-  /// <summary>The bot turn due now, or null when a human (or nobody) is to move.</summary>
-  public static BotTurn? Due(HossGame game) =>
-    game.CurrentSeat is { } seat
-    && game.Players.FirstOrDefault(p => p.Seat == seat) is { Bot: not null }
-    && BotView.DecisionFor(game, seat) is not null
-      ? new BotTurn(game.GameId.Value, seat, game.Version)
-      : null;
+  /// <summary>
+  /// The bot turn due now, or null when only humans (or nobody) are to move. After a Hoss both opponents are asked at once:
+  /// a bot among them answers in its own time, whether or not the person beside it has; of two bots, one answers and the
+  /// change that makes brings the other's turn.
+  /// </summary>
+  public static BotTurn? Due(HossGame game)
+  {
+    foreach (var seat in game.ToMove)
+      if (game.Players.FirstOrDefault(p => p.Seat == seat) is { Bot: not null } && BotView.DecisionFor(game, seat) is not null)
+        return new BotTurn(game.GameId.Value, seat, game.Version);
+    return null;
+  }
 
   /// <summary>
   /// How long to wait before this game's due bot moves: the deal after a scored hand waits
