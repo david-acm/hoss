@@ -79,8 +79,9 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
 
     var tracked = await TrackAsync(async () =>
     {
-      await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Hoss);
-      await Host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.DoubleHoss);
+      // Not BidAsync, which would wait for the Hoss's time to run out before Bob answers.
+      await Host.Scenario(s => s.Post.Json(new BidRequest(Bid.Hoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Cid.PlayerId}/bids"));
+      await Host.Scenario(s => s.Post.Json(new BidRequest(Bid.DoubleHoss)).ToUrl($"/api/games/{table.GameId}/players/{table.Bob.PlayerId}/bids"));
     });
 
     tracked.Executed.MessagesOf<BotTurn>().Should().NotBeEmpty();
