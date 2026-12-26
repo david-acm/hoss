@@ -55,6 +55,48 @@ public class GameViewResultsShould
   }
 
   [Fact]
+  public void Give_the_seats_still_to_play_the_cards_that_will_follow_the_suit_led()
+  {
+    GameView.For(DeeToFollowHearts, viewer: Ann).NextPlays.Should().BeEquivalentTo(Cards("JH"));
+    GameView.For(DeeToFollowHearts, viewer: Bob).NextPlays.Should().BeEquivalentTo(Cards("QH"));
+  }
+
+  [Fact]
+  public void Give_a_seat_still_to_play_every_card_when_it_cannot_follow()
+  {
+    // Trick 4: Ann led JC (the left bar: a spade); Dee holds 10C QD 10H, so no trump, and Bob is to play.
+    var game = Given([.. PlayingSpades, .. SpadesTricks(3), Played(Ann, "JC")]);
+
+    GameView.For(game, viewer: Dee).NextPlays.Should().BeEquivalentTo(Cards("10C QD 10H"));
+  }
+
+  [Fact]
+  public void Give_no_next_plays_before_a_card_is_led_on_the_seats_own_move_or_once_it_has_played()
+  {
+    GameView.For(Given(PlayingSpades), viewer: Ann).NextPlays.Should().BeEmpty("Cid has not led yet: nothing is ruled out");
+    GameView.For(Given([.. PlayingSpades, .. SpadesTricks(1)]), viewer: Ann).NextPlays.Should().BeEmpty("nor between tricks");
+    GameView.For(DeeToFollowHearts, viewer: Dee).NextPlays.Should().BeEmpty("it is Dee's move: LegalPlays says it");
+    GameView.For(DeeToFollowHearts, viewer: Cid).NextPlays.Should().BeEmpty("Cid has played to this trick");
+  }
+
+  [Fact]
+  public void Give_no_next_plays_to_anyone_but_the_seat_itself()
+  {
+    GameView.For(DeeToFollowHearts, viewer: null).NextPlays.Should().BeEmpty("the push and a spectator see nobody's cards");
+    GameView.For(DeeToFollowHearts, viewer: new PlayerId(99)).NextPlays.Should().BeEmpty();
+    GameView.For(Given([.. PlayingSpades, .. SpadesTricks(1), Played(Cid, "KH"), Left(Ann, 0)]), viewer: Ann).NextPlays.Should().BeEmpty("Ann left");
+  }
+
+  [Fact]
+  public void Give_next_plays_against_a_lone_player_but_none_to_the_partner_sitting_out()
+  {
+    var game = Given([.. AnnPlaysAloneSpades, Played(Ann, "JC")]);
+
+    GameView.For(game, viewer: Dee).NextPlays.Should().BeEquivalentTo(Cards("QS"));
+    GameView.For(game, viewer: Cid).NextPlays.Should().BeEmpty("Cid sits this hand out");
+  }
+
+  [Fact]
   public void Give_the_first_bidder_every_bid_but_double_hoss()
   {
     GameView.For(After(), viewer: Cid).LegalBids.Should().Equal(
