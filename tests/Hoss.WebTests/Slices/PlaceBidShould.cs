@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features;
+using Hoss.Features.Bots;
 using Hoss.Features.PlaceBid;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Mvc;
@@ -65,6 +66,34 @@ public class PlaceBidShould(AppFixture fixture) : IntegrationTest(fixture)
     snapshot.LoneSeat.Should().Be(new Seat(3));
     snapshot.SittingOut.Should().Be(new Seat(1));
     tracked.SingleGameChanged().Should().Be(new GameChanged(table.GameId));
+  }
+
+  /// <summary>Rule 5's 3 seconds: nobody answers Cid's Hoss but Bob, so Dee passes when the time is up and Bob goes alone.</summary>
+  [Fact]
+  public async Task Pass_for_an_opponent_who_has_not_answered_a_Hoss_in_time()
+  {
+    var limit = TimeSpan.FromMilliseconds(600);
+    LimitHossAnswers(limit);
+    var table = await Host.ReadyTableAsync();
+    await Host.DealAsync(table.GameId, table.Bob.PlayerId);
+
+    var tracked = await TrackAsync(async () =>
+    {
+      await Host.BidAsync(table.GameId, table.Cid.PlayerId, Bid.Hoss);
+      await Host.BidAsync(table.GameId, table.Bob.PlayerId, Bid.DoubleHoss);
+    });
+
+    tracked.Executed.MessagesOf<BotTurn>().Should().NotBeEmpty();
+    (await EventsOf(table.GameId)).TakeLast(5).Should().Equal(
+      new V1.BidPlaced(new PlayerId(table.Cid.PlayerId), Bid.Hoss),
+      new V1.BidPlaced(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
+      new V1.BidPlaced(new PlayerId(table.Dee.PlayerId), Bid.Pass),
+      new V1.BiddingWon(new PlayerId(table.Bob.PlayerId), Bid.DoubleHoss),
+      new V1.PlayingAlone(new PlayerId(table.Bob.PlayerId), new Seat(3)));
+
+    // The time runs from the Hoss: Bob's answer does not start it again, and it is never cut short.
+    var times = await TimesOf(table.GameId);
+    (times[^1] - times[^5]).Should().BeGreaterThan(limit - TimeSpan.FromMilliseconds(50));
   }
 
   [Fact]

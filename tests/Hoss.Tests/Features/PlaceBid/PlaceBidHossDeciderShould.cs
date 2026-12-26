@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using static Hoss.Domain.HossEvents;
+using static Hoss.Tests.Lobby;
 using static Hoss.Tests.Table;
 
 namespace Hoss.Tests.Features.PlaceBid;
@@ -97,6 +98,32 @@ public class PlaceBidHossDeciderShould
   [InlineData(Bid.DoubleHoss, Bid.DoubleHoss)]
   public void Not_let_an_opponent_answer_twice(Bid first, Bid second) =>
     PlaceBid(After(Placed(Cid, Bid.Hoss), Placed(Dee, first)), Dee, second).Should().Equal(new NotYourTurn(Dee, BobSeat));
+
+  private static IReadOnlyList<object> TimeUp(HossGame state) => Hoss.Features.PlaceBid.PlaceBidDecider.TimeUp(state);
+
+  // Rule 5: 3 seconds to answer, then whoever has not answered passes.
+  [Fact]
+  public void Pass_for_both_opponents_when_the_time_is_up() =>
+    TimeUp(After(Placed(Cid, Bid.Hoss))).Should().Equal(
+      Placed(Dee, Bid.Pass), Placed(Bob, Bid.Pass), new V1.BiddingWon(Cid, Bid.Hoss), new V1.PlayingAlone(Cid, AnnSeat));
+
+  [Fact]
+  public void Keep_the_Double_Hoss_already_called_when_the_time_is_up() =>
+    TimeUp(After(Placed(Cid, Bid.Hoss), Placed(Bob, Bid.DoubleHoss))).Should().Equal(
+      Placed(Dee, Bid.Pass), new V1.BiddingWon(Bob, Bid.DoubleHoss), new V1.PlayingAlone(Bob, DeeSeat));
+
+  [Fact]
+  public void Pass_for_an_opponent_who_left_when_the_time_is_up() =>
+    TimeUp(After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass), new V1.PlayerLeft(Bob, BobSeat))).Should().Equal(
+      Placed(Bob, Bid.Pass), new V1.BiddingWon(Cid, Bid.Hoss), new V1.PlayingAlone(Cid, AnnSeat));
+
+  [Fact]
+  public void Have_no_time_limit_on_any_other_bid_or_once_the_bidding_is_over()
+  {
+    TimeUp(After()).Should().BeEmpty();
+    TimeUp(After(Placed(Cid, Bid.Six))).Should().BeEmpty();
+    TimeUp(Given(SelectingTrump)).Should().BeEmpty();
+  }
 
   [Fact]
   public void Not_let_an_opponent_bid_a_number_over_a_Hoss() =>

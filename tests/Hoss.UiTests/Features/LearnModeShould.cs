@@ -213,6 +213,20 @@ public sealed class LearnModeShould : UiTest
     cut.Find("[data-testid=bid-Four]").HasAttribute("disabled").Should().BeFalse("anything legal can still be bid");
   }
 
+  /// <summary>A Hoss has to be answered in 3 seconds, except by a learner: the table is held until they have.</summary>
+  [Fact]
+  public void HoldTheTableWhileTheLearnerAnswersAHoss()
+  {
+    FlagOn();
+    var cut = Table(BothAskedAboutDeesHoss(current: 0));
+    cut.WaitForAssertion(() => Hub.Holds.Select(h => h.Hold).Should().Equal(true));
+    cut.FindAll("[data-testid=answer-time]").Should().BeEmpty("the learner has time to read");
+
+    cut.InvokeAsync(() => MoveOnAsync(cut, Dealt(GameStage.SelectingTrump, dealer: 0, current: 3, hand: ["AH", "JH", "9C"]) with { WinningBid = new BidView(4, 3, Bid.Hoss) }));
+
+    cut.WaitForAssertion(() => Hub.Holds.Select(h => h.Hold).Should().Equal(true, false));
+  }
+
   [Fact]
   public void DropAStepWhoseMomentHasPassed()
   {

@@ -96,6 +96,7 @@ public sealed class AppFixture : IAsyncLifetime
         bots.DealDelay = TimeSpan.Zero;
         bots.FirstBidDelay = TimeSpan.Zero;
         bots.RevealDelay = TimeSpan.Zero;
+        bots.HossAnswerTime = TimeSpan.Zero;                                    // no limit: a test answers when it does
       });
     }));
     _flags = Host.Services.GetRequiredService<FeatureFlags>().All;
@@ -109,8 +110,13 @@ public sealed class AppFixture : IAsyncLifetime
     configuration[TableLimits.FriendsKey] = friends?.ToString(CultureInfo.InvariantCulture);
   }
 
+  /// <summary>The time limit on answering a Hoss, on the running host; each test starts with none.</summary>
+  public void LimitHossAnswers(TimeSpan limit) =>
+    Host.Services.GetRequiredService<IOptions<BotSettings>>().Value.HossAnswerTime = limit;
+
   public Task ResetAsync()
   {
+    LimitHossAnswers(TimeSpan.Zero);
     Hub.Clear();
     Seats.Clear();
     Logs.Clear();

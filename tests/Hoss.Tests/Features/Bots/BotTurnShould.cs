@@ -39,6 +39,34 @@ public class BotTurnShould
   }
 
   [Fact]
+  public void Run_out_of_time_for_the_people_asked_about_a_Hoss()
+  {
+    var asked = After(Placed(Cid, Bid.Hoss)) with { Version = 12 };
+    var bobLeft = After(Placed(Cid, Bid.Hoss), Placed(Dee, Bid.Pass));
+
+    BotTurn.TimeUp(asked).Should().Be(new BotTurn(Code.Value, new Seat(3), 12));
+    BotTurn.TimeUp(bobLeft)!.Seat.Should().Be(new Seat(1));
+  }
+
+  [Fact]
+  public void Have_no_time_to_run_out_when_no_Hoss_waits_for_a_person()
+  {
+    BotTurn.TimeUp(After(Placed(Cid, Bid.Five))).Should().BeNull("an ordinary bid has no time limit");
+    BotTurn.TimeUp(Given(SelectingTrump)).Should().BeNull();
+    BotTurn.TimeUp(Given(AnnAndThreeBots)).Should().BeNull();
+  }
+
+  [Fact]
+  public void Let_a_bot_answer_a_Hoss_before_the_persons_time_can_run_out()
+  {
+    var bots = AnnAndThreeBots.OfType<V1.BotSeated>().ToDictionary(b => b.Seat.Number, b => b.PlayerId);
+    object[] called = [.. AnnAndThreeBots, Dealt, Placed(bots[2], Bid.Pass), Placed(bots[3], Bid.Hoss)];
+
+    BotTurn.TimeUp(Given(called)).Should().BeNull("Bix (a bot) is still to answer, and does by itself");
+    BotTurn.TimeUp(Given([.. called, Placed(bots[2], Bid.Pass)]))!.Seat.Should().Be(new Seat(0));
+  }
+
+  [Fact]
   public void Not_be_due_in_the_lobby() =>
     BotTurn.Due(Given(AnnAndThreeBots.SkipLast(1).ToArray())).Should().BeNull();
 

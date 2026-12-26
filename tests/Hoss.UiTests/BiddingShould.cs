@@ -186,6 +186,20 @@ public sealed class BiddingShould : UiTest
   }
 
   [Fact]
+  public void RunABarOutWithTheTimeToAnswerAHoss()
+  {
+    var cut = Open(BothAskedAboutDeesHoss(current: 0));
+
+    var bar = cut.Find("[data-testid=bid-pad] [data-testid=answer-time]");
+    bar.GetAttribute("style").Should().Contain("--time-left: 3000ms");
+    bar.GetAttribute("aria-label").Should().Be("3 seconds to answer");
+  }
+
+  [Fact]
+  public void SetNoTimeLimitOnAnOrdinaryBid() =>
+    Open(AnasBidToBeatThree()).FindAll("[data-testid=answer-time]").Should().BeEmpty();
+
+  [Fact]
   public void ShowARefusedBidInTheStatusLine()
   {
     var cut = Open(AnasBidToBeatThree());

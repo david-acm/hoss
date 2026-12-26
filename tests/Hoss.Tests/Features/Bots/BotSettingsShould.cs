@@ -1,3 +1,4 @@
+using Hoss.Domain;
 using Hoss.Features.Bots;
 using Microsoft.Extensions.Configuration;
 
@@ -28,6 +29,16 @@ public class BotSettingsShould
   public void Wait_for_what_is_left_of_the_pairing_reveal_before_the_first_bid_of_a_game_by_default() =>
     // The reveal (about 2.24 s on wood) starts as the table opens; a bot dealer deals a move delay (1.1-1.5 s) later.
     new BotSettings().RevealDelay.Should().Be(TimeSpan.FromMilliseconds(1000));
+
+  [Fact]
+  public void Give_an_answer_to_a_Hoss_the_3_seconds_on_screen_and_half_a_second_for_the_network_by_default()
+  {
+    var settings = new BotSettings();
+
+    BidRules.HossAnswerTime.Should().Be(TimeSpan.FromSeconds(3));
+    settings.HossAnswerTime.Should().Be(TimeSpan.FromMilliseconds(3500));
+    (settings.MoveDelayMax * 2).Should().BeLessThan(settings.HossAnswerTime, "a bot whose wait starts again after the person's answer is still in time");
+  }
 
   [Fact]
   public void Bind_the_first_bid_and_reveal_delays_from_the_bots_section()
