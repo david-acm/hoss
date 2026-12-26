@@ -40,7 +40,7 @@ public sealed class AppVersionCeilingShould
   [Fact]
   public void Drop_a_recommended_version_above_the_released_one_too()
   {
-    var policy = Ceiling().Apply(new AppVersionPolicy("1.0.1", null));
+    var policy = Ceiling().Apply(new AppVersionPolicy("1.0.2", null));
 
     policy.Recommended.Should().BeNull();
     Warnings.Should().ContainSingle().Which.Properties["Key"].Should().Be(AppVersionPolicy.RecommendedKey);
@@ -58,6 +58,7 @@ public sealed class AppVersionCeilingShould
   }
 
   [Theory]
+  [InlineData("1.0.1", "1.0.1")]
   [InlineData("1.0", "1.0")]
   [InlineData("1.0.0", "0.9")]
   [InlineData(null, "1")]

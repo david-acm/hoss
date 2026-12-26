@@ -38,8 +38,9 @@ HOSS_APP_API_RELEASE="App Store 1.0 (build 9, abc1234)" HOSS_APP_API=write \
 
 It was seeded from TestFlight build 6 (d2de94d), which reported one break, the old AddBot route; it was re-recorded from
 TestFlight build 76 (61eff67), the build the internal testers keep installed, so the report is clean and a new break
-stands out. Since 2026-12-23 it is App Store 1.0 (build 112, 9fb86b2), the first build released in the App Store, and the
-switch is on.
+stands out. On 2026-12-23 it became App Store 1.0 (build 112, 9fb86b2), the first build released in the App Store, and the
+switch went on. It is now App Store 1.0.1 (build 132, ddd9cb7), which still covers 1.0: the two builds send and read the
+same, but for one more usage event name (`FamilyInviteTapped`) that 1.0.1 may send.
 
 **The check ("App API compatibility").** `AppApiCheckShould` (in `Hoss.WebTests`, on the integration host) reads the
 server's route table from ASP.NET's `EndpointDataSource`, where every Wolverine endpoint carries its `HttpChain`
