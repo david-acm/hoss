@@ -37,9 +37,17 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Hoss.Features.CreateGame.CreateGameEndpoint").SetTag("http.route", "/api/games").SetTag("http.request.method", "POST");
             try
             {
+                (var gameId, var result1) = Hoss.Features.CreateGame.CreateGameEndpoint.Before(_tablesFull, httpContext);
+                // Evaluate whether or not the execution should be stopped based on the IResult value
+                if (result1 != null && !(result1 is Wolverine.Http.WolverineContinue))
+                {
+                    await result1.ExecuteAsync(httpContext).ConfigureAwait(false);
+                    return;
+                }
+
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfCreateGameResponseAndProblemHttpResult, var startStream, var gameChanged) = Hoss.Features.CreateGame.CreateGameEndpoint.Post(_tablesFull, httpContext);
+                (var okOfCreateGameResponse, var startStream, var gameChanged) = Hoss.Features.CreateGame.CreateGameEndpoint.Post(gameId);
 
                 if (startStream != null)
                 {
@@ -56,7 +64,7 @@ namespace Internal.Generated.WolverineHandlers
                 // Save all pending changes to this Polecat session
                 await documentSession.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
 
-                await resultsOfOkOfCreateGameResponseAndProblemHttpResult.ExecuteAsync(httpContext).ConfigureAwait(false);
+                await okOfCreateGameResponse.ExecuteAsync(httpContext).ConfigureAwait(false);
                 
                 // Have to flush outgoing messages just in case Marten did nothing because of https://github.com/JasperFx/wolverine/issues/536
                 await Wolverine.Persistence.FlushOutgoingMessages.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);

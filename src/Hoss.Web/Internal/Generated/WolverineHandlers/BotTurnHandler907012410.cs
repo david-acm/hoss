@@ -47,7 +47,7 @@ namespace Internal.Generated.WolverineHandlers
             if (result_of_Assert == Wolverine.HandlerContinuation.Stop) return;
             
             // The actual message execution
-            (var outgoing1, var outgoing2) = Hoss.Features.Bots.BotTurnHandler.Handle(botTurn, stream_game.Aggregate, _shuffler, _turnMetrics, _botMetrics, _hossAnswerTime, context.Envelope, _loggerForMessage);
+            (var outgoing1, var outgoing2) = Hoss.Features.Bots.BotTurnHandler.Handle(botTurn, stream_game.Aggregate, _shuffler, _botMetrics, _hossAnswerTime, context.Envelope, _loggerForMessage);
 
             if (outgoing1 != null)
             {
@@ -67,6 +67,8 @@ namespace Internal.Generated.WolverineHandlers
             
             // Have to flush outgoing messages just in case Marten did nothing because of https://github.com/JasperFx/wolverine/issues/536
             await Wolverine.Persistence.FlushOutgoingMessages.FlushOutgoingMessagesAsync(context).ConfigureAwait(false);
+
+            Hoss.Features.Bots.BotTurnHandler.AfterCommit(stream_game.Aggregate, outgoing1, _turnMetrics);
         }
     }
 
