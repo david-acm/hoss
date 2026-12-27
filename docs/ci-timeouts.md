@@ -39,6 +39,9 @@ passed). The limit stays at 10 min; the suite went from three shards to four, ba
 (main ~340 s of tests a shard, ~435 s with #352's pacing). When a shard nears ~500 s again, rebalance or add a shard
 rather than raise the limit: the limit is what makes a hang fail in minutes.
 
+**And again (2026-12-27):** shard 4 took 460-597 s in that day's runs and was killed twice at 613 s: once with every test
+that ran passing, once while a failed test ran again. Five shards now, ~340-365 s of tests each.
+
 ## The limits
 
 - **`--blame-hang-timeout 5m --blame-hang-dump-type mini`** on every `dotnet test` in CI and on the live browser smoke.

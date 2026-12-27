@@ -129,14 +129,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await page.ClickAsync("[data-testid=learn-to-play]");
     await Assertions.Expect(page).ToHaveURLAsync(Lesson, new() { Timeout = 15_000 });
 
-    for (var look = 0; !await page.Locator("[data-testid=coach-ladder]").IsVisibleAsync(); look++)
-    {
-      look.Should().BeLessThan(80, "the lesson reaches the trump ladder");
-      if (await StepAsync(page) is { } step)
-        await AnswerAsync(page, step.Tip);
-      else
-        await MakeMyMoveAsync(page);
-    }
+    await ReachTheTrumpLadderAsync(page);
 
     // The ladder's two parts (the WebTests prove the bots wait meanwhile: LessonHoldShould).
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder][data-part=Trump]")).ToBeVisibleAsync();
@@ -155,7 +148,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
   /// <summary>
   /// Your trumps glow, without end, as the coach shows the trump ladder (#498): a card can be dragged all the same, one that
-  /// glows and one that doesn't, and a short drag let go over its own card is no tap.
+  /// glows and one that doesn't, and a short drag let go over its own card is no tap. The deal is always the
+  /// same (<see cref="SeededDeck"/>) and gives the learner no club, so nothing glows in the one lesson in ten where a bot names
+  /// clubs: another lesson is taken then, where the bots choose again.
   /// </summary>
   [Theory]
   [InlineData("wood")]
@@ -163,6 +158,13 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   public async Task LetTheCardsBeArrangedWhileTheCoachMakesThemGlow(string theme)
   {
     using var learn = app.WithFeature(HossFeatures.LearnMode);
+    for (var lesson = 1; !await ArrangedWhileGlowingAsync(theme); lesson++)
+      lesson.Should().BeLessThan(6, "in most lessons the learner holds a trump");
+  }
+
+  /// <summary>One lesson of <see cref="LetTheCardsBeArrangedWhileTheCoachMakesThemGlow"/>: false when the learner holds no trump.</summary>
+  private async Task<bool> ArrangedWhileGlowingAsync(string theme)
+  {
     await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
     var page = await context.NewPageAsync();
     page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
@@ -172,17 +174,15 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await page.ClickAsync("[data-testid=learn-to-play]");
     await Assertions.Expect(page).ToHaveURLAsync(Lesson, new() { Timeout = 15_000 });
 
-    // Until a card of the hand glows; the bots wait while the ladder is up, so the hand stays as it is.
-    var glowing = page.Locator("[data-testid=hand] > [data-coach=focus]");
-    for (var look = 0; await page.Locator("[data-testid=coach-ladder]").CountAsync() == 0 || await glowing.CountAsync() == 0; look++)
-    {
-      look.Should().BeLessThan(80, "the lesson makes a card glow");
-      if (await StepAsync(page) is { } step)
-        await AnswerAsync(page, step.Tip);
-      else
-        await MakeMyMoveAsync(page);
-    }
+    // The bots wait while the ladder is up, so the hand stays as it is.
+    await ReachTheTrumpLadderAsync(page);
     await SettledAsync(page);
+    var glowing = page.Locator("[data-testid=hand] > [data-coach=focus]");
+    if (await glowing.CountAsync() == 0)
+    {
+      await Assertions.Expect(page.Locator("[data-testid=hand] > [data-trump=true]")).ToHaveCountAsync(0);   // no trump, so rightly no glow
+      return false;
+    }
     (await glowing.First.EvaluateAsync<int>("card => card.getAnimations().length")).Should().Be(1, "it glows");
 
     var cards = page.Locator("[data-testid=hand] > [data-testid^=card-]");
@@ -211,6 +211,20 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     (await OrderAsync()).Should().Equal(order);
     await Assertions.Expect(page.Locator("[data-testid=hand] [data-state=selected]")).ToHaveCountAsync(0);
     await Assertions.Expect(glowing.First).ToBeVisibleAsync();
+    return true;
+  }
+
+  /// <summary>Plays the lesson until the trump ladder's first part is up, and leaves it up.</summary>
+  private static async Task ReachTheTrumpLadderAsync(IPage page)
+  {
+    for (var look = 0; !await page.Locator("[data-testid=coach-ladder]").IsVisibleAsync(); look++)
+    {
+      look.Should().BeLessThan(80, "the lesson reaches the trump ladder");
+      if (await StepAsync(page) is not { } step)
+        await MakeMyMoveAsync(page);
+      else if (step.Tip != "Ladder")   // it can come up between the two looks: answered, it would be gone
+        await AnswerAsync(page, step.Tip);
+    }
   }
 
   /// <summary>Every finite animation on the page has finished (the ladder's cards have landed).</summary>
@@ -242,18 +256,21 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await WaitForAsync(page, $"() => !document.querySelector('{here}')");
   }
 
-  /// <summary>An action step lights up one move: make it (a suit is then confirmed, a card then played).</summary>
+  /// <summary>
+  /// An action step lights up one move: make it (a suit is then confirmed, a card then played). The step can come up over 2 s
+  /// before its buttons show: the bid pad waits for the deal to land, the suits for the bids to be gathered (StageTiming).
+  /// </summary>
   private static async Task FollowTheSuggestionAsync(IPage page)
   {
     try
     {
       var focus = page.Locator("[data-coach=focus]").First;
-      var id = await focus.GetAttributeAsync("data-testid", new() { Timeout = 2_000 }) ?? "";
-      await focus.ClickAsync(new() { Timeout = 2_000 });
+      var id = await focus.GetAttributeAsync("data-testid", new() { Timeout = 5_000 }) ?? "";
+      await focus.ClickAsync(new() { Timeout = 5_000 });
       if (id.StartsWith("trump-suit-", StringComparison.Ordinal))
-        await page.Locator("[data-testid=confirm-trump]").ClickAsync(new() { Timeout = 2_000 });
+        await page.Locator("[data-testid=confirm-trump]").ClickAsync(new() { Timeout = 5_000 });
       else if (id.StartsWith("card-", StringComparison.Ordinal))
-        await page.Locator("[data-testid=play]").ClickAsync(new() { Timeout = 2_000 });
+        await page.Locator("[data-testid=play]").ClickAsync(new() { Timeout = 5_000 });
     }
     catch (TimeoutException)
     {
