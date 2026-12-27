@@ -94,7 +94,8 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
         continue;
       }
 
-      // Every other hand all pass, up to the dealer, who has to bid; in the others, now and then the player to bid leaves and a bot stands in; the player is back once cards are played.
+      // Every other hand all pass, up to the dealer, who has to bid. In the others, now and then the player to bid leaves and a
+      // bot stands in; the player is back once cards are played.
       var allPass = hands % 2 == 0;
       var away = game.Players.FirstOrDefault(p => p.Left);
       var next = game.Players.First(p => p.Seat == game.ToMove[0]);
@@ -107,7 +108,7 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
       else if (BotView.DecisionFor(game, next.Seat) is var decision && decision == BotDecision.Deal)
       {
         hands++;
-        await OnAsync(previous: !together, on => table.MoveAsync(on, game, next, dice));   // after the first hand the test's own deck, so the games are alike on every run
+        await OnAsync(previous: !together, on => table.MoveAsync(on, game, next, dice));   // the new version's deck is the test's own
       }
       else
       {
