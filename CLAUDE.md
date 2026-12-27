@@ -96,7 +96,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               closes, and when the game-won screen may come, with no clock: it answers the wait and
                               `Game.razor` runs it; CelebrationStage: when a big win's celebration gets its turn before the
                               summary, and the shouts it holds, clock-free too; TableMotion: what to animate between the view on
-                              screen and the next one; NextCue: the sounds and taps that wait for a change to be drawn, clock-free; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
+                              screen and the next one; TableStaging: the order it happens in (what is new waits for what leaves, the bidding for the
+                              deal, the deal for the pairing reveal), clock-free, `Game.razor` runs its waits; NextCue: the sounds and taps that wait for a change to be drawn, clock-free; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
                               CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
                               emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; FanPeek: the reaction fan's one-time peek; SwapChoice: the Hoss swap as the
