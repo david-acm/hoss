@@ -115,6 +115,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               way back, a slim strip under the logo, and its question before a new game, "You're still
                               in game N" RESUME / START NEW; LeaveGuard asks before an in-progress game is left;
                               GameSession sends the token on every call, set in one place, UseSeat),
+                              PushedView (when a push's public view can stand in for a seat's own read, and what it then sees),
                               WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
                               WhatsNewMemory (the notes this device has seen, localStorage hoss-whats-new),
@@ -285,7 +286,7 @@ catch-up) and `GameSession.OnPushAsync` answers it: with `ApplyPushes` off (the 
 flag) it re-reads; on, it shows the pushed public view with the seat's own `Hand` and `ReceivedCard` kept when nothing
 private can have changed (no trick just led that the seat has yet to play to, whose `NextPlays` only its read has; newer `Version`, same hand, the seat's card count and `PartnerAsk` unchanged, not its turn, not
 the lobby, not the lone player or partner before a lone hand's first trick, no read error showing), skips a push no newer
-than the view, and otherwise re-reads (`PushPayloadShould`). So the push carries every public field the read has
+than the view, and otherwise re-reads (`PushPayloadShould`; `PushedView` holds the rules and makes the seat's view, `PushedViewShould`). So the push carries every public field the read has
 (`GameChangedShould`: push equals read; the finished game's `Series` included, a lobby push none). A command that gets **409** (it raced another
 command; nothing was written) is re-read and sent again by `GameSession.SendAsync`, after a short random pause, up to five more times within about 2 s (#95; `ConflictRetryShould`); a new command goes through it. **Delivery (#91):** the local queues
 (push, bot driver, `BotTurn`) are **durable** (`UseDurableLocalQueues`: envelopes in Wolverine's tables in the `hoss` schema,
