@@ -58,6 +58,16 @@ public sealed class SettingsSheetShould : UiTest
   }
 
   [Fact]
+  public void ReportTheSupportSheetOpenedFromTheSettings()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    Sheet().Find("[data-testid=support-hoss]").Click();
+
+    Api.Usage.Should().Equal(("TipSheetOpened", null));
+  }
+
+  [Fact]
   public void SwitchSoundOffFromOn()
   {
     var cut = Sheet();
