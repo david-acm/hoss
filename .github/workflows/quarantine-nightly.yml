@@ -60,7 +60,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
+      # Two commits: main and the one before it, which DeployOverlapShould runs beside it (below).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -84,6 +87,14 @@ jobs:
       - name: Chromium and its OS packages
         if: ${{ matrix.project == 'Hoss.E2eTests' }}
         uses: ./.github/actions/chromium
+
+      # Without it these tests skip themselves (docs/deploy-overlap.md), and the night would be green with nothing checked.
+      - name: Build the previous version's server
+        if: ${{ contains(matrix.filter, 'DeployOverlapShould') }}
+        run: |
+          set -o pipefail
+          dll="$(bash tests/scripts/previous-server.sh "$RUNNER_TEMP/previous" 'HEAD^1' | tee /dev/stderr | tail -n 1)"
+          echo "HOSS_PREVIOUS_SERVER=$dll" >> "$GITHUB_ENV"
 
       # No retry: the point is to see whether the test still fails.
       - name: The quarantined tests
