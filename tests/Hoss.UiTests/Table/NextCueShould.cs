@@ -141,13 +141,15 @@ public sealed class NextCueShould
     _next.Take()!.Tones.Should().Equal(new Tone(Sound.Card, Ms(1200)));
   }
 
-  [Fact]
-  public void LandALaterLeadAtOnce()
+  [Theory]
+  [InlineData(1_300)]
+  [InlineData(2_000)]
+  public void LandALaterLeadAtOnce(int at)
   {
     BenTakesTheTrickAtNoon();
     _next.Take();
 
-    Follow(BenTookIt(), BenTookIt(lead: "QD"), at: 1_300);
+    Follow(BenTookIt(), BenTookIt(lead: "QD"), at);
 
     _next.Take()!.Tones.Should().Equal(new Tone(Sound.Card, Ms(400)));
   }

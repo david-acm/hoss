@@ -61,10 +61,11 @@ public class AppApiContractShould
   [Fact]
   public void Record_every_type_the_app_reads_a_reply_or_push_into()
   {
-    // ReadFromJsonAsync<T> (a reply), On<T> (a push), InvokeAsync<T> (a hub method's answer), anywhere in Hoss.Ui.
+    // ReadFromJsonAsync<T> (a reply), On<T> (a push), InvokeAsync<T> (a hub method's answer), anywhere in Hoss.Ui. An
+    // InvokeAsync<IJSObjectReference> loads a script in the browser (CuePlayer): nothing the server sent.
     var deserialized = Directory.EnumerateFiles(Contracts.Source("src/Hoss.Ui"), "*.cs", SearchOption.AllDirectories)
       .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-      .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\b(?:ReadFromJsonAsync|On|InvokeAsync)<(?<type>[\w.]+(?:<[\w., ]+>)?)>\s*\(").Select(m => m.Groups["type"].Value))
+      .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\b(?:ReadFromJsonAsync|On|InvokeAsync)<(?!IJSObjectReference>)(?<type>[\w.]+(?:<[\w., ]+>)?)>\s*\(").Select(m => m.Groups["type"].Value))
       .Distinct()
       .ToList();
 

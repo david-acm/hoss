@@ -1,4 +1,3 @@
-using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.Ui.Table;
 using Hoss.Ui.Theme;
@@ -36,15 +35,19 @@ public sealed class CuePlayerShould : UiTest
   }
 
   [Fact]
-  public async Task PlayNeonsSetOnEveryThemeWhileThemeSoundsIsOff()
+  public async Task LoadTheScriptOnceForEveryCue()
   {
-    Flags.Set(new Dictionary<string, bool> { [HossFeatures.ThemeSounds] = false });
     var module = JSInterop.SetupModule(Module);
     module.SetupVoid("play", _ => true).SetVoidResult();
+    module.SetupVoid("want", _ => true).SetVoidResult();
+    var player = Player();
 
-    await Player().PlayAsync(YourMove);
+    await player.WantSoundAsync();
+    await player.PlayAsync(YourMove);
+    await player.PlayAsync(YourMove);
 
-    module.VerifyInvoke("play").Arguments[2].Should().Be("neon");
+    module.Invocations["play"].Should().HaveCount(2);
+    JSInterop.Invocations["import"].Should().ContainSingle();
   }
 
   [Fact]
