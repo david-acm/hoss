@@ -176,6 +176,17 @@ public sealed class HandEndShould
     See(NextHand with { Stage = stage })!.Then.Should().Be(HandEndStep.RemoveSummary);
   }
 
+  /// <summary>An older view of the same hand arrives late: only the next deal takes the summary away.</summary>
+  [Fact]
+  public void StayOpenOnAViewOfTheSameHand()
+  {
+    See(Scored());
+
+    See(InPlay).Should().BeNull();
+
+    _end.Phase.Should().Be(SummaryPhase.Open);
+  }
+
   [Fact]
   public void NeverOpenASummaryTheNextDealOvertook()
   {
@@ -188,6 +199,17 @@ public sealed class HandEndShould
     _end.OpenSummary();   // a celebration that plays on past the deal
 
     _end.Phase.Should().Be(SummaryPhase.Gone);
+  }
+
+  [Fact]
+  public void LetTheShoutsGoOnceTheNextDealHasOvertakenTheSummary()
+  {
+    See(InPlay);
+    See(ScoredInFront);
+
+    See(NextHand);
+
+    _end.ShoutsWait.Should().BeFalse("the last trick has left the felt");
   }
 
   [Fact]
