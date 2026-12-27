@@ -105,6 +105,93 @@ public sealed class CelebrationShould : UiTest
     module.Invocations["play"].Should().ContainSingle("nothing replays");
   }
 
+  /// <summary>Hand 10, dealt before hand 9's last trick has gone; then Ben goes Hoss, which Cy answers with a shout.</summary>
+  private static GameResponse NextDeal() => Dealt(GameStage.Bidding, dealer: 3, current: 1, "JH", "KS") with { HandNumber = 10 };
+
+  private static GameResponse BenGoesHoss() => NextDeal() with { CurrentSeat = 2, Bids = [new(2, 1, Bid.Hoss)] };
+
+  /// <summary>A big win still celebrates when the next deal comes in before its last trick has gone; only the summary is dropped.</summary>
+  [Fact]
+  public async Task CelebrateABigWinTheNextDealOvertook()
+  {
+    var module = JSInterop.SetupModule(Module);
+    var play = module.SetupVoid("play", _ => true);
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    await PushAsync(cut, NextDeal());
+
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+
+    cut.WaitForElement("[data-testid=table] [data-testid=celebration]");
+    await cut.InvokeAsync(() => play.SetVoidResult());
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=celebration]").Should().BeEmpty());
+    cut.FindAll("[data-testid=hand-summary]").Should().BeEmpty("the next hand is under way");
+    await PushAsync(cut, BenGoesHoss());
+    cut.WaitForElement("[data-testid=reaction][data-kind=HossCalled]");
+  }
+
+  /// <summary>A catch-up never celebrates: back at the table hands later (the app was away), the old win stays quiet.</summary>
+  [Fact]
+  public async Task NotCelebrateOverAMuchLaterHand()
+  {
+    Celebrate();
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    var later = AnasTurnToFollowSpades() with { HandNumber = 12 };
+    await PushAsync(cut, later);
+
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+    await PushAsync(cut, later with { LastTrick = null });
+
+    cut.FindAll("[data-testid=celebration]").Should().BeEmpty();
+  }
+
+  /// <summary>The game ended meanwhile: the old win lets go of the shouts, so the won game gets its own.</summary>
+  [Fact]
+  public async Task LeaveTheLastShoutToAGameWonMeanwhile()
+  {
+    Celebrate();
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    await PushAsync(cut, Won());
+
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+
+    cut.WaitForElement("[data-testid=reaction][data-kind=GameWon]");
+  }
+
+  /// <summary>A shout of the new hand while the old win still celebrates over it waits for its end, then comes.</summary>
+  [Fact]
+  public async Task HoldTheNextHandsShoutUntilTheCelebrationIsOver()
+  {
+    var module = JSInterop.SetupModule(Module);
+    var play = module.SetupVoid("play", _ => true);
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    await PushAsync(cut, NextDeal());
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+    cut.WaitForElement("[data-testid=celebration]");
+
+    await PushAsync(cut, BenGoesHoss());
+    cut.FindAll("[data-testid=reaction]").Should().BeEmpty("the celebration has the floor");
+    await cut.InvokeAsync(() => play.SetVoidResult());
+
+    cut.WaitForElement("[data-testid=reaction][data-kind=HossCalled]");
+  }
+
+  /// <summary>The next hand's shouts come at once: nothing is left to wait for once the deal has overtaken the summary.</summary>
+  [Fact]
+  public async Task ShoutAtOnceInAHandThatOvertookTheSummary()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, FourMadeOnTheLastTrick());
+    await PushAsync(cut, NextDeal());
+
+    await PushAsync(cut, BenGoesHoss());
+
+    cut.WaitForElement("[data-testid=reaction][data-kind=HossCalled]");
+  }
+
   [Fact]
   public async Task OpenTheSummaryOnceTheCelebrationIsOver()
   {

@@ -59,4 +59,28 @@ public sealed class ReactionsAfterTheLastTrickShould : UiTest
 
     cut.WaitForElement("[data-testid=reaction][data-kind=Set]");
   }
+
+  /// <summary>
+  /// The next deal and its first bids came before the last trick had gone: the old hand's shout, still waiting, is
+  /// dropped, so it never wipes the newer one off the table.
+  /// </summary>
+  [Fact]
+  public async Task DropTheOldHandsShoutOnceTheNextHandHasShouted()
+  {
+    var lastTrick = Hoss.Ui.Table.CardMotion.For(Hoss.Ui.Theme.HossThemes.Default.Palette).LastTakenTrick;
+    var aMoment = TimeSpan.FromMilliseconds(500);
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, SetOnTheLastTrick());
+    var deal = Dealt(GameStage.Bidding, dealer: 3, current: 1, "JH", "KS") with { HandNumber = 10 };
+    await PushAsync(cut, deal);
+    await cut.InvokeAsync(() => Clock.Advance(lastTrick - aMoment));
+    await PushAsync(cut, deal with { CurrentSeat = 2, Bids = [new(2, 1, Bid.Hoss)] });
+    cut.WaitForElement("[data-testid=reaction][data-kind=HossCalled]");
+
+    await cut.InvokeAsync(() => Clock.Advance(aMoment));
+    await PushAsync(cut, deal with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Hoss), new(3, 2, Bid.Pass)] });
+
+    cut.FindAll("[data-testid=reaction][data-kind=Set]").Should().BeEmpty("the hand before is over");
+    cut.Find("[data-testid=reaction][data-kind=HossCalled]");
+  }
 }
