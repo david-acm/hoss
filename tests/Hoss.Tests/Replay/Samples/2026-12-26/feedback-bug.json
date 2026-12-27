@@ -1,0 +1,12 @@
+{
+  "release": "2026-12-26",
+  "commit": "c96f572",
+  "stream": "feedback-00000001-0000-0000-0000-000000000000",
+  "query": "SELECT data FROM [hoss].[pc_doc_feedbacknote]",
+  "dotNetTypes": {
+    "feedback_submitted_v2": "Hoss.Domain.FeedbackEvents+V2+FeedbackSubmittedV2, Hoss"
+  },
+  "events": [
+    {"save":1,"type":"feedback_submitted_v2","data":{"feedbackId":"00000001-0000-0000-0000-000000000000","message":"The left bar is confusing \u2665 \u0022help\u0022","category":"Bug","page":"/game/100001","gameId":100001,"stage":"Bidding","theme":"wood","viewport":"390x844","userAgent":"Sample/1.0 (made up)","visitId":"00000000-0000-4000-8000-000000000002"},"changed":{"id":"feedback-00000001-0000-0000-0000-000000000000","submittedAt":"2026-12-14T12:00:00+00:00","message":"The left bar is confusing ♥ \"help\"","category":"Bug","page":"/game/100001","gameId":100001,"stage":"Bidding","theme":"wood","viewport":"390x844","userAgent":"Sample/1.0 (made up)","visitId":"00000000-0000-4000-8000-000000000002"}}
+  ]
+}

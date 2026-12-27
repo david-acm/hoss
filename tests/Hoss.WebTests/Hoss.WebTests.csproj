@@ -26,4 +26,10 @@
     <Compile Include="../sql/SqlServerImage.cs" Link="Harness/SqlServerImage.cs" />
     <None Include="../sql/Dockerfile" Link="sql/Dockerfile" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The games stored by earlier versions, and how to read them (tests/Hoss.Tests/Replay). -->
+    <Compile Include="../Hoss.Tests/Replay/Samples.cs" Link="Replay/Samples.cs" />
+    <Compile Include="../Hoss.Tests/Replay/StoredSample.cs" Link="Replay/StoredSample.cs" />
+    <Compile Include="../Hoss.Tests/Replay/Differences.cs" Link="Replay/Differences.cs" />
+  </ItemGroup>
 </Project>

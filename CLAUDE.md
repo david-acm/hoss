@@ -323,6 +323,9 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 - **Event versioning:** never change a stored `V1` record; add a `V2` and fold both. **Gotcha:** Polecat's
   event alias is the snake_cased *type name* (`HossEvents.V1.GameCreated` is stored as `game_created`), so a
   `V2` record needs a distinct type name (e.g. `PlayerJoinedV2`) or it collides with V1.
+  **And it reads an event back by its stored .NET name** (`Hoss.Domain.HossEvents+V1+GameCreated, Hoss`), not by the alias:
+  rename or move an event class (or `HossEvents`, or its namespace) and the store leaves the old events out of the game,
+  with no error. `HossGame`'s and `FeedbackNote`'s tables are named after the class too. `Replay/ReplayShould` fails on all of these.
 - Suits are compared by **effective suit** (`Trumps.EffectiveSuit`): the left bar is trump.
 - Value types (`GameId`, `PlayerId`, `Seat`) serialize as bare numbers, enums as names, `Card` as `"JS"`.
 
@@ -369,6 +372,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Layer | Project | Owns |
 |---|---|---|
 | Unit / decider | `Hoss.Tests` | every game rule: deciders `(command, state) → events`, `Trumps`, `HossGame.Fold`, value types. Arrange state by folding events (`Lobby.Given(...)`). |
+| Replay | `Hoss.Tests` (`Replay/`), `Hoss.WebTests` (`Replay/OldGamesShould`) | stored games stay readable: games written down by earlier versions ([`Replay/Samples`](tests/Hoss.Tests/Replay/Samples/README.md)), folded by today's code to the recorded state after every event, and played on from every saved snapshot. `SampleCoverageShould` fails when a stored event, field or enum name is in no sample: record today's games in the same PR (one command, in that README). Never edit a sample. |
 | JS unit | `tests/Hoss.JsTests` (`node --test`, plain Node: no package, no browser) | the logic of `src/Hoss.Ui/wwwroot`'s scripts: the music's unlock, recovery and playlists, the feedback scheduler, patterns and host relay, the idle reminder's timings, the snow's tilt and the blizzard. A fake page and clock (`browser.mjs`: timers, frames, Web Audio, vibrate, visibility) that only moves when the test moves it; `fresh.mjs` imports a new copy of a script per test. Run: `node --test tests/Hoss.JsTests/*.test.mjs` (a glob: Node 22 refuses the folder). In Build & test, `prepush.sh` and `coverage.sh`. |
 | Integration | `Hoss.WebTests` | the wire: routing, status codes, ProblemDetails, Polecat round-trip, snapshot, outbox (`TrackAsync`). One happy + one representative error per slice — don't re-prove rules here. |
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
