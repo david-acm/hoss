@@ -134,6 +134,45 @@ public sealed class CelebrationStageShould
     _stage.FeltIsFree.Should().BeFalse("its own wait is still to come");
   }
 
+  private static GameResponse NextDeal => Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS") with { HandNumber = 10 };
+
+  /// <summary>The next deal comes before the last trick has gone: the big win still gets its turn, over the new deal.</summary>
+  [Fact]
+  public void KeepItsTurnWhenTheNextDealOvertakesIt()
+  {
+    See(InPlay);
+    var wait = See(HossMade)!;
+
+    See(NextDeal);
+
+    _stage.ShoutsHeldOn.Should().NotBeNull();
+    _stage.Start(wait).Should().BeTrue();
+  }
+
+  /// <summary>The table moved further on (the app was away): the big win is old news, and the shouts are free again.</summary>
+  [Theory]
+  [InlineData("the next hand in play")]
+  [InlineData("the next hand scored")]
+  [InlineData("a later deal")]
+  [InlineData("the game won")]
+  public void LoseItsTurnOnceTheTableHasMovedOn(string to)
+  {
+    See(InPlay);
+    var wait = See(HossMade)!;
+
+    See(to switch
+    {
+      "the next hand in play" => InPlay with { HandNumber = 10 },
+      "the next hand scored" => Scored(northSouth: 31) with { HandNumber = 10, LastHand = Scored().LastHand! with { HandNumber = 10 } },
+      "a later deal" => NextDeal with { HandNumber = 11 },
+      _ => Won(),
+    });
+
+    _stage.FeltIsFree.Should().BeTrue();
+    _stage.ShoutsHeldOn.Should().BeNull();
+    _stage.Start(wait).Should().BeFalse();
+  }
+
   [Fact]
   public void KeepTheGamesForTheGameWonScreen()
   {

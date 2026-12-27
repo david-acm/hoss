@@ -130,6 +130,55 @@ public sealed class CelebrationShould : UiTest
     cut.WaitForElement("[data-testid=reaction][data-kind=HossCalled]");
   }
 
+  /// <summary>A catch-up never celebrates: back at the table hands later (the app was away), the old win stays quiet.</summary>
+  [Fact]
+  public async Task NotCelebrateOverAMuchLaterHand()
+  {
+    Celebrate();
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    var later = AnasTurnToFollowSpades() with { HandNumber = 12 };
+    await PushAsync(cut, later);
+
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+    await PushAsync(cut, later with { LastTrick = null });
+
+    cut.FindAll("[data-testid=celebration]").Should().BeEmpty();
+  }
+
+  /// <summary>The game ended meanwhile: the old win lets go of the shouts, so the won game gets its own.</summary>
+  [Fact]
+  public async Task LeaveTheLastShoutToAGameWonMeanwhile()
+  {
+    Celebrate();
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    await PushAsync(cut, Won());
+
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+
+    cut.WaitForElement("[data-testid=reaction][data-kind=GameWon]");
+  }
+
+  /// <summary>A shout of the new hand while the old win still celebrates over it waits for its end, then comes.</summary>
+  [Fact]
+  public async Task HoldTheNextHandsShoutUntilTheCelebrationIsOver()
+  {
+    var module = JSInterop.SetupModule(Module);
+    var play = module.SetupVoid("play", _ => true);
+    var cut = Open(AnasTurnToFollowSpades());
+    await PushAsync(cut, HossMadeOnTheLastTrick());
+    await PushAsync(cut, NextDeal());
+    await cut.InvokeAsync(() => Clock.Advance(TrickGone));
+    cut.WaitForElement("[data-testid=celebration]");
+
+    await PushAsync(cut, BenGoesHoss());
+    cut.FindAll("[data-testid=reaction]").Should().BeEmpty("the celebration has the floor");
+    await cut.InvokeAsync(() => play.SetVoidResult());
+
+    cut.WaitForElement("[data-testid=reaction][data-kind=HossCalled]");
+  }
+
   /// <summary>The next hand's shouts come at once: nothing is left to wait for once the deal has overtaken the summary.</summary>
   [Fact]
   public async Task ShoutAtOnceInAHandThatOvertookTheSummary()
