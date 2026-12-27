@@ -13,7 +13,7 @@ cache, #150) and the three CI runs on main that held up a prod deploy:
 |---|---|---|---|---|
 | Unit tests, UI component tests (bUnit) | 78 | 7-8 s | 10 s | 8 min |
 | Integration tests (Build & test) | 56 | 26 s | 30 s | 8 min |
-| Chaos experiments (per shard) | 162 | 121 s | 133 s | 10 min |
+| Chaos experiments (per shard) | 162 | 121 s | 133 s (187 s in shard 2 since `DeployOverlapShould`) | 10 min |
 | E2E tests (per shard) | 162 | 156 s | 233 s | 10 min |
 | Deploy smoke scripts | 56 | 18 s | 28 s | 8 min (its own waits give up at 3 min each) |
 | Install Chromium OS dependencies (apt) | 228 | 16 s | 71 s (p90 36 s) | 3 × 150 s, see below |
