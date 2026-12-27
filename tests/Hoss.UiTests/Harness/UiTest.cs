@@ -25,6 +25,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddMudServices();
     Services.AddScoped(_ => new VisitClient(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
     Services.AddScoped<VisitUsage>();
+    Services.AddScoped<FeedbackClient>();
     Services.AddScoped(sp => new GameSession(sp.GetRequiredService<VisitClient>()));
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(sp => new ConnectionStatus(Api, sp.GetRequiredService<ApiAddress>(), Clock));

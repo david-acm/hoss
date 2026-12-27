@@ -37,7 +37,7 @@ public static class AppApiRecorder
   };
 
   /// <summary>The classes that call the API: each sends through the visit's one <see cref="VisitClient"/>.</summary>
-  public static readonly IReadOnlyList<Type> Callers = [typeof(GameSession), typeof(VisitUsage)];
+  public static readonly IReadOnlyList<Type> Callers = [typeof(GameSession), typeof(VisitUsage), typeof(FeedbackClient)];
 
   public static async Task<AppApiContract> RecordAsync()
   {
@@ -46,17 +46,18 @@ public static class AppApiRecorder
     var client = new VisitClient(http);
     var session = new GameSession(client) { Name = "Ana" };
     var usage = new VisitUsage(client);
+    var feedback = new FeedbackClient(client);
 
     // Not seated yet: the landing page (the iOS app reads the flags at launch).
     await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
     await handler.As(nameof(GameSession.ReadAppVersionAsync), () => session.ReadAppVersionAsync());
-    await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
+    await handler.As(nameof(FeedbackClient.SendFeedbackAsync), () => feedback.SendFeedbackAsync(new SubmitFeedback("Nice")));
     await handler.As(nameof(VisitUsage.SendUsageAsync), () => usage.SendUsageAsync(UsageEvent.LearnStarted));
     await handler.As(nameof(VisitUsage.SendUsageOnceAsync), () => usage.SendUsageOnceAsync(UsageEvent.JoinByCode));
     await handler.As(nameof(VisitUsage.SeeFlagsAsync),
       () => usage.SeeFlagsAsync(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true }));
-    await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
-    await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
+    await handler.As(nameof(FeedbackClient.ReadFeedbackInboxAsync), () => feedback.ReadFeedbackInboxAsync("key", 1, null));
+    await handler.As(nameof(FeedbackClient.ReadFeedbackInboxAsync), () => feedback.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
     await handler.As(nameof(GameSession.CreateGameAsync), () => session.CreateGameAsync());
     await handler.As(nameof(GameSession.GameExistsAsync), () => session.GameExistsAsync(Game));
     await handler.As(nameof(GameSession.LoadAsync), () => session.LoadAsync(Game, playerId: null));
@@ -91,7 +92,7 @@ public static class AppApiRecorder
 
   /// <summary>
   /// Every reply and push the app deserializes, and the type it reads it into: the <c>ReadFromJsonAsync&lt;T&gt;</c> of
-  /// <see cref="GameSession"/>, the <c>On&lt;T&gt;</c> and <c>InvokeAsync&lt;T&gt;</c> of <see cref="GameHubClient"/>.
+  /// <see cref="Callers"/>, the <c>On&lt;T&gt;</c> and <c>InvokeAsync&lt;T&gt;</c> of <see cref="GameHubClient"/>.
   /// <c>AppApiContractShould</c> scans <c>src/Hoss.Ui</c> so a new one is not missed.
   /// </summary>
   public static readonly IReadOnlyList<(string From, Type Type)> ReadTypes =

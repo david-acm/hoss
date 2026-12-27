@@ -6,7 +6,6 @@ using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
-using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
@@ -18,7 +17,6 @@ using Hoss.Features.PlayCard;
 using Hoss.Features.Rematch;
 using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
-using Hoss.Features.SubmitFeedback;
 using Hoss.Ui.Text;
 
 namespace Hoss.Ui;
@@ -500,42 +498,6 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     var replaced = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return replaced;
-  }
-
-  /// <summary>
-  /// Sends the player's feedback (<c>POST api/feedback</c>). Returns whether the server stored it. A game's
-  /// <see cref="Error"/> is left alone: the feedback form shows its own failure.
-  /// </summary>
-  public async Task<bool> SendFeedbackAsync(SubmitFeedback feedback, CancellationToken ct = default)
-  {
-    try
-    {
-      using var response = await _http.PostAsJsonAsync("api/feedback", feedback with { VisitId = client.VisitId }, ct);
-      return response.IsSuccessStatusCode;
-    }
-    catch (Exception e) when (VisitClient.Dropped(e))
-    {
-      return false;
-    }
-  }
-
-  /// <summary>
-  /// One page of the owner's feedback inbox (<c>GET api/feedback</c>), opened with <paramref name="key"/> in the
-  /// <see cref="InboxKey.Header"/> header. Null for anything but a page of notes: a wrong key, an inbox that is off, no server.
-  /// </summary>
-  public async Task<FeedbackInboxResponse?> ReadFeedbackInboxAsync(string key, int page, FeedbackCategory? category, CancellationToken ct = default)
-  {
-    using var request = new HttpRequestMessage(HttpMethod.Get, category is { } only ? $"api/feedback?page={page}&category={only}" : $"api/feedback?page={page}");
-    request.Headers.Add(InboxKey.Header, key);
-    try
-    {
-      using var response = await _http.SendAsync(request, ct);
-      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<FeedbackInboxResponse>(ct) : null;
-    }
-    catch (Exception e) when (VisitClient.Dropped(e))
-    {
-      return null;
-    }
   }
 
   /// <summary>

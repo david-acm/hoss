@@ -5,7 +5,7 @@ namespace Hoss.WebTests.AppApi;
 
 /// <summary>
 /// <c>contracts/app-api.json</c> is generated, never written by hand: it must be what <see cref="AppApiRecorder"/> records
-/// from today's <c>GameSession</c> and <c>VisitUsage</c>, like the committed codegen. Refresh it (and, when a build is released, the baseline)
+/// from today's <see cref="AppApiRecorder.Callers"/>, like the committed codegen. Refresh it (and, when a build is released, the baseline)
 /// with the commands in docs/decisions/0009-app-api-compatibility.md.
 /// </summary>
 public class AppApiContractShould

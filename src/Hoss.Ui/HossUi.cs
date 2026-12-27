@@ -47,6 +47,7 @@ public static class HossUi
     services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
     services.AddScoped(sp => new VisitClient(Http(sp)));   // one for all of a visit's calls: it carries the visit, device and seat headers
     services.AddScoped<VisitUsage>();
+    services.AddScoped<FeedbackClient>();
     services.AddScoped(sp => new GameSession(sp.GetRequiredService<VisitClient>(), sp.GetRequiredService<TimeProvider>()));
     // The upfront connection status for issue 332: its own client on the same connection pool, checking the server's liveness.
     services.AddScoped(sp => new ConnectionStatus(
