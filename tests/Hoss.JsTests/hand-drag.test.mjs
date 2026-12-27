@@ -1,0 +1,313 @@
+// hoss-hand-drag.js: a card dragged with a finger or a mouse goes to a new place in the hand, the others make room, and
+// the page is told the new order once, when the card has landed. A drag never taps a card, a tap never drags one.
+import { afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fresh } from './fresh.mjs';
+import { Clock } from './browser.mjs';
+
+const width = 50, step = 56, left = 27;   // six cards of 50 px, 6 px apart, on a 390 px phone
+const undo = [];
+afterEach(() => undo.splice(0).forEach(fn => fn()));
+
+function replace(name, value) {
+  const was = Object.getOwnPropertyDescriptor(globalThis, name);
+  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  undo.push(() => (was ? Object.defineProperty(globalThis, name, was) : delete globalThis[name]));
+}
+
+/** Events as the page has them: listeners by type, removed with their signal. */
+class Target {
+  listeners = [];
+  addEventListener(type, fn, options) {
+    const entry = { type, fn };
+    this.listeners.push(entry);
+    options?.signal?.addEventListener('abort', () => this.listeners.splice(this.listeners.indexOf(entry), 1));
+  }
+  fire(type, event = {}) {
+    const e = { type, defaultPrevented: false, stopped: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, stopImmediatePropagation() { this.stopped = true; }, ...event };
+    [...this.listeners].filter(l => l.type === type).forEach(l => l.fn(e));
+    return e;
+  }
+}
+
+class Element extends Target {
+  constructor(testid, hand) {
+    super();
+    this.dataset = { testid };
+    this.hand = hand;
+    this.style = {};
+    this.animations = [];
+    this.offsetWidth = width;
+    this.offsetHeight = 70;
+    this.offsetTop = 32;
+  }
+  get offsetLeft() {
+    return this.hand.cards.indexOf(this) * step;
+  }
+  getAnimations() {
+    return this.animations;
+  }
+  closest(selector) {
+    return selector.includes('card-') ? this : this.hand;
+  }
+}
+
+async function page({ names = ['KS', 'QS', 'JS', 'AH', 'JC', '9D'], reducedMotion = false } = {}) {
+  const clock = new Clock();
+  const slid = [], told = [], observers = [];
+  const window = new Target();
+  Object.assign(window, { innerWidth: 390, innerHeight: 844, matchMedia: () => ({ matches: reducedMotion }), hossMotion: { slideHand: from => slid.push(from) } });
+  const document = new Target();
+  Object.assign(document, { hidden: false, documentElement: {} });
+  const hand = new Element('hand');
+  hand.captured = [];
+  hand.setPointerCapture = id => hand.captured.push(id);
+  hand.cards = names.map(n => new Element(`card-${n}`, hand));
+  const slot = new Element('hand-slot', hand);
+  Object.defineProperty(hand, 'children', { get: () => [...hand.cards, slot, new Element('hand-says', hand)] });
+  hand.contains = el => el === hand || el.hand === hand;
+  hand.getBoundingClientRect = () => ({ left, top: 600, width: 336, height: 102 });
+
+  replace('window', window);
+  replace('document', document);
+  replace('getComputedStyle', () => ({ getPropertyValue: () => '100ms' }));
+  replace('MutationObserver', class {
+    constructor(fn) { this.fn = fn; observers.push(this); }
+    observe() {}
+    disconnect() { this.fn = () => {}; }
+  });
+  replace('setTimeout', (fn, ms) => clock.setTimeout(fn, ms));
+  replace('clearTimeout', id => clock.clearTimeout(id));
+
+  const { attach } = await fresh('hoss-hand-drag.js');
+  let answer = () => {};
+  const owner = { invokeMethodAsync: (...call) => { told.push(call); return new Promise((resolve, reject) => { answer = ok => (ok === false ? reject(new Error('gone')) : resolve()); }); } };
+  const handle = attach(hand, owner);
+
+  const card = name => hand.cards.find(c => c.dataset.testid === `card-${name}`);
+  const centre = i => left + i * step + width / 2;
+  const at = (x, y, more) => ({ pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch', clientX: x, clientY: y, ...more });
+  return {
+    clock, window, document, hand, slot, slid, told, card, centre, handle,
+    down: (name, more) => window.fire('pointerdown', { ...at(centre(hand.cards.indexOf(card(name))), 670, more), target: card(name) }),
+    move: (x, y = 670, more) => window.fire('pointermove', at(x, y, more)),
+    up: (more) => window.fire('pointerup', at(0, 0, more)),
+    click: name => window.fire('click', { target: card(name), detail: 1 }),
+    names: () => hand.cards.map(c => c.dataset.testid.slice(5)),
+    /** The page draws the hand anew: `next` in order, as new elements where `anew`. */
+    draw(next, anew = false) {
+      hand.cards = next.map(n => (anew ? null : card(n)) ?? new Element(`card-${n}`, hand));
+      observers.forEach(o => o.fn([]));
+    },
+    async answered(ok) { answer(ok); await new Promise(setImmediate); },
+    dragging: () => 'dragging' in hand.dataset,
+    lifted: () => hand.cards.filter(c => 'lifted' in c.dataset).map(c => c.dataset.testid.slice(5)),
+    shifts: () => hand.cards.map(c => parseInt(c.style.translate || '0', 10)),
+  };
+}
+
+test('lifts a card once the finger has moved a little, and makes room where it would land', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(0) + 8);
+  assert.equal(p.dragging(), false, 'a finger that hardly moves is a tap');
+
+  p.move(p.centre(2) + 5);
+  assert.deepEqual(p.lifted(), ['KS']);
+  assert.deepEqual(p.hand.captured, [1]);
+  assert.deepEqual(p.shifts(), [2 * step + 5, -step, -step, 0, 0, 0]);
+  assert.equal(p.slot.style.left, `${2 * step}px`, 'the outline shows the place');
+
+  p.move(p.centre(1));
+  assert.deepEqual(p.shifts().slice(1), [-step, 0, 0, 0, 0], 'the third card goes back as the card returns');
+});
+
+test('needs less of a mouse, and only its main button', async () => {
+  const mouse = { pointerType: 'mouse' };
+  const p = await page();
+  p.down('KS', { ...mouse, button: 2 });
+  p.move(p.centre(3), 670, mouse);
+  assert.equal(p.dragging(), false);
+
+  p.down('KS', mouse);
+  p.move(p.centre(0) + 6, 670, mouse);
+  assert.equal(p.dragging(), true);
+});
+
+test('tells the page the new order once the card has landed, and lets go of it as the hand is drawn so', async () => {
+  const p = await page();
+  p.down('9D');
+  p.move(p.centre(1) - 4);
+  p.up();
+  assert.deepEqual(p.told, [], 'the card glides into its place first');
+
+  p.clock.advance(100);
+  const order = ['KS', '9D', 'QS', 'JS', 'AH', 'JC'];
+  assert.deepEqual(p.told, [['Arrange', order]]);
+  assert.equal(p.dragging(), true, 'held where they are until the page has drawn them there');
+
+  p.draw(order);
+  assert.equal(p.dragging(), false);
+  assert.deepEqual(p.lifted(), []);
+  assert.deepEqual(p.shifts(), [0, 0, 0, 0, 0, 0]);
+  // Where each card was on screen: just where it is now, so nothing slides or jumps.
+  assert.deepEqual(order.map(n => p.slid[0].get(`card-${n}`)), order.map((_, i) => ({ left: left + i * step, dy: 0 })));
+});
+
+test('never taps: the click that ends a drag is swallowed, the next tap is not', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2));
+  p.up();
+  const click = p.click('KS');
+  assert.deepEqual([click.stopped, click.defaultPrevented], [true, true]);
+
+  p.down('QS');
+  p.up();
+  assert.equal(p.click('QS').stopped, false);
+});
+
+test('swallows no click after a while, when the drag ended without one', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2));
+  p.up();
+  p.clock.advance(1000);
+  assert.equal(p.click('QS').stopped, false);
+});
+
+test('leaves the order alone when the card is dropped where it was', async () => {
+  const p = await page();
+  p.down('JS');
+  p.move(p.centre(2) + 5, 400);
+  p.up();
+  p.clock.advance(100);
+  assert.deepEqual(p.told, []);
+  assert.equal(p.dragging(), false);
+});
+
+for (const [why, end] of [
+  ['the system takes the touch away', p => p.window.fire('pointercancel', { pointerId: 1 })],
+  ['the capture is lost', p => p.hand.fire('lostpointercapture', { pointerId: 1, target: p.hand })],
+  ['Escape is pressed', p => p.window.fire('keydown', { key: 'Escape' })],
+  ['the app goes to the background', p => p.window.fire('blur')],
+  ['the page is hidden', p => { p.document.hidden = true; p.document.fire('visibilitychange'); }],
+]) {
+  test(`puts the card back when ${why}`, async () => {
+    const p = await page();
+    p.down('KS');
+    p.move(p.centre(4));
+    end(p);
+    assert.deepEqual(p.shifts(), [0, 0, 0, 0, 0, 0]);
+    p.clock.advance(100);
+    assert.equal(p.dragging(), false);
+    assert.deepEqual(p.told, []);
+  });
+}
+
+test('ends the drag at once when the screen turns or changes size', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(4));
+  p.window.fire('resize');
+  assert.equal(p.dragging(), false);
+  assert.deepEqual(p.told, []);
+});
+
+test('goes on as the card a finger touched hands its capture to the hand', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(1));
+  p.hand.fire('lostpointercapture', { pointerId: 1, target: p.card('KS') });
+  p.move(p.centre(2));
+  assert.equal(p.shifts()[0], 2 * step);
+});
+
+test('ignores a second finger', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2));
+  const second = { pointerId: 2, isPrimary: false };
+  p.down('9D', second);
+  p.move(p.centre(5), 670, second);
+  p.up(second);
+  assert.deepEqual(p.lifted(), ['KS']);
+  assert.equal(p.shifts()[0], 2 * step);
+});
+
+test('goes on when the same hand is drawn anew mid-drag (your turn came)', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2));
+  p.draw(p.names(), true);
+  assert.deepEqual(p.lifted(), ['KS']);
+  assert.deepEqual(p.shifts(), [2 * step, -step, -step, 0, 0, 0]);
+
+  p.up();
+  p.clock.advance(100);
+  assert.deepEqual(p.told, [['Arrange', ['QS', 'JS', 'KS', 'AH', 'JC', '9D']]]);
+});
+
+test('gives up the drag when a card comes or goes, sliding the hand from where it was', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2), 600);
+  p.draw(['KS', 'QS', 'JS', 'AH', 'JC']);
+  assert.equal(p.dragging(), false);
+  assert.deepEqual(p.shifts(), [0, 0, 0, 0, 0]);
+  assert.equal(p.slid[0].get('card-KS').left, left + 2 * step);
+  assert.equal(p.slid[0].get('card-QS').left, left);
+  p.up();
+  p.clock.advance(1000);
+  assert.deepEqual(p.told, []);
+});
+
+test('puts the cards back when the page never took the order', async () => {
+  for (const ok of [true, false]) {
+    const p = await page();
+    p.down('KS');
+    p.move(p.centre(2));
+    p.up();
+    p.clock.advance(100);
+    await p.answered(ok);
+    assert.equal(p.dragging(), false);
+    assert.equal(p.slid[0].get('card-KS').left, left + 2 * step);
+  }
+});
+
+test('takes no card that is still flying in', async () => {
+  const p = await page();
+  p.card('9D').animations.push({ animationName: 'card-deal', playState: 'running' });
+  p.down('KS');
+  p.move(p.centre(2));
+  assert.equal(p.dragging(), false);
+});
+
+test('keeps the lifted card on the screen', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(-500, 5000);
+  const [x, y] = p.card('KS').style.translate.split(' ').map(parseFloat);
+  assert.ok(left + x >= 0, `left edge at ${left + x}`);
+  assert.ok(600 + 32 + y + 70 <= 844, `bottom edge at ${632 + y + 70}`);
+});
+
+test('lands at once under reduced motion', async () => {
+  const p = await page({ reducedMotion: true });
+  p.down('KS');
+  p.move(p.centre(1));
+  p.up();
+  p.clock.advance(0);
+  assert.equal(p.told.length, 1);
+});
+
+test('stops listening once the hand is gone', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2));
+  p.handle.dispose();
+  assert.equal(p.dragging(), false);
+  p.down('KS');
+  p.move(p.centre(2));
+  assert.equal(p.dragging(), false);
+});

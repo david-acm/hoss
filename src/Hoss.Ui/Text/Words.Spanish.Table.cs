@@ -182,6 +182,11 @@ public sealed partial record Words
     BotForSeat = name => $"Bot para el asiento de {name}",
     SuitIsTrump = suit => $"El trump es {SpanishSuit(suit)}",
     YourHand = "Tus cartas",
+    ResetOrder = "ORDENAR",
+    ResetOrderLabel = "Ordenar tus cartas automáticamente",
+    OrderIsReset = "Tus cartas volvieron al orden automático.",
+    ArrangeCards = "Cambiar el orden de tus cartas",
+    PlaceInHand = (place, count) => $"lugar {place} de {count}",
     SayToTable = "Dile algo a la mesa",
     LevelForSeat = (bot, name) => $"{bot} para el asiento de {name}",
     Rank = rank => rank switch

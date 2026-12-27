@@ -102,6 +102,22 @@
   [Parameter]
   public Card? Received { get; set; }
 
+  /// <summary>The order the player arranged the cards in, or null: the automatic one (<see cref="HandOrder"/>).</summary>
+  [Parameter]
+  public IReadOnlyList<Card>? Order { get; set; }
+
+  /// <summary>The player moved a card: the hand's cards in their new order. Without a handler the cards can't be moved.</summary>
+  [Parameter]
+  public EventCallback<IReadOnlyList<Card>> OrderChanged { get; set; }
+
+  /// <summary>Something about the hand to read out ("Your cards are back in the automatic order."), or null.</summary>
+  [Parameter]
+  public string? Says { get; set; }
+
+  /// <summary>hoss-hand-drag.js: a card was dropped in a new place; the cards' names as they lie now.</summary>
+  [JSInvokable]
+  public Task Arrange(string[] cards) => throw new NotImplementedException();
+
   private string? MotionOf(Card card) => card == Received ? "received" : Dealt ? "dealt" : null;
 
   private string? HintOver(Card card) =>

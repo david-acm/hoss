@@ -188,3 +188,20 @@ test('leaves the hand still when nothing left it, and under reduced motion', asy
     }
   }
 });
+
+test('leaves a hand being dragged to the drag script, and slides it when that script asks', async () => {
+  const lefts = { KS: 10, QS: 66 };
+  const { animated, hand, change, restore } = await handOf({ lefts });
+  try {
+    hand.setAttribute('data-dragging', '');
+    lefts.KS = 40;
+    change([hand.cards[1]]);
+    assert.equal(animated.size, 0);
+
+    window.hossMotion.slideHand(new Map([['card-KS', { left: 90, dy: -20 }], ['card-QS', { left: 66, dy: 0 }]]));
+    assert.deepEqual(animated.get('KS').frames, [{ translate: '50px -20px' }, { translate: '0 0' }]);
+    assert.equal(animated.has('QS'), false, 'a card already in its place stays still');
+  } finally {
+    restore();
+  }
+});

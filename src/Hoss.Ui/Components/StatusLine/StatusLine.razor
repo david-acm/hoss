@@ -102,6 +102,13 @@
   [Parameter]
   public ReactionPeek Peek { get; set; }
 
+  /// <summary>The hand is in an order of the player's own: RESET, at the line's right end, raises <see cref="OnResetOrder"/>.</summary>
+  [Parameter]
+  public bool Arranged { get; set; }
+
+  [Parameter]
+  public EventCallback OnResetOrder { get; set; }
+
   /// <summary>The line is a rejection from the server, worded for the player.</summary>
   [Parameter]
   public bool Error { get; set; }
