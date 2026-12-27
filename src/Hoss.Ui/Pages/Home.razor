@@ -23,7 +23,7 @@
 
 @* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
    rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
-<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "") @(_showAppStore ? "has-app-store" : "") @TypingClass" @ref="_landing">
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.New.Count > 0 ? "news-shown" : "") @(_showAppStore ? "has-app-store" : "") @TypingClass" @ref="_landing">
   <h1 class="logo"><Logo /></h1>
   <p class="tagline">@W.Landing.Tagline</p>
 
@@ -56,24 +56,10 @@
     </section>
   }
 
-  @if (_resume is null && _news.Count > 0)
+  @if (_news.New.Count > 0)
   {
-    @* New since you last played: once, in the fan's place, while this device has not seen the newest notes. *@
-    <section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
-      <div class="news-head">
-        <h2 class="news-title" id="news-title">@W.Landing.NewSince</h2>
-        <button type="button" class="news-dismiss" aria-label="@W.Landing.DismissNews" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
-      </div>
-      <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OpenWhatsNew">
-        <span class="news-headline" data-testid="whats-new-headline">@_news[0].Title@if (_news.Count > 1)
-        {
-          <span class="news-more">&nbsp;@W.Landing.More(_news.Count - 1)</span>
-        }</span>
-        <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-      </button>
-    </section>
+    @* In the fan's place, and never beside the way back to a game (OnInitializedAsync). *@
+    <WhatsNewCard Notes="_news.New" OnOpen="_news.OpenList" OnDismiss="_news.DismissAsync" />
   }
   else
   {
@@ -198,9 +184,9 @@
       <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="OpenSupport"><SupportHeart />@W.Settings.SupportHoss</button>
       <span class="foot-dot support-dot" aria-hidden="true">·</span>
     }
-    @if (Notes.Shown(Flags).All.Count > 0)
+    @if (_news.HasNotes)
     {
-      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">@W.Landing.WhatsNew</button>
+      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="_news.OpenList">@W.Landing.WhatsNew</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
     @if (Flags.IsOn(HossFeatures.Records))
@@ -215,9 +201,9 @@
   </footer>
 </div>
 
-@if (_whatsNew)
+@if (_news.ListOpen)
 {
-  <WhatsNewSheet OnClose="() => _whatsNew = false" />
+  <WhatsNewSheet OnClose="_news.CloseList" />
 }
 
 @if (_records && Flags.IsOn(HossFeatures.Records))
@@ -278,10 +264,7 @@
   private bool _editingName;
   private bool _focusName;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
-  private IReadOnlyList<ReleaseNote> _news = [];
-  private IReadOnlySet<string>? _seenNotes;
-  private bool _newsDone;
-  private bool _whatsNew;
+  private LandingNews _news = null!;
   private bool _records;
   private bool _supportOpen;
 
@@ -304,6 +287,7 @@
 
   protected override async Task OnInitializedAsync()
   {
+    _news = new LandingNews(Notes, Flags, SeenNotes);
     Flags.Changed += OnFlagsChanged;
     await RecallTheGameAsync();
     if (await Player.RecallNameAsync() is { } name)
@@ -312,21 +296,15 @@
         Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
       _greeting = Greeter.Pick(W.Landing.Greetings);   // once a page: a re-render says the same line
     }
-    // New since you last played: only without a way back to a game (one card at a time), and only on a device that
-    // can remember the card was seen (WhatsNewMemory), so it is offered once.
-    if (_resume is null && Notes.All.Count > 0)
-      _seenNotes = await SeenNotes.RecallAsync();
-    FindNews();
+    // New since you last played: only without a way back to a game (one card at a time).
+    if (_resume is null)
+      await _news.RecallAsync();
   }
-
-  /// <summary>The notes for the card: those shown now (a note behind a flag that is off is not) this device has not seen.</summary>
-  private void FindNews() =>
-    _news = _newsDone || _resume is not null || _seenNotes is null ? [] : Notes.Shown(Flags).NewSince(_seenNotes);
 
   /// <summary>A flag switched on can bring a note (and the card) in; switched off, take it away.</summary>
   private void OnFlagsChanged() => _ = InvokeAsync(() =>
   {
-    FindNews();
+    _news.Find();
     StateHasChanged();
   });
 
@@ -377,21 +355,6 @@
     _resume = (seat, game);
     if (string.IsNullOrWhiteSpace(Session.Name))
       Session.Name = seat.Name;
-  }
-
-  /// <summary>What's new: the sheet opens and the card is done (the sheet's list remembers the notes as seen).</summary>
-  private void OpenWhatsNew()
-  {
-    _newsDone = true;
-    _news = [];
-    _whatsNew = true;
-  }
-
-  private async Task DismissNewsAsync()
-  {
-    _newsDone = true;
-    _news = [];
-    await SeenNotes.RememberAsync(Notes.Shown(Flags).SeenMark);
   }
 
   /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>

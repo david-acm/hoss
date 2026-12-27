@@ -114,7 +114,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               WhatsNew/ (ReleaseNoteParser: one release note's markdown, pure; ReleaseNotes: the players'
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
                               WhatsNewMemory (the notes this device has seen, localStorage hoss-whats-new),
-                              Components/WhatsNewList + WhatsNewSheet (the landing page's What's new),
+                              Components/WhatsNewList + WhatsNewSheet (the landing page's What's new), WhatsNew/LandingNews (which of them the
+                              landing page's card offers, once, and whether the list is open) + Components/WhatsNewCard (the card),
                               HossUi.AddHossUi(apiAddress, openLink, share, haptic): ApiAddress (API, hub and connection check:
                               the host's own setting), ExternalLinks (the addresses players see or share,
                               at the page's origin on the web; Components/ExternalLink: a new tab on the web,
