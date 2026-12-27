@@ -398,6 +398,30 @@ public class TurnMetricsShould
     listener.Recorded[^1].Tags["stage"].Should().Be("play");
   }
 
+  [Fact]
+  public void Time_an_answer_to_a_Hoss_that_ran_out_of_time_as_one_persons_bid()
+  {
+    var clock = new StoppedClock();
+    using var metrics = new TurnMetrics(clock);
+    using var listener = new Capture(metrics);
+    using var bots = new BotMetrics(clock);
+    using var answerTime = Table.AnswerTime();
+    var game = ReadyTable(100009);
+    foreach (var events in new[] { Deal(game), [new V1.BidPlaced(new PlayerId(3), Bid.Hoss)] })
+    {
+      metrics.Record(game, events);
+      game = HossGame.Fold(game, events);
+    }
+    listener.Recorded.Clear();
+
+    clock.Advance(TimeSpan.FromMilliseconds(3500));
+    var (passes, _) = BotTurnHandler.Handle(BotTurn.TimeUp(game)!, game, new Shuffler(new Random(42)), bots, answerTime, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
+    BotTurnHandler.AfterCommit(game, passes, metrics);
+
+    passes.OfType<V1.BidPlaced>().Should().HaveCount(3, "nobody answered, so all three pass");
+    AssertNonPlay(listener.Recorded.Should().ContainSingle().Subject, 3500, "human", "bidding", "none");
+  }
+
   private static void AssertNonPlay(Captured m, double expectedMs, string actor, string stage, string botLevel)
   {
     m.Value.Should().Be(expectedMs);
