@@ -97,7 +97,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               `Game.razor` runs it; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
-                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; SwapChoice: the Hoss swap as the
+                              lone player or the partner is making it, until the page sends it),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
