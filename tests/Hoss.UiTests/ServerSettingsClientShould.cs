@@ -7,17 +7,17 @@ using Hoss.UiTests.Harness;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The app's reads of the server's settings, with no page drawn: the feature flags and the iOS app version thresholds come
+/// <see cref="ServerSettingsClient"/>, with no page drawn: the feature flags and the iOS app version thresholds come
 /// back as the server answered, and as null when it can't be reached or answers anything else, never as an error. What the
 /// app then does is <see cref="Layout.FeatureFlagsKeeperShould"/>'s and <see cref="Layout.AppVersionPromptShould"/>'s.
 /// </summary>
 public sealed class ServerSettingsClientShould
 {
   private readonly FakeApi _api = new();
-  private readonly GameSession _settings;
+  private readonly ServerSettingsClient _settings;
 
   public ServerSettingsClientShould() =>
-    _settings = new GameSession(new VisitClient(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }));
+    _settings = new(new VisitClient(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }));
 
   [Fact]
   public async Task ReadTheFeatureFlags()
