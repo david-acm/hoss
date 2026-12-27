@@ -125,6 +125,24 @@ public sealed class ReactionPeekShould : UiTest
   }
 
   [Fact]
+  public async Task WaitAnewOnceTheInfoSheetIsClosed()
+  {
+    var cut = Open(WaitingOnBen());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("due"));
+
+    cut.Find("[data-testid=last-trick]").Click();
+    Clock.Advance(ReactionHint.Wait);
+    cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty("the sheet is over the table");
+    Remembered().Should().BeFalse();
+
+    cut.Find("[data-testid=last-trick]").Click();
+    await Clock.TimerDueAt(Clock.GetUtcNow() + ReactionHint.Wait).WaitAsync(TimeSpan.FromSeconds(5));
+    Clock.Advance(ReactionHint.Wait);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction-peek]"));
+  }
+
+  [Fact]
   public void NeverPeekBeforeTheFirstTrickIsCollected()
   {
     var cut = Open(WaitingOnBen() with { LastTrick = null, TricksTaken = new TricksView(0, 0) });
