@@ -2,11 +2,14 @@ using Hoss.Domain;
 
 namespace Hoss.Ui.Table;
 
-/// <summary>A wait the page starts: this hand's bidding comes in after <paramref name="For"/> (<see cref="TableStaging.OpenBidding"/>).</summary>
-public sealed record BiddingWait(int Hand, TimeSpan For);
+/// <summary>
+/// A wait the page starts: this hand's bidding comes in after <paramref name="For"/>, at <paramref name="At"/>
+/// (<see cref="TableStaging.OpenBidding"/>).
+/// </summary>
+public sealed record BiddingWait(int Hand, TimeSpan For, DateTimeOffset At);
 
 /// <summary>The deal the pairing reveal held back flies in now. <paramref name="Bidding"/>: the bidding waits for it to land.</summary>
-public sealed record HeldDeal(BiddingWait? Bidding);
+public sealed record ReleasedDeal(BiddingWait? Bidding);
 
 /// <summary>
 /// The order things happen in on the table. A stage change plays in order: what leaves (the deal, the bids gathered to the
@@ -22,7 +25,7 @@ public sealed class TableStaging
 {
   private DateTimeOffset _freeAt;
   private DateTimeOffset _receivedUntil;
-  private (int Hand, DateTimeOffset At)? _bidding;
+  private BiddingWait? _bidding;
 
   /// <summary>
   /// The deal the reveal held back and released: its hand, whether it flew into the swap hand (Exchanging) or the hand,
@@ -97,14 +100,14 @@ public sealed class TableStaging
     || view is { Stage: GameStage.Bidding } && _bidding is { } held && view.Game.HandNumber == held.Hand && now < held.At;
 
   /// <summary>
-  /// The deal has settled: the bidding of <paramref name="hand"/> comes in, the bids made meanwhile landing in the order they
-  /// were made. False when the table has moved on, or the reveal is up.
+  /// The deal has settled: the bidding comes in, the bids made meanwhile landing in the order they were made. False when the
+  /// table has moved on, the reveal is up, or a later wait (the deal the reveal released) replaced <paramref name="wait"/>.
   /// </summary>
-  public bool OpenBidding(TableView? view, int hand, DateTimeOffset now)
+  public bool OpenBidding(TableView? view, BiddingWait wait)
   {
-    if (view is not { Stage: GameStage.Bidding } || view.Game.HandNumber != hand || RevealShows)
+    if (wait != _bidding || view is not { Stage: GameStage.Bidding } || view.Game.HandNumber != wait.Hand || RevealShows)
       return false;
-    _bidding = (hand, now);   // over now, even when the timer fired a hair before the clock reads its due time
+    _bidding = null;   // over now, even when the timer fired a hair before the clock reads its due time
     Motion = Motion with
     {
       SceneEntered = true,
@@ -128,10 +131,12 @@ public sealed class TableStaging
 
   /// <summary>
   /// The pairing reveal is over (finished, tapped or Escaped away): the deal it held back flies in now, in whichever stage the
-  /// table has reached, and the table waits for it to land. Null when nothing was dealt yet.
+  /// table has reached, and the table waits for it to land. Null when nothing was dealt yet, or no reveal is up.
   /// </summary>
-  public HeldDeal? EndReveal(TableView? view, StageTiming timing, bool reducedMotion, DateTimeOffset now)
+  public ReleasedDeal? EndReveal(TableView? view, StageTiming timing, bool reducedMotion, DateTimeOffset now)
   {
+    if (!RevealShows)
+      return null;
     RevealShows = false;
     if (view is null || (view.Hand.Count == 0 && !view.Game.Players.Any(p => p.Cards > 0)))
       return null;
@@ -143,11 +148,11 @@ public sealed class TableStaging
   }
 
   /// <summary>Your cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
-  public bool HandDeals(TableView? view, DateTimeOffset now) =>
+  public bool HandFliesIn(TableView? view, DateTimeOffset now) =>
     !RevealShows && (Motion.Dealt || (_released is { HandDone: false } && ReleasedDealFlies(view, now)));
 
   /// <summary>The seats' card backs: the same components in every stage, so the released deal's time alone ends theirs.</summary>
-  public bool BacksDeal(TableView? view, DateTimeOffset now) => !RevealShows && (Motion.Dealt || ReleasedDealFlies(view, now));
+  public bool BacksFlyIn(TableView? view, DateTimeOffset now) => !RevealShows && (Motion.Dealt || ReleasedDealFlies(view, now));
 
   private bool ReleasedDealFlies(TableView? view, DateTimeOffset now) =>
     _released is { } released && view?.Game.HandNumber == released.Hand && now < released.Until;
@@ -167,9 +172,8 @@ public sealed class TableStaging
   private BiddingWait HoldBidding(TableView view, StageTiming timing, bool reducedMotion, DateTimeOffset now)
   {
     var settled = timing.DealSettled(reducedMotion);
-    _bidding = (view.Game.HandNumber, now + settled);
     BusyUntil(now + settled);
-    return new(view.Game.HandNumber, settled);
+    return _bidding = new(view.Game.HandNumber, settled, now + settled);
   }
 
   private void BusyUntil(DateTimeOffset at)

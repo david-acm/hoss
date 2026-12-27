@@ -456,8 +456,8 @@
       if (!t.IsCanceled)
         _ = InvokeAsync(() =>
         {
-          // A later wait (the deal the reveal released) may have replaced this one meanwhile.
-          if (!wait.IsCancellationRequested && _staging.OpenBidding(View, due.Hand, Clock.GetUtcNow()))
+          // A later wait may have replaced this one meanwhile, or the player left.
+          if (!wait.IsCancellationRequested && _staging.OpenBidding(View, due))
             StateHasChanged();
         });
     }, TaskScheduler.Default);
@@ -535,12 +535,12 @@
   /// <summary>The pairing reveal is up: the deal (and the bidding on the felt) waits for it.</summary>
   private bool DealHeld => _staging.RevealShows;
 
-  private bool DealMotion => _staging.HandDeals(View, Clock.GetUtcNow());
+  private bool DealMotion => _staging.HandFliesIn(View, Clock.GetUtcNow());
 
   /// <summary>Your cards fly in, unless you have moved one: they are in your hand then.</summary>
   private bool HandDealMotion => DealMotion && !(View is { } view && _movedHand == HandKey.Of(view));
 
-  private bool BacksDealMotion => _staging.BacksDeal(View, Clock.GetUtcNow());
+  private bool BacksDealMotion => _staging.BacksFlyIn(View, Clock.GetUtcNow());
 
   /// <summary>Shows the pairing reveal at game start to every seated player, new or returning.</summary>
   private void DecidePairingReveal()

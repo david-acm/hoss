@@ -41,11 +41,13 @@ public sealed class TableStagingShould
 
   private bool BiddingHeld => _staging.BiddingHeld(_shown, _now);
 
-  private bool HandDeals => _staging.HandDeals(_shown, _now);
+  private bool HandFliesIn => _staging.HandFliesIn(_shown, _now);
 
-  private bool BacksDeal => _staging.BacksDeal(_shown, _now);
+  private bool BacksFlyIn => _staging.BacksFlyIn(_shown, _now);
 
-  private HeldDeal? EndReveal() => _staging.EndReveal(_shown, Timing, reducedMotion: false, _now);
+  private ReleasedDeal? EndReveal(bool reducedMotion = false) => _staging.EndReveal(_shown, Timing, reducedMotion, _now);
+
+  private BiddingWait WaitOf(int hand) => new(hand, Settled, _now + Settled);
 
   /// <summary>Hand 9 is over; hand 10 is dealt by <paramref name="dealer"/>, with the bids so far.</summary>
   private static GameResponse BeforeTheDeal(int dealer) => Dealt(GameStage.ReadyToDeal, dealer) with { HandNumber = 9 };
@@ -85,7 +87,7 @@ public sealed class TableStagingShould
     See(JustDealt(dealer: 3, current: 0)).Should().BeNull("nobody saw this deal");
 
     BiddingHeld.Should().BeFalse();
-    HandDeals.Should().BeFalse();
+    HandFliesIn.Should().BeFalse();
     _staging.Busy(_now).Should().BeFalse();
     _staging.MoveArrived.Should().BeFalse("it was Ana's move already");
   }
@@ -95,10 +97,10 @@ public sealed class TableStagingShould
   {
     See(BeforeTheDeal(dealer: 3));
 
-    See(JustDealt(dealer: 3, current: 0)).Should().Be(new BiddingWait(10, Settled));
+    See(JustDealt(dealer: 3, current: 0)).Should().Be(WaitOf(hand: 10));
 
-    HandDeals.Should().BeTrue();
-    BacksDeal.Should().BeTrue();
+    HandFliesIn.Should().BeTrue();
+    BacksFlyIn.Should().BeTrue();
     _now += Settled - Tick;
     BiddingHeld.Should().BeTrue("the table rests a moment after the last card lands");
     _staging.Busy(_now).Should().BeTrue();
@@ -112,7 +114,10 @@ public sealed class TableStagingShould
   {
     See(BeforeTheDeal(dealer: 3));
 
-    See(JustDealt(dealer: 3, current: 0), reducedMotion: true).Should().Be(new BiddingWait(10, Timing.DealSettled(reducedMotion: true)));
+    See(JustDealt(dealer: 3, current: 0), reducedMotion: true)!.For.Should().Be(Timing.DealSettled(reducedMotion: true));
+
+    _now += Timing.DealSettled(reducedMotion: true);
+    BiddingHeld.Should().BeFalse();
   }
 
   [Fact]
@@ -133,35 +138,50 @@ public sealed class TableStagingShould
   public void BringTheBiddingInAtOnceWithTheBidsMadeMeanwhile()
   {
     See(BeforeTheDeal(dealer: 1));
-    See(JustDealt(dealer: 1, current: 2));
+    var wait = See(JustDealt(dealer: 1, current: 2))!;
     See(JustDealt(dealer: 1, current: 3, (2, Bid.Two)));
     See(JustDealt(dealer: 1, current: 0, (2, Bid.Two), (3, Bid.Pass)));
     // A real timer may fire a hair before the clock reads its due time.
     _now += Settled - Tick;
 
-    _staging.OpenBidding(_shown, hand: 10, _now).Should().BeTrue();
+    _staging.OpenBidding(_shown, wait).Should().BeTrue();
 
     BiddingHeld.Should().BeFalse();
     _staging.Motion.BidsPlaced.Order().Should().Equal(2, 3);
     _staging.Motion.HighBidRaised.Should().BeTrue();
-    _staging.Motion.SceneEntered.Should().BeTrue();
-    _staging.Motion.ActionEntered.Should().BeTrue();
-    _staging.Motion.TurnArrived.Should().Be(0);
-    _staging.MoveArrived.Should().BeTrue();
     _staging.SceneWait.Should().Be(TimeSpan.Zero);
     _staging.ActionWait.Should().Be(TimeSpan.Zero);
+  }
+
+  [Fact]
+  public void SlideTheBiddingInOnATableAlreadyDealtWhenItOpened()
+  {
+    // A bot dealt while the page was loading: no change was seen, so nothing has slid in, rung or nudged yet.
+    See(FirstHand()).Should().BeNull();
+    _staging.DecideReveal(_shown!, justStarted: true);
+    var wait = EndReveal()!.Bidding!;
+    _staging.Motion.Should().Be(TableMotion.None);
+    _staging.MoveArrived.Should().BeFalse();
+    _now += Settled;
+
+    _staging.OpenBidding(_shown, wait).Should().BeTrue();
+
+    _staging.Motion.SceneEntered.Should().BeTrue();
+    _staging.Motion.ActionEntered.Should().BeTrue();
+    _staging.Motion.TurnArrived.Should().Be(0, "the first bidder's ring closes in now");
+    _staging.MoveArrived.Should().BeTrue();
   }
 
   [Fact]
   public void NotBringABiddingInThatTheTableHasLeft()
   {
     See(BeforeTheDeal(dealer: 3));
-    See(JustDealt(dealer: 3, current: 0));
+    var wait = See(JustDealt(dealer: 3, current: 0))!;
     var motion = _staging.Motion;
 
-    _staging.OpenBidding(_shown, hand: 9, _now).Should().BeFalse("that is another hand's");
-    _staging.OpenBidding(View(AnaNamesTrump() with { HandNumber = 10 }), hand: 10, _now).Should().BeFalse("the bidding is over");
-    _staging.OpenBidding(null, hand: 10, _now).Should().BeFalse();
+    _staging.OpenBidding(View(JustDealt(dealer: 3, current: 0) with { HandNumber = 11 }), wait).Should().BeFalse("that is another hand");
+    _staging.OpenBidding(View(AnaNamesTrump() with { HandNumber = 10 }), wait).Should().BeFalse("the bidding is over");
+    _staging.OpenBidding(null, wait).Should().BeFalse();
 
     BiddingHeld.Should().BeTrue();
     _staging.Motion.Should().Be(motion);
@@ -205,6 +225,10 @@ public sealed class TableStagingShould
 
     _staging.TrumpWait.Should().Be(Gathered - soon);
     _staging.SceneWait.Should().Be(Gathered - soon);
+
+    _now += soon;
+    See(Playing(["AH", "JH", "JD", "KS", "10S"], current: 1, leader: 0, plays: [(0, "9C")]) with { LastTrick = null, TricksTaken = new TricksView(0, 0) });
+    _staging.TrumpWait.Should().Be(Gathered - soon, "it is set once, as trump is named");
   }
 
   [Fact]
@@ -281,39 +305,71 @@ public sealed class TableStagingShould
   public void HoldTheDealWhileTheRevealShowsAndLetItFlyAfter()
   {
     OpenWithTheReveal();
-    See(FirstHand());
-    HandDeals.Should().BeFalse("the cards wait for the reveal");
-    BacksDeal.Should().BeFalse();
-    _staging.OpenBidding(_shown, hand: 1, _now + Settled).Should().BeFalse("the reveal is still up");
+    var wait = See(FirstHand())!;
+    HandFliesIn.Should().BeFalse("the cards wait for the reveal");
+    BacksFlyIn.Should().BeFalse();
+    _staging.OpenBidding(_shown, wait).Should().BeFalse("the reveal is still up");
     _now += 2 * Settled;
     BiddingHeld.Should().BeTrue();
 
-    EndReveal().Should().Be(new HeldDeal(new BiddingWait(1, Settled)));
+    EndReveal().Should().Be(new ReleasedDeal(WaitOf(hand: 1)));
 
-    HandDeals.Should().BeTrue();
-    BacksDeal.Should().BeTrue();
+    HandFliesIn.Should().BeTrue();
+    BacksFlyIn.Should().BeTrue();
     _staging.Busy(_now).Should().BeTrue();
     BiddingHeld.Should().BeTrue("the bidding waits for the released deal too");
+    EndReveal().Should().BeNull("it ends once");
     _now += Settled;
     BiddingHeld.Should().BeFalse();
+  }
+
+  [Fact]
+  public void NotOpenTheBiddingOnAWaitThatTheReleasedDealReplaced()
+  {
+    OpenWithTheReveal();
+    var dealt = See(FirstHand())!;
+    _now += Settled / 2;
+    var released = EndReveal()!.Bidding!;
+    _now += Settled / 2;
+
+    _staging.OpenBidding(_shown, dealt).Should().BeFalse("the released cards are still flying in");
+    BiddingHeld.Should().BeTrue();
+
+    _now += Settled / 2;
+    _staging.OpenBidding(_shown, released).Should().BeTrue();
+  }
+
+  [Fact]
+  public void LetTheReleasedDealOnlyFadeInUnderReducedMotion()
+  {
+    OpenWithTheReveal();
+    See(FirstHand() with { Stage = GameStage.SelectingTrump, CurrentSeat = 1 });
+
+    EndReveal(reducedMotion: true);
+
+    _now += Timing.DealSettled(reducedMotion: true) - Tick;
+    BacksFlyIn.Should().BeTrue();
+    _now += Tick;
+    BacksFlyIn.Should().BeFalse();
   }
 
   [Fact]
   public void LetTheHeldDealFlyInPastTheBiddingToo()
   {
     OpenWithTheReveal();
+    See(FirstHand());
     See(FirstHand() with { Stage = GameStage.SelectingTrump, CurrentSeat = 1 });
 
-    EndReveal().Should().Be(new HeldDeal(Bidding: null), "a bot's Hoss ended the bidding meanwhile");
+    EndReveal().Should().Be(new ReleasedDeal(Bidding: null), "a bot's Hoss ended the bidding meanwhile");
 
-    HandDeals.Should().BeTrue();
-    BacksDeal.Should().BeTrue();
+    HandFliesIn.Should().BeTrue();
+    BacksFlyIn.Should().BeTrue();
     BiddingHeld.Should().BeFalse();
     _now += Settled - Tick;
-    HandDeals.Should().BeTrue();
+    HandFliesIn.Should().BeTrue();
     _now += Tick;
-    HandDeals.Should().BeFalse("the deal has landed");
-    BacksDeal.Should().BeFalse();
+    HandFliesIn.Should().BeFalse("the deal has landed");
+    BacksFlyIn.Should().BeFalse();
   }
 
   [Fact]
@@ -324,11 +380,25 @@ public sealed class TableStagingShould
     EndReveal();
 
     See(FirstHandSwap());
-    HandDeals.Should().BeFalse("the swap hand shows the cards still");
-    BacksDeal.Should().BeTrue("the seats' backs are not cut off");
+    HandFliesIn.Should().BeFalse("the swap hand shows the cards still");
+    BacksFlyIn.Should().BeTrue("the seats' backs are not cut off");
+    _staging.SceneWait.Should().Be(Settled, "the swap waits for the released deal to land");
 
     See(FirstHandSwap() with { Stage = GameStage.Playing, CurrentSeat = 0 });
-    HandDeals.Should().BeFalse("nor do they fly in again when the hand comes back");
-    BacksDeal.Should().BeTrue();
+    HandFliesIn.Should().BeFalse("nor do they fly in again when the hand comes back");
+    BacksFlyIn.Should().BeTrue();
+  }
+
+  [Fact]
+  public void KeepTheReleasedCardsFlyingIntoTheSwapHandWhenItIsReadAgain()
+  {
+    OpenWithTheReveal();
+    See(FirstHandSwap());
+    EndReveal();
+    HandFliesIn.Should().BeTrue();
+
+    See(FirstHandSwap());
+
+    HandFliesIn.Should().BeTrue("the same swap hand is still drawn");
   }
 }

@@ -951,7 +951,7 @@ a title it does not know. Content endpoints for shouts and coach text wait until
   (fixes, tests, CI, docs, already-approved infra) is marked ready and auto-merges (squash) once `CI result` is green.
 - **A PR that changes how the table moves shows the deal capture (#413):** a change to the table's motion or pacing
   (`TableMotion`, `StageTiming`, `CardMotion`, `HossMotion` or `MotionPace`, `hoss-card-motion.js`, the motion CSS of the
-  hand, cards, bids or trick, `Game.razor`'s sequencing and holds, `BotSettings`' delays) runs `DealPacingShould` (`bash
+  hand, cards, bids or trick, `TableStaging`'s sequencing and holds, `BotSettings`' delays) runs `DealPacingShould` (`bash
   tests/scripts/prepush.sh --slow DealPacingShould`) and, before the owner is asked to look, puts its timing table
   (`test-results/motion/deal-pacing.md`, also on the CI E2E job's summary) in the PR body with a link to its frame strips
   (`strip.png` per variant in that shard's `e2e-results-*` artifact). A capture the change made worse (a bid drawn before
