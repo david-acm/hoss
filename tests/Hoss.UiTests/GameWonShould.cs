@@ -415,6 +415,7 @@ public sealed class GameWonShould : UiTest
     cut.WaitForAssertion(() => cut.Find("[data-testid=support-hoss]").Should().NotBeNull());
     cut.Find("[data-testid=support-hoss]").Click();
     cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
+    cut.WaitForAssertion(() => Api.Usage.Should().ContainSingle(u => u.Event == "TipSheetOpened"));
 
     cut.Find("[data-testid=close-support]").Click();
     cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();

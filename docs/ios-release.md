@@ -413,7 +413,7 @@ in step). The owner published them in App Store Connect on 2026-12-23 and publis
     the flag's name; a code join, an invite link opened, the app visit itself, and how the device came in last time:
     bots, friends or joined) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
     telemetry dashboard, never stored in the database (purpose: **Analytics** only, since nothing in the app depends
-    on them: `GameSession.SendUsageAsync` ignores the answer; linked; not tracking). The owner's decision.
+    on them: `VisitUsage.SendUsageAsync` ignores the answer; linked; not tracking). The owner's decision.
   - *Identifiers → Device ID*: the app's random device id (`X-Hoss-Device`, kept in the web view's storage as
     `hoss-device`, made on first launch; `Hoss.Shared/Features/Usage/Device`), sent with every call from the start of a
     launch so the telemetry counts distinct devices a day (`user_Id`). Made from nothing about the player or the device

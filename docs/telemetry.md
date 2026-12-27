@@ -150,8 +150,8 @@ queries are **Load test: connections** and **Load test: bot queue wait and laten
 ### Visits
 
 Each page load (a Blazor circuit on the web, a launch of the iOS app) makes one **visit id**: a random GUID made by
-`GameSession` (`Guid.NewGuid()`), never derived from anything about the player, the device or the seat, and forgotten
-when the page closes (it is in no storage). `GameSession` sends it as the `X-Hoss-Visit` header on every API call
+`VisitClient` (`Guid.NewGuid()`), never derived from anything about the player, the device or the seat, and forgotten
+when the page closes (it is in no storage). `VisitClient` sends it as the `X-Hoss-Visit` header on every API call
 (`Hoss.Shared/Features/Usage/Visit`). The host's `UseHossVisits` middleware puts it on the request's span
 (`hoss.visit_id`, `microsoft.session.id`, which Application Insights reads as `session_Id`) and runs the request in it (`Telemetry/VisitScope`), so the milestone lines that request
 commits carry it, and `HossLogProcessor` stamps it on their customEvent as `VisitId` and `session_Id`. Feedback sent from
@@ -163,7 +163,7 @@ and usage customEvents 90 ([launch scorecard](#launch-scorecard)); a note keeps 
 
 The **device id** counts distinct devices: a random GUID the UI makes the first time a visit starts on a browser or in the
 iOS app and keeps in localStorage `hoss-device` (`PlayerMemory.RecallDeviceAsync`, called by `Layout/VisitKeeper`), never
-derived from anything about the player or the device. `GameSession.UseDevice` sends it as the `X-Hoss-Device` header on
+derived from anything about the player or the device. `VisitClient.UseDevice` sends it as the `X-Hoss-Device` header on
 every API call from then on (`Hoss.Shared/Features/Usage/Device`), so the calls a page makes before its first render (the
 first read of a game it opened on) have none. `UseHossVisits` puts it on the request's span as `enduser.pseudo.id`, which
 Application Insights reads as **`user_Id`**, and runs the request from it (`VisitScope.CurrentDevice`), so
@@ -188,7 +188,7 @@ key is absent); optional tips: `TipSheetOpened` (the Support Hoss sheet opened f
 `TipThanked` (a tip completed; no amount or transaction id); `RatingAsked` (the App Store rating prompt was asked for in the iOS app, #303); `FamilyInviteTapped` ("Play with your family" tapped on the game-won screen after a game with bots, #304: a friends table opened from there)), anything else is a 400 `UnknownUsageEvent`. No seat token, no game. `UsageThrottle` allows
 60 a minute per visit and 1200 a minute in all (in memory), else 429 `TooManyUsageEvents`. Each accepted event is **one
 log line only, never stored in the event store**: category `Hoss.Telemetry.UsageLog`, properties `Usage`, `Flag` (for
-`FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `GameSession`
+`FlagOn`/`FlagOff`) and `VisitId`, which arrives as the customEvent `Hoss.<Usage>`. The UI sends them from `VisitUsage`
 (`SendUsageAsync`, `SendUsageOnceAsync`, `SeeFlagsAsync`), the landing page's LEARN TO PLAY and code field, the
 lobby (`InviteOpened`), `Components/Coach/Lesson`, `Layout/VisitKeeper` (`AppVisit`, `LastWay*`) and
 `Layout/FeatureFlagsKeeper`, the same code on the web and in the iOS app; a failed send is dropped, never retried and
