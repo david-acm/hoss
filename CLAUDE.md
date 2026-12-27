@@ -99,7 +99,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               screen and the next one; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
                               CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
-                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; SwapChoice: the Hoss swap as the
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; FanPeek: the reaction fan's one-time peek; SwapChoice: the Hoss swap as the
                               lone player or the partner is making it, until the page sends it),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
@@ -306,7 +306,7 @@ fan leaves them out, and one said shows as said. `TableReactions.Quick` shows it
 `IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
 44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
 (`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
-or open sheet), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
+or open sheet; `Table/FanPeek` decides when it waits, shows and tucks back, clock-free), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
 Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 **Lesson hold** (LEARN TO PLAY): the other thing a client says on the hub is `GameHub.HoldForLesson(gameId, playerId,
 seatToken, hold)` (`Hoss.Shared/Features/Lessons/LessonHold`): the learner's page keeps the bots waiting while the coach

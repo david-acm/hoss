@@ -171,7 +171,7 @@
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
                 Detail="@(BiddingHeld ? null : view.StatusDetail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
-                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek"
+                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_fanPeek.State"
                 Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
 
@@ -665,29 +665,15 @@
 
   private RenderFragment QuickFan => __builder =>
   {
-    <ReactionFan Open="_fanOpen" Waiting="ReactionWaits" OnPick="ReactAsync" OnClose="CloseFan" Peek="_peek == ReactionPeek.Now" OnPeekTap="ToggleFan" />
+    <ReactionFan Open="_fanOpen" Waiting="ReactionWaits" OnPick="ReactAsync" OnClose="CloseFan" Peek="_fanPeek.State == ReactionPeek.Now" OnPeekTap="ToggleFan" />
   };
 
   /// <summary>Opens or closes the fan; a tap during the one-time peek opens the whole fan and ends the peek.</summary>
-  private void ToggleFan()
-  {
-    if (_peek == ReactionPeek.Now)
-    {
-      _peek = ReactionPeek.Seen;
-      _fanOpen = true;
-      return;
-    }
-    _fanOpen = !_fanOpen;
-  }
+  private void ToggleFan() => _fanOpen = _fanPeek.TuckBack() || !_fanOpen;
 
-  // The fan's one-time peek (Table/ReactionHint): this device's memory is read once the player can react; while it is
-  // due, a calm table starts the wait, anything else calls it off; when the wait ends on a table still calm, nothing
-  // moving and no shout up, the fan peeks for ReactionHint.Hold and the device remembers it.
-  private ReactionPeek _peek;
-  private bool _peekRead;
-  private CancellationTokenSource? _peekWait;
+  /// <summary>The fan's one-time peek: when it is due, waits for a calm table, shows and tucks back.</summary>
+  private readonly FanPeek _fanPeek = new();
 
-  /// <summary>Calm enough to peek, apart from what passes by itself (the table moving, a shout).</summary>
   private bool _pairingChecked;
   private bool _pairingReveal;
 
@@ -765,6 +751,7 @@
     StateHasChanged();
   }
 
+  /// <summary>Calm enough to peek, apart from what passes by itself (the table moving, a shout).</summary>
   private bool PeekSettled => View is { } view && CanReact(view) && ReactionHint.Calm(view) && !Learn && !_pairingReveal
     && _handEnd.Summary is null && _celebrations.FeltIsFree && !_fanOpen && !_sheetOpen && !_confirmLeave;
 
@@ -774,79 +761,39 @@
   /// <summary>After a render: reads this device's memory once the player can react, then follows the table.</summary>
   private async Task WatchForPeekAsync()
   {
-    if (_peek == ReactionPeek.Unknown)
-    {
-      if (_peekRead || View is not { } view || !CanReact(view))
-        return;
-      _peekRead = true;
-      _peek = await HintMemory.SeenAsync() ? ReactionPeek.Seen : ReactionPeek.Due;
-      FollowTheTableForPeek();
-      StateHasChanged();
-    }
-    else if (FollowTheTableForPeek())
+    var before = _fanPeek.State;
+    if (_fanPeek.AsksMemory(View is { } view && CanReact(view)))
+      _fanPeek.Read(await HintMemory.SeenAsync());
+    FollowTheTableForPeek();
+    if (_fanPeek.State != before)
       StateHasChanged();
   }
 
-  /// <summary>
-  /// Starts the wait on a calm table, calls it off otherwise, and tucks a peek back at once when the table stops being
-  /// calm (your move came); true when the badge must be drawn again. Run before the change is drawn, so a timer is
-  /// always set by the time the page shows it.
-  /// </summary>
-  private bool FollowTheTableForPeek()
+  /// <summary>Run before a change is drawn, so a wait is always timed by the time the page shows it.</summary>
+  private void FollowTheTableForPeek()
   {
-    if (_peek == ReactionPeek.Now && !PeekSettled)
-    {
-      _peek = ReactionPeek.Seen;
-      return true;
-    }
-
-    if (_peek == ReactionPeek.Due && PeekSettled)
-    {
-      if (_peekWait is null)
-        WaitToPeek();
-    }
-    else if (_peekWait is not null)
-    {
-      _peekWait.Cancel();
-      _peekWait = null;
-    }
-    return false;
+    if (_fanPeek.Follow(PeekSettled) is { } wait)
+      _ = Task.Delay(wait.For, Clock).ContinueWith(_ => InvokeAsync(() => PeekAsync(wait)), TaskScheduler.Default);
   }
 
-  private void WaitToPeek()
+  private async Task PeekAsync(FanPeekWait wait)
   {
-    var wait = _peekWait = new CancellationTokenSource();
-    _ = Task.Delay(ReactionHint.Wait, Clock, wait.Token).ContinueWith(t =>
-    {
-      if (!t.IsCanceled)
-        _ = InvokeAsync(() => PeekAsync(wait));
-    }, TaskScheduler.Default);
-  }
-
-  private async Task PeekAsync(CancellationTokenSource wait)
-  {
-    if (_peekWait != wait)
-      return;
-    _peekWait = null;
-    if (_peek != ReactionPeek.Due || !PeekSettled)
+    if (!_fanPeek.Ends(wait, PeekSettled))
       return;
     if (PeekBusy)
     {
-      WaitToPeek();   // calm, but something is still moving or said: wait once more
+      FollowTheTableForPeek();   // calm, but something is still moving or said: wait once more
       return;
     }
 
     // Written down first, so it is never shown twice; then shown and drawn in one go, its end already timed.
     await HintMemory.RememberAsync();
-    if (!PeekSettled)
-      return;   // the table changed while the browser wrote it down (only Due turns into Now, and only here)
-    _peek = ReactionPeek.Now;
+    if (!_fanPeek.Show(PeekSettled))
+      return;
     _ = Task.Delay(ReactionHint.Hold, Clock).ContinueWith(_ => InvokeAsync(() =>
     {
-      if (_peek != ReactionPeek.Now)
-        return;
-      _peek = ReactionPeek.Seen;
-      StateHasChanged();
+      if (_fanPeek.TuckBack())
+        StateHasChanged();
     }), TaskScheduler.Default);
     StateHasChanged();
   }
@@ -1366,7 +1313,7 @@
   public async ValueTask DisposeAsync()
   {
     _lesson?.End();
-    _peekWait?.Cancel();
+    _fanPeek.Leave();
     _biddingWait?.Cancel();
     Session.Changed -= OnSessionChanged;
     Settings.Changed -= OnSessionChanged;
