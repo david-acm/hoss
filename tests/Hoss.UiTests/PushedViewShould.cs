@@ -1,13 +1,12 @@
 using Hoss.Domain;
 using Hoss.Features.GetGame;
 using Hoss.Ui;
-using Hoss.UiTests.Harness;
 using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests;
 
 /// <summary>
-/// When a push's public view can stand in for a seat's own read, and what that seat then sees (#405,
+/// <see cref="PushedView"/>: when a push can stand in for a seat's own read, and what that seat then sees (#405,
 /// docs/decisions/0011-apply-the-push.md). No view means the seat reads the game again. The viewer is Ana (player 1, seat 0)
 /// unless a test says otherwise. What <see cref="GameSession"/> does around it (the flag, older pushes, errors) is
 /// <see cref="PushPayloadShould"/>'s.
@@ -50,14 +49,8 @@ public sealed class PushedViewShould
     game with { Players = [.. game.Players.Select(p => p.Seat == seat ? change(p) : p)] };
 
   /// <summary>What <paramref name="player"/> sees after the push, or null when their app reads the game again.</summary>
-  private static GameResponse? View(GameResponse shown, GameResponse pushed, int? player = Ana)
-  {
-    using var api = new FakeApi { Game = shown };
-    using var http = new HttpClient(api, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
-    var session = new GameSession(http) { ApplyPushes = true };
-    session.LoadAsync(Code, player).GetAwaiter().GetResult();
-    return session.OnPushAsync(pushed).GetAwaiter().GetResult() == PushHandling.Applied ? session.Game : null;
-  }
+  private static GameResponse? View(GameResponse shown, GameResponse pushed, int? player = Ana) =>
+    PushedView.For(shown, pushed, player);
 
   [Fact]
   public void ShowTheMoveAndKeepTheSeatsOwnCards()
