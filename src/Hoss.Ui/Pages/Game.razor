@@ -435,20 +435,7 @@
     // Your move arriving (not the table opening on it): the banner nudges.
     _moveArrived = before is { IsMyMove: false } && view is { IsMyMove: true };
 
-    // What the change sounds and feels like (TableCues), sent once it is on screen (OnAfterRenderAsync), so the taps
-    // and sounds start with the animations they follow. One change, one cue: a catch-up plays only its latest moment.
-    if (view is null)
-      return;
-    var timing = CueTiming.For(Themes.Current);
-    var now = Clock.GetUtcNow();
-    var leadWait = _collectEnds is { } ends && ends - timing.Cards.Collect / 2 - now is var wait && wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
-    var cue = TableCues.For(before, view, timing, leadWait);
-    if (cue.CollectEnds is { } collected)
-      _collectEnds = now + collected;
-    if (DealHeld)
-      cue = TableCue.None;   // the reveal hides the hand: its deal and your move play as it is released (issue 444)
-    if (!cue.IsEmpty)
-      _cue = cue;
+    _nextCue.Follow(before, view, CueTiming.For(Themes.Current), Clock.GetUtcNow(), held: DealHeld);
   }
 
   // A stage change plays in order: what leaves the table (the deal, the bids gathered to the winner, the swap's card)
@@ -551,29 +538,23 @@
   private static string? Waits(TimeSpan wait) => wait > TimeSpan.Zero ? $"--enter-delay: {(long)wait.TotalMilliseconds}ms" : null;
 
   private bool _moveArrived;
-  private TableCue? _cue;
-  private DateTimeOffset? _collectEnds;
-  private IJSObjectReference? _feedback;
+
+  /// <summary>What the last change sounds and feels like, until it is on screen (OnAfterRenderAsync).</summary>
+  private readonly NextCue _nextCue = new();
+
+  private CuePlayer? _cuePlayer;
+  private CuePlayer Cues => _cuePlayer ??= new(JS, Settings, Themes, Flags);
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await ConsiderRatingAsync();
     if (firstRender)
       await ReadReducedMotionAsync();
-    await WantSoundAsync();
+    await Cues.WantSoundAsync();
     await WatchForPeekAsync();
-    // The released deal's cue and the table's go out together, so their taps are merged as one cue's would be.
-    var cue = (_releasedCue, _cue) switch
-    {
-      ({ } released, { } table) => released.With(table),
-      var (released, table) => released ?? table,
-    };
-    (_releasedCue, _cue) = (null, null);
-    if (cue is not null)
-      await PlayAsync(cue);
+    if (_nextCue.Take() is { } cue)
+      await Cues.PlayAsync(cue);
   }
-
-  private bool _soundWanted;
 
   private async Task ReadReducedMotionAsync()
   {
@@ -584,55 +565,6 @@
     catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
     {
       // No script (or no page): the full deal's wait, the longer one, is the safe side.
-    }
-  }
-
-  /// <summary>
-  /// Tells hoss-feedback.js whether sound is wanted, whenever that changes (Sound is on from the start): browsers start
-  /// audio only in a tap, so the module starts it on the player's next tap and the first sound after it plays.
-  /// </summary>
-  private async Task WantSoundAsync()
-  {
-    var wanted = Settings.Sound;
-    if (wanted == _soundWanted)
-      return;
-    try
-    {
-      _feedback ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-feedback.js");
-      await _feedback.InvokeVoidAsync("want", wanted);
-      _soundWanted = wanted;
-    }
-    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
-    {
-      // No browser to tell (prerendering, a lost circuit): the next sound simply waits for a tap.
-    }
-  }
-
-  /// <summary>
-  /// The cue set hoss-feedback.js plays: the theme's own, or neon's on every theme while the ThemeSounds feature flag is
-  /// off (docs/feature-flags.md).
-  /// </summary>
-  private string SoundSet => Flags.IsOn(HossFeatures.ThemeSounds) ? Themes.Current.Name : HossThemes.Neon.Name;
-
-  /// <summary>Sends the cue to hoss-feedback.js: its sounds with Sound on, its vibrations with Vibration on; nothing with both off.</summary>
-  private async Task PlayAsync(TableCue cue)
-  {
-    var tones = Settings.Sound ? cue.Tones : [];
-    var buzzes = Settings.Vibration ? cue.Buzzes : [];
-    if (tones.Count == 0 && buzzes.Count == 0)
-      return;
-
-    try
-    {
-      _feedback ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-feedback.js");
-      await _feedback.InvokeVoidAsync("play",
-        tones.Select(t => new ToneCall(t.Sound.ToString().ToLowerInvariant(), (int)t.At.TotalMilliseconds)).ToArray(),
-        buzzes.Select(b => new BuzzCall(b.Pattern.ToString().ToLowerInvariant(), (int)b.At.TotalMilliseconds)).ToArray(),
-        SoundSet);
-    }
-    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
-    {
-      // No sound without a browser to play it; the banner and the motion still say it.
     }
   }
 
@@ -647,7 +579,7 @@
   {
     _nudge = (IdleReminder.MoveOf(View), reminder);
     StateHasChanged();
-    await PlayAsync(new TableCue([], [new Buzz(IdleReminder.PatternOf(reminder), TimeSpan.Zero)]));
+    await Cues.PlayAsync(new TableCue([], [new Buzz(IdleReminder.PatternOf(reminder), TimeSpan.Zero)]));
   }
 
   // Quick reactions (the QuickReactions flag, docs/feature-flags.md): your badge opens the fan; what anyone at the
@@ -700,9 +632,6 @@
   /// theirs plays out its time.
   /// </summary>
   private (int Hand, bool Swap, DateTimeOffset Until, bool HandDone)? _releasedDeal;
-
-  /// <summary>The released deal's cue, kept apart from the table's own so a move landing before it plays can't replace it.</summary>
-  private TableCue? _releasedCue;
 
   /// <summary>The pairing reveal is up: the deal (and the bidding on the felt) waits for it.</summary>
   private bool DealHeld => _pairingReveal;
@@ -757,9 +686,7 @@
     _releasedDeal = (released.Game.HandNumber, released.Stage == GameStage.Exchanging, until, HandDone: false);
     if (until > _tableFreeAt)
       _tableFreeAt = until;
-    // Its taps start with its cards, sent once they are on screen (OnAfterRenderAsync), like any cue.
-    if (TableCues.ReleasedDeal(released, CueTiming.For(Themes.Current)) is { IsEmpty: false } cue)
-      _releasedCue = cue;
+    _nextCue.ReleaseDeal(released, CueTiming.For(Themes.Current));
     if (released.Stage == GameStage.Bidding)
       HoldBidding(released.Game.HandNumber);   // the bidding waits for the deal to land
     StateHasChanged();
@@ -769,7 +696,7 @@
     && _handEnd.Summary is null && _celebrations.FeltIsFree && !_fanOpen && !_sheetOpen && !_confirmLeave;
 
   /// <summary>The table is still moving (a deal, a trick being collected) or a shout is up.</summary>
-  private bool PeekBusy => Clock.GetUtcNow() is var now && (now < _tableFreeAt || _collectEnds is { } ends && now < ends || _reactions?.Shouting == true);
+  private bool PeekBusy => Clock.GetUtcNow() is var now && (now < _tableFreeAt || _nextCue.Collecting(now) || _reactions?.Shouting == true);
 
   /// <summary>After a render: reads this device's memory once the player can react, then follows the table.</summary>
   private async Task WatchForPeekAsync()
@@ -883,10 +810,6 @@
   /// <summary>The bot's own face on its badge with the BotVoices flag on; null (the plain bot mark) otherwise.</summary>
   private BotFace? FaceOf(TableView view, int seat) =>
     Flags.IsOn(HossFeatures.BotVoices) ? BotVoices.Of(view.At(seat))?.Face : null;
-
-  private sealed record ToneCall(string Sound, int At);
-
-  private sealed record BuzzCall(string Pattern, int At);
 
   /// <summary>Guided mode: on your turn with your partner winning, the cards that would take the trick from them.</summary>
   private Func<Card, string?>? PartnerHint(TableView view)
@@ -1376,16 +1299,7 @@
     Hub.Reacted -= OnReactedAsync;
     Hub.HandSummaryReady -= OnHandSummaryReadyAsync;
     await Hub.DisconnectAsync();
-    if (_feedback is not null)
-    {
-      try
-      {
-        await _feedback.DisposeAsync();
-      }
-      catch (JSDisconnectedException)
-      {
-        // The circuit is gone, and the module with it.
-      }
-    }
+    if (_cuePlayer is not null)
+      await _cuePlayer.DisposeAsync();
   }
 }
