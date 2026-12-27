@@ -220,6 +220,7 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     var table = new SharedTable(Fixture, previous);
     var dice = new Random(7);
     var (leaving, taking) = (deploy, !deploy);   // whether each is the previous version
+    var taken = new List<int>();   // the hands the version that takes over has to deal
 
     if (deploy)
       await previous.StartAsync();
@@ -236,6 +237,11 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     await BotsAreDoneAsync(table);
     await table.CheckAsync(taking);
     table.Broken.Should().BeEmpty("a saved game is what its events make it, whichever version saved it");
+    // Only the new version's log is read, by its fields: the previous one's is text, in the words of its day.
+    Fixture.Logs.For<GameMilestones>().Where(line => Equals(line.Properties.GetValueOrDefault("Milestone"), nameof(V1.HandDealt))
+        && Equals(line.Properties.GetValueOrDefault("GameId"), table.GameId)).Select(line => line.Properties["HandNumber"])
+      .Should().BeEquivalentTo(deploy ? taken : Enumerable.Range(1, dealt.HandNumber).Except(taken),
+        $"these are the new version's deals: the {SharedTable.Version(taking)} version deals {string.Join(" and ", taken)}, and the other one the rest");
     if (!deploy)
       await Fixture.StartFromZero();
     await SteadyState.NoDeadLettersAsync(Host);
@@ -254,16 +260,10 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     async Task<HossGame> TakesTheDealAsync(string when)
     {
       var hand = game.HandNumber + 1;
-      var after = await table.UntilAsync(now => now.HandNumber == hand && now.ToMove.Count > 0 && BotTurn.Due(now) is null, HandOver,
+      taken.Add(hand);
+      return await table.UntilAsync(now => now.HandNumber == hand && now.ToMove.Count > 0 && BotTurn.Due(now) is null, HandOver,
         $"the {SharedTable.Version(taking)} version to deal hand {hand}, once it {when}");
-      var dealer = deploy ? Dealt(hand) : previous.DealtAsync(table.GameId, hand);
-      (await dealer).Should().BeTrue($"the {SharedTable.Version(taking)} version deals hand {hand}, once it {when}");
-      return after;
     }
-
-    async Task<bool> Dealt(int hand) => (await Fixture.Logs.WaitForAsync(line => line.Category == typeof(GameMilestones).FullName
-      && Equals(line.Properties.GetValueOrDefault("Milestone"), nameof(V1.HandDealt)) && Equals(line.Properties.GetValueOrDefault("GameId"), table.GameId)
-      && Equals(line.Properties.GetValueOrDefault("HandNumber"), hand), PreviousServer.LogPatience)).Count > 0;
   }
 
   /// <summary>Lets the bots move, on whichever server the last move was made, up to a person's turn or a deal between hands.</summary>

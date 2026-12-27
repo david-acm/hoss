@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Hoss.Domain;
 
 namespace Hoss.WebTests.Harness.Chaos;
 
@@ -32,22 +31,6 @@ public sealed class PreviousServer(string connectionString, TimeSpan dealDelay) 
 
   /// <summary>The last it logged, for a failure's message.</summary>
   public string Log => string.Join('\n', _output.TakeLast(80));
-
-  /// <summary>How long after a commit its line may take to reach the log.</summary>
-  public static readonly TimeSpan LogPatience = TimeSpan.FromSeconds(5);
-
-  /// <summary>Whether it dealt this hand: its log of what it committed (<c>GameMilestones</c>).</summary>
-  public async Task<bool> DealtAsync(int gameId, int hand)
-  {
-    var clock = Stopwatch.StartNew();
-    while (!_output.Any(line => line.Contains($"Game {gameId}: {nameof(HossEvents.V1.HandDealt)} {hand} by ", StringComparison.Ordinal)))
-    {
-      if (clock.Elapsed > LogPatience)
-        return false;
-      await Task.Delay(50);   // the line comes through a pipe from another process
-    }
-    return true;
-  }
 
   /// <summary>Starts it, and waits until it answers.</summary>
   public Task StartAsync()
