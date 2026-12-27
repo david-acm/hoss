@@ -13,10 +13,14 @@ folder="$(realpath -m "$folder")"
 cd "$(dirname "$0")/../.."
 commit="$(git rev-parse --verify "${2:-$(git merge-base origin/main HEAD)}^{commit}")"
 
-if [ -e "$folder/.git" ]; then git -C "$folder" checkout -q --detach "$commit"
-else git worktree add -q --detach "$folder" "$commit"; fi
 echo "The previous version: $(git log -1 --format='%h %s' "$commit")"
-dotnet build "$folder/src/Hoss.Web" -c Release --nologo -v q
-dll="$folder/src/Hoss.Web/bin/Release/net10.0/Hoss.Web.dll"
-[ -f "$dll" ] || { echo "previous-server: no $dll after the build" >&2; exit 1; }
-echo "$dll"
+
+out="$folder/src/Hoss.Web/bin/Release/net10.0"
+if [ "$(cat "$out/previous-commit" 2>/dev/null)" != "$commit" ]; then   # else an earlier run, or CI's cache, has it built
+  if [ -e "$folder/.git" ]; then git -C "$folder" checkout -q --detach "$commit"
+  else git worktree add -q --detach "$folder" "$commit"; fi
+  dotnet build "$folder/src/Hoss.Web" -c Release --nologo -v q
+  echo "$commit" > "$out/previous-commit"
+fi
+[ -f "$out/Hoss.Web.dll" ] || { echo "previous-server: no Hoss.Web.dll in $out" >&2; exit 1; }
+echo "$out/Hoss.Web.dll"

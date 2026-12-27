@@ -484,11 +484,26 @@ jobs:
         run: dotnet build tests/Hoss.WebTests -c Release
 
       # DeployOverlapShould runs the version this PR replaces beside the PR's own, as a deploy does (docs/deploy-overlap.md).
+      # Its build is cached by its commit, so only a PR's first run on a new main builds it (a PR's cache serves that PR only).
+      - name: The previous version's commit
+        id: previous
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        run: echo "commit=$(git rev-parse 'HEAD^1')" >> "$GITHUB_OUTPUT"
+
+      - name: The previous version's server from the cache
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/previous/src/Hoss.Web/bin/Release/net10.0
+          key: previous-server-${{ runner.os }}-${{ steps.previous.outputs.commit }}
+
       - name: Build the previous version's server
         if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        env:
+          COMMIT: ${{ steps.previous.outputs.commit }}
         run: |
           set -o pipefail
-          dll="$(bash tests/scripts/previous-server.sh "$RUNNER_TEMP/previous" 'HEAD^1' | tee /dev/stderr | tail -n 1)"
+          dll="$(bash tests/scripts/previous-server.sh "$RUNNER_TEMP/previous" "$COMMIT" | tee /dev/stderr | tail -n 1)"
           echo "HOSS_PREVIOUS_SERVER=$dll" >> "$GITHUB_ENV"
 
       - name: Wait for the SQL Server image

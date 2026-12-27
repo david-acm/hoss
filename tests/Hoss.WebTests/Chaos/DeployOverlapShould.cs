@@ -24,19 +24,14 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
 
   private static readonly GameScore AlmostWon = new(GameScore.WinningScore - 1, GameScore.WinningScore - 1);
 
-  /// <summary>What the moves of a table store. Each version stores each of these before the test ends.</summary>
-  private static readonly Type[] TableEvents =
-  [
-    typeof(V2.PlayerJoinedV2), typeof(V1.PlayerReady), typeof(V1.BidPlaced), typeof(V1.BiddingWon), typeof(V1.PlayingAlone),
-    typeof(V1.TrumpSelected), typeof(V1.PartnerCardAsked), typeof(V1.PartnerCardGiven), typeof(V1.CardDiscarded), typeof(V1.CardPlayed),
-    typeof(V1.TrickWon), typeof(V1.HandScored), typeof(V1.GameWon), typeof(V1.PlayerLeft), typeof(V1.BotTookSeat), typeof(V1.PlayerReturned),
-  ];
-
   /// <summary>What people do at a table. Each version does each of these to a table the other one has just moved.</summary>
-  private static readonly string[] TableMoves =
+  private static readonly string[] Moves =
   [
     $"{BotDecision.Bid}", $"{BotDecision.NameTrump}", $"{BotDecision.AskPartner}", $"{BotDecision.GiveCard}", $"{BotDecision.Play}", "leave", "stand in", "return",
   ];
+
+  /// <summary>What a move can lead to. Each version stores each of these.</summary>
+  private static readonly string[] Outcomes = ["the bidding ends", "someone plays alone", "a card is swapped away", "a trick is won", "a hand is scored", "the game is won"];
 
   private static readonly bool[] Versions = [true, false];   // the previous one, the new one
 
@@ -47,6 +42,7 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     var table = new SharedTable(Fixture, previous, await Host.SeedGameAsync(505_050, []));
     var dice = new Random(7);
     var handedOver = new HashSet<(string Move, bool ToPrevious)>();   // the moves one version made on a table the other left
+    var reached = new HashSet<(string Outcome, bool ByPrevious)>();
     var last = false;
     foreach (var (name, team) in new[] { ("Ann", Team.NorthSouth), ("Bob", Team.EastWest), ("Cid", Team.NorthSouth), ("Dee", Team.EastWest) })
       await EitherAsync("join", on => table.JoinAsync(on, name, team));
@@ -57,8 +53,8 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
       var game = await table.ReadAsync();
       string[] missing =
       [
-        .. TableEvents.SelectMany(e => Versions.Where(v => !table.Stored.Contains((e, v))).Select(v => $"{e.Name} stored by the {SharedTable.Version(v)} version")),
-        .. TableMoves.SelectMany(move => Versions.Where(v => !handedOver.Contains((move, v))).Select(v => $"{move} on the {SharedTable.Version(v)} version, after the other's move")),
+        .. Moves.SelectMany(move => Versions.Where(v => !handedOver.Contains((move, v))).Select(v => $"{move} on the {SharedTable.Version(v)} version, after the other's move")),
+        .. Outcomes.SelectMany(outcome => Versions.Where(v => !reached.Contains((outcome, v))).Select(v => $"{outcome} on the {SharedTable.Version(v)} version")),
       ];
       moves.Should().BeLessThan(500, $"both versions get to do all that happens at a table; missing: {string.Join(", ", missing)}");
 
@@ -103,9 +99,11 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
 
     async Task OnAsync(bool previous, Func<bool, Task> move)
     {
+      var before = await table.ReadAsync();
       await move(last = previous);
       await BotsAreDoneAsync(table);
-      await table.CheckAsync(byPrevious: previous);
+      var after = await table.CheckAsync(byPrevious: previous);
+      reached.UnionWith(Reached(before, after).Select(outcome => (outcome, previous)));
       await table.OpenAsync(onPrevious: !previous, player: 1);   // the other version's players see the move
     }
 
@@ -114,6 +112,18 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
       foreach (var player in Enumerable.Range(1, 4))
         await EitherAsync("ready", on => table.PressAsync(on, player, "ready"));
     }
+  }
+
+  private static IEnumerable<string> Reached(HossGame before, HossGame after)
+  {
+    if (before.Stage == GameStage.Bidding && after.WinningBid is not null)
+      yield return after.LoneSeat is null ? "the bidding ends" : "someone plays alone";
+    if (!before.Discarded && after.Discarded)
+      yield return "a card is swapped away";
+    if (after.TricksTaken.Count > before.TricksTaken.Count)
+      yield return "a trick is won";
+    if (after.History.Count > before.History.Count)
+      yield return after.Winner is null ? "a hand is scored" : "the game is won";
   }
 
   /// <summary>

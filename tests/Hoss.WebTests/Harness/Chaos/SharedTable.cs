@@ -22,21 +22,13 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
   private readonly HashSet<string> _keptByPrevious = [], _keptByNew = [];   // the saved game's fields
   private readonly HashSet<string> _unknown = [];
   private readonly List<(long Version, bool ByPrevious, string Difference)> _differences = [];
-  private readonly HashSet<(Type Event, bool ByPrevious)> _stored = [];
-  private int _checked;   // events seen by CheckAsync
 
   public int GameId { get; private set; } = gameId;
 
-  /// <summary>Every kind of event stored so far, and whether the previous version stored it.</summary>
-  public IReadOnlySet<(Type Event, bool ByPrevious)> Stored => _stored;
-
   // --- The moves ---
 
-  public async Task<int> JoinAsync(bool onPrevious, string name, Team team)
-  {
-    var seat = await PostAsync(onPrevious, $"/api/games/{GameId}/players", 0, new { name, team = $"{team}" });
-    return Sit(seat);
-  }
+  public async Task JoinAsync(bool onPrevious, string name, Team team) =>
+    Sit(await PostAsync(onPrevious, $"/api/games/{GameId}/players", 0, new { name, team = $"{team}" }));
 
   public async Task PlayWithBotsAsync(bool onPrevious)
   {
@@ -45,12 +37,7 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
     Sit(seat);
   }
 
-  private int Sit(JsonNode seat)
-  {
-    var player = seat["playerId"]!.GetValue<int>();
-    _tokens[player] = seat["seatToken"]!.GetValue<string>();
-    return player;
-  }
+  private void Sit(JsonNode seat) => _tokens[seat["playerId"]!.GetValue<int>()] = seat["seatToken"]!.GetValue<string>();
 
   /// <summary>A move without a body: ready, leave, return, rematch.</summary>
   public Task<JsonNode> PressAsync(bool onPrevious, int player, string button) => PostAsync(onPrevious, Seat(player, button), player, null);
@@ -66,11 +53,8 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
   }
 
   /// <summary>Everyone's next game: the rematch of this one, where they sit as before.</summary>
-  public async Task RematchAsync(bool onPrevious, int player)
-  {
+  public async Task RematchAsync(bool onPrevious, int player) =>
     GameId = (await PressAsync(onPrevious, player, "rematch"))["rematchGameId"]!.GetValue<int>();
-    _checked = 0;
-  }
 
   /// <summary>What <paramref name="player"/>'s page may do now, one of the legal moves by chance.</summary>
   public Task MoveAsync(bool onPrevious, HossGame game, SeatedPlayer player, Random dice)
@@ -160,8 +144,6 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
     var game = HossGame.Fold(null, events) with { Version = version };
     var expected = HossStore.Instance.WriteObject(game);
 
-    _stored.UnionWith(events.Skip(_checked).Select(e => (e.GetType(), byPrevious)));
-    _checked = events.Count;
     _keptByNew.UnionWith(Differences.Fields(expected));
     if (byPrevious)
     {
