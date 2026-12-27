@@ -113,8 +113,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     until it has, and the players who wait read "Dee can deal in a moment" (CONTINUE still closes their own summary at
     once). Bots deal after it (`Bots:DealDelay`, 7 s from the scored hand).
   - It closes by itself on every screen when the next hand is dealt (a quick fade), so a player still reading it sees
-    the deal instead of coming back to bidding already under way. A summary the deal overtakes before it opened (the
-    last trick or a big win's celebration still on the felt) never opens.
+    the deal instead of coming back to bidding already under way. The table's own DEAL is off until the summary opens
+    (#515), so a quick tap can't deal it away. A summary the deal still overtakes before it opened (an older app's
+    dealer, a slow connection) never opens.
   - With reduced motion: no burst, no shake, no count-up; it still fades out on the deal.
 - **Wording.** No teaching or explainer sentences on game screens; the rules live only in the sheet's "How
   Hoss works". Short state lines are fine ("Everyone passed. You must bid."). Two exceptions, both owner decisions of

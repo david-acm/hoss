@@ -245,7 +245,8 @@
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
-        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@_busy" @onclick="DealAsync">@W.Table.DealButton</button>
+        @* Off until the summary opens: a deal before that takes it away from everyone (issue 515). *@
+        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@(_busy || _handEnd.Phase == SummaryPhase.Waiting)" @onclick="DealAsync">@W.Table.DealButton</button>
       }
     </div>
 
