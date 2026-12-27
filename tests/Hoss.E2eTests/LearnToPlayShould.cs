@@ -110,9 +110,18 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
   }
 
-  [Fact]
-  public async Task ShowTheTrumpLadderInTwoSteps()
+  [Theory]   // TEMPORARY: eight times, to meet the learner naming trump
+  [InlineData(1)]
+  [InlineData(2)]
+  [InlineData(3)]
+  [InlineData(4)]
+  [InlineData(5)]
+  [InlineData(6)]
+  [InlineData(7)]
+  [InlineData(8)]
+  public async Task ShowTheTrumpLadderInTwoSteps(int time)
   {
+    Console.WriteLine($"MISSED-TAP-TIME {time}");
     using var learn = app.WithFeature(HossFeatures.LearnMode);
     // A clip of the ladder's two parts for the PR (test-results/screenshots/videos).
     await using var context = await app.Browser.NewContextAsync(new()
@@ -263,7 +272,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     {
       var focus = page.Locator("[data-coach=focus]").First;
       var id = await focus.GetAttributeAsync("data-testid", new() { Timeout = 2_000 }) ?? "";
+      Console.WriteLine($"MISSED-TAP-GOING {id}");
       await focus.ClickAsync(new() { Timeout = 2_000 });
+      Console.WriteLine($"MISSED-TAP-TAPPED {id}");
       if (id.StartsWith("trump-suit-", StringComparison.Ordinal))
         await page.Locator("[data-testid=confirm-trump]").ClickAsync(new() { Timeout = 2_000 });
       else if (id.StartsWith("card-", StringComparison.Ordinal))
