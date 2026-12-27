@@ -96,7 +96,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               closes, and when the game-won screen may come, with no clock: it answers the wait and
                               `Game.razor` runs it; CelebrationStage: when a big win's celebration gets its turn before the
                               summary, and the shouts it holds, clock-free too; TableMotion: what to animate between the view on
-                              screen and the next one; HandOrder; CardText; Reactions: the table's
+                              screen and the next one; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
+                              CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
                               emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; SwapChoice: the Hoss swap as the
                               lone player or the partner is making it, until the page sends it),
@@ -483,8 +484,8 @@ never turns on an iPhone: its Info.plist is portrait only there, all four orient
 lobby have height steps so they fit a 375×553 phone (`DevicesShould` covers all of this).
 **Choosing before your turn** (owner, docs/ux-research.md): once a trick is led the server tells each seat still to play
 which cards will follow (`GameResponse.NextPlays`, the seat's own read only); `TableView.MayChooseEarly`/`Choosable` gray out
-the rest and let the hand (`Hand Early`) choose or let go of a card, on this page only. Nothing plays by itself: `Game.razor`
-keeps the choice for the turn, drops it for good when the lead rules it out or the hand ends (`FollowTheChoice`), and
+the rest and let the hand (`Hand Early`) choose or let go of a card, on this page only. Nothing plays by itself: `Table/CardChoice`
+keeps the choice for the turn, drops it for good when the lead rules it out or the hand ends (`Follow`), and
 answers a tap on it in the turn's first 500 ms with "Tap again" (`TurnSettles`): neither a play nor a choice undone (`EarlyPickShould`, UI and E2E).
 **Arranging your cards** (owner, docs/ux-research.md): a card dragged with mouse or finger goes where it is dropped, in every
 stage that shows the hand; RESET (`StatusLine Arranged`, over the hand's right end) brings back the automatic order. View
