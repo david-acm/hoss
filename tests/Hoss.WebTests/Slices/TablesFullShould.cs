@@ -95,9 +95,12 @@ public class TablesFullShould(AppFixture fixture) : IntegrationTest(fixture)
     await StartFriends(200);
 
     var refused = await StartFriends(400);
-    (await refused.ReadAsJsonAsync<ProblemDetails>())!.Title.Should().Be(ProblemTitles.TablesFull);
+    refused.Context.Response.ContentType.Should().StartWith("application/problem+json");
     refused.Context.Response.Headers.RetryAfter.ToString().Should().Be("60");
-    (await GamesStored()).Should().Be(2);
+    var problem = (await refused.ReadAsJsonAsync<ProblemDetails>())!;
+    problem.Title.Should().Be(ProblemTitles.TablesFull);
+    problem.Detail.Should().Be("All tables are full right now. Please try again in a few minutes.");
+    (await GamesStored()).Should().Be(2, "nothing is kept of a table turned away");
   }
 
   [Fact]
