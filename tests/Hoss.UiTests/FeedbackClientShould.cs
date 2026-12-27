@@ -8,7 +8,7 @@ using Hoss.UiTests.Harness;
 namespace Hoss.UiTests;
 
 /// <summary>
-/// The feedback calls with no page drawn: a player's note goes out with the visit it came from, the owner's inbox opens
+/// <see cref="FeedbackClient"/>, with no page drawn: a player's note goes out with the visit it came from, the owner's inbox opens
 /// with its key, and a call that fails says so instead of throwing. The form is FeedbackButtonShould's, the inbox page
 /// <see cref="FeedbackInboxShould"/>'s.
 /// </summary>
@@ -19,12 +19,12 @@ public sealed class FeedbackClientShould
 
   private readonly FakeApi _api = new();
   private readonly VisitClient _client;
-  private readonly GameSession _feedback;
+  private readonly FeedbackClient _feedback;
 
   public FeedbackClientShould()
   {
     _client = new VisitClient(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") });
-    _feedback = new GameSession(_client);
+    _feedback = new FeedbackClient(_client);
   }
 
   [Fact]
