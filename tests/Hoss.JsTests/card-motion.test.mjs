@@ -141,3 +141,50 @@ test('drops the +1 from the middle of the felt, in the zoomed strip\'s own pixel
     restore();
   }
 });
+
+// Your hand: five cards of a six-card hand close the gap the sixth left.
+async function handOf({ reducedMotion = false, lefts }) {
+  const motion = await setupMotion({ reducedMotion });
+  const animated = new Map();
+  const cards = Object.keys(lefts).map(name => {
+    const card = makeElement({ dataset: { testid: `card-${name}` } });
+    card.getBoundingClientRect = () => ({ left: lefts[name], top: 500, width: 50, height: 70 });
+    card.animate = (frames, timing) => animated.set(name, { frames, timing });
+    return card;
+  });
+  const hand = makeElement({ matches: sel => sel === '[data-testid=hand]' });
+  hand.cards = cards;
+  globalThis.document.querySelectorAll = sel => (sel.startsWith('[data-testid=hand] >') ? hand.cards : []);
+  const change = removed => motion.observers[0].cb([{ addedNodes: [], removedNodes: removed, target: hand }]);
+  change([]);   // the hand is on the page: where its cards sit is remembered
+  return { ...motion, animated, hand, change };
+}
+
+test('slides the cards that are left together when one leaves the hand', async () => {
+  const lefts = { KS: 10, QS: 66, AH: 122 };
+  const { animated, hand, change, restore } = await handOf({ lefts });
+  try {
+    const [gone] = hand.cards.splice(1, 1);
+    Object.assign(lefts, { KS: 38, AH: 94 });
+    change([gone]);
+
+    assert.deepEqual(animated.get('KS').frames, [{ translate: '-28px 0' }, { translate: '0 0' }]);
+    assert.deepEqual(animated.get('AH').frames, [{ translate: '28px 0' }, { translate: '0 0' }]);
+  } finally {
+    restore();
+  }
+});
+
+test('leaves the hand still when nothing left it, and under reduced motion', async () => {
+  for (const reducedMotion of [false, true]) {
+    const lefts = { KS: 10, QS: 66 };
+    const { animated, hand, change, restore } = await handOf({ reducedMotion, lefts });
+    try {
+      lefts.KS = 40;
+      change(reducedMotion ? [hand.cards[1]] : []);
+      assert.equal(animated.size, 0);
+    } finally {
+      restore();
+    }
+  }
+});
