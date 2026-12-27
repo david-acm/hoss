@@ -1,0 +1,20 @@
+{
+  "release": "2026-12-15",
+  "commit": "af5c8ca",
+  "stream": "hoss-100002",
+  "query": "SELECT data FROM [hoss].[pc_doc_hossgame]",
+  "dotNetTypes": {
+    "bot_seated": "Hoss.Domain.HossEvents+V1+BotSeated, Hoss",
+    "game_created": "Hoss.Domain.HossEvents+V1+GameCreated, Hoss",
+    "player_joined_v2": "Hoss.Domain.HossEvents+V2+PlayerJoinedV2, Hoss",
+    "player_ready": "Hoss.Domain.HossEvents+V1+PlayerReady, Hoss"
+  },
+  "events": [
+    {"save":1,"type":"game_created","data":{"gameId":100002},"changed":{"id":"hoss-100002","gameId":100002,"players":[],"version":1,"stage":"Lobby","handNumber":0,"hands":{},"bids":[],"scores":{"northSouth":0,"eastWest":0,"isOver":false},"trickPlays":[],"tricksTaken":[],"discarded":false,"history":[]}},
+    {"save":1,"type":"player_joined_v2","data":{"playerId":1,"name":"Ann","team":"NorthSouth","seat":0,"seatTokenHash":"A9194110141D62DDC49D63AB16528716D73AE427B58396085F045CB52C768E4F"},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false,"seatTokenHash":"A9194110141D62DDC49D63AB16528716D73AE427B58396085F045CB52C768E4F"}],"version":2}},
+    {"save":1,"type":"player_joined_v2","data":{"playerId":2,"name":"Zo\u00EB","team":"EastWest","seat":1,"seatTokenHash":"352C2E811EA1F56176EDA49F8A56950533BC6B5904E3D70865CC71018C397E81"},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false,"seatTokenHash":"A9194110141D62DDC49D63AB16528716D73AE427B58396085F045CB52C768E4F"},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false,"seatTokenHash":"352C2E811EA1F56176EDA49F8A56950533BC6B5904E3D70865CC71018C397E81"}],"version":3}},
+    {"save":1,"type":"player_joined_v2","data":{"playerId":3,"name":"Cid","team":"NorthSouth","seat":2,"seatTokenHash":"D540369F2DB23F13D1B2AAD053B2B061589052FE0AD87C0F1A2AD1973FF2B4A0"},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false,"seatTokenHash":"A9194110141D62DDC49D63AB16528716D73AE427B58396085F045CB52C768E4F"},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false,"seatTokenHash":"352C2E811EA1F56176EDA49F8A56950533BC6B5904E3D70865CC71018C397E81"},{"id":3,"name":"Cid","seat":2,"ready":false,"left":false,"seatTokenHash":"D540369F2DB23F13D1B2AAD053B2B061589052FE0AD87C0F1A2AD1973FF2B4A0"}],"version":4}},
+    {"save":1,"type":"bot_seated","data":{"playerId":4,"name":"Ada","team":"EastWest","seat":3,"level":"Hard"},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false,"seatTokenHash":"A9194110141D62DDC49D63AB16528716D73AE427B58396085F045CB52C768E4F"},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false,"seatTokenHash":"352C2E811EA1F56176EDA49F8A56950533BC6B5904E3D70865CC71018C397E81"},{"id":3,"name":"Cid","seat":2,"ready":false,"left":false,"seatTokenHash":"D540369F2DB23F13D1B2AAD053B2B061589052FE0AD87C0F1A2AD1973FF2B4A0"},{"id":4,"name":"Ada","seat":3,"ready":true,"bot":"Hard","left":false}],"version":5}},
+    {"save":2,"type":"player_ready","data":{"playerId":1},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":true,"left":false,"seatTokenHash":"A9194110141D62DDC49D63AB16528716D73AE427B58396085F045CB52C768E4F"},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false,"seatTokenHash":"352C2E811EA1F56176EDA49F8A56950533BC6B5904E3D70865CC71018C397E81"},{"id":3,"name":"Cid","seat":2,"ready":false,"left":false,"seatTokenHash":"D540369F2DB23F13D1B2AAD053B2B061589052FE0AD87C0F1A2AD1973FF2B4A0"},{"id":4,"name":"Ada","seat":3,"ready":true,"bot":"Hard","left":false}],"version":6}}
+  ]
+}
