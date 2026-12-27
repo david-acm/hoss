@@ -1,2 +1,3 @@
 # Pull requests whose break between the previous and the new version, for the seconds a deploy runs both, the owner accepts
-# (docs/deploy-overlap.md). One a line: the branch, a space, the reason. A line only counts for its own branch.
+# (docs/deploy-overlap.md). One a line: the branch, the test, the reason. A line only
+# counts for its own branch and test. Take the lines of merged branches out when you add one.

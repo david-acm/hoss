@@ -63,6 +63,10 @@ public class SampleCoverageShould
     missing.AddRange(names.SelectMany(e => Enum.GetNames(e.Key).Except(e.Value).Select(name => $"{e.Key.Name}.{name}")));
 
     missing.Except(NotStoredYet).Should().BeEmpty(NewOrRenamed);
+    NotStoredYet.Except(missing).Except(typeof(HossEvents).Assembly.GetTypes().Where(IsUnrecordedEvent).Select(t => t.Name))
+      .Should().BeEmpty("what is stored now, or is gone, leaves the list: it would excuse a later mistake");
+
+    bool IsUnrecordedEvent(Type type) => type.IsNestedPublic && !All.Value.Any(s => s.DotNetTypes.Values.Any(name => name.StartsWith($"{type.FullName},", StringComparison.Ordinal)));
   }
 
   /// <summary>The fields of <paramref name="type"/>, and of the objects in it, that no recorded value has; collects the enum names met on the way.</summary>

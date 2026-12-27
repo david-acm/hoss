@@ -103,8 +103,40 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   {
     var waking = new TaskCompletionSource<IAlbaHost>(TaskCreationOptions.RunContinuationsAsynchronously);
     _waking = waking;
+    _coldStart = null;
     _starting = waking.Task;
     await Host.DisposeAsync();
+  }
+
+  /// <summary>
+  /// Stops the host and gives the next one (<see cref="StartFromZero"/>) an empty database of its own on the same SQL
+  /// Server, so that another server can make the tables there first (<see cref="PreviousServer"/>). Disposing the result
+  /// stops that host too; the next <see cref="ResetAsync"/> starts one on the fixture's own database again.
+  /// </summary>
+  public async Task<IAsyncDisposable> EmptyDatabaseAsync()
+  {
+    await ScaleToZeroAsync();
+    var own = _connectionString;
+    var name = $"empty{HostsStarted}";
+    await using (var connection = new Microsoft.Data.SqlClient.SqlConnection(own))
+    {
+      await connection.OpenAsync();
+      await using var create = new Microsoft.Data.SqlClient.SqlCommand($"CREATE DATABASE {name}", connection);
+      await create.ExecuteNonQueryAsync();
+    }
+
+    _connectionString = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(own) { InitialCatalog = name }.ConnectionString;
+    return new OwnDatabase(async () =>
+    {
+      if (_starting is null)
+        await ScaleToZeroAsync();
+      _connectionString = own;
+    });
+  }
+
+  private sealed class OwnDatabase(Func<Task> goBack) : IAsyncDisposable
+  {
+    public ValueTask DisposeAsync() => new(goBack());
   }
 
   /// <summary>

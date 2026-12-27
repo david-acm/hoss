@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using Hoss.Domain;
 
 namespace Hoss.WebTests.Harness.Chaos;
 
@@ -8,7 +10,9 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// Production like the deployed one) on the test's database: what still runs for some seconds after a deploy starts the new
 /// version. <c>tests/scripts/previous-server.sh</c> builds it and prints where; <see cref="Variable"/> hands it to the tests.
 /// </summary>
-public sealed class PreviousServer : IAsyncDisposable
+/// <param name="connectionString">The database it shares with the new version.</param>
+/// <param name="dealDelay">How long its bots wait before they deal the next hand; they make every other move at once.</param>
+public sealed class PreviousServer(string connectionString, TimeSpan dealDelay) : IAsyncDisposable
 {
   /// <summary>The environment variable with the path of the previous version's <c>Hoss.Web.dll</c>.</summary>
   public const string Variable = "HOSS_PREVIOUS_SERVER";
@@ -19,11 +23,9 @@ public sealed class PreviousServer : IAsyncDisposable
 
   private static readonly TimeSpan StartPatience = TimeSpan.FromSeconds(90), StopPatience = TimeSpan.FromSeconds(45);
 
-  private readonly Process _process;
+  private readonly Process _process = new() { EnableRaisingEvents = true };
   private readonly ConcurrentQueue<string> _output = new();
   private readonly TaskCompletionSource<Uri> _listening = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-  private PreviousServer(Process process) => _process = process;
 
   /// <summary>Its API, once it listens.</summary>
   public HttpClient Http { get; private set; } = null!;
@@ -31,10 +33,24 @@ public sealed class PreviousServer : IAsyncDisposable
   /// <summary>The last it logged, for a failure's message.</summary>
   public string Log => string.Join('\n', _output.TakeLast(80));
 
+  /// <summary>How long after a commit its line may take to reach the log.</summary>
+  public static readonly TimeSpan LogPatience = TimeSpan.FromSeconds(5);
+
+  /// <summary>Whether it dealt this hand: its log of what it committed (<c>GameMilestones</c>).</summary>
+  public async Task<bool> DealtAsync(int gameId, int hand)
+  {
+    var clock = Stopwatch.StartNew();
+    while (!_output.Any(line => line.Contains($"Game {gameId}: {nameof(HossEvents.V1.HandDealt)} {hand} by ", StringComparison.Ordinal)))
+    {
+      if (clock.Elapsed > LogPatience)
+        return false;
+      await Task.Delay(50);   // the line comes through a pipe from another process
+    }
+    return true;
+  }
+
   /// <summary>Starts it, and waits until it answers.</summary>
-  /// <param name="connectionString">The database it shares with the new version.</param>
-  /// <param name="dealDelay">How long its bots wait before they deal the next hand; they make every other move at once.</param>
-  public static async Task<PreviousServer> StartAsync(string connectionString, TimeSpan dealDelay)
+  public Task StartAsync()
   {
     var start = new ProcessStartInfo("dotnet", [Dll])
     {
@@ -54,17 +70,8 @@ public sealed class PreviousServer : IAsyncDisposable
     })
       start.Environment[name] = value;
 
-    var server = new PreviousServer(new Process { StartInfo = start, EnableRaisingEvents = true });
-    try
-    {
-      await server.ListenAsync();
-      return server;
-    }
-    catch
-    {
-      await server.DisposeAsync();
-      throw;
-    }
+    _process.StartInfo = start;
+    return ListenAsync();
   }
 
   private async Task ListenAsync()
@@ -135,35 +142,32 @@ public sealed class PreviousServer : IAsyncDisposable
 /// <summary>A test beside the previous version's server; see <see cref="DeployOverlap.SkipReason"/>.</summary>
 public sealed class DeployOverlapFactAttribute : FactAttribute
 {
-  public DeployOverlapFactAttribute() => Skip = DeployOverlap.SkipReason;
+  public DeployOverlapFactAttribute([CallerMemberName] string test = "") => Skip = DeployOverlap.SkipReason(test);
 }
 
 /// <inheritdoc cref="DeployOverlapFactAttribute"/>
 public sealed class DeployOverlapTheoryAttribute : TheoryAttribute
 {
-  public DeployOverlapTheoryAttribute() => Skip = DeployOverlap.SkipReason;
+  public DeployOverlapTheoryAttribute([CallerMemberName] string test = "") => Skip = DeployOverlap.SkipReason(test);
 }
 
 public static class DeployOverlap
 {
   /// <summary>
-  /// Why the tests don't run, or null: there is no previous version to run (never so on a pull request, where a missing one
-  /// fails them), or the owner accepted this branch's break (<c>Chaos/deploy-overlap-accepted.txt</c>).
+  /// Why <paramref name="test"/> doesn't run, or null: there is no previous version to run (never so on a pull request, where a missing one
+  /// fails it), or the owner accepted that this branch breaks it (<c>Chaos/deploy-overlap-accepted.txt</c>).
   /// </summary>
-  public static string? SkipReason
+  public static string? SkipReason(string test)
   {
-    get
-    {
-      var branch = Environment.GetEnvironmentVariable("GITHUB_HEAD_REF");   // a pull request's, set by GitHub
-      var accepted = File.ReadLines(Path.Join(AppContext.BaseDirectory, "Chaos", "deploy-overlap-accepted.txt"))
-        .Where(line => !line.StartsWith('#')).Select(line => line.Split(' ', 2))
-        .FirstOrDefault(line => line.Length == 2 && line[0] == branch);
-      if (accepted is not null)
-        return $"Accepted for {branch}: {accepted[1]}";
+    var branch = Environment.GetEnvironmentVariable("GITHUB_HEAD_REF");   // a pull request's, set by GitHub
+    var accepted = File.ReadLines(Path.Join(AppContext.BaseDirectory, "Chaos", "deploy-overlap-accepted.txt"))
+      .Where(line => !line.StartsWith('#')).Select(line => line.Split(' ', 3))
+      .FirstOrDefault(line => line.Length == 3 && line[0] == branch && line[1] == test);
+    if (accepted is not null)
+      return $"Accepted for {branch}: {accepted[2]}";
 
-      return string.IsNullOrEmpty(branch) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PreviousServer.Variable))
-        ? $"No previous version: set {PreviousServer.Variable} to what tests/scripts/previous-server.sh prints"
-        : null;
-    }
+    return string.IsNullOrEmpty(branch) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(PreviousServer.Variable))
+      ? $"No previous version: set {PreviousServer.Variable} to what tests/scripts/previous-server.sh prints"
+      : null;
   }
 }

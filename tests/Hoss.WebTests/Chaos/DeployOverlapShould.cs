@@ -2,6 +2,7 @@ using Hoss.Domain;
 using Hoss.Domain.Bots;
 using Hoss.Features.Bots;
 using Hoss.Tests.Replay;
+using Hoss.Telemetry;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,36 +20,43 @@ namespace Hoss.WebTests.Chaos;
 [Trait("Category", "Chaos")]
 public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixture)
 {
-  private static readonly TimeSpan ThinksABit = TimeSpan.FromSeconds(4);
+  private static readonly TimeSpan ThinksABit = TimeSpan.FromSeconds(10);
 
   /// <summary>How long the server that stays may take to pick up what the stopped one left in the queue: Wolverine's recovery, about 20 s.</summary>
   private static readonly TimeSpan HandOver = TimeSpan.FromSeconds(90);
 
   private static readonly GameScore AlmostWon = new(GameScore.WinningScore - 1, GameScore.WinningScore - 1);
 
-  private const string Alone = " alone";
+  private const string Alone = " alone", AllPassed = "bid after three passes";
 
   /// <summary>What people do at a table, a hand played alone (a Hoss) apart from the others. Each version does each of these to a table the other one has just moved.</summary>
   private static readonly string[] Moves =
   [
-    $"{BotDecision.Bid}", $"{BotDecision.NameTrump}", $"{BotDecision.Play}", "leave", "stand in", "return",
+    $"{BotDecision.Bid}", AllPassed, $"{BotDecision.NameTrump}", $"{BotDecision.Play}", "leave", "stand in", "return",
     $"{BotDecision.NameTrump}{Alone}", $"{BotDecision.AskPartner}{Alone}", $"{BotDecision.GiveCard}{Alone}", $"{BotDecision.Play}{Alone}",
   ];
 
   /// <summary>What a move can lead to. Each version stores each of these.</summary>
-  private static readonly string[] Outcomes = ["the dealer has to bid", "the bidding ends", "someone plays alone", "a card is swapped away", "a trick is won", "a hand is scored", "the game is won"];
+  private static readonly string[] Outcomes = ["the bidding ends", "someone plays alone", "a Hoss is doubled", "a card is swapped away", "a trick is won", "a hand is scored", "the game is won"];
+
+  private static readonly string[] AfterAHoss = [.. Moves.Where(move => move.EndsWith(Alone, StringComparison.Ordinal)), "someone plays alone", "a Hoss is doubled", "a card is swapped away"];
 
   private static readonly bool[] Versions = [true, false];   // the previous one, the new one
 
   [DeployOverlapFact]
   public async Task Keep_a_table_whole_while_both_versions_move_it()
   {
-    await using var previous = await StartPreviousAsync(dealDelay: TimeSpan.Zero);
-    var table = new SharedTable(Fixture, previous, await Host.SeedGameAsync(505_050, []));
+    await using var database = await Fixture.EmptyDatabaseAsync();
+    await using var previous = new PreviousServer(Fixture.ConnectionString, dealDelay: TimeSpan.Zero);
+    await previous.StartAsync();   // on its own tables, as in a deploy; the new version starts in the middle of the first hand
+    var together = false;
+    var table = new SharedTable(Fixture, previous);
+    await table.CreateAsync(onPrevious: true);
     var dice = new Random(7);
     var handedOver = new HashSet<(string Move, bool ToPrevious)>();   // the moves one version made on a table the other left
     var reached = new HashSet<(string Outcome, bool ByPrevious)>();
     var last = false;
+    var hands = 0;
     foreach (var (name, team) in new[] { ("Ann", Team.NorthSouth), ("Bob", Team.EastWest), ("Cid", Team.NorthSouth), ("Dee", Team.EastWest) })
       await EitherAsync("join", on => table.JoinAsync(on, name, team));
     await EveryoneReadyAsync();
@@ -65,6 +73,11 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
 
       if (missing.Length == 0)
         break;
+      if (!together && game.CurrentTrick is { Plays.Count: 2 })
+      {
+        await Fixture.StartFromZero();
+        together = true;
+      }
       if (game.Stage == GameStage.Finished)
       {
         await EitherAsync("rematch", on => table.RematchAsync(on, player: 1));
@@ -73,7 +86,7 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
       }
 
       // Every hand starts one made bid from winning, so the games end.
-      if (game.Stage == GameStage.ReadyToDeal && game.Scores != AlmostWon)
+      if (together && game.Stage == GameStage.ReadyToDeal && game.Scores != AlmostWon)
       {
         await using var session = Store.LightweightSession();
         session.Events.Append(game.Id, new V1.HandScored(Team.NorthSouth, 0, AlmostWon));
@@ -81,35 +94,48 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
         continue;
       }
 
-      // Now and then the player to bid leaves and a bot stands in; the player is back once cards are played.
+      // Every other hand all pass, up to the dealer, who has to bid; in the others, now and then the player to bid leaves and a bot stands in; the player is back once cards are played.
+      var allPass = hands % 2 == 0;
       var away = game.Players.FirstOrDefault(p => p.Left);
       var next = game.Players.First(p => p.Seat == game.ToMove[0]);
       if (away is { Waiting: true })
         await EitherAsync("stand in", on => table.StandInAsync(on, by: game.Players.First(p => p.IsPerson).Id.Value, away.Seat));
       else if (away is not null && game.Stage == GameStage.Playing)
         await EitherAsync("return", on => table.PressAsync(on, away.Id.Value, "return"));
-      else if (away is null && game.Stage == GameStage.Bidding && dice.Next(8) == 0)
+      else if (away is null && game.Stage == GameStage.Bidding && !allPass && dice.Next(4) == 0)
         await EitherAsync("leave", on => table.PressAsync(on, next.Id.Value, "leave"));
       else if (BotView.DecisionFor(game, next.Seat) is var decision && decision == BotDecision.Deal)
-        await OnAsync(previous: false, on => table.MoveAsync(on, game, next, dice));   // the test's own deck, so the games are the same on every run
+      {
+        hands++;
+        await OnAsync(previous: !together, on => table.MoveAsync(on, game, next, dice));   // after the first hand the test's own deck, so the games are alike on every run
+      }
       else
       {
         if (decision is BotDecision.Bid or BotDecision.Play)
-          await table.MayDoTheSameAsync(game, next);
-        // Many a Hoss until each version has swapped a card, few after that: they are seldom made.
-        var swapped = Versions.All(v => reached.Contains(("a card is swapped away", v)) && handedOver.Contains(($"{BotDecision.GiveCard}{Alone}", v)));
-        await EitherAsync($"{decision}{(game.LoneSeat is null ? "" : Alone)}", on => table.MoveAsync(on, game, next, dice, hosses: swapped ? 20 : 2));
+          await table.MayDoTheSameAsync(game, next);   // before the new version starts too: its rules are in this process
+        // Many a Hoss until each version has seen all that follows one, few after that: they are seldom made.
+        var hosses = missing.Any(m => AfterAHoss.Any(m.StartsWith)) ? 2 : 20;
+        var move = game.LoneSeat is not null ? $"{decision}{Alone}"
+          : decision == BotDecision.Bid && game.Bids.Count == 3 && game.Bids.All(b => b.Bid == Bid.Pass) ? AllPassed : $"{decision}";
+        await EitherAsync(move, on => table.MoveAsync(on, game, next, dice, hosses, pass: allPass));
       }
     }
 
     table.Broken.Should().BeEmpty("a saved game is what its events make it, whichever version saved it");
     await SteadyState.NoDeadLettersAsync(Host);
 
-    // Each kind of move first goes to the version that did not make the last one, then to the one that has reached less.
+    // Each kind of move first goes to the version that did not make the last one, then to the one that has reached less. With
+    // both level, the moves go to the one whose table the other still has to take over for some kind of move.
     Task EitherAsync(string move, Func<bool, Task> make)
     {
       var ahead = reached.Count(r => r.ByPrevious) - reached.Count(r => !r.ByPrevious);
-      return OnAsync(handedOver.Add((move, !last)) ? !last : ahead == 0 ? dice.Next(2) == 0 : ahead < 0, make);
+      if (!together)
+        return OnAsync(previous: true, make);
+      var toTakeOver = Versions.Select(v => Moves.Count(m => !handedOver.Contains((m, !v)))).ToList();   // [on the previous, on the new]
+      return OnAsync(handedOver.Add((move, !last)) ? !last
+        : ahead != 0 ? ahead < 0
+        : toTakeOver[0] != toTakeOver[1] ? toTakeOver[0] > toTakeOver[1]
+        : dice.Next(2) == 0, make);
     }
 
     async Task OnAsync(bool previous, Func<bool, Task> move)
@@ -119,7 +145,8 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
       await BotsAreDoneAsync(table);
       var after = await table.CheckAsync(byPrevious: previous);
       reached.UnionWith(Reached(before, after).Select(outcome => (outcome, previous)));
-      await table.OpenAsync(onPrevious: !previous, player: 1);   // the other version's players see the move
+      if (together)
+        await table.OpenAsync(onPrevious: !previous, player: 1);   // the other version's players see the move
     }
 
     async Task EveryoneReadyAsync()
@@ -129,12 +156,14 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     }
   }
 
+  private static bool Doubled(HossGame game) => game.Bids.Any(b => b.Bid == Bid.DoubleHoss);
+
   private static IEnumerable<string> Reached(HossGame before, HossGame after)
   {
-    if (before.Stage == GameStage.Bidding && before.Bids.Count == 3 && before.Bids.All(b => b.Bid == Bid.Pass) && after.Bids.Count != 3)
-      yield return "the dealer has to bid";
     if (before.Stage == GameStage.Bidding && after.WinningBid is not null)
       yield return after.LoneSeat is null ? "the bidding ends" : "someone plays alone";
+    if (!Doubled(before) && Doubled(after))
+      yield return "a Hoss is doubled";
     if (!before.Discarded && after.Discarded)
       yield return "a card is swapped away";
     if (after.TricksTaken.Count > before.TricksTaken.Count)
@@ -175,42 +204,65 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
   }
 
   /// <summary>
-  /// The end of a deploy: a bot waits to deal on the server that stops, so the one that stays must deal, from the message
-  /// the other left in the queue. With the new version stopping it is a rollback.
+  /// A whole deploy at a table where a bot deals the next hand, or with the previous version coming up beside the new one a
+  /// rollback. The version that starts deals at once, though the other's bot is about to (its sweep, BotRecovery): one of the two may count.
+  /// The next time the other stops while its bot waits, so the deal is made from the message it leaves in the queue.
   /// </summary>
   [DeployOverlapTheory]
   [InlineData(true)]
   [InlineData(false)]
-  public async Task Go_on_when_the_server_a_bot_waits_on_stops(bool previousStops)
+  public async Task Go_on_when_one_version_takes_over_from_the_other(bool deploy)
   {
-    await using var previous = await StartPreviousAsync(dealDelay: previousStops ? ThinksABit : TimeSpan.Zero);
-    Fixture.BotsThink(TimeSpan.Zero, deal: previousStops ? TimeSpan.Zero : ThinksABit);
-    var table = new SharedTable(Fixture, previous, gameId: 0);
+    Fixture.BotsThink(TimeSpan.Zero, deal: deploy ? TimeSpan.Zero : ThinksABit);
+    await using var database = deploy ? await Fixture.EmptyDatabaseAsync() : null;
+    await using var previous = new PreviousServer(Fixture.ConnectionString, dealDelay: deploy ? ThinksABit : TimeSpan.Zero);
+    var table = new SharedTable(Fixture, previous);
     var dice = new Random(7);
-    await table.PlayWithBotsAsync(onPrevious: !previousStops);
+    var (leaving, taking) = (deploy, !deploy);   // whether each is the previous version
 
-    var game = await BotsAreDoneAsync(table);
-    while (!BotDealsNext(game))
-    {
-      await table.MoveAsync(previousStops, game, PersonToMove(game), dice);
-      game = await BotsAreDoneAsync(table);
-    }
-    await table.CheckAsync(byPrevious: previousStops);
+    if (deploy)
+      await previous.StartAsync();
+    await table.PlayWithBotsAsync(leaving);
+    var game = await PlayUntilABotDealsAsync();
+    await (deploy ? Fixture.StartFromZero() : previous.StartAsync());
+    await TakesTheDealAsync("started");
 
-    if (previousStops)
-      await previous.StopAsync();
-    else
-      await Fixture.ScaleToZeroAsync();
-    var dealt = await table.UntilAsync(now => now.HandNumber > game.HandNumber && now.ToMove.Count > 0 && BotTurn.Due(now) is null, HandOver,
-      $"the {(previousStops ? "new" : "previous")} version to deal hand {game.HandNumber + 1}, which a bot was about to when the other version stopped");
+    game = await PlayUntilABotDealsAsync();
+    await (deploy ? previous.StopAsync() : Fixture.ScaleToZeroAsync());
+    var dealt = await TakesTheDealAsync("was left alone");
 
-    await table.MoveAsync(!previousStops, dealt, PersonToMove(dealt), dice);
+    await table.MoveAsync(taking, dealt, PersonToMove(dealt), dice);
     await BotsAreDoneAsync(table);
-    await table.CheckAsync(byPrevious: !previousStops);
+    await table.CheckAsync(taking);
     table.Broken.Should().BeEmpty("a saved game is what its events make it, whichever version saved it");
-    if (!previousStops)
+    if (!deploy)
       await Fixture.StartFromZero();
     await SteadyState.NoDeadLettersAsync(Host);
+
+    async Task<HossGame> PlayUntilABotDealsAsync()
+    {
+      var now = await BotsAreDoneAsync(table);
+      while (!BotDealsNext(now))
+      {
+        await table.MoveAsync(leaving, now, PersonToMove(now), dice);
+        now = await BotsAreDoneAsync(table);
+      }
+      return await table.CheckAsync(leaving);
+    }
+
+    async Task<HossGame> TakesTheDealAsync(string when)
+    {
+      var hand = game.HandNumber + 1;
+      var after = await table.UntilAsync(now => now.HandNumber == hand && now.ToMove.Count > 0 && BotTurn.Due(now) is null, HandOver,
+        $"the {SharedTable.Version(taking)} version to deal hand {hand}, once it {when}");
+      var dealer = deploy ? Dealt(hand) : previous.DealtAsync(table.GameId, hand);
+      (await dealer).Should().BeTrue($"the {SharedTable.Version(taking)} version deals hand {hand}, once it {when}");
+      return after;
+    }
+
+    async Task<bool> Dealt(int hand) => (await Fixture.Logs.WaitForAsync(line => line.Category == typeof(GameMilestones).FullName
+      && Equals(line.Properties.GetValueOrDefault("Milestone"), nameof(V1.HandDealt)) && Equals(line.Properties.GetValueOrDefault("GameId"), table.GameId)
+      && Equals(line.Properties.GetValueOrDefault("HandNumber"), hand), PreviousServer.LogPatience)).Count > 0;
   }
 
   /// <summary>Lets the bots move, on whichever server the last move was made, up to a person's turn or a deal between hands.</summary>
@@ -221,6 +273,4 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     game is { Stage: GameStage.ReadyToDeal, HandNumber: > 0 } && game.Players.Single(p => p.Seat == game.Dealer).Bot is not null;
 
   private static SeatedPlayer PersonToMove(HossGame game) => game.Players.Single(p => p.IsPerson && game.ToMove.Contains(p.Seat));
-
-  private Task<PreviousServer> StartPreviousAsync(TimeSpan dealDelay) => PreviousServer.StartAsync(Fixture.ConnectionString, dealDelay);
 }

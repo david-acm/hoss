@@ -16,16 +16,18 @@ namespace Hoss.WebTests.Harness.Chaos;
 /// here, not taken from the slices' records: they are what both versions accept (ADR 0009). After every move
 /// <see cref="CheckAsync"/> holds the saved game against its events.
 /// </summary>
-public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer previous, int gameId)
+public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer previous)
 {
   private readonly Dictionary<int, string> _tokens = [];
   private readonly HashSet<string> _keptByPrevious = [], _keptByNew = [];   // the saved game's fields
   private readonly HashSet<string> _unknown = [];
   private readonly List<(long Version, bool ByPrevious, string Difference)> _differences = [];
 
-  public int GameId { get; private set; } = gameId;
+  public int GameId { get; private set; }
 
   // --- The moves ---
+
+  public async Task CreateAsync(bool onPrevious) => GameId = (await PostAsync(onPrevious, "/api/games", 0, null))["gameId"]!.GetValue<int>();
 
   public async Task JoinAsync(bool onPrevious, string name, Team team) =>
     Sit(await PostAsync(onPrevious, $"/api/games/{GameId}/players", 0, new { name, team = $"{team}" }));
@@ -45,11 +47,13 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
   public Task StandInAsync(bool onPrevious, int by, Seat seat) =>
     PostAsync(onPrevious, Seat(by, "replace-with-bot"), by, new { seat = seat.Number, level = "Easy" });
 
-  /// <summary>A page reads the table.</summary>
+  /// <summary>A page reads the table, and must find it at the version just saved.</summary>
   public async Task OpenAsync(bool onPrevious, int player)
   {
+    var saved = await ReadAsync();
     using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/games/{GameId}?playerId={player}");
-    await SendAsync(onPrevious, request, player, "");
+    var page = await SendAsync(onPrevious, request, player, "");
+    page["version"]!.GetValue<long>().Should().BeGreaterThanOrEqualTo(saved.Version, $"a page of the {Version(onPrevious)} version shows the table as it is");
   }
 
   /// <summary>Everyone's next game: the rematch of this one, where they sit as before.</summary>
@@ -58,7 +62,8 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
 
   /// <summary>What <paramref name="player"/>'s page may do now, one of the legal moves by chance.</summary>
   /// <param name="hosses">One in how many bids is a Hoss, where it may be.</param>
-  public Task MoveAsync(bool onPrevious, HossGame game, SeatedPlayer player, Random dice, int hosses = 20)
+  /// <param name="pass">A bid is a pass, where it may be.</param>
+  public Task MoveAsync(bool onPrevious, HossGame game, SeatedPlayer player, Random dice, int hosses = 20, bool pass = false)
   {
     var view = BotView.For(game, player.Seat) ?? throw new InvalidOperationException($"Seat {player.Seat} has no move in {game.Stage}.");
     var id = player.Id.Value;
@@ -76,9 +81,10 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
     T OneOf<T>(IReadOnlyList<T> choices) => choices.Count > 0 ? choices[dice.Next(choices.Count)]
       : throw new InvalidOperationException($"The new version finds no legal move for seat {player.Seat} in {game.Stage} at version {game.Version}. {string.Join("; ", Broken)}");
 
-    // Low numbers, so hands are made and the game ends; many a pass, so the dealer has to bid; a Hoss now and then, for the partner's card.
-    Bid Bid() => view.LegalBids.Contains(Domain.Bid.Hoss) && dice.Next(hosses) == 0 ? Domain.Bid.Hoss
-      : view.LegalBids.Contains(Domain.Bid.Pass) && dice.Next(5) > 0 ? Domain.Bid.Pass
+    // Low numbers, so hands are made and the game ends; a Hoss now and then, for the partner's card, and many of those doubled.
+    Bid Bid() => pass && view.LegalBids.Contains(Domain.Bid.Pass) ? Domain.Bid.Pass
+      : view.LegalBids.Contains(Domain.Bid.Hoss) && dice.Next(hosses) == 0 ? Domain.Bid.Hoss
+      : view.LegalBids.Contains(Domain.Bid.Pass) && dice.Next(3) > 0 ? Domain.Bid.Pass
       : view.LegalBids.First(bid => bid != Domain.Bid.Pass);
 
     object Ask() => dice.Next(3) switch

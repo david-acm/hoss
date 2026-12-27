@@ -9,9 +9,9 @@ on every pull request:
 
 | Test | What it does |
 |---|---|
-| `Keep_a_table_whole_while_both_versions_move_it` | Four people play, each request to one version or the other, until each version has made every kind of move on a table the other had just moved. After each move the saved game must be what its events make it, and the other version must show it. Before each bid and card, both must allow the same ones: a changed rule shows there. |
-| `Go_on_when_the_server_a_bot_waits_on_stops` | A bot waits to deal on one version, which stops. The other must deal, from the message left in the queue: once as a deploy, once as a rollback. |
-| `Queue_only_what_the_previous_version_can_handle` | Every message a server may leave in the queue must have the name and the fields the previous version looks for. |
+| `Keep_a_table_whole_while_both_versions_move_it` | Four people sit down on the previous version, on tables it made itself. The new version starts in the middle of the first hand and brings the tables up to its own. Then each request goes to one version or the other, until each version has made every kind of move on a table the other had just moved. After each move the saved game must be what its events make it, and a page of the other version must be at that move. Before each bid and card, both must allow the same ones: a changed rule shows there. |
+| `Go_on_when_one_version_takes_over_from_the_other` | A bot waits to deal on one version when the other starts, which must deal at once, and only one of the two deals. The next time the first one stops, and the other must deal from the message left in the queue. Once as a deploy, once as a rollback. |
+| `Queue_only_what_the_previous_version_can_handle` | Every message a server may leave in the queue must have the name and the fields, of the same type, that the previous version looks for. |
 | `Store_only_what_the_previous_version_can_read` | Every event in the recorded games ([Samples](../tests/Hoss.Tests/Replay/Samples/README.md)) must be one the previous version can read. New kinds of event are caught here, since the first test only makes moves both versions know. |
 
 ## When it fails
@@ -22,6 +22,8 @@ A game would break, or go on wrong, for people playing during the deploy. Why a 
   if that never happened, or can't move the game at all.
 - **It puts the move onto the saved game**, which the pages and the bots read. A field it does not know is gone once it saves.
 - **A queued message under a name it does not know** is never handled, so a bot stops playing.
+- **It works on the tables as the new version leaves them.** The new one changes them as it starts, with the old one's games in them.
+  A change the store can't make to tables that exist (one more column in a saved game's key) stops the new version from starting at all.
 
 First ask whether the name has to change. Renaming the C# property and keeping the stored name
 (`[JsonPropertyName("trickLeader")]`) is safe in one deploy.
@@ -35,12 +37,14 @@ First ask whether the name has to change. Renaming the C# property and keeping t
 3. **Store it.** The second pull request stores the new name, takes it out of `NotStoredYet` and records today's games. The
    code that reads the old name stays: stored games have it.
 
-A queued message is the same: first handle both, then send the new one.
+A saved field that has to go takes three: stop reading it, then stop saving it (`[JsonIgnore]`), then remove it.
+
+A queued message is the same as an event: first handle both, then send the new one.
 
 ### A change the owner accepts
 
 A new rule can't be the same in both versions, and a break of a few seconds may be worth it. That is the owner's decision. Add the
-pull request's branch and the reason to `tests/Hoss.WebTests/Chaos/deploy-overlap-accepted.txt`: the tests are then skipped
+pull request's branch, the test and the reason to `tests/Hoss.WebTests/Chaos/deploy-overlap-accepted.txt`: that test is then skipped
 for that branch only. A setting or a feature flag that is switched on after the deploy avoids the break instead.
 
 ## What it does not cover
@@ -49,6 +53,8 @@ for that branch only. A setting or a feature flag that is switched on after the 
   with it missing until the next hand or game sets it. The test fails only when a later move goes wrong for it.
 - **An open page of the old version talking to the new server.** It reloads when its server stops. The iOS app's requests are checked
   against its released version ([ADR 0009](decisions/0009-app-api-compatibility.md)).
+- **The time people have to answer a Hoss.** It is off on both servers, so the test's bids don't race it.
+- **Both servers saving one table in the same instant.** The store refuses the second save whatever the version; `ConcurrencyStormShould` covers that.
 - **Versions further apart than one merge.** The previous version here is `main` before the merge.
 
 ## Run it

@@ -36,7 +36,8 @@ public sealed class PreviousClasses : IDisposable
     var sent = Fields(message);
     return Fields(previous).Except(sent).ToList() is { Count: > 0 } missing ? $"{message.FullName}: it finds no {string.Join(", ", missing)}" : null;
 
-    static IReadOnlyList<string> Fields(Type type) => [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name)];
+    static IReadOnlyList<string> Fields(Type type) => [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite)
+      .Select(p => $"{p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name} ({p.PropertyType})")];
   }
 
   public void Dispose() => _context.Unload();
