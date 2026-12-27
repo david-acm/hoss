@@ -5,7 +5,7 @@
 @inject AppVersionCheck Check
 @inject AppVersionMemory Memory
 @inject ExternalLinks Links
-@inject GameSession Session
+@inject ServerSettingsClient ServerSettings
 @inject UiLanguage UiLanguage
 
 @* Server-driven iOS app version prompt (issue 363). Runs only inside the iOS shell (when AppVersionCheck.Enabled is
@@ -132,7 +132,7 @@
       return;
 
     var generation = ++_checkGeneration;
-    var policy = await Session.ReadAppVersionAsync();
+    var policy = await ServerSettings.ReadAppVersionAsync();
     if (_disposed || generation != _checkGeneration || policy is null)
       return;   // fail open on offline, timeout, server error, or superseded check
 

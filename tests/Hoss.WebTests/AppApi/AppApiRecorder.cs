@@ -37,7 +37,7 @@ public static class AppApiRecorder
   };
 
   /// <summary>The classes that call the API: each sends through the visit's one <see cref="VisitClient"/>.</summary>
-  public static readonly IReadOnlyList<Type> Callers = [typeof(GameSession), typeof(VisitUsage), typeof(FeedbackClient)];
+  public static readonly IReadOnlyList<Type> Callers = [typeof(GameSession), typeof(VisitUsage), typeof(FeedbackClient), typeof(ServerSettingsClient)];
 
   public static async Task<AppApiContract> RecordAsync()
   {
@@ -47,10 +47,11 @@ public static class AppApiRecorder
     var session = new GameSession(client) { Name = "Ana" };
     var usage = new VisitUsage(client);
     var feedback = new FeedbackClient(client);
+    var settings = new ServerSettingsClient(client);
 
     // Not seated yet: the landing page (the iOS app reads the flags at launch).
-    await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
-    await handler.As(nameof(GameSession.ReadAppVersionAsync), () => session.ReadAppVersionAsync());
+    await handler.As(nameof(ServerSettingsClient.ReadFeaturesAsync), () => settings.ReadFeaturesAsync());
+    await handler.As(nameof(ServerSettingsClient.ReadAppVersionAsync), () => settings.ReadAppVersionAsync());
     await handler.As(nameof(FeedbackClient.SendFeedbackAsync), () => feedback.SendFeedbackAsync(new SubmitFeedback("Nice")));
     await handler.As(nameof(VisitUsage.SendUsageAsync), () => usage.SendUsageAsync(UsageEvent.LearnStarted));
     await handler.As(nameof(VisitUsage.SendUsageOnceAsync), () => usage.SendUsageOnceAsync(UsageEvent.JoinByCode));

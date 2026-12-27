@@ -26,6 +26,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped(_ => new VisitClient(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
     Services.AddScoped<VisitUsage>();
     Services.AddScoped<FeedbackClient>();
+    Services.AddScoped<ServerSettingsClient>();
     Services.AddScoped(sp => new GameSession(sp.GetRequiredService<VisitClient>()));
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(sp => new ConnectionStatus(Api, sp.GetRequiredService<ApiAddress>(), Clock));
@@ -83,6 +84,8 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
   protected VisitClient VisitClient => Services.GetRequiredService<VisitClient>();
 
   protected VisitUsage VisitUsage => Services.GetRequiredService<VisitUsage>();
+
+  protected ServerSettingsClient ServerSettings => Services.GetRequiredService<ServerSettingsClient>();
 
   protected GameSession Session => Services.GetRequiredService<GameSession>();
 
