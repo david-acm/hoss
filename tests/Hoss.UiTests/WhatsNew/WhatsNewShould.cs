@@ -3,6 +3,7 @@ using Hoss.Ui;
 using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Table;
+using Hoss.Ui.Text;
 using Hoss.Ui.WhatsNew;
 using Hoss.UiTests.Harness;
 using Microsoft.AspNetCore.Components.Web;
@@ -169,6 +170,50 @@ public sealed class WhatsNewShould : UiTest
     cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
   }
 
+  [Fact]
+  public void OpenWhatsNewFromTheFootWhileTheCardIsUpAndNotOfferTheCardAgain()
+  {
+    var cut = LandingWithTheCard();
+
+    cut.Find("[data-testid=whats-new-link]").Click();
+
+    cut.Find("[data-testid=whats-new-sheet]");
+    cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
+
+    cut.Find("[data-testid=whats-new-close]").Click();
+
+    cut.FindAll("[data-testid=whats-new-sheet]").Should().BeEmpty();
+    cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void PutTheFanBackOnceTheCardIsDismissed()
+  {
+    var cut = LandingWithTheCard();
+    cut.FindAll(".landing.news-shown").Should().ContainSingle("a short phone makes room for the card by it");
+
+    cut.Find("[data-testid=whats-new-dismiss]").Click();
+
+    cut.FindAll(".fan").Should().ContainSingle();
+    cut.FindAll(".landing.news-shown").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void LeaveTheCardOutForTheRestOfTheVisitOnceTheWayBackIsForgotten()
+  {
+    JSInterop.Setup<string?>("localStorage.getItem", SeatMemory.StorageKey)
+      .SetResult(System.Text.Json.JsonSerializer.Serialize(new RememberedSeat(Code, 1, "Ana"), System.Text.Json.JsonSerializerOptions.Web));
+    Api.Game = AnasTurnToFollowSpades();
+    var cut = Render<Home>();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=resume-strip]"));
+
+    cut.Find("[data-testid=forget-game]").Click();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=resume-strip]").Should().BeEmpty());
+    cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
+    JSInterop.Invocations["localStorage.getItem"].Should().NotContain(i => (string?)i.Arguments[0] == WhatsNewMemory.StorageKey);
+  }
+
   // The sheet
 
   [Fact]
@@ -295,6 +340,31 @@ public sealed class WhatsNewShould : UiTest
     HardBot(true);
 
     cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=whats-new-headline]")).Should().Be("Hard bots"));
+  }
+
+  [Fact]
+  public void TakeTheCardAwayOnceTheFlagOfItsOnlyNoteIsSwitchedOff()
+  {
+    Seen($"{Swap} {Brass}");
+    HardBot(true);
+    var cut = LandingWithTheCard();
+
+    HardBot(false);
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty());
+    cut.FindAll(".fan").Should().ContainSingle();
+  }
+
+  [Fact]
+  public void KeepADismissedCardAwayWhenAFlagBringsAnotherNote()
+  {
+    var cut = LandingWithTheCard();
+    cut.Find("[data-testid=whats-new-dismiss]").Click();
+
+    HardBot(true);
+
+    cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=play-bots]")).Should().Contain(Words.English.Landing.BotsLineWithHard));   // the page has seen the flag
+    cut.FindAll("[data-testid=whats-new-card]").Should().BeEmpty();
   }
 
   [Fact]
