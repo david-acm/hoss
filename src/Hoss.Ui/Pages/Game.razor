@@ -22,7 +22,7 @@
   @* The game-won screen takes the table's place, once the game's last trick has gone to its winner (issue 467). *@
   @if (View is { Stage: GameStage.Finished } won && !_handEnd.GameWonWaits)
   {
-    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration"
+    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_celebrations.ForTheGame"
              CelebrationDone="GameCelebrationDone" OnFamilyInvite="PlayWithFamilyAsync" FamilyError="@_familyError" />
   }
   else
@@ -153,7 +153,7 @@
         <TrumpLadder Trump="ladderTrump" Part="part" />
       }
       @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
-      @if (_celebrating is { } big)
+      @if (_celebrations.OnTheFelt is { } big)
       {
         <Celebration Cue="big" OnDone="CelebrationDone" @key="big" />
       }
@@ -282,7 +282,7 @@
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_handEnd.ShoutsWait ? CardMotion.For(Themes.Current.Palette).LastTakenTrick : TimeSpan.Zero)" />
+  <TableReactions @ref="_reactions" View="@(_celebrations.ShoutsHeldOn ?? View)" Clock="Clock" After="@(_handEnd.ShoutsWait ? CardMotion.For(Themes.Current.Palette).LastTakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -304,6 +304,9 @@
 
   /// <summary>The hand's end on this screen: its last trick, then its summary or the game-won screen.</summary>
   private readonly HandEnd _handEnd = new();
+
+  /// <summary>The special celebrations' turn: a big win's before its summary, the game's on the game-won screen.</summary>
+  private readonly CelebrationStage _celebrations = new();
 
   /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
   private int? _handsOpen;
@@ -394,8 +397,6 @@
     FollowTheChoice(before, view);
     FollowTheReleasedDeal(view);
     Sequence(before, view);
-    _previousView = before;
-    Celebrate(before, view);
 
     // Your move arriving (not the table opening on it): the banner nudges.
     _moveArrived = before is { IsMyMove: false } && view is { IsMyMove: true };
@@ -728,7 +729,7 @@
   }
 
   private bool PeekSettled => View is { } view && CanReact(view) && ReactionHint.Calm(view) && !Learn && !_pairingReveal
-    && _handEnd.Summary is null && _celebrating is null && _celebrationPending is null && !_fanOpen && !_sheetOpen && !_confirmLeave;
+    && _handEnd.Summary is null && _celebrations.FeltIsFree && !_fanOpen && !_sheetOpen && !_confirmLeave;
 
   /// <summary>The table is still moving (a deal, a trick being collected) or a shout is up.</summary>
   private bool PeekBusy => Clock.GetUtcNow() is var now && (now < _tableFreeAt || _collectEnds is { } ends && now < ends || _reactions?.Shouting == true);
@@ -1040,18 +1041,11 @@
     }
   }
 
-  /// <summary>Hands each view to <see cref="HandEnd"/> and starts the wait it asks for.</summary>
+  /// <summary>Hands each view to <see cref="HandEnd"/> and the celebrations, and starts the wait it asks for.</summary>
   private void FollowTheHandEnd()
   {
     var wait = _handEnd.Follow(View, StageTiming.For(Themes.Current));
-    // A big win celebrates first, as the summary would open, and holds the hand's shout until the summary does.
-    if (wait is { Then: HandEndStep.OpenSummary } && _celebrationNext is { } big && big.Hand == wait.Number)
-    {
-      _celebrationPending = big;
-      _lastCelebration = big.Name;
-      _shoutHeld = _previousView;
-    }
-    _celebrationNext = null;
+    _celebrations.Follow(View, wait, Settings.Reactions);
     if (wait is not null)
       _ = CarryOnAfterAsync(wait);
   }
@@ -1065,9 +1059,7 @@
       {
         if (!_handEnd.StillDue(wait))
           return;
-        if (wait.Then == HandEndStep.OpenSummary && _celebrationPending is { } big && big.Hand == wait.Number)
-          (_celebrating, _celebrationPending) = (big, null);   // the summary opens once it is over (CelebrationDone)
-        else
+        if (!_celebrations.Start(wait))   // a big win plays first: the summary opens once it is over (CelebrationDone)
           _handEnd.CarryOn(wait);
         StateHasChanged();
       });
@@ -1078,34 +1070,10 @@
     }
   }
 
-  // The special celebrations (Table/Celebrations), with Reactions on: a big win's plays over the felt once the hand's last
-  // trick has gone, then the summary opens; the game's plays on the game-won screen. Never on a first look or a catch-up.
-  private CelebrationCue? _celebrationNext;
-  private CelebrationCue? _celebrationPending;
-  private CelebrationCue? _celebrating;
-  private CelebrationCue? _gameCelebration;
-  private string? _lastCelebration;
-  private TableView? _previousView;
-  // While a celebration has the floor, the table's shouts wait on the view before the hand was scored.
-  private TableView? _shoutHeld;
-
-  private void Celebrate(TableView? before, TableView? view)
-  {
-    if (view is null || !Settings.Reactions || Celebrations.For(before, view, _lastCelebration) is not { } cue)
-      return;
-    if (Celebrations.GameWins.Contains(cue.Name))
-    {
-      _gameCelebration = cue;
-      _lastCelebration = cue.Name;
-    }
-    else
-      _celebrationNext = cue;
-  }
-
   /// <summary>The game-won celebration is over (its time, or a tap): a rating ask may follow (ReviewAsk, issue 303).</summary>
   private void GameCelebrationDone()
   {
-    _gameCelebrationDone = true;
+    _celebrations.GameDone();
     StateHasChanged();
   }
 
@@ -1116,7 +1084,6 @@
   private int? _finishedCounted;
   private (int Game, int Hand)? _madeHossAsked;
   private bool _wonGameAsked;
-  private bool _gameCelebrationDone;
   private bool _ratingBusy;
 
   private async Task ConsiderRatingAsync()
@@ -1133,7 +1100,7 @@
           _finishedCounted = view.Game.GameId;
           await Review.GameFinishedAsync(view.Game.GameId);
         }
-        if (!_wonGameAsked && winner == view.Us && (_gameCelebration is null || _gameCelebrationDone))
+        if (!_wonGameAsked && winner == view.Us && _celebrations.GameIsDone)
         {
           _wonGameAsked = true;
           await Review.AfterWonGameAsync();
@@ -1155,8 +1122,7 @@
   /// <summary>The big win's celebration is over (its time, or a tap): the summary opens and the shout bursts out.</summary>
   private void CelebrationDone()
   {
-    _celebrating = null;
-    _shoutHeld = null;
+    _celebrations.Done();
     _handEnd.OpenSummary();
     StateHasChanged();
   }
