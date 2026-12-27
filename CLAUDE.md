@@ -80,7 +80,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar (the top bar: FIRST TO 31 and its buttons), ScoreStrip (the
                               felt's foot: each team's total at its end, TrickRace between them: the hand's six tricks as one bar, the bid its
                               line, from TableView.Race), TricksLine (the side panel's and the sheet's counts),
-                              TrumpMark, TrickArea, StatusLine, GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
+                              TrumpMark, TrickArea, StatusLine, HandPlaces (moving a card without dragging), GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
                               SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
@@ -105,7 +105,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
                               stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
+                              state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
+                              visit, device and seat headers), VisitUsage (the usage events a visit reports), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
@@ -151,7 +152,7 @@ docs/telemetry/*.kql          the saved telemetry queries: shown in docs/telemet
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
-contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends and reads, generated),
+contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession and VisitUsage send and read, generated),
                               app-api.released.json (what the latest released app build sends and reads), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
@@ -332,6 +333,8 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
   **And it reads an event back by its stored .NET name** (`Hoss.Domain.HossEvents+V1+GameCreated, Hoss`), not by the alias:
   rename or move an event class (or `HossEvents`, or its namespace) and the store leaves the old events out of the game,
   with no error. `HossGame`'s and `FeedbackNote`'s tables are named after the class too. `Replay/ReplayShould` fails on all of these.
+  **A new event, or a stored name that has to change, takes two deploys** (first read it, then store it): the previous version
+  still moves games while the new one starts ([`docs/deploy-overlap.md`](docs/deploy-overlap.md)).
 - Suits are compared by **effective suit** (`Trumps.EffectiveSuit`): the left bar is trump.
 - Value types (`GameId`, `PlayerId`, `Seat`) serialize as bare numbers, enums as names, `Card` as `"JS"`.
 
@@ -357,11 +360,11 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 9. **Telemetry** ([`docs/telemetry.md`](docs/telemetry.md)): structured properties only, never a player's
    name, seat token, cards or feedback text. The rejected-command and milestone lines are pinned by
    `Hoss.WebTests/Telemetry/DomainLogShould` (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a
-   case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`GameSession.VisitId`, sent as
+   case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`VisitClient.VisitId`, sent as
    `X-Hoss-Visit`; never derived from the player), carried on milestone and usage customEvents (`Hoss.<Name>`, by
    `HossLogProcessor`) and stored with feedback. Each browser or app install also has a random **device id**
    (localStorage `hoss-device`, `PlayerMemory.RecallDeviceAsync`, sent as `X-Hoss-Device` once `Layout/VisitKeeper` hands it to
-   `GameSession.UseDevice`), the telemetry's `user_Id`; never derived from the player, never stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
+   `VisitClient.UseDevice`), the telemetry's `user_Id`; never derived from the player, never stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
    re-reads under it. A saved query lives once in `docs/telemetry/*.kql`, shown in the doc and loaded by the Grafana
    dashboard.
 10. `describe` dumps every config value — don't paste its output anywhere.
@@ -384,6 +387,7 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 | Component | `Hoss.UiTests` | what a page renders for a given API reply and which calls its buttons make (bUnit, scripted `FakeApi`, `FakeHub`). No game rules. |
 | E2E | `Hoss.E2eTests` | one real-browser smoke path on the real host + SQL Server; screenshots at 390×844, 1280×800, 1920×1080 into `test-results/screenshots`, failing if a screen scrolls. |
 | Chaos | `Hoss.WebTests` (`Chaos/`, `Harness/Chaos/`; `--filter Category=Chaos`) | fault experiments on the real host: seams inject a fault, release it in `finally`, then `SteadyState` checks convergence, no stuck table, the ledger, fold equals snapshot, no 5xx, monotonic views and no dead letters. Runs in CI's three parallel `chaos` shard jobs, not in Build & test. |
+| Deploy overlap | `Hoss.WebTests` (`Chaos/DeployOverlapShould`; `Category=Chaos`, shard 2) | a deploy's seconds with two versions on one database: the version the PR replaces (`HEAD^1`, built by `tests/scripts/previous-server.sh`, its own process) and the PR's own play the same table, and either stops while a bot waits on it (the other way round is a rollback). Fails when a stored event, saved field, enum name or queued message changes so that one version can't go on with what the other stored; what to do then (two deploys, or the owner accepts it): [`docs/deploy-overlap.md`](docs/deploy-overlap.md). Skipped without `HOSS_PREVIOUS_SERVER`. Adds about 70 s to that shard (17 s of it the build, cached by its commit for the PR's next runs). |
 | Chaos explore | `Hoss.WebTests` (`Chaos/ExploreShould`; `Category=ChaosExplore`) | the seeded exploratory run (#98): per seed a table (0-4 people, the rest Easy/Medium bots), seeded people (legal moves plus illegal, double and late taps, leaving, a return or a stand-in bot) and a seeded fault schedule from the chaos seams, played to the game's end or K hands; the steady state is checked after every fault clears and at the end, plus exactly-once (every accepted command appears once in the stream). Never per PR: it skips itself without `CHAOS_SEED`, CI filters `Category!=ChaosExplore`, and `.github/workflows/chaos-nightly.yml` runs it (nightly cron, or dispatch with `seeds`, `start`, `shards`): a plan job splits the seeds into contiguous ranges over up to 20 parallel runners, each with its own SQL Server, uploading its TRX and every seed's outcome or failure dump, and a summary job (`.github/scripts/chaos-summary.sh`, tested by `tests/scripts/chaos-summary.test.sh`) tables the seeds run, passed and failed, with each failing seed's invariant and repro, and fails the run when a seed failed or a planned seed left no outcome (the shards stay `continue-on-error`, so every shard still uploads). Repro: `CHAOS_SEED=<n> dotnet test tests/Hoss.WebTests --filter Category=ChaosExplore` (`CHAOS_COUNT=<m>` runs m seeds in a row, `CHAOS_RESULTS=<dir>` writes one `seed-<n>.txt` each). A finding is filed as its own issue (the summary job's last step does it, from the nightly and main only: `ci-issues.sh chaos`, one open issue per failing seed, "Chaos: seed <n> broke an invariant", label `chaos`, with its invariant and repro, a comment per run it failed in; `issues: write` on that job alone) and promoted into `Chaos/` as a deterministic experiment, skipped until fixed. |
 | Motion capture | `Hoss.E2eTests` (`DealPacingShould`, `MotionCapture`; `Category=E2E`, shard 4) | the deal and the first bids timed on a phone (#413, from #352): one Easy bot table at 390×844, wood, neon and wood with reduced motion. The page records (`window.hossPacing`: animation events and a `MutationObserver`, never a sleep) when the player's six dealt cards have landed, when the bidding opens (`bid-cards` or `bid-pad` first drawn), the first bot bid and the bid pad; it fails if any of them comes before the hand has landed (it fails on #352's code before its fix, 8574dfbbe). `MotionCapture` records every painted frame with its time (DevTools `Page.startScreencast`) and writes `test-results/motion/deal-pacing/<variant>/` (`strip.png`, `frames/+NNNN.jpg`, `timing.md`) and `test-results/motion/deal-pacing.md`, the table of every variant; the E2E job puts that table on its summary (Motion timings) and uploads the rest in `e2e-results-*`. |
 | Store screenshots | `Hoss.E2eTests` (`StoreScreenshotsShould`; `Category=StoreScreenshots`) | the App Store frames ([`store/README.md`](store/README.md)): six screens at iPhone 6.9" and iPad 13" (device pixels), both themes, English and Spanish, out of season, every flag on, into `test-results/store/<locale>/<device>/`. By hand only: it does nothing without `HOSS_STORE_SHOTS=1`, no E2E shard lists it (the shards filter `Category=E2E`, and `test-shards.sh` counts only that category), and `.github/workflows/store-screenshots.yml` (dispatch) runs it and uploads the PNGs. The listing text beside it is checked by `tests/scripts/store-listing.test.sh` (Build & test). |
@@ -487,6 +491,18 @@ which cards will follow (`GameResponse.NextPlays`, the seat's own read only); `T
 the rest and let the hand (`Hand Early`) choose or let go of a card, on this page only. Nothing plays by itself: `Game.razor`
 keeps the choice for the turn, drops it for good when the lead rules it out or the hand ends (`FollowTheChoice`), and
 answers a tap on it in the turn's first 500 ms with "Tap again" (`TurnSettles`): neither a play nor a choice undone (`EarlyPickShould`, UI and E2E).
+**Arranging your cards** (owner, docs/ux-research.md): a card dragged with mouse or finger goes where it is dropped, in every
+stage that shows the hand; RESET (`StatusLine Arranged`, over the hand's right end) brings back the automatic order. View
+only: `Game.razor` holds the order of one hand (`_order`; both `Hand`s draw it), never sent, never stored. The rules are pure in
+`Table/HandOrder` (`Arrange`, `Move`, `IsAutomatic`); `wwwroot/hoss-hand-drag.js` drags: `translate` only (the cards' states use
+`transform`), names the cards rather than holding elements (Blazor draws them anew as your turn comes), swallows the click
+of any press that moved, waits only for a card's entrance (never the coach's endless glow), puts its offsets back when the page rewrites a card's
+`style` (a dealt card loses its `--motion-i` as the bidding ends), and calls `Hand.Arrange` once the
+card has landed; an answer lost with the connection is waited for 2 s, then the cards slide back. The hand's cards are keyed, and an element that moves in
+the page plays its CSS animation again, so a hand that was moved is never `dealt` again (`HandDealMotion`). While a hand has
+`data-dragging`, `hoss-card-motion.js` leaves it alone; both slide cards through its `hossMotion.slideHand`. Without a pointer:
+`Components/HandPlaces`, a button and a slider a card, out of sight until the keyboard's focus is on them
+(`ArrangeCardsShould`, UI and E2E; `hand-drag.test.mjs`).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
 TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
@@ -538,7 +554,7 @@ last trick (taken as the table moves to the hand's end, `Overlay`) is held `Card
 not paced) longer than the others, then gathered as usual; it is never laid out again. The hand summary opens once it has
 gone (`CardMotion.LastTakenTrick`), and so does the game-won screen after the game's last trick (#467: the table stays
 until then). `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
-and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
+and slides your hand together, or into its new order (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
 hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens. A stage change plays in
@@ -894,7 +910,7 @@ server keeps every request the latest released app build makes working.** A chan
 or makes a request's body, query or headers incompatible, keeps the old shape working (e.g. a compatibility route that
 forwards to the slice, through the same decider and seat guard) until no supported app build sends it. While the switch
 is `off` the rule is reported, not enforced.
-- `contracts/app-api.json` is **generated** from `GameSession` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
+- `contracts/app-api.json` is **generated** from `GameSession` and `VisitUsage` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
   changes what the UI sends refreshes it: `HOSS_APP_API=write dotnet test tests/Hoss.WebTests --filter
   "FullyQualifiedName~AppApiContractShould"` (`AppApiContractShould` fails when it is stale).
 - `contracts/app-api.released.json` is the baseline, recorded when a build is released (docs/ios-release.md#releasing).

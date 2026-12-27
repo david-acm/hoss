@@ -20,7 +20,7 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 | Game history: seats, ready, deal, bids, trump, cards, tricks, scores, leaving/returning, bots, rematch | Every slice under `src/Hoss/Features` | Events in the `hoss-{id}` stream with Polecat's timestamp | As above (the public view) |
 | Rematch | `Rematch` | A new stream with the same names and seat-token hashes | As above |
 | Feedback: `Message` (≤ 1000 chars), `Category`, `Page` (path only: `FeedbackButton` drops `?` and `#`), `GameId`, `Stage`, `Theme`, `Viewport`, `UserAgent` (context clipped to 512 chars) | `SubmitFeedback` (`POST /api/feedback`) from `Layout/FeedbackButton` | `FeedbackEvents.V1.FeedbackSubmitted` in its own `feedback-{guid}` stream, with a timestamp. No name, no seat | The operator (read from the event store) |
-| Visit id with feedback: the random id of the visit (page load or app launch) a note was sent from | `GameSession.VisitId` (`Guid.NewGuid()`, never from the player, device or seat), sent as `X-Hoss-Visit` and in the feedback body | `FeedbackSubmittedV2.VisitId` in the note's `feedback-{id}` stream, kept with the note; shown in the owner's inbox | The owner (inbox) |
+| Visit id with feedback: the random id of the visit (page load or app launch) a note was sent from | `VisitClient.VisitId` (`Guid.NewGuid()`, never from the player, device or seat), sent as `X-Hoss-Visit` and in the feedback body | `FeedbackSubmittedV2.VisitId` in the note's `feedback-{id}` stream, kept with the note; shown in the owner's inbox | The owner (inbox) |
 | Wolverine envelopes (`GameChanged`, bot turns: game ids only) | outbox | Wolverine tables in `hoss`, transient | — |
 | ASP.NET Core Data Protection keys (random key material that protects the antiforgery cookie and Blazor's circuit state; nothing about a player) | `Keys/KeyStorage` (`src/Hoss/Keys`, #295) | `ProtectionKey` documents in `hoss`, one per key (a new one about every 90 days), so a restart keeps them | — |
 | Quick reactions (the `QuickReactions` flag): a fixed reaction id (`QuickReactions.All`: "nice", "oops", …) said from a seat | `GameHub.React` (`src/Hoss/Realtime/GameHub.cs`), from `Pages/Game.razor`'s fan; checked against the seat's token | **Not kept**: relayed at once to the game's SignalR group (every screen at the table, spectators too) as `ReactionSent` with the seat number, never stored, never logged. Only an in-memory "last reaction" time per game and seat (`ReactionThrottle`) for the 3 s limit | Everyone at the table, at that moment |
@@ -63,7 +63,7 @@ Spanish. Nothing about it is stored, logged or sent to the server.
 
 Not stored: Guided and Reactions (`GameSettings`) are per circuit and reset on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
+(measuring seats) send nothing; nor does `hoss-hand-drag.js` (arranging your cards): the order is kept by the page alone and stored nowhere. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
 `/_content/Hoss.Ui/music/<tune>.ogg` or `.m4a`, from Hoss's own server (in the iOS app, from the app's own bundle),
 only while Music is on and only after the player's first tap (the browser's rule for audio); the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
@@ -90,11 +90,11 @@ Insights browser script.
   `NewGameId`, `PlayerLeft` + `Seat`, `BotTookSeat` + `Seat`/`Level`, `PlayerReturned` + `Seat`, `FeedbackSubmitted` +
   `Category`/`GameId`/`Stage`/`FeedbackId`/`VisitId`, the note's random id, which links the line to the stored note). **Never a player's name, never the
   feedback text** (pinned by `Hoss.WebTests/Telemetry/DomainLogShould`).
-- **The visit id** (`X-Hoss-Visit`, made per page load or app launch by `GameSession`, kept in no storage): on request
+- **The visit id** (`X-Hoss-Visit`, made per page load or app launch by `VisitClient`, kept in no storage): on request
   spans (`hoss.visit_id`, `microsoft.session.id`, i.e. `session_Id`), on the milestone and usage customEvents (`VisitId`, `session_Id`) and on the
   feedback line. Random, never derived from the player, the device or the seat.
 - **The device id** (`X-Hoss-Device`, `Hoss.Shared/Features/Usage/Device`; made the first time a visit starts and kept in
-  localStorage `hoss-device` by `PlayerMemory.RecallDeviceAsync`, handed to `GameSession.UseDevice` by `Layout/VisitKeeper`):
+  localStorage `hoss-device` by `PlayerMemory.RecallDeviceAsync`, handed to `VisitClient.UseDevice` by `Layout/VisitKeeper`):
   sent with every API call from then on; the host's `UseHossVisits` puts it on request spans (`enduser.pseudo.id`, i.e.
   `user_Id`) and runs the request from it (`VisitScope.CurrentDevice`), so `HossLogProcessor` stamps it on the milestone
   and usage customEvents (`user_Id`). Random, never derived from the player or the device; not stored with feedback or in
@@ -106,7 +106,7 @@ Insights browser script.
   `AppVisit` once a visit in the iOS app; `LastWayBots`/`LastWayFriends`/`LastWayJoined` once a visit from `hoss-way-in`)
   and the visit id. No free text,
   no name, seat or game; rate-limited (60 a minute per visit); logged as `Hoss.Telemetry.UsageLog` (customEvent
-  `Hoss.<Usage>`), **never stored** in the database. Sent from `GameSession` on the web and in the iOS app.
+  `Hoss.<Usage>`), **never stored** in the database. Sent from `VisitUsage` on the web and in the iOS app.
 - **Blazor spans** (.NET 10's `Microsoft.AspNetCore.Components*` sources and meters): circuits, page navigations (route
   template) and the component and handler a click ran; never what a field contained.
 - **A move's traceparent** on the `GameChanged` push (`GameResponse.TraceParent`, a W3C trace id, nothing about the

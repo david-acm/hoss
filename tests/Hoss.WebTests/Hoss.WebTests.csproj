@@ -27,9 +27,13 @@
     <None Include="../sql/Dockerfile" Link="sql/Dockerfile" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="Chaos/deploy-overlap-accepted.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- The games stored by earlier versions, and how to read them (tests/Hoss.Tests/Replay). -->
     <Compile Include="../Hoss.Tests/Replay/Samples.cs" Link="Replay/Samples.cs" />
     <Compile Include="../Hoss.Tests/Replay/StoredSample.cs" Link="Replay/StoredSample.cs" />
     <Compile Include="../Hoss.Tests/Replay/Differences.cs" Link="Replay/Differences.cs" />
+    <Compile Include="../Hoss.Tests/Replay/HossStore.cs" Link="Replay/HossStore.cs" />
   </ItemGroup>
 </Project>

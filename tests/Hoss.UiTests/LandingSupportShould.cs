@@ -68,7 +68,7 @@ public sealed class LandingSupportShould : UiTest
     cut.Find("[data-testid=support-hoss-landing]").Click();
 
     cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
-    Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/usage");
+    Api.Usage.Should().Equal(("TipSheetOpened", null));
 
     cut.Find("[data-testid=close-support]").Click();
     cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();

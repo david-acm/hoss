@@ -1,10 +1,11 @@
 using System.Text.RegularExpressions;
+using Hoss.Ui;
 
 namespace Hoss.WebTests.AppApi;
 
 /// <summary>
 /// <c>contracts/app-api.json</c> is generated, never written by hand: it must be what <see cref="AppApiRecorder"/> records
-/// from today's <c>GameSession</c>, like the committed codegen. Refresh it (and, when a build is released, the baseline)
+/// from today's <c>GameSession</c> and <c>VisitUsage</c>, like the committed codegen. Refresh it (and, when a build is released, the baseline)
 /// with the commands in docs/decisions/0009-app-api-compatibility.md.
 /// </summary>
 public class AppApiContractShould
@@ -26,16 +27,26 @@ public class AppApiContractShould
 
     File.Exists(Contracts.Current).Should().BeTrue("contracts/app-api.json is committed (HOSS_APP_API=write writes it)");
     (await File.ReadAllTextAsync(Contracts.Current)).Should().Be(recorded,
-      "contracts/app-api.json is generated from GameSession: rerun with HOSS_APP_API=write and commit it");
+      "contracts/app-api.json is generated from the app's own calls: rerun with HOSS_APP_API=write and commit it");
   }
 
   [Fact]
-  public async Task Record_every_api_call_of_the_game_session()
+  public async Task Record_every_api_call_of_the_app()
   {
     var recorded = await AppApiRecorder.RecordAsync();
 
     recorded.Requests.SelectMany(r => r.Calls).Distinct().Should().BeEquivalentTo(AppApiRecorder.ApiCalls(),
-      "every GameSession call that talks to the server is driven by AppApiRecorder (composites are listed there)");
+      "every call that talks to the server is driven by AppApiRecorder (composites are listed there)");
+  }
+
+  [Fact]
+  public void Know_every_class_that_calls_the_api()
+  {
+    var callers = typeof(VisitClient).Assembly.GetTypes()
+      .Where(t => t.GetConstructors().Any(c => c.GetParameters().Any(p => p.ParameterType == typeof(VisitClient))))
+      .Select(t => t.Name);
+
+    AppApiRecorder.Callers.Select(t => t.Name).Should().BeEquivalentTo(callers, "a class that takes the visit's client sends something the contract must hold");
   }
 
   [Fact]

@@ -333,7 +333,7 @@ public sealed class LearnModeShould : UiTest
   [Fact]
   public void KeepTheLadderUpWhenTheGotItOfTheStepItReplacedArrivesLate()
   {
-    var lesson = new Lesson(Session, Hub, Code);
+    var lesson = new Lesson(Session, VisitUsage, Hub, Code);
     lesson.Follow(TableView.For(Dealt(GameStage.SelectingTrump, current: 1, hand: ["9D", "JD", "AH", "KS"]) with { WinningBid = new BidView(2, 1, Bid.Three) }, Ana), paused: false)
       !.Title.Should().Be("NAMING TRUMP");
     var firstTrick = TableView.For(FirstTrick("9D", "JD", "AH", "KS"), Ana);

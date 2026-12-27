@@ -42,7 +42,7 @@ public sealed class VirtualPlayer : IAsyncDisposable
       BaseAddress = target,
       Timeout = TimeSpan.FromSeconds(30),
     };
-    Session = new GameSession(_http, clock) { Name = name, ApplyPushes = applyPushes };
+    Session = new GameSession(new VisitClient(_http), clock) { Name = name, ApplyPushes = applyPushes };
     Session.Changed += changed;
     _hub = new LoadHubClient(target, _hubLog, measurements, clock);
     _hub.GameChanged += OnPushAsync;

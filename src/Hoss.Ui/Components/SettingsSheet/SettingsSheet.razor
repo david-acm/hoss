@@ -10,7 +10,7 @@
 @inject FeatureFlags Flags
 @inject UiLanguage Language
 @inject Tips Tips
-@inject GameSession Session
+@inject VisitUsage Usage
 
 @if (Open)
 {
@@ -152,7 +152,7 @@
   private Task OpenSupport()
   {
     _supportOpen = true;
-    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
     return Task.CompletedTask;
   }
 

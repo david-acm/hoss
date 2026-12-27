@@ -45,7 +45,7 @@ public sealed class PushPayloadShould : IDisposable
     _api.Game = shown;
     var http = new HttpClient(_api, disposeHandler: false) { BaseAddress = new Uri("http://localhost/") };
     _clients.Add(http);
-    var session = new GameSession(http) { ApplyPushes = applyPushes };
+    var session = new GameSession(new VisitClient(http)) { ApplyPushes = applyPushes };
     await session.LoadAsync(Code, playerId);
     return session;
   }

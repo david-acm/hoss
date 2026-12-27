@@ -1,6 +1,7 @@
 @page "/games/{GameId:int}/play"
 @implements IAsyncDisposable
 @inject GameSession Session
+@inject VisitUsage Usage
 @inject GameHubClient Hub
 @inject GameSettings Settings
 @inject NavigationManager Navigation
@@ -170,17 +171,18 @@
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
                 Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
                 Detail="@(BiddingHeld ? null : view.StatusDetail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
-                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek" />
+                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek"
+                Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat, DealMotion) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
       {
-        <Hand Cards="view.Hand" Trump="view.Trump" Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
+        <Hand Cards="view.Hand" Trump="view.Trump" Dealt="HandDealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
               Playable="@(_swap.TakesCards(view) && !_busy ? view.Hand.ToHashSet() : null)"
               Selected="_swap.CardIn(view)" SelectedChanged="_swap.ChooseCard"
               SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
-              TagOf="card => _swap.TagOf(view, card)" />
+              TagOf="card => _swap.TagOf(view, card)" Order="OrderOf(view)" OrderChanged="ArrangeHand" Says="@_handSays" />
         @if (_motion.Discarded is { } discarded)
         {
           <div class="discard-ghost" data-testid="discard-ghost" @key="discarded"><PlayingCard Motion="discarded" /></div>
@@ -191,7 +193,8 @@
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(_busy ? null : view.IsMyTurn ? view.Playable : view.MayChooseEarly ? view.Choosable : null)" Early="view.MayChooseEarly"
               Selected="Selected" SelectedChanged="Select" OnPlay="PlayTappedAsync" TapAgain="_tapAgain" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
-              Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
+              Dealt="HandDealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow"
+              Order="OrderOf(view)" OrderChanged="ArrangeHand" Says="@_handSays" />
       }
     </div>
 
@@ -321,6 +324,40 @@
   /// <summary>A LEARN TO PLAY lesson (the landing page's link): the coach's bubbles, while the LearnMode flag is on.</summary>
   [SupplyParameterFromQuery]
   public bool Learn { get; set; }
+
+  /// <summary>
+  /// The order this player arranged their cards in (#498), of one hand: gone with the next deal and with the page. Only a
+  /// view: neither the server nor the table hears of it, and the browser keeps nothing. Here rather than in the hand, which
+  /// the Hoss swap draws with a component of its own. Null: the automatic order.
+  /// </summary>
+  private (HandKey Hand, IReadOnlyList<Card> Cards)? _order;
+
+  /// <summary>The hand whose cards the player has moved: it is never dealt in again (an element that moves would replay it).</summary>
+  private HandKey? _movedHand;
+  private string? _handSays;
+
+  private readonly record struct HandKey(int GameId, int HandNumber, int Seat)
+  {
+    public static HandKey Of(TableView view) => new(view.Game.GameId, view.Game.HandNumber, view.MySeat);
+  }
+
+  private IReadOnlyList<Card>? OrderOf(TableView view) => _order is { } order && order.Hand == HandKey.Of(view) ? order.Cards : null;
+
+  private void ArrangeHand(IReadOnlyList<Card> cards)
+  {
+    if (View is not { } view)
+      return;
+    _handSays = null;
+    _movedHand = HandKey.Of(view);
+    // Moved back into the automatic order: that is what it is again, so trump re-sorts it as it does an untouched hand.
+    _order = HandOrder.IsAutomatic(view.Hand, view.Trump, cards) ? null : (HandKey.Of(view), cards);
+  }
+
+  private void ResetOrder()
+  {
+    _order = null;
+    _handSays = W.Table.OrderIsReset;
+  }
 
   private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId, W) : null;
 
@@ -676,6 +713,9 @@
 
   /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
   private bool DealMotion => !DealHeld && (_motion.Dealt || HandsReleasedDealFlying);
+
+  /// <summary>Your cards fly in, unless you have moved one: they are in your hand then.</summary>
+  private bool HandDealMotion => DealMotion && !(View is { } view && _movedHand == HandKey.Of(view));
 
   private bool HandsReleasedDealFlying => _releasedDeal is { HandDone: false } && ReleasedDealFlying;
 
@@ -1215,7 +1255,7 @@
       Session.Name = me.Name;
       if (await Session.PlayWithFriendsAsync() is { } gameId && Session.PlayerId is { } seat)
       {
-        _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
+        _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
         await Memory.RememberAsync(gameId, seat, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Friends);
         Navigation.NavigateTo($"/games/{gameId}?playerId={seat}");
@@ -1314,7 +1354,7 @@
     if (_lesson is null || _lessonGame != GameId)
     {
       _lesson?.End();
-      _lesson = new Lesson(Session, Hub, GameId);
+      _lesson = new Lesson(Session, Usage, Hub, GameId);
       _lessonGame = GameId;
     }
     return _lesson.Follow(view, paused: _handEnd.SummaryShows);

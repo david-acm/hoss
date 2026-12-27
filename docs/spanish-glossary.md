@@ -36,6 +36,7 @@ terms. The rules of the game stay as written in [`rules.md`](rules.md): this pag
 | trick | **mano** | "Ganaste la mano", "manos" for tricks taken. |
 | hand (a deal of six tricks: "Hand 1", the hand's score) | **ronda** | "Ronda 3", NEXT HAND → **SIGUIENTE RONDA**. |
 | hand (the cards you hold) | **tus cartas** | Never "mano", which is a trick. |
+| RESET (your cards, to the automatic order) | **ORDENAR** | Read out: "Ordenar tus cartas automáticamente". Not yet seen by the owner. |
 | deal / dealer | repartir / quien reparte | "REPARTE", "Ronda 3 · repartiendo". |
 | follow suit / suit led | seguir el palo / el palo que salió | |
 | swap (the Hoss swap) | cambio | "cambio de Hoss". |
