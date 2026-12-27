@@ -110,18 +110,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await Assertions.Expect(page).ToHaveURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
   }
 
-  [Theory]   // TEMPORARY: eight times, to meet the learner naming trump
-  [InlineData(1)]
-  [InlineData(2)]
-  [InlineData(3)]
-  [InlineData(4)]
-  [InlineData(5)]
-  [InlineData(6)]
-  [InlineData(7)]
-  [InlineData(8)]
-  public async Task ShowTheTrumpLadderInTwoSteps(int time)
+  [Fact]
+  public async Task ShowTheTrumpLadderInTwoSteps()
   {
-    Console.WriteLine($"MISSED-TAP-TIME {time}");
     using var learn = app.WithFeature(HossFeatures.LearnMode);
     // A clip of the ladder's two parts for the PR (test-results/screenshots/videos).
     await using var context = await app.Browser.NewContextAsync(new()
@@ -265,24 +256,25 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await WaitForAsync(page, $"() => !document.querySelector('{here}')");
   }
 
-  /// <summary>An action step lights up one move: make it (a suit is then confirmed, a card then played).</summary>
+  /// <summary>
+  /// An action step lights up one move: make it (a suit is then confirmed, a card then played). The step can come up over 2 s
+  /// before its buttons show: the bid pad waits for the deal to land, the suits for the bids to be gathered (StageTiming).
+  /// </summary>
   private static async Task FollowTheSuggestionAsync(IPage page)
   {
     try
     {
       var focus = page.Locator("[data-coach=focus]").First;
-      var id = await focus.GetAttributeAsync("data-testid", new() { Timeout = 2_000 }) ?? "";
-      Console.WriteLine($"MISSED-TAP-GOING {id}");
-      await focus.ClickAsync(new() { Timeout = 2_000 });
-      Console.WriteLine($"MISSED-TAP-TAPPED {id}");
+      var id = await focus.GetAttributeAsync("data-testid", new() { Timeout = 5_000 }) ?? "";
+      await focus.ClickAsync(new() { Timeout = 5_000 });
       if (id.StartsWith("trump-suit-", StringComparison.Ordinal))
-        await page.Locator("[data-testid=confirm-trump]").ClickAsync(new() { Timeout = 2_000 });
+        await page.Locator("[data-testid=confirm-trump]").ClickAsync(new() { Timeout = 5_000 });
       else if (id.StartsWith("card-", StringComparison.Ordinal))
-        await page.Locator("[data-testid=play]").ClickAsync(new() { Timeout = 2_000 });
+        await page.Locator("[data-testid=play]").ClickAsync(new() { Timeout = 5_000 });
     }
-    catch (TimeoutException e)
+    catch (TimeoutException)
     {
-      Console.WriteLine($"MISSED-TAP {e.Message}\nMISSED-TAP-PAGE {await page.EvaluateAsync<string>("() => JSON.stringify([...document.querySelectorAll('[data-coach=focus],[data-testid^=trump-suit-],[data-testid=confirm-trump],[data-testid^=bid-],.scene,.actions')].map(e => [e.className, e.dataset.testid, e.dataset.coach, e.dataset.enter, e.disabled, getComputedStyle(e).visibility, e.getAttribute('style')]))")}");   // TEMPORARY
+      // The table moved on meanwhile: look again.
     }
   }
 
