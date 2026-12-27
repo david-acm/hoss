@@ -1,10 +1,11 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Hoss.WebTests.Harness.Chaos;
 
-/// <summary>The previous version's classes, loaded beside this version's to see what they make of a stored event.</summary>
+/// <summary>The previous version's classes, loaded beside this version's to see what they make of a stored event or a queued message.</summary>
 public sealed class PreviousClasses : IDisposable
 {
   private readonly Context _context = new(PreviousServer.Dll);
@@ -25,6 +26,17 @@ public sealed class PreviousClasses : IDisposable
     {
       return $"{name[0]}: {e.Message}";
     }
+  }
+
+  /// <summary>Why the previous version can't handle a queued message of this version's class; null when it can.</summary>
+  public string? RefuseMessage(Type message)
+  {
+    if (_context.LoadFromAssemblyName(message.Assembly.GetName()).GetType(message.FullName!) is not { } previous)
+      return $"{message.FullName}: it has no such message, and never handles it";
+    var sent = Fields(message);
+    return Fields(previous).Except(sent).ToList() is { Count: > 0 } missing ? $"{message.FullName}: it finds no {string.Join(", ", missing)}" : null;
+
+    static IReadOnlyList<string> Fields(Type type) => [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite).Select(p => p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name ?? p.Name)];
   }
 
   public void Dispose() => _context.Unload();

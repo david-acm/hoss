@@ -4,6 +4,8 @@ using Hoss.Features.Bots;
 using Hoss.Tests.Replay;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
+using Microsoft.Extensions.DependencyInjection;
+using Wolverine.Runtime.Handlers;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.WebTests.Chaos;
@@ -24,14 +26,17 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
 
   private static readonly GameScore AlmostWon = new(GameScore.WinningScore - 1, GameScore.WinningScore - 1);
 
-  /// <summary>What people do at a table. Each version does each of these to a table the other one has just moved.</summary>
+  private const string Alone = " alone";
+
+  /// <summary>What people do at a table, a hand played alone (a Hoss) apart from the others. Each version does each of these to a table the other one has just moved.</summary>
   private static readonly string[] Moves =
   [
-    $"{BotDecision.Bid}", $"{BotDecision.NameTrump}", $"{BotDecision.AskPartner}", $"{BotDecision.GiveCard}", $"{BotDecision.Play}", "leave", "stand in", "return",
+    $"{BotDecision.Bid}", $"{BotDecision.NameTrump}", $"{BotDecision.Play}", "leave", "stand in", "return",
+    $"{BotDecision.NameTrump}{Alone}", $"{BotDecision.AskPartner}{Alone}", $"{BotDecision.GiveCard}{Alone}", $"{BotDecision.Play}{Alone}",
   ];
 
   /// <summary>What a move can lead to. Each version stores each of these.</summary>
-  private static readonly string[] Outcomes = ["the bidding ends", "someone plays alone", "a card is swapped away", "a trick is won", "a hand is scored", "the game is won"];
+  private static readonly string[] Outcomes = ["the dealer has to bid", "the bidding ends", "someone plays alone", "a card is swapped away", "a trick is won", "a hand is scored", "the game is won"];
 
   private static readonly bool[] Versions = [true, false];   // the previous one, the new one
 
@@ -83,15 +88,17 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
         await EitherAsync("stand in", on => table.StandInAsync(on, by: game.Players.First(p => p.IsPerson).Id.Value, away.Seat));
       else if (away is not null && game.Stage == GameStage.Playing)
         await EitherAsync("return", on => table.PressAsync(on, away.Id.Value, "return"));
-      else if (away is null && game.Stage == GameStage.Bidding && dice.Next(4) == 0)
+      else if (away is null && game.Stage == GameStage.Bidding && dice.Next(8) == 0)
         await EitherAsync("leave", on => table.PressAsync(on, next.Id.Value, "leave"));
       else if (BotView.DecisionFor(game, next.Seat) is var decision && decision == BotDecision.Deal)
         await OnAsync(previous: false, on => table.MoveAsync(on, game, next, dice));   // the test's own deck, so the games are the same on every run
       else
       {
+        if (decision is BotDecision.Bid or BotDecision.Play)
+          await table.MayDoTheSameAsync(game, next);
         // Many a Hoss until each version has swapped a card, few after that: they are seldom made.
-        var swapped = Versions.All(v => reached.Contains(("a card is swapped away", v)) && handedOver.Contains(($"{BotDecision.GiveCard}", v)));
-        await EitherAsync($"{decision}", on => table.MoveAsync(on, game, next, dice, hosses: swapped ? 20 : 2));
+        var swapped = Versions.All(v => reached.Contains(("a card is swapped away", v)) && handedOver.Contains(($"{BotDecision.GiveCard}{Alone}", v)));
+        await EitherAsync($"{decision}{(game.LoneSeat is null ? "" : Alone)}", on => table.MoveAsync(on, game, next, dice, hosses: swapped ? 20 : 2));
       }
     }
 
@@ -124,6 +131,8 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
 
   private static IEnumerable<string> Reached(HossGame before, HossGame after)
   {
+    if (before.Stage == GameStage.Bidding && before.Bids.Count == 3 && before.Bids.All(b => b.Bid == Bid.Pass) && after.Bids.Count != 3)
+      yield return "the dealer has to bid";
     if (before.Stage == GameStage.Bidding && after.WinningBid is not null)
       yield return after.LoneSeat is null ? "the bidding ends" : "someone plays alone";
     if (!before.Discarded && after.Discarded)
@@ -147,6 +156,22 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
     Samples.All.Select(Samples.Load).SelectMany(sample => sample.Events.Select(e => (Class: sample.DotNetTypes[e.Alias], e.Data))).Distinct()
       .Select(e => previous.Refuse(e.Class, e.Data)).Where(refused => refused is not null).Distinct()
       .Should().BeEmpty("the previous version still moves games while this one does, and again after a rollback: ship the reading first, then the storing (docs/deploy-overlap.md)");
+  }
+
+  /// <summary>
+  /// The tables above leave a bot's turn in the queue. The other messages stay there only when a server is killed, or stops
+  /// while a learner holds the table; whichever server is left handles them.
+  /// </summary>
+  [DeployOverlapFact]
+  public void Queue_only_what_the_previous_version_can_handle()
+  {
+    using var previous = new PreviousClasses();
+    var messages = Host.Services.GetRequiredService<HandlerGraph>().Chains.Select(chain => chain.MessageType)
+      .Where(message => message.Assembly == typeof(BotTurn).Assembly).Distinct().ToList();
+
+    messages.Should().Contain(typeof(BotTurn));
+    messages.Select(previous.RefuseMessage).Where(refused => refused is not null)
+      .Should().BeEmpty("a message this version leaves in the queue may be the previous one's to handle: ship the handling first, then the sending (docs/deploy-overlap.md)");
   }
 
   /// <summary>

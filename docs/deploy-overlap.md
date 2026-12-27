@@ -9,8 +9,9 @@ on every pull request:
 
 | Test | What it does |
 |---|---|
-| `Keep_a_table_whole_while_both_versions_move_it` | Four people play, each request to one version or the other, until each version has made every kind of move on a table the other had just moved. After each move the saved game must be what its events make it, and the other version must show it. |
+| `Keep_a_table_whole_while_both_versions_move_it` | Four people play, each request to one version or the other, until each version has made every kind of move on a table the other had just moved. After each move the saved game must be what its events make it, and the other version must show it. Before each bid and card, both must allow the same ones: a changed rule shows there. |
 | `Go_on_when_the_server_a_bot_waits_on_stops` | A bot waits to deal on one version, which stops. The other must deal, from the message left in the queue: once as a deploy, once as a rollback. |
+| `Queue_only_what_the_previous_version_can_handle` | Every message a server may leave in the queue must have the name and the fields the previous version looks for. |
 | `Store_only_what_the_previous_version_can_read` | Every event in the recorded games ([Samples](../tests/Hoss.Tests/Replay/Samples/README.md)) must be one the previous version can read. New kinds of event are caught here, since the first test only makes moves both versions know. |
 
 ## When it fails

@@ -76,9 +76,9 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
     T OneOf<T>(IReadOnlyList<T> choices) => choices.Count > 0 ? choices[dice.Next(choices.Count)]
       : throw new InvalidOperationException($"The new version finds no legal move for seat {player.Seat} in {game.Stage} at version {game.Version}. {string.Join("; ", Broken)}");
 
-    // Low numbers, so hands are made and the game ends; a Hoss now and then, for the partner's card.
+    // Low numbers, so hands are made and the game ends; many a pass, so the dealer has to bid; a Hoss now and then, for the partner's card.
     Bid Bid() => view.LegalBids.Contains(Domain.Bid.Hoss) && dice.Next(hosses) == 0 ? Domain.Bid.Hoss
-      : view.LegalBids.Contains(Domain.Bid.Pass) && dice.Next(3) > 0 ? Domain.Bid.Pass
+      : view.LegalBids.Contains(Domain.Bid.Pass) && dice.Next(5) > 0 ? Domain.Bid.Pass
       : view.LegalBids.First(bid => bid != Domain.Bid.Pass);
 
     object Ask() => dice.Next(3) switch
@@ -87,6 +87,22 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
       1 => new { request = "BestCard", discard = $"{OneOf(view.Hand)}" },
       _ => new { request = "BestOf", suit = $"{OneOf(Enum.GetValues<Suit>())}", discard = $"{OneOf(view.Hand)}" },
     };
+  }
+
+  /// <summary>Asks the previous version what <paramref name="player"/>, who is to move, may do: a rule only one of the two has shows here.</summary>
+  public async Task MayDoTheSameAsync(HossGame game, SeatedPlayer player)
+  {
+    using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/games/{GameId}?playerId={player.Id.Value}");
+    var page = await SendAsync(onPrevious: true, request, player.Id.Value, "");
+    var view = BotView.For(game, player.Seat)!;
+    var (previously, now) = game.Stage == GameStage.Bidding
+      ? (Names("legalBids"), view.LegalBids.Select(bid => $"{bid}"))
+      : (Names("legalPlays"), view.LegalPlays.Select(card => $"{card}"));
+    if (!previously.Order().SequenceEqual(now.Order()))
+      throw new InvalidOperationException($"The two versions let seat {player.Seat} do different things in {game.Stage} at version {game.Version}: "
+        + $"the previous one {string.Join(", ", previously)}; the new one {string.Join(", ", now)}. {string.Join("; ", Broken)}");
+
+    string[] Names(string list) => [.. page[list]!.AsArray().Select(name => $"{name}")];
   }
 
   private string Seat(int player, string action) => $"/api/games/{GameId}/players/{player}/{action}";
