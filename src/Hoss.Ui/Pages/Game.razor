@@ -970,6 +970,7 @@
     _ratingBusy = true;
     try
     {
+      // The view stays the one it began with, while a celebration may end during a wait. A later view gets its own turn.
       while (_ratingMoments.Next(view, _handEnd, _celebrations) is { } moment)
         await (moment switch
         {

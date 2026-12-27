@@ -16,8 +16,9 @@ public enum RatingMoment
 }
 
 /// <summary>
-/// The moments on this screen that the rating prompt goes by, each once (issue 303). Never mid-hand, never a happy one after
-/// a loss, and none for someone watching. Whether the prompt is really asked for then is <see cref="ReviewAsk"/>'s.
+/// The moments on this screen that the rating prompt goes by (issue 303): each finished game once, one won game while the
+/// screen is open, and a made Hoss once for each hand. Never mid-hand, never a happy one after a loss, and none for someone
+/// watching. Whether the prompt is really asked for then is <see cref="ReviewAsk"/>'s.
 /// </summary>
 public sealed class RatingMoments
 {

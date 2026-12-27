@@ -41,11 +41,11 @@ public sealed class RatingMomentsShould
     _celebrations.Follow(_view, _wait, reactions: true);
   }
 
-  /// <summary>Every moment due now, in order, as the page answers them.</summary>
+  /// <summary>Every moment due now, in order, as the page answers them. It stops at five, so one that never ends fails.</summary>
   private List<RatingMoment> Due()
   {
     var due = new List<RatingMoment>();
-    while (_moments.Next(_view!, _end, _celebrations) is { } moment)
+    while (due.Count < 5 && _moments.Next(_view!, _end, _celebrations) is { } moment)
       due.Add(moment);
     return due;
   }
@@ -111,6 +111,17 @@ public sealed class RatingMomentsShould
   }
 
   [Fact]
+  public void FindNoneForAPlayerWhoLeft()
+  {
+    var won = Won();
+
+    See(won with { Players = [.. won.Players.Select(p => p.PlayerId == Ana ? p with { Left = true } : p)] });
+
+    _view!.IsAway.Should().BeTrue();
+    Due().Should().BeEmpty();
+  }
+
+  [Fact]
   public void CountTheNextGameTooButAskAfterOneWonGameOnly()
   {
     See(Won());
@@ -129,8 +140,20 @@ public sealed class RatingMomentsShould
     Due().Should().BeEmpty();
 
     See(OurHossMade(hand: 11));
-
     Due().Should().Equal(RatingMoment.HossMade);
+
+    See(OurHossMade(hand: 11) with { GameId = Code + 1 });
+    Due().Should().Equal(RatingMoment.HossMade);
+  }
+
+  [Fact]
+  public void FindNoneOnceTheNextHandIsDealt()
+  {
+    See(OurHossMade());
+    var bidding = TableView.For(Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "KS") with { HandNumber = 10 }, Ana);
+
+    _end.Phase.Should().Be(SummaryPhase.Open, "the hand's end has not taken the deal yet");
+    _moments.Next(bidding, _end, _celebrations).Should().BeNull();
   }
 
   [Fact]
