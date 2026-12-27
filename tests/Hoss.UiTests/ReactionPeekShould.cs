@@ -125,6 +125,41 @@ public sealed class ReactionPeekShould : UiTest
   }
 
   [Fact]
+  public async Task WaitAnewOnceTheInfoSheetIsClosed()
+  {
+    var cut = Open(WaitingOnBen());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("due"));
+
+    var almost = ReactionHint.Wait - TimeSpan.FromMilliseconds(100);
+    Clock.Advance(almost);
+    cut.Find("[data-testid=last-trick]").Click();
+    cut.Find("[data-testid=last-trick]").Click();
+    // The sheet called the first wait off, so closing it starts a whole new one.
+    await Clock.TimerDueAt(Clock.GetUtcNow() + ReactionHint.Wait).WaitAsync(TimeSpan.FromSeconds(5));
+
+    Clock.Advance(almost);
+    cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty("the table has not been calm for long enough since");
+    Remembered().Should().BeFalse();
+
+    Clock.Advance(ReactionHint.Wait - almost);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction-peek]"));
+  }
+
+  [Fact]
+  public void TuckBackAtOnceWhenTheInfoSheetOpensDuringThePeek()
+  {
+    var cut = Open(WaitingOnBen());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("due"));
+    Clock.Advance(ReactionHint.Wait);
+    cut.WaitForAssertion(() => cut.Find("[data-testid=reaction-peek]"));
+
+    cut.Find("[data-testid=last-trick]").Click();
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=reaction-peek]").Should().BeEmpty());
+    cut.Find("[data-testid=my-badge]").GetAttribute("data-peek").Should().Be("seen");
+  }
+
+  [Fact]
   public void NeverPeekBeforeTheFirstTrickIsCollected()
   {
     var cut = Open(WaitingOnBen() with { LastTrick = null, TricksTaken = new TricksView(0, 0) });

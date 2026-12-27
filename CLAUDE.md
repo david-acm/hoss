@@ -96,10 +96,10 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               closes, and when the game-won screen may come, with no clock: it answers the wait and
                               `Game.razor` runs it; CelebrationStage: when a big win's celebration gets its turn before the
                               summary, and the shouts it holds, clock-free too; TableMotion: what to animate between the view on
-                              screen and the next one; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
+                              screen and the next one; NextCue: the sounds and taps that wait for a change to be drawn, clock-free; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
                               CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
-                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; SwapChoice: the Hoss swap as the
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; FanPeek: the reaction fan's one-time peek; SwapChoice: the Hoss swap as the
                               lone player or the partner is making it, until the page sends it),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
@@ -110,7 +110,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               visit, device and seat headers), VisitUsage (the usage events a visit reports), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
-                              theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
+                              theme's three carols in its style instead, shuffled, each played through), CuePlayer (sends the table's sounds and taps to hoss-feedback.js), GameHubClient (SignalR),
                               SeatMemory (this browser's seat and its token in localStorage: the landing page's
                               way back, a slim strip under the logo, and its question before a new game, "You're still
                               in game N" RESUME / START NEW; LeaveGuard asks before an in-progress game is left;
@@ -306,7 +306,7 @@ fan leaves them out, and one said shows as said. `TableReactions.Quick` shows it
 `IdleReminder` once per move. The badge that opens the fan (`StatusLine`) looks pressable: raised, a drawn speech tail, a
 44 px tap reaching past the chip; early in the first game on a device the fan peeks once by itself at a calm moment
 (`Table/ReactionHint`: a trick collected, the table waiting on another seat; `Game.razor` adds no summary, shout, motion
-or open sheet), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
+or open sheet; `Table/FanPeek` decides when it waits, shows and tucks back, clock-free), a still glow under reduced motion, remembered in localStorage `hoss-reaction-hint` (`ReactionHintMemory`).
 Bot faces and lines (flag `BotVoices`) are UI only (`Table/BotVoices`).
 **Lesson hold** (LEARN TO PLAY): the other thing a client says on the hub is `GameHub.HoldForLesson(gameId, playerId,
 seatToken, hold)` (`Hoss.Shared/Features/Lessons/LessonHold`): the learner's page keeps the bots waiting while the coach
@@ -511,8 +511,8 @@ TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`),
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
 outline). **Sound and vibration** ([`docs/sound-and-haptics.md`](docs/sound-and-haptics.md)): `Table/TableCues` reads each change
-like the motion does (one moment per change, nothing on first look, so a catch-up never bursts) and `Game.razor` sends it
-after the render to `wwwroot/hoss-feedback.js`, which synthesizes every sound with Web Audio (no audio files) and
+like the motion does (one moment per change, nothing on first look, so a catch-up never bursts), `Table/NextCue` holds it
+until `Game.razor` has drawn the change, and `CuePlayer` sends it to `wwwroot/hoss-feedback.js`, which synthesizes every sound with Web Audio (no audio files) and
 vibrates: a light tap per card landing (your dealt cards, every card played, on the motion's own timings), your move,
 win, loss; one success and one fail sound for the shouts (`TableCues.OutcomeOf`). The **feedback ladder** (`Table/Impact`:
 trick, Hoss, hand, big, game, from your team's side) picks a pattern per rung (wins rise, losses fall) and, for big hands
