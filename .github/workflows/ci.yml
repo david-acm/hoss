@@ -444,7 +444,7 @@ jobs:
         include:
           - shard: 1   # ~107 s
             chaos_classes: BotTableStallShould
-          - shard: 2   # ~104 s
+          - shard: 2   # ~104 s + ~52 s for DeployOverlapShould
             chaos_classes: DatabaseFaultsShould ConnectionsShould DeployOverlapShould
           - shard: 3   # ~108 s
             chaos_classes: ConcurrencyStormShould GameChangedDeliveryShould SeatRacesShould OrderingShould ChaosHostShould ChaosPlayerShould ChaosSeamsShould ChaosIsolationShould
