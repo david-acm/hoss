@@ -1,5 +1,3 @@
-using Hoss.Domain;
-using Hoss.Features.SubmitFeedback;
 using Hoss.Features.Usage;
 using Hoss.Ui;
 using Hoss.UiTests.Harness;
@@ -46,16 +44,6 @@ public sealed class VisitClientShould
     using var after = await client.Http.GetAsync("api/features");
 
     _api.Devices.Select(d => d.Device).Should().Equal(null, Device.ToString());
-  }
-
-  [Fact]
-  public async Task Send_feedback_with_the_visit_it_came_from()
-  {
-    var client = NewClient();
-
-    await new GameSession(client).SendFeedbackAsync(new SubmitFeedback("Hi", FeedbackCategory.Idea));
-
-    _api.BodyOf<SubmitFeedback>(HttpMethod.Post, "/api/feedback")!.VisitId.Should().Be(client.VisitId);
   }
 
   /// <summary>As the hosts put the UI together (<c>AddHossUi</c>): a class with a client of its own would send none of this.</summary>

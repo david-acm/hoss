@@ -6,7 +6,6 @@ using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
-using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetAppVersion;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
@@ -18,7 +17,6 @@ using Hoss.Features.PlayCard;
 using Hoss.Features.Rematch;
 using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
-using Hoss.Features.SubmitFeedback;
 using Hoss.Ui.Text;
 
 namespace Hoss.Ui;
@@ -258,7 +256,7 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// <summary>
   /// Answers a <c>GameChanged</c> push (issue 405). With <see cref="ApplyPushes"/> off it re-reads, as always. On, it applies
   /// <paramref name="pushed"/> (the public view, no viewer) over the shown view, keeping this seat's own cards, when
-  /// nothing private can have changed (<see cref="CanApply"/>), skips a push no newer than the shown view, and otherwise
+  /// nothing private can have changed (<see cref="PushedView"/>), skips a push no newer than the shown view, and otherwise
   /// re-reads. <paramref name="pushed"/> is null for a reconnect's catch-up, which always re-reads.
   /// </summary>
   public async Task<PushHandling> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
@@ -269,18 +267,9 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
       if (pushed.Version <= shown.Version)
         return PushHandling.Skipped;   // nothing newer than the table shown (#94's guard)
 
-      if (CanApply(shown, pushed))
+      if (PushedView.For(shown, pushed, PlayerId) is { } view)
       {
-        Game = pushed with
-        {
-          Hand = shown.Hand,
-          ReceivedCard = shown.ReceivedCard,
-          LegalPlays = [],
-          NextPlays = SameTrick(shown, pushed) ? shown.NextPlays : [],
-          LegalBids = [],
-          Advice = null,
-          TraceParent = null,
-        };
+        Game = view;
         Notify();
         return PushHandling.Applied;
       }
@@ -295,41 +284,6 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// takes it away, so a push is answered with one rather than applied or skipped.
   /// </summary>
   private bool ReadErrorShowing => Error is { } error && (error == Unreachable || error == _readError);
-
-  /// <summary>
-  /// Whether <paramref name="pushed"/> can stand in for this seat's own read: same game and hand, this seat's card count
-  /// and the partner ask unchanged, and not this seat's turn (only its own read carries LegalPlays, LegalBids and Advice),
-  /// nor a trick just led that this seat has yet to play to (only its own read carries NextPlays; it holds for the trick).
-  /// Never in the lobby, whose push carries no series (only a finished game's does), and never for the lone player or
-  /// their partner before the lone hand's first trick is won: the partner's card changes the lone hand but not its count,
-  /// so a missed push would leave the hand from before the swap.
-  /// </summary>
-  private bool CanApply(GameResponse shown, GameResponse pushed)
-  {
-    if (PlayerId is not { } me || shown.Players.FirstOrDefault(p => p.PlayerId == me) is not { } mine)
-      return false;   // a spectator, or not seated yet: keep it simple and re-read
-    var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
-    return pushedMine is { Left: false }
-      && shown.Stage != GameStage.Lobby && pushed.Stage != GameStage.Lobby
-      && pushed.HandNumber == shown.HandNumber
-      && pushedMine.Seat == mine.Seat
-      && pushedMine.Cards == shown.Hand.Count
-      && pushed.PartnerAsk == shown.PartnerAsk
-      && pushed.CurrentSeat != mine.Seat && !pushed.AskedSeats.Contains(mine.Seat)
-      && (SameTrick(shown, pushed) || !StillToPlay(pushed, mine.Seat))
-      && (!InTheLoneHand(shown, mine.Seat) && !InTheLoneHand(pushed, mine.Seat) || pushed.TricksTaken is { NorthSouth: > 0 } or { EastWest: > 0 });
-  }
-
-  /// <summary>Whether both views show the same trick, already led in both (of the same hand: a card is led once in it).</summary>
-  private static bool SameTrick(GameResponse shown, GameResponse pushed) =>
-    shown.CurrentTrick?.Plays is [var led, ..] && pushed.CurrentTrick?.Plays is [var now, ..] && led == now;
-
-  /// <summary>Whether a card is led in <paramref name="view"/> and <paramref name="seat"/>, playing this hand, has yet to play to the trick.</summary>
-  private static bool StillToPlay(GameResponse view, int seat) =>
-    view.CurrentTrick is { Plays.Count: > 0 } trick && view.SittingOut != seat && trick.Plays.All(p => p.Seat != seat);
-
-  /// <summary>Whether <paramref name="seat"/> plays alone in <paramref name="view"/>'s hand, or sits out as the lone player's partner.</summary>
-  private static bool InTheLoneHand(GameResponse view, int seat) => view.LoneSeat == seat || view.SittingOut == seat;
 
   /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
   private string? _readError;
@@ -544,42 +498,6 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     var replaced = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return replaced;
-  }
-
-  /// <summary>
-  /// Sends the player's feedback (<c>POST api/feedback</c>). Returns whether the server stored it. A game's
-  /// <see cref="Error"/> is left alone: the feedback form shows its own failure.
-  /// </summary>
-  public async Task<bool> SendFeedbackAsync(SubmitFeedback feedback, CancellationToken ct = default)
-  {
-    try
-    {
-      using var response = await _http.PostAsJsonAsync("api/feedback", feedback with { VisitId = client.VisitId }, ct);
-      return response.IsSuccessStatusCode;
-    }
-    catch (Exception e) when (VisitClient.Dropped(e))
-    {
-      return false;
-    }
-  }
-
-  /// <summary>
-  /// One page of the owner's feedback inbox (<c>GET api/feedback</c>), opened with <paramref name="key"/> in the
-  /// <see cref="InboxKey.Header"/> header. Null for anything but a page of notes: a wrong key, an inbox that is off, no server.
-  /// </summary>
-  public async Task<FeedbackInboxResponse?> ReadFeedbackInboxAsync(string key, int page, FeedbackCategory? category, CancellationToken ct = default)
-  {
-    using var request = new HttpRequestMessage(HttpMethod.Get, category is { } only ? $"api/feedback?page={page}&category={only}" : $"api/feedback?page={page}");
-    request.Headers.Add(InboxKey.Header, key);
-    try
-    {
-      using var response = await _http.SendAsync(request, ct);
-      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<FeedbackInboxResponse>(ct) : null;
-    }
-    catch (Exception e) when (VisitClient.Dropped(e))
-    {
-      return null;
-    }
   }
 
   /// <summary>

@@ -10,7 +10,8 @@ namespace Hoss.UiTests;
 /// How <see cref="GameSession.OnPushAsync"/> answers a <c>GameChanged</c> push (#405, docs/decisions/0011-apply-the-push.md).
 /// With <see cref="GameSession.ApplyPushes"/> off (the <c>PushPayload</c> flag's default) every push re-reads the game, as
 /// before. On, a push's public view is shown with the seat's own cards kept when nothing private can have changed; a push no
-/// newer than the table is skipped; anything else re-reads. The viewer is Ana (player 1, seat 0).
+/// newer than the table is skipped; anything else re-reads. The viewer is Ana (player 1, seat 0). Every case of when
+/// nothing private can have changed is <see cref="PushedViewShould"/>'s.
 /// </summary>
 public sealed class PushPayloadShould : IDisposable
 {

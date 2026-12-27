@@ -1,6 +1,7 @@
 @namespace Hoss.Ui.Layout
 @using Hoss.Features.SubmitFeedback
 @inject GameSession Session
+@inject FeedbackClient Feedback
 @inject ThemeService Themes
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -135,7 +136,7 @@
       atTable && Session.Game?.GameId == Session.GameId ? Session.Game?.Stage : null,
       Themes.Current.Name, browser?.Viewport, browser?.UserAgent);
 
-    if (await Session.SendFeedbackAsync(feedback))
+    if (await Feedback.SendFeedbackAsync(feedback))
     {
       _sent = true;
       _message = "";
