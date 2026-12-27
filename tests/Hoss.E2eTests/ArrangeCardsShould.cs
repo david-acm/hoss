@@ -83,6 +83,47 @@ public sealed class ArrangeCardsShould(HossAppFixture app)
     await Assertions.Expect(Reset(page)).ToHaveCountAsync(0);
   }
 
+  [Fact]
+  public async Task HoldACardStillInTheAirAsTheBiddingEnds()
+  {
+    using var api = app.Api();
+    var (code, ids) = await SitDownAsync(api);
+    var dealer = (await GameAsync(api, code)).Dealer!.Value;
+    // Watching the deal: the cards still carry its motion through the bidding (#527).
+    var page = await OpenAsync($"/games/{code}/play?playerId={ids[(dealer + 2) % 4]}", 390, 844, touch: true, meanwhile: () => DealAsync(api, code, ids));
+    foreach (var bid in new[] { "One", "Pass", "Pass" })
+      await PostAsync(api, $"/api/games/{code}/players/{ids[(await GameAsync(api, code)).CurrentSeat!.Value]}/bids", new { bid });
+    var cards = await OrderAsync(page);
+    await Assertions.Expect(Card(page, cards[0])).ToHaveAttributeAsync("data-motion", "dealt");
+
+    var (from, to) = (await CentreAsync(page, cards[1]), await CentreAsync(page, cards[4]));
+    var cdp = await page.Context.NewCDPSessionAsync(page);
+    await TouchAsync(cdp, "touchStart", from);
+    for (var i = 1; i <= 12; i++)
+      await TouchAsync(cdp, "touchMove", (from.X + (to.X - from.X) * i / 12, from.Y - 60f * i / 12));
+    await Assertions.Expect(page.Locator("[data-testid=hand] [data-lifted]")).ToHaveAttributeAsync("data-testid", cards[1]);
+    await AtRestAsync(page);
+    await page.EvaluateAsync("""
+      () => {
+        window.places = new Set();
+        const look = () => {
+          places.add([...document.querySelectorAll('[data-testid=hand] > [data-testid^="card-"]')]
+            .map(c => c.getBoundingClientRect()).map(r => `${Math.round(r.left)},${Math.round(r.top)}`).join(' '));
+          requestAnimationFrame(look);
+        };
+        look();
+      }
+      """);
+
+    await PostAsync(api, $"/api/games/{code}/players/{ids[dealer]}/bids", new { bid = "Pass" });
+    await Assertions.Expect(Card(page, cards[0])).Not.ToHaveAttributeAsync("data-motion", "dealt");
+    await page.WaitForTimeoutAsync(300);
+    (await page.EvaluateAsync<string[]>("() => [...places]")).Should().ContainSingle("the finger hasn't moved, so no card does");
+
+    await TouchAsync(cdp, "touchEnd");
+    await ExpectOrderAsync(page, [cards[0], cards[2], cards[3], cards[4], cards[1], cards[5]]);
+  }
+
   [Theory]
   [InlineData("en", "wood", 320, 568)]
   [InlineData("en", "neon", 375, 667)]
@@ -140,9 +181,12 @@ public sealed class ArrangeCardsShould(HossAppFixture app)
     await page.WaitForFunctionAsync(
       "want => !document.querySelector('[data-testid=hand][data-dragging]') && [...document.querySelectorAll('[data-testid=hand] > [data-testid^=\"card-\"]')].map(c => c.dataset.testid).join() === want",
       string.Join(',', expected), new() { Timeout = 10_000 });
-    await page.WaitForFunctionAsync("() => [...document.querySelectorAll('[data-testid=hand] > *')].every(c => c.getAnimations().every(a => a.playState !== 'running'))");
+    await AtRestAsync(page);
     (await OrderAsync(page)).Should().Equal(expected);
   }
+
+  private static Task AtRestAsync(IPage page) =>
+    page.WaitForFunctionAsync("() => [...document.querySelectorAll('[data-testid=hand] > *')].every(c => c.getAnimations().every(a => a.playState !== 'running'))");
 
   private static async Task<(float X, float Y)> CentreAsync(IPage page, string card)
   {
@@ -155,16 +199,16 @@ public sealed class ArrangeCardsShould(HossAppFixture app)
   {
     var (from, to) = (await CentreAsync(page, card), await CentreAsync(page, onto));
     var cdp = await page.Context.NewCDPSessionAsync(page);
-    async Task TouchAsync(string type, params object[] points) =>
-      await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points });
-
-    await TouchAsync("touchStart", new { x = from.X, y = from.Y });
+    await TouchAsync(cdp, "touchStart", from);
     for (var i = 1; i <= 12; i++)
-      await TouchAsync("touchMove", new { x = from.X + (to.X - from.X) * i / 12, y = from.Y - up * i / 12 });
+      await TouchAsync(cdp, "touchMove", (from.X + (to.X - from.X) * i / 12, from.Y - up * i / 12));
     await Assertions.Expect(page.Locator("[data-testid=hand] [data-lifted]")).ToHaveAttributeAsync("data-testid", card);
-    await TouchAsync("touchEnd");
+    await TouchAsync(cdp, "touchEnd");
     await cdp.DetachAsync();
   }
+
+  private static Task TouchAsync(ICDPSession cdp, string type, params (float X, float Y)[] points) =>
+    cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points.Select(p => new { x = p.X, y = p.Y }).ToArray() });
 
   /// <summary>RESET stands clear of the status line's words, your badge and the cards, and is a whole finger's target.</summary>
   private static async Task ResetFitsAsync(IPage page)
@@ -200,21 +244,38 @@ public sealed class ArrangeCardsShould(HossAppFixture app)
     await NeverScrollsAsync(page, width, height);
   }
 
-  private async Task<IPage> OpenAsync(string path, int width, int height, bool touch, string theme = "wood", string language = "en")
+  private async Task<IPage> OpenAsync(string path, int width, int height, bool touch, string theme = "wood", string language = "en", Func<Task>? meanwhile = null)
   {
     var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = touch });
     await SeatBook.RememberIn(context, path);
     await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}'); localStorage.setItem('hoss-settings', '{JsonSerializer.Serialize(new { language })}');");
     var page = await context.NewPageAsync();
     await page.GotoAsync(path);
+    if (meanwhile is not null)
+    {
+      // Once the pairing reveal, up from the first paint, has played: a deal under it would fly in only after it.
+      await page.Locator("[data-testid=status]").WaitForAsync();
+      await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToHaveCountAsync(0, new() { Timeout = 15_000 });
+      await meanwhile();
+    }
     // Every card, at rest: one still flying in from the dealer isn't taken.
     await Assertions.Expect(page.Locator("[data-testid=hand] > [data-testid^=card-]")).ToHaveCountAsync(6);
-    await page.WaitForFunctionAsync("() => [...document.querySelectorAll('[data-testid=hand] > *')].every(c => c.getAnimations().every(a => a.playState !== 'running'))");
+    await AtRestAsync(page);
     return page;
   }
 
   /// <summary>Four people sit down, ready up and are dealt; the player of each seat.</summary>
   private static async Task<(int Code, Dictionary<int, int> Ids)> DealAsync(HttpClient api)
+  {
+    var (code, ids) = await SitDownAsync(api);
+    await DealAsync(api, code, ids);
+    return (code, ids);
+  }
+
+  private static async Task DealAsync(HttpClient api, int code, Dictionary<int, int> ids) =>
+    await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[(await GameAsync(api, code)).Dealer!.Value] });
+
+  private static async Task<(int Code, Dictionary<int, int> Ids)> SitDownAsync(HttpClient api)
   {
     var code = await NewGame.CreateAsync(api);
     var ids = new Dictionary<int, int>();
@@ -227,7 +288,6 @@ public sealed class ArrangeCardsShould(HossAppFixture app)
     }
     foreach (var id in ids.Values)
       await PostAsync(api, $"/api/games/{code}/players/{id}/ready", new { });
-    await PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[(await GameAsync(api, code)).Dealer!.Value] });
     return (code, ids);
   }
 

@@ -35,11 +35,18 @@ class Element extends Target {
     super();
     this.dataset = { testid };
     this.hand = hand;
-    this.style = {};
+    this.wrote = 0;
+    this.unstyled();
     this.animations = [];
     this.offsetWidth = width;
     this.offsetHeight = 70;
     this.offsetTop = 32;
+  }
+  /** The page takes the card's whole style attribute off, or writes its own over it: the drag's offset goes too. */
+  unstyled() {
+    const card = this;
+    let translate = '';
+    this.style = { get translate() { return translate; }, set translate(value) { translate = value; card.wrote++; } };
   }
   get offsetLeft() {
     return this.hand.cards.indexOf(this) * step;
@@ -72,8 +79,8 @@ async function page({ names = ['KS', 'QS', 'JS', 'AH', 'JC', '9D'], reducedMotio
   replace('document', document);
   replace('getComputedStyle', () => ({ getPropertyValue: () => '100ms' }));
   replace('MutationObserver', class {
-    constructor(fn) { this.fn = fn; observers.push(this); }
-    observe() {}
+    constructor(fn) { this.fn = fn; this.watched = []; observers.push(this); }
+    observe(target, options) { this.watched.push({ target, options }); }
     disconnect() { this.fn = () => {}; }
   });
   replace('setTimeout', (fn, ms) => clock.setTimeout(fn, ms));
@@ -97,8 +104,17 @@ async function page({ names = ['KS', 'QS', 'JS', 'AH', 'JC', '9D'], reducedMotio
     /** The page draws the hand anew: `next` in order, as new elements where `anew`. */
     draw(next, anew = false) {
       hand.cards = next.map(n => (anew ? null : card(n)) ?? new Element(`card-${n}`, hand));
-      observers.forEach(o => o.fn([]));
+      observers.filter(o => o.watched.some(w => w.options.childList)).forEach(o => o.fn([]));
     },
+    /** The deal is over: the page takes the dealt cards' style off them (the same cards stay). */
+    dealEnds() {
+      hand.cards.forEach(c => c.unstyled());
+      this.styled();
+    },
+    /** What the browser tells of any style written on a card. */
+    styled: () => observers
+      .filter(o => o.watched.some(({ target, options }) => target === hand && options.subtree && (options.attributeFilter?.includes('style') ?? options.attributes)))
+      .forEach(o => o.fn([])),
     async answered(ok) { answer(ok); await new Promise(setImmediate); },
     dragging: () => 'dragging' in hand.dataset,
     lifted: () => hand.cards.filter(c => 'lifted' in c.dataset).map(c => c.dataset.testid.slice(5)),
@@ -120,6 +136,41 @@ test('lifts a card once the finger has moved a little, and makes room where it w
 
   p.move(p.centre(1));
   assert.deepEqual(p.shifts().slice(1), [-step, 0, 0, 0, 0], 'the third card goes back as the card returns');
+});
+
+test('holds every card where it is as the page takes the deal\'s style off them', async () => {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2) + 5, 640);
+  const held = p.hand.cards.map(c => c.style.translate);
+
+  p.dealEnds();
+  assert.deepEqual(p.hand.cards.map(c => c.style.translate), held, 'the finger has not moved');
+  assert.deepEqual(p.lifted(), ['KS']);
+
+  const wrote = p.hand.cards.map(c => c.wrote);
+  p.styled();
+  assert.deepEqual(p.hand.cards.map(c => c.wrote), wrote, 'its own writing calls for no more');
+});
+
+for (const [when, ms] of [['glides to its place', 0], ['waits for the page\'s answer', 100]])
+  test(`holds the cards as the deal's style goes while a dropped card ${when}`, async () => {
+    const p = await page();
+    p.down('KS');
+    p.move(p.centre(2));
+    p.up();
+    p.clock.advance(ms);
+    assert.equal(p.told.length, ms ? 1 : 0);
+
+    p.dealEnds();
+    assert.deepEqual(p.shifts(), [2 * step, -step, -step, 0, 0, 0]);
+    assert.equal(p.card('KS').dataset.lifted, 'landing');
+  });
+
+test('leaves the cards alone as their style changes and none is dragged', async () => {
+  const p = await page();
+  p.dealEnds();
+  assert.deepEqual(p.hand.cards.map(c => c.wrote), [0, 0, 0, 0, 0, 0]);
 });
 
 test('needs less of a mouse, and only its main button', async () => {
