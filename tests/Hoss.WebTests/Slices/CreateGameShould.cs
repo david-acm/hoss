@@ -13,12 +13,13 @@ public class CreateGameShould(AppFixture fixture) : IntegrationTest(fixture)
   {
     var (result, _) = await TrackScenarioAsync(s =>
     {
-      s.Post.Url("/api/games");
+      s.Post.Url("/api/games?gameId=5");   // nothing the caller sends picks the code
       s.StatusCodeShouldBeOk();
     });
 
     var gameId = (await result.ReadAsJsonAsync<CreateGameResponse>())!.GameId;
 
+    gameId.Should().BeInRange(100_000, 999_999, "the server draws the code");
     (await EventsOf(gameId)).Should().Equal(new V1.GameCreated(new GameId(gameId)));
     (await SnapshotOf(gameId))!.Players.Should().BeEmpty();
   }

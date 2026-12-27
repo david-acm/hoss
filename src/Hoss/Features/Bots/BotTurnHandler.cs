@@ -49,7 +49,6 @@ public static class BotTurnHandler
     BotTurn turn,
     [WriteAggregate(nameof(BotTurn.StreamKey))] HossGame game,
     Shuffler shuffler,
-    TurnMetrics turns,
     BotMetrics bots,
     HossAnswerTime answerTime,
     Envelope envelope,
@@ -64,11 +63,7 @@ public static class BotTurnHandler
 
     var bot = game.Players.Single(p => p.Seat == turn.Seat);
     if (bot.Bot is null)   // a person's time to answer a Hoss is up
-    {
-      var passed = PlaceBidDecider.TimeUp(game);
-      turns.Record(game, passed);
-      return (new Events(passed), new GameChanged(turn.GameId));
-    }
+      return (new Events(PlaceBidDecider.TimeUp(game)), new GameChanged(turn.GameId));
 
     var move = BotBrain.Decide(BotView.For(game, turn.Seat)!, bot.Bot.Value, turn.Dice());
     var events = BotMoves.Run(move, bot.Id, game, shuffler, answerTime.Seconds);
@@ -79,7 +74,9 @@ public static class BotTurnHandler
       return (new Events(), null);
     }
 
-    turns.Record(game, events);
     return (new Events(events), new GameChanged(turn.GameId));
   }
+
+  /// <summary>Times the turn once it is saved, as <see cref="TurnTimes"/> does a person's; a dropped or rejected one has no events.</summary>
+  public static void AfterCommit(HossGame game, Events events, TurnMetrics turns) => turns.Record(game, events);
 }

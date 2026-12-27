@@ -40,7 +40,7 @@ public sealed class TurnMetrics : IDisposable
     _clock = clock;
     _meter = new(new MeterOptions(MeterName) { Scope = this });   // a listener can tell one host's meter from another's
     _duration = _meter.CreateHistogram<double>(MetricName, Unit,
-      "Per-turn think time from when the previous turn became actionable until the move was submitted.");
+      "Per-turn think time from when the previous turn became actionable until the move was saved.");
   }
 
   /// <summary>
