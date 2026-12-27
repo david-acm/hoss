@@ -153,6 +153,66 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await Assertions.Expect(page.Locator("[data-testid=coach-ladder]")).ToHaveCountAsync(0);
   }
 
+  /// <summary>
+  /// Your trumps glow, without end, as the coach shows the trump ladder (#498): a card can be dragged all the same, one that
+  /// glows and one that doesn't, and a short drag let go over its own card is no tap.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task LetTheCardsBeArrangedWhileTheCoachMakesThemGlow(string theme)
+  {
+    using var learn = app.WithFeature(HossFeatures.LearnMode);
+    await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = 1280, Height = 800 } });
+    var page = await context.NewPageAsync();
+    page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+    await page.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+    await page.GotoAsync("/");
+    await page.Locator("input[placeholder='Your name']").FillAsync("Alice");
+    await page.ClickAsync("[data-testid=learn-to-play]");
+    await Assertions.Expect(page).ToHaveURLAsync(Lesson, new() { Timeout = 15_000 });
+
+    // Until a card of the hand glows; the bots wait while the ladder is up, so the hand stays as it is.
+    var glowing = page.Locator("[data-testid=hand] > [data-coach=focus]");
+    for (var look = 0; await page.Locator("[data-testid=coach-ladder]").CountAsync() == 0 || await glowing.CountAsync() == 0; look++)
+    {
+      look.Should().BeLessThan(80, "the lesson makes a card glow");
+      if (await StepAsync(page) is { } step)
+        await AnswerAsync(page, step.Tip);
+      else
+        await MakeMyMoveAsync(page);
+    }
+    await SettledAsync(page);
+    (await glowing.First.EvaluateAsync<int>("card => card.getAnimations().length")).Should().Be(1, "it glows");
+
+    var cards = page.Locator("[data-testid=hand] > [data-testid^=card-]");
+    async Task<string[]> OrderAsync() => await cards.EvaluateAllAsync<string[]>("all => all.map(card => card.dataset.testid)");
+    async Task DragAsync(string card, int by)
+    {
+      var box = (await page.Locator($"[data-testid=hand] > [data-testid={card}]").BoundingBoxAsync())!;
+      var (x, y) = (box.X + box.Width / 2, box.Y + box.Height / 2);
+      await page.Mouse.MoveAsync(x, y);
+      await page.Mouse.DownAsync();
+      await page.Mouse.MoveAsync(x + by, y, new() { Steps = 8 });
+      await Assertions.Expect(page.Locator("[data-testid=hand] [data-lifted]")).ToHaveAttributeAsync("data-testid", card);
+      await page.Mouse.UpAsync();
+      await Assertions.Expect(page.Locator("[data-testid=hand][data-dragging]")).ToHaveCountAsync(0);
+    }
+
+    // To the far right, twice: the first card, then the one now first.
+    for (var i = 0; i < 2; i++)
+    {
+      var before = await OrderAsync();
+      await DragAsync(before[0], 1000);
+      (await OrderAsync()).Should().Equal([.. before[1..], before[0]]);
+    }
+    var order = await OrderAsync();
+    await DragAsync(order[2], 12);
+    (await OrderAsync()).Should().Equal(order);
+    await Assertions.Expect(page.Locator("[data-testid=hand] [data-state=selected]")).ToHaveCountAsync(0);
+    await Assertions.Expect(glowing.First).ToBeVisibleAsync();
+  }
+
   /// <summary>Every finite animation on the page has finished (the ladder's cards have landed).</summary>
   private static Task SettledAsync(IPage page) =>
     page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");

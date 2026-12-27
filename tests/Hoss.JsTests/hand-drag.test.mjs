@@ -275,12 +275,142 @@ test('puts the cards back when the page never took the order', async () => {
   }
 });
 
-test('takes no card that is still flying in', async () => {
+// As the browser names them: Blazor adds the component's scope to a scoped stylesheet's keyframes.
+const running = name => ({ animationName: `${name}-b-j7tyn8ywno`, playState: 'running' });
+
+for (const arrival of ['card-deal', 'card-receive', 'card-fade']) {
+  test(`takes no card while one is still flying in (${arrival})`, async () => {
+    const p = await page();
+    p.card('9D').animations.push(running(arrival));
+    p.down('KS');
+    p.move(p.centre(2));
+    assert.equal(p.dragging(), false);
+
+    p.card('9D').animations.pop();
+    p.move(p.centre(3));
+    assert.deepEqual(p.lifted(), ['KS'], 'the finger is still down as it lands');
+  });
+}
+
+test('lifts a card while the coach makes one glow, that one too', async () => {
+  for (const glowing of ['KS', '9D']) {
+    const p = await page();
+    p.card(glowing).animations.push(running('coach-glow'));
+    p.down('KS');
+    p.move(p.centre(2));
+    assert.deepEqual(p.lifted(), ['KS']);
+  }
+});
+
+test('never taps with a press that moved, though the card could not be lifted yet', async () => {
+  const mouse = { pointerType: 'mouse' };
   const p = await page();
-  p.card('9D').animations.push({ animationName: 'card-deal', playState: 'running' });
+  p.card('9D').animations.push(running('card-deal'));
+  p.down('KS', mouse);
+  p.move(p.centre(0) + 20, 670, mouse);
+  p.up(mouse);
+  assert.equal(p.click('KS').stopped, true);
+
+  p.down('KS', mouse);
+  p.up(mouse);
+  assert.equal(p.click('KS').stopped, false, 'the next click is a tap');
+});
+
+test('swallows no click after a while, when a press that moved ended without one', async () => {
+  for (const end of [p => p.up(), p => p.window.fire('pointercancel', { pointerId: 1 })]) {
+    const p = await page();
+    p.card('9D').animations.push(running('card-deal'));
+    p.down('KS');
+    p.move(p.centre(2));
+    end(p);
+    p.clock.advance(1000);
+    assert.equal(p.click('QS').stopped, false);
+  }
+});
+
+test('keeps the finger of a press that moved to itself, though the card could not be lifted yet', async () => {
+  const p = await page();
+  p.card('9D').animations.push(running('card-deal'));
   p.down('KS');
   p.move(p.centre(2));
+  assert.equal(p.hand.fire('touchmove', { cancelable: true }).defaultPrevented, true);
+});
+
+/** KS dropped in the third place, and no answer from the page (the connection was lost under it). */
+async function unanswered() {
+  const p = await page();
+  p.down('KS');
+  p.move(p.centre(2));
+  p.up();
+  p.clock.advance(100);
+  assert.equal(p.told.length, 1);
+  return p;
+}
+
+test('puts the cards back when the page never answers, and the next one can be dragged', async () => {
+  const p = await unanswered();
+  p.clock.advance(1000);
+  assert.equal(p.dragging(), true, 'a slow answer is waited for');
+
+  p.clock.advance(59000);
   assert.equal(p.dragging(), false);
+  assert.equal(p.slid[0].get('card-KS').left, left + 2 * step, 'sliding back from where it was dropped');
+  p.draw(p.names(), true);
+  assert.deepEqual(p.shifts(), [0, 0, 0, 0, 0, 0]);
+
+  p.down('9D');
+  p.move(p.centre(1));
+  assert.deepEqual(p.lifted(), ['9D']);
+});
+
+test('never taps with a press that moved while the last drop waits for its answer', async () => {
+  const mouse = { pointerType: 'mouse' };
+  const p = await unanswered();
+  p.down('AH', mouse);
+  p.move(p.centre(3) + 20, 670, mouse);
+  p.up(mouse);
+  assert.equal(p.click('AH').stopped, true);
+});
+
+test('takes a late answer as it comes', async () => {
+  const p = await unanswered();
+  p.clock.advance(60000);
+  p.draw(['QS', 'JS', 'KS', 'AH', 'JC', '9D']);
+  await p.answered(true);
+  assert.equal(p.dragging(), false);
+  assert.deepEqual(p.shifts(), [0, 0, 0, 0, 0, 0]);
+});
+
+test('goes on with a drag started since when a late answer comes, the card staying under the finger', async () => {
+  const p = await unanswered();
+  p.clock.advance(60000);
+  p.down('QS');
+  p.move(p.centre(4));
+  assert.equal(p.card('QS').offsetLeft + p.shifts()[1], 4 * step);
+
+  p.draw(['QS', 'JS', 'KS', 'AH', 'JC', '9D']);
+  await p.answered(true);
+  assert.deepEqual(p.lifted(), ['QS']);
+  assert.deepEqual(p.shifts(), [4 * step, -step, -step, -step, -step, 0]);
+
+  p.move(p.centre(4) + 10);
+  assert.equal(p.shifts()[0], 4 * step + 10);
+  p.up();
+  p.clock.advance(100);
+  assert.deepEqual(p.told[1], ['Arrange', ['JS', 'KS', 'AH', 'JC', 'QS', '9D']]);
+});
+
+test('still tells the page of a drop whose card was landing as a late answer came', async () => {
+  const p = await unanswered();
+  p.clock.advance(60000);
+  p.down('9D');
+  p.move(p.centre(0));
+  p.up();
+  p.draw(['QS', 'JS', 'KS', 'AH', 'JC', '9D']);
+  assert.deepEqual(p.shifts(), [step, step, step, step, step, -5 * step]);
+
+  p.clock.advance(100);
+  assert.deepEqual(p.told[1], ['Arrange', ['9D', 'QS', 'JS', 'KS', 'AH', 'JC']]);
 });
 
 test('keeps the lifted card on the screen', async () => {
