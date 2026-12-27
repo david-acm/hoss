@@ -11,7 +11,7 @@ namespace Hoss.UiTests;
 /// </summary>
 public sealed class SupportOfferShould : UiTest
 {
-  private const int Game = 42;
+  private const int GameId = 42;
 
   private SupportOffer Offer(Tips? tips = null)
   {
@@ -29,7 +29,7 @@ public sealed class SupportOfferShould : UiTest
     var offer = Offer();
     offer.ShownAfter(ourWin: true).Should().BeFalse("the device is not asked yet");
 
-    (await offer.AskAsync(Game, ourWin: true)).Should().BeTrue("the screen has a button to draw");
+    (await offer.AskAsync(GameId, ourWin: true)).Should().BeTrue("the screen has a button to draw");
 
     offer.ShownAfter(ourWin: true).Should().BeTrue();
     offer.ShownAfter(ourWin: false).Should().BeFalse();
@@ -39,9 +39,9 @@ public sealed class SupportOfferShould : UiTest
   public async Task AskOnceForEachGame()
   {
     var offer = Offer();
-    await offer.AskAsync(Game, ourWin: true);
+    await offer.AskAsync(GameId, ourWin: true);
 
-    (await offer.AskAsync(Game, ourWin: true)).Should().BeFalse();
+    (await offer.AskAsync(GameId, ourWin: true)).Should().BeFalse();
 
     AskedOfTheDevice().Should().Equal("localStorage.getItem", "localStorage.setItem");
   }
@@ -49,8 +49,8 @@ public sealed class SupportOfferShould : UiTest
   [Fact]
   public async Task CountNoLossAndNoWinWithoutAWayToTip()
   {
-    (await Offer().AskAsync(Game, ourWin: false)).Should().BeFalse();
-    (await Offer(new Tips()).AskAsync(Game, ourWin: true)).Should().BeFalse();
+    (await Offer().AskAsync(GameId, ourWin: false)).Should().BeFalse();
+    (await Offer(new Tips()).AskAsync(GameId, ourWin: true)).Should().BeFalse();
 
     AskedOfTheDevice().Should().BeEmpty();
   }
@@ -59,11 +59,11 @@ public sealed class SupportOfferShould : UiTest
   public async Task StopOnceThePlayerHasTipped()
   {
     var offer = Offer();
-    await offer.AskAsync(Game, ourWin: true);
+    await offer.AskAsync(GameId, ourWin: true);
 
     offer.Withdraw();
 
     offer.ShownAfter(ourWin: true).Should().BeFalse();
-    (await offer.AskAsync(Game, ourWin: true)).Should().BeFalse("the game is counted already");
+    (await offer.AskAsync(GameId, ourWin: true)).Should().BeFalse("the game is counted already");
   }
 }
