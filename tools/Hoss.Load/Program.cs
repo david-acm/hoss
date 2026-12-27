@@ -21,7 +21,7 @@ if (TargetGuard.Refusal(options.Target.ToString()) is { } refusal)
 options = options with { Target = WithTrailingSlash(options.Target) };
 using (var features = new HttpClient { BaseAddress = options.Target, Timeout = TimeSpan.FromSeconds(30) })
 {
-  var flags = await new Hoss.Ui.GameSession(new Hoss.Ui.VisitClient(features)).ReadFeaturesAsync();
+  var flags = await new Hoss.Ui.ServerSettingsClient(new Hoss.Ui.VisitClient(features)).ReadFeaturesAsync();
   options = options with { ApplyPushes = flags?.GetValueOrDefault(Hoss.Features.GetFeatures.HossFeatures.PushPayload) == true };
 }
 
