@@ -153,7 +153,7 @@ docs/telemetry/*.kql          the saved telemetry queries: shown in docs/telemet
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
-contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession, VisitUsage and FeedbackClient send and read, generated),
+contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession, VisitUsage, FeedbackClient and ServerSettingsClient send and read, generated),
                               app-api.released.json (what the latest released app build sends and reads), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
@@ -911,7 +911,7 @@ server keeps every request the latest released app build makes working.** A chan
 or makes a request's body, query or headers incompatible, keeps the old shape working (e.g. a compatibility route that
 forwards to the slice, through the same decider and seat guard) until no supported app build sends it. While the switch
 is `off` the rule is reported, not enforced.
-- `contracts/app-api.json` is **generated** from `GameSession`, `VisitUsage` and `FeedbackClient` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
+- `contracts/app-api.json` is **generated** from `GameSession`, `VisitUsage`, `FeedbackClient` and `ServerSettingsClient` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
   changes what the UI sends refreshes it: `HOSS_APP_API=write dotnet test tests/Hoss.WebTests --filter
   "FullyQualifiedName~AppApiContractShould"` (`AppApiContractShould` fails when it is stale).
 - `contracts/app-api.released.json` is the baseline, recorded when a build is released (docs/ios-release.md#releasing).

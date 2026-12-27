@@ -26,7 +26,7 @@ public sealed class DeviceShould : UiTest
     VisitClient.UseDevice(Kept);
 
     await Session.CreateGameAsync();
-    await Session.ReadFeaturesAsync();
+    await ServerSettings.ReadFeaturesAsync();
 
     Api.Devices.Should().HaveCount(2).And.OnlyContain(d => d.Device == Kept.ToString());
   }
@@ -37,7 +37,7 @@ public sealed class DeviceShould : UiTest
     Stored(Kept.ToString());
 
     Render<VisitKeeper>();
-    await Session.ReadFeaturesAsync();
+    await ServerSettings.ReadFeaturesAsync();
 
     Api.Devices.Last().Device.Should().Be(Kept.ToString());
     JSInterop.Invocations.Should().NotContain(i => i.Identifier == "localStorage.setItem" && (string?)i.Arguments[0] == PlayerMemory.DeviceKey);
@@ -56,7 +56,7 @@ public sealed class DeviceShould : UiTest
     cut.WaitForAssertion(() => Written().Should().ContainSingle());
     var made = Device.Parse(Written().Single());
     made.Should().NotBeNull().And.NotBe(VisitClient.VisitId, "the device id is not the visit's");
-    await Session.ReadFeaturesAsync();
+    await ServerSettings.ReadFeaturesAsync();
     Api.Devices.Last().Device.Should().Be(made.ToString());
   }
 
@@ -75,7 +75,7 @@ public sealed class DeviceShould : UiTest
   [Fact]
   public async Task Send_no_device_id_before_one_is_known()
   {
-    await Session.ReadFeaturesAsync();
+    await ServerSettings.ReadFeaturesAsync();
 
     Api.Devices.Should().ContainSingle().Which.Device.Should().BeNull();
   }
