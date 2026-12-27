@@ -11,7 +11,7 @@ namespace Hoss.UiTests;
 
 /// <summary>
 /// The iOS app's web view has no navigator.vibrate, so a host with native haptics passes a hook to AddHossUi
-/// (<see cref="Haptics"/>). The page keeps one scheduler: Game sends the same cue to hoss-feedback.js as on the web, and
+/// (<see cref="Haptics"/>). The page keeps one scheduler: CuePlayer sends the same cue to hoss-feedback.js as on the web, and
 /// the module hands each pattern, when it is due, to the relay <see cref="HostHaptics"/> registered with it, which calls
 /// the host. On the web nothing is registered and the module vibrates through the browser (docs/sound-and-haptics.md).
 /// </summary>

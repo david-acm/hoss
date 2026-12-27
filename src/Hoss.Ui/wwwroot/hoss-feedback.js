@@ -1,4 +1,4 @@
-// Hoss sound and vibration (Game.razor sends what TableCues chose; docs/sound-and-haptics.md has the table).
+// Hoss sound and vibration (CuePlayer sends what TableCues chose; docs/sound-and-haptics.md has the table).
 // Every sound is synthesized right here with the Web Audio API at runtime: no audio files, no samples, nothing
 // downloaded. Each theme has its own set of the same fourteen cues (cueSets): the wooden table plays paper, wood, brass
 // and plucked strings, neon plays chiptune. A cue keeps its moment, timing and loudness in both; only the instrument
