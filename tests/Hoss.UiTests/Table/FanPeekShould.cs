@@ -159,5 +159,6 @@ public sealed class FanPeekShould
     _peek.Leave();
 
     _peek.Ends(wait, calm: true).Should().BeFalse();
+    _peek.Follow(calm: true).Should().BeNull("a page still drawing as it goes away must not mark the peek as seen");
   }
 }

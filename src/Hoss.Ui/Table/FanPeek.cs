@@ -15,6 +15,7 @@ public sealed record FanPeekWait(int Number, TimeSpan For);
 public sealed class FanPeek
 {
   private bool _asked;
+  private bool _left;
   private int _waits;
   private FanPeekWait? _wait;
 
@@ -40,7 +41,7 @@ public sealed class FanPeek
   {
     if (!calm)
       TuckBack();
-    if (!calm || State != ReactionPeek.Due)
+    if (_left || !calm || State != ReactionPeek.Due)
     {
       _wait = null;
       return null;
@@ -77,6 +78,6 @@ public sealed class FanPeek
     return true;
   }
 
-  /// <summary>The player leaves the table: a wait still running does nothing when it ends.</summary>
-  public void Leave() => _wait = null;
+  /// <summary>The player leaves the table: a wait still running does nothing when it ends, and no other starts.</summary>
+  public void Leave() => (_left, _wait) = (true, null);
 }
