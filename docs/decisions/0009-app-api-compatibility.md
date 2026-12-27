@@ -17,9 +17,9 @@ app build sends it. Enforced only once the switch is on; until then it is report
 **The contract.** `contracts/app-api.json` lists every request the app sends: method, route template, query names,
 headers, and each body field with its JSON shape (`string`, `integer`, `enum(A|B)`, `card`, a trailing `?` when it may
 be null), plus the SignalR hub and the hub methods it invokes. It is generated, never edited by hand:
-`tests/Hoss.WebTests/AppApi/AppApiRecorder` drives every API call of `GameSession` (the one class of `Hoss.Ui` that talks
-to the server, in the website and the app alike) against a recording handler. `AppApiContractShould` fails when the
-committed file is not what today's code sends, like the codegen drift check, and when a new `GameSession` call is not
+`tests/Hoss.WebTests/AppApi/AppApiRecorder` drives every API call of its `Callers` (`GameSession` and `VisitUsage`, the
+classes of `Hoss.Ui` that talk to the server, in the website and the app alike) against a recording handler. `AppApiContractShould` fails when the
+committed file is not what today's code sends, like the codegen drift check, and when a new call, or a new class that takes the visit's `VisitClient`, is not
 driven. Refresh it with:
 
 ```bash
@@ -93,7 +93,7 @@ The rule covers both directions: the server also keeps sending every field the l
 - Same switch, same report and job-summary step: off reports, on fails.
 
 ## Consequences
-- A PR that changes what `GameSession` sends or reads also changes `contracts/app-api.json` in the same PR, visible in review.
+- A PR that changes what `GameSession` or `VisitUsage` sends or reads also changes `contracts/app-api.json` in the same PR, visible in review.
 - Not checked: headers a handler reads from `HttpContext` by hand. The rule still covers them; review does the checking.
 - A compatibility route stays until the released baseline (and every build still supported) no longer sends the old
   shape; then it is removed, and the check says nothing.

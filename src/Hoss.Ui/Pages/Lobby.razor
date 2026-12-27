@@ -1,6 +1,7 @@
 @page "/games/{GameId:int}"
 @implements IAsyncDisposable
 @inject GameSession Session
+@inject VisitUsage Usage
 @inject GameHubClient Hub
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
@@ -153,8 +154,8 @@
     if (Session.Me is null)
     {
       // An invite link (the visit opened on this lobby) followed by someone not seated here: a usage event, once a visit.
-      if (Session.ArrivedAt($"games/{GameId}"))
-        _ = Session.SendUsageOnceAsync(UsageEvent.InviteOpened);
+      if (Usage.ArrivedAt($"games/{GameId}"))
+        _ = Usage.SendUsageOnceAsync(UsageEvent.InviteOpened);
       if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } name)
         Session.Name = name;   // the name this device last played under, still editable
     }

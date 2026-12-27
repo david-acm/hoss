@@ -74,7 +74,7 @@ public sealed class ConflictRetryShould
 
   private async Task<GameSession> SessionAsync()
   {
-    var session = new GameSession(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }, _clock);
+    var session = new GameSession(new VisitClient(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }), _clock);
     await session.LoadAsync(Code, playerId: 1);
     return session;
   }

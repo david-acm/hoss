@@ -104,7 +104,8 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
                               stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
-                              state + HTTP calls), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
+                              state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
+                              visit, device and seat headers), VisitUsage (the usage events a visit reports), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), GameHubClient (SignalR),
@@ -148,7 +149,7 @@ docs/telemetry/*.kql          the saved telemetry queries: shown in docs/telemet
 README.md                     the GitHub front page (players first, then how it is built); pictures in docs/screenshots/readme
 release-notes/                one <YYYY-MM-DD>-<slug>.md per user-facing change (id, title, audience: players | testers, flag?):
                               the app's What's new shows the players' ones
-contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession sends and reads, generated),
+contracts/                    the app's API contract (ADR 0009): app-api.json (what today's GameSession and VisitUsage send and read, generated),
                               app-api.released.json (what the latest released app build sends and reads), app-live (the switch)
 docker-compose.yml            SQL Server 2025 for local dev
 tests/sql/Dockerfile          the one SQL Server 2025 image (FROM ...:2025-latest@sha256:..., pinned by digest; Dependabot
@@ -354,11 +355,11 @@ the push itself is asserted against `Harness/RecordingHubContext` (no SignalR cl
 9. **Telemetry** ([`docs/telemetry.md`](docs/telemetry.md)): structured properties only, never a player's
    name, seat token, cards or feedback text. The rejected-command and milestone lines are pinned by
    `Hoss.WebTests/Telemetry/DomainLogShould` (log capture: `Harness/CapturedLogs`) — keep them green; a new milestone is a
-   case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`GameSession.VisitId`, sent as
+   case in `GameMilestones.Log`. Each page load or app launch has a random **visit id** (`VisitClient.VisitId`, sent as
    `X-Hoss-Visit`; never derived from the player), carried on milestone and usage customEvents (`Hoss.<Name>`, by
    `HossLogProcessor`) and stored with feedback. Each browser or app install also has a random **device id**
    (localStorage `hoss-device`, `PlayerMemory.RecallDeviceAsync`, sent as `X-Hoss-Device` once `Layout/VisitKeeper` hands it to
-   `GameSession.UseDevice`), the telemetry's `user_Id`; never derived from the player, never stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
+   `VisitClient.UseDevice`), the telemetry's `user_Id`; never derived from the player, never stored with feedback. The `GameChanged` push carries the move's `traceparent`; the client
    re-reads under it. A saved query lives once in `docs/telemetry/*.kql`, shown in the doc and loaded by the Grafana
    dashboard.
 10. `describe` dumps every config value — don't paste its output anywhere.
@@ -891,7 +892,7 @@ server keeps every request the latest released app build makes working.** A chan
 or makes a request's body, query or headers incompatible, keeps the old shape working (e.g. a compatibility route that
 forwards to the slice, through the same decider and seat guard) until no supported app build sends it. While the switch
 is `off` the rule is reported, not enforced.
-- `contracts/app-api.json` is **generated** from `GameSession` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
+- `contracts/app-api.json` is **generated** from `GameSession` and `VisitUsage` (`tests/Hoss.WebTests/AppApi/AppApiRecorder`); a PR that
   changes what the UI sends refreshes it: `HOSS_APP_API=write dotnet test tests/Hoss.WebTests --filter
   "FullyQualifiedName~AppApiContractShould"` (`AppApiContractShould` fails when it is stale).
 - `contracts/app-api.released.json` is the baseline, recorded when a build is released (docs/ios-release.md#releasing).

@@ -1,6 +1,7 @@
 @page "/games/{GameId:int}/play"
 @implements IAsyncDisposable
 @inject GameSession Session
+@inject VisitUsage Usage
 @inject GameHubClient Hub
 @inject GameSettings Settings
 @inject NavigationManager Navigation
@@ -1252,7 +1253,7 @@
       Session.Name = me.Name;
       if (await Session.PlayWithFriendsAsync() is { } gameId && Session.PlayerId is { } seat)
       {
-        _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
+        _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.FamilyInviteTapped);   // a table opened from here
         await Memory.RememberAsync(gameId, seat, Session.Name, Session.Token);
         await Player.RememberAsync(Session.Name, WayIn.Friends);
         Navigation.NavigateTo($"/games/{gameId}?playerId={seat}");
@@ -1351,7 +1352,7 @@
     if (_lesson is null || _lessonGame != GameId)
     {
       _lesson?.End();
-      _lesson = new Lesson(Session, Hub, GameId);
+      _lesson = new Lesson(Session, Usage, Hub, GameId);
       _lessonGame = GameId;
     }
     return _lesson.Follow(view, paused: _handEnd.SummaryShows);

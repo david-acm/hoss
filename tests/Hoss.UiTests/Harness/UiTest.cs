@@ -23,7 +23,9 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
   {
     JSInterop.Mode = JSRuntimeMode.Loose;
     Services.AddMudServices();
-    Services.AddScoped(_ => new GameSession(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
+    Services.AddScoped(_ => new VisitClient(new HttpClient(Api) { BaseAddress = new Uri("http://localhost/") }));
+    Services.AddScoped<VisitUsage>();
+    Services.AddScoped(sp => new GameSession(sp.GetRequiredService<VisitClient>()));
     Services.AddScoped<GameHubClient>(_ => Hub);
     Services.AddScoped(sp => new ConnectionStatus(Api, sp.GetRequiredService<ApiAddress>(), Clock));
     Services.AddSingleton(new ApiAddress(new Uri("http://localhost/")));
@@ -45,7 +47,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<TipPromptMemory>();
     Services.AddScoped<Hoss.Ui.Records.RecordMemory>();
     Services.AddSingleton(ReviewHookForTests);   // the web: no rating prompt unless a test plays the iOS app
-    Services.AddScoped(sp => new ReviewAsk(sp.GetRequiredService<ReviewHook>(), sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), Clock, Flags, sp.GetRequiredService<GameSession>()));   // the web: no rating prompt
+    Services.AddScoped(sp => new ReviewAsk(sp.GetRequiredService<ReviewHook>(), sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(), Clock, Flags, sp.GetRequiredService<VisitUsage>()));   // the web: no rating prompt
     Services.AddSingleton(_ => new Hoss.Ui.WhatsNew.ReleaseNotes([]));   // no notes unless a test gives some (WhatsNewShould)
     Services.AddSingleton(new Sharing());   // the web: the browser's own share sheet, where it has one
     Services.AddSingleton<TimeProvider>(Clock);
@@ -76,6 +78,10 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
   protected Func<int, int> Pick { get; set; } = _ => 0;
 
   protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
+
+  protected VisitClient VisitClient => Services.GetRequiredService<VisitClient>();
+
+  protected VisitUsage VisitUsage => Services.GetRequiredService<VisitUsage>();
 
   protected GameSession Session => Services.GetRequiredService<GameSession>();
 
