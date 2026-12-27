@@ -160,6 +160,31 @@ public sealed class CardChoiceShould
   }
 
   [Fact]
+  public void KeepAskingForAnotherTapWhileTheTableIsReadAgain()
+  {
+    ChooseTheKingJustBeforeTheTurn();
+    _choice.TapPlays(After(100)).Should().BeFalse();
+
+    _choice.Follow(AnasTurn(), AnasTurn(), After(200));
+
+    _choice.TapAgain.Should().BeTrue();
+    _choice.TapPlays(After(300)).Should().BeFalse();
+  }
+
+  [Fact]
+  public void SettleEveryTurnAnew()
+  {
+    _choice.Follow(SpadesLed(), AnasTurn(), Noon);
+    _choice.Follow(AnasTurn(), SpadesLed(), After(5_000));
+    _choice.Choose(SpadesLed(), KingOfSpades);
+
+    _choice.Follow(SpadesLed(), AnasTurn(), After(9_000));
+
+    _choice.TapPlays(After(9_200)).Should().BeFalse("this turn has only just come");
+    _choice.TapPlays(After(9_500)).Should().BeTrue();
+  }
+
+  [Fact]
   public void PlayACardChosenOnYourTurnWithASecondTapAtOnce()
   {
     _choice.Follow(SpadesLed(), AnasTurn(), Noon);

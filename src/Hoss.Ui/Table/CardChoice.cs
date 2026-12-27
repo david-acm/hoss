@@ -40,7 +40,8 @@ public sealed class CardChoice
 
   /// <summary>
   /// The table changed: a choice the suit led rules out, or whose hand is over, is dropped for good, never put back later.
-  /// <paramref name="before"/> is the view it follows, or null when the table has just opened.
+  /// <paramref name="before"/> is the view it follows, or null when the table has just
+  /// opened, or shows another game or seat; a null <paramref name="view"/> is a table that has gone.
   /// </summary>
   public void Follow(TableView? before, TableView? view, DateTimeOffset now)
   {
@@ -50,7 +51,10 @@ public sealed class CardChoice
       LetGo();
   }
 
-  /// <summary>The chosen card was tapped again on your turn: whether that plays it, or came too early and asks for another tap.</summary>
+  /// <summary>
+  /// The chosen card was tapped again on your turn: true when that plays it. False when it came too early in the turn, and the
+  /// card then asks for another tap (<see cref="TapAgain"/>).
+  /// </summary>
   public bool TapPlays(DateTimeOffset now)
   {
     TapAgain = _early && now - _turnAt < TurnSettles;
