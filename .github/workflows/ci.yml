@@ -165,6 +165,10 @@ jobs:
           shellcheck tests/scripts/test-shards.sh tests/scripts/test-shards.test.sh
           bash tests/scripts/test-shards.test.sh
 
+      # Run for real by Chaos (2).
+      - name: Script check (previous-server.sh)
+        run: shellcheck tests/scripts/previous-server.sh
+
       # Fast, and needs no .NET: the owner setup script against fake az/gh (tests/scripts/fakes).
       - name: Script tests (owner-setup.sh)
         run: |
@@ -444,8 +448,8 @@ jobs:
         include:
           - shard: 1   # ~107 s
             chaos_classes: BotTableStallShould
-          - shard: 2   # ~104 s
-            chaos_classes: DatabaseFaultsShould ConnectionsShould
+          - shard: 2   # ~104 s + ~60 s for DeployOverlapShould
+            chaos_classes: DatabaseFaultsShould ConnectionsShould DeployOverlapShould
           - shard: 3   # ~108 s
             chaos_classes: ConcurrencyStormShould GameChangedDeliveryShould SeatRacesShould OrderingShould ChaosHostShould ChaosPlayerShould ChaosSeamsShould ChaosIsolationShould
     env:
@@ -457,7 +461,10 @@ jobs:
       # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
       QUARANTINE: ${{ needs.changes.outputs.quarantine }}
     steps:
+      # Two commits: on a PR the merge commit and its first parent, the version it replaces (below).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -480,10 +487,33 @@ jobs:
       - name: Build integration tests
         run: dotnet build tests/Hoss.WebTests -c Release
 
+      # DeployOverlapShould runs the version this PR replaces beside the PR's own, as a deploy does (docs/deploy-overlap.md).
+      # Its build is cached by its commit, so only a PR's first run on a new main builds it (a PR's cache serves that PR only).
+      - name: The previous version's commit
+        id: previous
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        run: echo "commit=$(git rev-parse 'HEAD^1')" >> "$GITHUB_OUTPUT"
+
+      - name: The previous version's server from the cache
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/previous/src/Hoss.Web/bin/Release/net10.0
+          key: previous-server-${{ runner.os }}-${{ steps.previous.outputs.commit }}
+
+      - name: Build the previous version's server
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        env:
+          COMMIT: ${{ steps.previous.outputs.commit }}
+        run: |
+          set -o pipefail
+          dll="$(bash tests/scripts/previous-server.sh "$RUNNER_TEMP/previous" "$COMMIT" | tee /dev/stderr | tail -n 1)"
+          echo "HOSS_PREVIOUS_SERVER=$dll" >> "$GITHUB_ENV"
+
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
-      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 133 s + the 5-minute hang
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 187 s + the 5-minute hang
       # timeout + room for the dump and a retry.
       - name: Chaos experiments (SQL Server 2025 via Testcontainers)
         timeout-minutes: 10
