@@ -253,9 +253,11 @@ public sealed class ArrangeCardsShould(HossAppFixture app)
     await page.GotoAsync(path);
     if (meanwhile is not null)
     {
-      // Once the pairing reveal, up from the first paint, has played: a deal under it would fly in only after it.
-      await page.Locator("[data-testid=status]").WaitForAsync();
-      await Assertions.Expect(page.Locator("[data-testid=pairing-reveal]")).ToHaveCountAsync(0, new() { Timeout = 15_000 });
+      // Once the pairing reveal has played: a deal under it would fly in only after it. The table can be on screen a moment
+      // before the reveal is, so its absence alone may only mean that it hasn't come up yet.
+      var reveal = page.Locator("[data-testid=pairing-reveal]");
+      await reveal.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 15_000 });
+      await Assertions.Expect(reveal).ToHaveCountAsync(0, new() { Timeout = 15_000 });
       await meanwhile();
     }
     // Every card, at rest: one still flying in from the dealer isn't taken.
