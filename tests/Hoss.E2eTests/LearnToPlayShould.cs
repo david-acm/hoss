@@ -148,8 +148,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
 
   /// <summary>
   /// Your trumps glow, without end, as the coach shows the trump ladder (#498): a card can be dragged all the same, one that
-  /// glows and one that doesn't, and a short drag let go over its own card is no tap. The bots name trump, so about one lesson
-  /// in ten deals the learner none: nothing glows then, and another lesson is taken.
+  /// glows and one that doesn't, and a short drag let go over its own card is no tap. The deal is always the
+  /// same (<see cref="SeededDeck"/>) and gives the learner no club, so nothing glows in the one lesson in ten where a bot names
+  /// clubs: another lesson is taken then, where the bots choose again.
   /// </summary>
   [Theory]
   [InlineData("wood")]
@@ -158,7 +159,7 @@ public sealed class LearnToPlayShould(HossAppFixture app)
   {
     using var learn = app.WithFeature(HossFeatures.LearnMode);
     for (var lesson = 1; !await ArrangedWhileGlowingAsync(theme); lesson++)
-      lesson.Should().BeLessThan(6, "a lesson deals the learner a trump");
+      lesson.Should().BeLessThan(6, "in most lessons the learner holds a trump");
   }
 
   /// <summary>One lesson of <see cref="LetTheCardsBeArrangedWhileTheCoachMakesThemGlow"/>: false when the learner holds no trump.</summary>
@@ -178,7 +179,10 @@ public sealed class LearnToPlayShould(HossAppFixture app)
     await SettledAsync(page);
     var glowing = page.Locator("[data-testid=hand] > [data-coach=focus]");
     if (await glowing.CountAsync() == 0)
+    {
+      await Assertions.Expect(page.Locator("[data-testid=hand] > [data-trump=true]")).ToHaveCountAsync(0);   // no trump, so rightly no glow
       return false;
+    }
     (await glowing.First.EvaluateAsync<int>("card => card.getAnimations().length")).Should().Be(1, "it glows");
 
     var cards = page.Locator("[data-testid=hand] > [data-testid^=card-]");
