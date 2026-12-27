@@ -8,7 +8,7 @@ namespace Hoss.Features;
 /// <summary>
 /// Wolverine middleware: records how long the turn took once the move is saved, so a move that lost a race (409) is not
 /// counted. <c>game</c> is the game as it was before the move; a rejected move has no events, so it records nothing.
-/// A person's time so includes the save (milliseconds); a bot's, recorded by <c>BotTurnHandler</c>, ends just before its own.
+/// The time so includes the save (milliseconds). A bot's turn is no endpoint: <c>BotTurnHandler</c> has its own <c>AfterCommit</c>.
 /// </summary>
 public static class TurnTimes
 {

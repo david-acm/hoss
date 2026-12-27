@@ -384,7 +384,8 @@ public class TurnMetricsShould
     game = HossGame.Fold(game, replaceEvents);
 
     clock.Advance(TimeSpan.FromMilliseconds(1400));
-    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, metrics, bots, answerTime, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
+    var (botEvents, _) = BotTurnHandler.Handle(new BotTurn(100008, new Seat(3), game.Version), game, shuffler, bots, answerTime, new Wolverine.Envelope(), NullLogger<BotTurn>.Instance);
+    BotTurnHandler.AfterCommit(game, botEvents, metrics);
     game = HossGame.Fold(game, botEvents);
 
     var (_, returnEvents, _) = ReturnToSeatEndpoint.Post(100008, 4, game);

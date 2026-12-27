@@ -42,7 +42,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/Move.cs            a decider's answer -> response, events and push; Rejected.cs is the broken rule as a result
-  Features/TurnTimes.cs       times a turn after its commit, on every endpoint that writes to a game
+  Features/TurnTimes.cs       times a turn after its commit, on every endpoint that writes to a game (BotTurnHandler times a bot's the same way)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/TablesFull.cs      the door for a new table (CreateGame, PlayWithBots only): 400 BotTablesFull (friends still get in) or TablesFull, + Retry-After + one log line
   Tables/                     TableLimits (Hoss:TableLimits:Bots/Friends, unset = no limit), TablesInPlay (the count, in memory, fed
