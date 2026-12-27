@@ -31,6 +31,7 @@ public sealed class PreviousServer : IAsyncDisposable
   /// <summary>The last it logged, for a failure's message.</summary>
   public string Log => string.Join('\n', _output.TakeLast(80));
 
+  /// <summary>Starts it, and waits until it answers.</summary>
   /// <param name="connectionString">The database it shares with the new version.</param>
   /// <param name="dealDelay">How long its bots wait before they deal the next hand; they make every other move at once.</param>
   public static async Task<PreviousServer> StartAsync(string connectionString, TimeSpan dealDelay)
