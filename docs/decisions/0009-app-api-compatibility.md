@@ -17,7 +17,7 @@ app build sends it. Enforced only once the switch is on; until then it is report
 **The contract.** `contracts/app-api.json` lists every request the app sends: method, route template, query names,
 headers, and each body field with its JSON shape (`string`, `integer`, `enum(A|B)`, `card`, a trailing `?` when it may
 be null), plus the SignalR hub and the hub methods it invokes. It is generated, never edited by hand:
-`tests/Hoss.WebTests/AppApi/AppApiRecorder` drives every API call of its `Callers` (`GameSession`, `VisitUsage` and `FeedbackClient`, the
+`tests/Hoss.WebTests/AppApi/AppApiRecorder` drives every API call of its `Callers` (`GameSession`, `VisitUsage`, `FeedbackClient` and `ServerSettingsClient`, the
 classes of `Hoss.Ui` that talk to the server, in the website and the app alike) against a recording handler. `AppApiContractShould` fails when the
 committed file is not what today's code sends, like the codegen drift check, and when a new call, or a new class that takes the visit's `VisitClient`, is not
 driven. Refresh it with:

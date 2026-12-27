@@ -4,7 +4,7 @@
 @inject FeatureFetch Fetch
 @inject FeatureFlags Flags
 @inject FeatureMemory Memory
-@inject GameSession Session
+@inject ServerSettingsClient ServerSettings
 @inject VisitUsage Usage
 @* The iOS app's feature flags (docs/feature-flags.md): with FeatureFetch.FromApi, the flags last seen on this device
    (FeatureMemory), then GET /api/features when the app opens and whenever it comes back to the foreground; each answer
@@ -38,7 +38,7 @@
 
   private async Task ReadAsync()
   {
-    if (await Session.ReadFeaturesAsync() is { } read)
+    if (await ServerSettings.ReadFeaturesAsync() is { } read)
     {
       Flags.Set(read);
       await Memory.RememberAsync(Flags.All);

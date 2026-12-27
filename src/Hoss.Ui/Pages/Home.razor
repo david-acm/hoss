@@ -182,7 +182,7 @@
     {
       @* First, with a heart: on a phone it takes a row of its own above the quiet links (its dot hidden), so no row ends
          on a dot; with room (from 720px) the foot is one row again. *@
-      <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="OpenSupport"><SupportHeart />@W.Settings.SupportHoss</button>
+      <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="() => _support.OpenAndReport()"><SupportHeart />@W.Settings.SupportHoss</button>
       <span class="foot-dot support-dot" aria-hidden="true">·</span>
     }
     @if (_news.HasNotes)
@@ -212,7 +212,7 @@
   <RecordsSheet OnClose="() => _records = false" />
 }
 
-<SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
+<SupportSheet @ref="_support" />
 
 @if (_resume is { } going)
 {
@@ -267,23 +267,10 @@
   private (RememberedSeat Seat, GameResponse Game)? _resume;
   private LandingNews _news = null!;
   private bool _records;
-  private bool _supportOpen;
+  private SupportSheet _support = null!;
 
   private bool ShowSupport => Flags.IsOn(HossFeatures.TipJar) && Tips.Available;
 
-  private Task OpenSupport()
-  {
-    _supportOpen = true;
-    _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
-    return Task.CompletedTask;
-  }
-
-  private Task CloseSupport()
-  {
-    _supportOpen = false;
-    StateHasChanged();
-    return Task.CompletedTask;
-  }
   private bool _showAppStore;
 
   protected override async Task OnInitializedAsync()
