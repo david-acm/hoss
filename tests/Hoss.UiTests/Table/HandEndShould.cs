@@ -202,6 +202,17 @@ public sealed class HandEndShould
   }
 
   [Fact]
+  public void LetTheShoutsGoOnceTheNextDealHasOvertakenTheSummary()
+  {
+    See(InPlay);
+    See(ScoredInFront);
+
+    See(NextHand);
+
+    _end.ShoutsWait.Should().BeFalse("the last trick has left the felt");
+  }
+
+  [Fact]
   public void LeaveANewHandsSummaryToItsOwnWait()
   {
     See(InPlay);
