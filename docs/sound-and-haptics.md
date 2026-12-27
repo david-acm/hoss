@@ -133,6 +133,8 @@ same 10, 120, 10 ms tick-tock (two selection ticks in the app).
   Crown drop (`crown`), with the label HOSS! / DOUBLE HOSS! / SET 'EM! / SWING!. It plays **first**, on the felt only
   (`Components/Celebration`, clipped to the felt's box), under 2 s (`--hoss-motion-celebrate`: 1.8 s wood, 1.5 s neon);
   the hand summary opens after it, and only on those hands. The hand's shout waits for it too.
+  When the next hand is dealt before the last trick has gone, it still plays, over the new deal, and only the summary is
+  dropped; once the table is further on than that deal's bidding, it is dropped too (`Table/CelebrationStage`).
 - **Game won**: Crown rain (`trophy`), Victory fan (`fan`) and Fireworks finale (`finale`), in the won screen's hero.
 - `wwwroot/hoss-celebrate.js` draws them (DOM + CSS transforms, theme colours only). **No flashes** (WCAG 2.3.1): nothing
   lights the whole screen, no bright full-area change. **A tap or key skips it** (a short fade) and the summary opens.

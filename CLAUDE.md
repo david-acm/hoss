@@ -94,10 +94,12 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; HandEnd: when its summary waits for the last trick, opens, unlocks and
                               closes, and when the game-won screen may come, with no clock: it answers the wait and
-                              `Game.razor` runs it; TableMotion: what to animate between the view on
+                              `Game.razor` runs it; CelebrationStage: when a big win's celebration gets its turn before the
+                              summary, and the shouts it holds, clock-free too; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
-                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; SwapChoice: the Hoss swap as the
+                              lone player or the partner is making it, until the page sends it),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
@@ -237,7 +239,7 @@ the same reason ([ADR 0010](docs/decisions/0010-server-sends-results.md)).
 A bot is a seat with `SeatedPlayer.Bot` set (`PlayerView.Bot` in the API). After every `GameChanged`,
 `BotDriverHandler` checks `BotTurn.Due(game)`, waits a random 1.1–1.5 s (uniform between `Bots:MoveDelayMin` and
 `Bots:MoveDelayMax`, drawn by the injected `BotPace`; the older `Bots:MoveDelay` still sets a fixed delay;
-`Bots:DealDelay`, default 7 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down;
+`Bots:DealDelay`, default 15 s, before dealing after a scored hand: the last trick's collect and the summary's cool-down;
 `Bots:FirstBidDelay`, default 2.6 s, more before a hand's first bid, and `Bots:RevealDelay`, 1 s, more again on a first
 hand a bot dealt: the page holds the bidding until the deal has landed and rested, `StageTiming.DealSettled`, #352) on its own `bots` queue, and sends `BotTurn`. Wolverine's
 scheduled delivery is not used: from a transactional handler it waits for the inbox poll (about 5 s).
