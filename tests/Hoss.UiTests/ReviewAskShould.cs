@@ -63,7 +63,7 @@ public sealed class ReviewAskShould : UiTest
 
   private ReviewAsk? _ask;
 
-  private ReviewAsk Ask => _ask ??= new(new ReviewHook(_review), ((IServiceProvider)Services).GetRequiredService<IJSRuntime>(), Clock, Flags, Session);
+  private ReviewAsk Ask => _ask ??= new(new ReviewHook(_review), ((IServiceProvider)Services).GetRequiredService<IJSRuntime>(), Clock, Flags, VisitUsage);
 
   private IRenderedComponent<Game> Open(GameResponse game, int? playerId = Ana)
   {

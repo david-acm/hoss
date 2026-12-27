@@ -19,8 +19,8 @@ using Hoss.Ui;
 namespace Hoss.WebTests.AppApi;
 
 /// <summary>
-/// Writes the app's side of the contract from the code itself: drives every API call of <see cref="GameSession"/> (the
-/// one class of <c>Hoss.Ui</c> that talks to the server, in the website and in the iOS app alike) against a recording
+/// Writes the app's side of the contract from the code itself: drives every API call of <see cref="Callers"/> (the
+/// classes of <c>Hoss.Ui</c> that talk to the server, in the website and in the iOS app alike) against a recording
 /// handler, and keeps one entry per distinct request shape. Route values become <c>{gameId}</c>/<c>{playerId}</c>; a body
 /// is described from the request record the call serializes (<see cref="JsonShape"/>).
 /// </summary>
@@ -36,20 +36,25 @@ public static class AppApiRecorder
     nameof(GameSession.OnPushAsync),   // a re-read (RefreshAsync) or nothing at all: the push's view is applied (#405)
   };
 
+  /// <summary>The classes that call the API: each sends through the visit's one <see cref="VisitClient"/>.</summary>
+  public static readonly IReadOnlyList<Type> Callers = [typeof(GameSession), typeof(VisitUsage)];
+
   public static async Task<AppApiContract> RecordAsync()
   {
     var handler = new Recorder();
     using var http = new HttpClient(handler) { BaseAddress = new Uri("http://app.test/") };
-    var session = new GameSession(http) { Name = "Ana" };
+    var client = new VisitClient(http);
+    var session = new GameSession(client) { Name = "Ana" };
+    var usage = new VisitUsage(client);
 
     // Not seated yet: the landing page (the iOS app reads the flags at launch).
     await handler.As(nameof(GameSession.ReadFeaturesAsync), () => session.ReadFeaturesAsync());
     await handler.As(nameof(GameSession.ReadAppVersionAsync), () => session.ReadAppVersionAsync());
     await handler.As(nameof(GameSession.SendFeedbackAsync), () => session.SendFeedbackAsync(new SubmitFeedback("Nice")));
-    await handler.As(nameof(GameSession.SendUsageAsync), () => session.SendUsageAsync(UsageEvent.LearnStarted));
-    await handler.As(nameof(GameSession.SendUsageOnceAsync), () => session.SendUsageOnceAsync(UsageEvent.JoinByCode));
-    await handler.As(nameof(GameSession.SeeFlagsAsync),
-      () => session.SeeFlagsAsync(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true }));
+    await handler.As(nameof(VisitUsage.SendUsageAsync), () => usage.SendUsageAsync(UsageEvent.LearnStarted));
+    await handler.As(nameof(VisitUsage.SendUsageOnceAsync), () => usage.SendUsageOnceAsync(UsageEvent.JoinByCode));
+    await handler.As(nameof(VisitUsage.SeeFlagsAsync),
+      () => usage.SeeFlagsAsync(new Dictionary<string, bool> { [HossFeatures.LearnMode] = true }));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, null));
     await handler.As(nameof(GameSession.ReadFeedbackInboxAsync), () => session.ReadFeedbackInboxAsync("key", 1, FeedbackCategory.Bug));
     await handler.As(nameof(GameSession.CreateGameAsync), () => session.CreateGameAsync());
@@ -113,10 +118,10 @@ public static class AppApiRecorder
     typeof(GameSession).GetNestedType("Problem", System.Reflection.BindingFlags.NonPublic)
     ?? throw new InvalidOperationException("GameSession reads an error into its nested Problem record.");
 
-  /// <summary>The <see cref="GameSession"/> calls <see cref="RecordAsync"/> must drive: every public method returning a task.</summary>
+  /// <summary>The calls <see cref="RecordAsync"/> must drive: every public method of <see cref="Callers"/> returning a task.</summary>
   public static IEnumerable<string> ApiCalls() =>
-    typeof(GameSession).GetMethods()
-      .Where(m => m.DeclaringType == typeof(GameSession) && typeof(Task).IsAssignableFrom(m.ReturnType) && !Composites.Contains(m.Name))
+    Callers.SelectMany(caller => caller.GetMethods().Where(m => m.DeclaringType == caller))
+      .Where(m => typeof(Task).IsAssignableFrom(m.ReturnType) && !Composites.Contains(m.Name))
       .Select(m => m.Name)
       .Distinct();
 

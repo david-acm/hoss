@@ -25,7 +25,7 @@ public sealed class RejectionWordsShould : IDisposable
   private async Task<GameSession> ReadyRejectedAsync(string title, string? detail)
   {
     _api.Reject(HttpMethod.Post, Ready, title, detail);
-    var session = new GameSession(_http);
+    var session = new GameSession(new VisitClient(_http));
     await session.LoadAsync(Code, playerId: 1);
     await session.ReadyAsync();
     return session;

@@ -50,7 +50,7 @@ one address stays well under it. The web host's own game-hub connections (one pe
 (`GameHubClient.Prepare`) and aren't counted: the circuits are.
 
 **The web pages' own calls skip the per-client limits** (`RelayKey`, in `Hoss.Shared`). The web host makes one
-256-bit random key per process at startup; `AddHossUi` adds it to every `GameSession`'s client as `X-Hoss-Relay`, and a
+256-bit random key per process at startup; `AddHossUi` adds it to every visit's client (`VisitClient`) as `X-Hoss-Relay`, and a
 request that proves it (constant-time) is counted against the overall limits only. A web player driving the page is
 held by `Connect` (their browser's own address), and every page call still counts overall. The iOS app has no key: its
 calls come from the device, so they are counted per client. A script calling the API directly is counted per client.

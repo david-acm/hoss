@@ -5,7 +5,7 @@
 @inject Tips Tips
 @inject TipPromptMemory TipPrompt
 @inject SupporterMemory Supporters
-@inject GameSession Session
+@inject VisitUsage Usage
 @* The end of the game, in place of the table: who won (your side first in the words), the final score (always
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
@@ -143,7 +143,7 @@
   private Task OpenSupport()
   {
     _supportOpen = true;
-    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
     return Task.CompletedTask;
   }
 

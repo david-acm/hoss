@@ -11,7 +11,7 @@ namespace Hoss.Ui.Components;
 /// server to hold the table (<see cref="GameHubClient.HoldForLessonAsync"/>),
 /// letting them go when it ends, on SKIP or when the page closes. Nothing is remembered: a new lesson starts over.
 /// </summary>
-public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
+public sealed class Lesson(GameSession session, VisitUsage usage, GameHubClient hub, int gameId)
 {
   private readonly HashSet<CoachTip> _seen = [];
   private readonly HashSet<CoachTip> _reported = [];
@@ -35,7 +35,7 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
     if (!paused)
       Line ??= Coach.Next(view, _seen);
     if (Line is { } line && _reported.Add(line.Tip))
-      _ = session.SendUsageAsync(CoachBubble.UsageOf(line.Tip));
+      _ = usage.SendUsageAsync(CoachBubble.UsageOf(line.Tip));
     Hold(view.AnswersAHoss ? AnsweringAHoss : Line is { HoldsBots: true } holding && !paused ? holding.Tip : null);
     return paused ? null : Line;
   }
@@ -53,7 +53,7 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
     Line = null;
     if (line.Last)
     {
-      _ = session.SendUsageAsync(UsageEvent.LearnFinished);
+      _ = usage.SendUsageAsync(UsageEvent.LearnFinished);
       End();
       return true;
     }
@@ -64,7 +64,7 @@ public sealed class Lesson(GameSession session, GameHubClient hub, int gameId)
   /// <summary>SKIP.</summary>
   public void Skip()
   {
-    _ = session.SendUsageAsync(UsageEvent.LearnSkipped);
+    _ = usage.SendUsageAsync(UsageEvent.LearnSkipped);
     End();
   }
 

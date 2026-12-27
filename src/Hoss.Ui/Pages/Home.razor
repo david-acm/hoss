@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject GameSession Session
+@inject VisitUsage Usage
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
 @inject ReleaseNotes Notes
@@ -273,7 +274,7 @@
   private Task OpenSupport()
   {
     _supportOpen = true;
-    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
     return Task.CompletedTask;
   }
 
@@ -602,7 +603,7 @@
     _busy = true;
     try
     {
-      _ = Session.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
+      _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
       if (await Session.LearnToPlayAsync() is { } gameId)
       {
         await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
@@ -648,7 +649,7 @@
 
   private Task JoinByCodeAsync(int code)
   {
-    _ = Session.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
+    _ = Usage.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
     _typing = Typing.None;   // the landing comes back as it was, should the lobby send the player back
     Navigation.NavigateTo($"/games/{code}");
     return Task.CompletedTask;

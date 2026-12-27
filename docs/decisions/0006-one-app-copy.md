@@ -24,6 +24,8 @@ Cost: $0.
 - During a deploy's revision overlap, a page on the old copy can miss a push committed on the new one. It heals on its
   next read, move or reconnect: the old copy stops, the hub client reconnects to the new one (it never gives up while
   the page is open), rejoins the group and re-reads (#97); a lost circuit reloads to the same seat (`SeatMemory`).
+- In that overlap the two copies run different versions on one database: `DeployOverlapShould` plays games through both
+  ([deploy-overlap.md](../deploy-overlap.md)).
 - Raising `maxReplicas` above 1 needs one of the rejected options below first; `ConnectionsShould` shows what breaks.
 - No periodic re-read: an open (or forgotten) tab would read SQL forever and keep the serverless database from pausing.
 

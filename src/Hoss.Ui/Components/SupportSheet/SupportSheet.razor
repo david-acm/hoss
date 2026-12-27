@@ -1,6 +1,6 @@
 @namespace Hoss.Ui.Components
 @inject Tips Tips
-@inject GameSession Session
+@inject VisitUsage Usage
 @inject SupporterMemory Supporter
 
 @if (Open)
@@ -125,7 +125,7 @@
     if (_status == TipResult.Thanked)
     {
       await Supporter.ThankAsync();
-      await Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipThanked);
+      await Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipThanked);
     }
   }
 
