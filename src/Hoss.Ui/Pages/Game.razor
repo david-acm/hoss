@@ -22,7 +22,7 @@
   @* The game-won screen takes the table's place, once the game's last trick has gone to its winner (issue 467). *@
   @if (View is { Stage: GameStage.Finished } won && !_handEnd.GameWonWaits)
   {
-    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_gameCelebration"
+    <GameWon View="won" Busy="_busy" OnPlayAgain="PlayAgainAsync" OnHome="GoHome" Celebration="_celebrations.ForTheGame"
              CelebrationDone="GameCelebrationDone" OnFamilyInvite="PlayWithFamilyAsync" FamilyError="@_familyError" />
   }
   else
@@ -126,7 +126,7 @@
       }
       else if (view.Stage == GameStage.Exchanging)
       {
-        <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
+        <SwapPanel View="view" Ask="_swap.ChosenAsk" AskChanged="_swap.ChooseAsk" />
       }
       else if (_handEnd.Summary is null && view.Stage != GameStage.Finished)
       {
@@ -153,7 +153,7 @@
         <TrumpLadder Trump="ladderTrump" Part="part" />
       }
       @* A big win's celebration, clipped to the felt; the summary opens once it is over. *@
-      @if (_celebrating is { } big)
+      @if (_celebrations.OnTheFelt is { } big)
       {
         <Celebration Cue="big" OnDone="CelebrationDone" @key="big" />
       }
@@ -168,7 +168,7 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove && !BiddingHeld" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.ErrorIn(W) ?? SwapStatus(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
+                Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
                 Detail="@(BiddingHeld ? null : view.StatusDetail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek"
                 Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
@@ -178,10 +178,10 @@
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
       {
         <Hand Cards="view.Hand" Trump="view.Trump" Dealt="HandDealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
-              Playable="@(SwapCardsOpen(view) && !_busy ? view.Hand.ToHashSet() : null)"
-              Selected="SwapCard(view)" SelectedChanged="ChooseSwapCard"
+              Playable="@(_swap.TakesCards(view) && !_busy ? view.Hand.ToHashSet() : null)"
+              Selected="_swap.CardIn(view)" SelectedChanged="_swap.ChooseCard"
               SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
-              TagOf="card => SwapTag(view, card)" Order="OrderOf(view)" OrderChanged="ArrangeHand" Says="@_handSays" />
+              TagOf="card => _swap.TagOf(view, card)" Order="OrderOf(view)" OrderChanged="ArrangeHand" Says="@_handSays" />
         @if (_motion.Discarded is { } discarded)
         {
           <div class="discard-ghost" data-testid="discard-ghost" @key="discarded"><PlayingCard Motion="discarded" /></div>
@@ -235,14 +235,14 @@
       }
       else if (view.IsAskingPartner)
       {
-        <button type="button" class="main swap" data-testid="swap" disabled="@(!SwapReady(view) || _busy)" @onclick="() => SwapAsync(view)">
-          <SuitText Text="@SwapLabel(view)" />
+        <button type="button" class="main swap" data-testid="swap" disabled="@(_swap.ToSend(view) is null || _busy)" @onclick="() => SwapAsync(view)">
+          <SuitText Text="@_swap.AskLabel(view)" />
         </button>
       }
       else if (view.IsGivingCard)
       {
-        <button type="button" class="main" data-testid="give" disabled="@(SwapCard(view) is null || _busy)" @onclick="() => GiveAsync(view)">
-          <SuitText Text="@(SwapCard(view) is { } gift ? W.Table.Give(CardText.Short(gift), view.LoneName) : W.Table.GiveACardTo(view.LoneName))" />
+        <button type="button" class="main" data-testid="give" disabled="@(_swap.CardIn(view) is null || _busy)" @onclick="() => GiveAsync(view)">
+          <SuitText Text="@_swap.GiveLabel(view)" />
         </button>
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
@@ -284,7 +284,7 @@
   }
 
   @* A hand that ended in front of the player shouts once its last trick has gone, as the summary opens. *@
-  <TableReactions @ref="_reactions" View="@(_shoutHeld ?? View)" Clock="Clock" After="@(_handEnd.ShoutsWait ? CardMotion.For(Themes.Current.Palette).LastTakenTrick : TimeSpan.Zero)" />
+  <TableReactions @ref="_reactions" View="@(_celebrations.ShoutsHeldOn ?? View)" Clock="Clock" After="@(_handEnd.ShoutsWait ? CardMotion.For(Themes.Current.Palette).LastTakenTrick : TimeSpan.Zero)" />
 </div>
 
 @code {
@@ -306,6 +306,9 @@
 
   /// <summary>The hand's end on this screen: its last trick, then its summary or the game-won screen.</summary>
   private readonly HandEnd _handEnd = new();
+
+  /// <summary>The special celebrations' turn: a big win's before its summary, the game's on the game-won screen.</summary>
+  private readonly CelebrationStage _celebrations = new();
 
   /// <summary>The scored hand whose deal is open over its summary (SEE THE HANDS), or null.</summary>
   private int? _handsOpen;
@@ -430,8 +433,6 @@
     FollowTheChoice(before, view);
     FollowTheReleasedDeal(view);
     Sequence(before, view);
-    _previousView = before;
-    Celebrate(before, view);
 
     // Your move arriving (not the table opening on it): the banner nudges.
     _moveArrived = before is { IsMyMove: false } && view is { IsMyMove: true };
@@ -767,7 +768,7 @@
   }
 
   private bool PeekSettled => View is { } view && CanReact(view) && ReactionHint.Calm(view) && !Learn && !_pairingReveal
-    && _handEnd.Summary is null && _celebrating is null && _celebrationPending is null && !_fanOpen && !_sheetOpen && !_confirmLeave;
+    && _handEnd.Summary is null && _celebrations.FeltIsFree && !_fanOpen && !_sheetOpen && !_confirmLeave;
 
   /// <summary>The table is still moving (a deal, a trick being collected) or a shout is up.</summary>
   private bool PeekBusy => Clock.GetUtcNow() is var now && (now < _tableFreeAt || _collectEnds is { } ends && now < ends || _reactions?.Shouting == true);
@@ -1079,18 +1080,11 @@
     }
   }
 
-  /// <summary>Hands each view to <see cref="HandEnd"/> and starts the wait it asks for.</summary>
+  /// <summary>Hands each view to <see cref="HandEnd"/> and the celebrations, and starts the wait it asks for.</summary>
   private void FollowTheHandEnd()
   {
     var wait = _handEnd.Follow(View, StageTiming.For(Themes.Current));
-    // A big win celebrates first, as the summary would open, and holds the hand's shout until the summary does.
-    if (wait is { Then: HandEndStep.OpenSummary } && _celebrationNext is { } big && big.Hand == wait.Number)
-    {
-      _celebrationPending = big;
-      _lastCelebration = big.Name;
-      _shoutHeld = _previousView;
-    }
-    _celebrationNext = null;
+    _celebrations.Follow(View, wait, Settings.Reactions);
     if (wait is not null)
       _ = CarryOnAfterAsync(wait);
   }
@@ -1102,12 +1096,14 @@
     {
       await InvokeAsync(() =>
       {
-        if (!_handEnd.StillDue(wait))
-          return;
-        if (wait.Then == HandEndStep.OpenSummary && _celebrationPending is { } big && big.Hand == wait.Number)
-          (_celebrating, _celebrationPending) = (big, null);   // the summary opens once it is over (CelebrationDone)
-        else
+        // A big win plays first, also when the next deal has overtaken its summary; the summary, if it still waits,
+        // opens once it is over (CelebrationDone).
+        if (!_celebrations.Start(wait))
+        {
+          if (!_handEnd.StillDue(wait))
+            return;
           _handEnd.CarryOn(wait);
+        }
         StateHasChanged();
       });
     }
@@ -1117,34 +1113,10 @@
     }
   }
 
-  // The special celebrations (Table/Celebrations), with Reactions on: a big win's plays over the felt once the hand's last
-  // trick has gone, then the summary opens; the game's plays on the game-won screen. Never on a first look or a catch-up.
-  private CelebrationCue? _celebrationNext;
-  private CelebrationCue? _celebrationPending;
-  private CelebrationCue? _celebrating;
-  private CelebrationCue? _gameCelebration;
-  private string? _lastCelebration;
-  private TableView? _previousView;
-  // While a celebration has the floor, the table's shouts wait on the view before the hand was scored.
-  private TableView? _shoutHeld;
-
-  private void Celebrate(TableView? before, TableView? view)
-  {
-    if (view is null || !Settings.Reactions || Celebrations.For(before, view, _lastCelebration) is not { } cue)
-      return;
-    if (Celebrations.GameWins.Contains(cue.Name))
-    {
-      _gameCelebration = cue;
-      _lastCelebration = cue.Name;
-    }
-    else
-      _celebrationNext = cue;
-  }
-
   /// <summary>The game-won celebration is over (its time, or a tap): a rating ask may follow (ReviewAsk, issue 303).</summary>
   private void GameCelebrationDone()
   {
-    _gameCelebrationDone = true;
+    _celebrations.GameDone();
     StateHasChanged();
   }
 
@@ -1155,7 +1127,6 @@
   private int? _finishedCounted;
   private (int Game, int Hand)? _madeHossAsked;
   private bool _wonGameAsked;
-  private bool _gameCelebrationDone;
   private bool _ratingBusy;
 
   private async Task ConsiderRatingAsync()
@@ -1172,7 +1143,7 @@
           _finishedCounted = view.Game.GameId;
           await Review.GameFinishedAsync(view.Game.GameId);
         }
-        if (!_wonGameAsked && winner == view.Us && (_gameCelebration is null || _gameCelebrationDone))
+        if (!_wonGameAsked && winner == view.Us && _celebrations.GameIsDone)
         {
           _wonGameAsked = true;
           await Review.AfterWonGameAsync();
@@ -1194,8 +1165,7 @@
   /// <summary>The big win's celebration is over (its time, or a tap): the summary opens and the shout bursts out.</summary>
   private void CelebrationDone()
   {
-    _celebrating = null;
-    _shoutHeld = null;
+    _celebrations.Done();
     _handEnd.OpenSummary();
     StateHasChanged();
   }
@@ -1241,57 +1211,19 @@
     }
   }
 
-  // The Hoss swap: the ask and the card (given up by the lone player, or given by the partner) stay local until sent.
-  // No ask chosen means the default one, the best trump (TableView.DefaultAsk).
-  private PartnerAsk? _swapAsk;
-  private Card? _swapCard;
-
-  private void ChooseAsk(PartnerAsk? ask) => _swapAsk = ask;
-
-  private void ChooseSwapCard(Card? card) => _swapCard = card;
-
-  private bool Skipping => _swapAsk is { Request: PartnerCardRequest.Skip };
-
-  /// <summary>What the lone player's swap asks for: their choice, else the best trump.</summary>
-  private PartnerAsk? SwapAsk(TableView view) => _swapAsk ?? view.DefaultAsk;
-
-  /// <summary>The hand takes taps while the lone player may give up a card (not when skipping) or the partner gives one.</summary>
-  private bool SwapCardsOpen(TableView view) => (view.IsAskingPartner && !Skipping) || view.IsGivingCard;
-
-  /// <summary>The card chosen: for the partner, the suggested best match until they tap another.</summary>
-  private Card? SwapCard(TableView view) => view.IsAskingPartner && Skipping ? null
-    : _swapCard is { } card && view.Hand.Contains(card) ? card
-    : view.IsGivingCard ? view.SuggestedGift
-    : null;
-
-  private string? SwapTag(TableView view, Card card) =>
-    view.IsAskingPartner ? (card == SwapCard(view) ? W.Table.GiveUpTag : null)
-    : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
-    : null;
-
-  private bool SwapReady(TableView view) => Skipping || (SwapAsk(view) is not null && SwapCard(view) is not null);
-
-  /// <summary>The banner while the lone player has chosen to skip: there is no card to pick any more.</summary>
-  private string? SwapStatus(TableView view) => view.IsAskingPartner && Skipping ? W.Table.NoSwapStatus : null;
-
-  private string SwapLabel(TableView view) => SwapAsk(view) switch
-  {
-    { Request: PartnerCardRequest.Skip } => W.Table.NoSwapButton,
-    { } ask => W.Table.AskAndGiveUp(ask.Suit is { } suit ? W.Table.BestTag(CardText.Symbol(suit)) : W.Table.BestCardTag,
-      SwapCard(view) is { } card ? CardText.Short(card) : W.Table.ACard),
-    _ => W.Table.Swap,
-  };
+  /// <summary>The Hoss swap this player is making: the ask and the card, kept here until sent.</summary>
+  private readonly SwapChoice _swap = new();
 
   private async Task SwapAsync(TableView view)
   {
-    if (SwapAsk(view) is not { } ask || !SwapReady(view))
+    if (_swap.ToSend(view) is not { } swap)
       return;
 
     _busy = true;
     try
     {
-      if (await Session.AskPartnerCardAsync(ask, Skipping ? null : SwapCard(view)))
-        (_swapAsk, _swapCard) = (null, null);
+      if (await Session.AskPartnerCardAsync(swap.Ask, swap.GivenUp))
+        _swap.Asked();
     }
     finally
     {
@@ -1341,14 +1273,14 @@
 
   private async Task GiveAsync(TableView view)
   {
-    if (SwapCard(view) is not { } card)
+    if (_swap.CardIn(view) is not { } card)
       return;
 
     _busy = true;
     try
     {
       if (await Session.GivePartnerCardAsync(card))
-        _swapCard = null;
+        _swap.Given();
     }
     finally
     {

@@ -42,7 +42,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               Hoss.Shared)
   Features/Rejection.cs       first IHossError -> 400 ProblemDetails + one log line (RuleBroken, GameId)
   Features/Move.cs            a decider's answer -> response, events and push; Rejected.cs is the broken rule as a result
-  Features/TurnTimes.cs       times a turn after its commit, on every endpoint that writes to a game
+  Features/TurnTimes.cs       times a turn after its commit, on every endpoint that writes to a game (BotTurnHandler times a bot's the same way)
   Features/SeatGuard.cs       Wolverine middleware on every /players/{playerId}/ route: no seat token -> 403
   Features/TablesFull.cs      the door for a new table (CreateGame, PlayWithBots only): 400 BotTablesFull (friends still get in) or TablesFull, + Retry-After + one log line
   Tables/                     TableLimits (Hoss:TableLimits:Bots/Friends, unset = no limit), TablesInPlay (the count, in memory, fed
@@ -94,10 +94,12 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
                               last scored hand from the viewer's side; HandEnd: when its summary waits for the last trick, opens, unlocks and
                               closes, and when the game-won screen may come, with no clock: it answers the wait and
-                              `Game.razor` runs it; TableMotion: what to animate between the view on
+                              `Game.razor` runs it; CelebrationStage: when a big win's celebration gets its turn before the
+                              summary, and the shouts it holds, clock-free too; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
-                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; SwapChoice: the Hoss swap as the
+                              lone player or the partner is making it, until the page sends it),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
                               HossThemeProvider), wwwroot/fonts (self-hosted woff2), wwwroot/textures (wood's walnut planks, felt nap and card
