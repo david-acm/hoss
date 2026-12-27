@@ -261,6 +261,35 @@ public sealed class GameWonShould : UiTest
     second.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
   }
 
+  [Fact]
+  public void CountAWinOnceHoweverOftenTheScreenIsDrawnWhileTheDeviceAnswers()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    var stored = JSInterop.Setup<string?>("localStorage.getItem", TipPromptKey);   // the device takes its time
+    var cut = Open(Won());
+
+    cut.Render();
+    cut.Render();
+    stored.SetResult("""{"v":1,"winsSinceShown":2,"shownCount":0}""");
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle());
+    JSInterop.Invocations.Where(i => Equals(i.Arguments.FirstOrDefault(), TipPromptKey)).Select(i => i.Identifier)
+      .Should().Equal("localStorage.getItem", "localStorage.setItem");
+  }
+
+  [Fact]
+  public void OfferSupportOnceTheTipJarIsSwitchedOnOverTheScreen()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = false });
+    SeedTipPrompt(winsSinceShown: 2, shownCount: 0, lastCountedGame: Code - 1);
+    var cut = Open(Won());
+    cut.FindAll("[data-testid=support-hoss]").Should().BeEmpty();
+
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    cut.WaitForAssertion(() => cut.FindAll("[data-testid=support-hoss]").Should().ContainSingle());
+  }
+
   // Owner feedback on #373: a short label, so the button keeps its height and padding in both languages.
   [Theory]
   [InlineData(0)]
