@@ -224,10 +224,18 @@ export function attach(hand, owner) {
   });
   changes.observe(hand, { childList: true });
 
+  // The page rewrites a card's style as its motion ends (the deal's, once the bidding is over), and the drag's offset goes with
+  // it: put it back before anything is painted. Only an offset that is gone is, so the drag's own writing starts no round of its own.
+  const styles = new MutationObserver(() => {
+    if (drag && cardsOf().some((card, i) => !card.style.translate && (offsetOf(i).x || offsetOf(i).y))) draw();
+  });
+  styles.observe(hand, { subtree: true, attributes: true, attributeFilter: ['style'] });
+
   return {
     dispose() {
       listening.abort();
       changes.disconnect();
+      styles.disconnect();
       clearTimeout(forget);
       if (drag) end();
     },
