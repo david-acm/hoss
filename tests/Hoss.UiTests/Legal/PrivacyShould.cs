@@ -115,6 +115,8 @@ public sealed class PrivacyShould : UiTest
 
     item.Should().Contain("random").And.Contain("not made from anything about you").And.Contain("count")
       .And.Contain("Clearing this site's data");
+    item.Should().Contain("does not contain your name").And.Contain("the two can be connected")
+      .And.NotContain("not tied to your name", "the App Store label says the device id is linked");
   }
 
   [Fact]
@@ -123,6 +125,8 @@ public sealed class PrivacyShould : UiTest
     var visit = TextOf(Render<Privacy>().Find("[data-testid=privacy-visit]"));
 
     visit.Should().Contain("device id").And.Contain("how many different devices");
+    visit.Should().Contain("not stored with your feedback").And.Contain("feedback was sent carries it")
+      .And.NotContain("never with your feedback", "the feedback line's request carries the device");
   }
 
   [Fact]
@@ -207,7 +211,8 @@ public sealed class PrivacyShould : UiTest
   {
     var feedback = TextOf(Render<Privacy>().Find("[data-testid=privacy-feedback]"));
 
-    feedback.Should().Contain("Your name and seat are not sent with it").And.Contain("random visit id");
+    feedback.Should().Contain("Your name and seat are not sent with it").And.Contain("random visit id")
+      .And.Contain("reference number and the random visit and device ids");
   }
 
   [Fact]

@@ -100,7 +100,8 @@
     </ul>
     <p>
       Your name and seat are not sent with it. The message is never written to our logs or diagnostics: only its
-      kind, the game code, the stage and the random visit id are. Please don't put personal details in feedback.
+      kind, the game code, the stage, its reference number and the random visit and device ids are. Please don't put
+      personal details in feedback.
     </p>
   </section>
 
@@ -129,7 +130,9 @@
         <code data-key="@PlayerMemory.DeviceKey">@PlayerMemory.DeviceKey</code>: a random device id, made up the first time
         Hoss opens in this browser (or the app), not made from anything about you or your device. It goes with the page's
         calls to our server so our diagnostics can count how many different devices play each day (see Diagnostics below).
-        It is not tied to your name, is never sent to anyone but us, and no other site can read it. Clearing this site's
+        It does not contain your name, but our diagnostics keep it beside the games and seats you play, and a game keeps
+        the name typed for each seat, so the two can be connected. It is never sent to anyone but us, and no other
+        site can read it. Clearing this site's
         data in your browser settings (or deleting the app) removes it, and a new one is made next time.
       </li>
       <li>
@@ -238,7 +241,8 @@
       kept on your device and not made from anything about you. It goes with the page's calls to our server, so the
       diagnostics of one visit can be read together. The calls also carry the random device id described above, so we can
       see how many different devices play each day and how many come back; it is kept in the diagnostics as long as the
-      rest (below), and never with your feedback. On the website our server also records which screens you opened
+      rest (below). It is not stored with your feedback, but the diagnostics line that says feedback was sent carries it,
+      with that feedback's reference number. On the website our server also records which screens you opened
       and which buttons you pressed (the screen and the button's name, never what you typed). The page and the app also
       tell our server a few things it would not otherwise see: that a LEARN TO PLAY lesson was started, skipped or
       finished, which of the coach's ideas were shown, which of the game's features were switched on during the

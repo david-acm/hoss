@@ -1,8 +1,12 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using Hoss.Domain;
+using Hoss.Telemetry;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xunit.Abstractions;
 using static Hoss.Domain.HossEvents;
@@ -61,6 +65,33 @@ public class ConcurrencyStormShould(ChaosAppFixture fixture, ITestOutputHelper o
     ErrorLines().Should().BeEmpty("a routine 409 is not an error");
     (await LedgerAsync(gameId)).Count<V1.PlayerReady>().Should().Be(1, "the ready lands exactly once");
     await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  /// <summary>A turn is timed once it is saved (<see cref="Features.TurnTimes"/>): the try that lost the race is not a turn.</summary>
+  [Fact]
+  public async Task Time_a_move_that_lost_a_race_only_once_it_lands()
+  {
+    var table = await ChaosTable.StageAsync(Store, [], ChaosTable.CidPlaysSpades);
+    var cid = Player("Cid");
+    var dee = Player("Dee");
+    await cid.TakeSeatAsync(table.GameId, ChaosTable.Cid.Value, table.TokenFor(ChaosTable.Cid));
+    await dee.TakeSeatAsync(table.GameId, ChaosTable.Dee.Value, table.TokenFor(ChaosTable.Dee));
+    (await cid.PlayAsync(Card.Parse("JS"))).Should().BeTrue();   // starts the game's turn clock: its events were staged
+
+    var turns = Host.Services.GetRequiredService<TurnMetrics>();
+    var timed = new ConcurrentQueue<double>();
+    using var listener = new MeterListener();
+    listener.InstrumentPublished = (instrument, l) => { if (ReferenceEquals(instrument.Meter.Scope, turns)) l.EnableMeasurementEvents(instrument); };
+    listener.SetMeasurementEventCallback<double>((_, ms, _, _) => timed.Enqueue(ms));
+    listener.Start();
+    Commits.FailWithConcurrencyConflict(table.GameId);
+
+    await dee.RefreshAsync();
+    (await dee.PlayAsync(Card.Parse("QS"))).Should().BeTrue();
+
+    dee.Http.Exchanges.Where(e => e.Request.EndsWith("/cards")).Select(e => e.Status)
+      .Should().Equal(HttpStatusCode.Conflict, HttpStatusCode.OK);
+    timed.Should().ContainSingle();
   }
 
   // --- 2. Real races, no injection ---

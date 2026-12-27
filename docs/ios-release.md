@@ -276,7 +276,7 @@ reads the flags with no label, and without `--label` the list mixes in dev's; an
       `docs/privacy-inventory.md`
 
 **App Store privacy answers** (owner, App Store Connect → App Privacy)
-- [ ] Each data type and purpose matches the App Privacy draft in `docs/ios-release.md`, `docs/privacy-inventory.md`
+- [ ] Each data type and purpose matches the App Privacy answers in `docs/ios-release.md`, `docs/privacy-inventory.md`
       and `PrivacyInfo.xcprivacy` (`PrivacyManifestShould`)
 - [ ] "Linked to you" and "Tracking" answers re-read for anything new (an identifier, a new event)
 ```
@@ -386,13 +386,13 @@ xcrun simctl install booted src/Hoss.Shell/bin/Debug/net10.0-ios/iossimulator-ar
 xcrun simctl launch booted com.davidacm.hoss
 ```
 
-## App Privacy (draft for the owner; not submitted)
+## App Privacy (published)
 
 App Store Connect asks this per app, not per build; TestFlight internal testing doesn't need it.
 
-The app now runs the game, so the placeholder's **Data Not Collected** no longer holds. A draft from
+The app now runs the game, so the placeholder's **Data Not Collected** no longer holds. The answers, from
 [`privacy-inventory.md`](privacy-inventory.md), matching `Platforms/iOS/Resources/PrivacyInfo.xcprivacy` (keep the two
-in step); the owner reviews it and submits the answers:
+in step). The owner published them in App Store Connect on 2026-12-23 and publishes any change to them:
   - *User Content → Other User Content*: the player name typed to join a table (shown to the table; not linked to an
     identity; not tracking; purpose: App Functionality).
   - *User Content → Gameplay Content*: the game itself (seats, bids, trump, cards played, scores), stored on the server
@@ -401,33 +401,34 @@ in step); the owner reviews it and submits the answers:
     viewport, device user agent) (App Functionality; not linked; not tracking).
   - *Diagnostics → Other Diagnostic Data*: server-side request telemetry (path, status, the app's user agent; errors)
     in Application Insights, only where enabled (purposes: **App Functionality** and **Analytics**, since the telemetry
-    dashboard also reads it for usage; not linked; not tracking). The app's requests carry the launch's random visit id
+    dashboard also reads it for usage; linked; not tracking). The app's requests carry the launch's random visit id
     (`X-Hoss-Visit`), so one launch's diagnostics read together; it is not an identifier in Apple's sense (below).
   - *Diagnostics → Performance Data*: the same telemetry's timings (request, database and handler durations, standard
-    metrics) (App Functionality and Analytics; not linked; not tracking). The owner's decision.
+    metrics) (App Functionality and Analytics; linked; not tracking). The owner's decision.
   - *Usage Data → Product Interaction*: the usage events (`POST /api/usage`, `src/Hoss/Features/Usage`): a fixed event
     name (LEARN TO PLAY started, skipped or finished; which coach idea was shown; a feature flag seen on or off, with
     the flag's name; a code join, an invite link opened, the app visit itself, and how the device came in last time:
     bots, friends or joined) and the launch's random visit id. Logged as customEvents in Application Insights and read on the
     telemetry dashboard, never stored in the database (purpose: **Analytics** only, since nothing in the app depends
-    on them: `GameSession.SendUsageAsync` ignores the answer; not linked; not tracking). The owner's decision.
+    on them: `GameSession.SendUsageAsync` ignores the answer; linked; not tracking). The owner's decision.
   - *Identifiers → Device ID*: the app's random device id (`X-Hoss-Device`, kept in the web view's storage as
     `hoss-device`, made on first launch; `Hoss.Shared/Features/Usage/Device`), sent with every call from the start of a
     launch so the telemetry counts distinct devices a day (`user_Id`). Made from nothing about the player or the device
-    (it is not the IDFA or the IDFV), not shared with anyone (purpose: **Analytics** only; not linked; not tracking). The
+    (it is not the IDFA or the IDFV), not shared with anyone (purpose: **Analytics** only; linked; not tracking). The
     owner's decision; see "Linked to the user" below.
   - Not collected: contact info, location, user IDs, purchases, other usage data, advertising data, contacts,
     health, financial info. The visit id is made at random at each launch, kept in no storage and derived from
     nothing about the player or the device, so it is neither a *User ID* nor a *Device ID*.
   - Stored on the device (the seat and its token, the theme in the web view's localStorage) is not "collected" in
     Apple's sense, since it never leaves the device except as the game's own calls.
-  - "Linked to the user": no, there are no accounts; the name is whatever the player types. "Tracking": no. With the
-    device id, a device's diagnostics and usage events can be read together across launches, and its milestones name
-    the game and seat it joined, whose stored name is whatever the player typed. Apple counts data as linked when it
-    is tied to the user's identity "via their account, device, or other details"; the draft answers "not linked"
-    because the id names no person and no account. If the owner reads Apple's wording more strictly, *Device ID*,
-    *Other Diagnostic Data*, *Performance Data* and *Product Interaction* move to "Data Linked to You", and
-    `PrivacyInfo.xcprivacy`'s `NSPrivacyCollectedDataTypeLinked` turns true for them (and `PrivacyManifestShould` with it).
+  - "Linked to the user": **yes** for *Device ID*, *Other Diagnostic Data*, *Performance Data* and *Product
+    Interaction*; no for the rest. There are no accounts, but with the device id a device's diagnostics and usage events
+    can be read together across launches, and its milestones name the game and seat it joined, whose stored name is
+    whatever the player typed. Apple counts data as linked when it is tied to the user's identity "via their account,
+    device, or other details", so the owner answered "linked" for these four (published in App Store Connect on
+    2026-12-23). `PrivacyInfo.xcprivacy`'s `NSPrivacyCollectedDataTypeLinked` is true for the same four, and
+    `PrivacyManifestShould` keeps this list and the manifest in step.
+  - "Tracking": no, for every type. Nothing is combined with other companies' data for advertising or sold to a broker.
   - The privacy policy URL for the listing: `https://<site>/privacy` (it now covers the app: section "The iOS app");
     support URL: `https://<site>/support`. The owner's details in `OwnerDetails.cs` must be filled in first, or both
     pages show draft placeholders.

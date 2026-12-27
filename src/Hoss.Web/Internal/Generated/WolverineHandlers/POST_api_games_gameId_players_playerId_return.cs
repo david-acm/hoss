@@ -2,7 +2,6 @@
 #pragma warning disable
 using Hoss.Telemetry;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
 using Wolverine.Http;
@@ -17,15 +16,13 @@ namespace Internal.Generated.WolverineHandlers
     {
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Hoss.Telemetry.TurnMetrics _turnMetrics;
-        private readonly Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> _loggerOfRejection;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_games_gameId_players_playerId_return(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Telemetry.TurnMetrics turnMetrics, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> loggerOfRejection, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_games_gameId_players_playerId_return(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Telemetry.TurnMetrics turnMetrics, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _turnMetrics = turnMetrics;
-            _loggerOfRejection = loggerOfRejection;
             _outboxedSessionFactory = outboxedSessionFactory;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -96,7 +93,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfReturnToSeatResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.ReturnToSeat.ReturnToSeatEndpoint.Post(gameId, playerId, stream_game.Aggregate, _turnMetrics, _loggerOfRejection);
+                (var resultsOfOkOfReturnToSeatResponseAndRejected, var events, var gameChanged) = Hoss.Features.ReturnToSeat.ReturnToSeatEndpoint.Post(gameId, playerId, stream_game.Aggregate);
 
                 if (events != null)
                 {
@@ -113,10 +110,12 @@ namespace Internal.Generated.WolverineHandlers
                 // Save all pending changes to this Polecat session
                 await documentSession.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
 
-                await resultsOfOkOfReturnToSeatResponseAndProblemHttpResult.ExecuteAsync(httpContext).ConfigureAwait(false);
+                await resultsOfOkOfReturnToSeatResponseAndRejected.ExecuteAsync(httpContext).ConfigureAwait(false);
                 
                 // Have to flush outgoing messages just in case Marten did nothing because of https://github.com/JasperFx/wolverine/issues/536
                 await Wolverine.Persistence.FlushOutgoingMessages.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
+
+                Hoss.Features.TurnTimes.AfterCommit(stream_game.Aggregate, events, _turnMetrics);
             }
             catch (JasperFx.Events.StreamLockedException streamLockedException)
             {

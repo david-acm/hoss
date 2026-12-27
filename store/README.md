@@ -1,8 +1,8 @@
 # App Store listing kit
 
 The text and pictures for Hoss's App Store page, versioned here so a change is reviewed like code. **The owner edits
-and uploads them**; nothing in this folder is sent to Apple by CI. The privacy answers (App Privacy) are drafted in
-[`docs/ios-release.md`](../docs/ios-release.md#app-privacy-draft-for-the-owner-not-submitted).
+and uploads them**; nothing in this folder is sent to Apple by CI. The published privacy answers (App Privacy) are in
+[`docs/ios-release.md`](../docs/ios-release.md#app-privacy-published).
 
 ## What goes where in App Store Connect
 

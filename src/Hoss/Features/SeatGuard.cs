@@ -11,6 +11,8 @@ namespace Hoss.Features;
 /// It runs after <c>[WriteAggregate]</c> loaded the game, so it checks against the stream's own seats. A player who
 /// is not seated passes through to the decider's 400 (<see cref="PlayerNotInGame"/>), and a game that does not exist
 /// (a null game: the guard runs before the 404 check) to the 404: there is no seat to protect.
+/// A move that takes a body has it read first, so one that can't be read is a 400 whoever sends it: it says nothing
+/// about the seat, and nothing runs then either.
 /// </summary>
 public static class SeatGuard
 {
