@@ -491,7 +491,8 @@ stage that shows the hand; RESET (`StatusLine Arranged`, over the hand's right e
 only: `Game.razor` holds the order of one hand (`_order`; both `Hand`s draw it), never sent, never stored. The rules are pure in
 `Table/HandOrder` (`Arrange`, `Move`, `IsAutomatic`); `wwwroot/hoss-hand-drag.js` drags: `translate` only (the cards' states use
 `transform`), names the cards rather than holding elements (Blazor draws them anew as your turn comes), swallows the click
-of any press that moved, waits only for a card's entrance (never the coach's endless glow), and calls `Hand.Arrange` once the
+of any press that moved, waits only for a card's entrance (never the coach's endless glow), puts its offsets back when the page rewrites a card's
+`style` (a dealt card loses its `--motion-i` as the bidding ends), and calls `Hand.Arrange` once the
 card has landed; an answer lost with the connection is waited for 2 s, then the cards slide back. The hand's cards are keyed, and an element that moves in
 the page plays its CSS animation again, so a hand that was moved is never `dealt` again (`HandDealMotion`). While a hand has
 `data-dragging`, `hoss-card-motion.js` leaves it alone; both slide cards through its `hossMotion.slideHand`. Without a pointer:
