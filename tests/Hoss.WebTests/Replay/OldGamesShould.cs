@@ -38,7 +38,7 @@ public class OldGamesShould(AppFixture fixture) : IntegrationTest(fixture)
     await Host.Services.GetRequiredService<IDocumentStore>().Advanced.RebuildSingleStreamAsync<HossGame>(stored.Stream);
 
     (await EventsOf(GameIdOf(stored))).Should().HaveCount(stored.Events.Count, "the store leaves out an event whose class it does not find");
-    Differences.Between(stored.FinalState, await SnapshotRowAsync(stored.Stream)).Should().BeEmpty();
+    Differences.Between(stored.FinalState, await SnapshotRowAsync(stored.Stream), Samples.FieldsKept(sample)).Should().BeEmpty();
   }
 
   [Theory, MemberData(nameof(Stopped))]
@@ -76,7 +76,8 @@ public class OldGamesShould(AppFixture fixture) : IntegrationTest(fixture)
   public async Task Be_what_the_database_holds()
   {
     // The samples are written without a database. This is why that is enough: stored for real, the rows hold the same.
-    var stored = Samples.Load("2026-12-26/whole-game");
+    const string sample = "2026-12-26/whole-game";
+    var stored = Samples.Load(sample);
     await PutAsync(stored, snapshot: false);
     var events = await EventsOf(GameIdOf(stored));
     await _app.ResetAsync();
@@ -89,8 +90,8 @@ public class OldGamesShould(AppFixture fixture) : IntegrationTest(fixture)
 
     var rows = await RowsAsync("SELECT type, dotnet_type, data FROM hoss.pc_events WHERE stream_id = @stream ORDER BY version", stored.Stream);
     rows.Select(r => (r[0], r[1])).Should().Equal(stored.Events.Select(e => (e.Alias, stored.DotNetTypes[e.Alias])));
-    rows.Zip(stored.Events).SelectMany(e => Differences.Between(JsonNode.Parse(e.Second.Data), JsonNode.Parse(e.First[2]))).Should().BeEmpty();
-    Differences.Between(stored.FinalState, await SnapshotRowAsync(stored.Stream)).Should().BeEmpty();
+    rows.Zip(stored.Events).SelectMany(e => Differences.Between(JsonNode.Parse(e.Second.Data), JsonNode.Parse(e.First[2]), Samples.EventFieldsKept(sample), e.Second.Alias)).Should().BeEmpty();
+    Differences.Between(stored.FinalState, await SnapshotRowAsync(stored.Stream), Samples.FieldsKept(sample)).Should().BeEmpty();
   }
 
   private static int GameIdOf(StoredSample sample) => sample.FinalState["gameId"]!.GetValue<int>();

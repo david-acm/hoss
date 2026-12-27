@@ -32,6 +32,10 @@ onto that commit and fitting `SampleMoves.cs` to its deciders.
 
 ## When a test fails
 
-The change would lose or alter stored games. Keep the old shape readable (a V2 event beside V1, a fold of both, the old
-name still found) rather than changing the sample. A rule change that should also change how an old game reads is the
-owner's decision, and goes in `KnownDifferences.cs` with its reason.
+The change would lose or alter stored games. Keep the old shape readable (a V2 event beside V1, a fold of both) rather
+than changing the sample. A rule change that should also change how an old game reads is the owner's decision, and goes in
+`KnownDifferences.cs` with its reason.
+
+**Leave the event classes, their namespace and `HossGame` where they are in a refactor**: the store finds them by name. If
+an event class must move or be renamed, register an upcast from its alias (`opts.Events.Upcast<TEvent>("trick_won", ...)` in
+`CritterStack.cs`), which the store asks first, and make `HossStore.TypeOf` ask it too.

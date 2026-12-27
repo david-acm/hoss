@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using JasperFx.Events;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,7 @@ namespace Hoss.Tests.Replay;
 /// The event store as production configures it (<c>AddHoss</c>), without a database: how it writes an event or a saved
 /// game as JSON, the names it stores with them, and the class it reads a stored event back into. It never connects.
 /// </summary>
-public sealed class HossStore : IDisposable
+public sealed partial class HossStore : IDisposable
 {
   private readonly ServiceProvider _services;
   private readonly StoreOptions _options;
@@ -49,7 +50,8 @@ public sealed class HossStore : IDisposable
 
   /// <summary>
   /// The class a stored event is read into. The store looks it up by the stored .NET type, not by the alias, and
-  /// <b>leaves an event out without an error</b> when it finds none: null here is an event lost.
+  /// <b>leaves an event out without an error</b> when it finds none: null here is an event lost. An upcast registered for the
+  /// alias would come first; Hoss has none, and the first one needs a line here.
   /// </summary>
   public Type? TypeOf(string dotNetType) => _options.EventGraph.ResolveEventType(dotNetType);
 
@@ -62,6 +64,12 @@ public sealed class HossStore : IDisposable
     var session = _services.GetRequiredService<IDocumentStore>().QuerySession();   // holds nothing: it never connected
     return session.ToSql(session.Query<T>());
   }
+
+  /// <summary>The table a query reads: <c>[hoss].[pc_doc_hossgame]</c>. How the rest of it is worded is the store's own affair.</summary>
+  public static string TableIn(string query) => Table().Match(query).Groups["table"].Value;
+
+  [GeneratedRegex(@"FROM\s+(?<table>\S+)", RegexOptions.IgnoreCase)]
+  private static partial Regex Table();
 
   /// <summary>An event as a projection receives it.</summary>
   public static IEvent<T> Wrap<T>(T data, string streamKey, DateTimeOffset at) where T : notnull =>

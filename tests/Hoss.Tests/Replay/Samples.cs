@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+
 namespace Hoss.Tests.Replay;
 
 /// <summary>The recorded samples: <c>Replay/Samples/&lt;release&gt;/&lt;name&gt;.json</c> (README.md there says what each release is).</summary>
@@ -19,6 +22,23 @@ public static class Samples
   public static bool IsFeedback(string name) => name.Contains("/feedback-", StringComparison.Ordinal);
 
   public static StoredSample Load(string name) => StoredSample.Parse(File.ReadAllText(Path.Join(Folder, $"{name}.json")));
+
+  private static readonly ConcurrentDictionary<(string Release, bool Feedback, bool Events), IReadOnlySet<string>> Kept = new();
+
+  /// <summary>The fields of the saved document that this sample's version kept: all that are filled in anywhere in its samples.</summary>
+  public static IReadOnlySet<string> FieldsKept(string sample) => FieldsOf(sample, events: false, e => Differences.Fields(e.State));
+
+  /// <summary>The same for its events' data, each under the event's alias: <c>bid_placed.answerSeconds</c>.</summary>
+  public static IReadOnlySet<string> EventFieldsKept(string sample) =>
+    FieldsOf(sample, events: true, e => Differences.Fields(JsonNode.Parse(e.Data), e.Alias));
+
+  private static IReadOnlySet<string> FieldsOf(string sample, bool events, Func<StoredEvent, IEnumerable<string>> fields)
+  {
+    var release = sample[..(sample.IndexOf('/') + 1)];
+    return Kept.GetOrAdd((release, IsFeedback(sample), events), kept => All
+      .Where(name => name.StartsWith(kept.Release, StringComparison.Ordinal) && IsFeedback(name) == kept.Feedback)
+      .SelectMany(name => Load(name).Events.SelectMany(fields)).ToHashSet());
+  }
 
   /// <summary>The made-up seat token of a sample's player.</summary>
   public static string TokenOf(string name) => $"sample-token-of-{name}";

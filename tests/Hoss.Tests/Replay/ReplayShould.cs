@@ -1,10 +1,14 @@
 using System.Text.Json.Nodes;
 using Hoss.Domain;
 using Hoss.Domain.Bots;
+using Hoss.Features;
 using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
+using Hoss.Features.GetGame;
 using Hoss.Features.ReturnToSeat;
+using Hoss.Keys;
+using Wolverine.Util;
 using static Hoss.Domain.HossEvents;
 
 namespace Hoss.Tests.Replay;
@@ -32,7 +36,7 @@ public class ReplayShould
     // Written back, an event holds all it was stored with: a renamed field would come back empty or at its default.
     var stored = Samples.Load(sample);
     var lost = stored.Events.SelectMany((e, i) =>
-      Differences.Between(JsonNode.Parse(e.Data), Store.WriteObject(Read(stored, e))).Select(d => $"event {i + 1} ({e.Alias}) {d}"));
+      Differences.Between(JsonNode.Parse(e.Data), Store.WriteObject(Read(stored, e)), Samples.EventFieldsKept(sample), e.Alias).Select(d => $"event {i + 1}: {d}"));
 
     lost.Should().BeEmpty();
   }
@@ -63,7 +67,12 @@ public class ReplayShould
     {
       var game = saved is null ? null : Store.Read<HossGame>(saved.State.ToJsonString());
       if (game is not null)
-        different.AddRange(Differences.Between(saved!.State, Store.WriteObject(game)).Select(d => $"loaded at version {game.Version}: {d}"));
+      {
+        different.AddRange(Differences.Between(saved!.State, Store.WriteObject(game), Samples.FieldsKept(sample)).Select(d => $"loaded at version {game.Version}: {d}"));
+        foreach (var player in game.Players)
+          GameView.For(game, player.Id).Players.Should().HaveCount(game.Players.Count, "every player can still open the game");
+      }
+
       foreach (var e in save)
       {
         game = Fold(game, stored, e);
@@ -106,7 +115,7 @@ public class ReplayShould
   {
     var today = Samples.IsFeedback(sample) ? Store.QueryFor<FeedbackNote>() : Store.QueryFor<HossGame>();
 
-    today.Should().Be(Samples.Load(sample).Query, "the table is named after the class: a renamed one reads a new, empty table");
+    HossStore.TableIn(today).Should().Be(HossStore.TableIn(Samples.Load(sample).Query), "the table is named after the class: a renamed one reads a new, empty table");
   }
 
   [Theory, MemberData(nameof(Samples.Feedback), MemberType = typeof(Samples))]
@@ -121,8 +130,17 @@ public class ReplayShould
       var other => throw new InvalidOperationException($"No feedback note is built from {other.GetType().Name}."),
     };
 
-    Differences.Between(stored.FinalState, Store.WriteObject(rebuilt)).Should().BeEmpty();
+    Differences.Between(stored.FinalState, Store.WriteObject(rebuilt), Samples.FieldsKept(sample)).Should().BeEmpty();
     Store.Read<FeedbackNote>(stored.FinalState.ToJsonString()).Should().Be(rebuilt, "the inbox's saved note reads as the one made from its event");
+  }
+
+  [Fact]
+  public void Keep_the_names_of_what_else_waits_in_the_database()
+  {
+    // Not games, so in no sample: the keys that protect the players' pages, and the messages that wait through a restart.
+    HossStore.TableIn(Store.QueryFor<ProtectionKey>()).Should().Be("[hoss].[pc_doc_protectionkey]");
+    typeof(GameChanged).ToMessageTypeName().Should().Be("Hoss.Features.GameChanged");
+    typeof(BotTurn).ToMessageTypeName().Should().Be("Hoss.Features.Bots.BotTurn");
   }
 
   private static object Read(StoredSample sample, StoredEvent e) => Store.Read(Store.TypeOf(sample.DotNetTypes[e.Alias])!, e.Data);
@@ -134,7 +152,7 @@ public class ReplayShould
   private static IEnumerable<string> Changed(string sample, StoredSample stored, StoredEvent after, HossGame game)
   {
     var midMove = game.Version < stored.Events.Count && stored.Events[(int)game.Version].Save == after.Save;
-    return Differences.Between(after.State, Store.WriteObject(game))
+    return Differences.Between(after.State, Store.WriteObject(game), Samples.FieldsKept(sample))
       .Where(d => !KnownDifferences.Explain(sample, after, midMove, d[..d.IndexOf(':')]))
       .Select(d => $"after event {game.Version} ({after.Alias}) {d}");
   }
