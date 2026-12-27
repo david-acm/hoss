@@ -1,4 +1,179 @@
-// Arranging your hand by dragging a card (Components/Hand).
-export function attach() {
-  throw new Error('not implemented');
+// Arranging your hand (Components/Hand): drag a card with a mouse, a finger or a pen and drop it in a new place. One path of
+// pointer events for all three and the iOS app's web view (HTML5 drag-and-drop doesn't work on touch). A press only becomes
+// a drag once it has moved a little, so a tap stays a tap, and the click that ends a drag is swallowed: a drag never chooses
+// or plays a card. The cards are moved with `translate` alone (their states use `transform`), so the page keeps its layout
+// until the drop has landed; then .NET is told the new order (Hand.Arrange), and as Blazor draws the cards in it, the
+// translates are taken off in the same frame. While a hand is dragged (data-dragging) hoss-card-motion.js leaves it alone.
+
+const slack = { mouse: 5, touch: 10, pen: 10 };   // how far a press moves before it is a drag, px
+const above = { mouse: 6, touch: 22, pen: 6 };    // the lifted card sits this far above its press, so a finger doesn't hide it
+const margin = 4;                                 // and this far inside the screen's edges, so nothing ever scrolls
+const forgetClick = 400;                          // ms after a drop in which its click may still come
+
+const names = cards => cards.map(card => card.dataset.testid);
+const same = (a, b) => a.length === b.length && a.every((name, i) => name === b[i]);
+
+/** Makes the cards of `hand` movable; `owner` (the Hand component) hears of each new order. Returns { dispose }. */
+export function attach(hand, owner) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const slot = [...hand.children].find(el => el.dataset.testid === 'hand-slot');
+  const listening = new AbortController();
+  let press = null;     // a card held down that hasn't moved enough yet
+  let drag = null;      // the card in the air, or just dropped and waiting for the page to draw it in its place
+  let swallow = false;  // the click that ends a drag is no tap
+  let forget = 0;
+
+  const cardsOf = () => [...hand.children].filter(el => el.dataset.testid?.startsWith('card-'));
+  // Being dealt, or landing from the partner: it isn't in the hand yet.
+  const flying = card => card.getAnimations().some(a => a.animationName && a.playState === 'running');
+  // Where card i lies while the lifted one would land at drag.to: the ones between make room by one place.
+  const placeOf = i => {
+    const { from, to } = drag;
+    return i === from ? to : i > from && i <= to ? i - 1 : i < from && i >= to ? i + 1 : i;
+  };
+  const offsetOf = i => (i === drag.from && !drag.dropped ? drag.at : { x: drag.lefts[placeOf(i)] - drag.lefts[i], y: 0 });
+
+  function lift(e) {
+    const cards = cardsOf();
+    const from = names(cards).indexOf(press.name);
+    if (from < 0 || cards.some(flying)) return;
+    const box = hand.getBoundingClientRect();
+    drag = {
+      id: press.id, pointer: press.pointer, x: press.x, y: press.y, from, to: from, at: { x: 0, y: 0 }, dropped: false,
+      names: names(cards), lefts: cards.map(card => card.offsetLeft),
+      left: box.left, top: box.top + cards[from].offsetTop, width: cards[from].offsetWidth, height: cards[from].offsetHeight,
+    };
+    press = null;
+    swallow = true;
+    clearTimeout(forget);
+    // The moves keep coming to the hand, wherever the pointer goes and even as Blazor replaces the card under it.
+    try { hand.setPointerCapture(drag.id); } catch { /* the pointer has just gone: its end comes by itself */ }
+    hand.dataset.dragging = '';
+    Object.assign(slot.style, { top: `${cards[from].offsetTop}px`, width: `${drag.width}px`, height: `${drag.height}px` });
+    follow(e);
+  }
+
+  function follow(e) {
+    const within = (value, low, high) => Math.max(low, Math.min(high, value));
+    drag.at = {
+      x: within(e.clientX - drag.x, margin - drag.left - drag.lefts[drag.from], window.innerWidth - margin - drag.width - drag.left - drag.lefts[drag.from]),
+      y: within(e.clientY - drag.y - (above[drag.pointer] ?? above.touch), margin - drag.top, window.innerHeight - margin - drag.height - drag.top),
+    };
+    const x = drag.lefts[drag.from] + drag.at.x;
+    drag.to = drag.lefts.reduce((best, left, i) => (Math.abs(left - x) < Math.abs(drag.lefts[best] - x) ? i : best), 0);
+    draw();
+  }
+
+  /** Puts every card where the drag has it. The cards may be new elements: Blazor draws them anew as your turn comes. */
+  function draw() {
+    cardsOf().forEach((card, i) => {
+      const { x, y } = offsetOf(i);
+      card.style.translate = x || y ? `${x}px ${y}px` : '';
+      if (i === drag.from) card.dataset.lifted = drag.dropped ? 'landing' : '';
+    });
+    slot.style.left = `${drag.lefts[drag.to]}px`;
+  }
+
+  /** Lets go of the card over place `to`: it glides there, and once it has landed the page hears of a new order. */
+  function drop(to) {
+    const dropped = drag;
+    dropped.to = to;
+    dropped.dropped = true;
+    draw();
+    forget = setTimeout(() => { swallow = false; }, forgetClick);
+    const glide = reduced.matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hoss-motion-quick')) || 0;
+    setTimeout(() => {
+      if (drag !== dropped) return;   // the hand changed meanwhile
+      if (to === dropped.from) return end();
+      const order = [];
+      dropped.names.forEach((name, i) => { order[placeOf(i)] = name.slice('card-'.length); });
+      // Drawn in its new order before the answer comes (changed); if it wasn't, the page didn't take it.
+      const back = () => { if (drag === dropped) slideFromHere(); };
+      owner.invokeMethodAsync('Arrange', order).then(back, back);
+    }, glide);
+  }
+
+  /** Takes the drag off the hand: the cards lie where the page has them. */
+  function end() {
+    drag = null;
+    delete hand.dataset.dragging;
+    cardsOf().forEach(card => {
+      card.style.translate = '';
+      delete card.dataset.lifted;
+    });
+  }
+
+  /** Ends the drag, each card sliding from where it was on the screen (none that is already in its place). */
+  function slideFromHere() {
+    const from = new Map(drag.names.map((name, i) => {
+      const { x, y } = offsetOf(i);
+      return [name, { left: drag.left + drag.lefts[i] + x, dy: y }];
+    }));
+    end();
+    window.hossMotion?.slideHand(from);
+  }
+
+  const cancel = () => {
+    press = null;
+    if (drag && !drag.dropped) drop(drag.from);
+  };
+
+  const on = (target, type, fn, capture = false) => target.addEventListener(type, fn, { capture, signal: listening.signal });
+
+  on(window, 'pointerdown', e => {
+    if (!e.isPrimary) return;   // a second finger changes nothing
+    swallow = false;
+    cancel();   // a drag whose end never came
+    const card = e.button === 0 && hand.contains(e.target) ? e.target.closest('[data-testid^="card-"]') : null;
+    if (card) press = { id: e.pointerId, pointer: e.pointerType, name: card.dataset.testid, x: e.clientX, y: e.clientY };
+  }, true);
+
+  on(window, 'pointermove', e => {
+    if (drag && !drag.dropped && e.pointerId === drag.id) follow(e);
+    // Not while the last drop is on its way to the page: the card is lifted as soon as it is there.
+    else if (!drag && press?.id === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > (slack[press.pointer] ?? slack.touch)) lift(e);
+  });
+
+  on(window, 'pointerup', e => {
+    if (press?.id === e.pointerId) press = null;
+    if (drag && !drag.dropped && e.pointerId === drag.id) drop(drag.to);
+  });
+
+  const lost = e => {
+    if (e.pointerId === (drag ?? press)?.id) cancel();
+  };
+  on(window, 'pointercancel', lost);
+  // The hand's own: a finger is captured by the card it touched, which loses it to the hand as the drag starts.
+  on(hand, 'lostpointercapture', e => { if (e.target === hand) lost(e); });
+  on(window, 'blur', cancel);
+  on(document, 'visibilitychange', () => { if (document.hidden) cancel(); });
+  on(window, 'keydown', e => { if (e.key === 'Escape') cancel(); });
+  on(window, 'resize', () => {
+    press = null;
+    if (drag) end();   // every place has moved
+  });
+
+  on(window, 'click', e => {
+    if (!swallow) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  // The page drew the hand anew. The same cards in the same order (your turn came, so they take taps now): the drag goes on.
+  // Otherwise it is over: the order it asked for is there, or a card came or went.
+  const changes = new MutationObserver(() => {
+    if (!drag) return;
+    if (same(names(cardsOf()), drag.names)) draw();
+    else slideFromHere();
+  });
+  changes.observe(hand, { childList: true });
+
+  return {
+    dispose() {
+      listening.abort();
+      changes.disconnect();
+      clearTimeout(forget);
+      if (drag) end();
+    },
+  };
 }

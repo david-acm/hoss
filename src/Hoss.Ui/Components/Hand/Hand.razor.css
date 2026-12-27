@@ -42,3 +42,65 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The cards can be dragged into another order (hoss-hand-drag.js): a finger on them never scrolls, selects or calls up the
+   phone's menu. */
+.hand.movable ::deep > .playing-card {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (hover: hover) {
+  .hand.movable ::deep > span.playing-card {
+    cursor: grab;
+  }
+}
+
+.hand[data-dragging] {
+  z-index: 6;   /* the card in the air passes over the table and its buttons */
+}
+
+.hand[data-dragging] ::deep > .playing-card {
+  cursor: grabbing;
+  transition: translate var(--hoss-motion-quick) var(--hoss-motion-ease-out), scale var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+/* In the air: larger, ringed, on top, and right under the pointer (only its size eases). */
+.hand[data-dragging] ::deep > .playing-card[data-lifted] {
+  z-index: 3;
+  scale: 1.14;
+  box-shadow: var(--hoss-ring), var(--hoss-card-shadow);
+  transition: scale var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+/* Let go: it glides into its place, down to size. */
+.hand[data-dragging] ::deep > .playing-card[data-lifted="landing"] {
+  scale: 1;
+  transition: translate var(--hoss-motion-quick) var(--hoss-motion-ease-out), scale var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+}
+
+/* Where it would land. */
+.slot {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--hoss-ring-colour);
+  border-radius: var(--hoss-radius-card);
+  opacity: .75;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hand[data-dragging] .slot {
+  visibility: visible;
+}
+
+/* The card still follows the pointer; the others change places without sliding. */
+@media (prefers-reduced-motion: reduce) {
+  .hand[data-dragging] ::deep > .playing-card,
+  .hand[data-dragging] ::deep > .playing-card[data-lifted],
+  .hand[data-dragging] ::deep > .playing-card[data-lifted="landing"] {
+    transition: none;
+  }
+}

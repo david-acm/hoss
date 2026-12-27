@@ -98,6 +98,15 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     likely meant for the moment before (to let the card go), so it neither plays the card nor undoes the choice: the card
     says "Tap again" and the next tap plays it (PLAY has no such wait); nothing of a choice is sent
     to the game's server commands, the hub or the other players; the partner sitting out a Hoss chooses nothing.
+- **Arranging your cards** (owner, 2026-12-27, #498, from two mockup videos: "build the drag straight away one"). A card in
+  your hand lifts as soon as the finger or mouse has moved a little, and the others make room. A drag never plays or chooses
+  a card; a tap works as before. RESET, a small pill at the right of the status line, shows only while your order differs
+  from the automatic one. Your order stays when trump is named (RESET then gives the trump-first order), goes with the next
+  deal, and is lost when the page reloads: nothing is stored or sent.
+  - *Implementation choices (not owner decisions):* a finger moves 10 px before the card lifts, a mouse 5; the card received
+    in a Hoss swap joins at the right end of an arranged hand (an untouched hand sorts it in, as before); where the
+    status line is short of room RESET is its icon alone; keyboard and screen readers get a button, "Arrange your cards", and a slider for each card,
+    out of sight otherwise.
 - **Hoss swap is one move.**
   - The ask defaults to the best trump ("ASK CY FOR THE BEST ♠"), so the lone player normally only taps the
     card to give up. One button confirms both: "ASK FOR BEST ♠ & GIVE UP 9♦". A quiet "Ask for something

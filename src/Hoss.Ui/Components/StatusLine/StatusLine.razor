@@ -4,7 +4,7 @@
    the table waits for ("Waiting for Dee to bid"); under it one smaller line (who is winning the trick, or
    what your move needs). Both announced politely to screen readers. *@
 
-<div class="status-line">
+<div class="status-line @(Arranged ? "arranged" : "")">
   @if (Name is not null && Fan is not null)
   {
     @* Quick reactions: your badge is a button that opens the fan of reactions above it. It looks pressable (raised, a
@@ -46,6 +46,23 @@
       <span class="detail" aria-live="polite" data-testid="status-detail"><SuitText Text="@Detail" /></span>
     }
   </div>
+  @if (Arranged)
+  {
+    @* Your cards are in an order of your own: back to the automatic one. Where the line has no room its word drops out of
+       sight and the icon stands alone (StatusLine.razor.css); the label says it all. *@
+    <div class="wing">
+      <button type="button" class="reset" data-testid="reset-order" aria-label="@W.Table.ResetOrderLabel" @onclick="OnResetOrder">
+        <span class="face">
+          <span class="dot">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4v6h6" /><path d="M4.6 10A8 8 0 1 1 4 14" />
+            </svg>
+          </span>
+          <span class="word">@W.Table.ResetOrder</span>
+        </span>
+      </button>
+    </div>
+  }
 </div>
 
 @code {

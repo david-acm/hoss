@@ -30,6 +30,10 @@ Copy the list into the release's issue or PR, tick each box, and note the device
 - [ ] **Do:** PLAY WITH BOTS, pick MEDIUM, play until the first hand is scored.
   **Expect:** the deal animates, YOUR BID / NAME TRUMP / PICK A CARD TO PLAY banners show on your moves, the bots move
   in about a second, the hand summary opens after the last trick and NEXT HAND / CONTINUE deals the next hand.
+- [ ] **Do:** drag a card to another place in your hand, also as your turn comes and with a second finger down; drag one up
+  over the felt and let go; then tap RESET.
+  **Expect:** the card follows the finger from the first move and the others make room; no card is ever played or chosen by
+  a drag, nothing scrolls or selects, a tap still plays; RESET brings the automatic order back and goes away.
 
 ## 3. Invite and the share sheet
 
@@ -83,6 +87,9 @@ App Review tests on an IPv6-only network, so the app must work there.
   **Expect:** the seats, the teams, INVITE, + ADD BOT and I'M READY are read and work.
 - [ ] **Do:** the table with VoiceOver: bid, name trump, play a card.
   **Expect:** the status line, the bid pad, the trump choice and your cards (rank and suit) are read and can be played.
+- [ ] **Do:** at the table with VoiceOver, after your cards: "Arrange your cards", double-tap, then swipe up or down on a
+  card's slider.
+  **Expect:** the card moves one place a swipe, and its new place ("place 3 of 6") is read.
 
 ## 9. A Spanish-language device
 
