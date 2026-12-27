@@ -1,3 +1,5 @@
+using Hoss.Domain;
+
 namespace Hoss.Ui.Table;
 
 /// <summary>
@@ -36,6 +38,8 @@ public sealed class CelebrationStage
   {
     var before = _seen;
     _seen = view;
+    if (_waiting is { } old && view is not null && !IsStillNews(old, view))
+      (_waiting, ShoutsHeldOn) = (null, null);
     if (view is null || !reactions || Celebrations.For(before, view, _last) is not { } cue)
       return;
 
@@ -66,6 +70,14 @@ public sealed class CelebrationStage
 
   /// <summary>The won game's celebration is over (its time, or a tap).</summary>
   public void GameDone() => _gameDone = true;
+
+  /// <summary>Its hand is the last one scored, or the next one was just dealt. Later than that, it is a catch-up.</summary>
+  private static bool IsStillNews(CelebrationCue cue, TableView view) => view.Stage switch
+  {
+    GameStage.ReadyToDeal => view.Game.LastHand?.HandNumber == cue.Hand,
+    GameStage.Bidding => view.Game.HandNumber == cue.Hand + 1,
+    _ => false,
+  };
 
   private static bool IsFor(CelebrationCue? cue, HandEndWait? wait) =>
     cue is not null && wait is { Then: HandEndStep.OpenSummary } && wait.Number == cue.Hand;
