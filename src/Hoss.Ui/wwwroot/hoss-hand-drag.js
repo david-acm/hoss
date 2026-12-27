@@ -118,7 +118,7 @@ export function attach(hand, owner) {
     if (drag && !drag.dropped) drop(drag.from);
   };
 
-  const on = (target, type, fn, capture = false) => target.addEventListener(type, fn, { capture, signal: listening.signal });
+  const on = (target, type, fn, options) => target.addEventListener(type, fn, { ...options, signal: listening.signal });
 
   on(window, 'pointerdown', e => {
     if (!e.isPrimary) return;   // a second finger changes nothing
@@ -126,7 +126,7 @@ export function attach(hand, owner) {
     cancel();   // a drag whose end never came
     const card = e.button === 0 && hand.contains(e.target) ? e.target.closest('[data-testid^="card-"]') : null;
     if (card) press = { id: e.pointerId, pointer: e.pointerType, name: card.dataset.testid, x: e.clientX, y: e.clientY };
-  }, true);
+  }, { capture: true });
 
   on(window, 'pointermove', e => {
     if (drag && !drag.dropped && e.pointerId === drag.id) follow(e);
@@ -138,6 +138,14 @@ export function attach(hand, owner) {
     if (press?.id === e.pointerId) press = null;
     if (drag && !drag.dropped && e.pointerId === drag.id) drop(drag.to);
   });
+
+  // The finger of a drag is the drag's alone: else the browser takes a quick one for a flick and swallows the tap after it.
+  // Asked of the touched card too: its moves go on coming to it, and only to it, when Blazor has replaced it.
+  const keep = e => {
+    if (drag && !drag.dropped && e.cancelable) e.preventDefault();
+  };
+  on(hand, 'touchmove', keep, { passive: false });
+  on(hand, 'touchstart', e => on(e.target, 'touchmove', keep, { passive: false }), { passive: true });
 
   const lost = e => {
     if (e.pointerId === (drag ?? press)?.id) cancel();
@@ -157,7 +165,7 @@ export function attach(hand, owner) {
     if (!swallow) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-  }, true);
+  }, { capture: true });
 
   // The page drew the hand anew. The same cards in the same order (your turn came, so they take taps now): the drag goes on.
   // Otherwise it is over: the order it asked for is there, or a card came or went.
