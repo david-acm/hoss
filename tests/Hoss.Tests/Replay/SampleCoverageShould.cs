@@ -16,6 +16,13 @@ public class SampleCoverageShould
 {
   private const string NewOrRenamed = "all that is stored is in a sample. New? Record today's games (Samples/README.md). Renamed? Stored games have the old name: keep it";
 
+  /// <summary>
+  /// What today's code reads but does not store yet, the first of two deploys (docs/deploy-overlap.md): an event's class
+  /// (<c>TrickWon</c>), a stored field (<c>HossGame.trump</c>) or a name of a stored enum (<c>Bid.Hoss</c>). The pull request that starts
+  /// to store it takes it out again.
+  /// </summary>
+  private static readonly string[] NotStoredYet = [];
+
   private static readonly HossStore Store = HossStore.Instance;
 
   private static readonly Lazy<IReadOnlyList<StoredSample>> All = new(() => [.. Samples.All.Select(Samples.Load)]);
@@ -26,7 +33,8 @@ public class SampleCoverageShould
     .. typeof(HossEvents).Assembly.GetTypes()
       .Where(t => t is { IsClass: true, IsAbstract: false, IsNestedPublic: true } && t.DeclaringType!.DeclaringType is { } events
         && events.Name.EndsWith("Events", StringComparison.Ordinal))
-      .Union(HossStore.Instance.KnownEvents.Where(t => t.Assembly == typeof(HossEvents).Assembly)),
+      .Union(HossStore.Instance.KnownEvents.Where(t => t.Assembly == typeof(HossEvents).Assembly))
+      .Where(t => !NotStoredYet.Contains(t.Name)),
   ];
 
   [Fact]
@@ -54,7 +62,7 @@ public class SampleCoverageShould
     var missing = stored.SelectMany(s => Missing(s.Type, [.. s.Values], s.Type.Name, names)).ToList();
     missing.AddRange(names.SelectMany(e => Enum.GetNames(e.Key).Except(e.Value).Select(name => $"{e.Key.Name}.{name}")));
 
-    missing.Should().BeEmpty(NewOrRenamed);
+    missing.Except(NotStoredYet).Should().BeEmpty(NewOrRenamed);
   }
 
   /// <summary>The fields of <paramref name="type"/>, and of the objects in it, that no recorded value has; collects the enum names met on the way.</summary>

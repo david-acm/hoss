@@ -445,7 +445,7 @@ jobs:
           - shard: 1   # ~107 s
             chaos_classes: BotTableStallShould
           - shard: 2   # ~104 s
-            chaos_classes: DatabaseFaultsShould ConnectionsShould
+            chaos_classes: DatabaseFaultsShould ConnectionsShould DeployOverlapShould
           - shard: 3   # ~108 s
             chaos_classes: ConcurrencyStormShould GameChangedDeliveryShould SeatRacesShould OrderingShould ChaosHostShould ChaosPlayerShould ChaosSeamsShould ChaosIsolationShould
     env:
@@ -457,7 +457,10 @@ jobs:
       # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
       QUARANTINE: ${{ needs.changes.outputs.quarantine }}
     steps:
+      # Two commits: on a PR the merge commit and its first parent, the version it replaces (below).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -479,6 +482,14 @@ jobs:
 
       - name: Build integration tests
         run: dotnet build tests/Hoss.WebTests -c Release
+
+      # DeployOverlapShould runs the version this PR replaces beside the PR's own, as a deploy does (docs/deploy-overlap.md).
+      - name: Build the previous version's server
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        run: |
+          set -o pipefail
+          dll="$(bash tests/scripts/previous-server.sh "$RUNNER_TEMP/previous" 'HEAD^1' | tee /dev/stderr | tail -n 1)"
+          echo "HOSS_PREVIOUS_SERVER=$dll" >> "$GITHUB_ENV"
 
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait

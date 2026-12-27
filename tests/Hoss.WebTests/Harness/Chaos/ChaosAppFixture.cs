@@ -31,6 +31,9 @@ public sealed class ChaosAppFixture : IAsyncLifetime
   private TimeSpan _botDelay = TimeSpan.Zero;
   private TimeSpan _dealDelay = TimeSpan.Zero;
 
+  /// <summary>The container's SQL Server, for a test that opens its own connection or starts another server on it.</summary>
+  public string ConnectionString => _connectionString;
+
   /// <summary>The host the players' ingress reaches (the one <see cref="RestartAsync"/> and <see cref="KillAsync"/> replace).</summary>
   public IAlbaHost Host { get; private set; } = null!;
 
