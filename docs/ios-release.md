@@ -296,6 +296,9 @@ A line that does not hold is fixed before the submission, or said in the issue w
 
    The PR's **App API compatibility** step then checks the server against that build.
 
+   In the same PR, record the games today's server stores, so later code keeps reading them (one command:
+   [`Replay/Samples`](../tests/Hoss.Tests/Replay/Samples/README.md#record-todays-version)).
+
 7. **When a new version (a new `IOS_MARKETING_VERSION`) goes live in the App Store**, raise `AppVersionCeiling.Released`
    (`src/Hoss/Features/GetAppVersion/AppVersionCeiling.cs`) to it in the same PR as step 6. Until then the server
    ignores any `Hoss:IosVersion:Recommended` / `Mandatory` above the old one ([update prompts](#update-prompts-363)).
