@@ -1,0 +1,44 @@
+@namespace Hoss.Ui.Components
+@* Arranging your hand without dragging: out of sight, for the keyboard and screen readers. One button, so the way to
+   the table's actions gets one stop longer, not six; it opens a slider a card, whose value is the card's place in the hand:
+   the arrow keys move it, and so does VoiceOver's swipe up or down. What has the keyboard's focus shows, above the hand.
+   The sliders keep the automatic order whatever the hand's: a reader stays on the card it is moving. *@
+
+<div class="places" role="group" aria-label="@W.Table.ArrangeCards">
+  <button type="button" class="stop" data-testid="arrange-cards" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">@W.Table.ArrangeCards</button>
+  @if (_open)
+  {
+    @foreach (var card in HandOrder.Sort(Cards, Trump))
+    {
+      var place = Cards.ToList().IndexOf(card) + 1;
+      <label class="stop" @key="card">
+        <span aria-hidden="true"><SuitText Text="@CardText.Short(card)" /> @place / @Cards.Count</span>
+        <input type="range" min="1" max="@Cards.Count" step="1" value="@place" data-testid="place-@card"
+               aria-label="@CardText.Describe(card, Trump, W.Table)" aria-valuetext="@W.Table.PlaceInHand(place, Cards.Count)"
+               @oninput="e => MoveAsync(card, e)" />
+      </label>
+    }
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  private bool _open;
+
+  /// <summary>The hand as it lies now.</summary>
+  [Parameter, EditorRequired]
+  public IReadOnlyList<Card> Cards { get; set; } = [];
+
+  [Parameter]
+  public Suit? Trump { get; set; }
+
+  /// <summary>A card goes to another place (0 = the left end).</summary>
+  [Parameter]
+  public EventCallback<(Card Card, int Place)> OnMove { get; set; }
+
+  private Task MoveAsync(Card card, ChangeEventArgs e) =>
+    int.TryParse(e.Value?.ToString(), out var place) ? OnMove.InvokeAsync((card, place - 1)) : Task.CompletedTask;
+}

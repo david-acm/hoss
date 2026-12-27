@@ -63,7 +63,7 @@ Spanish. Nothing about it is stored, logged or sent to the server.
 
 Not stored: Guided and Reactions (`GameSettings`) are per circuit and reset on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
+(measuring seats) send nothing; nor does `hoss-hand-drag.js` (arranging your cards): the order is kept by the page alone and stored nowhere. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
 `/_content/Hoss.Ui/music/<tune>.ogg` or `.m4a`, from Hoss's own server (in the iOS app, from the app's own bundle),
 only while Music is on and only after the player's first tap (the browser's rule for audio); the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link

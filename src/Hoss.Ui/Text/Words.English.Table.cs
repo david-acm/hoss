@@ -173,6 +173,11 @@ public sealed partial record Words
     BotForSeat = name => $"Bot for {name}'s seat",
     SuitIsTrump = suit => $"{suit} is trump",
     YourHand = "Your hand",
+    ResetOrder = "RESET",
+    ResetOrderLabel = "Reset your cards to the automatic order",
+    OrderIsReset = "Your cards are back in the automatic order.",
+    ArrangeCards = "Arrange your cards",
+    PlaceInHand = (place, count) => $"place {place} of {count}",
     SayToTable = "Say something to the table",
     LevelForSeat = (bot, name) => $"{bot} for {name}'s seat",
     Rank = rank => rank switch
