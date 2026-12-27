@@ -1,0 +1,47 @@
+/* Out of sight, never out of reach: a screen reader finds the button and the sliders, a finger never does, and nothing in
+   the layout moves for them. The one with the keyboard's focus shows: a pill in the room above the cards. */
+.stop {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border: 2px solid var(--hoss-ring-colour);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+label.stop:not(:focus-within),
+button.stop:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.stop input {
+  width: 96px;
+  margin: 0;
+  accent-color: var(--hoss-primary);
+}
+
+.stop:focus-visible,
+.stop input:focus-visible {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}

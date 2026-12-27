@@ -709,6 +709,29 @@
     justify-content: center;
   }
 
+  /* RESET in the right one of two equal wings, so the words stay centred: over the hand's right end (six cards and their
+     gaps, however few are left), or further out where a long line reaches that far. */
+  .game ::deep .status-line.arranged::before,
+  .game ::deep .status-line .wing {
+    content: "";
+    flex: 1 1 0;
+    margin: 0;
+  }
+
+  .game ::deep .status-line .wing {
+    min-width: auto;
+    justify-content: flex-end;
+  }
+
+  .game ::deep .status-line .wing::after {
+    content: "";
+    flex: 0 1 calc((100vw - var(--side-w) - 8px - var(--hand-card-w) * 6 - 30px) / 2 / var(--hoss-zoom));
+  }
+
+  .game ::deep .status-line .reset {
+    flex: none;
+  }
+
   .hand-row {
     grid-area: hand;
   }

@@ -99,4 +99,20 @@ public sealed class TableComponentsShould : UiTest
     cut.Find("[data-testid=status]").ClassList.Should().Contain("error");
     cut.FindAll("[data-testid=my-badge]").Should().BeEmpty("a spectator has no badge");
   }
+
+  [Fact]
+  public void OfferResetAtTheEndOfTheStatusLineOnlyForAnArrangedHand()
+  {
+    var resets = 0;
+    IRenderedComponent<StatusLine> Line(bool arranged) => Render<StatusLine>(p => p
+      .Add(s => s.Name, "Ana").Add(s => s.Text, "Waiting for Dee").Add(s => s.Arranged, arranged).Add(s => s.OnResetOrder, () => resets++));
+
+    Line(arranged: false).FindAll("[data-testid=reset-order]").Should().BeEmpty();
+    var reset = Line(arranged: true).Find(".status-line > :last-child [data-testid=reset-order]");
+    TextOf(reset).Should().Be("RESET");
+    reset.GetAttribute("aria-label").Should().Be("Reset your cards to the automatic order");
+
+    reset.Click();
+    resets.Should().Be(1);
+  }
 }

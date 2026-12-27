@@ -352,6 +352,20 @@ public sealed record TableWords
   /// <summary>The viewer's hand read out.</summary>
   public required string YourHand { get; init; }
 
+  /// <summary>The pill that puts an arranged hand back in the automatic order, and the same read out ("RESET").</summary>
+  public required string ResetOrder { get; init; }
+
+  public required string ResetOrderLabel { get; init; }
+
+  /// <summary>Read out once the hand is back in the automatic order.</summary>
+  public required string OrderIsReset { get; init; }
+
+  /// <summary>Arranging the hand without dragging (keyboard, screen reader): the button that opens it.</summary>
+  public required string ArrangeCards { get; init; }
+
+  /// <summary>(place, count): a card's place in the hand, read out as it moves: "place 2 of 6".</summary>
+  public required Func<int, int, string> PlaceInHand { get; init; }
+
   /// <summary>The quick-reaction fan read out.</summary>
   public required string SayToTable { get; init; }
 

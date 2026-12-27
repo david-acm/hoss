@@ -189,6 +189,104 @@ button.me.reacts:active {
   color: var(--hoss-text);
 }
 
+/* RESET, while your cards are in an order of your own: a quiet pill at the line's far end, a round icon and its word. It
+   gives way before anything else does: short of room the word wraps to a second row, out of sight, and the icon stands
+   alone. */
+.wing {
+  display: flex;
+  flex: 0 10000 auto;   /* all of the shrinking, down to the icon, before your name loses a letter */
+  min-width: 34px;
+  margin-left: auto;
+}
+
+.reset {
+  --edge: var(--hoss-lines);
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-clear);
+  color: var(--hoss-text);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: calc(14px * var(--hoss-label-scale));
+  letter-spacing: .04em;
+  cursor: pointer;
+  animation: reset-in var(--hoss-motion-pop) var(--hoss-motion-ease-spring);
+}
+
+.face {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  height: 34px;
+  overflow: hidden;
+}
+
+.dot,
+.word {
+  flex: none;
+  height: 34px;
+  box-sizing: border-box;
+  border: 2px solid var(--edge);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+}
+
+.dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+}
+
+/* Over the word's end of the pill, which covers the icon's half of its own round. */
+.dot svg {
+  position: relative;
+  z-index: 2;
+}
+
+.word {
+  position: relative;
+  z-index: 1;
+  margin-left: -17px;
+  padding: 0 10px 0 16px;
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  line-height: 30px;
+  white-space: nowrap;
+}
+
+/* A whole finger's reach (44 px), into the empty edges of the rows above and below. */
+.reset::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+@media (hover: hover) {
+  .reset:hover {
+    --edge: var(--hoss-text-muted);
+  }
+}
+
+.reset:active {
+  scale: .95;
+}
+
+.reset:focus-visible {
+  outline-style: none;
+  box-shadow: var(--hoss-ring);
+}
+
+@keyframes reset-in {
+  from { opacity: 0; scale: .6; }
+}
+
 /* A narrow phone (360px and so): a little smaller, so "PICK A CARD TO PLAY" keeps one line and "GIVE A CARD TO
    ALEXANDRA" its name, next to a badge that may read "CHRISTOPHER SITS OUT". */
 @media (max-width: 400px) {
@@ -294,6 +392,7 @@ button.me.reacts:active {
     transition: none;
   }
 
+  .reset,
   .me.turn::after,
   .me.arrived::after,
   .text.cue {

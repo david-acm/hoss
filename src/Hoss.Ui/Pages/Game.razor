@@ -127,7 +127,7 @@
       }
       else if (view.Stage == GameStage.Exchanging)
       {
-        <SwapPanel View="view" Ask="_swapAsk" AskChanged="ChooseAsk" />
+        <SwapPanel View="view" Ask="_swap.ChosenAsk" AskChanged="_swap.ChooseAsk" />
       }
       else if (_handEnd.Summary is null && view.Stage != GameStage.Finished)
       {
@@ -169,19 +169,20 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove && !BiddingHeld" Arrived="_moveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.ErrorIn(W) ?? SwapStatus(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
+                Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
                 Detail="@(BiddingHeld ? null : view.StatusDetail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
-                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek" />
+                Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_peek"
+                Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />
 
     <div class="hand-row" style="@(view.Seated ? DealFrom(view, view.MySeat, DealMotion) : null)">
       @if (view.Hand.Count > 0 && view.Stage == GameStage.Exchanging && !DealHeld)
       {
-        <Hand Cards="view.Hand" Trump="view.Trump" Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
-              Playable="@(SwapCardsOpen(view) && !_busy ? view.Hand.ToHashSet() : null)"
-              Selected="SwapCard(view)" SelectedChanged="ChooseSwapCard"
+        <Hand Cards="view.Hand" Trump="view.Trump" Dealt="HandDealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)"
+              Playable="@(_swap.TakesCards(view) && !_busy ? view.Hand.ToHashSet() : null)"
+              Selected="_swap.CardIn(view)" SelectedChanged="_swap.ChooseCard"
               SelectedAs="@(view.IsAskingPartner ? CardState.Discard : CardState.Selected)"
-              TagOf="card => SwapTag(view, card)" />
+              TagOf="card => _swap.TagOf(view, card)" Order="OrderOf(view)" OrderChanged="ArrangeHand" Says="@_handSays" />
         @if (_motion.Discarded is { } discarded)
         {
           <div class="discard-ghost" data-testid="discard-ghost" @key="discarded"><PlayingCard Motion="discarded" /></div>
@@ -192,7 +193,8 @@
         <Hand Cards="view.Hand" Trump="view.Trump" PreviewTrump="@(view.NamesTrump ? _trump : null)" Guided="Settings.Guided" Hint="@view.FollowHint"
               Playable="@(_busy ? null : view.IsMyTurn ? view.Playable : view.MayChooseEarly ? view.Choosable : null)" Early="view.MayChooseEarly"
               Selected="Selected" SelectedChanged="Select" OnPlay="PlayTappedAsync" TapAgain="_tapAgain" TagOf="view.TagOf" NoteOf="PartnerHint(view)" Glow="focus?.Cards"
-              Dealt="DealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow" />
+              Dealt="HandDealMotion" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" Received="ReceivedNow"
+              Order="OrderOf(view)" OrderChanged="ArrangeHand" Says="@_handSays" />
       }
     </div>
 
@@ -234,19 +236,20 @@
       }
       else if (view.IsAskingPartner)
       {
-        <button type="button" class="main swap" data-testid="swap" disabled="@(!SwapReady(view) || _busy)" @onclick="() => SwapAsync(view)">
-          <SuitText Text="@SwapLabel(view)" />
+        <button type="button" class="main swap" data-testid="swap" disabled="@(_swap.ToSend(view) is null || _busy)" @onclick="() => SwapAsync(view)">
+          <SuitText Text="@_swap.AskLabel(view)" />
         </button>
       }
       else if (view.IsGivingCard)
       {
-        <button type="button" class="main" data-testid="give" disabled="@(SwapCard(view) is null || _busy)" @onclick="() => GiveAsync(view)">
-          <SuitText Text="@(SwapCard(view) is { } gift ? W.Table.Give(CardText.Short(gift), view.LoneName) : W.Table.GiveACardTo(view.LoneName))" />
+        <button type="button" class="main" data-testid="give" disabled="@(_swap.CardIn(view) is null || _busy)" @onclick="() => GiveAsync(view)">
+          <SuitText Text="@_swap.GiveLabel(view)" />
         </button>
       }
       else if (view.Stage == GameStage.ReadyToDeal && view.IsDealer)
       {
-        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@_busy" @onclick="DealAsync">@W.Table.DealButton</button>
+        @* Off until the summary opens: a deal before that takes it away from everyone (issue 515). *@
+        <button type="button" class="main" data-testid="deal" data-coach="@(focus?.Deal == true ? "focus" : null)" disabled="@(_busy || _handEnd.Phase == SummaryPhase.Waiting)" @onclick="DealAsync">@W.Table.DealButton</button>
       }
     </div>
 
@@ -321,6 +324,40 @@
   /// <summary>A LEARN TO PLAY lesson (the landing page's link): the coach's bubbles, while the LearnMode flag is on.</summary>
   [SupplyParameterFromQuery]
   public bool Learn { get; set; }
+
+  /// <summary>
+  /// The order this player arranged their cards in (#498), of one hand: gone with the next deal and with the page. Only a
+  /// view: neither the server nor the table hears of it, and the browser keeps nothing. Here rather than in the hand, which
+  /// the Hoss swap draws with a component of its own. Null: the automatic order.
+  /// </summary>
+  private (HandKey Hand, IReadOnlyList<Card> Cards)? _order;
+
+  /// <summary>The hand whose cards the player has moved: it is never dealt in again (an element that moves would replay it).</summary>
+  private HandKey? _movedHand;
+  private string? _handSays;
+
+  private readonly record struct HandKey(int GameId, int HandNumber, int Seat)
+  {
+    public static HandKey Of(TableView view) => new(view.Game.GameId, view.Game.HandNumber, view.MySeat);
+  }
+
+  private IReadOnlyList<Card>? OrderOf(TableView view) => _order is { } order && order.Hand == HandKey.Of(view) ? order.Cards : null;
+
+  private void ArrangeHand(IReadOnlyList<Card> cards)
+  {
+    if (View is not { } view)
+      return;
+    _handSays = null;
+    _movedHand = HandKey.Of(view);
+    // Moved back into the automatic order: that is what it is again, so trump re-sorts it as it does an untouched hand.
+    _order = HandOrder.IsAutomatic(view.Hand, view.Trump, cards) ? null : (HandKey.Of(view), cards);
+  }
+
+  private void ResetOrder()
+  {
+    _order = null;
+    _handSays = W.Table.OrderIsReset;
+  }
 
   private TableView? View => Session.Game is { } game && Session.GameId == GameId ? TableView.For(game, Session.PlayerId, W) : null;
 
@@ -676,6 +713,9 @@
 
   /// <summary>The cards fly in from the dealer: a deal seen on this table, or the deal released after the pairing reveal.</summary>
   private bool DealMotion => !DealHeld && (_motion.Dealt || HandsReleasedDealFlying);
+
+  /// <summary>Your cards fly in, unless you have moved one: they are in your hand then.</summary>
+  private bool HandDealMotion => DealMotion && !(View is { } view && _movedHand == HandKey.Of(view));
 
   private bool HandsReleasedDealFlying => _releasedDeal is { HandDone: false } && ReleasedDealFlying;
 
@@ -1173,57 +1213,19 @@
     }
   }
 
-  // The Hoss swap: the ask and the card (given up by the lone player, or given by the partner) stay local until sent.
-  // No ask chosen means the default one, the best trump (TableView.DefaultAsk).
-  private PartnerAsk? _swapAsk;
-  private Card? _swapCard;
-
-  private void ChooseAsk(PartnerAsk? ask) => _swapAsk = ask;
-
-  private void ChooseSwapCard(Card? card) => _swapCard = card;
-
-  private bool Skipping => _swapAsk is { Request: PartnerCardRequest.Skip };
-
-  /// <summary>What the lone player's swap asks for: their choice, else the best trump.</summary>
-  private PartnerAsk? SwapAsk(TableView view) => _swapAsk ?? view.DefaultAsk;
-
-  /// <summary>The hand takes taps while the lone player may give up a card (not when skipping) or the partner gives one.</summary>
-  private bool SwapCardsOpen(TableView view) => (view.IsAskingPartner && !Skipping) || view.IsGivingCard;
-
-  /// <summary>The card chosen: for the partner, the suggested best match until they tap another.</summary>
-  private Card? SwapCard(TableView view) => view.IsAskingPartner && Skipping ? null
-    : _swapCard is { } card && view.Hand.Contains(card) ? card
-    : view.IsGivingCard ? view.SuggestedGift
-    : null;
-
-  private string? SwapTag(TableView view, Card card) =>
-    view.IsAskingPartner ? (card == SwapCard(view) ? W.Table.GiveUpTag : null)
-    : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
-    : null;
-
-  private bool SwapReady(TableView view) => Skipping || (SwapAsk(view) is not null && SwapCard(view) is not null);
-
-  /// <summary>The banner while the lone player has chosen to skip: there is no card to pick any more.</summary>
-  private string? SwapStatus(TableView view) => view.IsAskingPartner && Skipping ? W.Table.NoSwapStatus : null;
-
-  private string SwapLabel(TableView view) => SwapAsk(view) switch
-  {
-    { Request: PartnerCardRequest.Skip } => W.Table.NoSwapButton,
-    { } ask => W.Table.AskAndGiveUp(ask.Suit is { } suit ? W.Table.BestTag(CardText.Symbol(suit)) : W.Table.BestCardTag,
-      SwapCard(view) is { } card ? CardText.Short(card) : W.Table.ACard),
-    _ => W.Table.Swap,
-  };
+  /// <summary>The Hoss swap this player is making: the ask and the card, kept here until sent.</summary>
+  private readonly SwapChoice _swap = new();
 
   private async Task SwapAsync(TableView view)
   {
-    if (SwapAsk(view) is not { } ask || !SwapReady(view))
+    if (_swap.ToSend(view) is not { } swap)
       return;
 
     _busy = true;
     try
     {
-      if (await Session.AskPartnerCardAsync(ask, Skipping ? null : SwapCard(view)))
-        (_swapAsk, _swapCard) = (null, null);
+      if (await Session.AskPartnerCardAsync(swap.Ask, swap.GivenUp))
+        _swap.Asked();
     }
     finally
     {
@@ -1273,14 +1275,14 @@
 
   private async Task GiveAsync(TableView view)
   {
-    if (SwapCard(view) is not { } card)
+    if (_swap.CardIn(view) is not { } card)
       return;
 
     _busy = true;
     try
     {
       if (await Session.GivePartnerCardAsync(card))
-        _swapCard = null;
+        _swap.Given();
     }
     finally
     {
