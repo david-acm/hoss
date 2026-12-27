@@ -188,6 +188,21 @@ public sealed class GameShould : UiTest
   }
 
   [Fact]
+  public void LetGoOfACardTheServerRefused()
+  {
+    var cut = Open(AnasTurnToFollowSpades());
+    Api.Reject(HttpMethod.Post, PlayCardPath, nameof(NotYourTurn));
+
+    cut.Find("[data-testid=card-KS]").Click();
+    cut.Find("[data-testid=play]").Click();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=status]").ClassList.Should().Contain("error"));
+    cut.WaitForAssertion(() => cut.Find("[data-testid=hand]").ClassList.Should().Contain("active", "the hand takes taps again"));
+    cut.FindAll("[data-testid=hand] .state-selected").Should().BeEmpty();
+    cut.Find("[data-testid=play]").TextContent.Trim().Should().Be("PLAY");
+  }
+
+  [Fact]
   public async Task ReReadTheGameWhenTheHubSaysItChanged()
   {
     var cut = Open(AnasTurnToFollowSpades() with { CurrentSeat = 3, CurrentTrick = new TrickView(1, [new(1, Card.Parse("QS")), new(2, Card.Parse("9S"))], null) });
