@@ -12,6 +12,7 @@ namespace Hoss.Tests.Replay;
 /// </summary>
 public static partial class Differences
 {
+  /// <summary>Every place where <paramref name="today"/> differs from <paramref name="recorded"/>, one line each; none when they match.</summary>
   /// <param name="kept">The fields the recording version kept.</param>
   /// <param name="at">What <paramref name="recorded"/> is, where <paramref name="kept"/> names its fields that way (<c>bid_placed</c>).</param>
   public static IReadOnlyList<string> Between(JsonNode? recorded, JsonNode? today, IReadOnlySet<string> kept, string at = "")
