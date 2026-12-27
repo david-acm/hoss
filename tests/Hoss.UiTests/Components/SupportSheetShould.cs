@@ -9,8 +9,12 @@ namespace Hoss.UiTests.Components;
 
 public sealed class SupportSheetShould : UiTest
 {
-  private IRenderedComponent<SupportSheet> Opened(Action? onClose = null) =>
-    Render<SupportSheet>(p => p.Add(s => s.Open, true).Add(s => s.OnClose, () => onClose?.Invoke()));
+  private IRenderedComponent<SupportSheet> Opened(Action? onClose = null)
+  {
+    var cut = Render<SupportSheet>(p => p.Add(s => s.OnClose, () => onClose?.Invoke()));
+    cut.InvokeAsync(cut.Instance.OpenAndReport);
+    return cut;
+  }
 
   [Fact]
   public void OpenTheWebSupportLinkWithoutCrashing()
