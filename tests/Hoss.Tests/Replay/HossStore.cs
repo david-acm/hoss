@@ -22,7 +22,7 @@ public sealed class HossStore : IDisposable
     var services = new ServiceCollection();
     services.AddLogging();
     services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-    services.AddHoss("Server=never-connected;Database=none;Integrated Security=true");
+    services.AddHoss("Server=never-connected;Database=none;Integrated Security=true;Encrypt=True");
     _services = services.BuildServiceProvider();
     _options = ((DocumentStore)_services.GetRequiredService<IDocumentStore>()).Options;
   }

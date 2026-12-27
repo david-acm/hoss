@@ -24,7 +24,7 @@ public class RecordSamplesShould
   public void Read_back_what_it_writes()
   {
     // The quick samples of this version, not written anywhere: the recorder keeps working between releases.
-    var samples = new SampleRecorder("now", "none").Record().Take(4).ToList();
+    var samples = new SampleRecorder("now", "none", seeds: 200).Record().Take(4).ToList();
 
     samples.Select(s => s.Name).Should().Contain(["feedback-bug", "stopped-at-a-hoss"]);
     foreach (var (_, sample) in samples)

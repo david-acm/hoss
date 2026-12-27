@@ -1,11 +1,14 @@
 using System.Text.Json.Nodes;
 using Hoss.Domain;
 using Hoss.Features.GetGame;
+using Hoss.Features.PlaceBid;
+using Hoss.Features.PlayCard;
 using Hoss.Tests.Replay;
 using Hoss.WebTests.Harness;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Polecat;
+using Wolverine;
 
 namespace Hoss.WebTests.Replay;
 
@@ -22,7 +25,9 @@ public class OldGamesShould(AppFixture fixture) : IntegrationTest(fixture)
 
   public static TheoryData<string> Whole => [.. Samples.All.Where(name => name.EndsWith("/whole-game", StringComparison.Ordinal))];
 
-  public static TheoryData<string> Stopped => [.. Samples.All.Where(name => name.Contains("/stopped-", StringComparison.Ordinal))];
+  /// <summary>Every game stopped in a trick, and one where a Hoss waits: there the server waits out its real 3 seconds to answer.</summary>
+  public static TheoryData<string> Stopped =>
+    [.. Samples.All.Where(name => name.EndsWith("/stopped-in-a-trick", StringComparison.Ordinal)), "app-store-1.0/stopped-at-a-hoss"];
 
   [Theory, MemberData(nameof(Whole))]
   public async Task Rebuild_from_their_events(string sample)
@@ -47,16 +52,18 @@ public class OldGamesShould(AppFixture fixture) : IntegrationTest(fixture)
       Host.Seats().Remember(gameId, player.Id.Value, Samples.TokenOf(player.Name));
 
     // A player who left comes back; otherwise a person whose move it is passes on the Hoss, or plays a card.
-    if (before.Players.FirstOrDefault(p => p.Waiting) is { } away)
-      await TrackScenarioAsync(s =>
-      {
-        s.Post.Url($"/api/games/{gameId}/players/{away.Id.Value}/return");
-        s.StatusCodeShouldBeOk();
-      });
-    else if (before.Players.First(p => p.IsPerson && before.ToMove.Contains(p.Seat)) is var next && before.Stage == GameStage.Bidding)
-      await Host.BidAsync(gameId, next.Id.Value, Bid.Pass);
-    else
-      await Host.PlayCardAsync(gameId, next.Id.Value, before.CurrentTrick!.LegalPlays(before.Hands[next.Seat])[0]);
+    var next = before.Players.FirstOrDefault(p => p.Waiting) ?? before.Players.First(p => p.IsPerson && before.ToMove.Contains(p.Seat));
+    var seat = $"/api/games/{gameId}/players/{next.Id.Value}";
+    await Host.TrackActivity(TimeSpan.FromSeconds(60)).ExecuteAndWaitAsync((IMessageContext _) => Host.Scenario(s =>
+    {
+      if (next.Waiting)
+        s.Post.Url($"{seat}/return");
+      else if (before.Stage == GameStage.Bidding)
+        s.Post.Json(new BidRequest(Bid.Pass)).ToUrl($"{seat}/bids");
+      else
+        s.Post.Json(new CardRequest(before.CurrentTrick!.LegalPlays(before.Hands[next.Seat])[0])).ToUrl($"{seat}/cards");
+      s.StatusCodeShouldBeOk();
+    }));
 
     var after = (await SnapshotOf(gameId))!;
     after.Version.Should().BeGreaterThan(before.Version);

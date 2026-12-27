@@ -118,7 +118,7 @@ public static class SampleMoves
   }
 
   /// <summary>A note of feedback, and the inbox's document made from it.</summary>
-  public static (object Event, FeedbackNote Note)? Feedback(Guid id, DateTimeOffset at, FeedbackCategory category)
+  public static (object Event, FeedbackNote Note) Feedback(Guid id, DateTimeOffset at, FeedbackCategory category)
   {
     var submit = new SubmitFeedback("The left bar is confusing \u2665 \"help\"", category, "/game/100001", 100001, GameStage.Bidding, "wood", "390x844",
       "Sample/1.0 (made up)", Guid.Parse("00000000-0000-4000-8000-000000000002"));

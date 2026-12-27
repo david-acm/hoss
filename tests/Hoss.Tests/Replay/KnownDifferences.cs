@@ -16,6 +16,7 @@ public static class KnownDifferences
   /// <summary>Until 2026-12-26 only the dealer could answer a Hoss; now the other three players are asked at once (rule 5).</summary>
   private static readonly string[] OnlyTheDealerAnswered = [.. LeftOfTheDealerLed, "2026-12-15", "app-store-1.0"];
 
+  /// <summary>Whether a difference found after an event is one of those listed here.</summary>
   /// <param name="field">The state's field that differs.</param>
   /// <param name="midMove">More events were stored in the same save, so no snapshot of this moment was ever kept or shown.</param>
   public static bool Explain(string sample, StoredEvent after, bool midMove, string field)

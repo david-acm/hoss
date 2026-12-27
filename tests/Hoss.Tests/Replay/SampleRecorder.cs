@@ -6,21 +6,21 @@ namespace Hoss.Tests.Replay;
 
 /// <summary>
 /// Plays made-up games with the code as it is now and writes down what the store would keep of them. The players choose at
-/// random among the legal moves, from a seed, so the rare paths come up often; of <see cref="Seeds"/> tables it keeps the
+/// random among the legal moves, from a seed, so the rare paths come up often; of <paramref name="seeds"/> tables it keeps the
 /// shortest that has them all.
 /// </summary>
-public sealed class SampleRecorder(string release, string commit)
+public sealed class SampleRecorder(string release, string commit, int seeds = 12_000)
 {
-  private const int Seeds = 12_000;
-
   private static readonly DateTimeOffset SubmittedAt = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
 
   /// <summary>The samples of this version, by name.</summary>
   public IEnumerable<(string Name, StoredSample Sample)> Record()
   {
     foreach (var category in Enum.GetValues<FeedbackCategory>())
-      if (SampleMoves.Feedback(new Guid((int)category + 1, 0, 0, new byte[8]), SubmittedAt, category) is var (submitted, note))
-        yield return ($"feedback-{category.ToString().ToLowerInvariant()}", Sample<FeedbackNote>(note.Id, [[(submitted, note)]]));
+    {
+      var (submitted, note) = SampleMoves.Feedback(new Guid((int)category + 1, 0, 0, new byte[8]), SubmittedAt, category);
+      yield return ($"feedback-{category.ToString().ToLowerInvariant()}", Sample<FeedbackNote>(note.Id, [[(submitted, note)]]));
+    }
 
     yield return ("stopped-at-a-hoss", Game(Shortest(new GameId(100_004), BotLevel.Medium,
       until: table => table.Game.HandNumber > 1 && SampleMoves.AnsweringAHoss(table.Game) && table.TimeRanOut == SampleMoves.HasATimeToAnswer,
@@ -53,19 +53,19 @@ public sealed class SampleRecorder(string release, string commit)
   }
 
   /// <summary>The shortest of the seeded tables that ends (won, or stopped by <paramref name="until"/>) with what is asked for.</summary>
-  private static Table Shortest(GameId code, BotLevel level, Func<Table, bool> until, Func<Table, bool> has)
+  private Table Shortest(GameId code, BotLevel level, Func<Table, bool> until, Func<Table, bool> has)
   {
     var shortest = 1000;   // events; a table that grows past the shortest so far is given up
-    var found = Enumerable.Range(0, Seeds).AsParallel().Select(seed =>
+    var found = Enumerable.Range(0, seeds).AsParallel().Select<int, (int Seed, Table? Table)>(seed =>
     {
       if (Play(code, level, new Random(seed), until, () => Volatile.Read(ref shortest)) is not { } table || !has(table))
-        return (Seed: seed, Table: null);
+        return (seed, null);
       for (var best = shortest; table.Game.Version < best;)
         best = Interlocked.CompareExchange(ref shortest, (int)table.Game.Version, best);
-      return (Seed: seed, Table: (Table?)table);
+      return (seed, table);
     }).Where(played => played.Table is not null).ToList();
     return found.OrderBy(played => played.Table!.Game.Version).ThenBy(played => played.Seed).FirstOrDefault().Table
-      ?? throw new InvalidOperationException($"None of {Seeds} tables had everything a sample needs.");
+      ?? throw new InvalidOperationException($"None of {seeds} tables had everything a sample needs.");
   }
 
   private static Table? Play(GameId code, BotLevel level, Random dice, Func<Table, bool> until, Func<int> longest)
