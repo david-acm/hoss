@@ -192,4 +192,100 @@ public sealed class HandShould : UiTest
     cut.Find("[data-testid=card-KS] [data-testid=card-hint]").TextContent.Should().Be("Tap again");
     cut.FindAll("[data-testid=card-hint]").Should().ContainSingle();
   }
+
+  private IReadOnlyList<Card>? _order;
+
+  /// <summary>A hand whose cards can be moved, off turn (its cards take no taps).</summary>
+  private IRenderedComponent<Hand> Movable(params string[] order) => Render<Hand>(p => p
+    .Add(h => h.Cards, Cards("10S", "AH", "KS", "JD", "JH"))
+    .Add(h => h.Trump, Suit.Hearts)
+    .Add(h => h.Order, order.Length == 0 ? null : Cards(order))
+    .Add(h => h.OrderChanged, (IReadOnlyList<Card> o) => _order = o));
+
+  [Fact]
+  public void LayTheCardsOutAsThePlayerArrangedThem()
+  {
+    Order(Movable("KS", "JH", "10S", "JD", "AH")).Should().Equal("KS", "JH", "10S", "JD", "AH");
+  }
+
+  [Fact]
+  public async Task TakeTheOrderACardWasDroppedIn()
+  {
+    var cut = Movable();
+
+    await cut.InvokeAsync(() => cut.Instance.Arrange(["JD", "JH", "AH", "KS", "10S"]));
+
+    _order.Should().Equal(Cards("JD", "JH", "AH", "KS", "10S"));
+  }
+
+  [Fact]
+  public async Task SkipWhatIsNoCardOfTheHandInADroppedOrder()
+  {
+    var cut = Movable();
+
+    await cut.InvokeAsync(() => cut.Instance.Arrange(["KS", "9D", "nonsense", "JD"]));
+
+    _order.Should().Equal(Cards("KS", "JD", "JH", "AH", "10S"));
+  }
+
+  [Fact]
+  public void HandItsCardsToTheDragScriptOnlyWhenTheyCanBeMoved()
+  {
+    var drag = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-hand-drag.js");
+    drag.Mode = JSRuntimeMode.Loose;
+
+    Mine();
+    drag.Invocations.Should().BeEmpty();
+
+    Movable();
+    drag.Invocations.Select(i => i.Identifier).Should().Equal("attach");
+  }
+
+  [Fact]
+  public void MoveACardWithoutDraggingIt()
+  {
+    // Keyboard and screen reader: one button, then a slider a card (arrow keys; VoiceOver's swipe up or down).
+    var cut = Movable();
+    cut.FindAll("[data-testid^=place-]").Should().BeEmpty();
+    var open = cut.Find("[data-testid=arrange-cards]");
+    (TextOf(open), open.GetAttribute("aria-expanded")).Should().Be(("Arrange your cards", "false"));
+
+    open.Click();
+    cut.Find("[data-testid=arrange-cards]").GetAttribute("aria-expanded").Should().Be("true");
+    var king = cut.Find("[data-testid=place-KS]");
+    king.GetAttribute("aria-label").Should().Be("King of spades");
+    king.GetAttribute("aria-valuetext").Should().Be("place 4 of 5");
+    (king.GetAttribute("min"), king.GetAttribute("max"), king.GetAttribute("value")).Should().Be(("1", "5", "4"));
+
+    king.Input("2");
+
+    _order.Should().Equal(Cards("JH", "KS", "JD", "AH", "10S"));
+  }
+
+  [Fact]
+  public void KeepTheSlidersInOneOrderSoTheReaderStaysOnItsCard()
+  {
+    var cut = Movable("10S", "KS", "AH", "JD", "JH");
+    cut.Find("[data-testid=arrange-cards]").Click();
+
+    cut.FindAll("[data-testid^=place-]").Select(p => p.GetAttribute("data-testid")).Should()
+      .Equal("place-JH", "place-JD", "place-AH", "place-KS", "place-10S");
+    cut.Find("[data-testid=place-JH]").GetAttribute("aria-valuetext").Should().Be("place 5 of 5");
+  }
+
+  [Fact]
+  public void OfferNoWayToMoveCardsWhereTheyCantBe()
+  {
+    Mine().FindAll("[data-testid=arrange-cards]").Should().BeEmpty("no handler");
+    Render<Hand>(p => p.Add(h => h.Cards, Cards("AH")).Add(h => h.OrderChanged, (IReadOnlyList<Card> _) => { }))
+      .FindAll("[data-testid=arrange-cards]").Should().BeEmpty("one card has one place");
+  }
+
+  [Fact]
+  public void ReadOutWhatThePageSaysOfTheHand()
+  {
+    var cut = Render<Hand>(p => p.Add(h => h.Cards, Cards("AH")).Add(h => h.Says, "Your cards are back in the automatic order."));
+
+    TextOf(cut.Find("[data-testid=hand-says]")).Should().Be("Your cards are back in the automatic order.");
+  }
 }

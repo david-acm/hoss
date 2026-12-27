@@ -80,7 +80,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               Components/<Name>/ (PlayingCard, Hand, SeatBadge, ScoreBar (the top bar: FIRST TO 31 and its buttons), ScoreStrip (the
                               felt's foot: each team's total at its end, TrickRace between them: the hand's six tricks as one bar, the bid its
                               line, from TableView.Race), TricksLine (the side panel's and the sheet's counts),
-                              TrumpMark, TrickArea, StatusLine, GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
+                              TrumpMark, TrickArea, StatusLine, HandPlaces (moving a card without dragging), GameInfoSheet (the game only), SettingsSheet (every switch and the theme),
                               SuitIcon, TeamMarker,
                               TrumpChoice, SwapPanel, HandSummaryModal, GameWon, ScoreChange, Sparkles,
                               CardBacks, BidCards, Crown, Logo (the Iron Marker plaque, the landing page's title; masters and
@@ -486,6 +486,17 @@ which cards will follow (`GameResponse.NextPlays`, the seat's own read only); `T
 the rest and let the hand (`Hand Early`) choose or let go of a card, on this page only. Nothing plays by itself: `Game.razor`
 keeps the choice for the turn, drops it for good when the lead rules it out or the hand ends (`FollowTheChoice`), and
 answers a tap on it in the turn's first 500 ms with "Tap again" (`TurnSettles`): neither a play nor a choice undone (`EarlyPickShould`, UI and E2E).
+**Arranging your cards** (owner, docs/ux-research.md): a card dragged with mouse or finger goes where it is dropped, in every
+stage that shows the hand; RESET (`StatusLine Arranged`, over the hand's right end) brings back the automatic order. View
+only: `Game.razor` holds the order of one hand (`_order`; both `Hand`s draw it), never sent, never stored. The rules are pure in
+`Table/HandOrder` (`Arrange`, `Move`, `IsAutomatic`); `wwwroot/hoss-hand-drag.js` drags: `translate` only (the cards' states use
+`transform`), names the cards rather than holding elements (Blazor draws them anew as your turn comes), swallows the click
+of any press that moved, waits only for a card's entrance (never the coach's endless glow), and calls `Hand.Arrange` once the
+card has landed; an answer lost with the connection is waited for 2 s, then the cards slide back. The hand's cards are keyed, and an element that moves in
+the page plays its CSS animation again, so a hand that was moved is never `dealt` again (`HandDealMotion`). While a hand has
+`data-dragging`, `hoss-card-motion.js` leaves it alone; both slide cards through its `hossMotion.slideHand`. Without a pointer:
+`Components/HandPlaces`, a button and a slider a card, out of sight until the keyboard's focus is on them
+(`ArrangeCardsShould`, UI and E2E; `hand-drag.test.mjs`).
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
 TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
@@ -537,7 +548,7 @@ last trick (taken as the table moves to the hand's end, `Overlay`) is held `Card
 not paced) longer than the others, then gathered as usual; it is never laid out again. The hand summary opens once it has
 gone (`CardMotion.LastTakenTrick`), and so does the game-won screen after the game's last trick (#467: the table stays
 until then). `wwwroot/hoss-card-motion.js` measures the real seats for the CSS
-and slides your hand together (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
+and slides your hand together, or into its new order (FLIP). The table motion (`TableMotion`: deal, scenes, bid pops, `CountUp` scores) sits
 beside it: the stage scene is keyed by the stage, so the `TrickArea` lives outside it, and a score that changed
 with the hand's last trick still on the felt counts up only once that trick is gone (`CountUp AfterTrick`); the
 hand's shout (`TableReactions After`) waits for it too, and bursts out as the summary opens. A stage change plays in
