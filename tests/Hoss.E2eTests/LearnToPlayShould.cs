@@ -269,9 +269,9 @@ public sealed class LearnToPlayShould(HossAppFixture app)
       else if (id.StartsWith("card-", StringComparison.Ordinal))
         await page.Locator("[data-testid=play]").ClickAsync(new() { Timeout = 2_000 });
     }
-    catch (TimeoutException)
+    catch (TimeoutException e)
     {
-      // The table moved on meanwhile: look again.
+      Console.WriteLine($"MISSED-TAP {e.Message}\nMISSED-TAP-PAGE {await page.EvaluateAsync<string>("() => JSON.stringify([...document.querySelectorAll('[data-coach=focus],[data-testid^=trump-suit-],[data-testid=confirm-trump],[data-testid^=bid-],.scene,.actions')].map(e => [e.className, e.dataset.testid, e.dataset.coach, e.dataset.enter, e.disabled, getComputedStyle(e).visibility, e.getAttribute('style')]))")}");   // TEMPORARY
     }
   }
 
