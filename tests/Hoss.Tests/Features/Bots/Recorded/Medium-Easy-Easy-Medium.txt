@@ -1,0 +1,711 @@
+game 1
+hand 1: 1 deals, 2 Pass, 3 One, 0 Three, 1 Pass, 0 names Spades, 0 JS, 1 10S, 2 AC, 3 9S, 0 JC, 1 AS, 2 QD, 3 QS, 0 9H, 1 KH, 2 AH, 3 10H, 2 QH, 3 10D, 0 10C, 1 JH, 2 9C, 3 QC, 0 KS, 1 AD, 0 KD, 1 9D, 2 JD, 3 KC; 6 to 0
+hand 2: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 QS, 2 AS, 3 JC, 0 JD, 1 AD, 2 10D, 3 9D, 1 JH, 2 KH, 3 9H, 0 QH, 2 10H, 3 QD, 0 9S, 1 AH, 0 10S, 1 AC, 2 9C, 3 QC, 0 KS, 1 KC, 2 10C, 3 KD; 11 to 0
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 10H, 2 AH, 3 QH, 0 9C, 1 10C, 2 10D, 3 AC, 3 9S, 0 KS, 1 QS, 2 AS, 2 9H, 3 9D, 0 KH, 1 JD, 1 AD, 2 QD, 3 KD, 0 QC, 1 JC, 2 JS, 3 10S, 0 KC; 14 to 0
+hand 4: 0 deals, 1 Four, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 JS, 2 JC, 3 9C, 0 QC, 2 KC, 3 9D, 0 AC, 1 10C, 0 AH, 1 QH, 2 KH, 3 9H; 14 to -4
+hand 5: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 AD, 1 10D, 2 KD, 3 JH, 0 QS, 1 9D, 2 9S, 3 AC, 0 QC, 1 10H, 2 9C, 3 AS, 0 KS, 1 10S, 2 JC, 3 JS, 0 KH, 1 QH, 2 AH, 3 10C, 0 KC, 1 QD, 2 9H; 14 to 2
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AH, 0 QC, 1 10H, 2 9H, 0 AS, 1 QS, 2 9S, 3 10C, 3 AD, 0 QD, 1 JD, 2 9D, 3 KD, 0 JC, 1 KH, 2 JH, 0 KS, 1 AC, 2 JS, 3 10D, 2 9C, 3 KC, 0 10S, 1 QH; 14 to 5
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 QH, 2 QD, 3 10H, 0 9S, 1 9C, 2 JS, 3 AS, 3 AC, 0 KH, 1 JC, 2 QC, 0 9D, 1 AD, 2 KD, 3 10D, 1 JD, 2 KS, 3 10C, 0 AH, 1 9H, 2 10S, 3 KC, 0 QS; 11 to 5
+hand 8: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Clubs, 2 AH, 3 9H, 0 QH, 1 JD, 2 9S, 3 10S, 0 KS, 1 AS, 1 9D, 2 10H, 3 QD, 0 KD, 0 10C, 1 JS, 2 JC, 3 QC, 2 KH, 3 JH, 0 KC, 1 10D, 0 AC, 1 9C, 2 QS, 3 AD; 16 to 5
+hand 9: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Three, 1 names Diamonds, 1 QC, 2 9C, 3 10C, 0 JC, 1 KC, 2 KH, 3 9H, 0 QD, 0 10H, 1 AH, 2 AD, 3 JH, 3 10S, 0 KS, 1 QS, 2 AS, 2 9S, 3 JS, 0 KD, 1 QH, 0 JD, 1 AC, 2 9D, 3 10D; 16 to 2
+hand 10: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 KS, 2 JC, 3 10S, 0 AS, 1 AD, 2 QS, 3 9H, 0 9D, 1 JD, 2 KD, 3 10D, 2 10H, 3 QH, 0 KH, 1 JH, 0 QD, 1 10C, 2 9C, 3 QC, 0 9S, 1 KC, 2 AC, 3 AH; 22 to 2
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 KD, 2 AS, 3 10D, 0 9S, 1 9H, 2 AC, 3 JS, 3 KS, 0 10S, 1 QC, 2 AH, 3 KC, 0 QD, 1 9C, 2 10C, 0 KH, 1 JH, 2 10H, 3 JC, 1 9D, 2 QH, 3 QS, 0 AD; 25 to 2
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 KS, 2 9S, 3 9H, 0 AS, 0 AD, 1 QD, 2 9D, 3 JD, 0 KD, 1 10D, 2 KC, 3 AC, 3 10H, 0 KH, 1 QH, 2 AH, 2 JC, 3 10C, 0 9C, 1 JS, 2 10S, 3 JH, 0 QS, 1 QC; 25 to 4
+hand 13: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Hearts, 0 JH, 1 QH, 2 10H, 3 9C, 0 JD, 1 9H, 2 KH, 3 10D, 0 JS, 1 AS, 2 9S, 3 10S, 1 9D, 2 KD, 3 AD, 0 AH, 0 QC, 1 AC, 2 KC, 3 10C, 1 JC, 2 KS, 3 QD, 0 QS; 28 to 4
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 9H, 1 QS, 2 AH, 3 JD, 0 KH, 1 AD, 2 10H, 3 9D, 0 QD, 1 KD, 2 10D, 1 9C, 2 AC, 3 QC, 0 KC, 2 AS, 3 KS, 0 9S, 1 10S, 2 10C, 3 QH, 0 JS, 1 JC; 28 to 8
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 10S, 2 9S, 3 KS, 0 JC, 1 AC, 2 AS, 3 9C, 0 10D, 1 9D, 2 10H, 3 JD, 3 AH, 0 QH, 1 9H, 2 JH, 3 KC, 0 QS, 1 10C, 2 QC, 0 QD, 1 AD, 2 KH, 3 KD; 31 to 8
+
+game 2
+hand 1: 1 deals, 2 Pass, 3 One, 0 Four, 1 Pass, 0 names Spades, 0 JS, 1 10S, 2 9S, 3 9C, 0 AC, 1 QC, 2 9H, 3 10C, 0 AH, 1 JH, 2 QS, 3 10H, 2 AD, 3 QD, 0 KC, 1 JD, 2 JC, 3 QH, 0 KS, 1 AS, 2 9D, 3 KD, 0 KH, 1 10D; 5 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AH, 0 9C, 1 9S, 2 10H, 0 9D, 1 QD, 2 KH, 3 10D, 1 JC, 2 KC, 3 QC, 0 JS, 1 10S, 2 JH, 3 KS, 0 QS, 3 AS, 0 JD, 1 10C, 2 9H, 1 AC, 2 QH, 3 AD, 0 KD; 5 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AH, 1 JH, 2 10C, 3 10H, 2 AD, 3 9D, 0 9S, 1 JD, 2 10S, 3 QS, 0 AS, 1 KC, 1 KD, 2 10D, 3 KS, 0 9C, 0 KH, 1 QH, 2 QD, 3 AC, 3 JC, 0 QC, 1 9H, 2 JS; 8 to 5
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Clubs, 3 AS, 0 10C, 1 QS, 2 10S, 0 AD, 1 AH, 2 KD, 3 QD, 0 JD, 1 9H, 2 9D, 3 9C, 3 KS, 0 KC, 1 9S, 2 JH, 0 10D, 1 KH, 2 AC, 3 JS, 3 QC, 0 QH, 1 10H, 2 JC; 8 to 2
+hand 5: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 JC, 1 10S, 2 KS, 3 AS, 0 10H, 1 QS, 2 9H, 3 10D, 0 KD, 1 9D, 2 AC, 0 AD, 1 JD, 2 KC, 3 QD, 0 QC, 1 10C, 2 AH, 3 9S, 3 KH, 0 JH, 1 9C, 2 QH; 8 to 6
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 AS, 1 9S, 2 QH, 3 10S, 0 10D, 1 KH, 2 QD, 3 AD, 3 AH, 0 10C, 1 JH, 2 10H, 0 QS, 1 KS, 2 9C, 3 QC, 3 9H, 0 KC, 1 JC, 2 JD, 1 AC, 2 KD, 3 9D, 0 JS; 11 to 6
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 QD, 2 10D, 3 9H, 3 AS, 0 9S, 1 KS, 2 QS, 3 JS, 0 10H, 1 9D, 2 JH, 2 10C, 3 KH, 0 AC, 1 QC, 3 10S, 0 AH, 1 9C, 2 JC, 0 KD, 1 KC, 2 QH, 3 JD; 8 to 6
+hand 8: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Spades, 1 KC, 2 QC, 3 9H, 0 9C, 1 KD, 2 9D, 3 10D, 0 AD, 0 10C, 1 AC, 2 9S, 3 10S, 3 AH, 0 JH, 1 10H, 2 JD, 3 QH, 0 KH, 1 KS, 2 QD, 1 QS, 2 JS, 3 AS, 0 JC; 8 to 10
+hand 9: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 QS, 1 9S, 2 10C, 3 AD, 0 9D, 1 JD, 2 QD, 3 AH, 0 10H, 1 QH, 2 JH, 3 KH, 0 AS, 1 AC, 2 9H, 0 KC, 1 JC, 2 9C, 3 10D, 1 10S, 2 QC, 3 KS, 0 KD; 8 to 15
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AH, 0 QH, 1 10H, 2 JH, 3 AS, 0 9S, 1 QS, 2 KS, 3 QD, 0 AD, 1 JD, 2 KD, 0 10D, 1 JS, 2 9D, 3 10C, 1 9H, 2 KH, 3 QC, 0 AC, 0 9C, 1 10S, 2 JC, 3 KC; 8 to 18
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 QD, 2 10D, 3 9D, 0 JH, 1 KD, 2 9C, 3 9H, 0 10S, 1 AS, 2 AH, 3 10C, 1 9S, 2 QH, 3 10H, 0 JS, 0 KS, 1 QS, 2 QC, 3 JC, 0 KC, 1 AD, 2 KH, 3 AC; 12 to 18
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Three, 0 names Diamonds, 0 JD, 1 AD, 2 QD, 3 9D, 0 AC, 1 JC, 2 KC, 3 10C, 0 AH, 1 10H, 2 QH, 3 9H, 0 9S, 1 QS, 2 AS, 3 KS, 2 10D, 3 JH, 0 KD, 1 QC, 3 KH, 0 JS, 1 9C, 2 10S; 16 to 18
+hand 13: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AC, 0 KC, 1 10C, 2 AD, 2 9H, 3 10D, 0 AH, 1 10H, 3 9C, 0 9D, 1 QC, 2 JS, 0 AS, 1 10S, 2 KH, 3 KS, 0 QS, 1 9S, 2 JD, 3 QD; 16 to 15
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 10C, 1 10H, 2 AC, 3 JS, 0 QC, 1 JD, 2 KD, 3 9D, 0 KC, 1 QD, 2 AD, 0 9H, 1 AS, 2 JH, 3 KH, 3 9S, 0 QS, 1 10S, 2 QH, 0 KS, 1 10D, 2 AH, 3 9C; 16 to 19
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AS, 1 9H, 2 KS, 3 QS, 1 10C, 2 QC, 3 AC, 0 KC, 3 JC, 0 QH, 1 9C, 2 10D, 0 JS, 1 KD, 2 10S, 3 10H, 3 9D, 0 JD, 1 AD, 2 QD, 0 9S, 1 KH, 2 AH, 3 JH; 13 to 19
+hand 16: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Hearts, 0 QD, 1 JS, 2 9D, 3 KD, 3 10D, 0 9H, 1 10C, 2 AD, 0 KC, 1 9C, 2 JC, 3 KH, 3 10S, 0 QH, 1 KS, 2 9S, 0 AH, 1 10H, 2 AS, 3 JH, 3 QS, 0 JD, 1 QC, 2 AC; 16 to 19
+hand 17: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AS, 0 QS, 1 9S, 2 10S, 3 AD, 0 10D, 1 9D, 2 KD, 3 10H, 0 QC, 1 JH, 2 QH, 0 KS, 1 AC, 2 AH, 3 9C, 1 KC, 2 KH, 3 10C, 0 JD, 1 JC, 2 9H, 3 JS, 0 QD; 16 to 24
+hand 18: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Spades, 0 AD, 1 10D, 2 KD, 3 9D, 0 9C, 1 10C, 2 AC, 3 QC, 2 QD, 3 JD, 0 QH, 1 KH, 2 10H, 3 9S, 0 QS, 1 9H, 0 KS, 1 AS, 2 AH, 3 10S, 1 JH, 2 KC, 3 JS, 0 JC; 20 to 24
+hand 19: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AH, 1 QH, 2 10H, 3 QD, 3 AC, 0 9D, 1 KC, 2 9C, 0 KH, 1 9H, 2 JH, 3 JD, 3 AS, 0 9S, 1 QS, 2 10S, 3 KS, 0 10D, 1 JS, 2 10C, 0 KD, 1 QC, 2 AD, 3 JC; 23 to 24
+hand 20: 0 deals, 1 Four, 2 Pass, 3 Pass, 0 Pass, 1 names Hearts, 1 JH, 2 JD, 3 AH, 0 10H, 1 QH, 2 QC, 3 9C, 0 KH, 0 AD, 1 9D, 2 JS, 3 10D, 0 KD, 1 AC, 2 AS, 3 10C; 23 to 20
+hand 21: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 QC, 1 9C, 2 AC, 3 JD, 0 QD, 1 9D, 2 AD, 2 KH, 3 10C, 0 10H, 1 10D, 3 KD, 0 JH, 1 QS, 2 KS, 3 KC, 0 QH, 1 AS, 2 10S, 3 JS, 0 AH, 1 9S, 2 9H; 23 to 25
+hand 22: 2 deals, 3 Three, 0 Pass, 1 Four, 2 Pass, 1 names Hearts, 1 10H, 2 QH, 3 JH, 0 9H, 3 AD, 0 9D, 1 KH, 2 QD, 1 JS, 2 AS, 3 9S, 0 JC, 2 QS, 3 KS, 0 AH, 1 9C, 0 KD, 1 10C, 2 10S, 3 10D; 23 to 21
+hand 23: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AS, 1 QS, 2 KS, 3 10S, 0 AC, 1 JC, 2 10C, 3 QC, 0 KC, 1 9C, 2 JH, 3 9D, 2 10H, 3 JS, 0 QH, 1 JD, 1 10D, 2 AH, 3 QD, 0 9S, 2 9H, 3 KD, 0 KH, 1 AD; 28 to 21
+hand 24: 0 deals, 1 Two, 2 Three, 3 Pass, 0 Pass, 2 names Clubs, 2 10H, 3 KH, 0 AH, 1 JH, 0 QH, 1 AD, 2 9H, 3 10C, 3 9D, 0 KD, 1 10D, 2 JD, 0 10S, 1 9S, 2 AS, 3 JS, 3 QD, 0 KC, 1 QC, 2 KS, 0 QS, 1 9C, 2 AC, 3 JC; 31 to 21
+
+game 3
+hand 1: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9D, 1 JC, 2 10H, 3 JD, 0 10C, 1 9C, 2 KH, 3 AH, 0 10S, 1 AD, 2 QH, 3 AC, 0 QS, 1 QC, 2 9H, 2 10D, 3 9S, 0 QD, 1 AS, 0 KD, 1 KC, 2 JS, 3 KS; 0 to -4
+hand 2: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 KC, 2 10S, 3 QS, 0 JC, 1 9D, 2 JD, 3 KS, 0 QH, 1 9H, 2 10H, 3 AH, 3 AD, 0 9S, 1 QD, 2 10D, 0 KH, 1 KD, 2 AC, 3 JH, 0 AS, 1 QC, 2 9C, 3 10C; 5 to -4
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 9H, 2 9S, 3 QH, 0 JD, 1 AH, 2 JS, 3 KH, 0 AC, 1 KC, 2 10C, 3 9C, 0 QC, 1 9D, 2 10D, 3 JC, 0 10S, 1 KS, 2 QD, 3 QS, 1 KD, 2 AD, 3 AS, 0 10H; 10 to -4
+hand 4: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Hearts, 2 QD, 3 QH, 0 JD, 1 KD, 0 AS, 1 KS, 2 JS, 3 QS, 0 10S, 1 QC, 2 JH, 3 9C, 2 JC, 3 10C, 0 9S, 1 KC, 1 AD, 2 10D, 3 KH, 0 9H, 3 AH, 0 10H, 1 AC, 2 9D; 13 to -4
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 AH, 0 9H, 1 JH, 2 KH, 3 10H, 0 QH, 1 KD, 2 AD, 0 9D, 1 JS, 2 QD, 3 KC, 1 10C, 2 AC, 3 9S, 0 QC, 3 10S, 0 AS, 1 QS, 2 JC, 2 10D, 3 KS, 0 JD, 1 9C; 13 to 0
+hand 6: 2 deals, 3 Two, 0 Five, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 QC, 2 10H, 3 QH, 0 JD, 1 KD, 2 AH, 3 9D, 0 AS, 1 9S, 2 9C, 3 QS, 0 JS, 1 KS, 2 QD, 3 10D, 1 JC, 2 AC, 3 10C, 0 9H, 0 KH, 1 10S, 2 KC, 3 AD; 18 to 0
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AS, 1 KH, 2 KS, 3 9S, 1 10D, 2 9D, 3 KD, 0 9H, 0 10C, 1 JC, 2 AC, 3 KC, 2 AD, 3 10H, 0 JD, 1 AH, 0 QC, 1 9C, 2 JS, 3 QH, 3 QS, 0 10S, 1 JH, 2 QD; 21 to 0
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 AH, 2 KC, 3 10H, 0 9H, 1 9S, 2 AS, 3 JS, 0 10C, 2 JC, 3 9D, 0 AC, 1 QC, 3 JD, 0 QD, 1 10D, 2 JH, 3 AD, 0 KD, 1 10S, 2 KS, 3 QS, 0 KH, 1 QH, 2 9C; 21 to 5
+hand 9: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9H, 1 AH, 2 10C, 3 JD, 0 9D, 1 KH, 2 KD, 3 AS, 0 JS, 1 9S, 2 10S, 3 AC, 0 QC, 1 KC, 2 9C, 3 JC, 0 QS, 1 10D, 2 KS, 3 10H, 0 AD, 1 QH, 2 QD; 21 to 11
+hand 10: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Hearts, 0 AC, 1 QC, 2 JC, 3 10C, 0 AD, 1 QD, 2 AS, 3 9D, 0 KS, 1 JS, 2 JH, 3 9S, 2 9H, 3 10D, 0 10H, 1 QH, 1 AH, 2 JD, 3 KD, 0 KH, 2 9C, 3 KC, 0 10S, 1 QS; 25 to 11
+hand 11: 3 deals, 0 Five, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 10S, 2 QS, 3 9S, 0 AH, 1 9H, 2 10H, 3 JH, 0 AD, 1 QD, 2 9D, 3 JC, 3 KH, 0 KS, 1 10D, 2 QH, 0 AC, 1 KD, 2 9C, 3 QC, 0 AS, 1 JD, 2 10C, 3 KC; 30 to 11
+hand 12: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Clubs, 0 JC, 1 AD, 2 10C, 3 9C, 0 JS, 1 KH, 2 KC, 3 AC, 0 JD, 1 KD, 2 9D, 3 10S, 1 10D, 2 JH, 3 QH, 0 QD, 0 QS, 1 9S, 2 10H, 3 AS, 3 AH, 0 QC, 1 KS, 2 9H; 34 to 11
+
+game 4
+hand 1: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 KC, 3 JS, 0 9S, 1 JC, 1 QC, 2 10S, 3 9C, 0 10H, 1 KD, 2 QD, 3 9D, 0 JH, 1 10C, 2 10D, 3 9H, 0 QS; -3 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 QC, 1 JS, 2 10C, 3 AC, 0 10S, 1 KC, 2 9C, 3 AS, 0 QS, 1 9D, 2 9S, 3 10D, 0 JD, 1 AD, 2 10H, 1 QD, 2 9H, 3 KD, 0 KS, 3 KH, 0 AH, 1 QH, 2 JH; -3 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AD, 1 QD, 2 JC, 3 10D, 2 JS, 3 9S, 0 QS, 1 9H, 2 10H, 3 10S, 0 KH, 1 JH, 3 KD, 0 9D, 1 JD, 2 AC, 3 9C, 0 KS, 1 QC, 2 QH, 0 AS, 1 KC, 2 AH, 3 10C; 1 to 5
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 JD, 0 JH, 1 AS, 2 10D, 3 AD, 0 9H, 1 AH, 2 9D, 3 9C, 0 JC, 1 10C, 2 QC, 2 KD, 3 QD, 0 9S, 1 JS, 2 10S, 3 QS, 0 10H, 1 KS, 1 QH, 2 AC, 3 KC, 0 KH; 1 to 8
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Diamonds, 0 AH, 1 10H, 2 KH, 3 QH, 0 AC, 1 10C, 2 KC, 3 QC, 0 JC, 1 9H, 2 9C, 3 9D, 3 JS, 0 QS, 1 AS, 2 KS, 1 10S, 2 9S, 3 10D, 0 KD, 0 JH, 1 AD, 2 JD, 3 QD; 5 to 8
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 9D, 0 QD, 1 10D, 2 KD, 2 AD, 3 QH, 0 9C, 1 JC, 3 10S, 0 JS, 1 AS, 2 9S, 1 10C, 2 KC, 3 AH, 0 QS, 3 KS, 0 9H, 1 KH, 2 AC, 1 QC, 2 JH, 3 JD, 0 10H; 5 to 12
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 9D, 2 10D, 3 KD, 0 QD, 1 AC, 2 JH, 3 9C, 2 10C, 3 JC, 0 KC, 1 KH, 1 KS, 2 10S, 3 JS, 0 10H, 0 JD, 1 9H, 2 QC, 3 AH, 0 QH, 1 AS, 2 9S, 3 QS; 10 to 12
+hand 8: 0 deals, 1 Pass, 2 Four, 3 Pass, 0 Pass, 2 names Spades, 2 9C, 3 KC, 0 10C, 1 AC, 1 QH, 2 QC, 3 9H, 0 10H, 1 AD, 2 KD, 3 10D, 0 JD; 6 to 12
+hand 9: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Clubs, 0 AH, 1 JH, 2 9C, 3 10H, 2 QC, 3 9D, 0 10C, 1 10S, 2 KS, 3 AS, 0 9S, 1 AD, 3 KH, 0 9H, 1 QH, 2 KC, 2 JC, 3 QD, 0 AC, 1 10D, 2 KD, 3 QS, 0 JS, 1 JD; 11 to 12
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Four, 2 names Spades, 2 AS, 3 KS, 0 10S, 1 JC, 1 JH, 2 9H, 3 QH, 0 JS, 0 AC, 1 10C, 2 KC, 3 9D, 0 QC, 1 9C, 2 JD, 3 KH, 0 10D, 1 9S, 2 KD, 3 AD, 1 10H, 2 QS, 3 AH, 0 QD; 15 to 12
+hand 11: 3 deals, 0 Two, 1 Four, 2 Pass, 3 Pass, 1 names Spades, 1 9H, 2 QH, 3 AH, 0 10H, 3 AD, 0 9D, 1 10D, 2 KD, 3 JD, 0 9S, 1 QD, 2 10S, 2 KC, 3 QS, 0 QC, 1 10C, 3 JH, 0 KH, 1 9C, 2 AC, 0 JS, 1 JC, 2 KS, 3 AS; 15 to 8
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Pass, 3 names Hearts, 3 JH, 0 9H, 1 AH, 2 JD, 3 KH, 0 9S, 1 QH, 2 KD, 3 9D, 0 10D, 1 9C, 2 AD, 2 QC, 3 10H, 0 10C, 1 KC, 3 QD, 0 10S, 1 JC, 2 AS, 3 QS, 0 KS, 1 JS, 2 AC; 15 to 12
+hand 13: 1 deals, 2 One, 3 Two, 0 Three, 1 Four, 1 names Spades, 1 10D, 2 KD, 3 9D, 0 JD, 2 AS, 3 KS, 0 JS, 1 QS, 0 AH, 1 JH, 2 KH, 3 10H; 15 to 8
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Four, 2 names Clubs, 2 KD, 3 9D, 0 10D, 1 10C, 1 KH, 2 QH, 3 JH, 0 9H, 1 KC, 2 JC, 3 QC, 0 AC, 2 9C, 3 JS, 0 9S, 1 10S; 11 to 8
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AC, 1 JC, 2 KC, 3 10C, 0 AS, 1 10S, 2 9S, 3 QS, 0 10H, 1 KH, 2 9C, 3 9H, 1 QC, 2 JS, 3 QH, 0 9D, 0 10D, 1 AD, 2 JH, 3 JD, 3 AH, 0 QD, 1 KD, 2 KS; 14 to 8
+hand 16: 0 deals, 1 Pass, 2 Two, 3 Three, 0 Pass, 3 names Spades, 3 JS, 0 JC, 1 AS, 2 10S, 3 AD, 0 JD, 1 10D, 2 QD, 3 9H, 0 JH, 1 AH, 2 KH, 1 KC, 2 QC, 3 9D, 0 10C, 1 9C, 2 AC, 3 9S, 0 QH, 3 QS, 0 KD, 1 KS, 2 10H; 14 to 14
+hand 17: 1 deals, 2 Pass, 3 One, 0 Three, 1 Pass, 0 names Clubs, 0 JC, 1 JS, 2 9C, 3 QC, 0 AC, 1 JH, 2 10C, 3 10S, 0 AD, 1 9D, 2 JD, 3 10D, 0 10H, 1 9H, 2 AH, 3 KH, 2 9S, 3 QS, 0 KC, 1 KS, 0 QH, 1 KD, 2 AS, 3 QD; 20 to 14
+hand 18: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 10C, 1 QC, 2 JS, 3 AD, 0 JD, 1 10D, 2 QD, 3 JH, 0 QH, 1 10H, 2 AH, 2 AC, 3 KC, 0 9S, 1 KD, 2 9C, 3 QS, 0 10S, 1 AS, 2 9H, 3 KH, 0 KS, 1 9D; 20 to 17
+hand 19: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 JH, 2 QD, 3 10D, 0 JS, 1 AS, 2 QS, 3 9S, 1 AC, 2 10C, 3 JC, 0 9D, 0 KS, 1 10H, 2 AH, 3 10S, 0 QH, 1 KH, 2 9H, 3 KC, 1 QC, 2 9C, 3 AD, 0 KD; 23 to 17
+hand 20: 0 deals, 1 Four, 2 Pass, 3 Pass, 0 Pass, 1 names Spades, 1 KC, 2 QC, 3 10C, 0 AC, 0 AD, 1 JD, 2 JC, 3 10D, 2 KS, 3 AS, 0 JS, 1 10S; 23 to 13
+hand 21: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AH, 0 9H, 1 QH, 2 KS, 3 AC, 0 9D, 1 AS, 2 KC, 0 QS, 1 JS, 2 JH, 3 9S, 2 JC, 3 9C, 0 10H, 1 JD, 1 10S, 2 QC, 3 10D, 0 QD, 0 AD, 1 KH, 2 10C, 3 KD; 23 to 10
+hand 22: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 9H, 1 KC, 2 AC, 3 AH, 0 10H, 1 10C, 2 JH, 1 JS, 2 QC, 3 9C, 0 9D, 1 JD, 2 QH, 3 10D, 0 AD, 0 AS, 1 10S, 2 QS, 3 QD, 0 9S, 1 KD, 2 KS, 3 KH; 23 to 13
+hand 23: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 9S, 1 JS, 2 KS, 3 AS, 3 QS, 0 10S, 1 AC, 2 JD, 2 9H, 3 KH, 0 10H, 1 QH, 3 9C, 0 9D, 1 JC, 2 QC, 0 QD, 1 JH, 2 10D, 3 KD, 1 AH, 2 KC, 3 10C, 0 AD; 26 to 13
+hand 24: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 JD, 0 9C, 1 KD, 2 AD, 3 JH, 0 9S, 1 9D, 2 QD, 3 AC, 0 QC, 1 JC, 2 KC, 3 10C, 0 QH, 1 AH, 2 KH, 3 10S, 0 KS, 1 JS, 2 10D, 2 9H, 3 QS, 0 AS, 1 10H; 26 to 18
+hand 25: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Diamonds, 0 JD, 1 10D, 2 AD, 3 9D, 0 AH, 1 10H, 2 KH, 3 9H, 0 AS, 1 QH, 2 QS, 3 9S, 0 AC, 1 KC, 2 QC, 3 KD, 3 KS, 0 QD, 1 JC, 2 JS, 0 10C, 1 JH, 2 9C, 3 10S; 30 to 18
+hand 26: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Four, 2 names Hearts, 2 QS, 3 KS, 0 AS, 1 9S, 0 9C, 1 AC, 2 QC, 3 10C, 1 10H, 2 KH, 3 AH, 0 QH, 3 10D, 0 KD, 1 JC, 2 AD, 2 QD, 3 9H, 0 9D, 1 JH; 26 to 18
+hand 27: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 10H, 1 KH, 2 AH, 3 QH, 2 KD, 3 JD, 0 QD, 1 AS, 2 10D, 3 9C, 0 QC, 1 9H, 0 JH, 1 JC, 2 AD, 3 9S, 1 KS, 2 10S, 3 10C, 0 AC, 0 JS, 1 QS, 2 9D, 3 KC; 31 to 18
+
+game 5
+hand 1: 1 deals, 2 Pass, 3 Two, 0 Four, 1 Pass, 0 names Clubs, 0 JC, 1 JS, 2 QD, 3 KC, 0 AC, 1 QC, 2 10H, 3 9D, 0 AD, 1 AS, 2 JD, 3 10D, 0 9S, 1 QH, 2 QS, 3 KS, 3 KD, 0 9C, 1 KH, 2 9H, 0 10C, 1 JH, 2 AH, 3 10S; 5 to 0
+hand 2: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 KS, 1 JC, 2 KD, 3 AS, 0 10H, 1 QS, 2 9D, 3 AH, 0 JH, 1 AD, 2 KH, 3 10C, 0 KC, 1 QC, 2 10D, 0 AC, 1 9C, 2 JD, 3 9S, 3 10S, 0 QH, 1 QD, 2 9H; 5 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 JH, 2 KD, 3 QD, 0 AD, 1 10H, 2 10D, 3 9S, 0 AS, 1 JS, 2 10C, 3 QS, 0 9C, 1 KC, 2 QC, 3 JC, 1 AC, 2 KH, 3 KS, 0 9D, 0 10S, 1 9H, 2 QH, 3 AH; 10 to 5
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Pass, 3 names Clubs, 3 JC, 0 QC, 1 10C, 2 QD, 3 10D, 0 JD, 1 AD, 2 9D, 1 AH, 2 JH, 3 10H, 0 KH, 1 9H, 2 AS, 3 10S, 0 JS, 0 KD, 1 KC, 2 KS, 3 9C, 1 QH, 2 9S, 3 AC, 0 QS; 10 to 10
+hand 5: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 9C, 0 JC, 1 QC, 2 AC, 2 JS, 3 QD, 0 9S, 1 AS, 3 10C, 0 KC, 1 AH, 2 KD, 2 KH, 3 QH, 0 10S, 1 9H, 2 JD, 3 AD, 0 9D, 1 10D; 10 to 7
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AS, 0 9S, 1 9C, 2 QS, 1 JH, 2 9H, 3 KH, 0 10C, 0 10S, 1 9D, 2 QH, 3 KS, 3 AH, 0 AC, 1 10H, 2 10D, 0 QD, 1 JD, 2 AD, 3 KC, 3 JS, 0 JC, 1 QC, 2 KD; 10 to 3
+hand 7: 3 deals, 0 One, 1 Pass, 2 Pass, 3 Two, 3 names Clubs, 3 AD, 0 9C, 1 10D, 2 9S, 0 10H, 1 JH, 2 KH, 3 9H, 2 AH, 3 KC, 0 QH, 1 KS, 3 KD, 0 QC, 1 QD, 2 JC, 2 AS, 3 JS, 0 10S, 1 AC, 3 JD, 0 QS, 1 9D, 2 10C; 10 to 5
+hand 8: 0 deals, 1 One, 2 Two, 3 Pass, 0 Pass, 2 names Spades, 2 QD, 3 9D, 0 JH, 1 KD, 1 AS, 2 JS, 3 9S, 0 QS, 2 10C, 3 9H, 0 KC, 1 9C, 0 JC, 1 10S, 2 AD, 3 10D, 0 AC, 1 QC, 2 JD, 3 KH, 0 KS, 1 QH, 2 10H, 3 AH; 15 to 5
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 AC, 0 KC, 1 9C, 2 10C, 3 AH, 0 9H, 1 QH, 2 JC, 2 QS, 3 KS, 0 10S, 1 JS, 1 9D, 2 JD, 3 QD, 0 KD, 0 KH, 1 10H, 2 10D, 3 9S, 3 AS, 0 JH, 1 AD, 2 QC; 15 to 9
+hand 10: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 10H, 1 AH, 2 QH, 3 JH, 1 JD, 2 AD, 3 9D, 0 KH, 2 9H, 3 9C, 0 9S, 1 KD, 0 KS, 1 QS, 2 JS, 3 10C, 2 KC, 3 AC, 0 AS, 1 QC, 0 JC, 1 10D, 2 10S, 3 QD; 20 to 9
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Spades, 3 JS, 0 9S, 1 10S, 2 QC, 3 AC, 0 KC, 1 10C, 2 9C, 3 9D, 0 JD, 1 10H, 2 QD, 2 KH, 3 KS, 0 JC, 1 AH, 0 KD, 1 JH, 2 AD, 3 10D, 2 QH, 3 AS, 0 QS, 1 9H; 20 to 12
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Spades, 0 AD, 1 KD, 2 10D, 3 9D, 0 AH, 1 KH, 2 10H, 3 9H, 0 JH, 1 QH, 2 10S, 3 KS, 3 9C, 0 QS, 1 QC, 2 JD, 0 AS, 1 9S, 2 JS, 3 10C, 2 QD, 3 KC, 0 JC, 1 AC; 25 to 12
+hand 13: 1 deals, 2 One, 3 Four, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 9C, 1 KD, 2 10C, 3 JS, 0 AC, 1 10D, 2 JH, 3 9S, 0 9D, 1 AS, 2 KS, 1 KH, 2 10S, 3 JD, 0 AH, 0 AD, 1 9H, 2 QD, 3 QC, 3 KC, 0 QH, 1 10H, 2 QS; 25 to 17
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 10H, 0 QH, 1 9H, 2 JH, 0 AH, 1 JS, 2 9D, 3 JD, 1 KD, 2 10D, 3 10S, 0 9C, 3 JC, 0 10C, 1 AS, 2 9S, 3 QS, 0 KC, 1 AC, 2 QD, 3 KS, 0 KH, 1 QC, 2 AD; 25 to 22
+hand 15: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Hearts, 3 AC, 0 10C, 1 KC, 2 9S, 3 9D, 0 10H, 1 AD, 2 10D, 0 QC, 1 9C, 2 KS, 3 QH, 3 QS, 0 10S, 1 JS, 2 AS, 2 9H, 3 KH, 0 JH, 1 QD, 0 JC, 1 KD, 2 AH, 3 JD; 25 to 25
+hand 16: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Clubs, 2 JH, 3 AH, 0 KC, 1 QH, 0 JC, 1 QC, 2 AC, 3 9S, 0 AS, 1 9C, 2 10S, 3 9H, 1 JS, 2 10C, 3 10D, 0 9D, 1 KD, 2 AD, 3 JD, 0 QS, 2 10H, 3 QD, 0 KS, 1 KH; 28 to 25
+hand 17: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9C, 1 QH, 2 9H, 3 AC, 0 10C, 1 9S, 2 KC, 3 KD, 0 9D, 1 AD, 2 10D, 1 QD, 2 10S, 3 10H, 0 JC, 3 KH, 0 QC, 1 QS, 2 JD, 2 AS, 3 AH, 0 KS, 1 JS; 28 to 30
+hand 18: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 9D, 1 KH, 2 JD, 3 JS, 0 QS, 1 AS, 2 9S, 1 QD, 2 AD, 3 9H, 0 KD, 3 KC, 0 AC, 1 9C, 2 QC, 0 10C, 1 AH, 2 JC, 3 10H, 1 KS, 2 10D, 3 QH, 0 10S; 28 to 35
+
+game 6
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Four, 1 Pass, 0 names Hearts, 0 AS, 1 9S, 2 KS, 3 JH, 3 9D, 0 QH, 1 AD, 2 QD, 0 JD, 1 9H, 2 10H, 3 10D, 0 AC, 1 10C, 2 QS, 3 QC, 0 JC, 1 9C, 2 JS, 3 KC, 3 KD, 0 KH, 1 AH, 2 10S; -4 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AS, 0 10S, 1 9S, 2 QS, 3 9H, 0 AH, 1 KD, 2 KH, 0 10D, 1 AD, 2 KC, 3 AC, 3 QH, 0 10C, 1 KS, 2 JH, 0 QD, 1 9D, 2 10H, 3 9C, 3 QC, 0 JD, 1 JC, 2 JS; -4 to 4
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 10D, 2 AD, 3 10S, 0 9C, 1 10C, 2 KC, 3 QC, 2 AC, 3 JS, 0 9D, 1 KS, 0 QD, 1 10H, 2 JC, 3 QS, 0 KD, 1 9H, 2 9S, 3 QH, 0 JH, 1 AH, 2 AS, 3 KH; 2 to 4
+hand 4: 0 deals, 1 Two, 2 Three, 3 Pass, 0 Pass, 2 names Spades, 2 10S, 3 QS, 0 JC, 1 AS, 0 JS, 1 QC, 2 9S, 3 KS, 0 AD, 1 JD, 2 QD, 3 9C, 0 KD, 1 10H, 2 10D, 3 9H, 0 9D, 1 10C, 2 QH, 3 KH, 0 JH, 1 KC, 2 AH, 3 AC; 8 to 4
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 QC, 1 KC, 2 JH, 3 JS, 0 AC, 1 9C, 2 AH, 3 AD, 0 QD, 1 10D, 2 9D, 3 10S, 0 QS, 1 JD, 2 9S, 0 KH, 1 10H, 2 KS, 3 QH, 0 9H, 1 KD, 2 AS, 3 10C; 8 to 8
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AC, 0 10C, 1 9C, 2 JC, 3 KC, 0 AD, 1 QC, 2 QS, 0 9H, 1 10H, 2 QH, 3 9D, 3 9S, 0 10S, 1 JS, 2 AS, 2 QD, 3 KD, 0 KH, 1 10D, 3 JH, 0 KS, 1 JD, 2 AH; 8 to 12
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 9S, 2 AS, 3 10S, 0 AD, 1 9D, 2 JD, 3 QD, 0 10D, 1 10C, 2 JC, 3 KD, 2 QS, 3 9C, 0 KS, 1 AH, 0 KH, 1 9H, 2 10H, 3 JH, 0 QC, 1 QH, 2 AC, 3 KC; 14 to 12
+hand 8: 0 deals, 1 Pass, 2 One, 3 Two, 0 Three, 0 names Diamonds, 0 JD, 1 10H, 2 AD, 3 10D, 0 AS, 1 9S, 2 10S, 3 KS, 0 JS, 1 QS, 2 9C, 3 JC, 1 10C, 2 AC, 3 JH, 0 KC, 3 AH, 0 9D, 1 9H, 2 KH, 0 QD, 1 QC, 2 KD, 3 QH; 18 to 12
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 AC, 1 9C, 2 KC, 3 AS, 0 10S, 1 AD, 2 KS, 3 9H, 0 QH, 1 JH, 2 KH, 2 10D, 3 10C, 0 9D, 1 KD, 3 9S, 0 JD, 1 AH, 2 QS, 2 QC, 3 10H, 0 QD, 1 JS; 18 to 16
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AC, 0 9C, 1 AH, 2 KC, 1 QD, 2 AD, 3 9H, 0 KD, 3 10S, 0 JS, 1 AS, 2 KS, 1 10D, 2 KH, 3 JD, 0 9S, 3 JC, 0 QC, 1 QS, 2 10C, 0 10H, 1 9D, 2 JH, 3 QH; 18 to 20
+hand 11: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AC, 1 JC, 2 KC, 3 9C, 0 AS, 1 KS, 2 JS, 3 QS, 0 9S, 1 9H, 2 10S, 3 JH, 3 QC, 0 10D, 1 QD, 2 KH, 1 QH, 2 JD, 3 10H, 0 KD, 2 9D, 3 10C, 0 AD, 1 AH; 22 to 20
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Clubs, 0 AS, 1 9H, 2 9S, 3 10S, 0 KS, 1 10C, 2 QS, 3 10H, 1 QD, 2 10D, 3 KH, 0 9D, 1 KD, 2 AC, 3 JC, 0 JD, 3 AH, 0 KC, 1 AD, 2 JH, 0 JS, 1 9C, 2 QH, 3 QC; 25 to 20
+hand 13: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Diamonds, 0 AH, 1 9H, 2 KH, 3 9D, 3 9C, 0 QD, 1 AC, 2 JC, 0 QS, 1 10D, 2 AS, 3 9S, 1 QH, 2 KC, 3 10S, 0 KD, 0 KS, 1 JD, 2 AD, 3 JS, 1 10H, 2 10C, 3 QC, 0 JH; 28 to 20
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 10H, 1 JD, 2 KH, 3 AC, 0 9C, 1 JC, 2 KC, 3 QC, 0 AH, 1 10C, 2 QD, 0 AS, 1 10S, 2 JS, 3 9H, 3 9D, 0 AD, 1 9S, 2 KD, 0 KS, 1 QS, 2 10D, 3 QH; 28 to 24
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 KD, 2 10D, 3 QD, 0 JH, 1 9C, 2 9H, 3 AD, 0 10C, 1 JC, 2 10S, 3 QC, 3 AS, 0 QS, 1 KS, 2 JS, 3 9S, 0 9D, 1 AH, 2 10H, 0 KC, 1 AC, 2 QH, 3 KH; 31 to 24
+
+game 7
+hand 1: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 KH, 1 9H, 2 10H, 3 JD, 0 9D, 1 QH, 2 KD, 3 10S, 0 KS, 1 9S, 2 AC, 0 9C, 1 KC, 2 10C, 3 JS, 1 10D, 2 AD, 3 AH, 0 JC, 3 QS, 0 QC, 1 AS, 2 QD; 0 to 5
+hand 2: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Hoss, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 asks BestOf Clubs gives up 9D, 0 gives QC, 2 10C, 3 KC, 1 JC; -12 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 JH, 2 10D, 3 9D, 0 AH, 1 KH, 2 QC, 3 10H, 0 AS, 1 QS, 2 10S, 3 KS, 0 9C, 1 AC, 2 9S, 3 JC, 1 10C, 2 QD, 3 AD, 0 9H, 3 QH, 0 KD, 1 KC, 2 JS; -8 to 5
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Four, 0 Pass, 3 names Hearts, 3 AC, 0 9C, 1 JC, 2 KC, 3 9H, 0 9D, 1 9S, 2 JH, 2 QS, 3 10H, 0 JS, 1 AS, 3 QH, 0 10C, 1 10S, 2 JD, 2 10D, 3 KH, 0 KD, 1 QD, 3 AH, 0 QC, 1 KS, 2 AD; -8 to 9
+hand 5: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 9D, 1 QS, 2 KS, 3 AC, 0 10C, 1 9C, 2 10D, 3 9H, 0 KH, 1 JH, 2 10H, 0 AH, 1 QC, 2 9S, 3 QH, 2 KD, 3 10S, 0 JD, 1 QD, 3 AS, 0 KC, 1 JC, 2 AD; -8 to 13
+hand 6: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 9D, 1 AD, 2 QS, 3 9H, 0 QH, 1 AH, 2 KH, 1 KD, 2 10H, 3 10D, 0 JH, 0 9C, 1 QC, 2 10C, 3 KC, 3 JS, 0 10S, 1 KS, 2 9S, 1 AC, 2 AS, 3 QD, 0 JC; -8 to 18
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Four, 3 names Clubs, 3 AD, 0 KD, 1 JD, 2 QD, 3 KH, 0 9H, 1 JH, 2 AH, 2 10S, 3 9C, 0 9S, 1 KS, 3 QC, 0 JC, 1 KC, 2 10C, 0 AS, 1 9D, 2 QS, 3 AC, 3 JS, 0 10H, 1 10D, 2 QH; -8 to 22
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 One, 0 Two, 0 names Diamonds, 0 JD, 1 JH, 2 10D, 3 9D, 0 AS, 1 KS, 2 KH, 3 10S, 0 9S, 1 JS, 2 10H, 3 QS, 3 9H, 0 QH, 1 AD, 2 AH, 1 KD, 2 KC, 3 9C, 0 QD, 1 AC, 2 JC, 3 10C, 0 QC; -6 to 22
+hand 9: 1 deals, 2 Two, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 9S, 1 JC, 2 QS, 3 10C, 0 QC, 1 KC, 2 AC, 2 JH, 3 10S, 0 9D, 1 10H, 3 KD, 0 AD, 1 10D, 2 QH, 0 9C, 1 KH, 2 9H, 3 KS, 3 AS, 0 JD, 1 QD, 2 AH; -6 to 26
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 10C, 1 JS, 2 AS, 3 AD, 0 9D, 1 10D, 2 QD, 3 QH, 0 KH, 1 10H, 2 JH, 0 KD, 1 9H, 2 JD, 3 9C, 3 QS, 0 KS, 1 KC, 2 10S, 1 AC, 2 AH, 3 QC, 0 9S; -6 to 31
+
+game 8
+hand 1: 1 deals, 2 One, 3 Two, 0 Three, 1 Pass, 0 names Spades, 0 JH, 1 9D, 2 10H, 3 QH, 3 AD, 0 QD, 1 10D, 2 JS, 2 9S, 3 10S, 0 KS, 1 AC, 0 JC, 1 10C, 2 AS, 3 9H, 0 KD, 1 JD, 2 AH, 3 QC, 0 KH, 1 9C, 2 QS, 3 KC; 5 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 9C, 1 10C, 2 JS, 3 AC, 0 QC, 1 KH, 2 QD, 3 10S, 0 9H, 1 KS, 2 QS, 1 QH, 2 JH, 3 10H, 0 AH, 0 9D, 1 9S, 2 10D, 3 KD, 3 KC, 0 JD, 1 AS, 2 AD; 5 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 9D, 1 AD, 2 QS, 3 JD, 1 9C, 2 10S, 3 JC, 0 10C, 3 AH, 0 AC, 1 JH, 2 10H, 0 JS, 1 KC, 2 9S, 3 QD, 0 KD, 1 QC, 2 9H, 3 QH, 1 AS, 2 KS, 3 KH, 0 10D; 2 to 5
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 One, 0 Two, 0 names Hearts, 0 AS, 1 QS, 2 JS, 3 KS, 0 9S, 1 JH, 2 10S, 3 10C, 1 JC, 2 AC, 3 KC, 0 QC, 2 10D, 3 KD, 0 9H, 1 9D, 0 JD, 1 9C, 2 AH, 3 10H, 0 KH, 1 AD, 2 QD, 3 QH; 7 to 5
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AS, 0 9S, 1 10S, 2 KS, 3 QS, 0 JS, 1 AC, 2 JD, 2 KC, 3 QD, 0 9C, 1 QC, 3 JH, 0 9D, 1 KH, 2 AD, 3 KD, 0 10D, 1 AH, 2 JC, 3 9H, 0 10H, 1 QH, 2 10C; 7 to 10
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 10H, 2 KH, 3 9H, 0 AD, 1 10D, 2 JD, 3 QD, 2 QH, 3 JC, 0 AH, 1 KD, 0 AC, 1 AS, 2 9C, 3 KC, 0 QC, 1 JS, 2 10C, 3 QS, 0 10S, 1 9D, 2 9S, 3 KS; 12 to 10
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Four, 3 names Diamonds, 3 JD, 0 10H, 1 9D, 2 KD, 3 JH, 0 10C, 1 10D, 2 AD, 3 AH, 0 KH, 1 QH, 2 9H, 3 JC, 0 QC, 1 AC, 2 QS, 1 9C, 2 9S, 3 KC, 0 10S, 3 QD, 0 JS, 1 KS, 2 AS; 12 to 16
+hand 8: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 JH, 2 KH, 3 AH, 0 9C, 0 AS, 1 9H, 2 9S, 3 KS, 0 AD, 1 JD, 2 KD, 3 10C, 3 QH, 0 9D, 1 AC, 2 10D, 1 QD, 2 JS, 3 10H, 0 10S, 2 JC, 3 KC, 0 QS, 1 QC; 12 to 13
+hand 9: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 9S, 1 AC, 2 10C, 3 9D, 0 QD, 1 AD, 2 KD, 1 QH, 2 JS, 3 KH, 0 10H, 2 10D, 3 9C, 0 QS, 1 JD, 3 KC, 0 KS, 1 JH, 2 QC, 3 10S, 0 AH, 1 9H, 2 AS; 12 to 17
+hand 10: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 AD, 2 10C, 3 9C, 0 JS, 1 JH, 2 KC, 3 QH, 0 10D, 1 JD, 2 9D, 3 KD, 3 AS, 0 QC, 1 10S, 2 9S, 0 10H, 1 QS, 2 KH, 3 AH, 3 KS, 0 AC, 1 QD, 2 9H; 16 to 17
+hand 11: 3 deals, 0 Five, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 10S, 2 QH, 3 9S, 0 JC, 1 QC, 2 9H, 3 QS, 0 AS, 1 KD, 2 10H, 3 KS, 0 AH, 1 KH, 2 KC, 3 9D, 0 AD, 1 QD, 2 AC, 3 10D, 0 JH, 1 10C, 2 9C, 3 JD; 22 to 17
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Hearts, 3 AD, 0 10D, 1 9D, 2 QC, 3 AC, 0 10H, 1 10C, 2 9C, 0 QD, 1 JS, 2 JH, 3 KD, 2 9H, 3 QH, 0 KH, 1 QS, 0 KS, 1 10S, 2 AS, 3 9S; 22 to 14
+hand 13: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 AD, 0 QS, 1 9D, 2 QD, 0 AH, 1 10C, 2 QH, 3 KH, 0 JH, 1 9S, 2 9H, 3 KD, 1 10D, 2 JD, 3 10S, 0 9C, 3 AS, 0 10H, 1 KS, 2 QC, 3 JC, 0 KC, 1 JS, 2 AC; 22 to 18
+hand 14: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 KS, 1 QH, 2 KH, 0 AD, 1 10H, 2 9D, 3 10D, 0 AC, 1 KC, 2 10C, 3 10S, 3 KD, 0 JD, 1 9S, 2 QD, 1 9H, 2 JH, 3 AS, 0 JS; 22 to 14
+hand 15: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 QD, 2 9D, 3 AH, 3 JS, 0 AS, 1 9S, 2 10H, 2 JC, 3 KC, 0 9H, 1 QC, 0 QH, 1 KD, 2 9C, 3 JH, 3 KS, 0 KH, 1 10S, 2 10C, 0 JD, 1 AC, 2 10D, 3 QS; 26 to 14
+hand 16: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Clubs, 0 JC, 1 KD, 2 AC, 3 9C, 0 JS, 1 QD, 2 QC, 3 KC, 0 AD, 1 AS, 2 9D, 3 10D, 0 JD, 1 10S, 2 KS, 3 9S, 0 10H, 1 JH, 2 AH, 3 9H, 2 10C, 3 KH, 0 QH, 1 QS; 32 to 14
+
+game 9
+hand 1: 1 deals, 2 Two, 3 Four, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 QC, 1 9C, 2 KC, 3 AD, 0 9D, 1 JD, 2 KD, 3 AH, 0 KH, 1 10H, 2 QH, 3 JH, 0 9S, 1 10S, 2 9H, 3 10C, 0 10D, 1 JS, 2 QS, 1 AS, 2 QD, 3 AC, 0 KS; 0 to 6
+hand 2: 2 deals, 3 One, 0 Three, 1 Pass, 2 Pass, 0 names Diamonds, 0 AC, 1 QC, 2 9C, 3 KC, 0 9S, 1 10S, 2 JS, 3 QS, 3 10H, 0 10D, 1 9H, 2 QH, 0 10C, 1 AD, 2 JC, 3 KH, 1 AS, 2 AH, 3 9D, 0 KS, 3 QD, 0 JH, 1 JD, 2 KD; -3 to 6
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AS, 1 10S, 2 QS, 3 KS, 0 AH, 1 JH, 2 QH, 3 9H, 0 10H, 1 10C, 2 9S, 3 KH, 1 JS, 2 JC, 3 9C, 0 QC, 2 9D, 3 AD, 0 QD, 1 KD, 3 AC, 0 KC, 1 10D, 2 JD; 0 to 6
+hand 4: 0 deals, 1 One, 2 Two, 3 Four, 0 Five, 0 names Diamonds, 0 JD, 1 AD, 2 QD, 3 10D, 0 AH, 1 QS, 2 KH, 3 9C, 0 10H, 1 AC, 2 QH, 3 10C, 2 9H, 3 JS, 0 9D, 1 JC, 0 KD, 1 QC, 2 10S, 3 KS, 0 JH, 1 9S, 2 KC, 3 AS; 6 to 6
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 9D, 0 JD, 1 AD, 2 QD, 1 JC, 2 AC, 3 9C, 0 KC, 1 10C, 2 KD, 3 QC, 0 9H, 3 10D, 0 10H, 1 AH, 2 QH, 3 KS, 0 10S, 1 9S, 2 AS, 2 JH, 3 JS, 0 QS, 1 KH; 6 to 11
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 QC, 0 9C, 1 JC, 2 KC, 2 AC, 3 9D, 0 10C, 1 JD, 1 AH, 2 9H, 3 KH, 0 10H, 1 JS, 2 10S, 3 10D, 0 9S, 3 JH, 0 AD, 1 QH, 2 QD, 3 KD, 0 KS, 1 AS, 2 QS; 6 to 16
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 KC, 2 JS, 3 9C, 0 AH, 1 10H, 2 KH, 3 9H, 0 AD, 1 JD, 2 9D, 3 KD, 0 QD, 1 AC, 2 KS, 3 10S, 1 9S, 2 QS, 3 QC, 0 10D, 3 QH, 0 10C, 1 AS, 2 JH; 10 to 16
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Four, 0 Pass, 3 names Hearts, 3 JH, 0 AH, 1 KH, 2 QH, 3 AD, 0 9D, 1 10D, 2 9S, 3 QD, 0 9C, 1 KD, 2 10C, 1 AC, 2 QS, 3 9H, 0 JC, 3 10H, 0 QC, 1 KC, 2 JS, 3 JD, 0 AS, 1 KS, 2 10S; 10 to 22
+hand 9: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 AS, 0 9S, 1 AC, 2 KS, 3 KC, 0 9C, 1 10C, 2 QC, 3 10S, 0 JS, 1 9D, 2 QS, 2 10H, 3 QH, 0 KH, 1 JH, 1 KD, 2 QD, 3 9H, 0 10D, 3 AH, 0 AD, 1 JC, 2 JD; 10 to 26
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AC, 0 9C, 1 JC, 2 KH, 3 10C, 0 QC, 1 QS, 2 JS, 0 AH, 1 QH, 2 9H, 3 9D, 3 KS, 0 9S, 1 10S, 2 AS, 2 10H, 3 KD, 0 KC, 1 JD, 1 QD, 2 AD, 3 JH, 0 10D; 10 to 30
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AH, 1 10H, 2 KH, 3 9H, 0 10C, 1 9C, 2 KC, 3 JC, 2 9S, 3 KS, 0 10S, 1 JS, 3 QH, 0 9D, 1 QS, 2 AC, 0 QD, 1 10D, 2 KD, 3 JH, 3 JD, 0 AD, 1 AS, 2 QC; 13 to 30
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Spades, 1 10H, 2 AD, 3 QH, 0 AH, 0 9H, 1 JH, 2 QS, 3 9D, 2 10S, 3 9C, 0 9S, 1 KS, 1 QC, 2 AC, 3 KC, 0 10D, 2 AS, 3 JD, 0 JC, 1 10C, 0 QD, 1 KH, 2 JS, 3 KD; 13 to 28
+hand 13: 1 deals, 2 Pass, 3 Three, 0 Four, 1 Pass, 0 names Clubs, 0 JC, 1 9C, 2 JH, 3 QC, 0 JD, 1 AD, 2 10D, 3 9S, 1 KH, 2 QH, 3 9H, 0 10C, 0 KD, 1 9D, 2 QD, 3 JS, 3 AH, 0 KC, 1 AS, 2 10H, 0 AC, 1 10S, 2 QS, 3 KS; 17 to 28
+hand 14: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 9H, 0 QH, 1 KH, 2 JH, 1 QS, 2 10S, 3 9D, 0 KS, 0 AH, 1 9S, 2 KC, 3 10H, 2 JC, 3 AC, 0 10C, 1 9C, 2 AS, 3 JS, 0 10D, 1 JD, 3 QD, 0 KD, 1 AD, 2 QC; 17 to 30
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 9H, 1 JH, 2 QH, 3 AH, 3 9D, 0 10C, 1 JD, 2 10D, 0 KH, 1 AD, 2 KS, 3 10H, 0 QS, 1 9S, 2 AS, 3 KC, 3 QD, 0 QC, 1 KD, 2 AC, 2 10S, 3 JC, 0 JS, 1 9C; 20 to 30
+hand 16: 0 deals, 1 Pass, 2 Pass, 3 One, 0 Two, 0 names Clubs, 0 AD, 1 KD, 2 JH, 3 9D, 0 AS, 1 QS, 2 9S, 3 10S, 0 KS, 1 AC, 2 10C, 3 10H, 1 QD, 2 AH, 3 JD, 0 10D, 1 9H, 2 KH, 3 KC, 0 9C, 3 JS, 0 QC, 1 QH, 2 JC; 23 to 30
+hand 17: 1 deals, 2 Pass, 3 One, 0 Pass, 1 Pass, 3 names Spades, 3 9D, 0 QD, 1 AD, 2 KD, 1 JC, 2 JS, 3 10S, 0 9S, 2 10C, 3 KC, 0 9C, 1 AS, 1 9H, 2 AH, 3 KH, 0 QH, 2 JD, 3 10D, 0 QC, 1 JH, 2 AC, 3 QS, 0 KS, 1 10H; 23 to 32
+
+game 10
+hand 1: 1 deals, 2 One, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 10S, 1 10D, 2 JC, 3 AS, 0 9H, 1 QC, 2 KS, 3 9D, 0 JD, 1 JH, 2 AD, 2 10H, 3 9S, 0 QH, 1 AH, 3 KD, 0 QD, 1 9C, 2 KC, 3 QS, 0 10C, 1 AC, 2 KH; 0 to 5
+hand 2: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AC, 0 10C, 1 10S, 2 JC, 3 9H, 0 10H, 1 QH, 2 AD, 2 JH, 3 10D, 0 KD, 1 9D, 2 9C, 3 QC, 0 9S, 1 JS, 3 QS, 0 KH, 1 AS, 2 KS, 1 JD, 2 KC, 3 QD, 0 AH; 0 to 9
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AH, 1 QH, 2 10H, 3 JH, 0 AD, 1 QD, 2 KD, 3 JD, 0 AS, 1 9S, 2 QS, 3 10S, 0 9H, 1 KH, 2 AC, 3 JC, 3 KS, 0 9C, 1 9D, 2 KC, 2 JS, 3 QC, 0 10C, 1 10D; 5 to 9
+hand 4: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Hearts, 0 JH, 1 9H, 2 QH, 3 AH, 0 JD, 1 KH, 2 10D, 3 9D, 0 AC, 1 10C, 2 9C, 3 KC, 0 10S, 1 9S, 2 AS, 3 QS, 2 JC, 3 KS, 0 JS, 1 KD, 2 QC, 3 AD, 0 10H, 1 QD; 11 to 9
+hand 5: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Spades, 2 AS, 3 JS, 0 QS, 1 KS, 3 10D, 0 AD, 1 QC, 2 KD, 0 JC, 1 AH, 2 9S, 3 10S, 0 AC, 1 9H, 2 KC, 3 10C, 0 9D, 1 10H, 2 JD, 3 QD, 3 KH, 0 JH, 1 QH, 2 9C; 14 to 9
+hand 6: 2 deals, 3 Two, 0 Three, 1 Four, 2 Pass, 1 names Clubs, 1 AC, 2 JC, 3 JS, 0 10C, 2 KH, 3 9H, 0 QH, 1 QC, 1 9C, 2 10H, 3 9D, 0 KC, 0 AH, 1 JD, 2 JH, 3 10D; 14 to 5
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AS, 1 JS, 2 10S, 3 9S, 0 AH, 1 QH, 2 10C, 3 9H, 0 KS, 1 KD, 2 QC, 3 QS, 1 JC, 2 AC, 3 JD, 0 KC, 3 KH, 0 9D, 1 10D, 2 JH, 2 AD, 3 10H, 0 QD, 1 9C; 18 to 5
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Hearts, 0 AS, 1 10S, 2 JS, 3 9S, 0 10C, 1 AC, 2 KC, 3 QC, 1 KD, 2 QD, 3 9D, 0 10D, 1 9C, 2 JC, 3 9H, 0 QH, 0 AH, 1 KH, 2 KS, 3 JH, 3 QS, 0 JD, 1 10H, 2 AD; 21 to 5
+hand 9: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 AS, 0 QS, 1 JS, 2 10S, 3 9S, 0 9H, 1 KS, 2 JH, 2 QD, 3 10H, 0 AD, 1 KD, 3 JD, 0 QH, 1 KC, 2 AH, 3 JC, 0 QC, 1 AC, 2 10C, 1 9D, 2 10D, 3 KH, 0 9C; 21 to 10
+hand 10: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 AD, 1 JD, 2 10D, 3 9D, 0 AS, 1 9S, 2 QS, 3 KS, 0 KD, 1 QD, 2 KH, 3 9C, 3 AH, 0 10H, 1 9H, 2 QH, 3 JH, 0 10C, 1 10S, 2 KC, 2 JS, 3 QC, 0 AC, 1 JC; 24 to 10
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 AH, 2 AD, 3 QD, 0 JH, 1 10C, 2 9S, 3 KD, 0 JS, 1 10S, 2 KH, 3 QS, 3 AS, 0 9D, 1 10H, 2 AC, 0 JC, 1 KC, 2 9C, 3 QC, 1 QH, 2 9H, 3 KS, 0 10D; 28 to 10
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Diamonds, 0 10S, 1 QS, 2 9S, 3 JS, 1 9C, 2 JC, 3 QC, 0 10C, 3 AH, 0 10D, 1 QH, 2 10H, 0 QD, 1 KD, 2 9D, 3 KH, 1 KC, 2 AS, 3 AC, 0 AD, 0 JH, 1 JD, 2 9H, 3 KS; 25 to 10
+hand 13: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9D, 1 9H, 2 AH, 3 JD, 0 9C, 1 AD, 2 10H, 3 9S, 0 KS, 1 10S, 2 JS, 0 AS, 1 JC, 2 10C, 3 QS, 0 KD, 1 QD, 2 KH, 3 10D, 2 AC, 3 QH, 0 QC, 1 KC; 25 to 13
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AC, 0 9C, 1 QD, 2 JH, 2 QH, 3 JD, 0 9H, 1 AH, 3 AD, 0 10D, 1 9D, 2 KD, 3 10C, 0 JC, 1 9S, 2 AS, 0 KS, 1 JS, 2 QS, 3 10H, 3 QC, 0 KC, 1 10S, 2 KH; 25 to 16
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 QC, 1 9D, 2 10C, 3 JC, 1 9H, 2 10H, 3 QH, 0 KH, 0 KC, 1 KS, 2 AC, 3 AD, 3 10S, 0 10D, 1 9S, 2 AS, 0 QD, 1 KD, 2 QS, 3 JD, 3 JS, 0 JH, 1 AH, 2 9C; 28 to 16
+hand 16: 0 deals, 1 Two, 2 Hoss, 3 Pass, 0 Pass, 1 DoubleHoss, 1 names Diamonds, 1 asks Skip, 1 KS, 2 10S, 0 9S, 1 9H, 2 AS, 0 10H; 28 to -8
+hand 17: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Spades, 0 AD, 1 QD, 2 10D, 3 JD, 0 KD, 1 9D, 2 KH, 3 9S, 3 AH, 0 9H, 1 JH, 2 AS, 2 AC, 3 9C, 0 10H, 1 KS, 1 JS, 2 QS, 3 10C, 0 10S, 1 QH, 2 KC, 3 QC, 0 JC; 31 to -8
+
+game 11
+hand 1: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 JS, 1 10C, 2 10D, 3 AC, 0 9H, 1 9C, 2 10H, 3 AH, 0 QH, 1 9D, 2 KH, 3 JD, 0 QD, 1 AS, 2 AD, 2 JH, 3 QC, 0 9S, 1 KS, 3 KD, 0 QS, 1 KC, 2 10S; 0 to 5
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 AC, 1 JS, 2 9C, 3 KC, 0 9S, 1 KS, 2 QC, 3 10H, 0 KH, 1 QH, 2 AH, 2 10D, 3 10C, 0 9H, 1 KD, 3 JH, 0 10S, 1 JD, 2 AD, 3 QS, 0 AS, 1 9D, 2 QD; 0 to 9
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 10D, 2 9D, 3 QD, 0 JH, 1 KS, 2 AD, 3 9S, 0 10C, 1 KC, 2 AC, 3 9C, 2 JS, 3 10S, 0 10H, 1 AS, 1 KH, 2 9H, 3 AH, 0 KD, 0 QC, 1 QH, 2 QS, 3 JC; 5 to 9
+hand 4: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Spades, 1 KD, 2 AD, 3 AS, 0 10D, 3 9C, 0 10C, 1 QS, 2 AC, 1 JS, 2 KS, 3 JH, 0 JC, 1 10H, 2 9H, 3 QH, 0 AH, 0 QD, 1 9D, 2 9S, 3 QC, 2 KH, 3 KC, 0 JD, 1 10S; 5 to 13
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Hearts, 3 AC, 0 QC, 1 9C, 2 10C, 3 KC, 0 10H, 1 JD, 2 JC, 1 QS, 2 AS, 3 10S, 0 KS, 2 QD, 3 9D, 0 10D, 1 9S, 2 AH, 3 9H, 0 JH, 1 QH, 0 AD, 1 JS, 2 KD, 3 KH; 5 to 16
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 KH, 1 9H, 2 QH, 3 AC, 0 JC, 1 10C, 2 9D, 3 AS, 0 AH, 1 QS, 2 10S, 0 KC, 1 QC, 2 KS, 3 9C, 0 10D, 1 QD, 2 AD, 3 10H, 3 9S, 0 KD, 1 JS, 2 JD; 5 to 19
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 KC, 2 9D, 3 JS, 0 AS, 1 KS, 2 9S, 3 QS, 0 10D, 1 9C, 2 AD, 3 KD, 1 AC, 2 10S, 3 10H, 0 10C, 1 JH, 2 9H, 3 KH, 0 QC, 0 JD, 1 QH, 2 QD, 3 AH; 9 to 19
+hand 8: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Diamonds, 0 9S, 1 10C, 2 QS, 3 KS, 3 JC, 0 9C, 1 AC, 2 QH, 1 10D, 2 AD, 3 JD, 0 9D, 3 KC, 0 KD, 1 QC, 2 9H, 0 JH, 1 KH, 2 10H, 3 QD, 0 10S, 1 AH, 2 AS, 3 JS; 12 to 19
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 AC, 0 10C, 1 9C, 2 KD, 3 AD, 0 9D, 1 JD, 2 QD, 3 KC, 0 QC, 1 AS, 2 JC, 2 KH, 3 10H, 0 10D, 1 JH, 2 JS, 3 9S, 0 10S, 1 QH, 2 AH, 3 QS, 0 KS, 1 9H; 12 to 16
+hand 10: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 9C, 1 KS, 2 9S, 3 AC, 0 10C, 1 KC, 2 QH, 3 AD, 0 JD, 1 QD, 2 9D, 3 10D, 0 9H, 1 AH, 2 KD, 2 10S, 3 QS, 0 10H, 1 KH, 3 AS, 0 QC, 1 JH, 2 JC; 12 to 20
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 9C, 1 JS, 2 KC, 3 QC, 1 AD, 2 JD, 3 QD, 0 9D, 1 KH, 2 AC, 3 10H, 0 9H, 1 10D, 2 10C, 3 KD, 0 10S, 0 JC, 1 QH, 2 9S, 3 KS, 0 AS, 1 JH, 2 QS, 3 AH; 15 to 20
+hand 12: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 QS, 2 10S, 3 9D, 0 AS, 0 AH, 1 9H, 2 KH, 3 QC, 3 JC, 0 10C, 1 JS, 2 9C, 3 AC, 0 KC, 1 9S, 2 KD, 3 10D, 0 AD, 1 QD, 2 KS, 0 10H, 1 JH, 2 QH, 3 JD; 15 to 23
+hand 13: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 KH, 1 JS, 2 9H, 3 JD, 0 AH, 1 JC, 2 QH, 3 AS, 0 9S, 1 QC, 2 KS, 3 QS, 0 9D, 1 KC, 2 10S, 3 10C, 0 QD, 1 AC, 2 AD, 1 9C, 2 10D, 3 10H, 0 KD; 15 to 29
+hand 14: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 JS, 2 10C, 3 9S, 0 AC, 1 9C, 2 10S, 3 9H, 0 AD, 1 KD, 2 JD, 3 10D, 0 QD, 1 QH, 2 JH, 3 KS, 0 9D, 1 AH, 2 QS, 3 KH, 0 QC, 1 KC, 2 10H, 3 AS; 20 to 29
+hand 15: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 KD, 2 9D, 3 9H, 3 9S, 0 10S, 1 KS, 2 QS, 1 AC, 2 QC, 3 9C, 0 QH, 0 AS, 1 QD, 2 JS, 3 10C, 0 AH, 1 KH, 2 10H, 3 JC, 0 JD, 1 10D, 2 JH, 3 KC; 24 to 29
+hand 16: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Hearts, 2 AC, 3 10H, 0 QC, 1 9C, 3 AD, 0 QD, 1 JD, 2 KD, 1 JH, 2 JC, 3 QH, 0 9H, 1 KS, 2 JS, 3 AS, 0 10S; 21 to 29
+hand 17: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Diamonds, 0 AH, 1 10H, 2 9H, 3 QH, 0 AS, 1 KS, 2 JS, 3 QS, 0 KH, 1 AC, 2 QD, 3 9C, 2 JC, 3 KC, 0 QC, 1 10S, 3 10C, 0 9D, 1 JD, 2 AD, 1 JH, 2 9S, 3 10D, 0 KD; 24 to 29
+hand 18: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 QD, 1 JH, 2 JC, 3 AD, 0 KD, 1 QS, 2 10C, 3 AC, 0 QC, 1 KC, 2 QH, 3 9H, 0 10H, 1 AH, 2 10S, 1 9C, 2 KS, 3 9D, 0 9S, 3 10D, 0 KH, 1 JS, 2 AS; 24 to 35
+
+game 12
+hand 1: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 10S, 0 9S, 1 QS, 2 KS, 2 QH, 3 10H, 0 9H, 1 JH, 2 KD, 3 JD, 0 9D, 1 10D, 2 AS, 3 10C, 0 AC, 1 JC, 1 QD, 2 9C, 3 QC, 0 AD, 3 JS, 0 AH, 1 KC, 2 KH; 0 to 3
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 10C, 1 JS, 2 9C, 3 AC, 0 QS, 1 KC, 2 10H, 3 9D, 0 KD, 1 10D, 2 QD, 0 AS, 1 10S, 2 9S, 3 KS, 0 AD, 1 JH, 2 JD, 3 QC, 3 QH, 0 KH, 1 9H, 2 AH; 0 to 6
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Hoss, 3 Pass, 0 Pass, 1 Pass, 2 names Diamonds, 2 asks Skip, 2 9S, 3 10S, 1 9D; -12 to 6
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Three, 0 names Clubs, 0 QS, 1 10S, 2 AS, 3 KC, 3 AH, 0 10C, 1 JH, 2 10H, 0 KS, 1 9D, 2 9S, 3 9H, 0 QC, 1 JC, 2 9C, 3 10D, 1 KD, 2 AD, 3 QD, 0 AC, 0 JS, 1 JD, 2 QH, 3 KH; -8 to 6
+hand 5: 1 deals, 2 Two, 3 Three, 0 Four, 1 Pass, 0 names Clubs, 0 AS, 1 10S, 2 9S, 3 QS, 0 QH, 1 10H, 2 9H, 3 AH, 3 AD, 0 QC, 1 JC, 2 10D, 1 JH, 2 9D, 3 JD, 0 KH, 0 JS, 1 KC, 2 9C, 3 10C, 0 AC, 1 KS, 2 QD, 3 KD; -4 to 6
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Diamonds, 0 10C, 1 QC, 2 AC, 3 JC, 2 KD, 3 JD, 0 9D, 1 JH, 3 KC, 0 10D, 1 9C, 2 10S, 0 KH, 1 AH, 2 10H, 3 9H, 1 JS, 2 AS, 3 9S, 0 QD, 0 AD, 1 QS, 2 KS, 3 QH; 0 to 6
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 10S, 1 KS, 2 9S, 3 QS, 1 AH, 2 QH, 3 9D, 0 JH, 1 10C, 2 AC, 3 QC, 0 9C, 2 JC, 3 10D, 0 KC, 1 9H, 2 KD, 3 AD, 0 QD, 1 JD, 3 AS, 0 JS, 1 10H, 2 KH; 3 to 6
+hand 8: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Diamonds, 0 AS, 1 10S, 2 KS, 3 9S, 0 10H, 1 QH, 2 9H, 3 AH, 3 9C, 0 KC, 1 10C, 2 AC, 2 9D, 3 AD, 0 10D, 1 JD, 1 QS, 2 JS, 3 JC, 0 QD, 0 KD, 1 KH, 2 JH, 3 QC; 7 to 6
+hand 9: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 JS, 3 10C, 0 QC, 1 AC, 2 AD, 3 QD, 0 9D, 1 JD, 2 QH, 3 JH, 0 AH, 1 9H, 0 KD, 1 KH, 2 AS, 3 KC, 3 9S, 0 KS, 1 QS, 2 JC, 2 9C, 3 10S, 0 10D, 1 10H; 12 to 6
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 9C, 1 10C, 2 AC, 3 AD, 0 JS, 1 KD, 2 AH, 0 KH, 1 QH, 2 9H, 3 10H, 0 JH, 1 AS, 2 KS, 3 KC, 3 9D, 0 9S, 1 JD, 2 QC, 2 10S, 3 10D, 0 QS, 1 QD; 12 to 3
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AC, 1 10H, 2 QC, 3 9C, 0 10D, 1 QD, 2 AD, 3 9D, 2 QS, 3 JH, 0 9S, 1 AS, 1 9H, 2 JD, 3 KH, 0 KS, 0 10C, 1 QH, 2 10S, 3 KC, 2 JS, 3 KD, 0 JC, 1 AH; 17 to 3
+hand 12: 0 deals, 1 One, 2 Three, 3 Pass, 0 Pass, 2 names Clubs, 2 KH, 3 AH, 0 QH, 1 KC, 1 QC, 2 10C, 3 9S, 0 JS, 0 JC, 1 AC, 2 AS, 3 10H, 0 9D, 1 AD, 2 JD, 3 10D, 1 QS, 2 JH, 3 KS, 0 9C, 0 QD, 1 10S, 2 9H, 3 KD; 20 to 3
+hand 13: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 JC, 3 10C, 0 AC, 1 JS, 2 10D, 3 AD, 0 9D, 1 KD, 3 10S, 0 AS, 1 KS, 2 JD, 0 AH, 1 KH, 2 JH, 3 QH, 0 9H, 1 QD, 2 10H, 3 QC, 3 KC, 0 9S, 1 QS, 2 9C; 23 to 3
+hand 14: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Diamonds, 0 AC, 1 KC, 2 9C, 3 10C, 0 JS, 1 AS, 2 10S, 3 9H, 1 KS, 2 AH, 3 10H, 0 QS, 1 9D, 2 JD, 3 10D, 0 QD, 2 KH, 3 QH, 0 KD, 1 QC, 0 JH, 1 9S, 2 JC, 3 AD; 27 to 3
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 JC, 2 AS, 3 QS, 0 AH, 1 9H, 2 10H, 3 9D, 0 KH, 1 QH, 2 JH, 3 JD, 0 10C, 1 KD, 2 9C, 3 QC, 3 AC, 0 9S, 1 10D, 2 KC, 0 QD, 1 10S, 2 KS, 3 AD; 32 to 3
+
+game 13
+hand 1: 1 deals, 2 One, 3 Two, 0 Three, 1 Pass, 0 names Clubs, 0 AD, 1 10D, 2 9C, 3 JD, 2 QC, 3 10C, 0 KC, 1 JC, 1 AS, 2 9S, 3 QS, 0 10S, 1 9D, 2 9H, 3 KD, 0 JS, 0 10H, 1 KH, 2 AH, 3 QH, 2 AC, 3 KS, 0 JH, 1 QD; 4 to 0
+hand 2: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 QH, 2 9C, 3 KC, 0 AS, 1 QS, 2 10C, 3 9S, 2 KD, 3 9D, 0 10D, 1 QD, 2 JS, 3 10H, 0 QC, 1 10S, 2 AC, 3 JD, 0 9H, 1 JH, 2 AD, 3 KS, 0 KH, 1 AH; 10 to 0
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 AC, 2 9C, 3 10H, 0 JS, 1 10C, 2 KC, 3 10S, 0 9S, 1 QS, 2 9D, 3 KS, 3 AS, 0 QC, 1 AH, 2 9H, 0 JD, 1 QH, 2 10D, 3 QD, 3 JH, 0 KD, 1 KH, 2 AD; 13 to 0
+hand 4: 0 deals, 1 One, 2 Four, 3 Pass, 0 Pass, 2 names Spades, 2 AS, 3 JC, 0 9H, 1 9S, 3 10C, 0 9C, 1 KC, 2 AC, 2 KH, 3 JH, 0 10H, 1 AH, 1 10S, 2 QS, 3 JS, 0 9D; 9 to 0
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 QD, 0 10D, 1 JD, 2 KD, 2 9D, 3 9C, 0 AC, 1 10C, 0 AH, 1 9H, 2 JH, 3 KH, 0 AS, 1 10S, 2 QS, 3 KS, 0 9S, 1 JC, 2 QH, 3 QC, 1 JS, 2 AD, 3 KC, 0 10H; 9 to 2
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AS, 0 KS, 1 9S, 2 10S, 3 QC, 0 9C, 1 KC, 2 JC, 1 9D, 2 AD, 3 9H, 0 QD, 3 10H, 0 KH, 1 QH, 2 JS, 0 10C, 1 10D, 2 AC, 3 AH, 3 JD, 0 JH, 1 QS, 2 KD; 9 to 6
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Four, 3 names Hearts, 3 AC, 0 JC, 1 10C, 2 9C, 3 AS, 0 JS, 1 KS, 2 9S, 3 KC, 0 JH, 1 QC, 2 QH, 0 9D, 1 QD, 2 AD, 3 9H, 3 10H, 0 10D, 1 KH, 2 JD, 2 QS, 3 AH, 0 KD, 1 10S; 9 to 10
+hand 8: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Clubs, 0 JC, 1 KC, 2 AC, 3 9C, 0 JS, 1 9S, 2 JD, 3 QC, 0 AD, 1 KS, 2 9D, 3 KD, 0 9H, 1 JH, 2 QH, 3 AH, 3 10H, 0 10C, 1 AS, 2 KH, 0 10D, 1 10S, 2 QD, 3 QS; 14 to 10
+hand 9: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 KD, 1 JC, 2 9D, 3 AC, 0 9C, 1 KC, 2 KS, 3 9S, 0 QS, 1 10S, 2 JH, 2 10H, 3 10D, 0 AH, 1 KH, 3 AD, 0 10C, 1 AS, 2 QD, 3 JS, 0 QC, 1 QH, 2 9H; 14 to 15
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AS, 0 KS, 1 JS, 2 10S, 3 9H, 0 QH, 1 AH, 2 JH, 2 KC, 3 9D, 0 9C, 1 AC, 3 9S, 0 AD, 1 10H, 2 QS, 0 KH, 1 JC, 2 10C, 3 QD, 3 KD, 0 QC, 1 JD, 2 10D; 14 to 19
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 9D, 2 9S, 3 QH, 3 AS, 0 JS, 1 10C, 2 10S, 3 AC, 0 9H, 1 JC, 2 QC, 0 KD, 1 10D, 2 JH, 3 QS, 2 9C, 3 KC, 0 10H, 1 QD, 0 JD, 1 AH, 2 KH, 3 KS; 18 to 19
+hand 12: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Diamonds, 2 QS, 3 9S, 0 10S, 1 KS, 1 AH, 2 QH, 3 10H, 0 9H, 1 9D, 2 AD, 3 JD, 0 JH, 3 JS, 0 9C, 1 QD, 2 AS, 1 10C, 2 AC, 3 KC, 0 JC, 2 KD, 3 10D, 0 KH, 1 QC; 20 to 19
+hand 13: 1 deals, 2 Hoss, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 asks BestOf Spades gives up KS, 0 gives 10C, 2 KD, 3 JD, 1 JH, 2 AS, 3 QS, 1 10S, 2 9S, 3 QC, 1 9C; 8 to 19
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AC, 0 9C, 1 10C, 2 AS, 2 KS, 3 10S, 0 JC, 1 JS, 1 10D, 2 JD, 3 KD, 0 9D, 3 AD, 0 JH, 1 QD, 2 QH, 3 KC, 0 QC, 1 9S, 2 QS, 2 AH, 3 9H, 0 KH, 1 10H; 8 to 22
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 10C, 2 AC, 3 9H, 0 AH, 1 QH, 2 KH, 3 JH, 0 AD, 1 KD, 2 QD, 3 JD, 0 10H, 1 10D, 2 JS, 3 10S, 2 KC, 3 QS, 0 QC, 1 9C, 2 9D, 3 KS, 0 9S, 1 AS; 14 to 22
+hand 16: 0 deals, 1 Pass, 2 Four, 3 Pass, 0 Pass, 2 names Diamonds, 2 10D, 3 AD, 0 JH, 1 KD, 0 JC, 1 AC, 2 JS, 3 10C, 1 9C, 2 QD, 3 JD, 0 QC, 3 AS, 0 QS, 1 KH, 2 KS; 10 to 22
+hand 17: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JD, 0 AD, 1 QD, 2 KS, 0 AH, 1 10H, 2 QH, 3 KH, 0 AS, 1 AC, 2 9S, 3 KD, 1 JC, 2 10S, 3 10C, 0 9C, 1 KC, 2 QS, 3 QC, 0 9D, 1 9H, 2 JH, 3 JS, 0 10D; 10 to 26
+hand 18: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 9H, 1 10H, 2 JS, 2 QD, 3 AD, 0 10D, 1 KD, 3 JC, 0 KS, 1 10S, 2 9S, 3 KH, 0 JH, 1 9C, 2 KC, 3 9D, 0 QH, 1 JD, 2 AS, 2 AC, 3 QS, 0 QC, 1 10C; 10 to 30
+hand 19: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Spades, 3 JS, 0 9C, 1 10S, 2 9S, 3 JH, 0 10H, 1 AH, 2 9H, 1 QD, 2 9D, 3 KC, 0 KD, 0 AC, 1 QH, 2 10C, 3 QS, 3 KS, 0 10D, 1 JC, 2 JD, 1 KH, 2 AD, 3 AS, 0 QC; 10 to 35
+
+game 14
+hand 1: 1 deals, 2 Four, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 9C, 3 QH, 0 AC, 1 10C, 3 AD, 0 QD, 1 10D, 2 9D, 3 JS, 0 9S, 1 AS, 2 10S; -4 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 9H, 1 QD, 2 10D, 3 KS, 0 9S, 1 QH, 2 QS, 3 KH, 0 9C, 1 10H, 2 AH, 2 AS, 3 9D, 0 10S, 1 QC, 3 KD, 0 JC, 1 JH, 2 JS, 1 AC, 2 10C, 3 AD, 0 KC; -4 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 AC, 2 JS, 3 KC, 0 QC, 1 9C, 2 10H, 3 9H, 0 AS, 1 JD, 2 9S, 3 10S, 0 10D, 1 AD, 2 QH, 3 QD, 1 KH, 2 AH, 3 JH, 0 KD, 2 KS, 3 QS, 0 10C, 1 9D; 1 to 5
+hand 4: 0 deals, 1 Pass, 2 One, 3 Four, 0 Pass, 3 names Spades, 3 JS, 0 KS, 1 KD, 2 9S, 3 AH, 0 10H, 1 KH, 2 9H, 3 AD, 0 JD, 1 9D, 2 KC, 3 10D, 0 JC, 1 QD, 2 10S, 0 AC, 1 10C, 2 QC, 3 QS, 3 AS, 0 9C, 1 QH, 2 JH; 1 to 10
+hand 5: 1 deals, 2 One, 3 Two, 0 Four, 1 Pass, 0 names Hearts, 0 JH, 1 9H, 2 AH, 3 9S, 0 AC, 1 JC, 2 10C, 3 9C, 0 QC, 1 JD, 2 KS, 3 KC, 1 9D, 2 KD, 3 AD, 0 10H, 0 KH, 1 10D, 2 QH, 3 10S, 0 QS, 1 JS, 2 AS, 3 QD; 6 to 10
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 10H, 1 AH, 2 KH, 3 AD, 0 10D, 1 KD, 2 QD, 3 AC, 0 10C, 1 JC, 2 KC, 3 10S, 0 KS, 1 QS, 2 JS, 0 AS, 1 9C, 2 JD, 3 9H, 2 QC, 3 QH, 0 9S, 1 9D; 6 to 14
+hand 7: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 9D, 2 QD, 3 9C, 0 JH, 1 QC, 2 10D, 3 10S, 0 9S, 1 AS, 2 JS, 3 JC, 1 9H, 2 KH, 3 AH, 0 KD, 0 10C, 1 KS, 2 AC, 3 KC, 2 QS, 3 QH, 0 AD, 1 10H; 11 to 14
+hand 8: 0 deals, 1 Pass, 2 One, 3 Pass, 0 Pass, 2 names Clubs, 2 JS, 3 KC, 0 10C, 1 9C, 2 9S, 3 10S, 0 KS, 1 QS, 0 AD, 1 JD, 2 QC, 3 10D, 2 JC, 3 9H, 0 9D, 1 10H, 2 JH, 3 QH, 0 KH, 1 AH, 1 AS, 2 AC, 3 QD, 0 KD; 16 to 14
+hand 9: 1 deals, 2 One, 3 Three, 0 Hoss, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 asks BestOf Clubs gives up 9C, 2 gives 9D, 0 9D, 1 JD, 3 10D; 4 to 14
+hand 10: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 9S, 1 AS, 2 JC, 3 10C, 0 9C, 1 KC, 2 QC, 1 JD, 2 9D, 3 QD, 0 AD, 0 9H, 1 AH, 2 QH, 3 JH, 1 10D, 2 AC, 3 10S, 0 KS, 0 KH, 1 KD, 2 10H, 3 QS; 4 to 18
+hand 11: 3 deals, 0 Two, 1 Three, 2 Pass, 3 Pass, 1 names Hearts, 1 JH, 2 JD, 3 9H, 0 10H, 1 JS, 2 10S, 3 QS, 0 9S, 3 QD, 0 10D, 1 9D, 2 JC, 3 KD, 0 QH, 1 AD, 2 AS, 0 9C, 1 QC, 2 10C, 3 KC, 3 KH, 0 AH, 1 KS, 2 AC; 4 to 22
+hand 12: 0 deals, 1 Pass, 2 Two, 3 Three, 0 Pass, 3 names Clubs, 3 AH, 0 10H, 1 KH, 2 QH, 3 JH, 0 KC, 1 9D, 2 9H, 0 AD, 1 KS, 2 10D, 3 9C, 3 9S, 0 10S, 1 AS, 2 QS, 1 QC, 2 JD, 3 AC, 0 JC, 0 KD, 1 10C, 2 QD, 3 JS; 4 to 26
+hand 13: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Hearts, 3 AD, 0 10D, 1 JD, 2 QD, 1 AC, 2 JC, 3 QC, 0 9C, 1 JH, 2 QH, 3 9H, 0 AH, 1 KS, 2 JS, 3 QS, 0 9S, 1 KC, 2 AS, 3 9D, 0 10C, 1 10H, 2 KD, 3 KH, 0 10S; 4 to 32
+
+game 15
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 10D, 1 AD, 2 9H, 3 AH, 0 QH, 1 KC, 2 10H, 3 KH, 0 JH, 1 QD, 2 AS, 0 AC, 1 9C, 2 10C, 3 9D, 3 KS, 0 JS, 1 9S, 2 QS, 3 10S, 0 QC, 1 KD, 2 JC; 0 to 5
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AS, 0 9S, 1 AC, 2 10S, 3 KH, 0 AH, 1 QH, 2 AD, 2 JS, 3 9D, 0 9C, 1 QC, 3 10D, 0 10H, 1 KD, 2 QS, 1 9H, 2 10C, 3 QD, 0 JC, 3 JH, 0 KC, 1 JD, 2 KS; 0 to 10
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Diamonds, 3 JD, 0 KD, 1 QD, 2 KC, 3 AS, 0 9S, 1 QS, 2 KS, 3 JS, 0 AD, 1 JH, 2 10S, 1 10H, 2 AH, 3 9D, 0 9H, 3 10C, 0 QC, 1 AC, 2 JC, 1 KH, 2 QH, 3 10D, 0 9C; 0 to 16
+hand 4: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Diamonds, 2 AS, 3 9S, 0 10S, 1 KD, 1 KC, 2 QC, 3 9C, 0 10D, 0 JS, 1 10C, 2 KS, 3 JH, 3 AC, 0 QD, 1 JD, 2 AH, 1 KH, 2 QH, 3 9H, 0 AD, 0 QS, 1 10H, 2 9D, 3 JC; 3 to 16
+hand 5: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Hoss, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 asks BestOf Diamonds gives up KD, 3 gives AD, 1 9S, 2 QH, 0 KS; 3 to 4
+hand 6: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Diamonds, 0 AC, 1 10C, 2 JC, 3 QC, 0 AS, 1 QS, 2 9S, 3 JS, 0 KC, 1 9H, 2 9C, 3 10H, 0 9D, 1 JD, 2 KD, 3 QH, 1 10S, 2 JH, 3 KS, 0 10D, 2 AH, 3 KH, 0 QD, 1 AD; 7 to 4
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Hearts, 3 AS, 0 9S, 1 QS, 2 JS, 3 10D, 0 10H, 1 9D, 2 QD, 0 AC, 1 JC, 2 9C, 3 9H, 3 QH, 0 10C, 1 JH, 2 AH, 1 KD, 2 KC, 3 KH, 0 QC, 3 JD, 0 KS, 1 AD, 2 10S; 7 to 9
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 JD, 0 QD, 1 AD, 2 9C, 3 AH, 0 QH, 1 9H, 2 10H, 3 KH, 0 KD, 1 10S, 2 KS, 0 9S, 1 10D, 2 AS, 3 QC, 1 AC, 2 JS, 3 KC, 0 10C, 1 JC, 2 QS, 3 9D, 0 JH; 7 to 13
+hand 9: 1 deals, 2 Three, 3 Four, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 9D, 1 9C, 2 10C, 3 9H, 0 10H, 1 AH, 2 QH, 1 KD, 2 10S, 3 KS, 0 AD, 0 AS, 1 JD, 2 9S, 3 QC, 3 KC, 0 QD, 1 10D, 2 JS, 2 KH, 3 AC, 0 QS, 1 JH; 7 to 17
+hand 10: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 QS, 1 9S, 2 9D, 3 JC, 0 AS, 1 QC, 2 AD, 3 10C, 0 JH, 1 KC, 2 AC, 2 9H, 3 10S, 0 QH, 1 10H, 3 JD, 0 QD, 1 10D, 2 KD, 2 KH, 3 KS, 0 AH, 1 9C; 7 to 21
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AS, 1 QS, 2 10S, 3 9H, 0 KS, 1 9S, 2 10D, 3 9D, 0 KH, 1 JD, 2 JH, 3 AH, 3 AD, 0 9C, 1 KD, 2 QD, 0 10C, 1 QC, 2 JS, 3 10H, 2 KC, 3 QH, 0 AC, 1 JC; 11 to 21
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Four, 0 names Spades, 0 JS, 1 QC, 2 JC, 3 9S, 0 10H, 1 QH, 2 9H, 3 9C, 1 QD, 2 9D, 3 10D, 0 10S, 0 QS, 1 AH, 2 10C, 3 JD, 0 KS, 1 AD, 2 AC, 3 KD, 0 AS, 1 JH, 2 KH, 3 KC; 16 to 21
+hand 13: 1 deals, 2 Pass, 3 Two, 0 Four, 1 Pass, 0 names Clubs, 0 JC, 1 AC, 2 10C, 3 KC, 0 JS, 1 AD, 2 9C, 3 9D, 0 AS, 1 10S, 2 9S, 3 QS, 0 KS, 1 QD, 2 KD, 3 9H, 0 10D, 1 JD, 2 JH, 3 10H, 1 QH, 2 AH, 3 KH, 0 QC; 21 to 21
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AH, 0 10H, 1 KH, 2 9H, 3 10C, 0 KC, 1 QC, 2 AD, 2 KS, 3 9D, 0 QS, 1 JS, 3 JC, 0 AC, 1 QH, 2 QD, 2 JD, 3 KD, 0 9C, 1 10D, 2 10S, 3 JH, 0 AS, 1 9S; 21 to 24
+hand 15: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Diamonds, 3 JD, 0 QD, 1 KD, 2 AC, 3 10S, 0 JS, 1 10C, 2 KS, 2 KH, 3 9D, 0 10H, 1 QH, 3 JC, 0 QC, 1 9C, 2 KC, 2 AS, 3 10D, 0 9S, 1 JH, 1 9H, 2 QS, 3 AD, 0 AH; 21 to 28
+hand 16: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Hearts, 2 10D, 3 KD, 0 AD, 1 9D, 0 AS, 1 KS, 2 9S, 3 10S, 0 QS, 1 JH, 2 QD, 3 JC, 1 9C, 2 AC, 3 KC, 0 QC, 2 JD, 3 9H, 0 QH, 1 AH, 2 KH, 3 10H, 0 JS, 1 10C; 26 to 28
+hand 17: 1 deals, 2 Two, 3 Three, 0 Four, 1 Pass, 0 names Spades, 0 AD, 1 9D, 2 10D, 3 JD, 0 KD, 1 JS, 2 KH, 3 9H, 1 AC, 2 KC, 3 10C, 0 9S, 0 JC, 1 AH, 2 QS, 3 10S, 0 AS, 1 10H, 2 QC, 3 KS, 0 QD, 1 9C, 2 QH, 3 JH; 31 to 28
+
+game 16
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 AD, 0 10D, 1 9D, 2 JS, 3 KD, 0 QD, 1 10H, 2 QC, 1 9C, 2 10C, 3 9H, 0 KC, 3 QS, 0 KS, 1 AS, 2 10S, 1 JD, 2 AH, 3 QH, 0 9S, 1 JH, 2 JC, 3 KH, 0 AC; 0 to 6
+hand 2: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 AC, 2 JS, 3 9C, 0 KC, 1 10C, 2 JD, 3 QC, 0 AS, 1 10S, 2 QS, 3 9S, 0 KS, 1 9D, 2 10H, 3 JH, 0 9H, 1 QH, 2 AH, 3 KH, 2 KD, 3 QD, 0 10D, 1 AD; 5 to 6
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 10H, 2 QS, 3 QH, 0 9S, 1 AS, 2 JC, 3 10S, 1 10D, 2 QC, 3 9D, 0 QD, 0 JS, 1 KS, 2 AC, 3 KD, 1 AH, 2 10C, 3 JD, 0 9H, 3 KC, 0 KH, 1 AD, 2 9C; 8 to 6
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 JD, 0 KD, 1 AH, 2 QD, 3 JH, 0 AD, 1 JC, 2 10S, 3 9H, 0 QH, 1 KH, 2 10H, 1 AS, 2 KS, 3 QC, 0 JS, 1 10C, 2 9C, 3 9D, 0 KC, 3 10D, 0 QS, 1 AC, 2 9S; 8 to 12
+hand 5: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Four, 1 names Spades, 1 AS, 2 10S, 3 QS, 0 JC, 0 9D, 1 QD, 2 9S, 3 KD, 2 AH, 3 10C, 0 9H, 1 KH; 8 to 8
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 AS, 1 QS, 2 10S, 3 AH, 0 JH, 1 10C, 2 10H, 3 KH, 0 JC, 1 9C, 2 9H, 0 AC, 1 KD, 2 QC, 3 9S, 3 QH, 0 9D, 1 10D, 2 AD, 3 KS, 0 KC, 1 JD, 2 QD; 8 to 13
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Four, 3 names Hearts, 3 JH, 0 KH, 1 9H, 2 10C, 3 JD, 0 9C, 1 AH, 2 KD, 3 AD, 0 9D, 1 QD, 2 10D, 3 9S, 0 JS, 1 10S, 2 KC, 0 AS, 1 QS, 2 QC, 3 10H, 3 QH, 0 KS, 1 AC, 2 JC; 8 to 18
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Hearts, 3 JH, 0 10H, 1 9H, 2 JD, 3 AD, 0 9C, 1 9D, 2 10D, 3 KD, 0 10C, 1 QD, 2 JS, 3 9S, 0 QS, 1 AS, 2 KS, 1 AH, 2 KH, 3 QH, 0 KC, 1 JC, 2 QC, 3 10S, 0 AC; 8 to 23
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 9D, 1 JC, 2 JH, 3 AC, 0 9C, 1 QC, 2 10C, 3 9S, 0 QS, 1 10S, 2 AS, 2 KH, 3 10D, 0 QD, 1 QH, 0 KS, 1 KC, 2 9H, 3 JS, 0 AD, 1 10H, 2 AH, 3 KD; 8 to 20
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 QS, 1 9C, 2 KS, 3 9H, 0 10H, 1 JH, 2 KH, 2 AC, 3 9S, 0 AS, 1 10C, 0 AH, 1 QH, 2 KC, 3 10S, 3 QD, 0 AD, 1 10D, 2 QC, 0 9D, 1 JD, 2 JC, 3 KD; 8 to 17
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Clubs, 3 JC, 0 9C, 1 JD, 2 KC, 3 9S, 0 10S, 1 KS, 2 AS, 2 QH, 3 10C, 0 9H, 1 JH, 3 QS, 0 JS, 1 AH, 2 QD, 0 9D, 1 10D, 2 10H, 3 QC, 3 AC, 0 KD, 1 AD, 2 KH; 8 to 21
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Spades, 3 JS, 0 KS, 1 10S, 2 AS, 3 AC, 0 QC, 1 10C, 2 KC, 3 KH, 0 10H, 1 AH, 2 9H, 1 10D, 2 JD, 3 KD, 0 9D, 3 9S, 0 JC, 1 QD, 2 9C, 0 QH, 1 AD, 2 JH, 3 QS; 8 to 26
+hand 13: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 9H, 0 AH, 1 10H, 2 QH, 0 AD, 1 QD, 2 KD, 3 10D, 0 9C, 1 10C, 2 QC, 3 9S, 3 KH, 0 QS, 1 JH, 2 10S, 0 KC, 1 JS, 2 AC, 3 KS, 1 JD, 2 9D, 3 JC, 0 AS; 8 to 29
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JH, 0 KH, 1 9H, 2 QH, 0 AS, 1 QS, 2 9S, 3 KS, 0 10S, 1 10H, 2 KD, 3 9C, 3 QC, 0 JC, 1 10D, 2 JS, 0 9D, 1 AD, 2 JD, 3 KC, 3 AC, 0 QD, 1 AH, 2 10C; 8 to 32
+
+game 17
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 AH, 0 QH, 1 AD, 2 10H, 3 AC, 0 10C, 1 9C, 2 QC, 3 KD, 0 9S, 1 10D, 2 JD, 0 KH, 1 JS, 2 JH, 3 9H, 1 9D, 2 QD, 3 10S, 0 KS, 0 KC, 1 AS, 2 QS, 3 JC; 0 to 4
+hand 2: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 9D, 1 10S, 2 9S, 3 AH, 0 KH, 1 9H, 2 JH, 3 AD, 0 10D, 1 QS, 2 QC, 1 AC, 2 KC, 3 JD, 0 10C, 1 QH, 2 10H, 3 KS, 0 QD, 3 AS, 0 KD, 1 9C, 2 JC; 0 to 9
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 KC, 2 AS, 3 9C, 0 AD, 1 JD, 2 10D, 3 9D, 0 JH, 1 AH, 2 KH, 3 9H, 1 QH, 2 KS, 3 10H, 0 10C, 0 QS, 1 QC, 2 9S, 3 KD, 1 QD, 2 10S, 3 JS, 0 AC; 3 to 9
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Clubs, 3 JC, 0 9C, 1 AC, 2 AS, 3 AH, 0 QH, 1 KH, 2 10H, 3 9H, 0 10C, 1 JH, 2 KD, 0 10D, 1 QD, 2 9D, 3 10S, 1 QS, 2 KS, 3 QC, 0 JS, 0 JD, 1 9S, 2 AD, 3 KC; 3 to 13
+hand 5: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 9S, 1 AS, 2 KS, 3 AD, 0 10D, 1 JD, 2 KD, 3 QD, 0 9C, 1 KH, 2 9D, 3 9H, 0 10H, 1 AH, 2 JC, 2 10C, 3 QS, 0 AC, 1 KC, 3 QH, 0 JH, 1 10S, 2 QC; 3 to 18
+hand 6: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 QH, 1 JH, 2 KH, 3 9C, 0 10C, 1 10D, 2 AC, 2 KD, 3 9D, 0 QD, 1 AD, 1 10H, 2 JD, 3 9H, 0 QS, 0 QC, 1 KS, 2 KC, 3 10S, 1 9S, 2 JC, 3 AS, 0 JS; 3 to 21
+hand 7: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AH, 1 QS, 2 KH, 3 9H, 0 QH, 1 10C, 2 10S, 3 10H, 1 JD, 2 10D, 3 KD, 0 9D, 3 AD, 0 KC, 1 QD, 2 9C, 0 AC, 1 JC, 2 9S, 3 QC; -1 to 21
+hand 8: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Clubs, 0 AD, 1 JD, 2 9D, 3 9C, 3 10H, 0 10C, 1 AH, 2 KH, 0 10D, 1 KD, 2 9S, 3 JH, 1 QH, 2 9H, 3 QS, 0 QC, 0 QD, 1 10S, 2 KC, 3 AC, 3 KS, 0 JS, 1 AS, 2 JC; 2 to 21
+hand 9: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 JH, 3 10H, 0 9D, 1 9H, 2 KS, 3 9S, 0 AS, 1 QS, 0 10C, 1 9C, 2 AC, 3 KC, 2 10D, 3 QD, 0 KD, 1 AD, 1 JD, 2 AH, 3 KH, 0 JC, 1 QH, 2 JS, 3 10S, 0 QC; 5 to 21
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 9D, 1 KH, 2 9H, 3 10C, 0 QC, 1 9C, 2 JC, 0 AS, 1 9S, 2 QS, 3 JS, 0 AD, 1 10D, 2 KD, 3 QH, 3 KS, 0 10S, 1 AC, 2 JD, 2 KC, 3 AH, 0 QD, 1 10H; 5 to 24
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AS, 1 9S, 2 JS, 3 KS, 0 AC, 1 10C, 2 JC, 3 9C, 0 9D, 1 QC, 2 10D, 3 QD, 3 KC, 0 10H, 1 9H, 2 JD, 2 AD, 3 KD, 0 QH, 1 QS, 0 AH, 1 10S, 2 KH, 3 JH; 9 to 24
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Clubs, 0 JC, 1 AC, 2 10C, 3 9C, 0 AS, 1 QS, 2 9S, 3 KC, 3 AH, 0 QC, 1 9H, 2 QH, 0 AD, 1 9D, 2 JD, 3 10D, 0 KD, 1 KH, 2 JH, 3 QD, 0 10S, 1 KS, 2 JS, 3 10H; 14 to 24
+hand 13: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 9S, 1 QC, 2 KC, 3 JS, 0 10D, 1 10C, 2 AC, 3 10H, 0 JH, 1 KD, 2 9H, 0 AH, 1 QS, 2 KH, 3 QH, 0 10S, 1 QD, 2 AS, 3 9C, 3 JD, 0 KS, 1 AD, 2 9D; 14 to 28
+hand 14: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 10H, 1 KH, 2 JH, 3 9C, 0 QC, 1 KC, 2 AC, 2 QD, 3 10S, 0 KS, 1 JD, 0 QH, 1 AS, 2 10D, 3 9H, 1 AD, 2 KD, 3 10C, 0 9S, 0 JC, 1 JS, 2 9D, 3 QS; 14 to 31
+
+game 18
+hand 1: 1 deals, 2 Four, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 KD, 3 9C, 0 10D, 1 JD, 3 9S, 0 10S, 1 AD, 2 9H, 0 AS, 1 AC, 2 KH, 3 QS, 1 JS, 2 QC, 3 KC, 0 10H; -4 to 0
+hand 2: 2 deals, 3 Two, 0 Five, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 10H, 2 9H, 3 9S, 0 JD, 1 KH, 2 AC, 3 10D, 0 AD, 1 9D, 2 10C, 3 QD, 0 10S, 1 KS, 2 AS, 3 JS, 2 QS, 3 QC, 0 QH, 1 KC, 0 AH, 1 JC, 2 9C, 3 KD; 2 to 0
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 QC, 2 9D, 3 QH, 0 AD, 1 10D, 2 KD, 3 QD, 0 AC, 1 KC, 2 10C, 3 9C, 0 AS, 1 JS, 2 QS, 3 KH, 3 AH, 0 9H, 1 9S, 2 KS, 3 JD, 0 10H, 1 JC, 2 10S; -2 to 0
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 AH, 0 QH, 1 KH, 2 9H, 3 10H, 0 QD, 1 JS, 2 AD, 2 KS, 3 10S, 0 9S, 1 AS, 1 JC, 2 AC, 3 9D, 0 10C, 3 10D, 0 KD, 1 QC, 2 JD, 2 KC, 3 JH, 0 QS, 1 9C; -2 to 4
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JH, 0 9H, 1 10H, 2 KH, 2 9C, 3 10C, 0 JC, 1 QC, 0 AS, 1 9D, 2 9S, 3 KS, 0 QS, 1 10D, 2 10S, 3 KC, 3 AC, 0 JD, 1 AD, 2 QH, 3 JS, 0 KD, 1 QD, 2 AH; -2 to 7
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 AS, 2 10S, 3 9S, 0 AH, 1 QH, 2 JH, 3 9D, 0 9C, 1 JC, 2 QC, 3 10C, 1 KH, 2 KD, 3 10D, 0 9H, 1 JD, 2 AD, 3 KC, 0 10H, 2 KS, 3 AC, 0 QS, 1 QD; 2 to 7
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AS, 1 JC, 2 9S, 3 10S, 1 QC, 2 AC, 3 10C, 0 KC, 2 9D, 3 KD, 0 10D, 1 AD, 1 AH, 2 KH, 3 9H, 0 10H, 1 9C, 2 JD, 3 JH, 0 JS, 0 QH, 1 QD, 2 QS, 3 KS; 5 to 7
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Four, 0 Pass, 3 names Clubs, 3 JC, 0 KC, 1 AC, 2 10C, 3 AD, 0 9S, 1 JD, 2 10D, 3 KD, 0 10S, 1 9D, 2 9H, 3 QD, 0 QH, 1 10H, 2 JH, 3 9C, 0 KH, 1 JS, 2 QS, 1 AS, 2 KS, 3 QC, 0 AH; 5 to 13
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 QD, 1 AD, 2 10D, 3 JH, 0 10S, 1 KD, 2 AC, 3 AS, 0 JS, 1 QS, 2 9S, 3 9H, 0 10H, 1 QH, 2 QC, 1 KH, 2 KC, 3 10C, 0 AH, 0 JC, 1 KS, 2 9C, 3 9D; 5 to 18
+hand 10: 2 deals, 3 Three, 0 Five, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 JC, 2 KH, 3 10C, 0 JD, 1 QC, 2 10H, 3 QD, 0 AH, 1 10D, 2 9H, 3 KD, 0 AS, 1 QS, 2 JS, 3 KS, 0 9S, 1 9D, 2 10S, 3 AD, 2 KC, 3 AC, 0 QH, 1 9C; 11 to 18
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 KD, 2 9H, 3 QD, 0 10C, 1 9C, 2 JC, 3 KC, 3 AH, 0 9D, 1 KH, 2 QC, 0 KS, 1 AS, 2 JS, 3 9S, 1 10H, 2 QS, 3 QH, 0 10D, 0 AD, 1 AC, 2 10S, 3 JH; 14 to 18
+hand 12: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Diamonds, 2 AH, 3 10H, 0 QH, 1 9H, 2 JH, 3 QD, 0 10D, 1 9D, 2 9S, 3 10S, 0 QS, 1 AS, 1 KC, 2 AC, 3 10C, 0 9C, 2 KS, 3 KD, 0 JD, 1 JS, 0 KH, 1 JC, 2 QC, 3 AD; 18 to 18
+hand 13: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 KC, 3 9C, 0 9D, 1 AC, 1 KS, 2 9S, 3 QS, 0 JS, 1 10S, 2 10C, 3 QD, 0 10H, 0 10D, 1 AS, 2 AD, 3 9H, 3 JD, 0 AH, 1 KH, 2 JC; 15 to 18
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 9H, 1 AH, 2 QH, 3 AD, 0 10D, 1 QD, 2 10C, 3 9C, 0 JD, 1 KC, 2 AC, 0 KD, 1 9D, 2 9S, 3 10H, 3 QC, 0 JS, 1 JC, 2 AS, 3 KH, 0 KS, 1 QS, 2 10S; 15 to 23
+hand 15: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AC, 1 AS, 2 QC, 3 9C, 0 AD, 1 QD, 2 10D, 3 9D, 0 KD, 1 9S, 2 9H, 3 10H, 3 10C, 0 KC, 1 JS, 2 AH, 2 10S, 3 JD, 0 QH, 1 QS, 3 JC, 0 KH, 1 KS, 2 JH; 19 to 23
+hand 16: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Pass, 3 names Clubs, 3 AS, 0 KC, 1 9S, 2 QS, 0 9D, 1 AD, 2 JD, 3 KD, 1 KS, 2 JH, 3 10S, 0 JC, 0 9H, 1 10H, 2 AH, 3 9C, 3 10C, 0 10D, 1 JS, 2 QD, 1 QC, 2 QH, 3 AC, 0 KH; 19 to 27
+hand 17: 1 deals, 2 Four, 3 Pass, 0 Pass, 1 Pass, 2 names Diamonds, 2 9C, 3 QC, 0 10C, 1 AC, 1 9H, 2 QH, 3 KH, 0 10D, 0 10S, 1 AH, 2 KS, 3 AS, 3 10H, 0 JH, 1 KC, 2 9D, 0 QS, 1 QD, 2 JS, 3 AD; 15 to 27
+hand 18: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Four, 2 names Diamonds, 2 KS, 3 9S, 0 10S, 1 JS, 2 10C, 3 QC, 0 9C, 1 QH, 3 KC, 0 10D, 1 AS, 2 JC, 0 AH, 1 KH, 2 9H, 3 9D, 3 KD, 0 AD, 1 JD, 2 AC; 11 to 27
+hand 19: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 KH, 2 QH, 3 9C, 0 JC, 1 QC, 2 AC, 3 10C, 2 JS, 3 KS, 0 9H, 1 QS, 0 QD, 1 AD, 2 KD, 3 9D, 1 10S, 2 JD, 3 AS, 0 10H, 2 10D, 3 KC, 0 AH, 1 9S; 16 to 27
+hand 20: 0 deals, 1 Pass, 2 Two, 3 Three, 0 Pass, 3 names Spades, 3 AH, 0 9S, 1 10H, 2 QH, 0 9C, 1 AC, 2 JH, 3 9D, 1 AD, 2 KD, 3 9H, 0 JD, 1 JS, 2 10D, 3 10S, 0 QS, 1 10C, 2 QD, 3 AS, 0 KC, 3 JC, 0 KS, 1 QC, 2 KH; 16 to 32
+
+game 19
+hand 1: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 AC, 0 QC, 1 9C, 2 KS, 3 AD, 0 QD, 1 10D, 2 9D, 3 KD, 0 9H, 1 AS, 2 10S, 0 KC, 1 10C, 2 QS, 3 KH, 3 9S, 0 10H, 1 AH, 2 JS, 1 JC, 2 QH, 3 JD, 0 JH; 0 to 4
+hand 2: 2 deals, 3 One, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 9S, 2 KS, 3 10S, 0 AD, 1 QD, 2 JD, 3 10D, 0 9D, 1 9C, 2 KD, 3 10C, 2 AC, 3 KC, 0 10H, 1 QC, 2 JC, 3 QH, 0 QS, 1 AH, 2 JH, 3 KH, 0 AS, 1 9H; 6 to 4
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AC, 1 JS, 2 QC, 3 9C, 1 QD, 2 JC, 3 9D, 0 KH, 2 10H, 3 QH, 0 AH, 1 KD, 0 AS, 1 9S, 2 KS, 3 10C, 0 10S, 1 AD, 2 JH, 3 JD, 0 QS, 1 10D, 2 9H, 3 KC; 11 to 4
+hand 4: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 9S, 2 KS, 3 10S, 0 QS, 2 AH, 3 10H, 0 QH, 1 9H, 2 10C, 3 KC, 0 AC, 1 AD, 1 KH, 2 QC, 3 10D, 0 JC, 3 KD, 0 9D, 1 QD, 2 JD, 2 9C, 3 JH, 0 AS, 1 JS; 11 to 7
+hand 5: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9H, 1 QH, 2 KH, 3 9C, 0 KC, 1 AC, 2 JC, 1 AS, 2 KS, 3 QS, 0 10S, 1 JD, 2 KD, 3 10H, 0 JS, 1 9S, 2 10D, 3 QC, 0 QD, 1 10C, 2 9D, 3 AH, 0 AD; 11 to 13
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AD, 0 KD, 1 QC, 2 JD, 3 QD, 0 JS, 1 AC, 2 9D, 0 9H, 1 KC, 2 JH, 3 QH, 3 JC, 0 10H, 1 9S, 2 10S, 3 AS, 0 10C, 1 QS, 2 9C, 3 10D, 0 KH, 1 KS, 2 AH; 11 to 18
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 JD, 2 QS, 3 AS, 0 JC, 1 10D, 2 KS, 3 9C, 0 AC, 1 KC, 2 10C, 3 QC, 0 10H, 1 9H, 2 QH, 3 AH, 3 AD, 0 KD, 1 QD, 2 10S, 2 JH, 3 9D, 0 9S, 1 KH; 16 to 18
+hand 8: 0 deals, 1 Pass, 2 One, 3 Two, 0 Three, 0 names Clubs, 0 JC, 1 9S, 2 JS, 3 9C, 0 AC, 1 9H, 2 AS, 3 10C, 0 KC, 1 10S, 2 AH, 3 QC, 0 10H, 1 QH, 2 KH, 3 JH, 2 KD, 3 QS, 0 10D, 1 9D, 2 QD, 3 KS, 0 JD, 1 AD; 21 to 18
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Hoss, 2 DoubleHoss, 3 Pass, 0 Pass, 2 names Spades, 2 asks BestOf Spades gives up 9C, 0 gives QS, 2 AD, 3 10D, 1 JD, 2 AS, 3 JS, 1 JC; -3 to 18
+hand 10: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 9C, 2 10C, 3 10D, 0 JS, 1 KC, 2 QC, 3 10S, 0 AS, 1 9S, 2 KS, 3 QS, 0 9D, 1 QD, 2 AD, 3 JD, 2 AH, 3 JH, 0 KD, 1 9H, 2 KH, 3 QH, 0 AC, 1 10H; 3 to 18
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Hearts, 3 JH, 0 KH, 1 AH, 2 QC, 3 AS, 0 10S, 1 KS, 2 QS, 3 KC, 0 9C, 1 JS, 2 10C, 3 KD, 0 AD, 1 9H, 2 9D, 1 JD, 2 AC, 3 10H, 0 JC, 1 9S, 2 10D, 3 QH, 0 QD; 3 to 24
+hand 12: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Four, 0 names Clubs, 0 JC, 1 KS, 2 10C, 3 QC, 0 9D, 1 QD, 2 AH, 3 10D, 1 AS, 2 9S, 3 QS, 0 9C, 0 KC, 1 10H, 2 9H, 3 JD, 0 AC, 1 QH, 2 10S, 3 JH, 0 JS, 1 KD, 2 KH, 3 AD; 8 to 24
+hand 13: 1 deals, 2 Pass, 3 One, 0 Three, 1 Pass, 0 names Diamonds, 0 AH, 1 9H, 2 KH, 3 10H, 0 JS, 1 AS, 2 KC, 3 10S, 1 AC, 2 JC, 3 9C, 0 QC, 1 KS, 2 AD, 3 QS, 0 9D, 2 10D, 3 10C, 0 KD, 1 QD, 0 JH, 1 9S, 2 JD, 3 QH; 12 to 24
+hand 14: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 9C, 1 10S, 2 JS, 3 AC, 0 QC, 1 10D, 2 10C, 3 AS, 0 QS, 1 AH, 2 9D, 3 KH, 0 KS, 1 QH, 2 9H, 3 9S, 0 KD, 1 JH, 2 JD, 3 KC, 0 AD, 1 10H, 2 QD; 12 to 30
+hand 15: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AH, 1 10H, 2 KH, 3 JH, 0 9D, 1 QD, 2 QC, 3 JD, 1 9C, 2 10C, 3 9S, 0 KS, 0 10D, 1 AD, 2 QS, 3 KD, 2 AC, 3 10S, 0 AS, 1 JS, 1 9H, 2 KC, 3 QH, 0 JC; 16 to 30
+hand 16: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Diamonds, 2 AH, 3 10H, 0 10S, 1 KH, 2 KS, 3 9S, 0 JS, 1 KC, 2 AD, 3 9C, 0 JD, 1 10D, 0 AS, 1 JH, 2 QD, 3 QS, 1 KD, 2 9H, 3 10C, 0 JC, 1 9D, 2 QC, 3 QH, 0 AC; 19 to 30
+hand 17: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Hearts, 0 JH, 1 JD, 2 KD, 3 10H, 0 JC, 1 9C, 2 KC, 3 10C, 2 10S, 3 QS, 0 9H, 1 AS, 0 QC, 1 KS, 2 AC, 3 9S, 2 QD, 3 AD, 0 QH, 1 10D, 0 KH, 1 AH, 2 JS, 3 9D; 24 to 30
+hand 18: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 9D, 1 10H, 2 QH, 3 10C, 0 KC, 1 AC, 2 9C, 1 AD, 2 KD, 3 10D, 0 QD, 1 KS, 2 QS, 3 JC, 0 AS, 0 JS, 1 9S, 2 KH, 3 AH, 3 9H, 0 10S, 1 QC, 2 JD; 24 to 34
+
+game 20
+hand 1: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 9S, 1 JS, 2 KC, 3 AC, 0 10H, 1 QC, 2 10C, 3 JH, 0 AH, 1 QH, 2 10D, 0 AS, 1 10S, 2 9D, 3 KS, 0 QS, 1 AD, 2 QD, 3 9C, 3 KH, 0 KD, 1 9H, 2 JD; 0 to 4
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AD, 0 9D, 1 10D, 2 JD, 3 9C, 0 AS, 1 KC, 2 10C, 0 9H, 1 10H, 2 QH, 3 9S, 3 QC, 0 JS, 1 QD, 2 AC, 0 JH, 1 KD, 2 AH, 3 10S, 3 KS, 0 KH, 1 JC, 2 QS; 0 to 8
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AD, 1 QH, 2 JD, 3 9D, 0 KD, 1 9S, 2 10D, 3 9C, 3 10H, 0 10C, 1 9H, 2 JH, 0 QD, 1 JC, 2 AH, 3 QS, 1 AC, 2 KC, 3 JS, 0 QC, 3 KH, 0 10S, 1 KS, 2 AS; 2 to 8
+hand 4: 0 deals, 1 Pass, 2 One, 3 Two, 0 Three, 0 names Diamonds, 0 9S, 1 QS, 2 JS, 3 9H, 1 QC, 2 AC, 3 JC, 0 10S, 2 AS, 3 10D, 0 KD, 1 10C, 0 KH, 1 QH, 2 AH, 3 10H, 2 KS, 3 QD, 0 JH, 1 JD, 1 KC, 2 9C, 3 AD, 0 9D; 5 to 8
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Four, 1 names Spades, 1 10C, 2 10H, 3 9H, 0 10S, 0 AH, 1 AC, 2 9S, 3 KS, 3 9D, 0 KD, 1 QD, 2 AD, 2 AS, 3 JC, 0 JH, 1 QC, 3 JD, 0 QH, 1 9C, 2 JS; 5 to 4
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 QC, 1 KD, 2 10C, 3 JS, 0 AC, 1 AS, 2 9C, 3 AD, 0 QD, 1 9D, 2 10D, 3 JD, 0 9S, 1 9H, 2 QS, 3 10H, 0 JH, 1 QH, 2 AH, 2 KH, 3 KC, 0 10S, 1 KS; 5 to 9
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 10D, 2 10C, 3 QD, 0 9D, 1 KD, 2 JC, 3 QS, 1 JS, 2 9S, 3 QC, 0 10S, 1 AS, 2 AH, 3 KC, 0 9H, 2 10H, 3 KH, 0 JD, 1 KS, 0 QH, 1 9C, 2 JH, 3 AC; 9 to 9
+hand 8: 0 deals, 1 Two, 2 Three, 3 Pass, 0 Pass, 2 names Diamonds, 2 AC, 3 10C, 0 9C, 1 JC, 2 KC, 3 10D, 0 QC, 1 KD, 1 QS, 2 9S, 3 10S, 0 AS, 0 9H, 1 AH, 2 KS, 3 10H, 1 JH, 2 9D, 3 AD, 0 JS, 1 QD, 2 JD, 3 QH, 0 KH; 12 to 9
+hand 9: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9H, 1 10H, 2 9S, 3 AS, 0 KS, 1 10S, 2 JS, 3 QS, 0 JD, 1 JC, 2 AD, 0 KD, 1 10D, 2 KC, 3 QD, 0 9C, 1 9D, 2 10C, 3 KH, 3 AH, 0 QC, 1 QH, 2 AC; 12 to 13
+hand 10: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 10H, 2 KH, 3 QH, 0 AC, 1 9C, 2 KC, 3 10C, 0 9S, 1 AS, 2 QS, 3 10S, 1 JS, 2 10D, 3 KS, 0 9H, 0 QD, 1 AD, 2 9D, 3 KD, 1 JD, 2 QC, 3 JC, 0 AH; 15 to 13
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Four, 3 Pass, 2 names Clubs, 2 JC, 3 9C, 0 JS, 1 QC, 2 9D, 3 JD, 0 KD, 1 QD, 0 AH, 1 9H, 2 KH, 3 10C, 3 AD, 0 10H, 1 AC, 2 10D, 1 KC, 2 AS, 3 9S, 0 JH; 11 to 13
+hand 12: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Hearts, 0 AS, 1 9S, 2 KH, 3 10S, 2 AD, 3 10H, 0 JD, 1 KD, 0 KS, 1 QS, 2 QD, 3 JS, 0 9C, 1 QC, 2 JH, 3 JC, 2 AH, 3 KC, 0 9H, 1 QH, 2 9D, 3 AC, 0 10C, 1 10D; 16 to 13
+hand 13: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AH, 0 QH, 1 KH, 2 9H, 3 10H, 0 10D, 1 QC, 2 AS, 0 AC, 1 9C, 2 KD, 3 KC, 2 JS, 3 9D, 0 9S, 1 10S, 3 QD, 0 10C, 1 JD, 2 AD, 1 KS, 2 QS, 3 JH, 0 JC; 16 to 17
+hand 14: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 9H, 1 AS, 2 QS, 3 AH, 0 10D, 1 KH, 2 10H, 3 AC, 0 KC, 1 10C, 2 KD, 3 QH, 0 JD, 1 QC, 2 JH, 3 9S, 0 QD, 1 10S, 2 JC, 2 9D, 3 KS, 0 AD, 1 9C; 16 to 22
+hand 15: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Spades, 3 JS, 0 9C, 1 9S, 2 JC, 3 AS, 0 10D, 1 KS, 2 QS, 3 9H, 0 10H, 1 KH, 2 QH, 1 QD, 2 JD, 3 10C, 0 KD, 0 AC, 1 9D, 2 KC, 3 10S, 3 JH, 0 QC, 1 AD, 2 AH; 16 to 26
+hand 16: 0 deals, 1 One, 2 Two, 3 Pass, 0 Pass, 2 names Hearts, 2 QC, 3 10C, 0 9C, 1 AC, 1 JC, 2 KH, 3 JS, 0 10S, 2 9D, 3 QD, 0 KD, 1 9S, 0 AD, 1 KC, 2 10D, 3 10H, 3 KS, 0 QS, 1 AS, 2 JD, 2 AH, 3 QH, 0 9H, 1 JH; 19 to 26
+hand 17: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Hearts, 0 AC, 1 QC, 2 JS, 3 10C, 0 AS, 1 KS, 2 9S, 3 10S, 0 KC, 1 JC, 2 KD, 3 QH, 3 QS, 0 9H, 1 AH, 2 QD, 1 AD, 2 9D, 3 10D, 0 10H, 0 9C, 1 KH, 2 JD, 3 JH; 22 to 26
+hand 18: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 AD, 1 10D, 2 JD, 3 QD, 0 AC, 1 10C, 2 9C, 3 QC, 0 KD, 1 JC, 2 9D, 3 9H, 1 KS, 2 JS, 3 9S, 0 QS, 2 JH, 3 QH, 0 AS, 1 AH, 0 KC, 1 10H, 2 10S, 3 KH; 27 to 26
+hand 19: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 AD, 2 10D, 3 JH, 0 AS, 1 QS, 2 10C, 3 JS, 0 9S, 1 10H, 2 KD, 3 KS, 2 AH, 3 KH, 0 10S, 1 9H, 2 QC, 3 KC, 0 9D, 1 AC, 0 QD, 1 9C, 2 QH, 3 JC; 33 to 26
+
+game 21
+hand 1: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Spades, 2 AH, 3 10H, 0 10D, 1 JH, 2 9D, 3 JD, 0 KD, 1 9C, 0 JS, 1 QC, 2 QS, 3 9S, 0 JC, 1 10C, 2 9H, 3 KS, 0 AD, 1 QH, 2 KH, 3 QD, 0 10S, 1 AC, 2 KC, 3 AS; 5 to 0
+hand 2: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 KD, 1 JH, 2 AS, 3 AH, 0 KH, 1 9H, 2 AC, 3 QH, 0 AD, 1 10H, 2 10C, 0 9S, 1 JC, 2 KS, 3 9D, 3 10D, 0 JS, 1 KC, 2 9C, 3 QD, 0 QS, 1 QC, 2 10S; 5 to 5
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 10C, 2 QC, 3 KC, 0 JS, 1 10S, 2 KH, 3 AC, 0 AD, 1 JD, 2 9D, 3 9H, 0 JH, 1 KD, 2 AH, 3 10H, 2 9S, 3 KS, 0 9C, 1 10D, 0 QH, 1 QD, 2 QS, 3 AS; 11 to 5
+hand 4: 0 deals, 1 One, 2 Three, 3 Pass, 0 Pass, 2 names Spades, 2 QC, 3 10C, 0 KC, 1 9C, 0 10H, 1 JD, 2 AH, 3 QH, 2 9H, 3 KH, 0 9S, 1 KS, 1 AD, 2 AC, 3 10D, 0 KD, 1 9D, 2 JS, 3 AS, 0 10S, 2 JH, 3 JC, 0 QS, 1 QD; 14 to 5
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Spades, 0 JS, 1 10S, 2 KS, 3 9C, 0 AC, 1 QC, 2 10C, 3 KC, 0 AD, 1 KD, 2 JD, 3 9D, 0 9H, 1 10H, 2 JC, 3 JH, 2 9S, 3 10D, 0 AS, 1 QS, 0 KH, 1 AH, 2 QD, 3 QH; 19 to 5
+hand 6: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Clubs, 0 AS, 1 KS, 2 9S, 3 QS, 0 10S, 1 10H, 2 KH, 3 KC, 3 AH, 0 9C, 1 QH, 2 9H, 0 QC, 1 JC, 2 10C, 3 10D, 1 9D, 2 QD, 3 KD, 0 AC, 0 JS, 1 JD, 2 JH, 3 AD; 23 to 5
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Diamonds, 3 JD, 0 9C, 1 AD, 2 KD, 3 AC, 0 10C, 1 AH, 2 QC, 3 9S, 0 QS, 1 JS, 2 KH, 0 KC, 1 10D, 2 JC, 3 QH, 1 10S, 2 9H, 3 9D, 0 KS, 3 QD, 0 10H, 1 AS, 2 JH; 23 to 9
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 10D, 2 JD, 3 9D, 0 9C, 2 KS, 3 9S, 0 9H, 1 AS, 1 KD, 2 QD, 3 QS, 0 10H, 1 10C, 2 QC, 3 KC, 0 JC, 3 AC, 0 QH, 1 AD, 2 10S, 1 JH, 2 JS, 3 AH, 0 KH; 23 to 14
+hand 9: 1 deals, 2 Three, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 10S, 1 AS, 2 QS, 3 JC, 0 9D, 1 QC, 2 KS, 3 AD, 0 JD, 1 QD, 2 10D, 3 KD, 0 10C, 1 KC, 2 9C, 3 9H, 0 KH, 1 10H, 2 AH, 2 JH, 3 9S, 0 AC, 1 QH; 23 to 19
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AS, 0 10S, 1 JC, 2 9S, 3 JS, 0 QS, 1 AD, 2 KS, 2 KD, 3 9H, 0 QD, 1 9D, 3 KC, 0 QH, 1 AC, 2 QC, 0 KH, 1 9C, 2 10H, 3 AH, 3 JD, 0 JH, 1 10C, 2 10D; 23 to 22
+hand 11: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 AC, 2 KC, 3 9C, 0 JS, 1 QS, 2 9H, 3 10C, 0 AH, 1 QH, 2 9S, 3 10S, 0 KH, 1 10H, 2 KD, 3 10D, 0 JH, 1 9D, 2 AS, 3 QD, 0 QC, 1 JD, 2 KS, 3 AD; 29 to 22
+hand 12: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Clubs, 2 9S, 3 KS, 0 AS, 1 QS, 0 JC, 1 JS, 2 KC, 3 AC, 0 QC, 1 10C, 2 9H, 3 9D, 0 AH, 1 KH, 2 QH, 3 10H, 0 QD, 1 9C, 2 AD, 3 10D, 1 JH, 2 10S, 3 JD, 0 KD; 33 to 22
+
+game 22
+hand 1: 1 deals, 2 Four, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 QS, 3 AS, 0 9S, 1 QH, 3 10D, 0 AD, 1 JD, 2 KD, 0 JC, 1 QC, 2 AC, 3 10C, 0 AH, 1 9H, 2 KS, 3 JH, 0 KH, 1 10H, 2 9D, 3 10S, 0 9C, 1 JS, 2 KC, 3 QD; 4 to 0
+hand 2: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AH, 0 QD, 1 KH, 2 10H, 0 AC, 1 9C, 2 10C, 3 9D, 3 AS, 0 JS, 1 KS, 2 9S, 3 10S, 0 JH, 1 QS, 2 10D, 0 JC, 1 QC, 2 9H, 3 KD, 3 AD, 0 JD, 1 KC, 2 QH; 4 to -4
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AD, 1 10D, 2 QD, 3 9D, 0 QC, 1 9C, 2 QH, 3 KC, 3 AC, 0 10S, 1 10C, 2 KD, 0 QS, 1 9S, 2 JC, 3 JS, 3 9H, 0 KS, 1 AH, 2 KH, 0 AS, 1 JH, 2 JD, 3 10H; 8 to -4
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Four, 0 names Hearts, 0 JH, 1 AH, 2 10H, 3 9S, 0 JD, 1 QH, 2 9H, 3 10S, 0 AD, 1 QD, 2 10D, 3 KD, 0 9D, 1 AS, 2 10C, 3 JC, 0 9C, 1 QS, 2 KC, 3 QC, 2 AC, 3 KS, 0 KH, 1 JS; 14 to -4
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Spades, 0 AH, 1 JH, 2 9C, 3 QH, 0 KH, 1 KD, 2 AS, 3 JS, 3 10C, 0 9S, 1 QC, 2 AC, 0 JC, 1 10S, 2 QD, 3 QS, 0 10H, 1 AD, 2 9D, 3 JD, 0 9H, 1 KS, 2 10D, 3 KC; 18 to -4
+hand 6: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Diamonds, 0 AC, 1 QC, 2 KC, 3 9C, 0 AH, 1 QH, 2 10H, 3 9H, 0 KH, 1 10S, 2 9D, 3 10D, 3 QS, 0 KD, 1 9S, 2 AS, 0 JC, 1 AD, 2 10C, 3 KS, 1 QD, 2 JS, 3 JD, 0 JH; 14 to -4
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AH, 1 JH, 2 QH, 3 10S, 3 10D, 0 9S, 1 AD, 2 9D, 0 KH, 1 9H, 2 KS, 3 AS, 3 JD, 0 QS, 1 QD, 2 KD, 0 QC, 1 AC, 2 9C, 3 KC, 1 10H, 2 10C, 3 JS, 0 JC; 11 to -4
+hand 8: 0 deals, 1 Pass, 2 One, 3 Four, 0 Pass, 3 names Spades, 3 JS, 0 9S, 1 QH, 2 KS, 3 JC, 0 9H, 1 9C, 2 10S, 3 9D, 0 JD, 1 10H, 2 QD, 2 AD, 3 KD, 0 JH, 1 KH, 2 10C, 3 QS, 0 KC, 1 QC, 3 AS, 0 AH, 1 AC, 2 10D; 11 to 0
+hand 9: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 10H, 1 QH, 2 KH, 3 JD, 0 9C, 1 9D, 2 9H, 3 10S, 0 KS, 1 QS, 2 AS, 2 KD, 3 AH, 0 10D, 1 QD, 3 JS, 0 9S, 1 JC, 2 KC, 3 QC, 0 AD, 1 10C, 2 AC; 11 to 4
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AS, 0 JS, 1 QS, 2 KS, 3 AC, 0 KC, 1 10C, 2 9C, 3 QC, 0 AD, 1 10S, 2 JC, 0 AH, 1 QH, 2 9H, 3 9D, 3 9S, 0 JH, 1 10D, 2 QD, 0 10H, 1 JD, 2 KH, 3 KD; 11 to 8
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Clubs, 3 AD, 0 10D, 1 9D, 2 JD, 3 QS, 0 AS, 1 9S, 2 KS, 0 10S, 1 JC, 2 9H, 3 9C, 1 QH, 2 10H, 3 KC, 0 QD, 3 JS, 0 10C, 1 AH, 2 JH, 3 AC, 0 QC, 1 KH, 2 KD; 11 to 13
+hand 12: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 QH, 2 10H, 3 10S, 0 9D, 0 9C, 1 KC, 2 QC, 3 10C, 1 AH, 2 9H, 3 AC, 0 AD, 0 JS, 1 9S, 2 AS, 3 10D, 3 KD, 0 JD, 1 JC, 2 QD, 0 KS, 1 KH, 2 QS, 3 JH; 11 to 16
+hand 13: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Diamonds, 2 AD, 3 9H, 0 10D, 1 QD, 2 AS, 3 KS, 0 10H, 1 9S, 2 JS, 3 QC, 0 JC, 1 QS, 1 KH, 2 AC, 3 QH, 0 KD, 0 JD, 1 10C, 2 9D, 3 KC, 0 JH, 1 9C, 2 10S, 3 AH; 16 to 16
+hand 14: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 JS, 1 QC, 2 10C, 3 AC, 0 9D, 1 9H, 2 KC, 3 AS, 0 QS, 1 9S, 2 10S, 3 JD, 0 QD, 1 KH, 2 AD, 2 JH, 3 9C, 0 QH, 1 10H, 3 KD, 0 10D, 1 AH, 2 KS; 16 to 21
+hand 15: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AD, 1 QD, 2 10D, 3 JD, 0 KD, 1 9C, 2 9D, 3 JH, 0 10H, 1 KH, 2 9S, 3 QH, 2 JS, 3 QC, 0 KS, 1 QS, 2 10S, 3 KC, 0 AS, 1 9H, 0 JC, 1 10C, 2 AC, 3 AH; 22 to 21
+hand 16: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Diamonds, 0 JD, 1 AD, 2 QC, 3 9D, 0 JH, 1 KD, 2 AC, 3 9H, 0 QD, 1 10D, 2 JC, 3 9S, 0 9C, 1 AS, 2 JS, 3 KC, 3 AH, 0 10H, 1 KH, 2 QH, 3 10S, 0 10C, 1 KS, 2 QS; 25 to 21
+hand 17: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 AC, 1 9C, 2 JS, 3 KC, 0 10D, 1 QH, 2 10C, 3 9D, 0 JD, 1 QD, 2 AD, 2 9S, 3 QC, 0 QS, 1 10S, 3 10H, 0 KH, 1 9H, 2 KS, 0 AS, 1 AH, 2 KD, 3 JH; 25 to 24
+hand 18: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AS, 0 10S, 1 9S, 2 JS, 3 QS, 0 9D, 1 KS, 2 10H, 0 AH, 1 9H, 2 QH, 3 AD, 3 QC, 0 JC, 1 9C, 2 10C, 3 KC, 0 KD, 1 10D, 2 AC, 0 JD, 1 KH, 2 QD, 3 JH; 25 to 27
+hand 19: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 10S, 2 9S, 3 QS, 0 AD, 1 10D, 2 JD, 3 KS, 3 AH, 0 10H, 1 QH, 2 9H, 3 AC, 0 AS, 1 10C, 2 KC, 0 KD, 1 9D, 2 QD, 3 JC; 21 to 27
+hand 20: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Clubs, 0 AD, 1 KD, 2 9D, 3 10D, 0 AH, 1 QS, 2 KS, 3 9H, 0 QD, 1 AC, 2 JD, 3 10S, 1 AS, 2 JC, 3 JH, 0 10H, 2 QC, 3 QH, 0 10C, 1 9C, 2 KC, 3 KH, 0 JS, 1 9S; 26 to 27
+hand 21: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 JH, 1 AD, 2 KC, 3 AH, 0 QH, 1 10H, 2 KH, 3 9C, 0 9S, 1 JC, 2 AC, 2 9H, 3 9D, 0 10S, 1 KD, 1 10D, 2 10C, 3 QD, 0 JS, 3 QC, 0 QS, 1 AS, 2 KS; 26 to 32
+
+game 23
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Hoss, 2 DoubleHoss, 3 Pass, 0 Pass, 2 names Spades, 2 asks BestOf Spades gives up 9D, 0 gives JS, 2 JS, 3 KS, 1 AS, 2 AC, 3 9C, 1 9S; -24 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 10D, 1 QD, 2 AD, 3 AS, 0 KS, 1 JC, 2 JS, 3 QS, 0 9H, 1 JH, 2 10S, 1 QH, 2 AH, 3 9D, 0 10H, 3 9C, 0 QC, 1 AC, 2 9S, 1 KH, 2 KD, 3 10C, 0 KC; -24 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 9S, 1 10S, 2 AS, 3 QS, 2 10C, 3 JC, 0 QC, 1 KC, 3 AH, 0 JH, 1 QH, 2 9H, 3 KS, 0 AC, 1 9C, 2 AD, 0 KH, 1 10D, 2 10H, 3 JD, 0 JS, 1 9D, 2 KD, 3 QD; -20 to 5
+hand 4: 0 deals, 1 Pass, 2 Two, 3 Three, 0 Pass, 3 names Spades, 3 JS, 0 AS, 1 QS, 2 9S, 3 9H, 0 10H, 1 JH, 2 AH, 2 AD, 3 10S, 0 KD, 1 QD, 3 KH, 0 JC, 1 10D, 2 KC, 0 AC, 1 10C, 2 9D, 3 KS, 3 QH, 0 QC, 1 9C, 2 JD; -20 to 9
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 AH, 0 QH, 1 9H, 2 KH, 3 9D, 0 JD, 1 10D, 2 KD, 2 KC, 3 AC, 0 JS, 1 JH, 0 9S, 1 KS, 2 AS, 3 10S, 2 10H, 3 9C, 0 QC, 1 QS, 0 JC, 1 AD, 2 QD, 3 10C; -20 to 7
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 JS, 1 AC, 2 9C, 3 10H, 0 QH, 1 KS, 2 KH, 2 AS, 3 10C, 0 9S, 1 10S, 3 QD, 0 9D, 1 AD, 2 JD, 1 10D, 2 JH, 3 QC, 0 9H, 3 KC, 0 AH, 1 KD, 2 QS; -20 to 12
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Hearts, 3 JH, 0 KH, 1 9S, 2 9H, 3 JD, 0 9C, 1 10S, 2 QH, 3 AC, 0 KC, 1 JS, 2 10C, 3 AD, 0 10D, 1 QS, 2 9D, 3 QC, 0 QD, 1 AS, 2 JC, 3 10H, 0 KD, 1 KS, 2 AH; -20 to 17
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Diamonds, 0 JD, 1 10D, 2 KD, 3 9D, 0 AH, 1 QS, 2 9H, 3 10H, 0 9C, 1 QC, 2 JH, 3 JC, 2 JS, 3 KS, 0 QD, 1 10S, 0 10C, 1 AC, 2 AS, 3 9S, 1 AD, 2 KH, 3 QH, 0 KC; -16 to 17
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AH, 0 10H, 1 9H, 2 KD, 3 KH, 0 JH, 1 QH, 2 AS, 3 9D, 0 JD, 1 QD, 2 AD, 2 9C, 3 KC, 0 QC, 1 JC, 1 KS, 2 AC, 3 JS, 0 9S, 3 10D, 0 10S, 1 QS, 2 10C; -16 to 21
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 9H, 1 AC, 2 KH, 3 9C, 0 KC, 1 10C, 2 9D, 0 JD, 1 QD, 2 10D, 3 10H, 1 QC, 2 AD, 3 9S, 0 JS, 0 KD, 1 JC, 2 QS, 3 10S, 1 AS, 2 QH, 3 KS, 0 JH; -16 to 25
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AS, 1 10S, 2 JS, 3 10D, 3 AH, 0 QD, 1 9D, 2 KH, 0 9S, 1 QS, 2 AD, 3 9H, 2 JD, 3 10H, 0 JH, 1 KD, 2 10C, 3 KC, 0 9C, 1 JC, 3 QH, 0 QC, 1 KS, 2 AC; -13 to 25
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 AS, 2 KS, 3 9S, 0 9D, 0 9H, 1 AH, 2 AD, 3 JH, 3 JD, 0 10H, 1 10D, 2 KD, 3 AC, 0 QC, 1 JC, 2 10C, 3 KC, 0 QH, 1 QS, 2 9C, 3 10S, 0 KH, 1 JS, 2 QD; -13 to 29
+hand 13: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 10S, 1 AS, 2 9S, 3 JC, 0 10C, 1 QS, 2 10H, 3 10D, 0 QD, 1 9D, 2 JD, 0 AC, 1 QC, 2 9C, 3 KS, 3 KD, 0 KC, 1 AD, 2 9H, 1 QH, 2 JH, 3 KH, 0 AH; -13 to 33
+
+game 24
+hand 1: 1 deals, 2 One, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 QH, 0 10H, 1 AH, 2 9H, 1 JH, 2 AS, 3 KH, 0 QC, 0 9S, 1 KS, 2 10C, 3 JS, 3 QD, 0 JD, 1 10D, 2 9D, 3 KD, 0 10S, 1 AC, 2 AD, 1 JC, 2 KC, 3 9C, 0 QS; 0 to 5
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 KS, 1 9S, 2 10S, 3 AC, 0 10C, 1 9C, 2 QC, 3 KC, 0 JC, 1 10H, 2 AD, 0 9D, 1 AS, 2 10D, 3 KD, 1 KH, 2 AH, 3 QH, 0 JD, 2 JH, 3 QS, 0 QD, 1 9H; 0 to 9
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Four, 3 names Clubs, 3 JC, 0 9H, 1 JS, 2 KC, 3 AC, 0 9S, 1 10C, 2 9C, 3 AD, 0 10D, 1 9D, 2 QD, 3 AH, 0 10S, 1 KH, 2 JH, 3 10H, 0 JD, 1 QH, 2 QS, 1 KS, 2 AS, 3 QC, 0 KD; 0 to 15
+hand 4: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 AS, 2 QS, 3 9D, 0 KS, 1 9H, 2 JH, 3 QH, 0 KH, 0 AD, 1 JD, 2 10H, 3 QD, 0 KD, 1 10S, 2 AH, 3 10C, 3 JC, 0 KC, 1 JS, 2 9C, 3 AC, 0 10D, 1 9S, 2 QC; 0 to 19
+hand 5: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AS, 0 KS, 1 JS, 2 QS, 3 10S, 0 9D, 1 QC, 2 9S, 0 9H, 1 AH, 2 AC, 3 10C, 1 10H, 2 JD, 3 QD, 0 QH, 2 9C, 3 KD, 0 KH, 1 KC, 3 JH, 0 10D, 1 AD, 2 JC; 0 to 23
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AD, 0 9D, 1 9S, 2 QD, 3 JD, 0 KD, 1 KH, 2 JC, 2 QS, 3 KC, 0 10D, 1 KS, 3 JS, 0 10C, 1 9C, 2 9H, 3 AC, 0 QC, 1 10H, 2 AS, 3 QH, 0 JH, 1 AH, 2 10S; 0 to 28
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 AH, 2 QH, 3 9H, 0 AD, 1 QD, 2 KD, 3 JD, 3 AC, 0 10C, 1 9D, 2 KC, 3 QC, 0 KH, 1 10D, 2 JS, 0 QS, 1 9S, 2 AS, 3 9C, 2 10H, 3 JC, 0 KS, 1 10S; 4 to 28
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 One, 0 Two, 0 names Clubs, 0 JC, 1 10C, 2 AC, 3 KC, 0 AD, 1 QD, 2 JD, 3 9D, 0 AS, 1 QS, 2 KD, 3 10S, 0 KS, 1 9S, 2 KH, 3 JS, 3 9H, 0 QC, 1 10H, 2 JH, 0 10D, 1 9C, 2 AH, 3 QH; 8 to 28
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AS, 0 JS, 1 KS, 2 QS, 3 AH, 0 9D, 1 QH, 2 KH, 0 JC, 1 AC, 2 9C, 3 9S, 1 10S, 2 KD, 3 AD, 0 JH, 0 KC, 1 QC, 2 10C, 3 10D, 3 10H, 0 QD, 1 9H, 2 JD; 8 to 31
+
+game 25
+hand 1: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Spades, 0 AH, 1 AC, 2 JH, 3 9H, 0 10D, 1 AD, 2 QD, 3 KD, 1 9D, 2 JD, 3 9C, 0 10C, 2 9S, 3 QH, 0 10S, 1 JS, 1 AS, 2 QC, 3 KC, 0 JC, 0 KS, 1 QS, 2 10H, 3 KH; 4 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Four, 2 Pass, 1 names Diamonds, 1 KH, 2 9H, 3 AH, 0 10H, 3 JD, 0 10C, 1 KD, 2 9D, 3 9S, 0 10S, 1 AS, 2 JS, 1 QD, 2 JH, 3 10D, 0 QS, 2 JC, 3 QC, 0 KC, 1 9C, 0 AC, 1 QH, 2 AD, 3 KS; 4 to -4
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 KS, 2 9S, 3 JC, 0 AD, 1 QD, 2 10D, 3 JD, 0 KD, 1 QS, 2 KC, 3 QC, 1 9C, 2 10C, 3 QH, 0 9D, 2 JH, 3 KH, 0 9H, 1 10H, 3 AH, 0 10S, 1 AS, 2 AC; 7 to -4
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 AS, 0 JS, 1 9S, 2 QS, 3 KS, 0 10D, 1 10H, 2 10S, 0 AC, 1 QH, 2 9C, 3 JC, 0 10C, 1 QD, 2 KC, 3 9D, 1 AH, 2 9H, 3 AD, 0 KH, 3 JH, 0 QC, 1 JD, 2 KD; 7 to 0
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Four, 1 Pass, 0 names Spades, 0 JS, 1 10S, 2 10H, 3 9S, 0 JC, 1 AS, 2 KD, 3 KS, 0 AC, 1 JH, 2 QC, 3 9C, 0 KC, 1 10D, 2 9D, 3 10C, 0 9H, 1 JD, 2 KH, 3 AH, 3 QH, 0 QS, 1 AD, 2 QD; 12 to 0
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Hearts, 0 10S, 1 QS, 2 KS, 3 KH, 3 AC, 0 10C, 1 9C, 2 JC, 3 KC, 0 9H, 1 QH, 2 KD, 1 9S, 2 AS, 3 10D, 0 10H, 0 AH, 1 AD, 2 JH, 3 QD, 2 JS, 3 QC, 0 JD, 1 9D; 15 to 0
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AS, 1 9S, 2 KS, 3 QS, 0 10D, 1 KD, 2 AD, 3 9D, 2 JS, 3 KH, 0 AH, 1 10S, 0 10C, 1 9C, 2 AC, 3 JC, 2 QC, 3 JH, 0 9H, 1 KC, 3 QD, 0 QH, 1 10H, 2 JD; 20 to 0
+hand 8: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Four, 0 names Diamonds, 0 AC, 1 10C, 2 JC, 3 KC, 0 QC, 1 AS, 2 10H, 3 10D, 3 9S, 0 KD, 1 JS, 2 KS, 0 9C, 1 KH, 2 9D, 3 10S, 2 AH, 3 QH, 0 AD, 1 QD, 0 JH, 1 JD, 2 9H, 3 QS; 24 to 0
+hand 9: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 AC, 0 9C, 1 QC, 2 KC, 3 AS, 0 KH, 1 KS, 2 9S, 0 9D, 1 AD, 2 QD, 3 10S, 1 9H, 2 JH, 3 10H, 0 10D, 2 JC, 3 JD, 0 10C, 1 QH, 3 QS, 0 KD, 1 AH, 2 JS; 24 to 4
+hand 10: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AD, 0 9D, 1 10D, 2 JD, 3 9H, 0 10H, 1 KH, 2 AH, 2 9C, 3 KC, 0 QC, 1 AC, 1 JH, 2 10C, 3 QD, 0 QH, 0 AS, 1 QS, 2 KS, 3 9S, 0 JC, 1 KD, 2 JS, 3 10S; 24 to 6
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 10D, 2 KH, 3 9D, 0 AC, 1 10C, 2 QC, 3 KD, 3 9H, 0 QH, 1 KC, 2 AH, 2 AS, 3 JS, 0 QS, 1 JH, 1 AD, 2 9S, 3 10H, 0 QD, 1 9C, 2 10S, 3 KS, 0 JC; 27 to 6
+hand 12: 0 deals, 1 Two, 2 Four, 3 Pass, 0 Pass, 2 names Clubs, 2 10H, 3 10C, 0 JH, 1 QH, 3 9D, 0 10D, 1 AD, 2 AS, 1 9S, 2 QS, 3 KS, 0 9C, 0 AH, 1 JD, 2 9H, 3 10S, 0 KH, 1 QC, 2 AC, 3 QD, 2 JC, 3 KD, 0 KC, 1 JS; 31 to 6
+
+game 26
+hand 1: 1 deals, 2 Two, 3 Four, 0 Pass, 1 Pass, 3 names Diamonds, 3 AS, 0 KS, 1 JS, 2 9S, 3 QS, 0 JD, 1 9H, 2 10D, 0 9C, 1 AC, 2 KC, 3 10S, 1 10H, 2 10C, 3 KD, 0 QH, 3 JH, 0 QC, 1 9D, 2 QD, 3 AD, 0 KH, 1 AH, 2 JC; 0 to 5
+hand 2: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 QH, 1 JH, 2 KH, 3 9H, 0 9S, 1 10H, 2 JD, 0 AD, 1 10D, 2 KD, 3 10S, 3 QS, 0 9D, 1 AS, 2 JS, 2 QD, 3 KS, 0 9C, 1 10C, 3 JC, 0 KC, 1 AC, 2 QC; 0 to 9
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 JD, 2 AH, 3 KH, 0 AC, 1 JS, 2 JC, 3 10C, 0 KC, 1 10H, 2 QC, 3 9D, 1 10D, 2 QD, 3 AD, 0 9H, 0 9C, 1 9S, 2 QH, 3 10S, 2 AS, 3 QS, 0 KS, 1 KD; 5 to 9
+hand 4: 0 deals, 1 One, 2 Three, 3 Pass, 0 Pass, 2 names Hearts, 2 KH, 3 10H, 0 QH, 1 9H, 2 QC, 3 KC, 0 9D, 1 9C, 3 AD, 0 QD, 1 10D, 2 KS, 3 AS, 0 10S, 1 9S, 2 AC, 3 QS, 0 JS, 1 JD, 2 JH, 2 AH, 3 10C, 0 KD, 1 JC; 8 to 9
+hand 5: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 10H, 0 QH, 1 KH, 2 JC, 2 10D, 3 9C, 0 9D, 1 AD, 3 JS, 0 9S, 1 AH, 2 KC, 3 QS, 0 10S, 1 KS, 2 AS, 2 QD, 3 10C, 0 JD, 1 KD, 3 QC, 0 9H, 1 JH, 2 AC; 8 to 12
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Diamonds, 0 QH, 1 AH, 2 9H, 3 10H, 1 JD, 2 JC, 3 JH, 0 10D, 1 9D, 2 JS, 3 9S, 0 QD, 0 QC, 1 AC, 2 9C, 3 KC, 1 AS, 2 KH, 3 10S, 0 KD, 0 AD, 1 QS, 2 10C, 3 KS; 11 to 12
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 JC, 1 JS, 2 9C, 3 QC, 0 AC, 1 AS, 2 10C, 3 10H, 0 9H, 1 9D, 2 QH, 3 AH, 3 AD, 0 KC, 1 JD, 2 10D, 0 10S, 1 QS, 2 KD, 3 KS, 3 QD, 0 JH, 1 9S, 2 KH; 14 to 12
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Hearts, 1 QC, 2 9C, 3 JC, 0 KC, 0 9S, 1 10S, 2 JS, 3 AS, 3 AD, 0 10D, 1 QD, 2 9D, 3 AC, 0 10C, 1 9H, 2 JD, 2 QH, 3 KH, 0 JH, 1 AH, 0 KD, 1 QS, 2 KS, 3 10H; 14 to 15
+hand 9: 1 deals, 2 Four, 3 Pass, 0 Pass, 1 Pass, 2 names Spades, 2 JH, 3 KH, 0 AH, 1 QH, 0 AC, 1 9C, 2 QC, 3 JC, 3 10H, 0 AS, 1 AD, 2 9H, 0 9D, 1 QS, 2 10S, 3 JD, 1 9S, 2 KS, 3 QD, 0 10D, 2 JS, 3 KD, 0 10C, 1 KC; 18 to 15
+hand 10: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 AD, 1 AH, 2 9D, 3 JD, 0 KD, 1 KH, 2 JH, 3 QD, 0 10D, 1 AC, 2 QC, 3 9H, 1 10H, 2 10S, 3 QH, 0 10C, 0 KS, 1 AS, 2 9S, 3 QS, 1 9C, 2 JC, 3 JS, 0 KC; 22 to 15
+hand 11: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 10D, 2 AD, 3 QD, 0 AC, 1 QC, 2 JC, 3 10H, 0 KC, 1 JH, 2 9S, 3 10S, 1 QH, 2 9D, 3 KH, 0 9C, 2 QS, 3 KS, 0 KD, 1 AS, 0 10C, 1 9H, 2 JS, 3 AH; 27 to 15
+hand 12: 0 deals, 1 Pass, 2 One, 3 Three, 0 Pass, 3 names Clubs, 3 JD, 0 QD, 1 AD, 2 AC, 2 KS, 3 10C, 0 9S, 1 AS, 3 KH, 0 AH, 1 QH, 2 10H, 0 9H, 1 9D, 2 JH, 3 QC, 3 KC, 0 9C, 1 QS, 2 JC, 2 10S, 3 JS, 0 10D, 1 KD; 27 to 18
+hand 13: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 10S, 0 JS, 1 AS, 2 QS, 1 10D, 2 AD, 3 AH, 0 9D, 3 KS, 0 9S, 1 QD, 2 AC, 3 KC, 0 9H, 1 JC, 2 QC, 0 KD, 1 9C, 2 KH, 3 JD, 3 10C, 0 QH, 1 JH, 2 10H; 27 to 23
+hand 14: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 AC, 2 KD, 3 10C, 0 JS, 1 KC, 2 JD, 3 9D, 0 QC, 1 9C, 2 AD, 3 QD, 0 10D, 1 AS, 2 9H, 3 QH, 0 10S, 1 9S, 2 KS, 3 KH, 2 JH, 3 AH, 0 10H, 1 QS; 32 to 23
+
+game 27
+hand 1: 1 deals, 2 Pass, 3 One, 0 Two, 1 Pass, 0 names Spades, 0 JS, 1 JC, 2 QS, 3 9S, 0 9D, 1 JD, 2 AD, 3 10D, 2 10S, 3 9H, 0 KS, 1 AS, 1 10C, 2 10H, 3 9C, 0 QC, 0 QH, 1 QD, 2 AH, 3 KC, 2 JH, 3 KD, 0 KH, 1 AC; 5 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AD, 0 KH, 1 KD, 2 QD, 0 AC, 1 JC, 2 KC, 3 9H, 3 AS, 0 JD, 1 QS, 2 KS, 0 QC, 1 JS, 2 9D, 3 10H, 3 9S, 0 9C, 1 10S, 2 10D, 1 QH, 2 JH, 3 AH, 0 10C; 5 to 3
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AH, 1 QH, 2 9C, 3 10H, 0 AC, 1 QC, 2 KD, 3 JC, 2 10S, 3 JS, 0 9D, 1 QS, 0 9H, 1 9S, 2 AD, 3 KH, 2 JD, 3 KS, 0 10D, 1 10C, 2 QD, 3 AS, 0 JH, 1 KC; 11 to 3
+hand 4: 0 deals, 1 Pass, 2 One, 3 Three, 0 Pass, 3 names Diamonds, 3 JS, 0 QS, 1 KS, 2 AS, 2 9H, 3 KH, 0 AH, 1 JC, 0 AC, 1 JD, 2 KC, 3 QD, 1 9S, 2 QC, 3 KD, 0 10S, 3 JH, 0 9C, 1 10D, 2 10H, 3 AD, 0 10C, 1 9D, 2 QH; 11 to 7
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9H, 1 QH, 2 AH, 3 AD, 0 KD, 1 QD, 2 10D, 3 AS, 0 JS, 1 9S, 2 10S, 3 9D, 0 JD, 1 KC, 2 9C, 0 KS, 1 QS, 2 AC, 3 10H, 3 10C, 0 QC, 1 KH, 2 JC; 11 to 12
+hand 6: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 KS, 1 9S, 2 AS, 3 AH, 0 9H, 1 KH, 2 JH, 3 QH, 0 9C, 1 10H, 2 QS, 2 JD, 3 QD, 0 KD, 1 9D, 0 AD, 1 AC, 2 10D, 3 10S, 3 QC, 0 10C, 1 KC, 2 JC; 11 to 15
+hand 7: 3 deals, 0 Two, 1 Three, 2 Pass, 3 Pass, 1 names Clubs, 1 AD, 2 KD, 3 9D, 0 QC, 0 9S, 1 AS, 2 QS, 3 10S, 1 AH, 2 9H, 3 KH, 0 10H, 1 KC, 2 AC, 3 JS, 0 JC, 0 KS, 1 10C, 2 9C, 3 10D, 1 JD, 2 JH, 3 QD, 0 QH; 11 to 19
+hand 8: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Spades, 2 JD, 3 9D, 0 QD, 1 AD, 1 10S, 2 KS, 3 JC, 0 QS, 3 10C, 0 AC, 1 KD, 2 10D, 0 AH, 1 KH, 2 QH, 3 JH, 0 9H, 1 JS, 2 10H, 3 QC, 1 9S, 2 AS, 3 KC, 0 9C; 14 to 19
+hand 9: 1 deals, 2 Two, 3 Three, 0 Five, 1 Pass, 0 names Spades, 0 AD, 1 9D, 2 KD, 3 JD, 0 9S, 1 JS, 2 QH, 3 KS, 1 9C, 2 10C, 3 QC, 0 10S, 0 QS, 1 AC, 2 10D, 3 9H, 0 AS, 1 JH, 2 KC, 3 10H, 0 JC, 1 QD, 2 KH, 3 AH; 19 to 19
+hand 10: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AD, 0 QD, 1 KD, 2 JD, 3 9D, 0 QS, 1 KS, 2 10D, 1 JC, 2 AH, 3 9S, 0 JS, 0 KH, 1 KC, 2 10H, 3 QH, 0 JH, 1 AS, 2 9H, 3 QC, 1 AC, 2 10C, 3 10S, 0 9C; 19 to 23
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 QC, 1 9C, 2 QH, 3 AC, 3 10H, 0 KH, 1 JH, 2 9H, 0 KC, 1 JD, 2 KD, 3 10C, 0 9S, 1 AH, 2 KS, 3 JS, 3 10D, 0 QS, 1 AD, 2 9D, 0 AS, 1 QD, 2 JC, 3 10S; 23 to 23
+hand 12: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Clubs, 0 AD, 1 JC, 2 KD, 3 10D, 1 9S, 2 AS, 3 10S, 0 JD, 2 JH, 3 10H, 0 KH, 1 9H, 0 JS, 1 KC, 2 QH, 3 9C, 0 10C, 1 AC, 2 AH, 3 QD, 1 KS, 2 9D, 3 QS, 0 QC; 27 to 23
+hand 13: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 JD, 1 KH, 2 AH, 3 QH, 0 9S, 1 10H, 2 9C, 3 AD, 0 10D, 1 KD, 2 QD, 3 9D, 0 10C, 1 AS, 2 QS, 3 JC, 0 AC, 1 QC, 2 KC, 0 JS, 1 10S, 2 KS, 3 9H; 27 to 28
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 10C, 1 KH, 2 AC, 3 AD, 0 9D, 1 10D, 2 QD, 3 9S, 0 10S, 1 KS, 2 9H, 1 AS, 2 AH, 3 QS, 0 JS, 0 KD, 1 JD, 2 JH, 3 QC, 3 KC, 0 QH, 1 10H, 2 9C; 27 to 33
+
+game 28
+hand 1: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AH, 0 KH, 1 QH, 2 9H, 3 AD, 0 QD, 1 9D, 2 JD, 3 AS, 0 10S, 1 9S, 2 QS, 3 10H, 0 QC, 1 JH, 2 JS, 2 KD, 3 10C, 0 KC, 1 9C, 0 KS, 1 JC, 2 10D, 3 AC; 0 to 4
+hand 2: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Diamonds, 0 9H, 1 10H, 2 QH, 3 JD, 3 AS, 0 9D, 1 9S, 2 QC, 0 10D, 1 AH, 2 JH, 3 10S, 2 AC, 3 KC, 0 QD, 1 JC, 0 KD, 1 JS, 2 KH, 3 QS, 0 AD, 1 9C, 2 10C, 3 KS; 5 to 4
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AH, 1 KH, 2 QH, 3 9H, 0 9D, 1 AD, 2 10D, 3 QD, 1 QC, 2 10C, 3 KC, 0 AC, 0 10H, 1 JC, 2 JH, 3 10S, 1 QS, 2 AS, 3 KS, 0 9C, 0 JS, 1 9S, 2 JD, 3 KD; 9 to 4
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Four, 0 Pass, 3 names Spades, 3 JS, 0 10S, 1 JD, 2 9S, 3 AC, 0 10C, 1 9H, 2 KC, 3 AH, 0 KH, 1 JH, 2 QC, 3 9D, 0 KD, 1 QD, 2 AD, 2 10D, 3 QS, 0 KS, 1 QH, 0 JC, 1 10H, 2 9C, 3 AS; 9 to 0
+hand 5: 1 deals, 2 Two, 3 Three, 0 Four, 1 Pass, 0 names Clubs, 0 AS, 1 JH, 2 QS, 3 10S, 0 9H, 1 QH, 2 9S, 3 KS, 1 9D, 2 JD, 3 AD, 0 QC, 0 10H, 1 AH, 2 QD, 3 9C, 3 10C, 0 AC, 1 KH, 2 KC, 0 JS, 1 KD, 2 10D, 3 JC; 5 to 0
+hand 6: 2 deals, 3 Two, 0 Five, 1 Pass, 2 Pass, 0 names Diamonds, 0 AS, 1 9S, 2 KS, 3 QS, 0 AC, 1 10H, 2 10C, 3 9C, 0 9D, 1 KD, 2 JD, 3 10D, 2 QC, 3 KC, 0 QD, 1 10S, 0 AD, 1 JS, 2 JC, 3 KH, 0 JH, 1 QH, 2 9H, 3 AH; 11 to 0
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 JD, 2 QC, 3 9H, 0 AH, 1 KH, 2 9S, 3 9C, 0 KD, 1 QD, 2 JC, 3 9D, 0 KC, 1 AC, 2 10C, 3 QS, 1 10D, 2 JS, 3 KS, 0 10H, 0 QH, 1 AD, 2 10S, 3 AS; 16 to 0
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Diamonds, 0 JD, 1 KH, 2 AD, 3 9H, 0 AC, 1 9C, 2 KS, 3 10C, 0 JC, 1 9S, 2 KD, 3 KC, 2 JH, 3 10S, 0 9D, 1 10H, 2 QH, 3 QS, 0 QC, 1 AH, 1 JS, 2 10D, 3 AS, 0 QD; 21 to 0
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 JS, 1 QC, 2 AC, 3 KC, 0 9S, 1 QH, 2 10C, 3 10S, 0 9D, 1 AS, 2 QS, 1 10H, 2 KH, 3 9C, 0 AH, 3 KS, 0 10D, 1 9H, 2 KD, 3 JD, 0 AD, 1 QD, 2 JH; 21 to 5
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Four, 2 names Clubs, 2 9C, 3 QC, 0 AC, 1 9H, 0 AD, 1 9D, 2 10D, 3 JD, 0 AH, 1 QH, 2 10H, 3 JS, 3 KD, 0 10C, 1 QD, 2 10S, 0 KH, 1 JH, 2 KC, 3 JC, 3 KS, 0 9S, 1 QS, 2 AS; 25 to 5
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 QH, 1 AH, 2 9H, 3 JH, 1 10H, 2 JD, 3 10D, 0 KH, 0 10S, 1 JS, 2 JC, 3 9S, 1 9D, 2 KD, 3 AD, 0 QS, 0 KS, 1 KC, 2 9C, 3 QC, 0 AS, 1 QD, 2 10C, 3 AC; 29 to 5
+hand 12: 0 deals, 1 Pass, 2 Two, 3 Three, 0 Pass, 3 names Diamonds, 3 JD, 0 9D, 1 AD, 2 JH, 3 AC, 0 10C, 1 9C, 2 JC, 3 9H, 0 AH, 1 9S, 2 10H, 0 KC, 1 QC, 2 QS, 3 10D, 3 JS, 0 KS, 1 AS, 2 KH, 1 KD, 2 QH, 3 QD, 0 10S; 29 to 10
+hand 13: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AS, 0 10S, 1 AC, 2 QS, 3 KC, 0 JC, 1 9C, 2 QC, 3 9D, 0 JH, 1 KD, 2 9S, 0 KS, 1 10C, 2 JS, 3 10D, 3 QD, 0 JD, 1 QH, 2 KH, 0 10H, 1 AH, 2 9H, 3 AD; 29 to 14
+hand 14: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 JC, 1 QS, 2 9S, 3 AD, 0 10D, 1 KD, 2 QD, 3 AC, 0 9C, 1 AS, 2 10C, 1 KH, 2 AH, 3 10S, 0 10H, 3 KC, 0 QC, 1 9H, 2 JD, 3 KS, 0 QH, 1 JH, 2 9D; 29 to 20
+hand 15: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Clubs, 3 AD, 0 QC, 1 10D, 2 JD, 0 9S, 1 QS, 2 AS, 3 9C, 3 KD, 0 9H, 1 QD, 2 10C, 2 KC, 3 AC, 0 10S, 1 10H, 3 KH, 0 JH, 1 KS, 2 AH, 2 JC, 3 JS, 0 QH, 1 9D; 29 to 17
+hand 16: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Diamonds, 2 QH, 3 KH, 0 9D, 1 10H, 0 JD, 1 10D, 2 AD, 3 KD, 0 JC, 1 10C, 2 AH, 3 AC, 3 9C, 0 QC, 1 KC, 2 9H, 1 QS, 2 AS, 3 10S, 0 QD, 0 JH, 1 KS, 2 9S, 3 JS; 33 to 17
+
+game 29
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Four, 1 Pass, 0 names Spades, 0 JS, 1 9S, 2 QS, 3 KS, 0 JC, 1 AS, 2 QH, 3 10D, 0 AC, 1 9C, 2 QC, 3 10C, 0 10H, 1 JH, 2 AH, 3 JD, 2 QD, 3 KD, 0 10S, 1 AD, 0 KH, 1 9H, 2 9D, 3 KC; 6 to 0
+hand 2: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Three, 2 names Spades, 2 JD, 3 QD, 0 9D, 1 AD, 1 AC, 2 KC, 3 QC, 0 9C, 1 JS, 2 QS, 3 10S, 0 AS, 1 10C, 2 KS, 3 9H, 0 10H, 2 9S, 3 KH, 0 10D, 1 JC; 3 to 0
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 JC, 2 10D, 3 QD, 0 JH, 1 KS, 2 KD, 3 AD, 0 AC, 1 QC, 2 9D, 3 9C, 2 AS, 3 10H, 0 10S, 1 QS, 2 KH, 3 AH, 0 JS, 1 9H, 3 10C, 0 KC, 1 QH, 2 9S; 8 to 0
+hand 4: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Hearts, 0 AD, 1 9D, 2 JS, 3 9H, 3 AC, 0 9C, 1 KC, 2 QC, 3 JC, 0 QH, 1 10C, 2 JH, 2 AH, 3 9S, 0 KH, 1 10H, 2 AS, 3 QS, 0 QD, 1 10D, 2 10S, 3 KS, 0 JD, 1 KD; 12 to 0
+hand 5: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Clubs, 2 KC, 3 AC, 0 QC, 1 JS, 1 JH, 2 9H, 3 KH, 0 10H, 3 9D, 0 KD, 1 JD, 2 QD, 0 AD, 1 9S, 2 JC, 3 10D, 2 AS, 3 9C, 0 QS, 1 10S, 3 10C, 0 QH, 1 AH, 2 KS; 14 to 0
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 JS, 1 9C, 2 KC, 3 AS, 0 10S, 1 KS, 2 9S, 3 AH, 0 JH, 1 QH, 2 9H, 3 QS, 0 JD, 1 9D, 2 QD, 3 10C, 0 KD, 1 AC, 2 10D, 1 KH, 2 10H, 3 QC, 0 AD; 14 to 6
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Three, 3 Pass, 2 names Hearts, 2 AC, 3 10C, 0 9C, 1 JC, 2 QD, 3 10D, 0 9D, 1 KH, 1 QS, 2 AS, 3 9S, 0 JS, 2 AD, 3 QH, 0 JH, 1 10H, 0 KS, 1 10S, 2 JD, 3 QC, 2 KD, 3 KC, 0 9H, 1 AH; 18 to 6
+hand 8: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Hearts, 0 JH, 1 QH, 2 9H, 3 KH, 0 AC, 1 9C, 2 QC, 3 JC, 0 KC, 1 AD, 2 10C, 3 9S, 0 10H, 1 JS, 2 KS, 3 10S, 0 AH, 1 9D, 2 QD, 3 QS, 0 JD, 1 AS, 2 10D, 3 KD; 24 to 6
+hand 9: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 KS, 3 10S, 0 AS, 1 QD, 0 JH, 1 QH, 2 9H, 3 10H, 0 JD, 1 AH, 2 QS, 3 KH, 0 AC, 1 9C, 2 9S, 3 10C, 0 9D, 1 KD, 2 10D, 3 QC, 1 AD, 2 JS, 3 KC, 0 JC; 28 to 6
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AH, 0 9H, 1 QH, 2 JH, 3 KH, 0 10H, 1 QS, 2 AC, 2 9C, 3 QC, 0 KC, 1 JC, 1 10S, 2 AS, 3 JS, 0 10D, 3 9D, 0 AD, 1 9S, 2 QD, 0 10C, 1 KS, 2 JD, 3 KD; 28 to 9
+hand 11: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 JC, 2 9S, 3 10S, 0 AH, 1 QH, 2 10H, 3 JH, 0 KH, 1 AS, 2 9H, 3 JD, 1 9C, 2 QC, 3 AC, 0 10C, 3 QD, 0 QS, 1 9D, 2 AD, 0 KS, 1 KC, 2 10D, 3 KD; 32 to 9
+
+game 30
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 9H, 1 AS, 2 JD, 3 AH, 0 9S, 1 JC, 2 KH, 3 9D, 0 10D, 1 10C, 2 QD, 2 10S, 3 10H, 0 JS, 1 KS, 3 KC, 0 QC, 1 9C, 2 AC, 2 KD, 3 QH, 0 AD, 1 QS; 0 to 4
+hand 2: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AS, 0 KS, 1 JS, 2 QS, 3 9H, 0 QH, 1 QC, 2 AH, 2 10S, 3 10D, 0 JH, 1 10C, 0 KH, 1 KD, 2 AD, 3 10H, 2 9C, 3 KC, 0 JC, 1 AC, 1 JD, 2 9S, 3 QD, 0 9D; 0 to 7
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Spades, 3 AH, 0 10H, 1 KD, 2 JH, 3 KH, 0 QH, 1 KS, 2 QC, 1 QD, 2 10D, 3 9D, 0 AD, 0 10C, 1 JD, 2 AC, 3 10S, 3 9H, 0 QS, 1 AS, 2 9C, 1 JS, 2 9S, 3 JC, 0 KC; 0 to 12
+hand 4: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Spades, 2 KC, 3 10S, 0 9C, 1 10C, 3 AD, 0 9D, 1 10H, 2 KD, 3 QD, 0 JD, 1 KS, 2 JS, 2 AS, 3 10D, 0 9S, 1 JC, 1 JH, 2 9H, 3 QH, 0 QC; -3 to 12
+hand 5: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Four, 1 names Spades, 1 JD, 2 AD, 3 QD, 0 9D, 2 AH, 3 10H, 0 KH, 1 10C, 2 10D, 3 JS, 0 KC, 1 KD, 3 AC, 0 10S, 1 9C, 2 QS; -3 to 8
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AC, 0 QH, 1 JC, 2 10C, 0 9D, 1 KD, 2 AD, 3 KH, 3 9S, 0 QS, 1 10S, 2 AS, 2 AH, 3 JD, 0 JH, 1 10H, 0 KS, 1 QD, 2 9H, 3 JS; -3 to 5
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 9D, 2 QD, 3 10D, 0 9C, 1 QC, 2 JC, 3 10C, 1 AC, 2 KH, 3 KC, 0 KD, 0 10S, 1 9S, 2 KS, 3 JS, 2 QS, 3 9H, 0 QH, 1 AS, 1 JH, 2 AH, 3 10H, 0 AD; 0 to 5
+hand 8: 0 deals, 1 Pass, 2 Three, 3 Pass, 0 Pass, 2 names Clubs, 2 9D, 3 JD, 0 KD, 1 10D, 0 AH, 1 10H, 2 QH, 3 9C, 3 9S, 0 10S, 1 KS, 2 AD, 1 JH, 2 JC, 3 QS, 0 KH, 2 QD, 3 QC, 0 KC, 1 9H, 0 10C, 1 AS, 2 JS, 3 AC; 4 to 5
+hand 9: 1 deals, 2 Four, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 JH, 3 10H, 0 9S, 1 QH, 2 JD, 3 KH, 0 10C, 1 QS, 2 AD, 3 9D, 0 QD, 1 10D, 2 10S, 3 JS, 0 JC, 1 KS, 1 9C, 2 9H, 3 AH, 0 KC, 3 AS, 0 AC, 1 QC, 2 KD; 0 to 5
+hand 10: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Three, 2 names Clubs, 2 KD, 3 9D, 0 QD, 1 AD, 1 QS, 2 AS, 3 10S, 0 KS, 2 JC, 3 QC, 0 10C, 1 AC, 2 JD, 3 10D, 0 QH, 1 KC, 1 9S, 2 9C, 3 10H, 0 KH, 2 JH, 3 AH, 0 JS, 1 9H; 4 to 5
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 AD, 1 JD, 2 10H, 3 9D, 0 AH, 1 KS, 2 9H, 3 JH, 0 KH, 1 KD, 2 QH, 3 JC, 3 AS, 0 9S, 1 QC, 2 QS, 1 JS, 2 9C, 3 10S, 0 10C, 1 10D, 2 KC, 3 QD, 0 AC; 7 to 5
+hand 12: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Four, 0 names Diamonds, 0 JD, 1 9D, 2 KD, 3 10D, 0 JH, 1 AS, 2 QD, 3 9C, 0 AC, 1 JC, 2 QC, 3 9S, 0 AH, 1 10H, 2 QH, 3 10S, 0 KC, 1 QS, 2 10C, 3 JS, 0 AD, 1 9H, 2 KH, 3 KS; 13 to 5
+hand 13: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 10S, 3 QS, 0 JS, 1 AS, 1 AH, 2 JD, 3 10H, 0 9H, 2 AC, 3 QH, 0 10C, 1 QC, 3 KS, 0 9D, 1 JC, 2 10D, 3 9S, 0 QD, 1 AD, 2 JH, 2 9C, 3 KH, 0 KC, 1 KD; 15 to 5
+hand 14: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 AC, 1 9C, 2 QC, 3 AS, 3 9D, 0 9S, 1 JH, 2 JD, 0 AH, 1 KH, 2 JS, 3 10H, 2 KD, 3 10D, 0 KC, 1 9H, 2 10S, 3 QD, 0 QS, 1 JC, 1 10C, 2 AD, 3 QH, 0 KS; 19 to 5
+hand 15: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 10D, 1 9D, 2 AD, 3 AH, 3 10C, 0 JC, 1 9C, 2 JS, 0 KD, 1 QD, 2 QS, 3 JH, 3 QC, 0 9H, 1 AC, 2 10S, 0 QH, 1 JD, 2 10H, 3 KC, 1 9S, 2 AS, 3 KS, 0 KH; 22 to 5
+hand 16: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Diamonds, 0 JD, 1 KD, 2 AD, 3 9D, 0 AS, 1 10H, 2 JS, 3 9S, 0 KS, 1 KC, 2 9C, 3 10S, 0 10C, 1 AC, 2 JC, 3 QS, 1 AH, 2 9H, 3 KH, 0 10D, 0 QC, 1 QH, 2 JH, 3 QD; 27 to 5
+hand 17: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Diamonds, 2 QC, 3 AC, 0 KD, 1 9C, 0 JS, 1 QS, 2 9S, 3 10S, 1 AS, 2 AH, 3 9H, 0 KS, 1 10D, 2 9D, 3 JH, 0 AD, 3 10C, 0 QH, 1 QD, 2 KC; 24 to 5
+hand 18: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 10S, 2 9S, 3 KS, 0 JC, 1 10C, 2 QS, 3 9C, 0 AD, 1 KD, 2 10D, 3 9H, 0 10H, 1 KH, 2 AH, 3 JH, 2 QD, 3 KC, 0 QH, 1 JD, 2 9D, 3 AC, 0 AS, 1 QC; 30 to 5
+hand 19: 3 deals, 0 Two, 1 Pass, 2 Three, 3 Pass, 2 names Spades, 2 9S, 3 AS, 0 KS, 1 QS, 3 AC, 0 QC, 1 KC, 2 AH, 3 AD, 0 9D, 1 QH, 2 JD, 3 10H, 0 9H, 1 KH, 2 10S, 2 JS, 3 JC, 0 10D, 1 10C, 2 QD, 3 JH, 0 KD, 1 9C; 33 to 5
+
+game 31
+hand 1: 1 deals, 2 Pass, 3 Two, 0 Hoss, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 asks Skip, 0 JC, 1 JH, 3 9C, 0 JS, 1 QD, 3 10C, 0 AD, 1 9D, 3 KD, 0 QC, 1 AS, 3 10S, 0 KC, 1 9S, 3 QH, 0 AC, 1 10H, 3 AH; 12 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 9C, 1 KS, 2 AS, 3 AC, 0 KC, 1 9D, 2 10C, 3 QC, 0 10D, 1 10S, 2 JC, 2 QH, 3 10H, 0 JH, 1 9H, 2 JD, 3 9S, 0 KD, 1 AD, 3 QS, 0 AH, 1 QD, 2 KH; 12 to 4
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 KH, 2 JD, 3 10H, 0 AH, 1 KD, 2 9H, 3 10D, 0 QS, 1 9S, 2 10S, 3 AS, 3 JS, 0 QH, 1 KS, 2 9D, 0 QC, 1 9C, 2 AC, 3 JC, 2 AD, 3 QD, 0 KC, 1 10C; 17 to 4
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 One, 0 Two, 0 names Diamonds, 0 JD, 1 AD, 2 KH, 3 9D, 0 JH, 1 AS, 2 KS, 3 KD, 0 AH, 1 10H, 2 9S, 3 10C, 0 9H, 1 QH, 2 JS, 3 10S, 1 KC, 2 9C, 3 QC, 0 10D, 0 QD, 1 JC, 2 AC, 3 QS; 22 to 4
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Hearts, 0 AS, 1 JS, 2 10C, 3 KS, 0 QS, 1 10S, 2 9C, 3 10H, 3 9D, 0 9H, 1 AD, 2 QD, 0 9S, 1 KD, 2 JC, 3 JH, 3 10D, 0 QH, 1 AC, 2 JD, 2 QC, 3 KC, 0 AH, 1 KH; 26 to 4
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 AD, 1 JD, 2 9H, 3 9D, 0 QD, 1 10D, 2 9S, 3 KD, 3 10S, 0 KS, 1 AS, 2 QS, 1 KC, 2 JS, 3 9C, 0 10C, 2 QH, 3 10H, 0 QC, 1 AH, 0 AC, 1 JC, 2 KH, 3 JH; 29 to 4
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 QC, 1 AC, 2 JC, 3 10C, 1 9S, 2 JS, 3 KS, 0 QS, 3 9H, 0 10D, 1 KH, 2 AH, 0 KC, 1 10H, 2 9C, 3 9D, 3 AD, 0 JH, 1 KD, 2 10S, 0 QD, 1 QH, 2 AS, 3 JD; 26 to 4
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Three, 0 names Spades, 0 JS, 1 10S, 2 9S, 3 QS, 0 JC, 1 QH, 2 AH, 3 KS, 0 KH, 1 9C, 2 10H, 3 10D, 0 9H, 1 QD, 2 JH, 3 KD, 2 QC, 3 KC, 0 AS, 1 9D, 0 JD, 1 AD, 2 10C, 3 AC; 31 to 4
+
+game 32
+hand 1: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Diamonds, 3 AC, 0 9C, 1 QC, 2 KD, 2 JS, 3 AS, 0 QS, 1 QH, 3 10C, 0 JC, 1 AD, 2 AH, 1 10D, 2 9S, 3 9D, 0 JD, 0 KC, 1 KH, 2 KS, 3 QD, 3 JH, 0 9H, 1 10H, 2 10S; 0 to 4
+hand 2: 2 deals, 3 Five, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 KH, 1 QH, 2 JD, 3 AH, 0 9S, 1 10S, 2 9H, 3 AC, 0 10C, 1 KC, 2 JC, 3 AS, 0 JS, 1 QS, 2 10D, 3 KS, 0 QC, 1 9D, 2 9C, 3 10H, 0 AD, 1 QD, 2 KD; 0 to 10
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AC, 1 QC, 2 KC, 3 9C, 0 9D, 1 10D, 2 10H, 3 QD, 2 QS, 3 9H, 0 9S, 1 AS, 3 AD, 0 QH, 1 JS, 2 KS, 0 KH, 1 JC, 2 JH, 3 10C, 2 JD, 3 KD, 0 AH, 1 10S; 5 to 10
+hand 4: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 KH, 2 QH, 3 JH, 0 10H, 1 JS, 2 JC, 3 KC, 0 10C, 2 QD, 3 9D, 0 KD, 1 10D, 0 10S, 1 AC, 2 JD, 3 9S, 1 9H, 2 AH, 3 KS, 0 QS, 2 AD, 3 AS, 0 QC, 1 9C; 5 to 12
+hand 5: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 JD, 1 KH, 2 10H, 3 AH, 0 9C, 1 9D, 2 QH, 3 AD, 0 QD, 1 KD, 2 9S, 3 10D, 0 10C, 1 KS, 2 10S, 3 KC, 0 QC, 1 JC, 2 QS, 3 9H, 0 JS, 1 AC, 2 AS; 5 to 18
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 9D, 1 QD, 2 KD, 3 JS, 0 QS, 1 10H, 2 9S, 0 AS, 1 AC, 2 10S, 3 10D, 3 QH, 0 9H, 1 KH, 2 AH, 2 10C, 3 AD, 0 9C, 1 KC, 3 JH, 0 KS, 1 QC, 2 JC; 5 to 22
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Diamonds, 3 JS, 0 KS, 1 AH, 2 9S, 0 AS, 1 QH, 2 QC, 3 QS, 0 10S, 1 KC, 2 KH, 3 9D, 3 10D, 0 QD, 1 AD, 2 JD, 2 10H, 3 KD, 0 9H, 1 AC, 3 JH, 0 10C, 1 9C, 2 JC; 5 to 25
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Clubs, 3 AD, 0 9D, 1 KD, 2 KH, 3 AS, 0 KS, 1 10S, 2 9S, 3 QS, 0 AC, 1 9C, 2 AH, 0 QH, 1 JH, 2 QC, 3 KC, 3 10D, 0 JD, 1 QD, 2 JC, 2 JS, 3 10C, 0 10H, 1 9H; 5 to 28
+hand 9: 1 deals, 2 One, 3 Pass, 0 Pass, 1 Two, 1 names Clubs, 1 10H, 2 AH, 3 QH, 0 9H, 2 JS, 3 9C, 0 AC, 1 10C, 2 KD, 3 QC, 0 10D, 1 AD, 3 KH, 0 JC, 1 QD, 2 JH, 0 10S, 1 AS, 2 9D, 3 9S, 1 KC, 2 JD, 3 QS, 0 KS; 5 to 31
+
+game 33
+hand 1: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Hearts, 2 QS, 3 9H, 0 9S, 1 KS, 3 AC, 0 KC, 1 9C, 2 9D, 3 QC, 0 KH, 1 10H, 2 AH, 2 AS, 3 10C, 0 JS, 1 10S, 2 JD, 3 10D, 0 KD, 1 QH, 2 QD, 3 JC, 0 AD, 1 JH; 3 to 0
+hand 2: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 9H, 1 QS, 2 10D, 3 JH, 0 QC, 1 AC, 2 QD, 3 10H, 0 KH, 1 QH, 2 AD, 2 JC, 3 9D, 0 KC, 1 10C, 3 JS, 0 KS, 1 10S, 2 AS, 2 9C, 3 KD, 0 AH, 1 9S; 3 to 4
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 JS, 1 10S, 2 KD, 3 QS, 0 10H, 1 KH, 2 AH, 3 9H, 2 9C, 3 JC, 0 KC, 1 QC, 3 QH, 0 9S, 1 9D, 2 AC, 0 JD, 1 QD, 2 AD, 3 10D, 2 10C, 3 JH, 0 KS, 1 AS; 7 to 4
+hand 4: 0 deals, 1 Four, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 KH, 2 10D, 3 JH, 0 9H, 1 JC, 2 QC, 3 9C, 0 10C, 1 QS, 2 JS, 3 9D, 0 9S, 2 KD, 3 AD, 0 10H, 1 AC, 1 KS, 2 QD, 3 JD, 0 AS, 0 10S, 1 QH, 2 KC, 3 AH; 7 to 0
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 9D, 0 9C, 1 KD, 2 AD, 0 AH, 1 10H, 2 JH, 3 QH, 0 9H, 1 10D, 2 JC, 3 KH, 2 AS, 3 QC, 0 9S, 1 QS, 3 JS, 0 10C, 1 AC, 2 KC, 3 QD, 0 KS, 1 JD, 2 10S; 7 to 3
+hand 6: 2 deals, 3 One, 0 Two, 1 Three, 2 Pass, 1 names Diamonds, 1 QC, 2 10C, 3 KC, 0 9C, 3 9S, 0 10S, 1 JS, 2 AS, 2 KD, 3 QD, 0 9D, 1 10D, 2 JH, 3 10H, 0 JD, 1 AD, 0 KS, 1 9H, 2 AH, 3 QS; 7 to 0
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AH, 1 10H, 2 KH, 3 9D, 3 10S, 0 AS, 1 QH, 2 KC, 0 9H, 1 KD, 2 JC, 3 JS, 1 9C, 2 QC, 3 JH, 0 9S, 3 KS, 0 QD, 1 JD, 2 10D; 4 to 0
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Hearts, 3 JH, 0 9H, 1 10H, 2 JS, 3 AS, 0 9S, 1 10D, 2 10S, 3 QD, 0 KD, 1 JC, 2 AD, 2 9C, 3 KH, 0 KC, 1 QC, 3 QS, 0 9D, 1 JD, 2 KS, 1 QH, 2 10C, 3 AH, 0 AC; 4 to 5
+hand 9: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AH, 0 QH, 1 9D, 2 KH, 3 9H, 0 QC, 1 AS, 2 JH, 0 KS, 1 QS, 2 10C, 3 AC, 3 10D, 0 JD, 1 KD, 2 AD, 2 KC, 3 JS, 0 9S, 1 JC, 1 QD, 2 10H, 3 9C, 0 10S; 4 to 9
+hand 10: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 JC, 1 JD, 2 AH, 3 9S, 0 KS, 1 QS, 2 AD, 0 AS, 1 JS, 2 9D, 3 9H, 3 10H, 0 QC, 1 10S, 2 KC, 3 QH, 0 QD, 1 KD, 2 10D, 3 KH, 0 AC, 1 9C, 2 10C; 4 to 14
+hand 11: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AH, 1 9H, 2 JH, 3 KS, 3 AD, 0 9S, 1 KD, 2 JD, 0 KH, 1 10H, 2 KC, 3 JC, 3 10C, 0 QS, 1 9C, 2 AC, 0 QH, 1 JS, 2 10S, 3 10D; 0 to 14
+hand 12: 0 deals, 1 Pass, 2 One, 3 Three, 0 Pass, 3 names Clubs, 3 AH, 0 9H, 1 QH, 2 KS, 3 AD, 0 QD, 1 9D, 2 10D, 3 KD, 0 AC, 1 10C, 2 JD, 0 KH, 1 JH, 2 9S, 3 9C, 3 10S, 0 QS, 1 AS, 2 QC, 2 JS, 3 KC, 0 JC, 1 10H; 0 to 17
+hand 13: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Spades, 3 AD, 0 KD, 1 JD, 2 10D, 3 QD, 0 QS, 1 9D, 2 9S, 0 AH, 1 JH, 2 10H, 3 9H, 0 KH, 1 AS, 2 JS, 3 QH, 2 QC, 3 10S, 0 9C, 1 10C, 3 JC, 0 KC, 1 KS, 2 AC; 0 to 20
+hand 14: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Spades, 0 AD, 1 QS, 2 KD, 3 9D, 1 9C, 2 AC, 3 KC, 0 9H, 2 JS, 3 KS, 0 AS, 1 9S, 2 QC, 3 10H, 0 10D, 1 10C, 2 JH, 3 QH, 0 JC, 1 KH, 0 QD, 1 AH, 2 10S, 3 JD; 5 to 20
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AC, 1 JC, 2 QC, 3 9D, 3 JS, 0 10S, 1 9S, 2 AS, 2 KC, 3 KD, 0 9C, 1 10C, 3 KS, 0 10D, 1 JD, 2 9H, 1 10H, 2 KH, 3 QH, 0 QD, 0 AD, 1 AH, 2 JH, 3 QS; 8 to 20
+hand 16: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Hearts, 0 9S, 1 QS, 2 JS, 3 10S, 1 AD, 2 KD, 3 9D, 0 9H, 0 KC, 1 JC, 2 QC, 3 10C, 0 QH, 1 10H, 2 AS, 3 JH, 3 KS, 0 KH, 1 10D, 2 9C, 0 JD, 1 AH, 2 AC, 3 QD; 12 to 20
+hand 17: 1 deals, 2 Two, 3 Three, 0 Hoss, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 asks BestOf Clubs gives up AS, 2 gives 9D, 0 9D, 1 KD, 3 QD; 0 to 20
+hand 18: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 AH, 1 QH, 2 KH, 3 AC, 0 9D, 1 KC, 2 JC, 3 AD, 0 10D, 1 KD, 2 QS, 3 9C, 0 10S, 1 QC, 2 9S, 1 JS, 2 AS, 3 9H, 0 KS, 3 10C, 0 QD, 1 10H, 2 JD; 0 to 25
+hand 19: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 QC, 1 KC, 2 9C, 3 JC, 1 QH, 2 10H, 3 KH, 0 9D, 0 KS, 1 QS, 2 AS, 3 10S, 2 JD, 3 JH, 0 10D, 1 9S, 2 KD, 3 AC, 0 QD, 1 JS, 2 10C, 3 AH, 0 AD, 1 9H; 5 to 25
+hand 20: 0 deals, 1 Pass, 2 Two, 3 Pass, 0 Pass, 2 names Diamonds, 2 KD, 3 JD, 0 10D, 1 QC, 3 9S, 0 JS, 1 10S, 2 AS, 2 AD, 3 9D, 0 10C, 1 9C, 2 AH, 3 KH, 0 QH, 1 9H, 2 JH, 3 QD, 0 QS, 1 KS, 2 KC, 3 JC, 0 AC, 1 10H; 10 to 25
+hand 21: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 JH, 1 QD, 2 AD, 3 KD, 0 9S, 1 KS, 2 9D, 3 AC, 0 QS, 1 10C, 2 9C, 3 KC, 0 KH, 1 QH, 2 JC, 3 QC, 0 AH, 1 JS, 2 10H, 3 10D, 0 AS, 1 9H, 2 10S; 10 to 31
+
+game 34
+hand 1: 1 deals, 2 Pass, 3 One, 0 Three, 1 Pass, 0 names Diamonds, 0 JD, 1 9S, 2 AD, 3 9D, 0 JH, 1 KS, 2 10D, 3 KD, 0 AS, 1 JS, 2 QH, 3 10S, 0 10H, 1 AH, 2 9H, 3 KH, 1 KC, 2 10C, 3 QC, 0 JC, 1 9C, 2 AC, 3 QS, 0 QD; 4 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 JS, 0 KS, 1 10D, 2 KC, 3 JD, 0 QD, 1 KD, 2 AD, 2 9D, 3 9S, 0 AS, 1 9C, 0 10C, 1 10H, 2 AC, 3 QC, 2 AH, 3 10S, 0 QH, 1 JH, 3 QS, 0 JC, 1 9H, 2 KH; 4 to -3
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AD, 1 10D, 2 KD, 3 AH, 3 9S, 0 JS, 1 KS, 2 QD, 1 AS, 2 KC, 3 10S, 0 QS, 1 10H, 2 9H, 3 JH, 0 KH, 3 10C, 0 9C, 1 AC, 2 9D; 2 to -3
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Three, 0 names Hearts, 0 AS, 1 JS, 2 QS, 3 10S, 0 KS, 1 AC, 2 9S, 3 9H, 3 9C, 0 10C, 1 10H, 2 JC, 1 KD, 2 AD, 3 QD, 0 QC, 2 KH, 3 JH, 0 AH, 1 9D, 3 QH, 0 JD, 1 10D, 2 KC; 5 to -3
+hand 5: 1 deals, 2 One, 3 Five, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 AC, 1 10D, 2 9C, 3 QS, 0 9D, 1 KS, 2 10S, 1 AS, 2 9S, 3 10C, 0 JH, 3 QC, 0 QH, 1 10H, 2 KH, 3 KC, 0 KD, 1 AD, 2 QD, 3 JS, 0 AH, 1 9H, 2 JD; 5 to 3
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 AS, 0 QS, 1 9S, 2 9H, 3 KS, 0 JD, 1 10S, 2 QH, 0 AH, 1 KH, 2 10H, 3 9D, 3 9C, 0 10C, 1 QD, 2 KC, 1 JS, 2 AC, 3 10D, 0 JC, 3 AD, 0 QC, 1 JH, 2 KD; 5 to 8
+hand 7: 3 deals, 0 Two, 1 Three, 2 Pass, 3 Pass, 1 names Clubs, 1 9C, 2 JC, 3 KC, 0 10C, 2 10D, 3 QD, 0 KD, 1 JD, 0 AD, 1 9D, 2 JS, 3 10S, 2 KH, 3 AH, 0 10H, 1 9H, 3 AS, 0 KS, 1 9S, 2 QH, 3 QS, 0 QC, 1 AC, 2 JH; 5 to 11
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Spades, 1 KS, 2 JC, 3 JS, 0 9D, 3 AH, 0 KH, 1 QH, 2 KD, 3 JH, 0 10C, 1 9S, 2 AD, 1 10D, 2 10S, 3 QS, 0 JD, 3 10H, 0 QD, 1 QC, 2 AS, 2 9C, 3 9H, 0 KC, 1 AC; 5 to 16
+hand 9: 1 deals, 2 Three, 3 Four, 0 Pass, 1 Pass, 3 names Hearts, 3 JH, 0 10H, 1 AH, 2 9H, 3 9C, 0 QC, 1 10C, 2 9S, 0 AC, 1 QS, 2 9D, 3 JC, 0 AS, 1 KS, 2 JS, 3 QH, 3 KH, 0 QD, 1 KD, 2 10D, 3 JD, 0 KC, 1 10S, 2 AD; 5 to 20
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AS, 0 JS, 1 KS, 2 9S, 3 AC, 0 KC, 1 KD, 2 10C, 3 AD, 0 10D, 1 9D, 2 QH, 2 JH, 3 10H, 0 AH, 1 KH, 2 QC, 3 9C, 0 QS, 1 9H, 1 JD, 2 JC, 3 10S, 0 QD; 5 to 24
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AD, 1 QD, 2 9D, 3 JD, 0 9H, 1 KH, 2 JH, 3 AH, 3 KD, 0 10D, 1 JS, 2 QC, 1 9C, 2 AC, 3 10C, 0 9S, 0 QS, 1 JC, 2 QH, 3 10S, 1 KS, 2 10H, 3 KC, 0 AS; 8 to 24
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Clubs, 3 AS, 0 9C, 1 KS, 2 9S, 0 AD, 1 KD, 2 10D, 3 QC, 3 QS, 0 JC, 1 10S, 2 JD, 0 QD, 1 KH, 2 9D, 3 KC, 3 QH, 0 9H, 1 AH, 2 10H, 1 10C, 2 JS, 3 AC, 0 JH; 8 to 27
+hand 13: 1 deals, 2 Pass, 3 Two, 0 Pass, 1 Pass, 3 names Clubs, 3 AS, 0 9S, 1 JC, 2 KS, 1 10C, 2 QC, 3 KC, 0 JS, 0 AD, 1 JD, 2 10D, 3 9D, 0 10H, 1 QH, 2 JH, 3 10S, 1 AH, 2 9H, 3 KD, 0 KH, 1 AC, 2 QS, 3 9C, 0 QD; 8 to 31
+
+game 35
+hand 1: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 JC, 0 9S, 1 AC, 2 JS, 3 AD, 0 10D, 1 9D, 2 10H, 3 KD, 0 QD, 1 QS, 2 9C, 2 9H, 3 QH, 0 KH, 1 AS, 0 AH, 1 10C, 2 JH, 3 JD, 1 KS, 2 KC, 3 QC, 0 10S; 0 to 3
+hand 2: 2 deals, 3 Two, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AD, 0 QD, 1 KD, 2 10D, 3 9D, 0 10H, 1 JC, 2 QS, 0 AC, 1 KS, 2 9C, 3 KC, 0 QC, 1 KH, 2 10C, 3 9S, 1 AS, 2 AH, 3 9H, 0 10S, 2 JD, 3 QH, 0 JH, 1 JS; 0 to 5
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Four, 3 names Spades, 3 JS, 0 10S, 1 JC, 2 9S, 3 AS, 0 KS, 1 9D, 2 9H, 3 AH, 0 10H, 1 KC, 2 QH, 3 KH, 0 KD, 1 10C, 2 JH, 3 9C, 0 AC, 1 QD, 2 QC, 0 AD, 1 JD, 2 10D, 3 QS; 0 to 10
+hand 4: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Spades, 0 AD, 1 KC, 2 10D, 3 9D, 0 KD, 1 9H, 2 10H, 3 QD, 0 JD, 1 9S, 2 JH, 3 9C, 1 AC, 2 JS, 3 QC, 0 QS, 2 KH, 3 AH, 0 AS, 1 10S, 0 JC, 1 10C, 2 KS, 3 QH; 5 to 10
+hand 5: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Hearts, 0 AC, 1 10C, 2 JC, 3 QC, 0 9C, 1 KC, 2 JS, 3 9S, 1 KD, 2 10D, 3 QD, 0 9H, 0 10S, 1 QS, 2 AD, 3 KS, 3 QH, 0 KH, 1 AS, 2 10H, 0 AH, 1 9D, 2 JD, 3 JH; 8 to 10
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 JH, 0 QH, 1 AH, 2 JD, 3 KH, 0 10S, 1 9H, 2 9C, 3 AS, 0 JS, 1 QS, 2 9D, 3 10D, 0 KD, 1 AD, 2 QD, 1 KS, 2 AC, 3 JC, 0 10C, 1 9S, 2 QC, 3 10H, 0 KC; 8 to 16
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AS, 1 JS, 2 10S, 3 9S, 0 10C, 1 KC, 2 JC, 3 9C, 1 KH, 2 9H, 3 AH, 0 10H, 3 AC, 0 10D, 1 JH, 2 KS, 1 QH, 2 9D, 3 KD, 0 QS, 3 QC, 0 QD, 1 JD, 2 AD; 6 to 16
+hand 8: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Diamonds, 0 JC, 1 QC, 2 AC, 3 KC, 2 AS, 3 9S, 0 QH, 1 JS, 2 10D, 3 JD, 0 9D, 1 QS, 3 KS, 0 QD, 1 10C, 2 9H, 0 JH, 1 AH, 2 KD, 3 10S, 0 AD, 1 9C, 2 10H, 3 KH; 11 to 16
+hand 9: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Pass, 2 names Spades, 2 QS, 3 KS, 0 JS, 1 10S, 0 AH, 1 QH, 2 10H, 3 9H, 0 AD, 1 JC, 2 10D, 3 9C, 1 AC, 2 QC, 3 10C, 0 9D, 1 AS, 2 KD, 3 9S, 0 JD, 1 KH, 2 JH, 3 KC, 0 QD; 13 to 16
+hand 10: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 10D, 1 JS, 2 KS, 3 AS, 0 QS, 1 10S, 2 9H, 3 QH, 0 AH, 1 KH, 2 10H, 0 10C, 1 KC, 2 JC, 3 9D, 3 QD, 0 AD, 1 9C, 2 QC, 0 JH, 1 9S, 2 AC, 3 KD; 13 to 12
+hand 11: 3 deals, 0 One, 1 Two, 2 Pass, 3 Pass, 1 names Hearts, 1 10H, 2 JD, 3 JH, 0 9H, 3 AD, 0 9D, 1 JC, 2 QD, 3 10S, 0 KS, 1 JS, 2 AS, 2 10C, 3 KH, 0 QC, 1 KC, 3 QS, 0 9S, 1 QH, 2 9C, 1 AC, 2 AH, 3 10D, 0 KD; 13 to 16
+hand 12: 0 deals, 1 Two, 2 Three, 3 Five, 0 Pass, 3 names Clubs, 3 JC, 0 10H, 1 9C, 2 QC, 3 JS, 0 10D, 1 KC, 2 9S, 3 AD, 0 QD, 1 JD, 2 AS, 3 KD, 0 QS, 1 JH, 2 9H, 3 9D, 0 KS, 1 QH, 2 KH, 3 10C, 0 AH, 1 AC, 2 10S; 13 to 22
+hand 13: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AD, 0 9D, 1 QD, 2 10D, 3 KD, 0 10C, 1 AC, 2 JC, 2 QC, 3 KC, 0 10H, 1 9C, 3 JD, 0 10S, 1 KH, 2 QS, 3 QH, 0 KS, 1 AH, 2 9H, 1 JH, 2 9S, 3 JS, 0 AS; 13 to 27
+hand 14: 2 deals, 3 Two, 0 Five, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 AC, 2 QH, 3 9C, 0 JS, 1 JD, 2 KH, 3 QC, 0 AS, 1 9H, 2 KS, 3 QS, 0 10S, 1 QD, 2 9S, 3 9D, 0 10C, 1 10H, 2 AH, 3 KD, 0 KC, 1 10D, 2 JH, 3 AD; 19 to 27
+hand 15: 3 deals, 0 Two, 1 Three, 2 Pass, 3 Pass, 1 names Spades, 1 10S, 2 JS, 3 AS, 0 QS, 2 10D, 3 QD, 0 KS, 1 KD, 0 9C, 1 AD, 2 KC, 3 AC, 3 QC, 0 10C, 1 9S, 2 9D, 1 JD, 2 AH, 3 9H, 0 JH, 1 10H, 2 JC, 3 QH, 0 KH; 19 to 30
+hand 16: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Diamonds, 3 AC, 0 QD, 1 JC, 2 KC, 0 AH, 1 9H, 2 QH, 3 KD, 3 QC, 0 JD, 1 10D, 2 10H, 0 KH, 1 KS, 2 AS, 3 JH, 3 10C, 0 9S, 1 9D, 2 QS, 1 AD, 2 JS, 3 9C, 0 10S; 19 to 34
+
+game 36
+hand 1: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AH, 0 10C, 1 QH, 2 JH, 0 9D, 1 JD, 2 KH, 3 10D, 1 9S, 2 AS, 3 9C, 0 QS, 3 QD, 0 KD, 1 AD, 2 10H, 1 JS, 2 JC, 3 QC, 0 KC, 2 9H, 3 AC, 0 KS, 1 10S; 0 to 4
+hand 2: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Clubs, 0 AH, 1 KH, 2 QH, 3 9H, 0 9D, 1 AD, 2 QD, 3 JH, 1 JD, 2 9S, 3 KS, 0 KD, 0 9C, 1 JC, 2 10H, 3 10C, 1 10D, 2 QS, 3 AS, 0 AC, 0 JS, 1 KC, 2 10S, 3 QC; 4 to 4
+hand 3: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 AC, 2 JD, 3 10H, 0 AH, 1 10C, 2 KH, 3 9D, 0 9C, 1 KS, 2 10D, 3 QC, 3 AS, 0 9H, 1 QS, 2 JS, 0 JC, 1 10S, 2 9S, 3 KC, 3 KD, 0 QH, 1 QD, 2 AD; 8 to 4
+hand 4: 0 deals, 1 Hoss, 2 Pass, 3 Pass, 0 Pass, 1 names Spades, 1 asks BestOf Hearts gives up JS, 3 gives AH, 1 QD, 2 10D, 0 AD; 8 to -8
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AH, 0 9H, 1 KH, 2 QH, 3 AD, 0 10D, 1 JD, 2 10S, 3 JH, 0 10H, 1 JC, 2 QC, 1 AC, 2 9S, 3 KC, 0 QD, 1 10C, 2 KS, 3 JS, 0 KD, 3 9D, 0 AS, 1 9C, 2 QS; 8 to -2
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 9D, 0 KD, 1 AD, 2 JD, 1 10H, 2 KH, 3 9H, 0 QH, 2 10S, 3 10C, 0 9S, 1 KS, 3 JH, 0 AH, 1 KC, 2 JC, 2 10D, 3 AC, 0 AS, 1 QD, 3 JS, 0 9C, 1 QC, 2 QS; 8 to 2
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Four, 3 Pass, 2 names Spades, 2 9H, 3 10H, 0 KS, 1 QH, 0 AD, 1 9S, 2 QD, 3 9D, 1 10S, 2 JC, 3 JS, 0 10D, 3 AC, 0 QC, 1 10C, 2 JH; 4 to 2
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Four, 0 names Spades, 0 JS, 1 9S, 2 QS, 3 KS, 0 JC, 1 10C, 2 10H, 3 AS, 0 AD, 1 QD, 2 JD, 3 9H, 0 KD, 1 9D, 2 10D, 3 9C, 0 JH, 1 KH, 2 QH, 3 AH, 3 KC, 0 10S, 1 QC, 2 AC; 9 to 2
+hand 9: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 10D, 1 JH, 2 9D, 3 AS, 0 9S, 1 10S, 2 10H, 3 QC, 0 KC, 1 9C, 2 JC, 0 KS, 1 AD, 2 KH, 3 QS, 1 AC, 2 QH, 3 QD, 0 10C, 3 KD, 0 JS, 1 AH, 2 9H; 9 to 7
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Hoss, 3 Pass, 0 Pass, 1 Pass, 2 names Spades, 2 asks BestOf Clubs gives up AS, 0 gives KC, 2 AD, 3 9D, 1 10D, 2 KC, 3 QS, 1 AC; -3 to 7
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AC, 1 JC, 2 QC, 3 KH, 3 AS, 0 QS, 1 9D, 2 JS, 3 KS, 0 10H, 1 9H, 2 10C, 0 9C, 1 KC, 2 AD, 3 9S, 1 JD, 2 QD, 3 10D, 0 QH; -6 to 7
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Spades, 3 AD, 0 9S, 1 9D, 2 KD, 0 AC, 1 9H, 2 10C, 3 QC, 0 KC, 1 JC, 2 JS, 3 10D, 2 KH, 3 QS, 0 QH, 1 AH, 3 AS, 0 10S, 1 JH, 2 JD, 3 KS, 0 9C, 1 QD, 2 10H; -6 to 10
+hand 13: 1 deals, 2 Two, 3 Hoss, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 asks Skip, 3 JH, 0 9S, 2 QH, 3 JD, 0 10S, 2 AS, 3 AH, 0 10C, 2 JS, 3 KH, 0 QC, 2 QS, 3 AC, 0 KC, 2 10D, 3 AD, 0 KD, 2 QD; -6 to 22
+hand 14: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Diamonds, 0 AC, 1 10C, 2 9C, 3 JC, 0 AH, 1 9H, 2 10H, 3 KH, 0 9D, 1 AS, 2 JH, 3 JD, 3 KS, 0 10D, 1 QS, 2 10S, 0 AD, 1 QH, 2 KC, 3 QD, 0 KD, 1 JS, 2 QC, 3 9S; -1 to 22
+hand 15: 3 deals, 0 Four, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 JD, 1 9C, 2 9D, 3 JC, 0 JH, 1 9H, 2 AD, 3 QH, 0 QC, 1 10C, 2 9S, 3 AC, 3 AH, 0 KH, 1 10S, 2 10H, 3 QS, 0 10D, 1 AS, 2 JS, 0 QD, 1 KC, 2 KD, 3 KS; 3 to 22
+hand 16: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Diamonds, 0 JD, 1 JH, 2 9D, 3 QD, 0 9C, 1 KC, 2 JC, 3 9H, 1 10H, 2 AH, 3 AD, 0 QH, 3 AS, 0 9S, 1 KS, 2 QS, 3 JS, 0 10D, 1 AC, 2 QC, 0 KD, 1 10C, 2 KH, 3 10S; 6 to 22
+hand 17: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Diamonds, 0 JD, 1 QD, 2 AD, 3 9D, 0 JH, 1 JS, 2 KD, 3 10D, 0 AC, 1 JC, 2 10S, 3 9C, 0 9S, 1 AS, 2 QS, 3 KC, 1 10H, 2 9H, 3 KH, 0 10C, 3 AH, 0 QC, 1 QH, 2 KS; 9 to 22
+hand 18: 2 deals, 3 Hoss, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 asks Skip, 3 JS, 0 9S, 2 10S, 3 JC, 0 9C, 2 QS, 3 AC, 0 10C, 2 QC, 3 AD, 0 10H, 2 KD, 3 KS, 0 JH, 2 AH, 3 AS, 0 KH, 2 QH; 9 to 34
+
+game 37
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 9D, 1 JC, 2 10S, 3 AS, 0 10H, 1 9S, 2 KS, 3 KH, 0 AH, 1 9H, 2 10C, 0 QH, 1 JD, 2 AD, 3 QS, 3 KD, 0 QD, 1 10D, 2 9C, 3 KC, 0 JH, 1 AC, 2 QC; 0 to 5
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AS, 0 10S, 1 KS, 2 9S, 3 AD, 0 KD, 1 QD, 2 10D, 3 9C, 0 10C, 1 AC, 2 QC, 1 JH, 2 10H, 3 QH, 0 9H, 1 QS, 2 9D, 3 KC, 0 JS, 1 AH, 2 JC, 3 KH, 0 JD; 0 to 10
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JC, 1 10C, 2 KC, 3 AC, 3 AS, 0 KS, 1 QS, 2 9S, 3 JS, 0 10H, 1 AD, 2 JH, 2 QH, 3 9C, 0 AH, 1 9H, 0 JD, 1 KD, 2 KH, 3 10D, 0 QC, 1 QD, 2 9D, 3 10S; 4 to 10
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Hoss, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 asks BestCard gives up 10C, 2 gives KS, 0 JH, 1 9H, 3 10H, 0 KS, 1 9S, 3 AS; -8 to 10
+hand 5: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Three, 1 names Hearts, 1 AH, 2 9C, 3 KH, 0 9H, 1 JD, 2 AC, 3 JC, 0 10H, 1 10C, 2 KC, 3 QC, 0 JS, 2 9S, 3 QS, 0 KS, 1 10D, 0 QD, 1 9D, 2 AD, 3 KD, 2 10S, 3 AS, 0 QH, 1 JH; -8 to 13
+hand 6: 2 deals, 3 One, 0 Three, 1 Four, 2 Pass, 1 names Diamonds, 1 JH, 2 9H, 3 QD, 0 JD, 0 AH, 1 9D, 2 10H, 3 KH, 1 KC, 2 9S, 3 9C, 0 AC, 0 10C, 1 JC, 2 QH, 3 QC, 3 10S, 0 KS, 1 JS, 2 AS; -8 to 9
+hand 7: 3 deals, 0 One, 1 Pass, 2 Pass, 3 Two, 3 names Clubs, 3 AD, 0 9D, 1 QD, 2 JD, 3 QS, 0 10S, 1 9S, 2 AS, 2 JC, 3 KC, 0 9C, 1 AC, 2 AH, 3 QH, 0 9H, 1 JH, 2 KS, 3 JS, 0 KD, 1 10H, 3 KH, 0 QC, 1 10D, 2 10C; -8 to 11
+hand 8: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Four, 0 names Hearts, 0 JH, 1 10H, 2 KH, 3 QH, 0 JD, 1 JS, 2 AD, 3 AH, 0 AC, 1 AS, 2 QS, 3 9C, 0 KC, 1 9D, 2 9S, 3 JC, 0 10C, 1 10D, 2 KS, 3 QC, 3 KD, 0 9H, 1 10S, 2 QD; -3 to 11
+hand 9: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 QD, 1 JH, 2 KH, 3 AD, 0 9S, 1 9D, 2 AS, 3 10S, 0 KS, 1 QS, 2 QC, 0 9H, 1 KD, 2 AH, 3 QH, 1 9C, 2 AC, 3 10D, 0 10C, 3 JS, 0 10H, 1 KC, 2 JC; -3 to 16
+hand 10: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 9D, 0 QD, 1 KD, 2 KC, 1 JD, 2 9C, 3 JH, 0 AD, 0 9H, 1 QH, 2 10H, 3 9S, 3 QS, 0 10S, 1 JS, 2 AS, 1 10D, 2 AH, 3 KS, 0 10C, 3 JC, 0 KH, 1 AC, 2 QC; -3 to 21
+hand 11: 3 deals, 0 Two, 1 Three, 2 Pass, 3 Pass, 1 names Diamonds, 1 KS, 2 JS, 3 AS, 0 9S, 3 AC, 0 9C, 1 JC, 2 KC, 3 10C, 0 10D, 1 AH, 2 QC, 0 10S, 1 KD, 2 QS, 3 KH, 1 QH, 2 9H, 3 9D, 0 10H, 3 QD, 0 JD, 1 AD, 2 JH; -3 to 25
+hand 12: 0 deals, 1 Pass, 2 Pass, 3 Three, 0 Pass, 3 names Clubs, 3 JC, 0 10C, 1 KC, 2 AC, 3 JH, 0 KH, 1 9H, 2 QH, 0 AH, 1 QS, 2 10H, 3 9C, 3 JD, 0 QD, 1 AD, 2 9D, 1 9S, 2 KS, 3 QC, 0 10S, 3 JS, 0 KD, 1 AS, 2 10D; -3 to 30
+hand 13: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AS, 0 10C, 1 QS, 2 10S, 0 10D, 1 KD, 2 AD, 3 9C, 3 KS, 0 KC, 1 9S, 2 9D, 0 QD, 1 QH, 2 JC, 3 9H, 2 10H, 3 QC, 0 JS, 1 AH; -3 to 27
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AD, 0 9D, 1 JD, 2 KD, 3 AH, 0 9H, 1 JH, 2 KH, 3 QH, 0 10H, 1 JS, 2 JC, 1 10D, 2 AS, 3 QD, 0 9C, 2 10C, 3 QS, 0 AC, 1 KC, 3 KS, 0 9S, 1 10S, 2 QC; -3 to 32
+
+game 38
+hand 1: 1 deals, 2 One, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 KS, 1 KC, 2 9S, 3 JC, 0 JH, 1 AH, 2 QS, 3 9C, 0 AC, 1 QC, 2 10C, 0 KH, 1 9H, 2 10H, 3 10S, 3 10D, 0 JD, 1 KD, 2 AD, 2 9D, 3 AS, 0 QD, 1 QH; 0 to 4
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 10D, 0 KD, 1 JC, 2 QD, 1 9S, 2 KS, 3 QC, 0 QS, 3 JS, 0 AC, 1 9H, 2 9C, 3 KC, 0 9D, 1 AS, 2 10C, 3 JD, 0 10H, 1 JH, 2 AD, 2 QH, 3 KH, 0 AH, 1 10S; 0 to 8
+hand 3: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Hearts, 3 AD, 0 9D, 1 10D, 2 QD, 3 AC, 0 10C, 1 JC, 2 QC, 3 9C, 0 KC, 1 KH, 2 9S, 1 QH, 2 AH, 3 JD, 0 JH, 0 10S, 1 QS, 2 JS, 3 9H, 3 10H, 0 KS, 1 AS, 2 KD; 0 to 13
+hand 4: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Spades, 0 JS, 1 QS, 2 JC, 3 9C, 0 AH, 1 QH, 2 AS, 3 10H, 2 AD, 3 JD, 0 QD, 1 10D, 2 QC, 3 AC, 0 10S, 1 KC, 0 KS, 1 9S, 2 9D, 3 JH, 0 9H, 1 KD, 2 10C, 3 KH; 5 to 13
+hand 5: 1 deals, 2 Three, 3 Pass, 0 Pass, 1 Pass, 2 names Diamonds, 2 QC, 3 AC, 0 KC, 1 JC, 3 9S, 0 KD, 1 AS, 2 JS, 0 AH, 1 JD, 2 9H, 3 QS, 1 JH, 2 10S, 3 9D, 0 10H, 1 KS, 2 10C, 3 QD, 0 QH; 2 to 13
+hand 6: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 JS, 2 KC, 3 9C, 0 AS, 1 KH, 2 9S, 3 10S, 0 10H, 1 9H, 2 QH, 3 AH, 3 JH, 0 10C, 1 QD, 2 AC, 2 9D, 3 10D, 0 JD, 1 AD, 1 KD, 2 KS, 3 QS, 0 QC; 6 to 13
+hand 7: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Spades, 0 AD, 1 AH, 2 10D, 3 9D, 0 9C, 1 10C, 2 KC, 3 AC, 3 KD, 0 10S, 1 KH, 2 JD, 0 QC, 1 KS, 2 QH, 3 QD, 1 AS, 2 JS, 3 9S, 0 QS, 2 9H, 3 JC, 0 10H, 1 JH; 9 to 13
+hand 8: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Diamonds, 0 AS, 1 QS, 2 10S, 3 9S, 0 KS, 1 QC, 2 JS, 3 9D, 3 10H, 0 AD, 1 AH, 2 9H, 0 9C, 1 KH, 2 AC, 3 10C, 2 10D, 3 JD, 0 JH, 1 KD, 3 JC, 0 KC, 1 QH, 2 QD; 13 to 13
+hand 9: 1 deals, 2 Pass, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 AC, 0 9C, 1 10C, 2 AH, 3 AD, 0 QS, 1 9D, 2 10D, 0 KC, 1 KD, 2 9S, 3 10S, 3 QH, 0 KH, 1 JH, 2 10H, 0 QC, 1 KS, 2 9H, 3 AS, 3 JC, 0 JS, 1 QD, 2 JD; 13 to 9
+hand 10: 2 deals, 3 Two, 0 Four, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 10H, 2 9H, 3 KH, 0 JD, 1 AH, 2 AD, 3 9C, 0 AS, 1 KS, 2 QS, 3 9D, 0 10C, 1 QC, 2 9S, 3 KC, 3 KD, 0 QH, 1 QD, 2 JS, 0 JC, 1 AC, 2 10S, 3 10D; 17 to 9
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 AS, 1 10S, 2 AC, 3 QS, 0 9C, 1 AD, 2 KC, 3 JC, 2 10C, 3 KH, 0 JD, 1 10H, 0 9D, 1 9S, 2 10D, 3 QD, 3 KS, 0 9H, 1 JS, 2 KD, 0 QH, 1 JH, 2 QC, 3 AH; 21 to 9
+hand 12: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 JS, 2 QS, 3 KS, 0 9S, 3 JD, 0 10D, 1 9D, 2 QD, 3 9H, 0 JH, 1 QH, 2 9C, 0 AC, 1 AH, 2 AD, 3 10C, 2 KD, 3 10H, 0 QC, 1 KH, 2 10S, 3 JC, 0 KC, 1 AS; 21 to 12
+hand 13: 1 deals, 2 One, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 JD, 0 AD, 1 JH, 2 JC, 3 AH, 0 KH, 1 10H, 2 9H, 3 10C, 0 QC, 1 10D, 2 9C, 1 JS, 2 QH, 3 KS, 0 AS, 0 QS, 1 10S, 2 KC, 3 9D, 3 QD, 0 9S, 1 KD, 2 AC; 21 to 17
+hand 14: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 AD, 0 9D, 1 JD, 2 QD, 3 JH, 0 KH, 1 QH, 2 JC, 2 AS, 3 9C, 0 10S, 1 9S, 3 JS, 0 9H, 1 10D, 2 KC, 3 AC, 0 KD, 1 10H, 2 10C, 3 QC, 0 AH, 1 KS, 2 QS; 21 to 22
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Four, 3 Pass, 2 names Hearts, 2 AH, 3 10H, 0 9H, 1 JD, 1 QD, 2 9D, 3 10D, 0 QH, 0 JH, 1 KC, 2 KH, 3 10C, 0 AS, 1 JS, 2 KS, 3 QC, 0 QS, 1 9S, 2 JC, 3 AD, 0 10S, 1 KD, 2 9C, 3 AC; 26 to 22
+hand 16: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 9D, 2 QD, 3 KD, 0 JH, 0 AC, 1 QC, 2 QS, 3 KC, 0 JC, 1 10C, 2 AD, 3 JS, 2 10H, 3 KH, 0 9H, 1 QH, 3 AS, 0 10S, 1 9S, 2 10D, 2 JD, 3 AH, 0 9C, 1 KS; 26 to 20
+hand 17: 1 deals, 2 Pass, 3 Two, 0 Three, 1 Pass, 0 names Diamonds, 0 AC, 1 KC, 2 9C, 3 JC, 0 JS, 1 10S, 2 AS, 3 KS, 2 JD, 3 10D, 0 9D, 1 9S, 2 10H, 3 AH, 0 AD, 1 9H, 0 JH, 1 10C, 2 KD, 3 QD, 0 QS, 1 KH, 2 QH, 3 QC; 32 to 20
+
+game 39
+hand 1: 1 deals, 2 One, 3 Two, 0 Four, 1 Pass, 0 names Hearts, 0 AD, 1 QD, 2 JC, 3 9D, 0 KD, 1 10D, 2 JS, 3 AH, 3 9S, 0 9H, 1 KS, 2 AS, 0 9C, 1 10H, 2 AC, 3 10C, 1 QS, 2 QH, 3 JH, 0 KH; -4 to 0
+hand 2: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Spades, 3 AH, 0 10H, 1 JH, 2 KH, 3 QH, 0 AS, 1 JD, 2 9H, 0 AD, 1 KD, 2 9D, 3 10S, 3 10C, 0 QC, 1 9C, 2 AC, 2 9S, 3 QS, 0 JS, 1 KC, 0 10D, 1 QD, 2 JC, 3 KS; -4 to -3
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 JC, 2 9H, 3 QH, 0 JD, 1 10S, 2 10H, 3 AH, 0 9D, 1 AD, 2 QD, 3 KD, 1 QC, 2 10C, 3 9C, 0 KH, 0 QS, 1 KC, 2 9S, 3 JS, 0 KS, 1 10D, 2 AS, 3 AC; 1 to -3
+hand 4: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Clubs, 0 9D, 1 KC, 2 KD, 3 10D, 1 9S, 2 AS, 3 QS, 0 QD, 2 AD, 3 JD, 0 9C, 1 AH, 0 QC, 1 10S, 2 JC, 3 9H, 2 10C, 3 JH, 0 AC, 1 KH, 0 JS, 1 KS, 2 10H, 3 QH; 6 to -3
+hand 5: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Spades, 3 JS, 0 KS, 1 9S, 2 QS, 3 10D, 0 JD, 1 QD, 2 AD, 2 JH, 3 10H, 0 KH, 1 9H, 0 AH, 1 AC, 2 QH, 3 10S, 3 KD, 0 9D, 1 JC, 2 10C, 1 KC, 2 9C, 3 AS, 0 QC; 6 to 1
+hand 6: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Hearts, 3 AS, 0 QH, 1 QS, 2 10S, 0 10C, 1 9C, 2 AC, 3 QC, 2 9D, 3 KH, 0 10D, 1 AD, 3 KS, 0 JC, 1 9H, 2 JS, 1 JH, 2 10H, 3 JD, 0 QD, 1 AH, 2 KC, 3 9S, 0 KD; 6 to 5
+hand 7: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Hearts, 0 JH, 1 AD, 2 AH, 3 9H, 0 JD, 1 QS, 2 KH, 3 10H, 0 9D, 1 KD, 2 QD, 3 10S, 1 9C, 2 AC, 3 KC, 0 JC, 2 10C, 3 KS, 0 JS, 1 QC, 1 9S, 2 10D, 3 AS, 0 QH; 10 to 5
+hand 8: 0 deals, 1 Two, 2 Three, 3 Pass, 0 Pass, 2 names Spades, 2 JH, 3 9S, 0 9H, 1 KH, 3 AD, 0 10D, 1 JD, 2 9D, 3 10C, 0 KC, 1 JS, 2 QC, 1 10H, 2 QH, 3 QS, 0 AH; 7 to 5
+hand 9: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Clubs, 3 AD, 0 10D, 1 9D, 2 JD, 3 JH, 0 10H, 1 9H, 2 KH, 2 9S, 3 QC, 0 KS, 1 AH, 3 QD, 0 KD, 1 JC, 2 10C, 1 QH, 2 QS, 3 KC, 0 AS, 3 JS, 0 9C, 1 AC, 2 10S; 7 to 10
+hand 10: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Diamonds, 0 AC, 1 KC, 2 JC, 3 9C, 0 AH, 1 10H, 2 KS, 3 9H, 0 AS, 1 JS, 2 10S, 3 9S, 0 KH, 1 QH, 2 JD, 3 QS, 2 QC, 3 AD, 0 10C, 1 9D, 3 JH, 0 KD, 1 QD, 2 10D; 11 to 10
+hand 11: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 10D, 1 KC, 2 9D, 3 AD, 1 9S, 2 KD, 3 10S, 0 10C, 0 QD, 1 KS, 2 JD, 3 QC, 3 AH, 0 10H, 1 QH, 2 9H, 3 JH, 0 AC, 1 AS, 2 KH, 0 JS, 1 9C, 2 JC, 3 QS; 14 to 10
+hand 12: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Pass, 1 names Clubs, 1 10D, 2 QD, 3 AD, 0 9D, 3 10H, 0 JH, 1 KH, 2 9H, 1 AC, 2 10C, 3 9C, 0 JS, 0 AS, 1 KS, 2 QS, 3 10S, 0 9S, 1 JC, 2 QC, 3 JD, 1 KD, 2 AH, 3 QH, 0 KC; 14 to 13
+hand 13: 1 deals, 2 One, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 AH, 0 JH, 1 10H, 2 QH, 3 AC, 0 10C, 1 KC, 2 QC, 3 9H, 0 KH, 1 9D, 2 10S, 2 JD, 3 KS, 0 KD, 1 QD, 3 AS, 0 9S, 1 JS, 2 QS, 1 9C, 2 10D, 3 JC, 0 AD; 14 to 18
+hand 14: 2 deals, 3 Three, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 9D, 1 QH, 2 10D, 3 AS, 0 QS, 1 JS, 2 QC, 3 AC, 0 10C, 1 9C, 2 KC, 3 9S, 0 KS, 1 9H, 2 AD, 2 KD, 3 QD, 0 JH, 1 JC, 0 10H, 1 KH, 2 AH, 3 10S; 14 to 21
+hand 15: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Three, 3 names Clubs, 3 AS, 0 KS, 1 10S, 2 QS, 3 9S, 0 9C, 1 JD, 2 9H, 0 AD, 1 10D, 2 QD, 3 10C, 3 KC, 0 QC, 1 KH, 2 JC, 2 KD, 3 AC, 0 9D, 1 AH, 3 JS, 0 10H, 1 QH, 2 JH; 14 to 25
+hand 16: 0 deals, 1 Two, 2 Pass, 3 Pass, 0 Three, 0 names Hearts, 0 JH, 1 AD, 2 10H, 3 KH, 0 JD, 1 9C, 2 9H, 3 10D, 0 10C, 1 KS, 2 JC, 3 QC, 3 AC, 0 QH, 1 AS, 2 KC, 0 JS, 1 9S, 2 10S, 3 QS, 3 QD, 0 AH, 1 9D, 2 KD; 18 to 25
+hand 17: 1 deals, 2 Pass, 3 Three, 0 Four, 1 Pass, 0 names Diamonds, 0 JD, 1 JH, 2 QC, 3 10D, 0 AD, 1 9D, 2 9H, 3 9C, 0 AS, 1 KS, 2 10S, 3 10C, 0 QS, 1 JS, 2 9S, 3 JC, 0 QD, 1 AH, 2 10H, 3 QH, 0 KD, 1 KH, 2 AC, 3 KC; 24 to 25
+hand 18: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Clubs, 3 JC, 0 AC, 1 KS, 2 JS, 3 QD, 0 KD, 1 9D, 2 AD, 2 10H, 3 9C, 0 9H, 1 AH, 3 10C, 0 10D, 1 10S, 2 JH, 3 QC, 0 JD, 1 QH, 2 QS, 3 KC, 0 AS, 1 9S, 2 KH; 24 to 30
+hand 19: 3 deals, 0 Two, 1 Pass, 2 Pass, 3 Pass, 0 names Clubs, 0 9H, 1 AS, 2 JH, 3 QH, 3 AD, 0 10D, 1 JD, 2 QD, 3 KD, 0 10C, 1 9C, 2 9D, 0 KH, 1 KS, 2 AH, 3 10H, 2 10S, 3 QS, 0 QC, 1 JS, 1 JC, 2 AC, 3 9S, 0 KC; 26 to 30
+hand 20: 0 deals, 1 One, 2 Pass, 3 Pass, 0 Two, 0 names Spades, 0 JS, 1 9D, 2 QS, 3 10S, 0 AC, 1 10C, 2 9C, 3 KS, 3 AH, 0 9S, 1 9H, 2 10H, 0 JD, 1 QD, 2 QH, 3 10D, 1 KD, 2 KH, 3 JH, 0 AS, 0 QC, 1 AD, 2 KC, 3 JC; 29 to 30
+hand 21: 1 deals, 2 Pass, 3 Three, 0 Pass, 1 Pass, 3 names Hearts, 3 AS, 0 9H, 1 9S, 2 QS, 0 AC, 1 9C, 2 JC, 3 10H, 3 10S, 0 JH, 1 KS, 2 10D, 0 KC, 1 AH, 2 QC, 3 JS, 1 QH, 2 AD, 3 KH, 0 10C, 3 JD, 0 KD, 1 QD, 2 9D; 29 to 34
+
+game 40
+hand 1: 1 deals, 2 Pass, 3 Three, 0 Four, 1 Pass, 0 names Spades, 0 JS, 1 AC, 2 KS, 3 JC, 0 AS, 1 10D, 2 QS, 3 9C, 0 AH, 1 QH, 2 JH, 3 10H, 0 9D, 1 KD, 2 AD, 3 JD, 2 10C, 3 KC, 0 9S, 1 QC, 0 10S, 1 9H, 2 QD, 3 KH; 6 to 0
+hand 2: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Hearts, 0 JH, 1 9H, 2 QD, 3 10H, 0 9D, 1 10D, 2 9S, 3 KD, 3 9C, 0 QC, 1 AD, 2 AC, 2 10C, 3 JC, 0 KC, 1 JS, 0 QH, 1 JD, 2 AS, 3 AH, 1 KS, 2 10S, 3 QS, 0 KH; 10 to 0
+hand 3: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AC, 1 JC, 2 QC, 3 9C, 0 9H, 1 AS, 2 QH, 3 AH, 3 KC, 0 10D, 1 10C, 2 JH, 2 KH, 3 10H, 0 KS, 1 JD, 1 KD, 2 9S, 3 9D, 0 AD, 0 QD, 1 10S, 2 QS, 3 JS; 14 to 0
+hand 4: 0 deals, 1 Pass, 2 Pass, 3 Two, 0 Pass, 3 names Clubs, 3 JC, 0 9S, 1 AC, 2 JS, 3 9H, 0 10H, 1 9D, 2 KH, 2 QD, 3 10D, 0 KD, 1 AD, 1 AS, 2 10S, 3 KS, 0 QS, 1 QC, 2 JD, 3 9C, 0 JH, 1 KC, 2 AH, 3 10C, 0 QH; 14 to 5
+hand 5: 1 deals, 2 Two, 3 Four, 0 Pass, 1 Pass, 3 names Spades, 3 AC, 0 10C, 1 9C, 2 KC, 3 AD, 0 10D, 1 KD, 2 JD, 3 10H, 0 QH, 1 JH, 2 KH, 2 9D, 3 QS, 0 QD, 1 9S, 3 AS, 0 10S, 1 JS, 2 KS, 1 AH, 2 QC, 3 JC, 0 9H; 14 to 10
+hand 6: 2 deals, 3 Four, 0 Pass, 1 Pass, 2 Pass, 3 names Diamonds, 3 JD, 0 9D, 1 JH, 2 QD, 3 AH, 0 10H, 1 QH, 2 9H, 3 QS, 0 10S, 1 JS, 2 9S, 3 KS, 0 9C, 1 KC, 2 AS, 2 10C, 3 10D, 0 JC, 1 QC, 3 KD, 0 AC, 1 KH, 2 AD; 14 to 14
+hand 7: 3 deals, 0 Three, 1 Four, 2 Pass, 3 Pass, 1 names Hearts, 1 AD, 2 9D, 3 9S, 0 KD, 1 AC, 2 9C, 3 10C, 0 JC, 1 10H, 2 KH, 3 AH, 0 JH, 0 AS, 1 QS, 2 JS, 3 KS, 0 10S, 1 QD, 2 QC, 3 JD, 3 KC, 0 QH, 1 10D, 2 9H; 14 to 10
+hand 8: 0 deals, 1 Three, 2 Pass, 3 Pass, 0 Pass, 1 names Diamonds, 1 KC, 2 AS, 3 JC, 0 AC, 0 9C, 1 QD, 2 KD, 3 QC, 2 QS, 3 KS, 0 9D, 1 10S, 0 10C, 1 AH, 2 9H, 3 10D, 3 JD, 0 10H, 1 JH, 2 KH, 3 JS, 0 QH, 1 AD, 2 9S; 14 to 13
+hand 9: 1 deals, 2 Two, 3 Three, 0 Pass, 1 Pass, 3 names Diamonds, 3 AH, 0 10H, 1 9H, 2 JC, 3 AS, 0 9S, 1 KD, 2 QS, 1 JH, 2 QD, 3 10D, 0 JD, 0 AC, 1 10C, 2 KC, 3 9C, 0 QC, 1 QH, 2 JS, 3 AD, 3 KS, 0 9D, 1 KH, 2 10S; 14 to 16
+hand 10: 2 deals, 3 Three, 0 Four, 1 Pass, 2 Pass, 0 names Spades, 0 JS, 1 QS, 2 JD, 3 10S, 0 JC, 1 AS, 2 QH, 3 10C, 0 AC, 1 10D, 2 QC, 3 10H, 0 9D, 1 KD, 2 9C, 3 AD, 3 AH, 0 9S, 1 9H, 2 KH, 0 QD, 1 KS, 2 KC, 3 JH; 18 to 16
+hand 11: 3 deals, 0 Two, 1 Pass, 2 Three, 3 Four, 3 names Clubs, 3 JC, 0 10C, 1 JH, 2 QC, 3 JS, 0 AC, 1 9H, 2 KC, 3 AH, 0 QH, 1 10H, 2 KH, 3 AD, 0 10D, 1 QD, 2 JD, 3 KD, 0 9S, 1 AS, 2 9D, 3 9C, 0 KS, 1 QS, 2 10S; 18 to 22
+hand 12: 0 deals, 1 Pass, 2 One, 3 Two, 0 Three, 0 names Clubs, 0 JC, 1 AC, 2 10C, 3 9S, 0 JS, 1 QC, 2 AD, 3 9D, 0 AS, 1 QS, 2 10S, 3 KS, 0 JD, 1 QH, 2 QD, 3 KD, 3 AH, 0 9C, 1 10H, 2 JH, 0 KC, 1 9H, 2 10D, 3 KH; 23 to 22
+hand 13: 1 deals, 2 Two, 3 Pass, 0 Pass, 1 Three, 1 names Diamonds, 1 AC, 2 QC, 3 10C, 0 JC, 1 KD, 2 10D, 3 QD, 0 AD, 0 AH, 1 KH, 2 9C, 3 9H, 0 9S, 1 10H, 2 KS, 3 JS, 2 AS, 3 JH, 0 10S, 1 KC, 3 QH, 0 JD, 1 9D, 2 QS; 23 to 19
+hand 14: 2 deals, 3 Two, 0 Three, 1 Pass, 2 Pass, 0 names Clubs, 0 JC, 1 QC, 2 9C, 3 9D, 0 AH, 1 JH, 2 10C, 3 9H, 2 AS, 3 10S, 0 KS, 1 9S, 2 JS, 3 10H, 0 KC, 1 KD, 2 AC, 3 QS, 0 10D, 1 AD, 2 QD, 3 KH, 0 JD, 1 QH; 29 to 19
+hand 15: 3 deals, 0 Three, 1 Pass, 2 Pass, 3 Pass, 0 names Diamonds, 0 AS, 1 10H, 2 10S, 3 KS, 0 QS, 1 KD, 2 JS, 3 9C, 1 JC, 2 KC, 3 AC, 0 10D, 0 QH, 1 10C, 2 9H, 3 KH, 3 AH, 0 QD, 1 QC, 2 9S, 0 JH, 1 JD, 2 AD, 3 9D; 32 to 19
+
