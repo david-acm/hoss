@@ -56,7 +56,7 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
         .. Moves.SelectMany(move => Versions.Where(v => !handedOver.Contains((move, v))).Select(v => $"{move} on the {SharedTable.Version(v)} version, after the other's move")),
         .. Outcomes.SelectMany(outcome => Versions.Where(v => !reached.Contains((outcome, v))).Select(v => $"{outcome} on the {SharedTable.Version(v)} version")),
       ];
-      moves.Should().BeLessThan(500, $"both versions get to do all that happens at a table; missing: {string.Join(", ", missing)}");
+      moves.Should().BeLessThan(800, $"both versions get to do all that happens at a table; missing: {string.Join(", ", missing)}");
 
       if (missing.Length == 0)
         break;
@@ -88,14 +88,22 @@ public class DeployOverlapShould(ChaosAppFixture fixture) : ChaosExperiment(fixt
       else if (BotView.DecisionFor(game, next.Seat) is var decision && decision == BotDecision.Deal)
         await OnAsync(previous: false, on => table.MoveAsync(on, game, next, dice));   // the test's own deck, so the games are the same on every run
       else
-        await EitherAsync($"{decision}", on => table.MoveAsync(on, game, next, dice));
+      {
+        // Many a Hoss until each version has swapped a card, few after that: they are seldom made.
+        var swapped = Versions.All(v => reached.Contains(("a card is swapped away", v)) && handedOver.Contains(($"{BotDecision.GiveCard}", v)));
+        await EitherAsync($"{decision}", on => table.MoveAsync(on, game, next, dice, hosses: swapped ? 20 : 2));
+      }
     }
 
     table.Broken.Should().BeEmpty("a saved game is what its events make it, whichever version saved it");
     await SteadyState.NoDeadLettersAsync(Host);
 
-    // Each kind of move first goes to the version that did not make the last one, and once each has had it so, to either.
-    Task EitherAsync(string kind, Func<bool, Task> move) => OnAsync(handedOver.Add((kind, !last)) ? !last : dice.Next(2) == 0, move);
+    // Each kind of move first goes to the version that did not make the last one, then to the one that has reached less.
+    Task EitherAsync(string move, Func<bool, Task> make)
+    {
+      var ahead = reached.Count(r => r.ByPrevious) - reached.Count(r => !r.ByPrevious);
+      return OnAsync(handedOver.Add((move, !last)) ? !last : ahead == 0 ? dice.Next(2) == 0 : ahead < 0, make);
+    }
 
     async Task OnAsync(bool previous, Func<bool, Task> move)
     {

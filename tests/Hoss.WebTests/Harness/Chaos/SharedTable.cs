@@ -57,7 +57,8 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
     GameId = (await PressAsync(onPrevious, player, "rematch"))["rematchGameId"]!.GetValue<int>();
 
   /// <summary>What <paramref name="player"/>'s page may do now, one of the legal moves by chance.</summary>
-  public Task MoveAsync(bool onPrevious, HossGame game, SeatedPlayer player, Random dice)
+  /// <param name="hosses">One in how many bids is a Hoss, where it may be.</param>
+  public Task MoveAsync(bool onPrevious, HossGame game, SeatedPlayer player, Random dice, int hosses = 20)
   {
     var view = BotView.For(game, player.Seat) ?? throw new InvalidOperationException($"Seat {player.Seat} has no move in {game.Stage}.");
     var id = player.Id.Value;
@@ -75,8 +76,8 @@ public sealed partial class SharedTable(ChaosAppFixture app, PreviousServer prev
     T OneOf<T>(IReadOnlyList<T> choices) => choices.Count > 0 ? choices[dice.Next(choices.Count)]
       : throw new InvalidOperationException($"The new version finds no legal move for seat {player.Seat} in {game.Stage} at version {game.Version}. {string.Join("; ", Broken)}");
 
-    // Low numbers, so hands are made and the game ends; a Hoss now and then, for the swap.
-    Bid Bid() => view.LegalBids.Contains(Domain.Bid.Hoss) && dice.Next(5) == 0 ? Domain.Bid.Hoss
+    // Low numbers, so hands are made and the game ends; a Hoss now and then, for the partner's card.
+    Bid Bid() => view.LegalBids.Contains(Domain.Bid.Hoss) && dice.Next(hosses) == 0 ? Domain.Bid.Hoss
       : view.LegalBids.Contains(Domain.Bid.Pass) && dice.Next(3) > 0 ? Domain.Bid.Pass
       : view.LegalBids.First(bid => bid != Domain.Bid.Pass);
 
