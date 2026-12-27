@@ -49,9 +49,11 @@ public sealed class PhoneFitShould(HossAppFixture app)
       }
 
       if (!modal) {
-        // Every enabled control can be tapped: nothing paints over it.
+        // Every enabled control can be tapped: nothing paints over it. One clipped away whole is there for the keyboard and
+        // screen readers alone (HandPlaces), never for a finger.
+        const outOfSight = e => getComputedStyle(e).clipPath === 'inset(50%)';
         for (const b of document.querySelectorAll('.game button:not(:disabled)'))
-          if (shown(b) && covered(b)) out.push(`${id(b)} is covered`);
+          if (shown(b) && !outOfSight(b) && covered(b)) out.push(`${id(b)} is covered`);
 
         // The felt's pieces don't overlap one another.
         const groups = [];

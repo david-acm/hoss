@@ -311,3 +311,29 @@ test('stops listening once the hand is gone', async () => {
   p.move(p.centre(2));
   assert.equal(p.dragging(), false);
 });
+
+test('keeps the finger of a drag to itself, so the browser sees no flick and the next tap counts', async () => {
+  const p = await page();
+  const finger = { cancelable: true };
+  p.hand.fire('touchstart', { target: p.card('KS') });
+  p.down('KS');
+  assert.equal(p.hand.fire('touchmove', finger).defaultPrevented, false, 'a press may still be a tap');
+
+  p.move(p.centre(2));
+  assert.equal(p.hand.fire('touchmove', finger).defaultPrevented, true);
+  assert.equal(p.hand.fire('touchmove', { cancelable: false }).defaultPrevented, false, 'too late to ask');
+  p.up();
+  p.clock.advance(1000);
+  assert.equal(p.hand.fire('touchmove', finger).defaultPrevented, false, 'the drag is over');
+});
+
+test('keeps the finger of a drag even once the page has drawn the card it touched anew', async () => {
+  const p = await page();
+  const touched = p.card('KS');
+  p.hand.fire('touchstart', { target: touched });
+  p.down('KS');
+  p.move(p.centre(2));
+
+  // The browser goes on telling the element the finger came down on, though it has left the page.
+  assert.equal(touched.fire('touchmove', { cancelable: true }).defaultPrevented, true);
+});
