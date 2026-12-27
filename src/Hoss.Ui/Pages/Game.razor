@@ -1057,10 +1057,14 @@
     {
       await InvokeAsync(() =>
       {
-        if (!_handEnd.StillDue(wait))
-          return;
-        if (!_celebrations.Start(wait))   // a big win plays first: the summary opens once it is over (CelebrationDone)
+        // A big win plays first, also when the next deal has overtaken its summary; the summary, if it still waits,
+        // opens once it is over (CelebrationDone).
+        if (!_celebrations.Start(wait))
+        {
+          if (!_handEnd.StillDue(wait))
+            return;
           _handEnd.CarryOn(wait);
+        }
         StateHasChanged();
       });
     }

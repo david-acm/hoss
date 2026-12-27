@@ -69,9 +69,7 @@ public sealed class HandEnd
   /// <summary>The game is won, but its last trick is still going to its winner: the table stays.</summary>
   public bool GameWonWaits { get; private set; }
 
-  /// <summary>
-  /// The shouts wait for the last trick. A summary the next deal overtook leaves this on until the next hand is scored.
-  /// </summary>
+  /// <summary>The shouts wait for the last trick, unless the next deal has overtaken it.</summary>
   public bool ShoutsWait => _summaryWaits || GameWonWaits;
 
   /// <summary>
@@ -165,6 +163,7 @@ public sealed class HandEnd
     if (Phase == SummaryPhase.Waiting)
     {
       Summary = null;
+      _summaryWaits = false;
       return null;
     }
 
