@@ -102,6 +102,9 @@ never skew think time). When a **human** leads trick 2–6 after a completed tri
 animation duration (`2268 ms` at `MotionPace.Table = 1.3`, clamped at `0 ms`) is subtracted; bots do not wait for client
 animations and are not adjusted. The server cannot see a player's theme or reduced-motion setting, so the subtraction
 always uses the default Wood timing (Neon is `1924 ms`; reduced motion fades quickly).
+A turn, a person's or a bot's, is recorded once its move is saved (`Features/TurnTimes`, `BotTurnHandler.AfterCommit`), and
+the next turn's clock starts then: a time includes the move's own save (milliseconds), not the save before it. A move that
+was not saved (a lost race, a failed try) is not counted.
 `TurnDurationShould.Keep_the_subtracted_trick_animation_in_step_with_the_default_themes_taken_trick` fails when a pacing
 change moves Wood's `TakenTrick` away from `TurnMetrics.TakenTrickAnimation`. No game code, player id, seat or name is ever tagged.
 
