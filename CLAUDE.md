@@ -92,7 +92,9 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               game + ⓘ pill sits left of it, fixed by the same offsets (--hoss-corner-top/-side, HossThemeProvider), the info sheet, the lobby header and the landing sign keep clear of it;
                               FeedbackShould and SettingsCornerShould check it covers nothing),
                               Table/ (TableView: a GameResponse as one viewer sees it; HandSummary: the
-                              last scored hand from the viewer's side; TableMotion: what to animate between the view on
+                              last scored hand from the viewer's side; HandEnd: when its summary waits for the last trick, opens, unlocks and
+                              closes, and when the game-won screen may come, with no clock: it answers the wait and
+                              `Game.razor` runs it; TableMotion: what to animate between the view on
                               screen and the next one; HandOrder; CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
                               emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s),
