@@ -109,9 +109,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - An expressive modal first: "WE MADE IT! +5" / "SET! −4" / the other team's result.
   - Then one short line ("You bid 4 · took 5"), the game score with this hand's change, and a single
     "NEXT HAND" button.
-  - A 5 s cool-down so everyone can read it: a thin bar runs down under the button, the dealer's NEXT HAND is disabled
+  - A 7 s cool-down so everyone can read it: a thin bar runs down under the button, the dealer's NEXT HAND is disabled
     until it has, and the players who wait read "Dee can deal in a moment" (CONTINUE still closes their own summary at
-    once). Bots deal after it (`Bots:DealDelay`, 7 s from the scored hand).
+    once). Bots deal after it (`Bots:DealDelay`, 15 s from the scored hand).
   - It closes by itself on every screen when the next hand is dealt (a quick fade), so a player still reading it sees
     the deal instead of coming back to bidding already under way. The table's own DEAL is off until the summary opens
     (#515), so a quick tap can't deal it away. A summary the deal still overtakes before it opened (an older app's
