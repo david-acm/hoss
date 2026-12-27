@@ -59,6 +59,19 @@ public sealed class ServerSettingsClientShould
     (await ReadAsync(route)).Should().BeNull("the answer is no settings");
   }
 
+  [Fact]
+  public async Task TakeAnAppVersionThatComesJustInTime()
+  {
+    _api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+    var held = _api.HoldBeforeArrival(HttpMethod.Get, AppVersionPolicy.Route, nth: 1);
+    var read = _settings.ReadAppVersionAsync();
+
+    _clock.Advance(TimeSpan.FromSeconds(4.9));
+    held.SetResult();
+
+    (await read).Should().Be(new AppVersionPolicy("1.3.0", null));
+  }
+
   /// <summary>An update prompt must not come up well into a game: a slow answer counts as none.</summary>
   [Fact]
   public async Task GiveUpOnTheAppVersionAfterFiveSeconds()
