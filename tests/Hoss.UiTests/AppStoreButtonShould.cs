@@ -1,4 +1,5 @@
 using Hoss.Ui;
+using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
@@ -51,6 +52,19 @@ public sealed class AppStoreButtonShould : UiTest
       TextOf(link).Should().Be("Descargar en el App Store");
       link.GetAttribute("href").Should().Be(ExpectedUrl);
     });
+  }
+
+  /// <summary>The button draws itself, whatever the page does when it hears that it shows.</summary>
+  [Fact]
+  public void ShowEvenWhenThePageRedrawsNothing()
+  {
+    EmulateIosMobile(true);
+    var heard = 0;
+
+    var cut = Render<AppStoreButton>(p => p.Add(b => b.OnShown, () => { heard++; }));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=app-store-button]").GetAttribute("href").Should().Be(ExpectedUrl));
+    heard.Should().Be(1);
   }
 
   /// <summary>On a short phone the landing tightens to make room for the button (Home.razor.css), and only then.</summary>
