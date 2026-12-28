@@ -58,6 +58,7 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
   public Task Show(string connection, int gameId, PlayerId player, bool shown)
   {
     var key = new SeatKey(gameId, player);
+    var back = false;
     lock (_counting)
     {
       if (_pages.TryGetValue(connection, out var before) && before != key)
@@ -75,8 +76,7 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
       {
         seat.OnScreen.Add(connection);
         seat.Back();
-        if (seat.TakeBack())
-          return comeBack(gameId, player, stopping);
+        back = seat.TakeBack();
       }
       else
       {
@@ -84,7 +84,7 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
         StartCounting(key, seat);
       }
     }
-    return Task.CompletedTask;
+    return back ? comeBack(gameId, player, stopping) : Task.CompletedTask;
   }
 
   /// <summary>The connection ended: its page is closed, or can no longer be reached.</summary>
