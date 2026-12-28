@@ -163,6 +163,21 @@ public sealed class LobbyBotLevelShould : UiTest
   }
 
   [Fact]
+  public async Task Take_a_player_still_adding_a_bot_to_the_table_when_someone_else_s_bot_starts_the_game()
+  {
+    Api.Game = Game(Code, Player(1, "Alice", 0, ready: true), Bot(2, "Ada", 1, BotLevel.Easy), Player(3, "Carol", 2, ready: true));
+    var cut = Open();
+    cut.WaitForElement("[data-testid=add-bot-EastWest]").Click();
+    cut.WaitForElement("[data-testid=bot-level-sheet]");
+
+    Api.Game = Game(Code, Player(1, "Alice", 0, ready: true), Bot(2, "Ada", 1, BotLevel.Easy), Player(3, "Carol", 2, ready: true), Bot(4, "Bix", 3, BotLevel.Easy))
+      with { Stage = GameStage.ReadyToDeal };
+    await cut.InvokeAsync(Hub.PushGameChangedAsync);
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1"));
+  }
+
+  [Fact]
   public async Task Close_the_sheet_on_back_without_asking_to_leave()
   {
     Api.Game = WithAda(BotLevel.Easy);
