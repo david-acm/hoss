@@ -232,6 +232,7 @@ public sealed class LobbyShould : UiTest
     Open(playerId: 1);
 
     Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId=1");
+    Started.Take(Code).Should().BeTrue("the table then shows who plays with whom first");
   }
 
   [Fact]
