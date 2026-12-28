@@ -29,6 +29,7 @@ public class SeatTokensShould(AppFixture fixture) : IntegrationTest(fixture)
     { "replace-with-bot", """{"seat":1,"level":"Easy"}""" },
     { "return", null },
     { "bots", """{"team":"EastWest","level":"Easy"}""" },
+    { "bot-level", """{"seat":1,"level":"Medium"}""" },
   };
 
   [Theory]
@@ -65,6 +66,7 @@ public class SeatTokensShould(AppFixture fixture) : IntegrationTest(fixture)
   [InlineData("cards")]
   [InlineData("replace-with-bot")]
   [InlineData("bots")]
+  [InlineData("bot-level")]
   public async Task Answer_400_and_append_nothing_for_a_body_it_cannot_read_even_without_the_token(string move)
   {
     var gameId = await Host.CreateGameAsync();

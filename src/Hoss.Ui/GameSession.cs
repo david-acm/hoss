@@ -363,6 +363,9 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
     return seated;
   }
 
+  /// <summary>In the lobby: has the bot in <paramref name="seat"/> play at <paramref name="level"/>. Returns whether the server took it.</summary>
+  public Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default) => throw new NotImplementedException();
+
   public async Task ReadyAsync(CancellationToken ct = default)
   {
     if (GameId is not { } gameId || PlayerId is not { } me)

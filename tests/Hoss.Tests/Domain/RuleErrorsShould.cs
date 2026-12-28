@@ -35,6 +35,7 @@ public class RuleErrorsShould
     "PlayerNameTooLong",
     "PlayerNotInGame",
     "PlayerNotLeft",
+    "SeatNotABot",
     "SeatNotLeft",
     "TeamFull",
     "UnknownBid",
