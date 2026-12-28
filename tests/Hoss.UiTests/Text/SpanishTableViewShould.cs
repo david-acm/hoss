@@ -99,6 +99,11 @@ public sealed class SpanishTableViewShould
     summary.Line.Should().Be("Hoss de Ben · ganó 1 de 2");
   }
 
+  [Theory]
+  [InlineData(Team.NorthSouth, "GANAMOS LA PARTIDA")]
+  [InlineData(Team.EastWest, "GANARON ELLOS")]
+  public void SayWhoWonTheGame(Team winner, string line) => View(Won(winner)).Status.Line.Should().Be(line);
+
   [Fact]
   public void ListTheGameHandByHand()
   {
