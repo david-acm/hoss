@@ -69,15 +69,15 @@ public sealed class SpanishTableViewShould
   {
     var ana = View(HossSwap(["JS", "JC", "AS", "KS", "QS", "9H"]));
     ana.Status.Should().Be("DEJA UNA CARTA");
-    ana.SwapTitle.Should().Be("JUEGAS SIN PAREJA");
+    ana.Swap.Title.Should().Be("JUEGAS SIN PAREJA");
 
     var cy = View(HossSwap(["AH", "KS", "9S", "QD", "10C", "9C"], new PartnerAsk(PartnerCardRequest.BestOf, Suit.Spades)), playerId: 3);
     cy.Status.Should().Be("DALE UNA CARTA A ANA");
-    cy.AskTag.Should().Be($"MEJOR {S(Suit.Spades)}");
+    cy.Swap.AskTag.Should().Be($"MEJOR {S(Suit.Spades)}");
 
     var ben = View(HossSwap([], new PartnerAsk(PartnerCardRequest.BestOf, Suit.Spades)), playerId: 2);
-    ben.SwapTitle.Should().Be("ANA JUEGA SIN PAREJA");
-    ben.SwapLine.Should().Be($"Le pidió a Cy el mejor {S(Suit.Spades)}");
+    ben.Swap.Title.Should().Be("ANA JUEGA SIN PAREJA");
+    ben.Swap.Line.Should().Be($"Le pidió a Cy el mejor {S(Suit.Spades)}");
   }
 
   [Fact]

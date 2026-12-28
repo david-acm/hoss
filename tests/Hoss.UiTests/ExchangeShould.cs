@@ -270,6 +270,14 @@ public sealed class ExchangeShould : UiTest
   }
 
   [Fact]
+  public void ShowTheLonePlayerWhatTheyAskedFor()
+  {
+    var cut = Open(HossSwap(AnasHand[..5], new PartnerAsk(PartnerCardRequest.BestCard, null)), Ana);
+
+    TextOf(cut.Find("[data-testid=exchange-waiting]")).Should().Be("YOU PLAY ALONE Asked Cy for the best card");
+  }
+
+  [Fact]
   public void CallItADoubleHossForTheDealer()
   {
     var game = HossSwap(["KH"], bid: Bid.DoubleHoss) with { Dealer = 0 };

@@ -216,7 +216,7 @@ public sealed class ChaosPlayer : IAsyncDisposable
         await AskPartnerAsync(new PartnerAsk(PartnerCardRequest.Skip, null), null);
         return "skip the swap";
       case GameStage.Exchanging:
-        var gift = v.SuggestedGift ?? v.Hand[0];
+        var gift = v.Swap.SuggestedGift ?? v.Hand[0];
         await GiveAsync(gift);
         return $"give {gift}";
       default:
