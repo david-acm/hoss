@@ -34,8 +34,8 @@ public static class PushedView
   /// and the partner ask unchanged, and not the seat's turn (only its own read carries LegalPlays, LegalBids and Advice),
   /// nor a trick just led that the seat has yet to play to (only its own read carries NextPlays; it holds for the trick).
   /// Never in the lobby, whose push carries no series (only a finished game's does), and never for the lone player or
-  /// their partner before the lone hand's first trick is won: the partner's card changes the lone hand but not its count,
-  /// so a missed push would leave the hand from before the swap.
+  /// their partner until the view shown has the lone hand's first trick won: the partner's card changes the lone hand but
+  /// not its count, so a missed push would leave the hand from before the swap.
   /// </summary>
   private static bool StandsIn(GameResponse shown, GameResponse pushed, int? playerId)
   {
@@ -43,15 +43,27 @@ public static class PushedView
       return false;   // a spectator, or not seated yet: keep it simple and re-read
     var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
     return pushedMine is { Left: false }
-      && shown.Stage != GameStage.Lobby && pushed.Stage != GameStage.Lobby
-      && pushed.HandNumber == shown.HandNumber
       && pushedMine.Seat == mine.Seat
       && pushedMine.Cards == shown.Hand.Count
-      && pushed.PartnerAsk == shown.PartnerAsk
-      && pushed.CurrentSeat != mine.Seat && !pushed.AskedSeats.Contains(mine.Seat)
-      && (SameTrick(shown, pushed) || !StillToPlay(pushed, mine.Seat))
-      && (!InTheLoneHand(shown, mine.Seat) && !InTheLoneHand(pushed, mine.Seat) || pushed.TricksTaken is { NorthSouth: > 0 } or { EastWest: > 0 });
+      && SameHand(shown, pushed)
+      && !NeedsItsOwnRead(shown, pushed, mine.Seat)
+      && !MayHaveSwapped(shown, pushed, mine.Seat);
   }
+
+  /// <summary>Whether both views show the same dealt hand, away from the lobby, with the partner ask as it was.</summary>
+  private static bool SameHand(GameResponse shown, GameResponse pushed) =>
+    shown.Stage != GameStage.Lobby && pushed.Stage != GameStage.Lobby
+    && pushed.HandNumber == shown.HandNumber
+    && pushed.PartnerAsk == shown.PartnerAsk;
+
+  /// <summary>Whether <paramref name="seat"/> is to move, or a trick was just led that it has yet to play to.</summary>
+  private static bool NeedsItsOwnRead(GameResponse shown, GameResponse pushed, int seat) =>
+    pushed.CurrentSeat == seat || pushed.AskedSeats.Contains(seat)
+    || !SameTrick(shown, pushed) && StillToPlay(pushed, seat);
+
+  /// <summary>Whether <paramref name="seat"/> is in the lone hand and <paramref name="shown"/>, with no trick won yet, may be from before the swap.</summary>
+  private static bool MayHaveSwapped(GameResponse shown, GameResponse pushed, int seat) =>
+    (InTheLoneHand(shown, seat) || InTheLoneHand(pushed, seat)) && shown.TricksTaken is { NorthSouth: 0, EastWest: 0 };
 
   /// <summary>Whether both views show the same trick, already led in both (of the same hand: a card is led once in it).</summary>
   private static bool SameTrick(GameResponse shown, GameResponse pushed) =>

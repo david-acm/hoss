@@ -135,7 +135,7 @@ public sealed class BiddingAfterTheDealShould : UiTest
   [Fact]
   public async Task HoldTheBiddingAfterThePairingRevealUntilTheReleasedDealHasSettled()
   {
-    Session.MarkJustStarted(Code);
+    Started.Mark(Code);
     // Ann's first game: Dee (a bot) dealt as the table opened; Ana bids first.
     var cut = Open(Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "JD", "AH", "KS", "10S", "9C") with
     {

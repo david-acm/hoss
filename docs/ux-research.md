@@ -195,7 +195,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - PLAY WITH FRIENDS opens the table with the host already seated on US, then the lobby.
   - Lobby: INVITE (the system share sheet with the table's link; hidden where the browser has none, the
     host's share sheet in the iOS app) and COPY LINK under the code. One "+ ADD BOT" per team's free seat,
-    shown only to a seated player, opens the same level sheet.
+    shown only to a seated player, opens the same level sheet. A bot's level is a button there (the level in the accent
+    colour with a small caret; the whole seat takes the tap): the sheet again, CHANGE LEVEL, with the level it has tagged NOW
+    (owner, 2026-12-28).
 
 - **Feedback ladder** (2026-12-14; [`docs/sound-and-haptics.md`](sound-and-haptics.md#the-feedback-ladder)).
   - Reactions by impact, from your team's side: trick, Hoss called, hand, big, game. Wins rise, losses fall; web

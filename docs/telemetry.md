@@ -49,7 +49,7 @@ interpolation), so they arrive in `customDimensions` and can be queried.
   `GameWon`, `RematchStarted`, `PlayerLeft`, `BotTookSeat` and `PlayerReturned`, written by `Telemetry/GameMilestones`, a
   Polecat session listener that runs after every commit (a request's or a bot's). Category
   `Hoss.Telemetry.GameMilestones`; properties `Milestone`, `GameId`, and: `Seat` + `Team` (a person joined; never the
-  name), `Seat` + `Level` (bot seated, bot took a seat), `HandNumber` + `Dealer` seat (dealt; never the cards), `Team` +
+  name), `Seat` + `Level` (bot seated, bot took a seat: a stand-in, or before the first deal a bot whose level was changed in the lobby), `HandNumber` + `Dealer` seat (dealt; never the cards), `Team` +
   `Points` (hand scored), `Team` (won), `NewGameId` (rematch, logged on the old game), `Seat` (left, returned). These
   are the steps of the funnel query below. Each line arrives as a **customEvent named `Hoss.<Milestone>`**
   (`Hoss.GameCreated`, `Hoss.HandDealt`, ...) with the same properties plus `VisitId` (below) when a request made it;

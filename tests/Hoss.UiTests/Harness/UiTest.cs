@@ -43,6 +43,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddScoped<SeatMemory>();
     Services.AddScoped<BotLevelMemory>();
     Services.AddScoped<PlayerMemory>();
+    Services.AddScoped<JustStarted>();
     Services.AddScoped<NewTable>();
     Services.AddScoped<SettingsMemory>();
     Services.AddScoped<WhatsNewMemory>();
@@ -90,6 +91,8 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
   protected ServerSettingsClient ServerSettings => Services.GetRequiredService<ServerSettingsClient>();
 
   protected GameSession Session => Services.GetRequiredService<GameSession>();
+
+  protected JustStarted Started => Services.GetRequiredService<JustStarted>();
 
   protected GameSettings Settings => Services.GetRequiredService<GameSettings>();
 

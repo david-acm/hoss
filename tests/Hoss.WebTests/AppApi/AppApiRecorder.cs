@@ -75,6 +75,7 @@ public static class AppApiRecorder
     session.WantsAdvice = false;
     await handler.As(nameof(GameSession.PeekAsync), () => session.PeekAsync(Game, Player, Recorder.Token));
     await handler.As(nameof(GameSession.AddBotAsync), () => session.AddBotAsync(Team.EastWest, BotLevel.Medium));
+    await handler.As(nameof(GameSession.ChangeBotLevelAsync), () => session.ChangeBotLevelAsync(1, BotLevel.Easy));
     await handler.As(nameof(GameSession.ReadyAsync), () => session.ReadyAsync());
     await handler.As(nameof(GameSession.DealAsync), () => session.DealAsync());
     await handler.As(nameof(GameSession.PlaceBidAsync), () => session.PlaceBidAsync(Bid.Three));

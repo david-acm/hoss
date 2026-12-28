@@ -405,6 +405,7 @@ public sealed partial record Words
     PlayerLeftTheGame = "Saliste de esta partida. Primero vuelve a tu asiento.",
     NotAPerson = "Solo una persona en la mesa puede hacer eso.",
     SeatNotLeft = "Un bot ya tomó ese asiento.",
+    SeatNotABot = "No hay ningún bot en ese asiento.",
     PlayerNotLeft = "Ya estás en tu asiento.",
     BotsNeedAHuman = "Una persona tiene que tomar el último asiento.",
     SeatTokenRequired = "Ese asiento se tomó en otro navegador.",
