@@ -47,6 +47,21 @@ public sealed class SupportOfferShould : UiTest
   }
 
   [Fact]
+  public async Task CountTheNextGameTooWhenItComesWhileTheDeviceAnswers()
+  {
+    var offer = Offer();
+    var stored = JSInterop.Setup<string?>("localStorage.getItem", TipPromptMemory.StorageKey);   // the device takes its time
+    var first = offer.AskAsync(GameId, ourWin: true);
+
+    (await offer.AskAsync(GameId + 1, ourWin: true)).Should().BeFalse("the device is still answering for the first game");
+    stored.SetResult("""{"v":1,"winsSinceShown":2,"shownCount":0}""");
+    (await first).Should().BeTrue();
+    await offer.AskAsync(GameId + 1, ourWin: true);
+
+    AskedOfTheDevice().Should().Equal("localStorage.getItem", "localStorage.setItem", "localStorage.getItem", "localStorage.setItem");
+  }
+
+  [Fact]
   public async Task CountNoLossAndNoWinWithoutAWayToTip()
   {
     (await Offer().AskAsync(GameId, ourWin: false)).Should().BeFalse();
