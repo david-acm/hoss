@@ -318,55 +318,15 @@ public sealed class TableView
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask (the best trump unless they choose otherwise) and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
 
-  /// <summary>What the lone player asks their partner for unless they choose otherwise: the best trump.</summary>
-  public PartnerAsk? DefaultAsk => Trump is { } trump ? new PartnerAsk(PartnerCardRequest.BestOf, trump) : null;
-
   /// <summary>The partner sitting out, asked for a card and now to give one (any card: the ask is a request).</summary>
   public bool IsGivingCard => Seated && Stage == GameStage.Exchanging && Game.SittingOut == MySeat
     && Game.PartnerAsk is not null && Game.CurrentSeat == MySeat;
 
-  /// <summary>The partner's card that best answers the ask (pre-selected, only a suggestion): the strongest of the
-  /// suit asked (its effective suit, so the left bar counts as trump), or the strongest card; null if none matches.</summary>
-  public Card? SuggestedGift => Game.PartnerAsk is not { } ask || Trump is not { } trump ? null : ask.Request switch
-  {
-    PartnerCardRequest.BestOf => Hand.Where(c => Trumps.EffectiveSuit(c, trump) == ask.Suit).MaxBy(c => Trumps.Strength(c, trump)),
-    PartnerCardRequest.BestCard => Hand.MaxBy(c => Trumps.Strength(c, trump)),
-    _ => null,
-  };
-
-  /// <summary>The tag on the suggested card: "BEST ♠" or "BEST CARD".</summary>
-  public string? AskTag => Game.PartnerAsk switch
-  {
-    { Request: PartnerCardRequest.BestOf, Suit: { } suit } => W.BestTag(CardText.Symbol(suit)),
-    { Request: PartnerCardRequest.BestCard } => W.BestCardTag,
-    _ => null,
-  };
+  /// <summary>The Hoss swap's panel, and the card it suggests.</summary>
+  public SwapPrompt Swap => new(this);
 
   /// <summary>The lone player's name for headings: "ANA", or "YOU".</summary>
   public string LoneName => Upper(Game.LoneSeat);
-
-  /// <summary>The partner who sits out: "Cy" (or "you").</summary>
-  public string SittingOutName => Game.SittingOut is { } seat ? NameOf(seat) : "";
-
-  /// <summary>The swap heading for those waiting: "ANA PLAYS ALONE", "ANA PLAYS DOUBLE HOSS", "YOU PLAY ALONE".</summary>
-  public string SwapTitle
-  {
-    get
-    {
-      var you = Seated && Game.LoneSeat == MySeat;
-      return W.PlaysAlone(LoneName, you, Game.WinningBid?.Bid == Bid.DoubleHoss);
-    }
-  }
-
-  /// <summary>Where the swap stands: "Deciding on a swap with Cy", "Asked Cy for the best ♠".</summary>
-  public string SwapLine => Game.PartnerAsk switch
-  {
-    null => W.SwapDeciding(SittingOutName, PartnerIsMe),
-    { Request: PartnerCardRequest.BestOf, Suit: { } suit } => W.SwapAskedBest(SittingOutName, PartnerIsMe, CardText.Symbol(suit)),
-    _ => W.SwapAskedBestCard(SittingOutName, PartnerIsMe),
-  };
-
-  private bool PartnerIsMe => Game.SittingOut is { } seat && IsMe(seat);
 
   /// <summary>A tag for a card in the viewer's hand: the lone player's card from their partner reads "FROM CY".</summary>
   public string? TagOf(Card card) =>
