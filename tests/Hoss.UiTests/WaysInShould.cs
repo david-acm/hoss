@@ -32,7 +32,7 @@ public sealed class WaysInShould : UiTest
 
     var cut = Render<Home>();
 
-    cut.WaitForElement("[data-testid=greeting]").Click();   // the greeting stands for the field (GreetingShould)
+    cut.WaitForElement("[data-testid=greeting]");   // the greeting stands over the field (GreetingShould)
     cut.WaitForAssertion(() => cut.Find("input#name").GetAttribute("value").Should().Be("Dee"));
   }
 
@@ -41,7 +41,7 @@ public sealed class WaysInShould : UiTest
   {
     Stored(PlayerMemory.NameKey, "Dee");
     var cut = Render<Home>();
-    cut.WaitForElement("[data-testid=greeting]").Click();
+    cut.WaitForElement("[data-testid=greeting]");
     cut.WaitForAssertion(() => cut.Find("input#name").GetAttribute("value").Should().Be("Dee"));
 
     cut.Find("input#name").Input("Deedee");

@@ -33,12 +33,11 @@ public sealed partial class GreetingShould(HossAppFixture app)
 
     var greeting = page.Locator("[data-testid=greeting]");
     await Assertions.Expect(greeting).ToContainTextAsync("Dee");
-    await Assertions.Expect(page.Locator("input#name")).ToHaveCountAsync(0);
-    await greeting.FocusAsync();
-    await page.Keyboard.PressAsync("Enter");
-
     var field = page.Locator("input#name");
+    for (var tabs = 0; tabs < 20 && !await HasTheFocusAsync(field); tabs++)
+      await page.Keyboard.PressAsync("Tab");
     await Assertions.Expect(field).ToBeFocusedAsync();
+    await Assertions.Expect(greeting).ToBeHiddenAsync();
     await Assertions.Expect(field).ToHaveValueAsync("Dee");
     await page.Keyboard.PressAsync("ControlOrMeta+a");
     await page.Keyboard.TypeAsync("Ray");
@@ -47,6 +46,97 @@ public sealed partial class GreetingShould(HossAppFixture app)
 
     await page.ReloadAsync();
     await Assertions.Expect(page.Locator("[data-testid=greeting]")).ToContainTextAsync("Ray");
+  }
+
+  private static Task<bool> HasTheFocusAsync(ILocator field) => field.EvaluateAsync<bool>("e => e === document.activeElement");
+
+  /// <summary>
+  /// Holds back what the page sends the server while <c>window.holdTheServer</c> is on, as a slow line does; letting go
+  /// (<c>window.letTheServerHear()</c>) sends it all, in order.
+  /// </summary>
+  private const string HeldBackServer = """
+    (() => {
+      const send = WebSocket.prototype.send, held = [];
+      WebSocket.prototype.send = function (data) {
+        if (window.holdTheServer) held.push([this, data]); else send.call(this, data);
+      };
+      window.letTheServerHear = () => {
+        window.holdTheServer = false;
+        for (const [socket, data] of held.splice(0)) send.call(socket, data);
+      };
+    })();
+    """;
+
+  /// <summary>A phone's page, the landing ready to tap, on a line that can be held back.</summary>
+  private async Task<IPage> OnAPhoneAsync(IBrowserContext context)
+  {
+    await context.AddInitScriptAsync(HeldBackServer);
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/");
+    await page.Locator(".landing[data-code-watched]").WaitForAsync();
+    return page;
+  }
+
+  private Task<IBrowserContext> PhoneAsync() => app.Browser.NewContextAsync(new()
+  {
+    BaseURL = app.BaseUrl, ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true, IsMobile = true,
+  });
+
+  /// <summary>
+  /// A phone's browser (iOS Safari above all) opens its keyboard only for a focus that happens in the tap itself, not for
+  /// one the server asks for a moment later. Chromium shows no keyboard, so this proves what the keyboard needs: the
+  /// field has the focus, in sight, while the server has not heard of the tap yet.
+  /// </summary>
+  [Fact]
+  public async Task OpenTheNameFieldInTheTapItself()
+  {
+    await using var context = await PhoneAsync();
+    await context.AddInitScriptAsync("localStorage.setItem('hoss-name', 'Dee');");
+    var page = await OnAPhoneAsync(context);
+    var greeting = page.Locator("[data-testid=greeting]");
+    await Assertions.Expect(greeting).ToContainTextAsync("Dee");
+    await page.EvaluateAsync("window.holdTheServer = true");
+
+    await greeting.TapAsync();
+
+    var field = page.Locator("input#name");
+    await Assertions.Expect(field).ToBeFocusedAsync();
+    await Assertions.Expect(page.Locator("[data-testid=name-block] .field")).ToHaveCSSAsync("opacity", "1");
+    await Assertions.Expect(greeting).ToBeHiddenAsync();
+    var before = (await field.BoundingBoxAsync())!;
+
+    // The server catches up: the same field, in the same place, still being typed in.
+    await page.EvaluateAsync("window.letTheServerHear()");
+    await Assertions.Expect(greeting).ToHaveCountAsync(0);
+    await Assertions.Expect(field).ToBeFocusedAsync();
+    await Assertions.Expect(field).ToHaveValueAsync("Dee");
+    (await field.BoundingBoxAsync())!.Y.Should().BeApproximately(before.Y, 1, "the field does not jump under the finger");
+    await page.Keyboard.PressAsync("ControlOrMeta+a");
+    await page.Keyboard.TypeAsync("Ray");
+    await Assertions.Expect(field).ToHaveValueAsync("Ray");
+  }
+
+  /// <summary>A way in tapped without a name points at the field in the tap too, for the same reason.</summary>
+  [Theory]
+  [InlineData("play-friends")]
+  [InlineData("play-bots")]
+  [InlineData("learn-to-play")]
+  public async Task AskForTheNameInTheTapItself(string wayIn)
+  {
+    using var learn = app.WithFeature(HossFeatures.LearnMode);
+    await using var context = await PhoneAsync();
+    var page = await OnAPhoneAsync(context);
+    await page.EvaluateAsync("window.holdTheServer = true");
+
+    await page.Locator($"[data-testid={wayIn}]").TapAsync();
+
+    var field = page.Locator("input#name");
+    await Assertions.Expect(field).ToBeFocusedAsync();
+    await Assertions.Expect(page.Locator("[data-testid=name-first]")).ToHaveCountAsync(0);   // the server has not heard
+
+    await page.EvaluateAsync("window.letTheServerHear()");
+    await Assertions.Expect(page.Locator("[data-testid=name-first]")).ToBeVisibleAsync();
+    await Assertions.Expect(field).ToBeFocusedAsync();
   }
 
   [Theory]
