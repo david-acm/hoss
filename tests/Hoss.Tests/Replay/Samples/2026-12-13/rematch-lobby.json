@@ -1,0 +1,20 @@
+{
+  "release": "2026-12-13",
+  "commit": "bf85a1f",
+  "stream": "hoss-100002",
+  "query": "SELECT data FROM [hoss].[pc_doc_hossgame]",
+  "dotNetTypes": {
+    "bot_seated": "Hoss.Domain.HossEvents+V1+BotSeated, Hoss",
+    "game_created": "Hoss.Domain.HossEvents+V1+GameCreated, Hoss",
+    "player_joined": "Hoss.Domain.HossEvents+V1+PlayerJoined, Hoss",
+    "player_ready": "Hoss.Domain.HossEvents+V1+PlayerReady, Hoss"
+  },
+  "events": [
+    {"save":1,"type":"game_created","data":{"gameId":100002},"changed":{"id":"hoss-100002","gameId":100002,"players":[],"version":1,"stage":"Lobby","handNumber":0,"hands":{},"bids":[],"scores":{"northSouth":0,"eastWest":0,"isOver":false},"trickPlays":[],"tricksTaken":[],"discarded":false,"history":[]}},
+    {"save":1,"type":"player_joined","data":{"playerId":1,"name":"Ann","team":"NorthSouth","seat":0},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false}],"version":2}},
+    {"save":1,"type":"player_joined","data":{"playerId":2,"name":"Zo\u00EB","team":"EastWest","seat":1},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false}],"version":3}},
+    {"save":1,"type":"player_joined","data":{"playerId":3,"name":"Cid","team":"NorthSouth","seat":2},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false},{"id":3,"name":"Cid","seat":2,"ready":false,"left":false}],"version":4}},
+    {"save":1,"type":"bot_seated","data":{"playerId":4,"name":"Ada","team":"EastWest","seat":3,"level":"Medium"},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":false,"left":false},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false},{"id":3,"name":"Cid","seat":2,"ready":false,"left":false},{"id":4,"name":"Ada","seat":3,"ready":true,"bot":"Medium","left":false}],"version":5}},
+    {"save":2,"type":"player_ready","data":{"playerId":1},"changed":{"players":[{"id":1,"name":"Ann","seat":0,"ready":true,"left":false},{"id":2,"name":"Zoë","seat":1,"ready":false,"left":false},{"id":3,"name":"Cid","seat":2,"ready":false,"left":false},{"id":4,"name":"Ada","seat":3,"ready":true,"bot":"Medium","left":false}],"version":6}}
+  ]
+}

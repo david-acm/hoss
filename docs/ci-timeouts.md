@@ -13,7 +13,7 @@ cache, #150) and the three CI runs on main that held up a prod deploy:
 |---|---|---|---|---|
 | Unit tests, UI component tests (bUnit) | 78 | 7-8 s | 10 s | 8 min |
 | Integration tests (Build & test) | 56 | 26 s | 30 s | 8 min |
-| Chaos experiments (per shard) | 162 | 121 s | 133 s | 10 min |
+| Chaos experiments (per shard) | 162 | 121 s | 133 s (187 s in shard 2 since `DeployOverlapShould`) | 10 min |
 | E2E tests (per shard) | 162 | 156 s | 233 s | 10 min |
 | Deploy smoke scripts | 56 | 18 s | 28 s | 8 min (its own waits give up at 3 min each) |
 | Install Chromium OS dependencies (apt) | 228 | 16 s | 71 s (p90 36 s) | 3 × 150 s, see below |
@@ -38,6 +38,9 @@ of tests in all, ~29 min with #352), so a slower PR had no room left: #352's pac
 passed). The limit stays at 10 min; the suite went from three shards to four, balanced on each class's measured time
 (main ~340 s of tests a shard, ~435 s with #352's pacing). When a shard nears ~500 s again, rebalance or add a shard
 rather than raise the limit: the limit is what makes a hang fail in minutes.
+
+**And again (2026-12-27):** shard 4 took 460-597 s in that day's runs and was killed twice at 613 s: once with every test
+that ran passing, once while a failed test ran again. Five shards now, ~340-365 s of tests each.
 
 ## The limits
 

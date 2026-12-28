@@ -6,9 +6,6 @@ using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
-using Hoss.Features.FeedbackInbox;
-using Hoss.Features.GetAppVersion;
-using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
 using Hoss.Features.JoinGame;
@@ -18,8 +15,6 @@ using Hoss.Features.PlayCard;
 using Hoss.Features.Rematch;
 using Hoss.Features.ReplaceWithBot;
 using Hoss.Features.SelectTrump;
-using Hoss.Features.SubmitFeedback;
-using Hoss.Features.Usage;
 using Hoss.Ui.Text;
 
 namespace Hoss.Ui;
@@ -34,93 +29,11 @@ namespace Hoss.Ui;
 /// A dropped connection never escapes to the page (#97): a command whose answer never came says so in <see cref="Error"/>
 /// and the re-read after it shows whether it was applied; a read that can't reach the app keeps the table shown.
 /// </summary>
-public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
+public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
 {
+  private readonly HttpClient _http = client.Http;
+
   private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-
-  /// <summary>
-  /// This visit's random id (<see cref="Visit"/>): made with the session, so new for each page load (a circuit) or app
-  /// launch, never derived from anything about the player and never stored. Every call sends it in <see cref="Visit.Header"/>.
-  /// </summary>
-  public Guid VisitId { get; } = Stamp(http);
-
-  /// <summary>Sends <paramref name="device"/> (<see cref="Device"/>) with every call from now on (<c>Layout/VisitKeeper</c>).</summary>
-  public void UseDevice(Guid device)
-  {
-    http.DefaultRequestHeaders.Remove(Device.Header);
-    http.DefaultRequestHeaders.Add(Device.Header, device.ToString());
-  }
-
-  private static Guid Stamp(HttpClient http)
-  {
-    var visit = Guid.NewGuid();
-    http.DefaultRequestHeaders.Remove(Visit.Header);
-    http.DefaultRequestHeaders.Add(Visit.Header, visit.ToString());
-    return visit;
-  }
-
-  /// <summary>
-  /// Reports a usage event of this visit (<c>POST api/usage</c>, docs/telemetry.md): one name from the fixed list, the flag
-  /// for a flag seen. Returns whether the server took it; a failure never reaches the page (nothing depends on it).
-  /// </summary>
-  public async Task<bool> SendUsageAsync(UsageEvent usage, string? flag = null, CancellationToken ct = default)
-  {
-    try
-    {
-      using var response = await http.PostAsJsonAsync(SendUsage.Route.TrimStart('/'), new SendUsage(VisitId, usage, flag), ct);
-      return response.IsSuccessStatusCode;
-    }
-    catch (Exception e) when (Dropped(e))
-    {
-      return false;
-    }
-  }
-
-  private readonly HashSet<UsageEvent> _sentOnce = [];
-
-  /// <summary>Reports <paramref name="usage"/> once this visit: a second call sends nothing.</summary>
-  public Task SendUsageOnceAsync(UsageEvent usage)
-  {
-    lock (_sentOnce)
-    {
-      if (!_sentOnce.Add(usage))
-        return Task.CompletedTask;
-    }
-
-    return SendUsageAsync(usage);
-  }
-
-  /// <summary>The page this visit opened on (its path, no query), set once by <see cref="Arrive"/>.</summary>
-  private string? _firstPage;
-
-  /// <summary>Notes the page the visit opened on (<c>Layout/VisitKeeper</c>); later pages change nothing.</summary>
-  public void Arrive(string path) => _firstPage ??= PathOf(path);
-
-  /// <summary>Whether this visit opened on <paramref name="path"/> (an invite link's lobby, say), query aside.</summary>
-  public bool ArrivedAt(string path) => _firstPage is { } first && first == PathOf(path);
-
-  private static string PathOf(string path) => path.Split('?', '#')[0].Trim('/');
-
-  private readonly Dictionary<string, bool> _flagsSeen = [];
-
-  /// <summary>
-  /// Reports which feature flags this visit sees (<see cref="UsageEvent.FlagOn"/> / <see cref="UsageEvent.FlagOff"/>), each
-  /// once a visit, and again only if it is switched while the visit lasts.
-  /// </summary>
-  public async Task SeeFlagsAsync(IReadOnlyDictionary<string, bool> flags, CancellationToken ct = default)
-  {
-    foreach (var (name, on) in flags)
-    {
-      lock (_flagsSeen)
-      {
-        if (_flagsSeen.TryGetValue(name, out var seen) && seen == on)
-          continue;
-        _flagsSeen[name] = on;
-      }
-
-      await SendUsageAsync(on ? UsageEvent.FlagOn : UsageEvent.FlagOff, name, ct);
-    }
-  }
 
   /// <summary>The name typed on the landing page, carried to the lobby.</summary>
   public string Name { get; set; } = "";
@@ -194,7 +107,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     Error = null;
     for (var attempt = 0; attempt < 3; attempt++)
     {
-      using var response = await AnswerOf(() => http.PostAsync("api/games", content: null, ct));
+      using var response = await AnswerOf(() => _http.PostAsync("api/games", content: null, ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       // No answer: nothing to show yet, so say the server can't be reached (a game it did create is simply never used).
@@ -248,7 +161,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     for (var attempt = 0; attempt < 3; attempt++)
     {
       // 409: the server's random game code was taken, and nothing was written: ask again for a fresh one.
-      using var response = await AnswerOf(() => http.PostAsJsonAsync(PlayWithBots.Route.TrimStart('/'), table, ct));
+      using var response = await AnswerOf(() => _http.PostAsJsonAsync(PlayWithBots.Route.TrimStart('/'), table, ct));
       if (response.StatusCode == HttpStatusCode.Conflict)
         continue;
       if (response.StatusCode == NoAnswer)
@@ -300,7 +213,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return;
 
     var url = PlayerId is { } me ? $"api/games/{gameId}?playerId={me}{(WantsAdvice ? "&advice=true" : "")}" : $"api/games/{gameId}";
-    using var response = await AnswerOf(() => http.GetAsync(url, ct));
+    using var response = await AnswerOf(() => _http.GetAsync(url, ct));
     if (response.StatusCode == NoAnswer)
     {
       if (Error is null or Unreachable)
@@ -341,7 +254,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// <summary>
   /// Answers a <c>GameChanged</c> push (issue 405). With <see cref="ApplyPushes"/> off it re-reads, as always. On, it applies
   /// <paramref name="pushed"/> (the public view, no viewer) over the shown view, keeping this seat's own cards, when
-  /// nothing private can have changed (<see cref="CanApply"/>), skips a push no newer than the shown view, and otherwise
+  /// nothing private can have changed (<see cref="PushedView"/>), skips a push no newer than the shown view, and otherwise
   /// re-reads. <paramref name="pushed"/> is null for a reconnect's catch-up, which always re-reads.
   /// </summary>
   public async Task<PushHandling> OnPushAsync(GameResponse? pushed, CancellationToken ct = default)
@@ -352,17 +265,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       if (pushed.Version <= shown.Version)
         return PushHandling.Skipped;   // nothing newer than the table shown (#94's guard)
 
-      if (CanApply(shown, pushed))
+      if (PushedView.For(shown, pushed, PlayerId) is { } view)
       {
-        Game = pushed with
-        {
-          Hand = shown.Hand,
-          ReceivedCard = shown.ReceivedCard,
-          LegalPlays = [],
-          LegalBids = [],
-          Advice = null,
-          TraceParent = null,
-        };
+        Game = view;
         Notify();
         return PushHandling.Applied;
       }
@@ -377,31 +282,6 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   /// takes it away, so a push is answered with one rather than applied or skipped.
   /// </summary>
   private bool ReadErrorShowing => Error is { } error && (error == Unreachable || error == _readError);
-
-  /// <summary>
-  /// Whether <paramref name="pushed"/> can stand in for this seat's own read: same game and hand, this seat's card count
-  /// and the partner ask unchanged, and not this seat's turn (only its own read carries LegalPlays, LegalBids and Advice).
-  /// Never in the lobby, whose push carries no series (only a finished game's does), and never for the lone player or
-  /// their partner before the lone hand's first trick is won: the partner's card changes the lone hand but not its count,
-  /// so a missed push would leave the hand from before the swap.
-  /// </summary>
-  private bool CanApply(GameResponse shown, GameResponse pushed)
-  {
-    if (PlayerId is not { } me || shown.Players.FirstOrDefault(p => p.PlayerId == me) is not { } mine)
-      return false;   // a spectator, or not seated yet: keep it simple and re-read
-    var pushedMine = pushed.Players.FirstOrDefault(p => p.PlayerId == me);
-    return pushedMine is { Left: false }
-      && shown.Stage != GameStage.Lobby && pushed.Stage != GameStage.Lobby
-      && pushed.HandNumber == shown.HandNumber
-      && pushedMine.Seat == mine.Seat
-      && pushedMine.Cards == shown.Hand.Count
-      && pushed.PartnerAsk == shown.PartnerAsk
-      && pushed.CurrentSeat != mine.Seat && !pushed.AskedSeats.Contains(mine.Seat)
-      && (!InTheLoneHand(shown, mine.Seat) && !InTheLoneHand(pushed, mine.Seat) || pushed.TricksTaken is { NorthSouth: > 0 } or { EastWest: > 0 });
-  }
-
-  /// <summary>Whether <paramref name="seat"/> plays alone in <paramref name="view"/>'s hand, or sits out as the lone player's partner.</summary>
-  private static bool InTheLoneHand(GameResponse view, int seat) => view.LoneSeat == seat || view.SittingOut == seat;
 
   /// <summary>The error a failed re-read showed, unlike a command's, which a re-read leaves showing.</summary>
   private string? _readError;
@@ -422,7 +302,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     using var request = new HttpRequestMessage(HttpMethod.Get, $"api/games/{gameId}?playerId={playerId}");
     if (token is not null)
       request.Headers.Add(SeatToken.Header, token);
-    using var response = await http.SendAsync(request, ct);
+    using var response = await _http.SendAsync(request, ct);
     if (response.StatusCode == HttpStatusCode.NotFound)
       return null;
     response.EnsureSuccessStatusCode();
@@ -438,10 +318,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   {
     try
     {
-      using var response = await http.GetAsync($"api/games/{gameId}", ct);
+      using var response = await _http.GetAsync($"api/games/{gameId}", ct);
       return response.StatusCode == HttpStatusCode.NotFound ? false : response.IsSuccessStatusCode ? true : null;
     }
-    catch (Exception e) when (Dropped(e))
+    catch (Exception e) when (VisitClient.Dropped(e))
     {
       return null;
     }
@@ -456,7 +336,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     Error = null;
     if (NameTurnedDown())
       return null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players", new JoinGame(Name, team), ct), ct);
     if (await Succeeded(response, ct) && await response.Content.ReadFromJsonAsync<JoinGameResponse>(ct) is { } joined)
     {
       PlayerId = joined.PlayerId;
@@ -477,7 +357,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bots", new AddBotRequest(team, level), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bots", new AddBotRequest(team, level), ct), ct);
     var seated = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return seated;
@@ -489,7 +369,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsync($"api/games/{gameId}/players/{me}/ready", content: null, ct), ct);
+    using var response = await SendAsync(() => _http.PostAsync($"api/games/{gameId}/players/{me}/ready", content: null, ct), ct);
     await Succeeded(response, ct);
     await RefreshAsync(ct);
   }
@@ -501,7 +381,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
     await Succeeded(response, ct);
     await RefreshAsync(ct);
   }
@@ -513,7 +393,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/cards", new CardRequest(card), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/cards", new CardRequest(card), ct), ct);
     var played = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return played;
@@ -526,7 +406,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bids", new BidRequest(bid), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bids", new BidRequest(bid), ct), ct);
     var placed = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return placed;
@@ -539,7 +419,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/trump", new TrumpRequest(suit), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/trump", new TrumpRequest(suit), ct), ct);
     var named = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return named;
@@ -555,7 +435,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/partner-card",
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/partner-card",
       new PartnerCardBody(ask.Request, ask.Suit, discard), ct), ct);
     var asked = await Succeeded(response, ct);
     await RefreshAsync(ct);
@@ -569,7 +449,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/given-card", new GiveCardBody(card), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/given-card", new GiveCardBody(card), ct), ct);
     var given = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return given;
@@ -587,7 +467,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return started;
 
     Error = null;
-    using var response = await AnswerOf(() => http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct));
+    using var response = await AnswerOf(() => _http.PostAsync($"api/games/{gameId}/players/{me}/rematch", content: null, ct));
     if (response.StatusCode == HttpStatusCode.Conflict)
     {
       await RefreshAsync(ct);
@@ -612,82 +492,10 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/replace-with-bot", new ReplaceWithBotRequest(seat, level), ct), ct);
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/replace-with-bot", new ReplaceWithBotRequest(seat, level), ct), ct);
     var replaced = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return replaced;
-  }
-
-  /// <summary>
-  /// Sends the player's feedback (<c>POST api/feedback</c>). Returns whether the server stored it. A game's
-  /// <see cref="Error"/> is left alone: the feedback form shows its own failure.
-  /// </summary>
-  public async Task<bool> SendFeedbackAsync(SubmitFeedback feedback, CancellationToken ct = default)
-  {
-    try
-    {
-      using var response = await http.PostAsJsonAsync("api/feedback", feedback with { VisitId = VisitId }, ct);
-      return response.IsSuccessStatusCode;
-    }
-    catch (Exception e) when (Dropped(e))
-    {
-      return false;
-    }
-  }
-
-  /// <summary>
-  /// One page of the owner's feedback inbox (<c>GET api/feedback</c>), opened with <paramref name="key"/> in the
-  /// <see cref="InboxKey.Header"/> header. Null for anything but a page of notes: a wrong key, an inbox that is off, no server.
-  /// </summary>
-  public async Task<FeedbackInboxResponse?> ReadFeedbackInboxAsync(string key, int page, FeedbackCategory? category, CancellationToken ct = default)
-  {
-    using var request = new HttpRequestMessage(HttpMethod.Get, category is { } only ? $"api/feedback?page={page}&category={only}" : $"api/feedback?page={page}");
-    request.Headers.Add(InboxKey.Header, key);
-    try
-    {
-      using var response = await http.SendAsync(request, ct);
-      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<FeedbackInboxResponse>(ct) : null;
-    }
-    catch (Exception e) when (Dropped(e))
-    {
-      return null;
-    }
-  }
-
-  /// <summary>
-  /// The server's feature flags (<c>GET api/features</c>, docs/feature-flags.md): what the iOS app reads at launch and
-  /// on coming back to the foreground. Null when the server can't be reached or answers anything else.
-  /// </summary>
-  public async Task<IReadOnlyDictionary<string, bool>?> ReadFeaturesAsync(CancellationToken ct = default)
-  {
-    try
-    {
-      using var response = await http.GetAsync(HossFeatures.Route.TrimStart('/'), ct);
-      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<Dictionary<string, bool>>(ct) : null;
-    }
-    catch (Exception e) when (Dropped(e) || e is System.Text.Json.JsonException or NotSupportedException)
-    {
-      return null;
-    }
-  }
-
-  /// <summary>
-  /// The server's iOS app version thresholds (<c>GET api/app-version</c>, issue 363): what the iOS app reads at launch
-  /// and on resume. Fails open (returns null) on network errors, timeouts, non-success status codes, or invalid JSON.
-  /// </summary>
-  public async Task<AppVersionPolicy?> ReadAppVersionAsync(CancellationToken ct = default)
-  {
-    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-    timeout.CancelAfter(TimeSpan.FromSeconds(5));
-    try
-    {
-      using var response = await http.GetAsync(AppVersionPolicy.Route.TrimStart('/'), timeout.Token);
-      return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AppVersionPolicy>(timeout.Token) : null;
-    }
-    catch (Exception e) when (Dropped(e) || e is OperationCanceledException or System.Text.Json.JsonException or NotSupportedException)
-    {
-      return null;
-    }
   }
 
   /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
@@ -697,7 +505,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => http.PostAsync($"api/games/{gameId}/players/{me}/{action}", content: null, ct), ct);
+    using var response = await SendAsync(() => _http.PostAsync($"api/games/{gameId}/players/{me}/{action}", content: null, ct), ct);
     var done = await Succeeded(response, ct);
     await RefreshAsync(ct);
     return done;
@@ -707,9 +515,9 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   private void UseSeat(string? token)
   {
     Token = token;
-    http.DefaultRequestHeaders.Remove(SeatToken.Header);
+    _http.DefaultRequestHeaders.Remove(SeatToken.Header);
     if (token is not null)
-      http.DefaultRequestHeaders.Add(SeatToken.Header, token);
+      _http.DefaultRequestHeaders.Add(SeatToken.Header, token);
   }
 
   /// <summary>How many more times a command that lost a race is sent (#95).</summary>
@@ -742,13 +550,6 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
   }
 
   /// <summary>
-  /// Whether a call got no answer because the connection dropped or the network let it hang until the client gave up
-  /// (HttpClient's timeout, a <see cref="TaskCanceledException"/>: issue 332), rather than the caller cancelling it.
-  /// </summary>
-  private static bool Dropped(Exception e) =>
-    e is HttpRequestException || (e is TaskCanceledException && e.InnerException is TimeoutException);
-
-  /// <summary>
   /// The response to <paramref name="call"/>, or one with status <see cref="NoAnswer"/> when the connection dropped
   /// (the server may still have done the work), so no <see cref="HttpRequestException"/> reaches the page.
   /// </summary>
@@ -758,7 +559,7 @@ public sealed class GameSession(HttpClient http, TimeProvider? clock = null)
     {
       return await call();
     }
-    catch (Exception e) when (Dropped(e))
+    catch (Exception e) when (VisitClient.Dropped(e))
     {
       return new HttpResponseMessage(NoAnswer);
     }

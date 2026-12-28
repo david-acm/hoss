@@ -68,10 +68,25 @@ public sealed class LandingSupportShould : UiTest
     cut.Find("[data-testid=support-hoss-landing]").Click();
 
     cut.Find("[data-testid=support-sheet]").Should().NotBeNull();
-    Api.Requests.Should().Contain(r => r.Method == HttpMethod.Post && r.PathAndQuery == "/api/usage");
+    Api.Usage.Should().Equal(("TipSheetOpened", null));
 
     cut.Find("[data-testid=close-support]").Click();
     cut.FindAll("[data-testid=support-sheet]").Should().BeEmpty();
+  }
+
+  [Fact]
+  public void OpenTheSupportSheetAgainAndReportItAgain()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    Api.Reply(HttpMethod.Post, "/api/usage", HttpStatusCode.NoContent);
+    var cut = Render<Home>();
+    cut.Find("[data-testid=support-hoss-landing]").Click();
+    cut.Find("[data-testid=support-scrim]").Click();
+
+    cut.Find("[data-testid=support-hoss-landing]").Click();
+
+    cut.FindAll("[data-testid=support-sheet]").Should().ContainSingle();
+    Api.Usage.Should().Equal(("TipSheetOpened", null), ("TipSheetOpened", null));
   }
 
   // Owner feedback on #373: the link stands out a little, a small heart in the theme's red before its words.

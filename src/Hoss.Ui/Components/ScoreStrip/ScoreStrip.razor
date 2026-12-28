@@ -1,0 +1,58 @@
+@namespace Hoss.Ui.Components
+@* The score along the felt's foot, in one glance: each team's game total at its end (yours on the left), the leader's rim
+   lit, and between them this hand's race for the bid (TrickRace) once there is a bid. It stays put through every stage,
+   outside the stage scene, so the totals are always in the same place. *@
+
+<div class="score-strip" data-testid="score-strip">
+  <div class="totals @(AfterTrick ? "after-trick" : "")" role="group" aria-label="@W.Table.ScoreLabel(View.ScoreUs, View.ScoreThem, ScoreBar.Target)" data-testid="game-score">
+    @foreach (var (us, name, score, before) in new[]
+              {
+                (true, W.Table.UsShort, View.ScoreUs, Motion.ScoreUsFrom),
+                (false, W.Table.ThemShort, View.ScoreThem, Motion.ScoreThemFrom),
+              })
+    {
+      var side = us ? "us" : "them";
+      <div class="total @side @(Leads(us) ? "leads" : "")" data-testid="total-@side" data-lead="@LeadMove(us)">
+        <span class="who"><TeamMarker Us="us" />@name</span>
+        <span class="points" data-testid="score-@side"><CountUp Value="score" From="before" Big="Motion.BigSwing" AfterTrick="AfterTrick" /></span>
+      </div>
+    }
+  </div>
+  @if (View.Race is { } race)
+  {
+    <div class="race" @key="View.Game.HandNumber"><TrickRace Race="race" AfterTrick="@(View.Stage is GameStage.ReadyToDeal or GameStage.Finished)" /></div>
+  }
+</div>
+
+@code {
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  [Parameter, EditorRequired]
+  public TableView View { get; set; } = null!;
+
+  /// <summary>What just changed on the table (a total counts up).</summary>
+  [Parameter]
+  public TableMotion Motion { get; set; } = TableMotion.None;
+
+  /// <summary>The hand's last trick is still being collected: the count waits for it.</summary>
+  [Parameter]
+  public bool AfterTrick { get; set; }
+
+  private bool Leads(bool us) => us ? View.ScoreUs > View.ScoreThem : View.ScoreThem > View.ScoreUs;
+
+  private bool Led(bool us)
+  {
+    var (ours, theirs) = (Motion.ScoreUsFrom ?? View.ScoreUs, Motion.ScoreThemFrom ?? View.ScoreThem);
+    return us ? ours > theirs : theirs > ours;
+  }
+
+  /// <summary>This team just took the lead or lost it: its rim turns as the total counts, not before.</summary>
+  private string? LeadMove(bool us) => (Led(us), Leads(us)) switch
+  {
+    (false, true) => "won",
+    (true, false) => "lost",
+    _ => null,
+  };
+}

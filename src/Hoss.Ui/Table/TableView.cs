@@ -100,6 +100,18 @@ public sealed class TableView
   /// <summary>The cards the viewer may play right now, as the server sent them; empty when it isn't their turn to play.</summary>
   public IReadOnlySet<Card> Playable { get; }
 
+  /// <summary>
+  /// The viewer may choose a card before their turn: tricks are being played, they play this hand, and it is someone else's
+  /// move. Only a choice: it stays on this screen, and the card is played on their turn, by their tap.
+  /// </summary>
+  public bool MayChooseEarly => Seated && Stage == GameStage.Playing && !IsMyTurn && !IsSittingOut(MySeat) && Hand.Count > 0;
+
+  /// <summary>
+  /// The cards the viewer may choose now: on their turn the ones they may play; before it (<see cref="MayChooseEarly"/>) the
+  /// ones the suit led leaves them (<see cref="GameResponse.NextPlays"/>), or, while nothing is ruled out yet, every card.
+  /// </summary>
+  public IReadOnlySet<Card> Choosable => !MayChooseEarly ? Playable : (Game.NextPlays.Count > 0 ? Game.NextPlays : Hand).ToHashSet();
+
   public PlayerView? At(int seat) => Game.Players.FirstOrDefault(p => p.Seat == seat);
 
   public SeatPosition PositionOf(int seat) => (SeatPosition)((seat - MySeat + Seat.Count) % Seat.Count);
@@ -131,7 +143,7 @@ public sealed class TableView
   public bool IsTurn(int seat) => ToMove.Contains(seat) && Stage is not (GameStage.Lobby or GameStage.Finished);
 
   /// <summary>Whose move it is: one seat, or the other players while they answer a Hoss (<see cref="GameResponse.AskedSeats"/>).</summary>
-  private IReadOnlyList<int> ToMove => Game.AskedSeats.Count > 0 ? Game.AskedSeats : Game.CurrentSeat is { } seat ? [seat] : [];
+  public IReadOnlyList<int> ToMove => Game.AskedSeats.Count > 0 ? Game.AskedSeats : Game.CurrentSeat is { } seat ? [seat] : [];
 
   public bool IsMyTurn => Seated && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
 
@@ -154,6 +166,19 @@ public sealed class TableView
   public string? Need => Game.WinningBid is not { } won ? null
     : won.Bid is Bid.Hoss or Bid.DoubleHoss ? W.Need(new Seat(won.Seat).Team == Us, TricksPerHand, true)
     : W.Need(new Seat(won.Seat).Team == Us, (int)won.Bid, false);
+
+  /// <summary>
+  /// The race for this hand's tricks (Components/TrickRace), from the bid being won until the next deal: a scored hand
+  /// stays as it ended. Null while there is no bid to reach.
+  /// </summary>
+  public HandRace? Race => Stage switch
+  {
+    GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing when Game.WinningBid is { } won =>
+      new(IsUs(won.Seat), won.Bid, TricksUs, TricksThem),
+    GameStage.ReadyToDeal or GameStage.Finished when Game.LastHand is { WinningBid: var won } hand =>
+      new(IsUs(won.Seat), won.Bid, In(hand.Tricks, Us), In(hand.Tricks, Them)),
+    _ => null,
+  };
 
   /// <summary>The bidding team's target as a sentence for the sheet: "You and Cy need 4 tricks."</summary>
   public string? NeedSentence
@@ -267,66 +292,16 @@ public sealed class TableView
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
 
-  /// <summary>
-  /// The one line above the hand: on your move exactly what to do ("YOUR BID", "PICK A CARD TO PLAY"), otherwise
-  /// whom the table waits for ("Waiting for Dee to bid").
-  /// </summary>
-  public string Status => Stage switch
-  {
-    GameStage.Lobby => W.WaitingForPlayers,
-    GameStage.Finished => Game.Winner == Us ? W.WeWonTheGame : W.TheyWonTheGame,
-    _ when IsAway => At(MySeat) is { Bot: not null } standIn ? W.YouLeftBotPlays(standIn.Name.ToUpperInvariant()) : W.YouLeft,
-    _ when IsMyMove => YourMove,
-    _ when ToMove.Where(Waits).Cast<int?>().FirstOrDefault() is { } seat => W.SeatLeft(Upper(seat)),
-    GameStage.Playing when Seated && IsSittingOut(MySeat) => W.YouSitOut,
-    _ => WaitingFor,
-  };
-
-  private string YourMove => Stage switch
-  {
-    GameStage.Bidding => W.YourBid,
-    GameStage.SelectingTrump => W.NameTrump,
-    GameStage.Exchanging => IsAskingPartner ? W.PickToGiveUp : W.GiveACardTo(LoneName),
-    GameStage.Playing => W.PickToPlay,
-    _ => Game.LastHand is null ? W.Deal : W.NextHand,
-  };
-
-  private string WaitingFor => (Stage == GameStage.ReadyToDeal ? Game.Dealer : Game.CurrentSeat, Stage) switch
-  {
-    (_, GameStage.Bidding) when ToMove.Count > 2 => W.WaitingForEveryone,
-    (_, GameStage.Bidding) when ToMove is [var one, var other] => W.WaitingForBoth(NameOf(one), NameOf(other)),
-    ({ } seat, GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing or GameStage.ReadyToDeal) =>
-      W.WaitingFor(NameOf(seat), Stage),
-    _ => "",
-  };
+  /// <summary>The words above the hand: what to do, or whom the table waits for.</summary>
+  public StatusText Status => new(this);
 
   /// <summary>The table waits on the viewer: their bid, naming trump, their side of the swap, their card, or their deal.</summary>
   public bool IsMyMove => IsMyTurn || IsMyBid || NamesTrump || IsAskingPartner || IsGivingCard || (Stage == GameStage.ReadyToDeal && IsDealer);
-
-  /// <summary>The second, smaller line: who is winning the trick in progress, else what the move needs ("Beat 3", "Follow ♠").</summary>
-  public string? StatusDetail => Stage switch
-  {
-    GameStage.Playing when WinningLine is { } winning => winning,
-    GameStage.Playing when IsMyTurn => FollowHint,
-    GameStage.Bidding when IsMyBid => HighBid switch
-    {
-      { Bid: Bid.Hoss or Bid.DoubleHoss } alone => IsUs(alone.Seat) ? W.TakeOverOrPass : W.OvercallOrPass,
-      { } high => W.Beat((int)high.Bid),
-      _ when IsDealer && Game.Bids.Count > 0 => W.EveryonePassed,
-      _ => null,
-    },
-    _ => null,
-  };
 
   /// <summary>The seat whose card wins the trick in progress so far (the server's <see cref="GameResponse.WinningSeat"/>), shown once two cards are down.</summary>
   public int? WinningSeat => Stage == GameStage.Playing && CurrentPlays.Count >= 2
     ? Game.WinningSeat
     : null;
-
-  /// <summary>"Your team is winning this trick" when you or your partner hold it, else "Dee is winning with A♠".</summary>
-  public string? WinningLine => WinningSeat is not { } seat ? null
-    : Seated && IsUs(seat) ? W.TeamWinning
-    : CurrentPlays.FirstOrDefault(p => p.Seat == seat) is { } play ? W.Winning(NameOf(seat), CardText.Short(play.Card)) : null;
 
   /// <summary>
   /// The server's advice for your move (Hard's judgment and a reason code, docs/decisions/0010-server-sends-results.md):
@@ -343,55 +318,15 @@ public sealed class TableView
   /// <summary>The lone player (Hoss or Double Hoss) still to answer the swap: ask (the best trump unless they choose otherwise) and give up a card, or skip.</summary>
   public bool IsAskingPartner => Seated && Stage == GameStage.Exchanging && Game.LoneSeat == MySeat && Game.PartnerAsk is null;
 
-  /// <summary>What the lone player asks their partner for unless they choose otherwise: the best trump.</summary>
-  public PartnerAsk? DefaultAsk => Trump is { } trump ? new PartnerAsk(PartnerCardRequest.BestOf, trump) : null;
-
   /// <summary>The partner sitting out, asked for a card and now to give one (any card: the ask is a request).</summary>
   public bool IsGivingCard => Seated && Stage == GameStage.Exchanging && Game.SittingOut == MySeat
     && Game.PartnerAsk is not null && Game.CurrentSeat == MySeat;
 
-  /// <summary>The partner's card that best answers the ask (pre-selected, only a suggestion): the strongest of the
-  /// suit asked (its effective suit, so the left bar counts as trump), or the strongest card; null if none matches.</summary>
-  public Card? SuggestedGift => Game.PartnerAsk is not { } ask || Trump is not { } trump ? null : ask.Request switch
-  {
-    PartnerCardRequest.BestOf => Hand.Where(c => Trumps.EffectiveSuit(c, trump) == ask.Suit).MaxBy(c => Trumps.Strength(c, trump)),
-    PartnerCardRequest.BestCard => Hand.MaxBy(c => Trumps.Strength(c, trump)),
-    _ => null,
-  };
-
-  /// <summary>The tag on the suggested card: "BEST ♠" or "BEST CARD".</summary>
-  public string? AskTag => Game.PartnerAsk switch
-  {
-    { Request: PartnerCardRequest.BestOf, Suit: { } suit } => W.BestTag(CardText.Symbol(suit)),
-    { Request: PartnerCardRequest.BestCard } => W.BestCardTag,
-    _ => null,
-  };
+  /// <summary>The Hoss swap's panel, and the card it suggests.</summary>
+  public SwapPrompt Swap => new(this);
 
   /// <summary>The lone player's name for headings: "ANA", or "YOU".</summary>
   public string LoneName => Upper(Game.LoneSeat);
-
-  /// <summary>The partner who sits out: "Cy" (or "you").</summary>
-  public string SittingOutName => Game.SittingOut is { } seat ? NameOf(seat) : "";
-
-  /// <summary>The swap heading for those waiting: "ANA PLAYS ALONE", "ANA PLAYS DOUBLE HOSS", "YOU PLAY ALONE".</summary>
-  public string SwapTitle
-  {
-    get
-    {
-      var you = Seated && Game.LoneSeat == MySeat;
-      return W.PlaysAlone(LoneName, you, Game.WinningBid?.Bid == Bid.DoubleHoss);
-    }
-  }
-
-  /// <summary>Where the swap stands: "Deciding on a swap with Cy", "Asked Cy for the best ♠".</summary>
-  public string SwapLine => Game.PartnerAsk switch
-  {
-    null => W.SwapDeciding(SittingOutName, PartnerIsMe),
-    { Request: PartnerCardRequest.BestOf, Suit: { } suit } => W.SwapAskedBest(SittingOutName, PartnerIsMe, CardText.Symbol(suit)),
-    _ => W.SwapAskedBestCard(SittingOutName, PartnerIsMe),
-  };
-
-  private bool PartnerIsMe => Game.SittingOut is { } seat && IsMe(seat);
 
   /// <summary>A tag for a card in the viewer's hand: the lone player's card from their partner reads "FROM CY".</summary>
   public string? TagOf(Card card) =>
@@ -418,6 +353,8 @@ public sealed class TableView
 
   private int Score(Team team) => team == Team.NorthSouth ? Game.Scores.NorthSouth : Game.Scores.EastWest;
 
-  private int Tricks(Team team) => team == Team.NorthSouth ? Game.TricksTaken.NorthSouth : Game.TricksTaken.EastWest;
+  private int Tricks(Team team) => In(Game.TricksTaken, team);
+
+  private static int In(TricksView tricks, Team team) => team == Team.NorthSouth ? tricks.NorthSouth : tricks.EastWest;
 
 }

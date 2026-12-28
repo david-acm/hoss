@@ -173,9 +173,56 @@ public sealed class DevicesShould(HossAppFixture app)
       fit.GetProperty("feltRatio").GetDouble().Should().BeInRange(0.7, 1.5, "the felt is a table, not a tall slot");
       fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
       fit.GetProperty("cornerGap").GetDouble().Should().BeInRange(0, 16, "the ⓘ button sits next to the corner bar (sound, settings, feedback)");
-      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(4, "the ⓘ and the corner bar are on one line");
+      fit.GetProperty("cornerRise").GetDouble().Should().BeLessThan(1, "the ⓘ and the corner bar are on one line");
       await Screens.AssertTrumpMarkClearAsync(page, $"a trick on a {device}");
     }, [(device, width, height)], theme);
+  }
+
+  /// <summary>
+  /// The table's Leave game and ⓘ pill and the corner bar (sound, settings, feedback) read as one row: level at the top
+  /// and the bottom, and a small gap apart, on every current iPad, upright and sideways, edge to edge as the app draws it
+  /// (the status bar's band on top) and as a browser tab does (no band); also in a smaller window (the table's column is
+  /// narrower than the screen there), on a phone and on desktops.
+  /// </summary>
+  [Theory]
+  [InlineData("wood")]
+  [InlineData("neon")]
+  public async Task KeepTheTablesButtonsOnOneLineWithTheCornerBar(string theme)
+  {
+    using var api = app.Api();
+    var (code, viewer) = await DesktopShould.IntoTheSecondTrickAsync(api);
+    var table = $"/games/{code}/play?playerId={viewer}";
+    // iPad mini, iPad 10.2, iPad and Air 11, Pro 11 (M4), Air 13, Pro 13 (M4).
+    (int Width, int Height)[] upright = [(744, 1133), (810, 1080), (820, 1180), (834, 1210), (1024, 1366), (1032, 1376)];
+    (int Width, int Height)[] others = [(1000, 700), (390, 844), (344, 882), (1280, 800), (1920, 1080)];
+    var problems = new List<string>();
+
+    foreach (var top in new[] { 24, 0 })   // an iPad's status bar, then none
+    {
+      await using var context = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ReducedMotion = ReducedMotion.Reduce });
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-theme', '{theme}');");
+      await context.AddInitScriptAsync(new Screens.SafeArea(top, 0).Script);
+      await SeatBook.RememberIn(context, table);
+      var page = await context.NewPageAsync();
+      await page.GotoAsync(table);
+      await page.Locator("[data-testid=leave-game]").WaitForAsync();
+      await page.EvaluateAsync("document.fonts.ready");
+
+      foreach (var (width, height) in upright.Concat(upright.Select(s => (Width: s.Height, Height: s.Width))).Concat(others))
+      {
+        await page.SetViewportSizeAsync(width, height);
+        // Two frames: the media queries of the new size have applied and the page is laid out by them.
+        await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+        var leave = (await page.Locator("[data-testid=leave-game]").BoundingBoxAsync())!;
+        var info = (await page.Locator("[data-testid=game-info]").BoundingBoxAsync())!;
+        var bar = (await page.Locator(FeedbackShould.Corner).BoundingBoxAsync())!;
+        var gap = bar.X - (info.X + info.Width);
+        if (new[] { leave, info }.Any(b => Math.Abs(b.Y - bar.Y) > .5 || Math.Abs(b.Y + b.Height - bar.Y - bar.Height) > .5) || gap is < 4 or > 10)
+          problems.Add($"{width}x{height}, {top}px status bar: Leave game at {leave.Y:0.0}, ⓘ at {info.Y:0.0}, the corner bar at {bar.Y:0.0}, {gap:0.0}px apart");
+      }
+    }
+
+    string.Join("; ", problems).Should().BeEmpty($"Leave game and ⓘ sit level with the corner bar, just left of it ({theme})");
   }
 
   /// <summary>
@@ -214,6 +261,61 @@ public sealed class DevicesShould(HossAppFixture app)
       fit.GetProperty("overlaps").EnumerateArray().Select(o => o.GetString()).Should().BeEmpty();
       await Screens.AssertTrumpMarkClearAsync(page, $"a trick on a {device}");
     }, [(device, width, height)], theme);
+  }
+
+  /// <summary>
+  /// The app on a tablet held sideways is shorter than the screen by its status bar and home indicator (24 and 20 px), and the
+  /// layout's height breakpoints don't see that: the trick's cards and names still keep off each other and off the race for
+  /// the bid, and so do the suits while trump is named (an iPad Air's own card once lay over the partner's card and name).
+  /// </summary>
+  [Theory]
+  [InlineData("ipad-mini", 1133, 744)]
+  [InlineData("ipad-10", 1080, 810)]
+  [InlineData("ipad-air-11", 1180, 820)]
+  [InlineData("ipad-pro-11", 1210, 834)]
+  public async Task KeepTheTrickApartInTheAppOnATabletHeldSideways(string device, int width, int height)
+  {
+    using var api = app.Api();
+    var (code, ids) = await PhoneFitShould.SeatAsync(api);
+    var insets = new Screens.SafeArea(24, 20);
+    var problems = new List<string>();
+    async Task<int> SeatToMoveAsync() => (await PhoneFitShould.GameAsync(api, code)).CurrentSeat!.Value;
+    async Task ApartAsync(string step, int seat, string ready, string[] things) =>
+      await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"13-tablet-app-{step}", $"/games/{code}/play?playerId={ids[seat]}", async page =>
+      {
+        await page.Locator(ready).First.WaitForAsync();
+        await page.EvaluateAsync("document.fonts.ready");
+        await page.WaitForFunctionAsync(PhoneFitShould.Settled);
+        var overlaps = await page.EvaluateAsync<string[]>("""
+          things => {
+            const found = things.flatMap(s => [...document.querySelectorAll(s)].map(e => ({ e, name: `${e.closest('[data-place]')?.dataset.place ?? ''} ${e.className} ${e.dataset.testid ?? ''}`.trim(), r: e.getBoundingClientRect() })))
+              .filter(t => t.r.width > 0 && t.r.height > 0);
+            return found.flatMap((a, i) => found.slice(i + 1).map(b => {
+              const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+              const onTheLine = a.e.matches('[data-testid=race-flag]') && b.e.matches('.track');   // a short felt's bid sits on the bar
+              return w > 1 && h > 1 && !onTheLine && !a.e.contains(b.e) && !b.e.contains(a.e) ? `${a.name} over ${b.name} (${Math.round(w)}x${Math.round(h)})` : null;
+            })).filter(o => o);
+          }
+          """, things);
+        problems.AddRange(overlaps.Select(o => $"{step}: {o}"));
+      }, [(device, width, height)], safeArea: insets);
+
+    var dealer = (await PhoneFitShould.GameAsync(api, code)).Dealer!.Value;
+    await PhoneFitShould.PostAsync(api, $"/api/games/{code}/hands", new { playerId = ids[dealer] });
+    foreach (var bid in new[] { "Four", "Pass", "Pass", "Pass" })
+      await PhoneFitShould.PostAsync(api, $"/api/games/{code}/players/{ids[await SeatToMoveAsync()]}/bids", new { bid });
+    var picker = await SeatToMoveAsync();
+    await ApartAsync("trump", picker, "[data-testid=trump-choice]",
+      ["[data-testid^=trump-suit-]", "[data-testid=race-flag]", "[data-testid=trick-race] .track", "[data-testid^=total-]"]);
+    await PhoneFitShould.PostAsync(api, $"/api/games/{code}/players/{ids[picker]}/trump", new { suit = "Spades" });
+
+    for (var play = 0; play < 7; play++)   // the last to play in the second trick sees the other three cards
+      await PhoneFitShould.PlayAnyCardAsync(api, code, ids[await SeatToMoveAsync()]);
+    await ApartAsync("trick", await SeatToMoveAsync(), "[data-testid=trick-top] .playing-card",
+      ["[data-testid=trick-area] .playing-card", "[data-testid=trick-area] .placeholder", "[data-testid=trick-area] .slot > .label",
+       "[data-testid=race-flag]", "[data-testid=trick-race] .track", "[data-testid^=total-]"]);
+
+    string.Join("; ", problems).Should().BeEmpty($"nothing lies over anything else on the felt in the app on an {device} held sideways");
   }
 
   /// <summary>
@@ -402,8 +504,9 @@ public sealed class DevicesShould(HossAppFixture app)
       const box = s => document.querySelector(s)?.getBoundingClientRect();
       const groups = {
         seat: '[data-testid^=seat-badge-]',
-        tricks: '[data-testid=tricks-line]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
-        hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', score: '[data-testid=game-score]',
+        tricks: '[data-testid=tricks-line]', totals: '[data-testid=total-us], [data-testid=total-them]',
+        race: '[data-testid=race-cell], [data-testid=race-flag], [data-testid=race-words]', status: '[data-testid=status]', mine: '[data-testid=my-badge]',
+        hand: '[data-testid=hand] button[data-testid^=card-]', action: '.actions button', top: '[data-testid=first-to]',
         info: '[data-testid=game-info]', corner: '[data-testid=corner-bar]',
         trick: '[data-testid=trick-area] [data-testid^=trick-]:not([data-testid=trick-area]):not([data-testid=trick-caption])',
       };

@@ -5,7 +5,6 @@
 @inject Tips Tips
 @inject TipPromptMemory TipPrompt
 @inject SupporterMemory Supporters
-@inject GameSession Session
 @* The end of the game, in place of the table: who won (your side first in the words), the final score (always
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
@@ -58,9 +57,9 @@
   {
     <div class="last @(last.Ours ? (last.Made ? "made" : "set") : "")" data-testid="won-last-hand">@last.Line.ToUpperInvariant() · @last.Points</div>
   }
-  @if (RecordsOn && _record is { NewBests.Count: > 0 } best)
+  @if (_record.NewBests is { Count: > 0 } bests)
   {
-    <div class="best" data-testid="won-new-best">@View.W.NewBest · @string.Join(" · ", best.NewBests.Select(best.Book.Words))</div>
+    <div class="best" data-testid="won-new-best">@View.W.NewBest · @string.Join(" · ", bests)</div>
   }
   </div>
 
@@ -68,17 +67,17 @@
     <HandHistory View="View" />
   </div>
 
-  @if (RecordsOn && !_toastClosed && _record is { NewFeats.Count: > 0 } feats)
+  @if (_record.NewFeats is { Count: > 0 } feats)
   {
     @* A feat earned with this game (Records): once, small, over the screen's top; a tap closes it, else it fades. *@
-    <button type="button" class="feat-toast" data-testid="feat-toast" aria-live="polite" @onclick="() => _toastClosed = true">
+    <button type="button" class="feat-toast" data-testid="feat-toast" aria-live="polite" @onclick="_record.CloseFeats">
       <span class="feat-label">@View.W.NewFeat</span>
-      <span class="feat-names">@string.Join(" · ", feats.NewFeats.Select(RecordBook.Name))</span>
+      <span class="feat-names">@string.Join(" · ", feats)</span>
     </button>
   }
 
-  @* Two buttons at the foot (owner feedback on PR 373). Support offered (TipJar, our win, TipPromptMemory says it is
-     due): PLAY AGAIN + SUPPORT, and HOME moves to an icon in the top-left corner, mirroring the corner bar.
+  @* Two buttons at the foot (owner feedback on PR 373). Support offered (SupportOffer): PLAY AGAIN + SUPPORT, and
+     HOME moves to an icon in the top-left corner, mirroring the corner bar.
      Otherwise (a supporter, a loss, no prompt due): PLAY AGAIN + HOME, as ever. After a game with bots (FamilyInvite,
      issue 304) one quiet line under them starts a friends table and opens its lobby with the code and the invite ready. *@
   <div class="ways">
@@ -87,7 +86,7 @@
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
     @if (SupportOffered)
     {
-      <button type="button" class="quiet support" data-testid="support-hoss" @onclick="OpenSupport"><SupportHeart />@W.Support.GameWonButton</button>
+      <button type="button" class="quiet support" data-testid="support-hoss" @onclick="() => _support.OpenAndReport()"><SupportHeart />@W.Support.GameWonButton</button>
     }
     else
     {
@@ -103,7 +102,7 @@
     }
   }
   </div>
-  <SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
+  <SupportSheet @ref="_support" />
 </section>
 @if (SupportOffered)
 {
@@ -119,16 +118,10 @@
 @code {
   private static int _crowns;
 
-  /// <summary>What this game did to the record on this device (Records on, a seated viewer), once counted.</summary>
-  private RecordUpdate? _record;
-  private bool _toastClosed;
-  private bool _counting;
-  private bool _checkingTipPrompt;
-  private int? _tipPromptGameId;
-  private int? _tipPromptIndex;
-  private bool _supportOpen;
-
-  private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
+  /// <summary>What this game did to the record on this device.</summary>
+  private GameRecord _record = null!;
+  private SupportOffer _supportOffer = null!;
+  private SupportSheet _support = null!;
 
   /// <summary>
   /// "Play with your family" (FamilyInvite): a seated player whose three others were all bots of their own (a stand-in for
@@ -137,72 +130,31 @@
   private bool FamilyOffered => Flags.IsOn(HossFeatures.FamilyInvite) && View.Me is { Left: false } me
     && View.Game.Players.Where(p => p.PlayerId != me.PlayerId).All(p => p is { Bot: not null, Left: false });
 
-  /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN: TipJar on, tips available, our win, a prompt due.</summary>
-  private bool SupportOffered => Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is not null;
-
-  private Task OpenSupport()
-  {
-    _supportOpen = true;
-    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
-    return Task.CompletedTask;
-  }
-
-  private Task CloseSupport()
-  {
-    _supportOpen = false;
-    StateHasChanged();
-    return Task.CompletedTask;
-  }
+  /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN.</summary>
+  private bool SupportOffered => _supportOffer.ShownAfter(Ours);
 
   protected override void OnInitialized()
   {
+    _record = new GameRecord(Flags, Records);
+    _supportOffer = new SupportOffer(Flags, Tips, TipPrompt);
     Flags.Changed += OnFlagsChanged;
     Supporters.Changed += OnSupporterChanged;
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    await CountRecordAsync();
-    await CheckTipPromptAsync();
-  }
-
-  private async Task CountRecordAsync()
-  {
-    // Counted after a render (device storage needs the page), once per screen; RecordMemory keeps a game from counting twice.
-    if (_counting || _record is not null || !RecordsOn || View.Me is not { } me)
-      return;
-    _counting = true;
-    _record = await Records.CountAsync(View.Game, me.PlayerId);
-    if (_record is { Counted: true })
+    // After a render: both ask the device, whose storage needs the page.
+    if (await _record.CountAsync(View.Game, View.Me))
       StateHasChanged();
-  }
-
-  private async Task CheckTipPromptAsync()
-  {
-    if (_checkingTipPrompt || _tipPromptGameId == View.Game.GameId || !Ours || !Flags.IsOn(HossFeatures.TipJar) || !Tips.Available)
-      return;
-    _checkingTipPrompt = true;
-    try
-    {
-      var index = await TipPrompt.OnWinAsync(View.Game.GameId);
-      _tipPromptGameId = View.Game.GameId;
-      if (index != _tipPromptIndex)
-      {
-        _tipPromptIndex = index;
-        StateHasChanged();
-      }
-    }
-    finally
-    {
-      _checkingTipPrompt = false;
-    }
+    if (await _supportOffer.AskAsync(View.Game.GameId, Ours))
+      StateHasChanged();
   }
 
   private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
 
   private void OnSupporterChanged()
   {
-    _tipPromptIndex = null;
+    _supportOffer.Withdraw();
     _ = InvokeAsync(StateHasChanged);
   }
 

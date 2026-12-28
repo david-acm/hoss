@@ -26,8 +26,8 @@ public sealed class SpanishTableViewShould
   {
     var view = View(AnasBidToBeatThree());
 
-    view.Status.Should().Be("TU APUESTA");
-    view.StatusDetail.Should().Be("Supera 3");
+    view.Status.Line.Should().Be("TU APUESTA");
+    view.Status.Detail.Should().Be("Supera 3");
     view.BidSlots.Single(s => s.Next is not null).Next.Should().Be("TE TOCA");
   }
 
@@ -36,7 +36,7 @@ public sealed class SpanishTableViewShould
   {
     var view = View(AnasBidToBeatThree() with { CurrentSeat = 3, Bids = [new(2, 1, Bid.Two), new(3, 2, Bid.Pass)] });
 
-    view.Status.Should().Be("Esperando la apuesta de Dee");
+    view.Status.Line.Should().Be("Esperando la apuesta de Dee");
     view.BidSlots.Single(s => s.Next is not null).Next.Should().Be("DEE SIGUE");
     view.BidSlots.Single(s => s.Seat == 2).Bid.Should().Be("PASO");
   }
@@ -46,8 +46,8 @@ public sealed class SpanishTableViewShould
   {
     var view = View(AnasTurnToFollowSpades());
 
-    view.Status.Should().Be("JUEGA UNA CARTA");
-    view.StatusDetail.Should().Be($"Dee va ganando con A{S(Suit.Spades)}");
+    view.Status.Line.Should().Be("JUEGA UNA CARTA");
+    view.Status.Detail.Should().Be($"Dee va ganando con A{S(Suit.Spades)}");
     view.FollowHint.Should().Be($"Sigue el {S(Suit.Spades)}");
     view.Need.Should().Be("META 4");
     view.NeedSentence.Should().Be("Tú y Cy necesitan 4 manos.");
@@ -68,16 +68,16 @@ public sealed class SpanishTableViewShould
   public void WordTheSwapForTheLonePlayerAndTheirPartner()
   {
     var ana = View(HossSwap(["JS", "JC", "AS", "KS", "QS", "9H"]));
-    ana.Status.Should().Be("DEJA UNA CARTA");
-    ana.SwapTitle.Should().Be("JUEGAS SIN PAREJA");
+    ana.Status.Line.Should().Be("DEJA UNA CARTA");
+    ana.Swap.Title.Should().Be("JUEGAS SIN PAREJA");
 
     var cy = View(HossSwap(["AH", "KS", "9S", "QD", "10C", "9C"], new PartnerAsk(PartnerCardRequest.BestOf, Suit.Spades)), playerId: 3);
-    cy.Status.Should().Be("DALE UNA CARTA A ANA");
-    cy.AskTag.Should().Be($"MEJOR {S(Suit.Spades)}");
+    cy.Status.Line.Should().Be("DALE UNA CARTA A ANA");
+    cy.Swap.AskTag.Should().Be($"MEJOR {S(Suit.Spades)}");
 
     var ben = View(HossSwap([], new PartnerAsk(PartnerCardRequest.BestOf, Suit.Spades)), playerId: 2);
-    ben.SwapTitle.Should().Be("ANA JUEGA SIN PAREJA");
-    ben.SwapLine.Should().Be($"Le pidió a Cy el mejor {S(Suit.Spades)}");
+    ben.Swap.Title.Should().Be("ANA JUEGA SIN PAREJA");
+    ben.Swap.Line.Should().Be($"Le pidió a Cy el mejor {S(Suit.Spades)}");
   }
 
   [Fact]

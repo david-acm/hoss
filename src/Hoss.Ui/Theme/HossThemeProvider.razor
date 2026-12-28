@@ -14,7 +14,7 @@
 {
   <MudThemeProvider Theme="Themes.Current.MudTheme" />
   <style id="hoss-fonts">@HossFonts.Css</style>
-  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } .mud-input.mud-input-outlined { border-radius: var(--mud-default-borderradius); } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; --hoss-screen-zoom: 1; @SafeInsets } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.TabletUpright { :root { --hoss-screen-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @HossMotion.Registrations</style>
+  <style id="hoss-theme">:root { @Themes.Current.CssVariables } html, body { min-height: 100%; } .mud-input.mud-input-outlined { border-radius: var(--mud-default-borderradius); } body { margin: 0; font-family: var(--hoss-font); color: var(--hoss-text); background: var(--hoss-page); background-attachment: fixed; } :root { --hoss-zoom: 1; --hoss-screen-zoom: 1; @SafeInsets @CornerOffsets } @@media @HossTheme.TabletUpright { :root { --hoss-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.TabletUpright { :root { --hoss-screen-zoom: @HossTheme.TabletZoom; } } @@media @HossTheme.LargeDesktop { :root { --hoss-zoom: @HossTheme.LargeZoom; } } @@media @HossTheme.TableSideways { :root { @CornerOffsetsSideways } } @HossMotion.Registrations</style>
   @* A boxed MudBlazor field draws its rounded border on a fieldset inside .mud-input, which itself has square corners: a
      background given to the field (the landing page's and the lobby's name field) showed square corners past the border.
      Rounding the field to the fieldset's radius clips any fill to the border (ButtonCornersShould). *@
@@ -40,6 +40,20 @@
   /// </summary>
   public static readonly string SafeInsets = string.Concat(new[] { "top", "right", "bottom", "left" }.Select(side =>
     $"--hoss-safe-{side}: max(env(safe-area-inset-{side}, 0px), var(--hoss-safe-area-test-{side}, 0px)); "));
+
+  /// <summary>
+  /// Where the round buttons in the screen's corners sit, as <c>--hoss-corner-top</c> and <c>--hoss-corner-side</c>:
+  /// the corner bar (Layout/CornerBar), the table's Leave game and ⓘ beside it (ScoreBar) and the game-won screen's HOME
+  /// all take them, so they are on one line at any size. The buttons are zoomed (<c>--hoss-zoom</c>), and a zoomed
+  /// element's own offsets are zoomed with it, so what belongs to the screen (the edge's gap and the safe area) is
+  /// divided by the zoom; the last 4px, a button's place in the table's 52px bar, grows with it.
+  /// </summary>
+  public const string CornerOffsets = "--hoss-corner-top: calc((8px + var(--hoss-safe-top)) / var(--hoss-zoom) + 4px); "
+    + "--hoss-corner-side: calc(10px / var(--hoss-zoom)); ";
+
+  /// <summary><see cref="CornerOffsets"/> beside the desktop table's top bar (<see cref="HossTheme.TableSideways"/>): 6px above, 20px sides.</summary>
+  public const string CornerOffsetsSideways = "--hoss-corner-top: calc((6px + var(--hoss-safe-top)) / var(--hoss-zoom) + 4px); "
+    + "--hoss-corner-side: calc(20px / var(--hoss-zoom));";
 
   private bool _known;
   private Season _season;

@@ -34,7 +34,7 @@ public sealed class FeedbackShould(HossAppFixture app)
       const r = button.getBoundingClientRect();
       const hits = b => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
       const watched = 'button, a[href], input, textarea, select, [role=button], [data-testid=hand], [data-testid=bid-pad], '
-        + '[data-testid=game-score], [data-testid=status], [data-testid^=seat-badge-], [data-testid=bid-cards] [data-place], [data-testid=won-bid], '
+        + '[data-testid=first-to], [data-testid=total-us], [data-testid=total-them], [data-testid=trick-race], [data-testid=status], [data-testid^=seat-badge-], [data-testid=bid-cards] [data-place], [data-testid=won-bid], '
         + '[data-testid=game-code], [data-testid=resume-strip]';
       const covered = [...document.querySelectorAll(watched)]
         .filter(e => !button.contains(e) && !e.contains(button))

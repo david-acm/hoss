@@ -16,9 +16,11 @@ runs ending in identical states both ways. The load tests showed about 15% more 
 `GameSession.OnPushAsync` answers a push. With `GameSession.ApplyPushes` off it re-reads, as before. The table page sets
 `ApplyPushes` from the **`PushPayload`** flag, **off by default**; the lobby page always re-reads. On, the page applies
 the pushed public view, keeping its own `Hand` and `ReceivedCard` and clearing its own results (`LegalPlays`,
-`LegalBids`, `Advice`), only when nothing private can have changed:
+`LegalBids`, `Advice`), only when nothing private can have changed (`PushedView`):
 - same game, `Version` newer than the view shown (#94's guard; a push no newer is skipped);
 - same `HandNumber`, this seat's card count and `PartnerAsk` unchanged, and not this seat's turn;
+- no trick has just been led that this seat has yet to play to (only its own read carries `NextPlays`, which then holds for
+  that trick): one read a trick more, 2026-12-26;
 - the seat is seated and has not left;
 - not in the lobby (the push carries the rematch `Series` only once the game is finished, below);
 - not the lone player or their partner before the first trick of a lone hand is won (the partner's card changes the lone

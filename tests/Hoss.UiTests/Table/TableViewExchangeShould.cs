@@ -32,32 +32,6 @@ public sealed class TableViewExchangeShould
     TableView.For(game, Ben).IsGivingCard.Should().BeFalse();
   }
 
-  [Fact]
-  public void SuggestTheBestCardOfTheSuitAskedCountingTheLeftBar()
-  {
-    var view = TableView.For(HossSwap(["AS", "9S", "JC", "AH"], BestSpade), Cy);
-
-    view.SuggestedGift.Should().Be(Card.Parse("JC"), "with spades trump the J♣ is the left bar, a spade");
-    view.AskTag.Should().Be("BEST ♠︎");
-  }
-
-  [Fact]
-  public void SuggestTheStrongestCardForYourBestCard()
-  {
-    var view = TableView.For(HossSwap(["AH", "10S", "KD"], new PartnerAsk(PartnerCardRequest.BestCard, null)), Cy);
-
-    view.SuggestedGift.Should().Be(Card.Parse("10S"), "any trump beats any other card");
-    view.AskTag.Should().Be("BEST CARD");
-  }
-
-  [Fact]
-  public void AskForTheBestTrumpByDefault() =>
-    TableView.For(HossSwap(["JS", "9D"]), Ana).DefaultAsk.Should().Be(BestSpade);
-
-  [Fact]
-  public void SuggestNothingWhenThePartnerHasNoneOfTheSuitAsked() =>
-    TableView.For(HossSwap(["AH", "KD"], BestSpade), Cy).SuggestedGift.Should().BeNull();
-
   [Theory]
   [InlineData(Ana, false, "PICK A CARD TO GIVE UP")]
   [InlineData(Cy, false, "Waiting for Ana to swap")]
@@ -66,7 +40,7 @@ public sealed class TableViewExchangeShould
   [InlineData(Ana, true, "Waiting for Cy to swap")]
   [InlineData(Ben, true, "Waiting for Cy to swap")]
   public void SayWhoseMoveTheSwapIs(int viewer, bool asked, string status) =>
-    TableView.For(HossSwap(["AH"], asked ? BestSpade : null), viewer).Status.Should().Be(status);
+    TableView.For(HossSwap(["AH"], asked ? BestSpade : null), viewer).Status.Line.Should().Be(status);
 
   [Fact]
   public void TagTheCardThePartnerGaveInTheLonePlayersHand()

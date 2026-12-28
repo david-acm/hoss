@@ -91,6 +91,24 @@ public class GetGameShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
+  public async Task Tell_a_seat_still_to_play_which_cards_will_follow_and_never_the_push()
+  {
+    var table = await Host.BiddingWonByCidAsync();
+    await Host.SelectTrumpAsync(table.GameId, table.Cid.PlayerId, Suit.Hearts);
+    var hands = (await SnapshotOf(table.GameId))!.Hands;
+    var card = hands[new Seat(2)][0];
+    Hub.Clear();
+    await Host.PlayCardAsync(table.GameId, table.Cid.PlayerId, card);   // Cid leads; Dee is next, then Ann
+
+    var ann = (await Host.GetAsJson<GameResponse>($"/api/games/{table.GameId}?playerId={table.Ann.PlayerId}"))!;
+
+    ann.NextPlays.Should().NotBeEmpty().And.Equal(Trumps.LegalPlays(hands[new Seat(0)], card, Suit.Hearts));
+    ann.LegalPlays.Should().BeEmpty("it is Dee's move, and the released apps read only these");
+    var pushed = (GameResponse)Hub.Pushes.Should().ContainSingle().Subject.Args.Single()!;
+    pushed.NextPlays.Should().BeEmpty();
+  }
+
+  [Fact]
   public async Task Advise_the_seat_on_its_move_only_when_asked_and_never_in_the_push()
   {
     // docs/decisions/0010-server-sends-results.md, phase 3: Hard's advice rides only on the seat's own read that asks.

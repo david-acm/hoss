@@ -1,6 +1,7 @@
 @namespace Hoss.Ui.Components
+@* Support Hoss: the ways to tip. A screen keeps a reference to it and opens it with OpenAndReport. *@
 @inject Tips Tips
-@inject GameSession Session
+@inject VisitUsage Usage
 @inject SupporterMemory Supporter
 
 @if (Open)
@@ -55,11 +56,12 @@
   [CascadingParameter]
   public Words W { get; set; } = Words.English;
 
-  [Parameter]
-  public bool Open { get; set; }
-
+  /// <summary>The sheet has closed (✕, the scrim, Escape).</summary>
   [Parameter]
   public EventCallback OnClose { get; set; }
+
+  /// <summary>The sheet is on the page.</summary>
+  public bool Open { get; private set; }
 
   private ElementReference _sheet;
   private IReadOnlyList<TipOffer> _offers = [];
@@ -68,6 +70,14 @@
   private bool _loading;
   private bool _buying;
   private bool _focused;
+
+  /// <summary>Opens the sheet and reports it (<c>TipSheetOpened</c>, docs/telemetry.md), without waiting for the report.</summary>
+  public void OpenAndReport()
+  {
+    Open = true;
+    _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
+    StateHasChanged();
+  }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
@@ -125,7 +135,7 @@
     if (_status == TipResult.Thanked)
     {
       await Supporter.ThankAsync();
-      await Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipThanked);
+      await Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipThanked);
     }
   }
 
@@ -148,6 +158,7 @@
 
   private Task Close()
   {
+    Open = false;
     _loaded = false;
     _loading = false;
     _focused = false;

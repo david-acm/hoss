@@ -9,10 +9,17 @@ namespace Hoss.UiTests.Components;
 
 public sealed class SupportSheetShould : UiTest
 {
+  private IRenderedComponent<SupportSheet> Opened(Action? onClose = null)
+  {
+    var cut = Render<SupportSheet>(p => p.Add(s => s.OnClose, () => onClose?.Invoke()));
+    cut.InvokeAsync(cut.Instance.OpenAndReport);
+    return cut;
+  }
+
   [Fact]
   public void OpenTheWebSupportLinkWithoutCrashing()
   {
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
 
     var link = cut.Find("a[data-testid=web-support]");
     link.GetAttribute("href").Should().Be("https://example.test/support");
@@ -43,7 +50,7 @@ public sealed class SupportSheetShould : UiTest
       ]),
       purchase: _ => Task.FromResult(TipResult.Cancelled)));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
 
     cut.WaitForAssertion(() =>
       cut.FindAll("[data-testid=tip-offers] button")
@@ -58,7 +65,7 @@ public sealed class SupportSheetShould : UiTest
       loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([]),
       purchase: _ => Task.FromResult(TipResult.Unavailable)));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
 
     cut.WaitForAssertion(() =>
       TextOf(cut.Find("[data-testid=tip-unavailable]")).Should().Be("Tips are not available right now."));
@@ -73,7 +80,7 @@ public sealed class SupportSheetShould : UiTest
       purchase: _ => Task.FromResult(TipResult.Thanked)));
     Api.Reply(HttpMethod.Post, "/api/usage", System.Net.HttpStatusCode.NoContent);
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
     cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
 
     cut.Find("[data-testid=tip-coffee]").Click();
@@ -93,7 +100,7 @@ public sealed class SupportSheetShould : UiTest
       loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99")]),
       purchase: _ => Task.FromResult(TipResult.Cancelled)));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
     cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
 
     cut.Find("[data-testid=tip-coffee]").Click();
@@ -110,7 +117,7 @@ public sealed class SupportSheetShould : UiTest
       loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Pizza, "$4.99")]),
       purchase: _ => Task.FromResult(outcome)));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
     cut.WaitForAssertion(() => cut.Find("[data-testid=tip-pizza]").Should().NotBeNull());
 
     cut.Find("[data-testid=tip-pizza]").Click();
@@ -126,7 +133,7 @@ public sealed class SupportSheetShould : UiTest
       loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99")]),
       purchase: _ => Task.FromException<TipResult>(new InvalidOperationException("StoreKit blew up"))));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
     cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
 
     var click = () => cut.Find("[data-testid=tip-coffee]").Click();
@@ -143,12 +150,37 @@ public sealed class SupportSheetShould : UiTest
   public void TakeFocusOnOpenAndCloseOnEscape()
   {
     var closed = 0;
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true).Add(s => s.OnClose, () => { closed++; }));
+    var cut = Opened(onClose: () => closed++);
 
     JSInterop.VerifyFocusAsyncInvoke(calledTimes: 1);
     cut.Find("[data-testid=support-sheet]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
 
     closed.Should().Be(1);
+  }
+
+  [Fact]
+  public void StartAfreshWhenOpenedAgain()
+  {
+    var loads = 0;
+    Services.AddSingleton(new Tips(
+      loadOffers: () =>
+      {
+        loads++;
+        return Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99")]);
+      },
+      purchase: _ => Task.FromResult(TipResult.Failed)));
+    var cut = Opened();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
+    cut.Find("[data-testid=tip-coffee]").Click();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-status]").Should().NotBeNull());
+    cut.Find("[data-testid=close-support]").Click();
+
+    cut.InvokeAsync(cut.Instance.OpenAndReport);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
+    loads.Should().Be(2, "the store's prices are asked for again");
+    cut.FindAll("[data-testid=tip-status]").Should().BeEmpty("the last message is gone");
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2);
   }
 
   [Fact]
@@ -186,7 +218,7 @@ public sealed class SupportSheetShould : UiTest
       loadOffers: () => Task.FromException<IReadOnlyList<TipOffer>>(new InvalidOperationException("store unreachable")),
       purchase: _ => Task.FromResult(TipResult.Unavailable)));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
 
     cut.WaitForAssertion(() =>
       TextOf(cut.Find("[data-testid=tip-unavailable]")).Should().Be("Tips are not available right now."));
@@ -201,7 +233,7 @@ public sealed class SupportSheetShould : UiTest
       loadOffers: () => Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99"), new(TipSize.Pizza, "$4.99")]),
       purchase: _ => { calls++; return pending.Task; }));
 
-    var cut = Render<SupportSheet>(p => p.Add(s => s.Open, true));
+    var cut = Opened();
     cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").Should().NotBeNull());
 
     var first = cut.Find("[data-testid=tip-coffee]").ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs());

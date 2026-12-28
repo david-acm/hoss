@@ -123,6 +123,47 @@ public sealed class RecordsShould : UiTest
   }
 
   [Fact]
+  public void CountTheGameOnceTheFlagIsSwitchedOnOverTheScreen()
+  {
+    var cut = GameWon(Won());
+
+    RecordsOn();
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=won-new-best]"));
+    Written().Should().ContainSingle();
+  }
+
+  [Fact]
+  public void CountTheGameOnceHoweverOftenTheScreenIsDrawnWhileTheDeviceAnswers()
+  {
+    RecordsOn();
+    var stored = JSInterop.Setup<string?>("localStorage.getItem", RecordMemory.StorageKey);   // the device takes its time
+    var cut = GameWon(Won());
+
+    cut.Render();
+    cut.Render();
+    stored.SetResult(null);
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=won-new-best]"));
+    JSInterop.Invocations.Where(i => Equals(i.Arguments.FirstOrDefault(), RecordMemory.StorageKey)).Select(i => i.Identifier)
+      .Should().Equal("localStorage.getItem", "localStorage.setItem");
+  }
+
+  [Fact]
+  public void KeepAClosedToastClosedWhenTheScreenIsDrawnAgain()
+  {
+    RecordsOn();
+    var cut = GameWon(Won());
+    cut.WaitForAssertion(() => cut.Find("[data-testid=feat-toast]"));
+    cut.Find("[data-testid=feat-toast]").Click();
+
+    cut.Render();
+
+    cut.FindAll("[data-testid=feat-toast]").Should().BeEmpty();
+    cut.FindAll("[data-testid=won-new-best]").Should().ContainSingle("the new best stays");
+  }
+
+  [Fact]
   public void NotCountAGameAlreadyCountedNorCelebrateItAgain()
   {
     RecordsOn();

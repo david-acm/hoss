@@ -85,6 +85,10 @@ else
   [Parameter]
   public CardState State { get; set; }
 
+  /// <summary>The card is offered before your turn: read out as a choice for it, not as playable now.</summary>
+  [Parameter]
+  public bool Early { get; set; }
+
   /// <summary>Ringed: the card winning the trick so far (or the one that won it).</summary>
   [Parameter]
   public bool Winning { get; set; }
@@ -137,11 +141,11 @@ else
 
   private string Label => CardText.Describe(Card!, Trump, W.Table) + (TrumpMark == "true" ? W.Table.IsTrump : "") + State switch
   {
-    CardState.Selected => W.Table.Selected,
+    CardState.Selected => Early ? W.Table.ChosenEarly : W.Table.Selected,
     CardState.Discard => W.Table.ToGiveUp,
     CardState.Unplayable => W.Table.NotPlayableNow,
     CardState.Locked => W.Table.NotPlayable,
-    _ when OnClick.HasDelegate => W.Table.Playable,
+    _ when OnClick.HasDelegate => Early ? W.Table.Choosable : W.Table.Playable,
     _ => "",
   } + (Winning && Tag is not null ? $", {Tag.ToLowerInvariant()}" : "") + (Note is not null ? $", {Note.ToLowerInvariant()}" : "");
 

@@ -59,6 +59,9 @@ public static class GameView
     LegalPlays = MoverOf(game, viewer, GameStage.Playing) is { } playing && game.CurrentTrick is { } trick
       ? trick.LegalPlays(HandOf(game, playing.Seat))
       : [],
+    NextPlays = StillToPlay(game, viewer) is { } waiting && game.CurrentTrick is { Led: not null } led
+      ? led.LegalPlays(HandOf(game, waiting.Seat))
+      : [],
     LegalBids = MoverOf(game, viewer, GameStage.Bidding) is { } bidder
       ? BidRules.Legal(bidder.Seat == game.Dealer, game.Bids.Select(b => b.Bid))
       : [],
@@ -70,6 +73,14 @@ public static class GameView
   /// <summary>The viewer, when the game is at <paramref name="stage"/> and the move is theirs (seated, not away): only they get its legal options.</summary>
   private static SeatedPlayer? MoverOf(HossGame game, PlayerId? viewer, GameStage stage) =>
     viewer is { } id && game.Stage == stage && game.Player(id) is { Left: false } player && game.ToMove.Contains(player.Seat) ? player : null;
+
+  /// <summary>
+  /// The viewer, when they are seated, play this hand and have yet to play to the trick in progress, but it is someone
+  /// else's move: only they are told what the suit led will leave them.
+  /// </summary>
+  private static SeatedPlayer? StillToPlay(HossGame game, PlayerId? viewer) =>
+    viewer is { } id && game.Stage == GameStage.Playing && game.Player(id) is { Left: false } player
+      && player.Seat != game.CurrentSeat && player.Seat != game.SittingOut && game.TrickPlays.All(p => p.Seat != player.Seat) ? player : null;
 
   // A scored hand only (HossGame keeps nothing else here): every seat, and the swap without the discard.
   private static DealView ToView(DealtHand deal) => new(deal.HandNumber, deal.Dealer.Number,

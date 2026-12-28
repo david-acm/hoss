@@ -165,6 +165,10 @@ jobs:
           shellcheck tests/scripts/test-shards.sh tests/scripts/test-shards.test.sh
           bash tests/scripts/test-shards.test.sh
 
+      # Run for real by Chaos (2).
+      - name: Script check (previous-server.sh)
+        run: shellcheck tests/scripts/previous-server.sh
+
       # Fast, and needs no .NET: the owner setup script against fake az/gh (tests/scripts/fakes).
       - name: Script tests (owner-setup.sh)
         run: |
@@ -444,8 +448,8 @@ jobs:
         include:
           - shard: 1   # ~107 s
             chaos_classes: BotTableStallShould
-          - shard: 2   # ~104 s
-            chaos_classes: DatabaseFaultsShould ConnectionsShould
+          - shard: 2   # ~104 s + ~60 s for DeployOverlapShould
+            chaos_classes: DatabaseFaultsShould ConnectionsShould DeployOverlapShould
           - shard: 3   # ~108 s
             chaos_classes: ConcurrencyStormShould GameChangedDeliveryShould SeatRacesShould OrderingShould ChaosHostShould ChaosPlayerShould ChaosSeamsShould ChaosIsolationShould
     env:
@@ -457,7 +461,10 @@ jobs:
       # The quarantined tests test-retry.sh leaves out (the `changes` job; .github/scripts/quarantine.sh).
       QUARANTINE: ${{ needs.changes.outputs.quarantine }}
     steps:
+      # Two commits: on a PR the merge commit and its first parent, the version it replaces (below).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -480,10 +487,33 @@ jobs:
       - name: Build integration tests
         run: dotnet build tests/Hoss.WebTests -c Release
 
+      # DeployOverlapShould runs the version this PR replaces beside the PR's own, as a deploy does (docs/deploy-overlap.md).
+      # Its build is cached by its commit, so only a PR's first run on a new main builds it (a PR's cache serves that PR only).
+      - name: The previous version's commit
+        id: previous
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        run: echo "commit=$(git rev-parse 'HEAD^1')" >> "$GITHUB_OUTPUT"
+
+      - name: The previous version's server from the cache
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/previous/src/Hoss.Web/bin/Release/net10.0
+          key: previous-server-${{ runner.os }}-${{ steps.previous.outputs.commit }}
+
+      - name: Build the previous version's server
+        if: ${{ github.event_name == 'pull_request' && contains(matrix.chaos_classes, 'DeployOverlapShould') }}
+        env:
+          COMMIT: ${{ steps.previous.outputs.commit }}
+        run: |
+          set -o pipefail
+          dll="$(bash tests/scripts/previous-server.sh "$RUNNER_TEMP/previous" "$COMMIT" | tee /dev/stderr | tail -n 1)"
+          echo "HOSS_PREVIOUS_SERVER=$dll" >> "$GITHUB_ENV"
+
       - name: Wait for the SQL Server image
         run: bash .github/scripts/sql-image.sh wait
 
-      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 133 s + the 5-minute hang
+      # Bounded like Build & test's test steps (docs/ci-timeouts.md): slowest healthy run 187 s + the 5-minute hang
       # timeout + room for the dump and a retry.
       - name: Chaos experiments (SQL Server 2025 via Testcontainers)
         timeout-minutes: 10
@@ -579,7 +609,7 @@ jobs:
 
   e2e:
     name: E2E (Playwright, ${{ matrix.shard }})
-    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Four shards, each with
+    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Five shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
     needs: [changes, sql-image]
@@ -590,23 +620,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Four shards since #352 (bidding waits for the deal plus a 1 s pause, about +1 min of E2E in all) took shard
-          # 1's test step past its 10-minute limit: run 50894984113 killed shard 1 at 613 s (shards 2 and 3: 559 s and
-          # 565 s), and main's three shards already ran 369-552 s each (runs 819-829): ~25 min of tests in all on main,
-          # ~29 min with #352, which no three-way split keeps clear of 600 s. Seconds of tests per shard: each class's
-          # time from the job logs (gap between result lines; the first test's host start-up left out, ~15 s a
-          # shard), as main's median over runs 811, 819, 825 and 829 -> with #352's pacing (its run's own
-          # times; the two classes its shard 1 never finished, main's median + 10%, ButtonCornersShould ~250 s).
-          # Plus ~30 s per step before the first test, and ~3 min of build, SQL Server and browser start-up per job.
-          # The heaviest: ButtonCornersShould ~197 -> ~250 s, ChristmasShould ~131 -> ~181 s, PhoneFitShould ~165 -> ~174 s.
-          - shard: 1   # ~342 s on main -> ~434 s with #352
-            e2e_classes: ButtonCornersShould LogoShould LeaveGameShould SettingsCornerShould SmokeShould DesktopShould RecordCardShould HossSwapShould SharedLinkShould SecurityPolicyShould FamilyInviteShould
-          - shard: 2   # ~341 s on main -> ~437 s with #352
-            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould
-          - shard: 3   # ~339 s on main -> ~437 s with #352
-            e2e_classes: PhoneFitShould GreetingShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould TrumpShould
-          - shard: 4   # ~345 s on main -> ~433 s with #352; + DealPacingShould (#413, three bot deals: 18 s locally)
-            e2e_classes: DevicesShould SpanishTableShould FeedbackShould WhatsNewShould CelebrationsShould SeriesAndHandsShould QuickReactionsShould BiddingShould LearnToPlayShould MusicShould TablesFullShould DealPacingShould
+          # Five shards since Dec 27, 2026: four left shard 4 no room (460-597 s of its 600 s in that day's runs), and it
+          # was killed twice at 613 s, once with every test passing and once while a failed test ran again. Seconds of
+          # tests per shard: each class's own test times in run 52164361005's job logs; the step takes ~30-60 s more (the host,
+          # SQL Server and the browser start), and the job ~3 min of build before it.
+          # The heaviest: ButtonCornersShould 204, PhoneFitShould 186, LearnToPlayShould 153, ChristmasShould 105.
+          - shard: 1   # ~364 s
+            e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould SecurityPolicyShould SharedLinkShould
+          - shard: 2   # ~338 s
+            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould
+          - shard: 3   # ~341 s
+            e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould
+          - shard: 4   # ~341 s
+            e2e_classes: LearnToPlayShould SpanishTableShould DevicesShould QuickReactionsShould
+          - shard: 5   # ~346 s, + DealPacingShould (~18 s) when it isn't quarantined
+            e2e_classes: GreetingShould FamilyInviteShould CelebrationsShould TablesFullShould FeedbackShould WhatsNewShould SeriesAndHandsShould DesktopShould BiddingShould TrumpShould HossSwapShould MusicShould EarlyPickShould DealPacingShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true

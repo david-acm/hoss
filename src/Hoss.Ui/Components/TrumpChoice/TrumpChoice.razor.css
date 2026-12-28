@@ -98,6 +98,13 @@
   }
 }
 
+/* A tablet held sideways (all but the 13-inch) or a small laptop: clear of the race for the bid along the felt's foot. */
+@media (min-width: 1024px) and (max-height: 870px) and (orientation: landscape) {
+  .suit {
+    height: 72px;
+  }
+}
+
 /* A short felt (a phone in Safari, an iPhone SE): the bid winner's own "bid 4" is on the felt's edge already, so
    only the title stays over their suits, and the suit buttons are lower. */
 @container (max-height: 380px) {

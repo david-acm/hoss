@@ -1,0 +1,34 @@
+@namespace Hoss.Ui.Components
+@* "New since you last played" on the landing page: the newest note's title and how many more there are. A tap on it opens
+   the notes, the ✕ dismisses it. Which notes, and that it is offered once, is WhatsNew/LandingNews's. *@
+
+<section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
+  <div class="news-head">
+    <h2 class="news-title" id="news-title">@W.Landing.NewSince</h2>
+    <button type="button" class="news-dismiss" aria-label="@W.Landing.DismissNews" data-testid="whats-new-dismiss" @onclick="OnDismiss">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+  <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OnOpen">
+    <span class="news-headline" data-testid="whats-new-headline">@Notes[0].Title@if (Notes.Count > 1)
+    {
+      <span class="news-more">&nbsp;@W.Landing.More(Notes.Count - 1)</span>
+    }</span>
+    <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+  </button>
+</section>
+
+@code {
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>The notes this device has not seen, newest first: at least one.</summary>
+  [Parameter, EditorRequired]
+  public IReadOnlyList<ReleaseNote> Notes { get; set; } = [];
+
+  [Parameter]
+  public EventCallback OnOpen { get; set; }
+
+  [Parameter]
+  public EventCallback OnDismiss { get; set; }
+}

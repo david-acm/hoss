@@ -1,24 +1,43 @@
 @namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 @* Your cards in one row, in table order (trump first with both bars in it). While you may play, a tap on
    a playable card selects it and a second tap plays it; a tap on a card you can't play shows the hint
-   (standard) or does nothing (guided: those cards are faded, lowered and locked). *@
+   (standard) or does nothing (guided: those cards are faded, lowered and locked). Before your turn (Early) the same
+   cards are grayed out and a tap only chooses a card, or lets it go: it is played on your turn.
+   With OrderChanged the cards can be moved: dragged (wwwroot/hoss-hand-drag.js; a drag never taps), or without a pointer
+   through HandPlaces, which only a keyboard or a screen reader finds. *@
 
-<div class="hand @(Playable is null ? "" : "active")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
-  @foreach (var (card, i) in HandOrder.Sort(Cards, Trump).Select((c, i) => (c, i)))
+<div @ref="_hand" class="hand @(Playable is null || Early ? "" : "active") @(CanMove ? "movable" : "")" data-testid="hand" role="group" aria-label="@W.Table.YourHand">
+  @foreach (var (card, i) in Shown.Select((c, i) => (c, i)))
   {
-    <PlayingCard Card="card"
+    @* Keyed: a card keeps its element (its focus, its slide) wherever it moves in the hand. *@
+    <PlayingCard @key="card" Card="card"
                  Motion="@MotionOf(card)"
                  MotionIndex="@(Dealt ? i * Seat.Count + DealOrder : null)"
                  Trump="Trump"
                  PreviewTrump="PreviewTrump"
                  State="StateOf(card)"
+                 Early="Early"
                  Tag="@TagOf?.Invoke(card)"
                  Note="@NoteOf?.Invoke(card)"
                  Glow="@(Glow?.Contains(card) == true)"
-                 Hint="@(card == _hinted && !Guided ? Hint : null)"
+                 Hint="@HintOver(card)"
                  OnClick="@(Playable is null ? default(EventCallback<Card>) : EventCallback.Factory.Create<Card>(this, TapAsync))" />
   }
+  @if (CanMove)
+  {
+    @* Where the card in the air would land (the drag script places it). Always here, so a drag adds nothing to the hand. *@
+    <span class="slot" data-testid="hand-slot" aria-hidden="true"></span>
+  }
+  @* Read out only: Guided mode shows a lock, not a hint, on the card the suit led put back. On the page from the start, so a
+     screen reader is listening when it speaks. *@
+  <span class="says" role="status" data-testid="hand-says">@(Guided && _putBack is { } back ? W.Table.ChoicePutBack(CardText.Describe(back, Trump, W.Table), Hint ?? "").TrimEnd() : Says)</span>
 </div>
+@if (CanMove && Cards.Count > 1)
+{
+  <HandPlaces Cards="Shown" Trump="Trump" OnMove="move => OrderChanged.InvokeAsync(HandOrder.Move(Shown, move.Card, move.Place))" />
+}
 
 @code {
   /// <summary>The page's words.</summary>
@@ -26,6 +45,10 @@
   public Words W { get; set; } = Words.English;
 
   private Card? _hinted;
+
+  private IReadOnlyList<Card> Shown => HandOrder.Arrange(Cards, Trump, Order);
+
+  private bool CanMove => OrderChanged.HasDelegate;
 
   [Parameter, EditorRequired]
   public IReadOnlyList<Card> Cards { get; set; } = [];
@@ -37,9 +60,16 @@
   [Parameter]
   public Suit? PreviewTrump { get; set; }
 
-  /// <summary>The cards that may be played now; null while it isn't your turn (no taps).</summary>
+  /// <summary>The cards that may be played now, or chosen for your turn (<see cref="Early"/>); null when the hand takes no taps.</summary>
   [Parameter]
   public IReadOnlySet<Card>? Playable { get; set; }
+
+  /// <summary>
+  /// It isn't your turn yet: <see cref="Playable"/> is what you may choose for it. A tap chooses a card or lets it go and
+  /// never plays it, and the hand isn't marked as the control for a move.
+  /// </summary>
+  [Parameter]
+  public bool Early { get; set; }
 
   [Parameter]
   public bool Guided { get; set; }
@@ -70,6 +100,10 @@
   [Parameter]
   public string? Hint { get; set; }
 
+  /// <summary>The selected card's last tap came too early in your turn to play it: the card asks for another.</summary>
+  [Parameter]
+  public bool TapAgain { get; set; }
+
   /// <summary>LEARN TO PLAY: the cards that glow (the suggested card, or your trumps while the ladder shows).</summary>
   [Parameter]
   public IReadOnlySet<Card>? Glow { get; set; }
@@ -86,12 +120,84 @@
   [Parameter]
   public Card? Received { get; set; }
 
+  /// <summary>The order the player arranged the cards in, or null: the automatic one (<see cref="HandOrder"/>).</summary>
+  [Parameter]
+  public IReadOnlyList<Card>? Order { get; set; }
+
+  /// <summary>The player moved a card: the hand's cards in their new order. Without a handler the cards can't be moved.</summary>
+  [Parameter]
+  public EventCallback<IReadOnlyList<Card>> OrderChanged { get; set; }
+
+  /// <summary>Something about the hand to read out ("Your cards are back in the automatic order."), or null.</summary>
+  [Parameter]
+  public string? Says { get; set; }
+
+  /// <summary>hoss-hand-drag.js: a card was dropped in a new place; the cards' names as they lie now.</summary>
+  [JSInvokable]
+  public Task Arrange(string[] cards)
+  {
+    var order = cards.Select(name => Cards.FirstOrDefault(c => c.ToString() == name)).OfType<Card>().ToList();
+    return OrderChanged.InvokeAsync(HandOrder.Arrange(Cards, Trump, order));
+  }
+
+  private ElementReference _hand;
+  private IJSObjectReference? _drag;
+  private DotNetObjectReference<Hand>? _self;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender || !CanMove)
+      return;
+    try
+    {
+      await using var script = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-hand-drag.js");
+      _self = DotNetObjectReference.Create(this);
+      _drag = await script.InvokeAsync<IJSObjectReference>("attach", _hand, _self);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser (a lost circuit), or the hand has gone already: the cards stay in the automatic order.
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (_drag is not null)
+      {
+        await _drag.InvokeVoidAsync("dispose");
+        await _drag.DisposeAsync();
+      }
+    }
+    catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+    {
+      // The page is gone, and its listeners with it.
+    }
+    _self?.Dispose();
+  }
+
   private string? MotionOf(Card card) => card == Received ? "received" : Dealt ? "dealt" : null;
+
+  private string? HintOver(Card card) =>
+    TapAgain && card == Selected ? W.Table.TapAgain
+    : card == _hinted && !Guided ? Hint
+    : null;
+
+  // The card raised at the last drawing: when the suit led has just ruled it out, the hand says why it went down, by its
+  // hint, or in Guided mode, which shows none, to a screen reader (_putBack).
+  private Card? _raised;
+  private Card? _putBack;
 
   protected override void OnParametersSet()
   {
-    if (Playable is null)
+    if (Playable is null || _hinted is { } hinted && Playable.Contains(hinted))
       _hinted = null;
+    if (Playable is null || _putBack is { } back && Playable.Contains(back))
+      _putBack = null;
+    if (Playable is not null && _raised is { } dropped && Selected is null && Cards.Contains(dropped) && !Playable.Contains(dropped))
+      _hinted = _putBack = dropped;
+    _raised = Selected;
   }
 
   private CardState StateOf(Card card) => Playable switch
@@ -113,8 +219,8 @@
       return;
     }
 
-    _hinted = null;
-    if (card == Selected && OnPlay.HasDelegate)
+    _hinted = _putBack = null;
+    if (card == Selected && OnPlay.HasDelegate && !Early)
       await OnPlay.InvokeAsync(card);
     else if (card == Selected)
       await SelectedChanged.InvokeAsync(null);

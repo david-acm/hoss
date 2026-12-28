@@ -26,6 +26,9 @@ computation in their binary):
 - **Phase 1:** the viewer's `LegalPlays` and `LegalBids`, and the trick's `WinningSeat` (public, so in the push too).
   The app uses them and no longer computes playability, the bid pad's legality or the winning card itself; the legal set
   arrives with the view the player is looking at, so taps stay instant.
+  *Added 2026-12-26:* the viewer's `NextPlays`, the cards that will follow once their turn comes in the trick already led,
+  so the app grays out the others and offers an early choice while they wait. A field of its own, not `LegalPlays` sent
+  sooner: that one still means "you may play these now" to every build and to the load tool.
 - **Phase 2:** one call for a bot table, `POST /api/games/with-bots {name, level, team, learn?}`: create, seat, bots,
   ready, all or nothing, answered like `JoinGame` (with the seat token). PLAY WITH BOTS and LEARN TO PLAY use it; the
   old calls keep working for old builds. Its decider runs CreateGame's, JoinGame's, AddBot's and ReadyUp's deciders in

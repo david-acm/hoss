@@ -39,7 +39,7 @@ public sealed class ChaosPlayer : IAsyncDisposable
     Browser = browser ?? new ChaosBrowser();
     Http = new ClientHttpFaults(new ChaosIngress(server, outage));
     _http = new HttpClient(Http) { BaseAddress = ChaosIngress.BaseAddress };
-    Session = new GameSession(_http) { Name = name };
+    Session = new GameSession(new VisitClient(_http)) { Name = name };
     Hub = new ChaosHubClient(server, HubLog, outage);
     Memory = new SeatMemory(Browser);
     Session.Changed += OnSessionChanged;
@@ -216,7 +216,7 @@ public sealed class ChaosPlayer : IAsyncDisposable
         await AskPartnerAsync(new PartnerAsk(PartnerCardRequest.Skip, null), null);
         return "skip the swap";
       case GameStage.Exchanging:
-        var gift = v.SuggestedGift ?? v.Hand[0];
+        var gift = v.Swap.SuggestedGift ?? v.Hand[0];
         await GiveAsync(gift);
         return $"give {gift}";
       default:

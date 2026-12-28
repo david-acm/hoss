@@ -20,7 +20,7 @@ date) live in [`src/Hoss.Ui/Pages/Legal/OwnerDetails.cs`](../src/Hoss.Ui/Pages/L
 | Game history: seats, ready, deal, bids, trump, cards, tricks, scores, leaving/returning, bots, rematch | Every slice under `src/Hoss/Features` | Events in the `hoss-{id}` stream with Polecat's timestamp | As above (the public view) |
 | Rematch | `Rematch` | A new stream with the same names and seat-token hashes | As above |
 | Feedback: `Message` (≤ 1000 chars), `Category`, `Page` (path only: `FeedbackButton` drops `?` and `#`), `GameId`, `Stage`, `Theme`, `Viewport`, `UserAgent` (context clipped to 512 chars) | `SubmitFeedback` (`POST /api/feedback`) from `Layout/FeedbackButton` | `FeedbackEvents.V1.FeedbackSubmitted` in its own `feedback-{guid}` stream, with a timestamp. No name, no seat | The operator (read from the event store) |
-| Visit id with feedback: the random id of the visit (page load or app launch) a note was sent from | `GameSession.VisitId` (`Guid.NewGuid()`, never from the player, device or seat), sent as `X-Hoss-Visit` and in the feedback body | `FeedbackSubmittedV2.VisitId` in the note's `feedback-{id}` stream, kept with the note; shown in the owner's inbox | The owner (inbox) |
+| Visit id with feedback: the random id of the visit (page load or app launch) a note was sent from | `VisitClient.VisitId` (`Guid.NewGuid()`, never from the player, device or seat), sent as `X-Hoss-Visit` and in the feedback body | `FeedbackSubmittedV2.VisitId` in the note's `feedback-{id}` stream, kept with the note; shown in the owner's inbox | The owner (inbox) |
 | Wolverine envelopes (`GameChanged`, bot turns: game ids only) | outbox | Wolverine tables in `hoss`, transient | — |
 | ASP.NET Core Data Protection keys (random key material that protects the antiforgery cookie and Blazor's circuit state; nothing about a player) | `Keys/KeyStorage` (`src/Hoss/Keys`, #295) | `ProtectionKey` documents in `hoss`, one per key (a new one about every 90 days), so a restart keeps them | — |
 | Quick reactions (the `QuickReactions` flag): a fixed reaction id (`QuickReactions.All`: "nice", "oops", …) said from a seat | `GameHub.React` (`src/Hoss/Realtime/GameHub.cs`), from `Pages/Game.razor`'s fan; checked against the seat's token | **Not kept**: relayed at once to the game's SignalR group (every screen at the table, spectators too) as `ReactionSent` with the seat number, never stored, never logged. Only an in-memory "last reaction" time per game and seat (`ReactionThrottle`) for the 3 s limit | Everyone at the table, at that moment |
@@ -38,7 +38,7 @@ a note's text. Azure SQL's point-in-time backups (7 days, the default) still hol
 | Key | Kind | Code | Holds | Cleared |
 |---|---|---|---|---|
 | `hoss-seat` | localStorage | `src/Hoss.Ui/SeatMemory.cs` | `{gameId, playerId, name, token}`: the seat's token in clear, so the browser can keep playing | Game over or gone, "Forget it", or browser settings |
-| `hoss-name` | localStorage | `src/Hoss.Ui/PlayerMemory.cs` (written by `Pages/Home` after PLAY WITH FRIENDS / PLAY WITH BOTS / LEARN TO PLAY seat the player, and by `Pages/Lobby` after JOIN, and by `Pages/Home` when the player changes the name from its greeting; read by the home page to greet the player by it and fill the name field, and by the lobby to fill its name field) | the name this device last played under (the same text the player typed, which the game itself stores on the server) | Browser settings |
+| `hoss-name` | localStorage | `src/Hoss.Ui/PlayerMemory.cs` (written by `NewTable` for `Pages/Home` after PLAY WITH FRIENDS / PLAY WITH BOTS / LEARN TO PLAY seat the player, and for `Pages/Game` after "Play with your family" does, and by `Pages/Lobby` after JOIN, and by `Pages/Home` when the player changes the name from its greeting; read by the home page to greet the player by it and fill the name field, and by the lobby to fill its name field) | the name this device last played under (the same text the player typed, which the game itself stores on the server) | Browser settings |
 | `hoss-way-in` | localStorage | `src/Hoss.Ui/PlayerMemory.cs` (written with `hoss-name`; read once a visit by `Layout/VisitKeeper`) | one word: `bots` (PLAY WITH BOTS or LEARN TO PLAY), `friends` (PLAY WITH FRIENDS, or "Play with your family" on the game-won screen) or `joined` (sat down in someone else's lobby, by code or link); reported once a visit as the usage event `LastWayBots` / `LastWayFriends` / `LastWayJoined` (none when the key is absent); no player data | Browser settings |
 | `hoss-device` | localStorage | `src/Hoss.Ui/PlayerMemory.cs` (`RecallDeviceAsync`: read, or made and written, at the start of every visit by `Layout/VisitKeeper`) | a random GUID, made from nothing about the player or the device; sent as `X-Hoss-Device` with every API call (the telemetry's `user_Id`, to count distinct devices a day) | Browser settings (a new one is made next visit) |
 | `hoss-bot-level` | localStorage | `src/Hoss.Ui/BotLevelMemory.cs` | `Easy` or `Medium`: the level picked last in the bot level sheet (landing page's PLAY WITH BOTS, lobby's + ADD BOT), marked LAST TIME | Browser settings |
@@ -46,12 +46,12 @@ a note's text. Azure SQL's point-in-time backups (7 days, the default) still hol
 | `hoss-whats-new` | localStorage | `src/Hoss.Ui/WhatsNewMemory.cs` (written by `Components/WhatsNewList` when the notes are shown, and by the landing page when its "New since you last played" card is dismissed) | the ids of the newest day's release notes seen, space-separated (e.g. `2026-12-14-celebrations 2026-12-14-swap-asks-trump`); no player data | Browser settings |
 | `hoss-reaction-hint` | localStorage | `src/Hoss.Ui/ReactionHintMemory.cs` (read and written by `Pages/Game.razor`; only with the `QuickReactions` flag on) | the word `shown`: the reaction fan has peeked out of the player's badge once on this device (early in the first game where they can react), so it never does again; no player data | Browser settings |
 | `hoss-theme` | localStorage | `src/Hoss.Ui/Theme/HossThemeProvider.razor` | `wood` or `neon` | Browser settings |
-| `hoss-records` | localStorage | `src/Hoss.Ui/Records/RecordMemory.cs` (written by `Components/GameWon` when a seated player's finished game is shown, and by the landing page when the remembered game turns out finished; read by `Components/RecordsSheet`); only with the `Records` flag on | the player's record on this device, folded by the pure `Records/RecordBook` from the finished games' own views: `{played, won, hossesCalled, hossesMade, doubleHossesCalled, doubleHossesMade, setsOnThem, bestComeback, streak, longestStreak, feats:[...], counted:[game codes]}`. No name, no seat token; never sent to the server | Browser settings (deleting the app) |
+| `hoss-records` | localStorage | `src/Hoss.Ui/Records/RecordMemory.cs` (written by `Records/GameRecord` for `Components/GameWon` when a seated player's finished game is shown, and by the landing page when the remembered game turns out finished; read by `Components/RecordsSheet`); only with the `Records` flag on | the player's record on this device, folded by the pure `Records/RecordBook` from the finished games' own views: `{played, won, hossesCalled, hossesMade, doubleHossesCalled, doubleHossesMade, setsOnThem, bestComeback, streak, longestStreak, feats:[...], counted:[game codes]}`. No name, no seat token; never sent to the server | Browser settings (deleting the app) |
 | `hoss-update-dismissed` | localStorage, **iOS app only** | `src/Hoss.Ui/AppVersionMemory.cs` (read and written by `Layout/AppVersionPrompt`) | the recommended version the player dismissed, e.g. `1.3.0`; no player data; never sent | Deleting the app |
 | `hoss-features` | localStorage, **iOS app only** | `src/Hoss.Ui/FeatureMemory.cs` (written by `Layout/FeatureFlagsKeeper` when `FeatureFetch.FromApi`) | `{"Music":bool,"HardBot":bool,...}`: the feature flags the app last read from `GET /api/features` (docs/feature-flags.md), so it opens offline with them; no player data. The website never writes it (the server keeps the flags) | Deleting the app |
 | `hoss-rating` | localStorage | `src/Hoss.Ui/ReviewAsk.cs` (only in the iOS app with `RatingPrompt` on) | how many games this device finished, the codes of the last few counted (so none counts twice) and the device-local date the App Store rating prompt was last asked for; when it is asked for, the usage event `RatingAsked` is sent; no player data | Browser settings (deleting the app) |
 | `hoss-supporter` | localStorage | `src/Hoss.Ui/SupporterMemory.cs` (written after a completed optional tip) | the word `true`: this device unlocked the cosmetic Supporter card back; no tip amount or Apple transaction id | Browser settings (deleting the app) |
-| `hoss-tip-prompt` | localStorage | `src/Hoss.Ui/TipPromptMemory.cs` (read and written by `Components/GameWon` after a team win; only with the `TipJar` flag on) | `{v, winsSinceShown, shownCount, lastShownAt, lastCountedGame}`: win counter, how many times the game-won SUPPORT button has been shown, the device-local date (`YYYY-MM-DD`) it was last shown, and the last game code counted so it is never counted twice; no player data, never sent to the server | Browser settings (deleting the app) |
+| `hoss-tip-prompt` | localStorage | `src/Hoss.Ui/TipPromptMemory.cs` (read and written by `SupportOffer` for `Components/GameWon` after a team win; only with the `TipJar` flag on) | `{v, winsSinceShown, shownCount, lastShownAt, lastCountedGame}`: win counter, how many times the game-won SUPPORT button has been shown, the device-local date (`YYYY-MM-DD`) it was last shown, and the last game code counted so it is never counted twice; no player data, never sent to the server | Browser settings (deleting the app) |
 
 **Read, never kept or sent:** with the `Spanish` flag on and no language picked, `Layout/LanguageProvider` reads the
 browser's preferred languages (`navigator.languages`, in `wwwroot/hoss-language.js`) once per visit to choose English or
@@ -63,7 +63,7 @@ Spanish. Nothing about it is stored, logged or sent to the server.
 
 Not stored: Guided and Reactions (`GameSettings`) are per circuit and reset on reload. No other sessionStorage, no
 IndexedDB, no `document.cookie` in our code. `hoss-feedback.js` (sounds synthesized in the page, vibration; no audio files, nothing fetched) and `hoss-card-motion.js`
-(measuring seats) send nothing. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
+(measuring seats) send nothing; nor does `hoss-hand-drag.js` (arranging your cards): the order is kept by the page alone and stored nowhere. `hoss-music.js` (the Music switch, on by default) fetches one of two music files,
 `/_content/Hoss.Ui/music/<tune>.ogg` or `.m4a`, from Hoss's own server (in the iOS app, from the app's own bundle),
 only while Music is on and only after the player's first tap (the browser's rule for audio); the request carries nothing about the player, and the files are our own renders (`tools/music`). What's new (the release notes, `release-notes/*.md`) is built into `Hoss.Ui` at build
 time: showing it calls no server, on the web or in the iOS app. The lobby's INVITE and COPY LINK (`Components/InviteLinks`) hand the table's link
@@ -90,11 +90,11 @@ Insights browser script.
   `NewGameId`, `PlayerLeft` + `Seat`, `BotTookSeat` + `Seat`/`Level`, `PlayerReturned` + `Seat`, `FeedbackSubmitted` +
   `Category`/`GameId`/`Stage`/`FeedbackId`/`VisitId`, the note's random id, which links the line to the stored note). **Never a player's name, never the
   feedback text** (pinned by `Hoss.WebTests/Telemetry/DomainLogShould`).
-- **The visit id** (`X-Hoss-Visit`, made per page load or app launch by `GameSession`, kept in no storage): on request
+- **The visit id** (`X-Hoss-Visit`, made per page load or app launch by `VisitClient`, kept in no storage): on request
   spans (`hoss.visit_id`, `microsoft.session.id`, i.e. `session_Id`), on the milestone and usage customEvents (`VisitId`, `session_Id`) and on the
   feedback line. Random, never derived from the player, the device or the seat.
 - **The device id** (`X-Hoss-Device`, `Hoss.Shared/Features/Usage/Device`; made the first time a visit starts and kept in
-  localStorage `hoss-device` by `PlayerMemory.RecallDeviceAsync`, handed to `GameSession.UseDevice` by `Layout/VisitKeeper`):
+  localStorage `hoss-device` by `PlayerMemory.RecallDeviceAsync`, handed to `VisitClient.UseDevice` by `Layout/VisitKeeper`):
   sent with every API call from then on; the host's `UseHossVisits` puts it on request spans (`enduser.pseudo.id`, i.e.
   `user_Id`) and runs the request from it (`VisitScope.CurrentDevice`), so `HossLogProcessor` stamps it on the milestone
   and usage customEvents (`user_Id`). Random, never derived from the player or the device; not stored with feedback or in
@@ -106,7 +106,7 @@ Insights browser script.
   `AppVisit` once a visit in the iOS app; `LastWayBots`/`LastWayFriends`/`LastWayJoined` once a visit from `hoss-way-in`)
   and the visit id. No free text,
   no name, seat or game; rate-limited (60 a minute per visit); logged as `Hoss.Telemetry.UsageLog` (customEvent
-  `Hoss.<Usage>`), **never stored** in the database. Sent from `GameSession` on the web and in the iOS app.
+  `Hoss.<Usage>`), **never stored** in the database. Sent from `VisitUsage` on the web and in the iOS app.
 - **Blazor spans** (.NET 10's `Microsoft.AspNetCore.Components*` sources and meters): circuits, page navigations (route
   template) and the component and handler a click ran; never what a field contained.
 - **A move's traceparent** on the `GameChanged` push (`GameResponse.TraceParent`, a W3C trace id, nothing about the
@@ -152,10 +152,11 @@ server and telemetry holds for it too. What differs:
   tap is needed either.
 - **Apple's privacy manifest** (`Platforms/iOS/Resources/PrivacyInfo.xcprivacy`) declares Other User Content (the name),
   Gameplay Content (moves), Customer Support (feedback), purpose App Functionality; Other Diagnostic Data and
-  Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above) and Device ID (the device id above), purpose Analytics; each not linked to the user and
-  not used for tracking. The App Store Connect answers are a draft in
-  [`ios-release.md`](ios-release.md#app-privacy-draft-for-the-owner-not-submitted) that names the same types
-  (`tests/Hoss.UiTests/Legal/PrivacyManifestShould` keeps the two in step); the owner submits them.
+  Performance Data (server telemetry and its timings), purposes App Functionality and Analytics; and Product Interaction (the usage events above) and Device ID (the device id above), purpose Analytics.
+  The last four are declared linked to the user (the telemetry keeps the device id beside a game and seat, and the
+  database keeps the name typed for that seat); the first three are not. None is used for tracking. The App Store Connect answers, published by the owner on 2026-12-23, are in
+  [`ios-release.md`](ios-release.md#app-privacy-published) that names the same types
+  (`tests/Hoss.UiTests/Legal/PrivacyManifestShould` keeps the two in step); the owner publishes any change.
 
 ## Third parties
 

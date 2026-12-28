@@ -58,6 +58,31 @@ public sealed class SettingsSheetShould : UiTest
   }
 
   [Fact]
+  public void ReportTheSupportSheetOpenedFromTheSettings()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+
+    Sheet().Find("[data-testid=support-hoss]").Click();
+
+    Api.Usage.Should().Equal(("TipSheetOpened", null));
+  }
+
+  [Fact]
+  public void TakeTheFocusBackWhenTheSupportSheetCloses()
+  {
+    Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });
+    var cut = Sheet();
+    cut.Find("[data-testid=support-hoss]").Click();
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2);   // the settings as they opened, then the support sheet
+
+    cut.Find("[data-testid=close-support]").Click();
+
+    JSInterop.VerifyFocusAsyncInvoke(calledTimes: 3);
+    cut.Find("[data-testid=settings-sheet]").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+    _closed.Should().Be(1, "Escape reaches the settings again");
+  }
+
+  [Fact]
   public void SwitchSoundOffFromOn()
   {
     var cut = Sheet();

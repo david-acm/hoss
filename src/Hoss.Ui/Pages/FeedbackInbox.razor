@@ -1,7 +1,7 @@
 @page "/feedback-inbox"
 @using System.Globalization
 @using Hoss.Features.FeedbackInbox
-@inject GameSession Session
+@inject FeedbackClient Feedback
 @inject IJSRuntime JS
 @inject TimeProvider Clock
 
@@ -108,7 +108,7 @@ else if (_shut)
 
   private async Task LoadAsync(int page)
   {
-    if (await Session.ReadFeedbackInboxAsync(_key!, page, _category) is { } inbox)
+    if (await Feedback.ReadFeedbackInboxAsync(_key!, page, _category) is { } inbox)
       _inbox = inbox;
     else
       Shut();

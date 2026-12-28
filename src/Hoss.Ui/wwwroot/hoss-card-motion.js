@@ -3,7 +3,7 @@
 // sees those elements the moment Blazor inserts them (a MutationObserver runs before the browser paints),
 // measures where the card really comes from or goes to — your hand card, a seat's card backs or badge —
 // writes that into the CSS variables the animations use, and arms them (data-armed). It also slides your
-// remaining hand cards together when one leaves (FLIP), and jolts the felt when the right bar slams down on it
+// hand cards to their new places when one leaves or their order changes (FLIP), and jolts the felt when the right bar slams down on it
 // (data-slam). Timings are the theme's --hoss-motion-* tokens.
 (() => {
   const handCards = '[data-testid=hand] > [data-testid^="card-"]';
@@ -63,41 +63,6 @@
     felt.animate([at(0, 0), at(0, 1), at(-.7, -.45), at(.5, .3), at(-.25, -.1), at(0, 0)], { duration, delay, easing: 'ease-out' });
   }
 
-  function winnerBadge(place) {
-    if (place === 'bottom')
-      return shown(document.querySelector('[data-testid=my-badge]'));
-    return shown(document.querySelector(`[data-testid=table-seat-${place}] [data-testid^="seat-badge-"]`));
-  }
-
-  function celebrateWinnerBadge(layer) {
-    const place = layer.dataset.collectTo;
-    const badge = winnerBadge(place);
-    if (!badge) return;
-    const delay = parseFloat(getComputedStyle(layer).getPropertyValue('--collect-delay')) || 0;
-    const collectMs = parseFloat(token('trick-collect')) || 0;
-    const arriveAt = reduced.matches ? delay : delay + collectMs;
-    const plusText = layer.dataset.trickPlus || '+1 TRICK';
-
-    setTimeout(() => {
-      if (reduced.matches) {
-        badge.setAttribute('data-trick-won', 'reduced');
-        setTimeout(() => badge.removeAttribute('data-trick-won'), 680);
-        return;
-      }
-      badge.setAttribute('data-trick-won', 'pop');
-      const plus = document.createElement('span');
-      plus.className = 'trick-plus';
-      plus.setAttribute('data-testid', 'trick-plus');
-      plus.setAttribute('aria-hidden', 'true');
-      plus.textContent = plusText;
-      badge.appendChild(plus);
-      setTimeout(() => {
-        badge.removeAttribute('data-trick-won');
-        plus.remove();
-      }, 680);
-    }, arriveAt);
-  }
-
   function collect(layer) {
     const area = centre(layer.getBoundingClientRect());
     const target = seat(layer.dataset.collectTo);
@@ -125,22 +90,36 @@
       }
     });
     layer.setAttribute('data-armed', '');
-    celebrateWinnerBadge(layer);
   }
 
-  // Your hand after a card left it: each card starts where it was and slides into its new place.
-  function closeGap() {
+  // The "+1 TRICK" on its way to the race for the bid (Components/TrickRace) starts from the middle of the felt: how far up
+  // that is from the bar, in the zoomed score strip's own pixels.
+  function drop(plus) {
+    const felt = plus.closest('[data-testid=table]');
+    if (!felt || !felt.offsetHeight) return;
+    const zoom = parseFloat(getComputedStyle(plus).getPropertyValue('--hoss-zoom')) || 1;
+    plus.style.setProperty('--rise', px(felt.offsetHeight / 2 / zoom));
+  }
+
+  // Your hand after its cards changed places: each card starts where it was (its left edge, and how far off its row) and
+  // slides to where it lies now. hoss-hand-drag.js calls it too, for a hand it held.
+  function slideHand(from) {
     if (reduced.matches) return;
     const duration = parseFloat(token('hand-close')) || 0;
     const easing = token('card-ease') || 'ease-out';
     document.querySelectorAll(handCards).forEach(card => {
-      const before = handRects.get(card.dataset.testid);
+      const before = from.get(card.dataset.testid);
       if (!before) return;
       const dx = before.left - card.getBoundingClientRect().left;
-      if (Math.abs(dx) > .5)
-        card.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration, easing });
+      const dy = before.dy ?? 0;
+      if (Math.abs(dx) > .5 || dy)
+        card.animate([{ translate: dy ? `${dx}px ${dy}px` : `${dx}px 0` }, { translate: '0 0' }], { duration, easing });
     });
   }
+  window.hossMotion.slideHand = from => {
+    slideHand(from);
+    rememberHand();
+  };
 
   function rememberHand() {
     handRects.clear();
@@ -155,8 +134,10 @@
     // An element can be added and inside another added one in the same batch: each is armed once.
     new Set(added.flatMap(n => within(n, '[data-collect-to]:not([data-armed])'))).forEach(collect);
     new Set(added.flatMap(n => within(n, '[data-arrive-from]:not([data-armed])'))).forEach(arrive);
-    if (records.some(r => r.removedNodes.length > 0 && r.target.nodeType === 1 && r.target.matches('[data-testid=hand]')))
-      closeGap();
+    new Set(added.flatMap(n => within(n, '[data-testid=trick-plus]'))).forEach(drop);
+    // A card left the hand, or they lie in another order. A hand being dragged is the drag's to settle (hoss-hand-drag.js).
+    if (records.some(r => r.removedNodes.length > 0 && r.target.nodeType === 1 && r.target.matches('[data-testid=hand]') && !r.target.hasAttribute('data-dragging')))
+      slideHand(handRects);
     rememberHand();
   }).observe(document.documentElement, { childList: true, subtree: true });
 

@@ -6,7 +6,7 @@ public enum CardState
   /// <summary>Shown normally (playable now, or not your turn).</summary>
   Normal,
 
-  /// <summary>Raised with the ring: the next PLAY (or a second tap) plays it.</summary>
+  /// <summary>Raised with the ring: on your turn the next PLAY (or a second tap) plays it; before it, the card chosen for it.</summary>
   Selected,
 
   /// <summary>Raised with the secondary ring: the card the lone player gives up in a Hoss swap.</summary>

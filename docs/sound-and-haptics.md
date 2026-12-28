@@ -133,6 +133,8 @@ same 10, 120, 10 ms tick-tock (two selection ticks in the app).
   Crown drop (`crown`), with the label HOSS! / DOUBLE HOSS! / SET 'EM! / SWING!. It plays **first**, on the felt only
   (`Components/Celebration`, clipped to the felt's box), under 2 s (`--hoss-motion-celebrate`: 1.8 s wood, 1.5 s neon);
   the hand summary opens after it, and only on those hands. The hand's shout waits for it too.
+  When the next hand is dealt before the last trick has gone, it still plays, over the new deal, and only the summary is
+  dropped; once the table is further on than that deal's bidding, it is dropped too (`Table/CelebrationStage`).
 - **Game won**: Crown rain (`trophy`), Victory fan (`fan`) and Fireworks finale (`finale`), in the won screen's hero.
 - `wwwroot/hoss-celebrate.js` draws them (DOM + CSS transforms, theme colours only). **No flashes** (WCAG 2.3.1): nothing
   lights the whole screen, no bright full-area change. **A tap or key skips it** (a short fade) and the summary opens.
@@ -160,7 +162,7 @@ same 10, 120, 10 ms tick-tock (two selection ticks in the app).
   `navigator.vibrate`; in the iOS app it plays UIKit haptics (below).
 - Both are switches in the settings sheet (the gear in the top-right corner of every screen, `Layout/CornerBar`), and
   the corner's sound button mutes Sound and Music together in one tap and brings back what was on with the next
-  (`GameSettings.Mute`/`Unmute`; it shows muted while nothing is audible). Both off: `Game.razor` makes no call at all.
+  (`GameSettings.Mute`/`Unmute`; it shows muted while nothing is audible). Both off: `CuePlayer` makes no call at all.
 - **Audio unlock:** browsers start Web Audio only after a user gesture. With Sound on, the table tells the module so
   as it opens (`want(true)`; `want(false)` when the player turns Sound off), and the player's first tap or key then
   creates the `AudioContext` inside that gesture, so the first sound after it plays. The module never creates one
@@ -360,7 +362,7 @@ player's own control is the sound button in the top-right corner (or the Sound s
 ## Sounds per theme
 
 Each theme has its own set of the same thirteen cues (`cueSets` in `hoss-feedback.js`), chosen by the theme's name that
-`Game.razor` sends with every cue (`Themes.Current.Name`), so a theme changed at the table is heard from the next cue
+`CuePlayer` sends with every cue (`Themes.Current.Name`), so a theme changed at the table is heard from the next cue
 on. An unknown name plays the wooden table's set. The owner's choices (2026-12-14): keep the card sounds on wood, give
 the wooden table wood, brass and plucked strings in place of the beeps, and make neon "more arcade".
 
@@ -401,8 +403,12 @@ for every cue as it is scheduled, so music can duck under it; it returns the fun
 
 - `src/Hoss.Ui/Table/TableCues.cs`: the pure mapping (view before, view after, the theme's timings) → tones and
   buzzes, the shout mapping and the 40 ms merge rule. Unit-tested in `tests/Hoss.UiTests/Table/TableCuesShould.cs`.
-- `src/Hoss.Ui/Pages/Game.razor`: computes the cue where it computes the motion, and sends it after the render
-  (`OnAfterRenderAsync`), so the taps start with the animations they follow.
+- `src/Hoss.Ui/Table/NextCue.cs`: holds the cue of the last change until it is on screen, holds back the deal the pairing
+  reveal hides, and knows how long a taken trick is still being collected. `src/Hoss.Ui/Pages/Game.razor` calls it where it
+  computes the motion, and takes the cue after the render (`OnAfterRenderAsync`), so the taps start with the animations
+  they follow.
+- `src/Hoss.Ui/CuePlayer.cs`: sends a cue to `hoss-feedback.js`, behind the Sound and Vibration switches and with the
+  theme's cue set, and tells it whether sound is wanted.
 - `src/Hoss.Ui/wwwroot/hoss-feedback.js`: the synthesis (both themes' sets, `cueSets`) and the patterns; schedules each
   tone on the audio clock and each vibration with a timer, then vibrates through the browser or hands the pattern to the
   host's relay. `ThemeSoundsShould` (E2E) renders every cue of both sets offline and checks it sounds, ends, keeps its
@@ -417,7 +423,7 @@ iOS Safari and the app's WKWebView have no `navigator.vibrate`, so the browser p
 app (`src/Hoss.Shell`) plays the same patterns with UIKit's haptics instead, at the same moments and behind the same
 Vibration switch:
 
-- **One scheduler.** `Game.razor` sends the app exactly the cue it sends the web (`play(tones, buzzes, timbre)`), and
+- **One scheduler.** `CuePlayer` sends the app exactly the cue it sends the web (`play(tones, buzzes, timbre)`), and
   `hoss-feedback.js` schedules each pattern at its `at` on the same timers, with the same reduced-motion rule. Only the
   last step differs: when a host relay is registered (`useHost`), the module hands it each pattern as it is due instead
   of calling `navigator.vibrate`.

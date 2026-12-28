@@ -10,8 +10,7 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
 - **Teams.** Teams read "US" / "THEM", with your own team first. The game screens never say NS/EW. Show
   partner names where they fit.
 - **Top bar (phone).**
-  - Score block "GAME SCORE · FIRST TO 31 / ● US 18 · ○ THEM 24" (on a phone two short lines, "● US 18" over
-    "○ THEM 24", the caption left to the info sheet, so all the round buttons fit), plus a round 44 px ⓘ button
+  - "FIRST TO 31" (the score itself is on the felt, below), plus a round 44 px ⓘ button
     (aria-label "Game info") and, left of it in the same pill, a round exit button (aria-label "Leave game", only for a
     seated player in a game in play) that asks STAY / LEAVE in a centred dialog before the seat is given up.
   - The button pulls down a **game info sheet** with: the score with partners, hand number, dealer, trump,
@@ -67,13 +66,47 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     - the suit beside the winning bid ("bid 4 ♦") and in the summary line ("Cy bid 2 ♦ · took 6"), and with its glyph
       in the desktop side panel.
     - The suit asked needs no label: the led card's "LED", the follow hint and the dimmed cards say it.
-  - Bottom left: "TRICKS ● US 0 · ○ THEM 1 · NEED 4" ("NEED ALL 6" in a Hoss).
+  - **The score, along the felt's foot (owner's pick, Dec 26, 2026, from the mockups of four trick displays and four total
+    displays; it replaced the two lines in the top bar and "TRICKS ● US 0 · ○ THEM 1 · NEED 4").** `Components/ScoreStrip`,
+    in the same place at every stage:
+    - each team's total in its corner, ours on the left, theirs on the right, the team ahead with a lit rim;
+    - between them the hand as one bar of its six tricks (`Components/TrickRace`), from the bid being won until the next
+      deal: ours fill from our end (a dot), theirs from the other (a ring over stripes), and the bid is a line with a flag.
+      One line serves both teams, since six tricks are shared: the bidders make it by filling up to it, the defenders set
+      them by crossing it. The flag flies over the side that has to fill, "HOSS" at the very end;
+    - under the bar what is still needed, counting down: "WE NEED 2 MORE", "THEY NEED THE LAST 2", "WE MADE IT!", "SET!";
+    - a taken trick fills its cell as the cards reach the winner's seat, the hand's last trick included. Its "+1 TRICK", in
+      the team's colour, pops up in the middle of the trick and drops into that cell (owner, Dec 26, 2026; it used to float
+      over the winner's name).
+    - On a short felt (an iPhone SE) the words go and the flag stays; on a very short one, on an iPad held sideways (all but
+      the 13-inch) and on a small laptop the number sits on the line, and the side panel has the words.
+    - A bid that fails is slashed through on its flag, so it doesn't rest on a colour close to theirs.
 - **Unplayable cards.**
   - *Standard* (the default): the card stays in place with a light dim and a dashed edge. Tapping it shows
     a small inline hint ("Follow ♠") and plays nothing.
   - *Guided* (a switch in the sheet): the card is faded, lowered and locked.
 - **Playing a card.** Tap a card to select it, then confirm with the main button ("PLAY K♠"). Tapping the
   selected card again also plays it.
+- **Choosing a card before your turn** (owner, 2026-12-26: "gray out the ilegal cards as soon as the card is played";
+  "allow players to preselect the card before their turn, they still can only play at their turn though"). As soon as a
+  trick is led, the cards that won't follow are grayed out for everyone still to play to it, as they look on your turn.
+  While someone else is to play, a tap chooses a card (it rises, and PLAY names it but stays off) and a second tap lets it
+  go. A choice never plays itself: on your turn PLAY or a tap on the card plays it. Before a trick is led, and once you
+  have played to it, nothing is ruled out, so any card can be chosen; one the lead then rules out goes back down for good,
+  with the "Follow ♠" hint on it (a lock in Guided mode, and a line for screen readers).
+  - *Implementation choices (not owner decisions):* a tap on the chosen card in the first half second of your turn was most
+    likely meant for the moment before (to let the card go), so it neither plays the card nor undoes the choice: the card
+    says "Tap again" and the next tap plays it (PLAY has no such wait); nothing of a choice is sent
+    to the game's server commands, the hub or the other players; the partner sitting out a Hoss chooses nothing.
+- **Arranging your cards** (owner, 2026-12-27, #498, from two mockup videos: "build the drag straight away one"). A card in
+  your hand lifts as soon as the finger or mouse has moved a little, and the others make room. A drag never plays or chooses
+  a card; a tap works as before. RESET, a small pill at the right of the status line, shows only while your order differs
+  from the automatic one. Your order stays when trump is named (RESET then gives the trump-first order), goes with the next
+  deal, and is lost when the page reloads: nothing is stored or sent.
+  - *Implementation choices (not owner decisions):* a finger moves 10 px before the card lifts, a mouse 5; the card received
+    in a Hoss swap joins at the right end of an arranged hand (an untouched hand sorts it in, as before); where the
+    status line is short of room RESET is its icon alone; keyboard and screen readers get a button, "Arrange your cards", and a slider for each card,
+    out of sight otherwise.
 - **Hoss swap is one move.**
   - The ask defaults to the best trump ("ASK CY FOR THE BEST ♠"), so the lone player normally only taps the
     card to give up. One button confirms both: "ASK FOR BEST ♠ & GIVE UP 9♦". A quiet "Ask for something
@@ -85,12 +118,13 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
   - An expressive modal first: "WE MADE IT! +5" / "SET! −4" / the other team's result.
   - Then one short line ("You bid 4 · took 5"), the game score with this hand's change, and a single
     "NEXT HAND" button.
-  - A 5 s cool-down so everyone can read it: a thin bar runs down under the button, the dealer's NEXT HAND is disabled
+  - A 7 s cool-down so everyone can read it: a thin bar runs down under the button, the dealer's NEXT HAND is disabled
     until it has, and the players who wait read "Dee can deal in a moment" (CONTINUE still closes their own summary at
-    once). Bots deal after it (`Bots:DealDelay`, 7 s from the scored hand).
+    once). Bots deal after it (`Bots:DealDelay`, 15 s from the scored hand).
   - It closes by itself on every screen when the next hand is dealt (a quick fade), so a player still reading it sees
-    the deal instead of coming back to bidding already under way. A summary the deal overtakes before it opened (the
-    last trick or a big win's celebration still on the felt) never opens.
+    the deal instead of coming back to bidding already under way. The table's own DEAL is off until the summary opens
+    (#515), so a quick tap can't deal it away. A summary the deal still overtakes before it opened (an older app's
+    dealer, a slow connection) never opens.
   - With reduced motion: no burst, no shake, no count-up; it still fades out on the deal.
 - **Wording.** No teaching or explainer sentences on game screens; the rules live only in the sheet's "How
   Hoss works". Short state lines are fine ("Everyone passed. You must bid."). Two exceptions, both owner decisions of

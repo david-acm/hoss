@@ -14,7 +14,7 @@ namespace Hoss.WebTests.Harness.Chaos;
 
 /// <summary>
 /// The part of a game every seat sees alike and only the server decides: everything in a <see cref="GameResponse"/>
-/// except what is the viewer's own (<see cref="GameResponse.Hand"/>, <see cref="GameResponse.ReceivedCard"/>, its legal plays and bids) (stage, whose
+/// except what is the viewer's own (<see cref="GameResponse.Hand"/>, <see cref="GameResponse.ReceivedCard"/>, its legal and next plays, its bids) (stage, whose
 /// move, bids, trump, the trick, tricks taken, scores, winner, seats, history, ...), and the stream
 /// <see cref="Version"/> it was read at. Two views are the same table when these are equal. While several players answer a Hoss,
 /// each reads their own seat as the current one: <see cref="GameResponse.AskedSeats"/> is what every seat sees alike.
@@ -22,7 +22,7 @@ namespace Hoss.WebTests.Harness.Chaos;
 public sealed record SharedView(long Version, string Table)
 {
   public static SharedView Of(GameResponse view) =>
-    new(view.Version, JsonSerializer.Serialize(view with { Hand = [], ReceivedCard = null, LegalPlays = [], LegalBids = [],
+    new(view.Version, JsonSerializer.Serialize(view with { Hand = [], ReceivedCard = null, LegalPlays = [], NextPlays = [], LegalBids = [],
       CurrentSeat = view.AskedSeats.Count > 1 ? null : view.CurrentSeat }, JsonSerializerOptions.Web));
 
   public override string ToString() => $"v{Version} {Table}";

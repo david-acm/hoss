@@ -2,12 +2,13 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject GameSession Session
+@inject VisitUsage Usage
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
+@inject NewTable Tables
 @inject ReleaseNotes Notes
 @inject WhatsNewMemory SeenNotes
 @inject FeatureFlags Flags
-@inject GameSettings Settings
 @inject RecordMemory Records
 @inject PlayerMemory Player
 @inject Greeter Greeter
@@ -23,7 +24,7 @@
 
 @* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
    rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
-<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.Count > 0 ? "news-shown" : "") @(_showAppStore ? "has-app-store" : "") @TypingClass" @ref="_landing">
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.New.Count > 0 ? "news-shown" : "") @(_showAppStore ? "has-app-store" : "") @TypingClass" @ref="_landing">
   <h1 class="logo"><Logo /></h1>
   <p class="tagline">@W.Landing.Tagline</p>
 
@@ -56,24 +57,10 @@
     </section>
   }
 
-  @if (_resume is null && _news.Count > 0)
+  @if (_news.New.Count > 0)
   {
-    @* New since you last played: once, in the fan's place, while this device has not seen the newest notes. *@
-    <section class="news" data-testid="whats-new-card" aria-labelledby="news-title">
-      <div class="news-head">
-        <h2 class="news-title" id="news-title">@W.Landing.NewSince</h2>
-        <button type="button" class="news-dismiss" aria-label="@W.Landing.DismissNews" data-testid="whats-new-dismiss" @onclick="DismissNewsAsync">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
-      </div>
-      <button type="button" class="news-open" data-testid="whats-new-open" @onclick="OpenWhatsNew">
-        <span class="news-headline" data-testid="whats-new-headline">@_news[0].Title@if (_news.Count > 1)
-        {
-          <span class="news-more">&nbsp;@W.Landing.More(_news.Count - 1)</span>
-        }</span>
-        <svg class="news-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-      </button>
-    </section>
+    @* In the fan's place, and never beside the way back to a game (OnInitializedAsync). *@
+    <WhatsNewCard Notes="_news.New" OnOpen="_news.OpenList" OnDismiss="_news.DismissAsync" />
   }
   else
   {
@@ -195,12 +182,12 @@
     {
       @* First, with a heart: on a phone it takes a row of its own above the quiet links (its dot hidden), so no row ends
          on a dot; with room (from 720px) the foot is one row again. *@
-      <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="OpenSupport"><SupportHeart />@W.Settings.SupportHoss</button>
+      <button type="button" class="whats-new-link support-hoss-link" data-testid="support-hoss-landing" @onclick="() => _support.OpenAndReport()"><SupportHeart />@W.Settings.SupportHoss</button>
       <span class="foot-dot support-dot" aria-hidden="true">·</span>
     }
-    @if (Notes.Shown(Flags).All.Count > 0)
+    @if (_news.HasNotes)
     {
-      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="OpenWhatsNew">@W.Landing.WhatsNew</button>
+      <button type="button" class="whats-new-link" data-testid="whats-new-link" @onclick="_news.OpenList">@W.Landing.WhatsNew</button>
       <span class="foot-dot" aria-hidden="true">·</span>
     }
     @if (Flags.IsOn(HossFeatures.Records))
@@ -215,9 +202,9 @@
   </footer>
 </div>
 
-@if (_whatsNew)
+@if (_news.ListOpen)
 {
-  <WhatsNewSheet OnClose="() => _whatsNew = false" />
+  <WhatsNewSheet OnClose="_news.CloseList" />
 }
 
 @if (_records && Flags.IsOn(HossFeatures.Records))
@@ -225,7 +212,7 @@
   <RecordsSheet OnClose="() => _records = false" />
 }
 
-<SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
+<SupportSheet @ref="_support" />
 
 @if (_resume is { } going)
 {
@@ -278,32 +265,17 @@
   private bool _editingName;
   private bool _focusName;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
-  private IReadOnlyList<ReleaseNote> _news = [];
-  private IReadOnlySet<string>? _seenNotes;
-  private bool _newsDone;
-  private bool _whatsNew;
+  private LandingNews _news = null!;
   private bool _records;
-  private bool _supportOpen;
+  private SupportSheet _support = null!;
 
   private bool ShowSupport => Flags.IsOn(HossFeatures.TipJar) && Tips.Available;
 
-  private Task OpenSupport()
-  {
-    _supportOpen = true;
-    _ = Session.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
-    return Task.CompletedTask;
-  }
-
-  private Task CloseSupport()
-  {
-    _supportOpen = false;
-    StateHasChanged();
-    return Task.CompletedTask;
-  }
   private bool _showAppStore;
 
   protected override async Task OnInitializedAsync()
   {
+    _news = new LandingNews(Notes, Flags, SeenNotes);
     Flags.Changed += OnFlagsChanged;
     await RecallTheGameAsync();
     if (await Player.RecallNameAsync() is { } name)
@@ -312,21 +284,15 @@
         Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
       _greeting = Greeter.Pick(W.Landing.Greetings);   // once a page: a re-render says the same line
     }
-    // New since you last played: only without a way back to a game (one card at a time), and only on a device that
-    // can remember the card was seen (WhatsNewMemory), so it is offered once.
-    if (_resume is null && Notes.All.Count > 0)
-      _seenNotes = await SeenNotes.RecallAsync();
-    FindNews();
+    // New since you last played: only without a way back to a game (one card at a time).
+    if (_resume is null)
+      await _news.RecallAsync();
   }
-
-  /// <summary>The notes for the card: those shown now (a note behind a flag that is off is not) this device has not seen.</summary>
-  private void FindNews() =>
-    _news = _newsDone || _resume is not null || _seenNotes is null ? [] : Notes.Shown(Flags).NewSince(_seenNotes);
 
   /// <summary>A flag switched on can bring a note (and the card) in; switched off, take it away.</summary>
   private void OnFlagsChanged() => _ = InvokeAsync(() =>
   {
-    FindNews();
+    _news.Find();
     StateHasChanged();
   });
 
@@ -377,21 +343,6 @@
     _resume = (seat, game);
     if (string.IsNullOrWhiteSpace(Session.Name))
       Session.Name = seat.Name;
-  }
-
-  /// <summary>What's new: the sheet opens and the card is done (the sheet's list remembers the notes as seen).</summary>
-  private void OpenWhatsNew()
-  {
-    _newsDone = true;
-    _news = [];
-    _whatsNew = true;
-  }
-
-  private async Task DismissNewsAsync()
-  {
-    _newsDone = true;
-    _news = [];
-    await SeenNotes.RememberAsync(Notes.Shown(Flags).SeenMark);
   }
 
   /// <summary>Where the game is, in a few words: "Hand 3 · bidding".</summary>
@@ -575,27 +526,10 @@
     return false;
   }
 
-  /// <summary>A new table with this person seated on US, then its lobby (where the code and the invite are).</summary>
   private async Task PlayWithFriendsAsync()
   {
-    if (!await NamedAsync())
-      return;
-    _busy = true;
-    try
-    {
-      if (await Session.PlayWithFriendsAsync() is { } gameId)
-      {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
-        await Player.RememberAsync(Session.Name, WayIn.Friends);
-        Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
-      }
-      else if (Session.Full != FullTables.None)
-        _turnedAway = PlayWithFriendsAsync;
-    }
-    finally
-    {
-      _busy = false;
-    }
+    if (await NamedAsync())
+      await OpenAsync(Tables.WithFriendsAsync, again: PlayWithFriendsAsync);
   }
 
   private async Task AskTheLevelAsync()
@@ -604,52 +538,31 @@
       _askingLevel = true;
   }
 
-  /// <summary>A table of three <paramref name="level"/> bots (partner and both opponents), straight to the cards.</summary>
-  private async Task PlayWithBotsAsync(BotLevel level)
+  private Task PlayWithBotsAsync(BotLevel level)
   {
     _askingLevel = false;
-    _busy = true;
-    try
-    {
-      if (await Session.PlayWithBotsAsync(level) is { } gameId)
-      {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
-        await Player.RememberAsync(Session.Name, WayIn.Bots);
-        Session.MarkJustStarted(gameId);
-        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
-      }
-      else if (Session.Full != FullTables.None)
-        _turnedAway = () => PlayWithBotsAsync(level);
-    }
-    finally
-    {
-      _busy = false;
-    }
+    return OpenAsync(() => Tables.WithBotsAsync(level), again: () => PlayWithBotsAsync(level));
   }
 
-  /// <summary>
-  /// LEARN TO PLAY: an Easy bot table (one call, the server seats the lesson) opened as a one-hand lesson, the coach's bubbles
-  /// on (<c>learn=true</c>) and Guided on, so the cards you can't play are faded. It is a real game: after the lesson it
-  /// plays on as one.
-  /// </summary>
+  /// <summary>LEARN TO PLAY.</summary>
   private async Task LearnAsync()
   {
     if (!await NamedAsync())
       return;
+    _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
+    await OpenAsync(Tables.ForALessonAsync, again: LearnAsync);
+  }
+
+  /// <summary>Goes to the new table; when the server's tables are full, holds <paramref name="again"/> for TRY AGAIN.</summary>
+  private async Task OpenAsync(Func<Task<string?>> open, Func<Task> again)
+  {
     _busy = true;
     try
     {
-      _ = Session.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
-      if (await Session.LearnToPlayAsync() is { } gameId)
-      {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
-        await Player.RememberAsync(Session.Name, WayIn.Bots);   // a lesson is a bot table too
-        Settings.SetGuided(true);
-        Session.MarkJustStarted(gameId);
-        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
-      }
+      if (await open() is { } table)
+        Navigation.NavigateTo(table);
       else if (Session.Full != FullTables.None)
-        _turnedAway = LearnAsync;
+        _turnedAway = again;
     }
     finally
     {
@@ -685,7 +598,7 @@
 
   private Task JoinByCodeAsync(int code)
   {
-    _ = Session.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
+    _ = Usage.SendUsageAsync(UsageEvent.JoinByCode);   // the code join, told apart from an invite link (docs/telemetry.md)
     _typing = Typing.None;   // the landing comes back as it was, should the lobby send the player back
     Navigation.NavigateTo($"/games/{code}");
     return Task.CompletedTask;

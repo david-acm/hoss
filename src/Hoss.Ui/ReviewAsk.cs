@@ -16,7 +16,7 @@ namespace Hoss.Ui;
 /// codes of the last few counted (so none counts twice), and the device-local date of the last ask. Best effort: without
 /// storage nothing is counted and nothing is asked.
 /// </summary>
-public sealed class ReviewAsk(ReviewHook host, IJSRuntime js, TimeProvider clock, FeatureFlags flags, GameSession session)
+public sealed class ReviewAsk(ReviewHook host, IJSRuntime js, TimeProvider clock, FeatureFlags flags, VisitUsage usage)
 {
   public const string StorageKey = "hoss-rating";
 
@@ -77,7 +77,7 @@ public sealed class ReviewAsk(ReviewHook host, IJSRuntime js, TimeProvider clock
     {
       // The host could not show the prompt; the game goes on.
     }
-    await session.SendUsageAsync(UsageEvent.RatingAsked);
+    await usage.SendUsageAsync(UsageEvent.RatingAsked);
     return true;
   }
 

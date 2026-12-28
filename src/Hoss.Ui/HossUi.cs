@@ -45,7 +45,11 @@ public static class HossUi
     // One connection pool for every session of the process, as IHttpClientFactory gave the web host; that package needs
     // the ASP.NET Core shared framework, which an iOS app doesn't have. HttpClientHandler is each platform's own stack.
     services.TryAddSingleton<HttpMessageHandler>(_ => new HttpClientHandler());
-    services.AddScoped(sp => new GameSession(Http(sp), sp.GetRequiredService<TimeProvider>()));
+    services.AddScoped(sp => new VisitClient(Http(sp)));   // one for all of a visit's calls: it carries the visit, device and seat headers
+    services.AddScoped<VisitUsage>();
+    services.AddScoped<FeedbackClient>();
+    services.AddScoped<ServerSettingsClient>();
+    services.AddScoped(sp => new GameSession(sp.GetRequiredService<VisitClient>(), sp.GetRequiredService<TimeProvider>()));
     // The upfront connection status for issue 332: its own client on the same connection pool, checking the server's liveness.
     services.AddScoped(sp => new ConnectionStatus(
       sp.GetRequiredService<HttpMessageHandler>(),
@@ -56,6 +60,7 @@ public static class HossUi
     services.AddScoped<SeatMemory>();
     services.AddScoped<BotLevelMemory>();
     services.AddScoped<PlayerMemory>();
+    services.AddScoped<NewTable>();
     services.AddScoped<SettingsMemory>();
     services.AddScoped<WhatsNewMemory>();
     services.AddScoped<ReactionHintMemory>();
@@ -64,7 +69,7 @@ public static class HossUi
     services.AddScoped<Records.RecordMemory>();
     services.AddSingleton(new ReviewHook(review));
     services.AddScoped(sp => new ReviewAsk(sp.GetRequiredService<ReviewHook>(), sp.GetRequiredService<Microsoft.JSInterop.IJSRuntime>(),
-      sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<FeatureFlags>(), sp.GetRequiredService<GameSession>()));
+      sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<FeatureFlags>(), sp.GetRequiredService<VisitUsage>()));
     services.AddScoped<FeatureMemory>();
     services.AddScoped<AppVersionMemory>();
     services.TryAddSingleton(_ => WhatsNew.ReleaseNotes.Embedded());   // What's new: the notes built into Hoss.Ui
@@ -78,7 +83,7 @@ public static class HossUi
   }
 
   /// <summary>
-  /// A session's client: the shared handler, the API's address, and the web host's relay key when it has one (the web
+  /// A visit's client: the shared handler, the API's address, and the web host's relay key when it has one (the web
   /// host's sessions call the API from the host itself, so the rate limits count them overall only; ADR 0012).
   /// </summary>
   private static HttpClient Http(IServiceProvider sp)

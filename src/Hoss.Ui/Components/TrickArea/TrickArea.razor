@@ -22,7 +22,7 @@
     @if (_collecting.Count > 0)
     {
       var to = Place(_collectTo);
-      <div class="collect" @key="_collectKey" data-testid="trick-collect" data-collect-to="@to" data-trick-plus="@W.Table.PlusOneTrick"
+      <div class="collect" @key="_collectKey" data-testid="trick-collect" data-collect-to="@to"
            style="--collect-delay: @(Ms(_collectDelay))ms" aria-hidden="@(Overlay || NextTrickStarted ? "true" : null)">
         @foreach (var slot in _collecting)
         {

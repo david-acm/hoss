@@ -34,9 +34,7 @@ public sealed class SpanishTableShould : UiTest
   {
     var cut = Open(AnasTurnToFollowSpades());
 
-    TextOf(cut.Find("[data-testid=game-score] .caption")).Should().Be("MARCADOR · A 31");
-    TextOf(cut.Find("[data-testid=game-score] .team.us")).Should().Be("NOSOTROS");
-    TextOf(cut.Find("[data-testid=game-score] .team.them")).Should().Be("ELLOS");
+    cut.Find("[data-testid=game-score]").GetAttribute("aria-label").Should().Be("Marcador: nosotros 18, ellos 24, a 31");
     cut.Find("[data-testid=game-info]").GetAttribute("aria-label").Should().Be("Info de la partida");
     cut.Find("[data-testid=leave-game]").GetAttribute("aria-label").Should().Be("Salir de la partida");
   }
@@ -124,7 +122,7 @@ public sealed class SpanishTableShould : UiTest
     TextOf(cut.Find("[data-testid=play]")).Should().Be("JUGAR");
     TextOf(cut.Find("[data-testid=last-trick]")).Should().Be("ÚLTIMA");
     cut.Find("[data-testid=last-trick]").GetAttribute("aria-label").Should().Be("Ver la última mano");
-    TextOf(cut.Find("[data-testid=table] [data-testid=tricks-line]")).Replace(" ", "").Should().Be("MANOSNOS0·ELLOS1·META4");
+    TextOf(cut.Find("[data-testid=side-panel] [data-testid=tricks-line]")).Replace(" ", "").Should().Be("MANOSNOS0·ELLOS1·META4");
     cut.Find("[data-testid=card-KS]").GetAttribute("aria-label").Should().Be("Rey de picas, se puede jugar");
     cut.Find("[data-testid=card-JD] [data-testid=bar]").TextContent.Should().Be("I");
   }

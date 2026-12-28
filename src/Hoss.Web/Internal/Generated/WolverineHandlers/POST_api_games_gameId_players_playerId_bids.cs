@@ -3,7 +3,6 @@
 using Hoss.Features.PlaceBid;
 using Hoss.Telemetry;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
 using Wolverine.Http;
@@ -19,16 +18,14 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Wolverine.Http.WolverineHttpOptions _wolverineHttpOptions;
         private readonly Hoss.Features.PlaceBid.HossAnswerTime _hossAnswerTime;
         private readonly Hoss.Telemetry.TurnMetrics _turnMetrics;
-        private readonly Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> _loggerOfRejection;
         private readonly Wolverine.Polecat.Publishing.OutboxedSessionFactory _outboxedSessionFactory;
         private readonly Wolverine.Runtime.IWolverineRuntime _wolverineRuntime;
 
-        public POST_api_games_gameId_players_playerId_bids(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.PlaceBid.HossAnswerTime hossAnswerTime, Hoss.Telemetry.TurnMetrics turnMetrics, Microsoft.Extensions.Logging.ILogger<Hoss.Features.Rejection> loggerOfRejection, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
+        public POST_api_games_gameId_players_playerId_bids(Wolverine.Http.WolverineHttpOptions wolverineHttpOptions, Hoss.Features.PlaceBid.HossAnswerTime hossAnswerTime, Hoss.Telemetry.TurnMetrics turnMetrics, Wolverine.Polecat.Publishing.OutboxedSessionFactory outboxedSessionFactory, Wolverine.Runtime.IWolverineRuntime wolverineRuntime) : base(wolverineHttpOptions)
         {
             _wolverineHttpOptions = wolverineHttpOptions;
             _hossAnswerTime = hossAnswerTime;
             _turnMetrics = turnMetrics;
-            _loggerOfRejection = loggerOfRejection;
             _outboxedSessionFactory = outboxedSessionFactory;
             _wolverineRuntime = wolverineRuntime;
         }
@@ -43,10 +40,11 @@ namespace Internal.Generated.WolverineHandlers
             Wolverine.Http.HttpHandler.RequestActivity(httpContext)?.SetTag("handler.type", "Hoss.Features.PlaceBid.PlaceBidEndpoint").SetTag("http.route", "/api/games/{gameId:int}/players/{playerId:int}/bids").SetTag("http.request.method", "POST");
             try
             {
-                string playerId_rawValue = (string?)httpContext.GetRouteValue("playerId");
-                int playerId = default;
+                // Binding Form & Querystring values to the argument marked with [AsParameters]
+                string GameId_rawValue = (string?)httpContext.GetRouteValue("GameId");
+                int GameId = default;
 
-                if (playerId_rawValue != null && int.TryParse(playerId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out playerId))
+                if (GameId_rawValue != null && int.TryParse(GameId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out GameId))
                 {
                 }
                 else
@@ -55,10 +53,10 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                string gameId_rawValue = (string?)httpContext.GetRouteValue("gameId");
-                int gameId = default;
+                string PlayerId_rawValue = (string?)httpContext.GetRouteValue("PlayerId");
+                int PlayerId = default;
 
-                if (gameId_rawValue != null && int.TryParse(gameId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out gameId))
+                if (PlayerId_rawValue != null && int.TryParse(PlayerId_rawValue, System.Globalization.CultureInfo.InvariantCulture, out PlayerId))
                 {
                 }
                 else
@@ -67,11 +65,15 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                var result_of_StreamId = Hoss.Features.PlaceBid.PlaceBidEndpoint.StreamId(gameId);
+                // Reading the request body via JSON deserialization
+                var (bidRequest, jsonContinue) = await ReadNonNullJsonAsync<Hoss.Features.PlaceBid.BidRequest>(httpContext);
+                if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
+                var request = new Hoss.Features.PlaceBid.PlaceBidEndpoint.Request(GameId, PlayerId, bidRequest);
+                var result_of_StreamId = Hoss.Features.PlaceBid.PlaceBidEndpoint.StreamId(GameId);
                 // Loading Polecat aggregate as part of the aggregate handler workflow
                 var stream_game = await documentSession.Events.FetchForWriting<Hoss.Domain.HossGame>(result_of_StreamId, httpContext.RequestAborted);
                 var seatToken = ReadSingleHeaderValue(httpContext, "X-Hoss-Seat");
-                var problemDetails1 = Hoss.Features.SeatGuard.Before(playerId, stream_game.Aggregate, seatToken);
+                var problemDetails1 = Hoss.Features.SeatGuard.Before(PlayerId, stream_game.Aggregate, seatToken);
                 // Evaluate whether the processing should stop if there are any problems
                 if (!(ReferenceEquals(problemDetails1, Wolverine.Http.WolverineContinue.NoProblems)))
                 {
@@ -79,9 +81,6 @@ namespace Internal.Generated.WolverineHandlers
                     return;
                 }
 
-                // Reading the request body via JSON deserialization
-                var (request, jsonContinue) = await ReadNonNullJsonAsync<Hoss.Features.PlaceBid.BidRequest>(httpContext);
-                if (jsonContinue == Wolverine.HandlerContinuation.Stop) return;
                 // GH-5947: a write with no identity to load by is refused before the load
                 var game_IdentityIsMissing = System.String.IsNullOrEmpty(result_of_StreamId);
                 // GH-5947: 400 for a write with no aggregate identity
@@ -102,7 +101,7 @@ namespace Internal.Generated.WolverineHandlers
 
                 
                 // The actual HTTP request handler execution
-                (var resultsOfOkOfPlaceBidResponseAndProblemHttpResult, var events, var gameChanged) = Hoss.Features.PlaceBid.PlaceBidEndpoint.Post(gameId, playerId, request, stream_game.Aggregate, _turnMetrics, _hossAnswerTime, _loggerOfRejection);
+                (var resultsOfOkOfPlaceBidResponseAndRejected, var events, var gameChanged) = Hoss.Features.PlaceBid.PlaceBidEndpoint.Post(request, stream_game.Aggregate, _hossAnswerTime);
 
                 if (events != null)
                 {
@@ -119,10 +118,12 @@ namespace Internal.Generated.WolverineHandlers
                 // Save all pending changes to this Polecat session
                 await documentSession.SaveChangesAsync(httpContext.RequestAborted).ConfigureAwait(false);
 
-                await resultsOfOkOfPlaceBidResponseAndProblemHttpResult.ExecuteAsync(httpContext).ConfigureAwait(false);
+                await resultsOfOkOfPlaceBidResponseAndRejected.ExecuteAsync(httpContext).ConfigureAwait(false);
                 
                 // Have to flush outgoing messages just in case Marten did nothing because of https://github.com/JasperFx/wolverine/issues/536
                 await Wolverine.Persistence.FlushOutgoingMessages.FlushOutgoingMessagesAsync(messageContext).ConfigureAwait(false);
+
+                Hoss.Features.TurnTimes.AfterCommit(stream_game.Aggregate, events, _turnMetrics);
             }
             catch (JasperFx.Events.StreamLockedException streamLockedException)
             {
