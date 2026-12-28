@@ -60,12 +60,14 @@ public class GameHubClientShould
   }
 
   [Fact]
-  public void Retry_on_signalrs_schedule_and_then_every_30_seconds_without_giving_up()
+  public void Retry_every_2_seconds_for_a_minute_and_then_every_30_without_giving_up()
   {
     var hub = new Schedule();
 
-    Enumerable.Range(0, 6).Select(hub.Delay).Should().Equal(
-      TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    var minute = Enumerable.Range(0, 30).Select(hub.Delay).ToList();
+    minute.Should().OnlyContain(wait => wait == TimeSpan.FromSeconds(2), "a network that is back must not cost the seat (docs/away.md)");
+    minute.Aggregate(TimeSpan.Zero, (sum, wait) => sum + wait).Should().Be(TimeSpan.FromMinutes(1));
+    hub.Delay(30).Should().Be(TimeSpan.FromSeconds(30));
     hub.Delay(int.MaxValue).Should().Be(TimeSpan.FromSeconds(30));
   }
 

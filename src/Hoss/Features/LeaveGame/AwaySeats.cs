@@ -97,12 +97,11 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
   public void Moved(string streamKey)
   {
     lock (_counting)
-      foreach (var (key, seat) in _seats)
-        if (GameId.StreamKeyFor(key.GameId) == streamKey)
-        {
-          seat.Moved = true;
-          CountAgainIfMoved(key, seat);
-        }
+      foreach (var (key, seat) in _seats.Where(s => GameId.StreamKeyFor(s.Key.GameId) == streamKey))
+      {
+        seat.Moved = true;
+        CountAgainIfMoved(key, seat);
+      }
   }
 
   private void Close(string connection)

@@ -36,12 +36,15 @@ A phone stops an app within seconds of leaving the screen, so the time runs on t
 | The page loaded again | Nothing, once the new page is up within the 10 seconds |
 | Two tabs, or a phone and a laptop | The seat is kept while any of them is on screen |
 | Another tab in front, or the browser's window fully covered | Counts as minimized: the browser tells the page the same thing |
-| The network drops for a moment | Nothing: the connection comes back by itself |
-| The network is gone for longer | In the app the server gives the connection up after about 30 seconds, then the 10 run: some 40 in all. On the website it is about three minutes: the server keeps a lost page that long, in case it comes back |
+| The network drops for a moment | Nothing, as a rule. The app tries to connect again every 2 seconds for the first minute, and at once when it is back on screen or the phone is back online. The seat is safe if it gets through before the server's time below runs out |
+| The network is gone for longer | In the app the server gives a silent connection up after 15 to 30 seconds, then the 10 run: some 25 to 40 in all. On the website it is about three minutes: the server keeps a lost page that long, in case it comes back |
 | Everyone else is a bot | The same. The bots play on to that seat's move and wait there; nobody else can give the seat away |
 | Someone alone in LEARN TO PLAY | The same |
 | Leaving the table for the home page without the button | The page asks "Leave the game?" first, as before; after LEAVE the seat now counts as left too, 10 seconds later |
 | The server restarts, or a new version goes live | Nobody leaves because of it: a stopping server counts nothing, and the pages still open say so to the new one. Someone who had closed the app just before is not counted any more: their seat stays theirs until they come back |
+
+A phone that changes networks without noticing that its connection died (Wi-Fi to mobile) finds out by the same silence the server does. That can
+take longer than the server waits, so in rare cases it costs the seat with the table still on screen; one tap has it back.
 
 What it can't tell apart: a player whose phone has died from one who closed the app, and a page that was closed from one that is being loaded again
 (both are given the time). For a few seconds in a deploy a page can already be on the new server while the old one, not yet told to stop, still counts

@@ -325,7 +325,8 @@ A lobby seat is never left (counted again from the game's start); a stopping hos
 1.0.1, the chaos players) is never counted. The E2E host has it off (`HossAppFixture.WithAwaySeconds`); `AppFixture.AwayClock` drives it in the integration tests.
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
-`GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
+`GameHubClient` never gives up a connection while the page is open (its own loop, not SignalR's automatic reconnect: every 2 s
+for a minute, then every 30 s, and at once when the page is back on screen or the device online; a first connect that fails too) and after
 every reconnect rejoins `game-{id}` (retrying a failed join) and re-reads. Pushes are per instance (no backplane):
 `maxReplicas: 1` is what keeps every player of a game on one hub ([ADR 0006](docs/decisions/0006-one-app-copy.md):
 one app copy, no backplane; `ConnectionsShould` proves what a second instance misses until the player's next read). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;

@@ -63,6 +63,18 @@ test('says it is back until that arrives, when the connection was lost in the ba
   assert.equal(page.clock.pending, 0);
 });
 
+test('says it is on screen once more when the network is back', async () => {
+  const { page, handle, told } = await watched();
+  page.page.fire('online');
+  await page.settle();
+  assert.deepEqual(told, [['PageShown', true], ['PageShown', true]], 'a lost connection is tried again at once');
+
+  handle.stop();
+  page.page.fire('online');
+  await page.settle();
+  assert.equal(told.length, 2);
+});
+
 test('ends on the page as it is now after a quick hide and show', async () => {
   const { page, told } = await watched();
   page.hide();

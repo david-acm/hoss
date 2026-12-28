@@ -86,7 +86,7 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     using (Outage.Begin())
     {
       await Fixture.RestartAsync();
-      await Outage.RefusedConnectsAsync(4, patience: 6);   // SignalR's default schedule (0, 2, 10, 30 s) has given up
+      await Outage.RefusedConnectsAsync(4, patience: 6);   // SignalR's own reconnect would have given up
       await TrackAsync(() => bob.ReadyAsync());
     }
 
@@ -94,6 +94,41 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await ConvergeAsync(gameId, ann);
     await HearsTheNextPushAsync(ann, bob);
     await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  [Fact]
+  public async Task Reconnect_at_once_when_the_page_is_back_on_screen_however_long_the_wait_had_to_go()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    ann.Hub.Beat = TimeSpan.FromHours(1);          // on its own it would not be back within this test
+    var heard = ann.PushesReceived;
+    using (Outage.Begin())
+    {
+      await Fixture.RestartAsync();
+      await Outage.RefusedConnectsAsync(1);
+    }
+
+    await ann.Hub.ShowPageAsync(Seeded, 1, tokens[0], shown: true);
+
+    await ann.WaitForPushesAsync(heard + 1);       // the catch-up after the rejoin
+    Outage.RefusedConnects.Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Get_live_updates_after_all_when_the_first_connection_fails()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var heard = ann.PushesReceived;
+
+    using (Outage.Begin())
+      await ann.Hub.ConnectAsync(Seeded);          // the table's page opens while the network is out
+
+    await ann.WaitForPushesAsync(heard + 1);
+    ann.HubLog.Entries.Should().Contain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Information, "the page went on without them meanwhile");
   }
 
   [Fact]
