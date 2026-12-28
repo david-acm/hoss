@@ -91,7 +91,7 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
     {
       // The page left while it was connecting.
     }
-    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException)
+    catch (Exception ex) when (!ct.IsCancellationRequested)   // whatever it was: SignalR has many ways to say the network is gone
     {
       logger.LogInformation("No live updates for game {GameId}: {Reason}", gameId, ex.Message);
       _ = RejoinAsync(connection, gameId, live.Token, failedAlready: true);   // the page works without; it has them once this gets through
@@ -120,9 +120,10 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
 
   /// <summary>
   /// The wait after failed attempt <paramref name="retry"/> (0-based; the first is made at once): 2 s for the first minute,
-  /// then 30 s for as long as the page is open. A test host overrides it to retry at once.
+  /// then 30 s for as long as the page is open, and up to a second more so that phones don't all come back in step. A test host overrides it to retry at once.
   /// </summary>
-  protected virtual TimeSpan RetryDelay(int retry) => retry < QuickRetries ? Quick : Slow;
+  protected virtual TimeSpan RetryDelay(int retry) =>
+    (retry < QuickRetries ? Quick : Slow) + TimeSpan.FromMilliseconds(Random.Shared.Next(1000));
 
   /// <summary>
   /// Back in the game's group after the connection closed (or, <paramref name="failedAlready"/>, never came up): start it if
@@ -171,7 +172,7 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
       await connection.InvokeAsync(JoinMethod, gameId, attempt.Token);
       return true;
     }
-    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException && !live.IsCancellationRequested)
+    catch (Exception ex) when (!live.IsCancellationRequested)   // any failure: one that got out would end the retries for good
     {
       logger.Log(failure, "Live updates for game {GameId} are down (attempt {Attempt}): {Reason}", gameId, retry + 1, ex.Message);
       return false;
@@ -290,7 +291,7 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
     {
       await connection.InvokeAsync<PageShownOutcome>(PageShownMethod, page.GameId, page.PlayerId, page.SeatToken, page.Shown, ct);
     }
-    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    catch (Exception ex)
     {
       // A connection that drops says it again once it is back; an older server does not know the method.
       logger.LogInformation("The page's state in game {GameId} was not sent: {Reason}", gameId, ex.Message);

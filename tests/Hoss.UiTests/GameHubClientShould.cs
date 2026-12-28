@@ -64,11 +64,11 @@ public class GameHubClientShould
   {
     var hub = new Schedule();
 
-    var minute = Enumerable.Range(0, 30).Select(hub.Delay).ToList();
-    minute.Should().OnlyContain(wait => wait == TimeSpan.FromSeconds(2), "a network that is back must not cost the seat (docs/away.md)");
-    minute.Aggregate(TimeSpan.Zero, (sum, wait) => sum + wait).Should().Be(TimeSpan.FromMinutes(1));
-    hub.Delay(30).Should().Be(TimeSpan.FromSeconds(30));
-    hub.Delay(int.MaxValue).Should().Be(TimeSpan.FromSeconds(30));
+    var second = TimeSpan.FromSeconds(1);   // up to one more at random, so that phones don't all come back in step
+    Enumerable.Range(0, 30).Select(hub.Delay).Should().OnlyContain(wait => wait >= 2 * second && wait < 3 * second,
+      "a network that is back must not cost the seat (docs/away.md)");
+    hub.Delay(30).Should().BeGreaterThanOrEqualTo(30 * second).And.BeLessThan(31 * second);
+    hub.Delay(int.MaxValue).Should().BeGreaterThanOrEqualTo(30 * second).And.BeLessThan(31 * second);
   }
 
   private sealed class Schedule() : GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog())
