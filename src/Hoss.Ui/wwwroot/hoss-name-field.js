@@ -48,6 +48,7 @@ export function watchName(landing) {
 
   const taken = () => {
     before = block.querySelector('#name').value;
+    changed = false;   // back before the server answered: its line must not slide over what is being typed
     still();
   };
 

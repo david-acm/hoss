@@ -82,7 +82,7 @@
     <div class="name-block @(_greeted ? "greeted" : "")" data-testid="name-block" @onfocusin="OpenName" @onfocusout="LeaveName">
       @if (_greeted)
       {
-        <label class="greeting name-field" for="name" data-testid="greeting" aria-label="@W.Landing.ChangeName">
+        <label class="greeting name-field @(LongName ? "long-name" : "")" for="name" data-testid="greeting" aria-label="@W.Landing.ChangeName">
           <span class="greeting-text"><span class="greeting-before">@Line.Before</span>@(" ")<span class="greeting-name">@Line.Name<span class="greeting-after">@Line.After</span></span></span>
           <svg class="greeting-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
         </label>
@@ -436,6 +436,9 @@
 
   /// <summary>The line it says: the page's own to a player this device remembers, a welcome to a new one.</summary>
   private GreetingLine Line => _greeting?.For(W.Landing.Greetings, Session.Name) ?? GreetingLine.Of(W.Landing.Greetings.Welcome, Session.Name);
+
+  /// <summary>A name this long is said in smaller letters, so that the line keeps to the field's height (Home.razor.css).</summary>
+  private bool LongName => Session.Name.Length > 15;
 
   /// <summary>The name field has the focus (a tap on the greeting gives it): the greeting makes way for it.</summary>
   private void OpenName()

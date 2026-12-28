@@ -192,6 +192,11 @@
   user-select: none;   /* a control, not text: a second quick tap selects a word of it otherwise, and opens nothing */
 }
 
+/* A long name (up to 30 letters) keeps to the second line whole, so the tiles below stay put. */
+.greeting.long-name {
+  font-size: calc(var(--name-size) * .8);
+}
+
 .greeting-text {
   min-width: 0;
   overflow-wrap: anywhere;
