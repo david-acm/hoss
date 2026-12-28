@@ -50,7 +50,7 @@ public sealed class ServerResultsShould : UiTest
     var view = TableView.For(AsGiven(AnasTurnToFollowSpades(), plays: Cards("KS", "10S"), winning: 2), Ana);
 
     view.WinningSeat.Should().Be(2);
-    view.WinningLine.Should().Be("Your team is winning this trick");
+    view.Status.Detail.Should().Be("Your team is winning this trick");
   }
 
   [Fact]

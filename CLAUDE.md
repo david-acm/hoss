@@ -97,7 +97,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               `Game.razor` runs it; CelebrationStage: when a big win's celebration gets its turn before the
                               summary, and the shouts it holds, clock-free too; TableMotion: what to animate between the view on
                               screen and the next one; TableStaging: the order it happens in (what is new waits for what leaves, the bidding for the
-                              deal, the deal for the pairing reveal), clock-free, `Game.razor` runs its waits; NextCue: the sounds and taps that wait for a change to be drawn, clock-free; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
+                              deal, the deal for the pairing reveal), clock-free, `Game.razor` runs its waits; NextCue: the sounds and taps that wait for a change to be drawn, clock-free; StatusText: the words above the hand; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
                               CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
                               emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; FanPeek: the reaction fan's one-time peek; RatingMoments: when the App Store rating prompt may be due (ReviewAsk decides); SwapChoice: the Hoss swap as the
@@ -508,7 +508,7 @@ the page plays its CSS animation again, so a hand that was moved is never `dealt
 **Turn cues:** `StatusLine`, right above the hand, is the one place to look:
 on your move (`TableView.IsMyMove`) a filled banner says exactly what to do (`YOUR BID`, `NAME TRUMP`, `PICK A CARD
 TO PLAY`, `PICK A CARD TO GIVE UP`, `GIVE A CARD TO ANA`, `DEAL` / `NEXT HAND`), otherwise "Waiting for Dee to bid"
-(that seat's badge carries the turn ring); a smaller second line (`StatusDetail`) names who is winning the trick
+(that seat's badge carries the turn ring); a smaller second line (`StatusText.Detail`) names who is winning the trick
 (`WinningSeat`, from `Trumps.WinningPlay`; the card is crowned WINNING in its team's colour) or what the move needs.
 Only the control for the move looks active (the hand's accent bar, a filled main button; a disabled one is an
 outline). **Sound and vibration** ([`docs/sound-and-haptics.md`](docs/sound-and-haptics.md)): `Table/TableCues` reads each change
