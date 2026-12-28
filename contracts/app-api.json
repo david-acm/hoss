@@ -134,6 +134,7 @@
       "calls": [
         "AddBotAsync",
         "AskPartnerCardAsync",
+        "ChangeBotLevelAsync",
         "DealAsync",
         "GivePartnerCardAsync",
         "JoinAsync",
@@ -203,6 +204,22 @@
       ],
       "body": {
         "bid": "enum(Pass|One|Two|Three|Four|Five|Six|Hoss|DoubleHoss)"
+      }
+    },
+    {
+      "calls": [
+        "ChangeBotLevelAsync"
+      ],
+      "method": "POST",
+      "route": "/api/games/{gameId}/players/{playerId}/bot-level",
+      "query": [],
+      "headers": [
+        "X-Hoss-Seat",
+        "X-Hoss-Visit"
+      ],
+      "body": {
+        "seat": "integer",
+        "level": "enum(Easy|Medium|Hard)"
       }
     },
     {

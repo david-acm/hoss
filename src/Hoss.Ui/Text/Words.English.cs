@@ -87,6 +87,7 @@ public sealed partial record Words
     {
       Close = "Close",
       LastTime = "LAST TIME",
+      Now = "NOW",
       Level = level => level switch
       {
         BotLevel.Easy => "EASY",
@@ -102,6 +103,8 @@ public sealed partial record Words
       Bot = level => $"{level} bot",
       AddTitle = "ADD A BOT",
       AddLine = us => $"Sits with {(us ? "US" : "THEM")} · ready at once.",
+      ChangeTitle = "CHANGE LEVEL",
+      ChangeLine = name => $"Pick how {name} plays.",
       PlayTitle = "PLAY WITH BOTS",
       PlayLine = "You and a bot partner against two bots.",
     },
@@ -198,6 +201,7 @@ public sealed partial record Words
       AddBotTo = team => $"Add a bot to {team}",
       AddBotToYourTeam = "Add a bot to your team",
       AddBotToOtherTeam = "Add a bot to the other team",
+      ChangeLevel = (name, bot) => $"{name}, {bot}. Change level",
       You = " (you)",
       Join = "Join",
       Ready = "Ready",
