@@ -57,9 +57,9 @@
   {
     <div class="last @(last.Ours ? (last.Made ? "made" : "set") : "")" data-testid="won-last-hand">@last.Line.ToUpperInvariant() · @last.Points</div>
   }
-  @if (RecordsOn && _record is { NewBests.Count: > 0 } best)
+  @if (_record.NewBests is { Count: > 0 } bests)
   {
-    <div class="best" data-testid="won-new-best">@View.W.NewBest · @string.Join(" · ", best.NewBests.Select(best.Book.Words))</div>
+    <div class="best" data-testid="won-new-best">@View.W.NewBest · @string.Join(" · ", bests)</div>
   }
   </div>
 
@@ -67,12 +67,12 @@
     <HandHistory View="View" />
   </div>
 
-  @if (RecordsOn && !_toastClosed && _record is { NewFeats.Count: > 0 } feats)
+  @if (_record.NewFeats is { Count: > 0 } feats)
   {
     @* A feat earned with this game (Records): once, small, over the screen's top; a tap closes it, else it fades. *@
-    <button type="button" class="feat-toast" data-testid="feat-toast" aria-live="polite" @onclick="() => _toastClosed = true">
+    <button type="button" class="feat-toast" data-testid="feat-toast" aria-live="polite" @onclick="_record.CloseFeats">
       <span class="feat-label">@View.W.NewFeat</span>
-      <span class="feat-names">@string.Join(" · ", feats.NewFeats.Select(RecordBook.Name))</span>
+      <span class="feat-names">@string.Join(" · ", feats)</span>
     </button>
   }
 
@@ -118,14 +118,10 @@
 @code {
   private static int _crowns;
 
-  /// <summary>What this game did to the record on this device (Records on, a seated viewer), once counted.</summary>
-  private RecordUpdate? _record;
-  private bool _toastClosed;
-  private bool _counting;
+  /// <summary>What this game did to the record on this device.</summary>
+  private GameRecord _record = null!;
   private SupportOffer _supportOffer = null!;
   private SupportSheet _support = null!;
-
-  private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
 
   /// <summary>
   /// "Play with your family" (FamilyInvite): a seated player whose three others were all bots of their own (a stand-in for
@@ -139,6 +135,7 @@
 
   protected override void OnInitialized()
   {
+    _record = new GameRecord(Flags, Records);
     _supportOffer = new SupportOffer(Flags, Tips, TipPrompt);
     Flags.Changed += OnFlagsChanged;
     Supporters.Changed += OnSupporterChanged;
@@ -146,19 +143,10 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    await CountRecordAsync();
-    if (await _supportOffer.AskAsync(View.Game.GameId, Ours))
+    // After a render: both ask the device, whose storage needs the page.
+    if (await _record.CountAsync(View.Game, View.Me))
       StateHasChanged();
-  }
-
-  private async Task CountRecordAsync()
-  {
-    // Counted after a render (device storage needs the page), once per screen; RecordMemory keeps a game from counting twice.
-    if (_counting || _record is not null || !RecordsOn || View.Me is not { } me)
-      return;
-    _counting = true;
-    _record = await Records.CountAsync(View.Game, me.PlayerId);
-    if (_record is { Counted: true })
+    if (await _supportOffer.AskAsync(View.Game.GameId, Ours))
       StateHasChanged();
   }
 
