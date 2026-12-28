@@ -381,7 +381,7 @@ public class ExploreShould(ChaosAppFixture fixture, ITestOutputHelper output) : 
           Card? discard = ask.Request == PartnerCardRequest.Skip ? null : v.Hand[dice.Next(v.Hand.Count)];
           return ($"ask {ask.Request} {ask.Suit}, discard {discard}", () => page.AskPartnerAsync(ask, discard));
         case GameStage.Exchanging:
-          var gift = v.SuggestedGift ?? v.Hand[dice.Next(v.Hand.Count)];
+          var gift = v.Swap.SuggestedGift ?? v.Hand[dice.Next(v.Hand.Count)];
           return ($"give {gift}", () => page.GiveAsync(gift));
         default:
           var playable = v.Hand.Where(v.Playable.Contains).ToArray();

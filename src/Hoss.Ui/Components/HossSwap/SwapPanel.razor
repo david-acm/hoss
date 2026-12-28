@@ -7,7 +7,7 @@
 @if (View.IsAskingPartner)
 {
   <div class="swap @(_other ? "" : "simple")" data-testid="exchange-ask" role="group" aria-label="@View.W.SwapGroup">
-    <div class="exchange-title">@View.W.SwapWith(View.SittingOutName.ToUpperInvariant())</div>
+    <div class="exchange-title">@View.W.SwapWith(View.Swap.PartnerName.ToUpperInvariant())</div>
     @if (_other)
     {
       <div class="suits">
@@ -23,7 +23,7 @@
       </div>
       <button type="button" class="choice wide @(Chosen == BestCard ? "chosen" : "")" data-testid="ask-best-card"
               aria-pressed="@(Chosen == BestCard ? "true" : "false")" @onclick="() => ChooseAsync(BestCard)">
-        @View.W.BestCardChooses(View.SittingOutName.ToUpperInvariant())
+        @View.W.BestCardChooses(View.Swap.PartnerName.ToUpperInvariant())
       </button>
     }
     else if (Chosen is { Request: not PartnerCardRequest.Skip } chosen)
@@ -31,13 +31,13 @@
       <div class="ask-line" data-testid="swap-ask">
         @if (chosen is { Request: PartnerCardRequest.BestOf, Suit: { } suit })
         {
-          <span>@View.W.AskForTheBest(View.SittingOutName.ToUpperInvariant())</span>
+          <span>@View.W.AskForTheBest(View.Swap.PartnerName.ToUpperInvariant())</span>
           <span class="suit-chip @(CardText.IsRed(suit) ? "suit-red" : "suit-black")" role="img"
                 aria-label="@View.W.SuitName(suit).ToLowerInvariant()"><SuitIcon Suit="suit" Size="22" /></span>
         }
         else
         {
-          <span>@View.W.AskForTheBestCard(View.SittingOutName.ToUpperInvariant())</span>
+          <span>@View.W.AskForTheBestCard(View.Swap.PartnerName.ToUpperInvariant())</span>
         }
       </div>
       <button type="button" class="other" data-testid="ask-other" @onclick="OpenOther">@View.W.AskOther</button>
@@ -69,8 +69,8 @@ else if (View.IsGivingCard)
 else
 {
   <div class="swap" data-testid="exchange-waiting">
-    <div class="exchange-title">@View.SwapTitle</div>
-    <div class="swap-line">@View.SwapLine</div>
+    <div class="exchange-title">@View.Swap.Title</div>
+    <div class="swap-line">@View.Swap.Line</div>
   </div>
 }
 
@@ -93,7 +93,7 @@ else
   private bool _other;
 
   /// <summary>What the swap asks for now: the choice, else the best trump.</summary>
-  private PartnerAsk? Chosen => Ask ?? View.DefaultAsk;
+  private PartnerAsk? Chosen => Ask ?? View.Swap.DefaultAsk;
 
   private void OpenOther() => _other = true;
 
@@ -101,7 +101,7 @@ else
   private Task ChooseAsync(PartnerAsk ask)
   {
     _other = false;
-    return AskChanged.InvokeAsync(ask == View.DefaultAsk ? null : ask);
+    return AskChanged.InvokeAsync(ask == View.Swap.DefaultAsk ? null : ask);
   }
 
   /// <summary>A second tap on NO THANKS takes it back, to the best trump.</summary>

@@ -14,7 +14,7 @@ public sealed class SwapChoice
 {
   private Card? _card;
 
-  /// <summary>The ask the lone player chose, or null while it is the default one, the best trump (<see cref="TableView.DefaultAsk"/>).</summary>
+  /// <summary>The ask the lone player chose, or null while it is the default one, the best trump (<see cref="SwapView.DefaultAsk"/>).</summary>
   public PartnerAsk? ChosenAsk { get; private set; }
 
   private bool Skips => ChosenAsk is { Request: PartnerCardRequest.Skip };
@@ -30,13 +30,13 @@ public sealed class SwapChoice
   public Card? CardIn(TableView view) =>
     view.IsAskingPartner && Skips ? null
     : _card is { } card && view.Hand.Contains(card) ? card
-    : view.IsGivingCard ? view.SuggestedGift
+    : view.IsGivingCard ? view.Swap.SuggestedGift
     : null;
 
   /// <summary>The tag on a card in the hand: the one given up, or the best match for what the partner is asked.</summary>
   public string? TagOf(TableView view, Card card) =>
     view.IsAskingPartner ? (card == CardIn(view) ? view.W.GiveUpTag : null)
-    : view.IsGivingCard && card == view.SuggestedGift ? view.AskTag
+    : view.IsGivingCard && card == view.Swap.SuggestedGift ? view.Swap.AskTag
     : null;
 
   /// <summary>The banner once the lone player skips the swap, when there is no card left to pick; null otherwise.</summary>
@@ -68,5 +68,5 @@ public sealed class SwapChoice
   /// <summary>The server took the partner's card.</summary>
   public void Given() => _card = null;
 
-  private PartnerAsk? AskOf(TableView view) => ChosenAsk ?? view.DefaultAsk;
+  private PartnerAsk? AskOf(TableView view) => ChosenAsk ?? view.Swap.DefaultAsk;
 }
