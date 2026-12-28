@@ -14,10 +14,11 @@ namespace Hoss.UiTests;
 public sealed class ServerSettingsClientShould
 {
   private readonly FakeApi _api = new();
+  private readonly FakeClock _clock = new();
   private readonly ServerSettingsClient _settings;
 
   public ServerSettingsClientShould() =>
-    _settings = new(new VisitClient(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }));
+    _settings = new(new VisitClient(new HttpClient(_api) { BaseAddress = new Uri("http://localhost/") }), _clock);
 
   [Fact]
   public async Task ReadTheFeatureFlags()
@@ -56,6 +57,34 @@ public sealed class ServerSettingsClientShould
 
     _api.Reply(HttpMethod.Get, route, "not what the app asked for");
     (await ReadAsync(route)).Should().BeNull("the answer is no settings");
+  }
+
+  [Fact]
+  public async Task TakeAnAppVersionThatComesJustInTime()
+  {
+    _api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", null));
+    var held = _api.HoldBeforeArrival(HttpMethod.Get, AppVersionPolicy.Route, nth: 1);
+    var read = _settings.ReadAppVersionAsync();
+
+    _clock.Advance(TimeSpan.FromSeconds(4.9));
+    held.SetResult();
+
+    (await read).Should().Be(new AppVersionPolicy("1.3.0", null));
+  }
+
+  /// <summary>An update prompt must not come up well into a game: a slow answer counts as none.</summary>
+  [Fact]
+  public async Task GiveUpOnTheAppVersionAfterFiveSeconds()
+  {
+    _api.Reply(HttpMethod.Get, AppVersionPolicy.Route, new AppVersionPolicy("1.3.0", "1.3.0"));
+    _api.HoldBeforeArrival(HttpMethod.Get, AppVersionPolicy.Route, nth: 1);
+    var read = _settings.ReadAppVersionAsync();
+
+    _clock.Advance(TimeSpan.FromSeconds(4.9));
+    read.IsCompleted.Should().BeFalse("the server still has time to answer");
+
+    _clock.Advance(TimeSpan.FromSeconds(0.1));
+    (await read.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeNull();
   }
 
   private async Task<object?> ReadAsync(string route) =>
