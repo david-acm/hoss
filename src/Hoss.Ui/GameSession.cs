@@ -352,122 +352,41 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// Seats a <paramref name="level"/> bot on <paramref name="team"/>'s first free seat, from this browser's seat (only a
   /// seated person adds a bot). The bot is ready at once; this browser stays who it was. Returns whether the server seated it.
   /// </summary>
-  public async Task<bool> AddBotAsync(Team team, BotLevel level, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bots", new AddBotRequest(team, level), ct), ct);
-    var seated = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return seated;
-  }
+  public Task<bool> AddBotAsync(Team team, BotLevel level, CancellationToken ct = default) =>
+    MoveAsync("bots", new AddBotRequest(team, level), ct);
 
   /// <summary>In the lobby: has the bot in <paramref name="seat"/> play at <paramref name="level"/>. Returns whether the server took it.</summary>
-  public async Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
+  public Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default) =>
+    MoveAsync("bot-level", new ChangeBotLevelRequest(seat, level), ct);
 
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bot-level", new ChangeBotLevelRequest(seat, level), ct), ct);
-    var changed = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return changed;
-  }
-
-  public async Task ReadyAsync(CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsync($"api/games/{gameId}/players/{me}/ready", content: null, ct), ct);
-    await Succeeded(response, ct);
-    await RefreshAsync(ct);
-  }
+  public Task ReadyAsync(CancellationToken ct = default) => MoveAsync("ready", ct);
 
   /// <summary>The dealer deals the next hand.</summary>
-  public async Task DealAsync(CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
-    await Succeeded(response, ct);
-    await RefreshAsync(ct);
-  }
+  public Task DealAsync(CancellationToken ct = default) =>
+    MoveAsync((gameId, me) => _http.PostAsJsonAsync($"api/games/{gameId}/hands", new DealHand(new PlayerId(me)), ct), ct);
 
   /// <summary>Plays <paramref name="card"/> to the trick. Returns whether the server took it.</summary>
-  public async Task<bool> PlayCardAsync(Card card, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/cards", new CardRequest(card), ct), ct);
-    var played = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return played;
-  }
+  public Task<bool> PlayCardAsync(Card card, CancellationToken ct = default) =>
+    MoveAsync("cards", new CardRequest(card), ct);
 
   /// <summary>Places <paramref name="bid"/> on this player's turn. Returns whether the server took it.</summary>
-  public async Task<bool> PlaceBidAsync(Bid bid, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bids", new BidRequest(bid), ct), ct);
-    var placed = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return placed;
-  }
+  public Task<bool> PlaceBidAsync(Bid bid, CancellationToken ct = default) =>
+    MoveAsync("bids", new BidRequest(bid), ct);
 
   /// <summary>The bid winner names <paramref name="suit"/> trump. Returns whether the server took it.</summary>
-  public async Task<bool> SelectTrumpAsync(Suit suit, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/trump", new TrumpRequest(suit), ct), ct);
-    var named = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return named;
-  }
+  public Task<bool> SelectTrumpAsync(Suit suit, CancellationToken ct = default) =>
+    MoveAsync("trump", new TrumpRequest(suit), ct);
 
   /// <summary>
   /// The lone player's swap, in one move: <paramref name="ask"/> (best of a suit, best card, or skip) and, unless
   /// skipping, the card they give up. Returns whether the server took it.
   /// </summary>
-  public async Task<bool> AskPartnerCardAsync(PartnerAsk ask, Card? discard, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/partner-card",
-      new PartnerCardBody(ask.Request, ask.Suit, discard), ct), ct);
-    var asked = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return asked;
-  }
+  public Task<bool> AskPartnerCardAsync(PartnerAsk ask, Card? discard, CancellationToken ct = default) =>
+    MoveAsync("partner-card", new PartnerCardBody(ask.Request, ask.Suit, discard), ct);
 
   /// <summary>The partner sitting out gives <paramref name="card"/> to the lone player. Returns whether the server took it.</summary>
-  public async Task<bool> GivePartnerCardAsync(Card card, CancellationToken ct = default)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/given-card", new GiveCardBody(card), ct), ct);
-    var given = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return given;
-  }
+  public Task<bool> GivePartnerCardAsync(Card card, CancellationToken ct = default) =>
+    MoveAsync("given-card", new GiveCardBody(card), ct);
 
   /// <summary>
   /// The next game with the same table: starts it, or joins the one another player started. Returns its code.
@@ -494,35 +413,37 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   }
 
   /// <summary>This player leaves the game in play: their seat waits for a bot or for them. Returns whether the server took it.</summary>
-  public Task<bool> LeaveAsync(CancellationToken ct = default) => PostAsync("leave", ct);
+  public Task<bool> LeaveAsync(CancellationToken ct = default) => MoveAsync("leave", ct);
 
   /// <summary>This player comes back to the seat they left (a bot playing it steps out). Returns whether the server took it.</summary>
-  public Task<bool> ReturnToSeatAsync(CancellationToken ct = default) => PostAsync("return", ct);
+  public Task<bool> ReturnToSeatAsync(CancellationToken ct = default) => MoveAsync("return", ct);
 
   /// <summary>Gives <paramref name="seat"/>, whose player left, to a <paramref name="level"/> bot. Returns whether the server took it.</summary>
-  public async Task<bool> ReplaceWithBotAsync(int seat, BotLevel level, CancellationToken ct = default)
+  public Task<bool> ReplaceWithBotAsync(int seat, BotLevel level, CancellationToken ct = default) =>
+    MoveAsync("replace-with-bot", new ReplaceWithBotRequest(seat, level), ct);
+
+  /// <summary>A move that says it all by its name (<c>POST api/games/{id}/players/{me}/{action}</c>).</summary>
+  private Task<bool> MoveAsync(string action, CancellationToken ct) =>
+    MoveAsync((gameId, me) => _http.PostAsync($"api/games/{gameId}/players/{me}/{action}", content: null, ct), ct);
+
+  /// <summary>A move with a body, to the same address.</summary>
+  private Task<bool> MoveAsync<T>(string action, T body, CancellationToken ct) =>
+    MoveAsync((gameId, me) => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/{action}", body, ct), ct);
+
+  /// <summary>
+  /// The one path of a seated player's moves: sent (again when it lost a race, <see cref="SendAsync"/>), its refusal
+  /// worded, then the game re-read. Returns whether the server took it; without a seat nothing is sent.
+  /// </summary>
+  private async Task<bool> MoveAsync(Func<int, int, Task<HttpResponseMessage>> send, CancellationToken ct)
   {
     if (GameId is not { } gameId || PlayerId is not { } me)
       return false;
 
     Error = null;
-    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/replace-with-bot", new ReplaceWithBotRequest(seat, level), ct), ct);
-    var replaced = await Succeeded(response, ct);
+    using var response = await SendAsync(() => send(gameId, me), ct);
+    var taken = await Succeeded(response, ct);
     await RefreshAsync(ct);
-    return replaced;
-  }
-
-  /// <summary>A bodiless command of this player (<c>POST api/games/{id}/players/{me}/{action}</c>), then a re-read.</summary>
-  private async Task<bool> PostAsync(string action, CancellationToken ct)
-  {
-    if (GameId is not { } gameId || PlayerId is not { } me)
-      return false;
-
-    Error = null;
-    using var response = await SendAsync(() => _http.PostAsync($"api/games/{gameId}/players/{me}/{action}", content: null, ct), ct);
-    var done = await Succeeded(response, ct);
-    await RefreshAsync(ct);
-    return done;
+    return taken;
   }
 
   /// <summary>The one place the seat's token goes on the wire: every call of this session sends it in its header.</summary>
