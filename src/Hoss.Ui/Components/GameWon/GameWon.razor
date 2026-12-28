@@ -76,8 +76,8 @@
     </button>
   }
 
-  @* Two buttons at the foot (owner feedback on PR 373). Support offered (TipJar, our win, TipPromptMemory says it is
-     due): PLAY AGAIN + SUPPORT, and HOME moves to an icon in the top-left corner, mirroring the corner bar.
+  @* Two buttons at the foot (owner feedback on PR 373). Support offered (SupportOffer): PLAY AGAIN + SUPPORT, and
+     HOME moves to an icon in the top-left corner, mirroring the corner bar.
      Otherwise (a supporter, a loss, no prompt due): PLAY AGAIN + HOME, as ever. After a game with bots (FamilyInvite,
      issue 304) one quiet line under them starts a friends table and opens its lobby with the code and the invite ready. *@
   <div class="ways">
@@ -122,9 +122,7 @@
   private RecordUpdate? _record;
   private bool _toastClosed;
   private bool _counting;
-  private bool _checkingTipPrompt;
-  private int? _tipPromptGameId;
-  private int? _tipPromptIndex;
+  private SupportOffer _supportOffer = null!;
   private SupportSheet _support = null!;
 
   private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
@@ -136,11 +134,12 @@
   private bool FamilyOffered => Flags.IsOn(HossFeatures.FamilyInvite) && View.Me is { Left: false } me
     && View.Game.Players.Where(p => p.PlayerId != me.PlayerId).All(p => p is { Bot: not null, Left: false });
 
-  /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN: TipJar on, tips available, our win, a prompt due.</summary>
-  private bool SupportOffered => Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is not null;
+  /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN.</summary>
+  private bool SupportOffered => _supportOffer.ShownAfter(Ours);
 
   protected override void OnInitialized()
   {
+    _supportOffer = new SupportOffer(Flags, Tips, TipPrompt);
     Flags.Changed += OnFlagsChanged;
     Supporters.Changed += OnSupporterChanged;
   }
@@ -148,7 +147,8 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await CountRecordAsync();
-    await CheckTipPromptAsync();
+    if (await _supportOffer.AskAsync(View.Game.GameId, Ours))
+      StateHasChanged();
   }
 
   private async Task CountRecordAsync()
@@ -162,32 +162,11 @@
       StateHasChanged();
   }
 
-  private async Task CheckTipPromptAsync()
-  {
-    if (_checkingTipPrompt || _tipPromptGameId == View.Game.GameId || !Ours || !Flags.IsOn(HossFeatures.TipJar) || !Tips.Available)
-      return;
-    _checkingTipPrompt = true;
-    try
-    {
-      var index = await TipPrompt.OnWinAsync(View.Game.GameId);
-      _tipPromptGameId = View.Game.GameId;
-      if (index != _tipPromptIndex)
-      {
-        _tipPromptIndex = index;
-        StateHasChanged();
-      }
-    }
-    finally
-    {
-      _checkingTipPrompt = false;
-    }
-  }
-
   private void OnFlagsChanged() => _ = InvokeAsync(StateHasChanged);
 
   private void OnSupporterChanged()
   {
-    _tipPromptIndex = null;
+    _supportOffer.Withdraw();
     _ = InvokeAsync(StateHasChanged);
   }
 
