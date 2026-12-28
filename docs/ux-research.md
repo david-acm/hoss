@@ -176,6 +176,12 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     page (`Greeter`: some for the part of the day, never gendered; `Words.Landing.Greetings`), the name in full and a
     small pencil. Tapping it (it is the field's label: "Change name") opens the field, prefilled and focused in the tap
     itself, so a phone's keyboard opens; a new name is remembered when the field is left. A first visit shows the plain field.
+    As soon as a name is submitted (Done or Enter, a tap elsewhere, or a way in, which never waits for it) it becomes the
+    welcome (owner, December 28, 2026: "slides into the line", picked from three mockups, and "increase the font a bit"):
+    the box fades and the name slides from where it was typed into its place in the line. A new player reads "Pull up a chair, Dee."
+    (`Greetings.Welcome`; the other lines speak to someone who has played before); a changed name keeps the page's line. No slide
+    when the name did not change, a quick fade with reduced motion; a known name wiped by mistake comes back; nothing typed, or
+    a name the game refuses, keeps the field. A new player's name is still remembered only once they take a seat.
   - Typing on a phone (owner's review): while GOT A CODE? has the focus the page keeps only the sign and the field (with
     its error) at the top, so the on-screen keyboard never hides them; while the name field has it, only the page's foot
     steps aside (the name sits high enough, and LEARN TO PLAY stays in reach). Everything comes back as the field lets go. Focus state plus the phone layout (width under

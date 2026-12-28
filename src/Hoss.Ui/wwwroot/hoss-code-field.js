@@ -18,6 +18,10 @@
 // its keyboard only for a focus given within the tap. The server's comes too late for that, so this gives it here first.
 // With a game to go back to (`resuming`) the page asks about that game first, so the field waits.
 
+// What becomes of a name once it is submitted is hoss-name-field.js's, watched along with the code field.
+
+import { watchName } from './hoss-name-field.js';
+
 const pages = new WeakMap();
 
 export function watch(landing) {
@@ -68,6 +72,7 @@ export function watch(landing) {
     if (name && !name.value.trim()) name.focus();
   };
 
+  const letGoOfTheName = watchName(landing);
   const observer = new MutationObserver(changed);
   observer.observe(landing, { attributes: true, attributeFilter: ['class'] });
   landing.addEventListener('click', askForTheName);
@@ -87,6 +92,7 @@ export function watch(landing) {
   landing.dataset.codeWatched = '';   // ready (the E2E tests wait for it before they tap)
 
   pages.set(landing, () => {
+    letGoOfTheName();
     observer.disconnect();
     landing.removeEventListener('click', askForTheName);
     field.removeEventListener('focusin', note);

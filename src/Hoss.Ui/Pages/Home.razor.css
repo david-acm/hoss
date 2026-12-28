@@ -126,6 +126,24 @@
   font-weight: 600;
 }
 
+/* The name and its greeting are one size, so a name keeps its size as it slides from the one to the other (the owner:
+   "a bit" bigger than the code), and one height, so the tiles below never move as they change places. */
+.form {
+  --name-h: 60px;
+  --name-size: 21px;
+}
+
+.form ::deep .name-field .mud-input {
+  font-size: var(--name-size);
+}
+
+.form ::deep .name-field .mud-input-outlined input {
+  height: var(--name-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  box-sizing: border-box;
+}
+
 .form ::deep .main {
   height: 56px;
   margin-top: 4px;
@@ -152,7 +170,7 @@
    (it wraps before it is ever cut), and a small pencil that says a tap changes the name. */
 .greeting {
   width: 100%;
-  min-height: 56px;
+  min-height: var(--name-h);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -164,7 +182,7 @@
   background: var(--hoss-clear);
   font-family: var(--hoss-font);
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--name-size);
   line-height: 1.2;
   letter-spacing: normal;
   text-align: center;
@@ -176,6 +194,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+/* Two pieces, so the name can move by itself: a line too long for the page breaks before the name first. */
+.greeting-before,
+.greeting-name {
+  display: inline-block;
 }
 
 .greeting-edit {
@@ -624,9 +648,14 @@
     padding-bottom: 12px;
   }
 
+  .form {
+    --name-h: 47px;
+    --name-size: 18px;
+  }
+
   .greeting {
-    min-height: 44px;
-    font-size: 16px;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   .form ::deep .main {
@@ -971,6 +1000,90 @@
 
 .name-block.greeted:focus-within .greeting {
   display: none;
+}
+
+/* A name just submitted becomes the welcome (the owner's pick; wwwroot/hoss-name-field.js marks the block and says where the
+   name was typed): the field's box fades, the name slides to its place in the line, the words before it come out from
+   behind it (the same distance on the same curve), and the mark and the pencil come last. */
+.name-block[data-name-motion="in"] ::deep .field {
+  animation: name-box-out calc(var(--hoss-motion-scene) * .6) linear;
+}
+
+.name-block[data-name-motion="in"] ::deep .field input {
+  -webkit-text-fill-color: var(--hoss-clear);   /* the line draws the name now */
+}
+
+.name-block[data-name-motion="in"] .greeting {
+  position: relative;
+  z-index: 1;   /* over the fading box, which lies on it otherwise */
+}
+
+.name-block[data-name-motion="in"] .greeting-name {
+  transform-origin: left center;
+  animation: name-slide var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+}
+
+.name-block[data-name-motion="in"] .greeting-before {
+  animation: name-words-out var(--hoss-motion-scene) var(--hoss-motion-ease-out) backwards;
+}
+
+.name-block[data-name-motion="in"] .greeting-after {
+  animation: name-fade-in var(--hoss-motion-quick) linear calc(var(--hoss-motion-scene) * .7) backwards;
+}
+
+.name-block[data-name-motion="in"] .greeting-edit {
+  animation: name-pencil-in var(--hoss-motion-pop) var(--hoss-motion-ease-spring) calc(var(--hoss-motion-scene) * .75) backwards;
+}
+
+@keyframes name-box-out {
+  from {
+    opacity: 1;
+  }
+}
+
+@keyframes name-slide {
+  from {
+    transform: translate(var(--name-from-x, 0px), var(--name-from-y, 0px)) scale(var(--name-from-scale, 1));
+  }
+}
+
+@keyframes name-words-out {
+  from {
+    opacity: 0;
+    clip-path: inset(0 calc(-1 * var(--name-from-x, 0px)) 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes name-pencil-in {
+  from {
+    opacity: 0;
+    transform: scale(.4);
+  }
+}
+
+@keyframes name-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Asked for less motion: the field fades out and the whole line in, where they stand. */
+@media (prefers-reduced-motion: reduce) {
+  .name-block[data-name-motion="in"] ::deep .field {
+    animation: name-box-out var(--hoss-motion-quick) linear;
+  }
+
+  .name-block[data-name-motion="in"] .greeting {
+    animation: name-fade-in var(--hoss-motion-quick) linear;
+  }
+
+  .name-block[data-name-motion="in"] :is(.greeting-name, .greeting-before, .greeting-after, .greeting-edit) {
+    animation: none;
+  }
 }
 
 @media (max-width: 1023px), (pointer: coarse) {

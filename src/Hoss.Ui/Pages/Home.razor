@@ -76,12 +76,14 @@
        opens its keyboard only for a focus within the tap, never for one that comes back from the server. The field then
        takes its place (Home.razor.css at once, then OpenName).
        The box is only there for the focus (display: contents once the field shows): while it is typed in, a phone keeps
-       it above the keyboard. *@
-    <div class="name-block @(Greeted ? "greeted" : "")" data-testid="name-block" @onfocusin="OpenName" @onfocusout="StopTyping">
-      @if (Greeted)
+       it above the keyboard.
+       As soon as a name is submitted (Done, or leaving the field) it is greeted here (owner), a new player's too, and a
+       name just typed slides from the field into the line (wwwroot/hoss-name-field.js, Home.razor.css). *@
+    <div class="name-block @(_greeted ? "greeted" : "")" data-testid="name-block" @onfocusin="OpenName" @onfocusout="LeaveName">
+      @if (_greeted)
       {
         <label class="greeting name-field" for="name" data-testid="greeting" aria-label="@W.Landing.ChangeName">
-          <span class="greeting-text">@_greeting!.For(W.Landing.Greetings, Session.Name)</span>
+          <span class="greeting-text"><span class="greeting-before">@Line.Before</span>@(" ")<span class="greeting-name">@Line.Name<span class="greeting-after">@Line.After</span></span></span>
           <svg class="greeting-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
         </label>
       }
@@ -97,6 +99,7 @@
                     Variant="Variant.Outlined"
                     Immediate="true"
                     MaxLength="@PlayerName.MaxLength"
+                    enterkeyhint="done"
                     OnBlur="NameLeftAsync"
                     Class="field name-field" />
     </div>
@@ -251,7 +254,7 @@
   private bool _nameFirst;
   private MudTextField<string>? _nameField;
   private Greeting? _greeting;
-  private bool _editingName;
+  private bool _greeted;   // the greeting stands over the name field: a name this device remembers, or one just submitted
   private (RememberedSeat Seat, GameResponse Game)? _resume;
   private LandingNews _news = null!;
   private bool _records;
@@ -272,6 +275,7 @@
       if (string.IsNullOrWhiteSpace(Session.Name))
         Session.Name = name;   // the name this device last played under (owner, landing 2 of 5), still editable
       _greeting = Greeter.Pick(W.Landing.Greetings);   // once a page: a re-render says the same line
+      _greeted = true;
     }
     // New since you last played: only without a way back to a game (one card at a time).
     if (_resume is null)
@@ -430,14 +434,24 @@
 
   private void StopTyping() => _typing = Typing.None;
 
-  /// <summary>The greeting stands over the name field until the field is first given the focus.</summary>
-  private bool Greeted => _greeting is not null && !_editingName;
+  /// <summary>The line it says: the page's own to a player this device remembers, a welcome to a new one.</summary>
+  private GreetingLine Line => _greeting?.For(W.Landing.Greetings, Session.Name) ?? GreetingLine.Of(W.Landing.Greetings.Welcome, Session.Name);
 
   /// <summary>The name field has the focus (a tap on the greeting gives it): the greeting makes way for it.</summary>
   private void OpenName()
   {
     _typing = Typing.Name;
-    _editingName = true;
+    _greeted = false;
+  }
+
+  /// <summary>
+  /// The name is submitted as the field is left (Done and Enter leave it: hoss-name-field.js): greeted at once, unless there
+  /// is none or the game would refuse it, which keeps the field open to change it.
+  /// </summary>
+  private void LeaveName()
+  {
+    StopTyping();
+    _greeted = PlayerName.Check(PlayerName.Normalize(Session.Name)) is null;
   }
 
   /// <summary>
