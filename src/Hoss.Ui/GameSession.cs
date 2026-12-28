@@ -4,6 +4,7 @@ using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
+using Hoss.Features.ChangeBotLevel;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
@@ -364,7 +365,17 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   }
 
   /// <summary>In the lobby: has the bot in <paramref name="seat"/> play at <paramref name="level"/>. Returns whether the server took it.</summary>
-  public Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default) => throw new NotImplementedException();
+  public async Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default)
+  {
+    if (GameId is not { } gameId || PlayerId is not { } me)
+      return false;
+
+    Error = null;
+    using var response = await SendAsync(() => _http.PostAsJsonAsync($"api/games/{gameId}/players/{me}/bot-level", new ChangeBotLevelRequest(seat, level), ct), ct);
+    var changed = await Succeeded(response, ct);
+    await RefreshAsync(ct);
+    return changed;
+  }
 
   public async Task ReadyAsync(CancellationToken ct = default)
   {

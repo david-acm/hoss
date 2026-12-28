@@ -102,6 +102,7 @@ public static class HossEvents
     /// <summary>
     /// A person still at the table (<paramref name="By"/>) gave the seat of a player who left to a bot named
     /// <paramref name="Name"/> at <paramref name="Level"/>. The bot plays the seat's cards from now on.
+    /// In the lobby: <paramref name="By"/> changed the level of the bot that sits there, under the name it had.
     /// </summary>
     public record BotTookSeat(Seat Seat, string Name, BotLevel Level, PlayerId By);
 

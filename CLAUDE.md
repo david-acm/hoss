@@ -174,7 +174,8 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
-`BotsNeedAHuman`), `PlayWithBots` (`POST /api/games/with-bots` `{name, level, team, learn?}`: a new game with the
+`BotsNeedAHuman`), `ChangeBotLevel` (`POST /api/games/{id}/players/{playerId}/bot-level` `{seat, level}`; the lobby only, any
+seated person, any bot, which keeps its seat and name: stored as `BotTookSeat`, ADR 0003), `PlayWithBots` (`POST /api/games/with-bots` `{name, level, team, learn?}`: a new game with the
 person seated, a partner bot and two opponents, everyone ready, in one stream append, all or nothing; answers what
 `JoinGame` does, seat token included; `learn: true` is LEARN TO PLAY's table: Easy bots, the learner on East-West, seat 1,
 the first dealer), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
@@ -268,7 +269,7 @@ level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; th
 `POST /api/games/with-bots` (the server creates the game, seats the person on North-South, adds a partner bot and two
 East-West bots and readies up, all or nothing), and opens the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
 then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
-`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet). The E2E host runs bots
+`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet); a tap on a seated bot asks its level again there (`Now`). The E2E host runs bots
 with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)

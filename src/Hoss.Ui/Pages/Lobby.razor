@@ -10,7 +10,7 @@
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
-<LeaveGuard Active="@(Seated && _botTeam is null)" GameId="GameId" />
+<LeaveGuard Active="@(Seated && _botTeam is null && _changing is null)" GameId="GameId" />
 
 <Snowfall />
 
@@ -55,7 +55,9 @@
     <div class="table">
       @foreach (var team in Teams)
       {
-        <TeamPanel Team="team"
+        <TeamPanel @key="team"
+                   @ref="_panels[team]"
+                   Team="team"
                    Us="@(team == (Session.Me?.Team ?? Team.NorthSouth))"
                    Seated="@(Session.Me is not null)"
                    Players="@game.Players.Where(p => p.Team == team).ToList()"
@@ -65,7 +67,9 @@
                    OnJoin="JoinAsync"
                    ShowAddBot="@(Session.Me is not null)"
                    AddBotDisabled="_busy"
-                   OnAddBot="() => _botTeam = team" />
+                   OnAddBot="() => _botTeam = team"
+                   CanChangeBots="@(Session.Me is not null)"
+                   OnChangeBot="seat => _changing = seat" />
       }
     </div>
   }
@@ -98,6 +102,15 @@
                  OnPick="level => AddBotAsync(botTeam, level)"
                  OnClose="() => _botTeam = null" />
 }
+else if (Changing is { Bot: { } now } bot)
+{
+  <BotLevelSheet Title="@W.Bots.ChangeTitle" ShowHard="Flags.IsOn(HossFeatures.HardBot)"
+                 Line="@W.Bots.ChangeLine(bot.Name)"
+                 Now="now"
+                 Busy="_busy"
+                 OnPick="level => ChangeLevelAsync(bot, level)"
+                 OnClose="() => CloseLevelAsync(bot.Seat)" />
+}
 
 @code {
   [CascadingParameter]
@@ -113,6 +126,14 @@
 
   /// <summary>The team whose + ADD BOT was tapped: the level sheet is open for it.</summary>
   private Team? _botTeam;
+
+  /// <summary>The seat whose bot was tapped: the level sheet is open for it.</summary>
+  private int? _changing;
+
+  /// <summary>The bot whose level is being changed, as the table shows it now (someone else may change it meanwhile).</summary>
+  private PlayerView? Changing => Session.Game?.Players.FirstOrDefault(p => p.Seat == _changing);
+
+  private readonly Dictionary<Team, TeamPanel> _panels = [];
 
   [Parameter]
   public int GameId { get; set; }
@@ -202,6 +223,28 @@
     }
   }
 
+  private Task CloseLevelAsync(int seat)
+  {
+    _changing = null;
+    return _panels[new Seat(seat).Team].FocusLevelAsync(seat);
+  }
+
+  private async Task ChangeLevelAsync(PlayerView bot, BotLevel level)
+  {
+    await CloseLevelAsync(bot.Seat);
+    if (level == bot.Bot)
+      return;
+    _busy = true;
+    try
+    {
+      await Session.ChangeBotLevelAsync(bot.Seat, level);
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
   private async Task ReadyAsync()
   {
     _busy = true;
@@ -226,6 +269,13 @@
       return _toTable;
 
     _toTable = true;
+    if (_changing is not null)
+    {
+      // An open sheet turns the first navigation into its own close (the back button), and this one comes only once.
+      _changing = null;
+      StateHasChanged();
+    }
+
     Session.MarkJustStarted(GameId);
     Navigation.NavigateTo(Session.PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play");
     return true;

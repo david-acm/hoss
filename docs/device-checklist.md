@@ -84,7 +84,7 @@ App Review tests on an IPv6-only network, so the app must work there.
   **Expect:** every tile and link is read with a name (PLAY WITH BOTS, PLAY WITH FRIENDS, GOT A CODE?, Sound,
   Settings, Feedback, What's new, privacy, support); double-tap opens each.
 - [ ] **Do:** the lobby with VoiceOver.
-  **Expect:** the seats, the teams, INVITE, + ADD BOT and I'M READY are read and work.
+  **Expect:** the seats, the teams, INVITE, + ADD BOT, a bot's level (a button) and I'M READY are read and work.
 - [ ] **Do:** the table with VoiceOver: bid, name trump, play a card.
   **Expect:** the status line, the bid pad, the trump choice and your cards (rank and suit) are read and can be played.
 - [ ] **Do:** at the table with VoiceOver, after your cards: "Arrange your cards", double-tap, then swipe up or down on a
