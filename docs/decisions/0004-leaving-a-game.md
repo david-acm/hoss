@@ -20,7 +20,8 @@ play side.
 - `PlayerLeft(PlayerId, Seat)` from `LeaveGame`, `POST /api/games/{id}/players/{playerId}/leave`.
 - `BotTookSeat(Seat, Name, Level, By)` from `ReplaceWithBot`,
   `POST /api/games/{id}/players/{playerId}/replace-with-bot` `{seat, level}` (the route's player is the person
-  who taps). The type name differs from `BotSeated`, so the Polecat aliases do not collide.
+  who taps). The type name differs from `BotSeated`, so the Polecat aliases do not collide. (Since 2026-12-28 the lobby
+  stores it too, when a seated bot's level is changed: ADR 0003.)
 - `PlayerReturned(PlayerId, Seat)` from `ReturnToSeat`, `POST /api/games/{id}/players/{playerId}/return`.
 
 **The seat keeps its player id.** `SeatedPlayer` gains `Left` and `StandIn` (the bot's name). A stand-in bot

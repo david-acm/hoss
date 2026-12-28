@@ -24,6 +24,7 @@
 }
 
 .seat {
+  position: relative;   /* a bot's change-level button covers it */
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -89,6 +90,44 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
+}
+
+/* A bot's level as a button: no wider than the tag it replaces but for the caret, and the whole seat takes the tap. */
+.change-level {
+  position: static;   /* MudBlazor makes every button relative, and ::after must fill the seat */
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: var(--hoss-clear);
+  color: var(--hoss-primary);
+  cursor: pointer;
+  outline-style: none;
+}
+
+.change-level ::deep .bot-marker {
+  color: var(--hoss-primary);
+}
+
+.change-level .caret {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.change-level::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--hoss-radius);
+}
+
+.change-level:focus-visible::after {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
 }
 
 /* + ADD BOT on the team's first free seat: one 44px button, the level is asked in a sheet. */

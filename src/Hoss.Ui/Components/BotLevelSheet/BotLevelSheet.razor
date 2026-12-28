@@ -2,8 +2,9 @@
 @implements IDisposable
 @* Which bot? EASY or MEDIUM (and HARD when ShowHard: the HardBot feature flag), one tap picks (and deals, on the landing page). A bottom sheet on a phone, a centred dialog
    on a wide screen. The level picked last is highlighted and tagged LAST TIME (BotLevelMemory), MEDIUM the first time;
-   it is still asked. Close (✕), a tap outside, Escape or the back button cancel. Shared by the landing page's PLAY WITH
-   BOTS and the lobby's + ADD BOT. *@
+   it is still asked. For a bot already seated (Now) its own level is highlighted and tagged NOW instead. Close (✕), a tap
+   outside, Escape or the back button cancel. Shared by the landing page's PLAY WITH BOTS, the lobby's + ADD BOT and the
+   lobby's change of a bot's level. *@
 @inject BotLevelMemory Memory
 
 <NavigationLock OnBeforeInternalNavigation="OnBeforeNavigation" />
@@ -36,9 +37,13 @@
             <span class="level-name">@W.Bots.Level(level)</span>
             <span class="level-words">@W.Bots.LevelLine(level)</span>
           </span>
-          @if (level == _remembered)
+          @if (level == Now)
           {
-            <span class="last-time" data-testid="last-time">@W.Bots.LastTime</span>
+            <span class="tag" data-testid="level-now">@W.Bots.Now</span>
+          }
+          else if (Now is null && level == _remembered)
+          {
+            <span class="tag" data-testid="last-time">@W.Bots.LastTime</span>
           }
         </button>
       }
@@ -69,6 +74,10 @@
   [Parameter]
   public bool ShowHard { get; set; }
 
+  /// <summary>The level the seated bot plays at now, when the sheet changes it; null when it asks for a new bot.</summary>
+  [Parameter]
+  public BotLevel? Now { get; set; }
+
   /// <summary>A pick is under way: the levels don't take a second tap.</summary>
   [Parameter]
   public bool Busy { get; set; }
@@ -81,8 +90,11 @@
 
   private IEnumerable<BotLevel> Offered => Levels.Where(l => ShowHard || l != BotLevel.Hard);
 
-  /// <summary>The level picked last when it is still offered (a HARD pick while the flag is off is not), else MEDIUM.</summary>
-  private BotLevel Highlighted => _remembered is { } level && Offered.Contains(level) ? level : BotLevel.Medium;
+  /// <summary>
+  /// The bot's level now; for a new bot the level picked last when it is still offered (a HARD pick while the flag is off
+  /// is not), else MEDIUM.
+  /// </summary>
+  private BotLevel Highlighted => Now ?? (_remembered is { } level && Offered.Contains(level) ? level : BotLevel.Medium);
 
   protected override async Task OnInitializedAsync()
   {

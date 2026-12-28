@@ -4,6 +4,7 @@ using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
+using Hoss.Features.ChangeBotLevel;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
@@ -339,6 +340,10 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// </summary>
   public Task<bool> AddBotAsync(Team team, BotLevel level, CancellationToken ct = default) =>
     MoveAsync("bots", new AddBotRequest(team, level), ct);
+
+  /// <summary>In the lobby: has the bot in <paramref name="seat"/> play at <paramref name="level"/>. Returns whether the server took it.</summary>
+  public Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default) =>
+    MoveAsync("bot-level", new ChangeBotLevelRequest(seat, level), ct);
 
   public Task ReadyAsync(CancellationToken ct = default) => MoveAsync("ready", ct);
 

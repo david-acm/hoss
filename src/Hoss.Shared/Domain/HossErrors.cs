@@ -74,6 +74,9 @@ public record NotAPerson(PlayerId PlayerId) : IHossError;
 /// <summary>A bot takes only the seat of a player who left and that no bot has taken yet.</summary>
 public record SeatNotLeft(int Seat) : IHossError;
 
+/// <summary>Only a bot has a level to change: that seat is empty or a person sits in it.</summary>
+public record SeatNotABot(int Seat) : IHossError;
+
 /// <summary>Only a player who left comes back.</summary>
 public record PlayerNotLeft(PlayerId PlayerId) : IHossError;
 
