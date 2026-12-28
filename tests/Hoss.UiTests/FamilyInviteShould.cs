@@ -50,6 +50,9 @@ public sealed class FamilyInviteShould : UiTest
     Api.Reply(HttpMethod.Post, "/api/usage", System.Net.HttpStatusCode.NoContent);
   }
 
+  private IEnumerable<string?> Written(string key) =>
+    JSInterop.Invocations["localStorage.setItem"].Where(i => (string?)i.Arguments[0] == key).Select(i => (string?)i.Arguments[1]);
+
   [Theory]
   [InlineData(Team.NorthSouth)]
   [InlineData(Team.EastWest)]
@@ -190,6 +193,21 @@ public sealed class FamilyInviteShould : UiTest
   }
 
   [Fact]
+  public void RememberTheNameAndThatThisDeviceOpenedAFriendsTable()
+  {
+    FlagOn();
+    ScriptTheNewTable();
+    var cut = Open(BotsGame());
+    Api.Game = Game(NewTable, Player(NewSeat, "Ana", 0));
+
+    cut.Find(Line).Click();
+
+    cut.WaitForAssertion(() => Navigation.Uri.Should().Be($"http://localhost/games/{NewTable}?playerId={NewSeat}"));
+    Written(PlayerMemory.WayInKey).Should().Equal("friends");
+    Written(PlayerMemory.NameKey).Should().Equal("Ana");
+  }
+
+  [Fact]
   public void CountTheTapAsAUsageEvent()
   {
     FlagOn();
@@ -263,5 +281,7 @@ public sealed class FamilyInviteShould : UiTest
     Session.GameId.Should().Be(Code);
     cut.Find("[data-testid=game-won]").Should().NotBeNull();
     Navigation.Uri.Should().EndWith($"/games/{Code}/play?playerId={Ana}");
+    Written(PlayerMemory.WayInKey).Should().BeEmpty("no seat was taken");
+    Api.Usage.Should().NotContain(u => u.Event == "FamilyInviteTapped");
   }
 }
