@@ -7,6 +7,7 @@
 @inject SeatMemory Memory
 @inject FeatureFlags Flags
 @inject PlayerMemory Player
+@inject JustStarted Started
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
@@ -226,7 +227,7 @@
       return _toTable;
 
     _toTable = true;
-    Session.MarkJustStarted(GameId);
+    Started.Mark(GameId);
     Navigation.NavigateTo(Session.PlayerId is { } id ? $"/games/{GameId}/play?playerId={id}" : $"/games/{GameId}/play");
     return true;
   }

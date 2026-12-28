@@ -7,7 +7,7 @@ namespace Hoss.Ui;
 /// way in answers the address of the table to go to, or null when none was opened: <see cref="GameSession.Error"/> and
 /// <see cref="GameSession.Full"/> then say why, and nothing is remembered.
 /// </summary>
-public sealed class NewTable(GameSession session, SeatMemory seats, PlayerMemory player, GameSettings settings)
+public sealed class NewTable(GameSession session, SeatMemory seats, PlayerMemory player, GameSettings settings, JustStarted started)
 {
   /// <summary>A table with this player on North-South: its lobby, where the code and the invite are.</summary>
   public async Task<string?> WithFriendsAsync()
@@ -40,7 +40,7 @@ public sealed class NewTable(GameSession session, SeatMemory seats, PlayerMemory
     if (opened is not { } gameId)
       return null;
     await RememberAsync(gameId, WayIn.Bots);
-    session.MarkJustStarted(gameId);
+    started.Mark(gameId);
     return $"/games/{gameId}/play?playerId={session.PlayerId}";
   }
 

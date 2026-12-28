@@ -62,7 +62,7 @@ public sealed class NewTableShould : UiTest
       .Which.Should().Be(JsonSerializer.Serialize(new RememberedSeat(Code, 1, "Alice", "tok"), JsonSerializerOptions.Web));
     Written(PlayerMemory.WayInKey).Should().Equal(wayIn);
     Written(PlayerMemory.NameKey).Should().Equal("Alice");
-    Session.ConsumeJustStarted(Code).Should().Be(dealtAtOnce);
+    Started.Take(Code).Should().Be(dealtAtOnce);
   }
 
   [Theory]
