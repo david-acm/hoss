@@ -5,7 +5,6 @@
 @inject Tips Tips
 @inject TipPromptMemory TipPrompt
 @inject SupporterMemory Supporters
-@inject VisitUsage Usage
 @* The end of the game, in place of the table: who won (your side first in the words), the final score (always
    US first, as everywhere else),
    the hand that ended it, the hand-by-hand table, and two ways on — PLAY AGAIN (the rematch with the same
@@ -87,7 +86,7 @@
             disabled="@(Busy || !CanPlayAgain)" @onclick="OnPlayAgain">@PlayAgainLabel</button>
     @if (SupportOffered)
     {
-      <button type="button" class="quiet support" data-testid="support-hoss" @onclick="OpenSupport"><SupportHeart />@W.Support.GameWonButton</button>
+      <button type="button" class="quiet support" data-testid="support-hoss" @onclick="() => _support.OpenAndReport()"><SupportHeart />@W.Support.GameWonButton</button>
     }
     else
     {
@@ -103,7 +102,7 @@
     }
   }
   </div>
-  <SupportSheet Open="_supportOpen" OnClose="CloseSupport" />
+  <SupportSheet @ref="_support" />
 </section>
 @if (SupportOffered)
 {
@@ -126,7 +125,7 @@
   private bool _checkingTipPrompt;
   private int? _tipPromptGameId;
   private int? _tipPromptIndex;
-  private bool _supportOpen;
+  private SupportSheet _support = null!;
 
   private bool RecordsOn => Flags.IsOn(HossFeatures.Records);
 
@@ -139,20 +138,6 @@
 
   /// <summary>SUPPORT takes HOME's place beside PLAY AGAIN: TipJar on, tips available, our win, a prompt due.</summary>
   private bool SupportOffered => Ours && Flags.IsOn(HossFeatures.TipJar) && Tips.Available && _tipPromptIndex is not null;
-
-  private Task OpenSupport()
-  {
-    _supportOpen = true;
-    _ = Usage.SendUsageAsync(Hoss.Features.Usage.UsageEvent.TipSheetOpened);
-    return Task.CompletedTask;
-  }
-
-  private Task CloseSupport()
-  {
-    _supportOpen = false;
-    StateHasChanged();
-    return Task.CompletedTask;
-  }
 
   protected override void OnInitialized()
   {
