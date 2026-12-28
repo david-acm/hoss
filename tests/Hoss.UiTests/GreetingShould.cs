@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Hoss.Ui;
 using Hoss.Ui.Pages;
 using Hoss.Ui.Text;
@@ -8,8 +9,9 @@ namespace Hoss.UiTests;
 /// <summary>
 /// The landing page greets a player whose name this device remembers (owner): a short line with the name, in place of
 /// the name field, picked once a page (the harness's <c>Pick</c> says which; its clock reads 20:00, an evening, in UTC).
-/// Tapping it opens the name field again, prefilled and focused, and a new name is remembered. A first visit shows the
-/// plain field.
+/// It is the name field's own label, so a tap puts the focus in the field, prefilled, in the browser itself: a phone opens
+/// its keyboard only for that, not for a focus the server asks for later (E2E: OpenTheNameFieldInTheTapItself). A new name
+/// is remembered. A first visit shows the plain field.
 /// </summary>
 public sealed class GreetingShould : UiTest
 {
@@ -18,7 +20,13 @@ public sealed class GreetingShould : UiTest
   private IEnumerable<string?> Written(string key) =>
     JSInterop.Invocations["localStorage.setItem"].Where(i => (string?)i.Arguments[0] == key).Select(i => (string?)i.Arguments[1]);
 
-  private int Focusings => JSInterop.Invocations.Count(i => i.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
+  /// <summary>What a tap on the greeting does in a browser: its field takes the focus.</summary>
+  private static IElement OpenTheField(IRenderedComponent<Home> cut)
+  {
+    cut.WaitForElement("[data-testid=greeting]");
+    cut.Find("[data-testid=name-block]").FocusIn();
+    return cut.Find("input#name");
+  }
 
   [Fact]
   public void SayNoGreetingOnAFirstVisit()
@@ -37,7 +45,7 @@ public sealed class GreetingShould : UiTest
     var cut = Render<Home>();
 
     cut.WaitForAssertion(() => TextOf(cut.Find("[data-testid=greeting]")).Should().Be("An evening game, Dee?"));
-    cut.FindAll("input#name").Should().BeEmpty("the greeting stands where the name field was");
+    cut.Find("[data-testid=name-block]").ClassList.Should().Contain("greeted", "the greeting stands where the name field is");
     Session.Name.Should().Be("Dee", "the remembered name still plays");
   }
 
@@ -98,32 +106,45 @@ public sealed class GreetingShould : UiTest
   }
 
   [Fact]
-  public void BeAButtonThatSaysItChangesTheName()
+  public void BeTheNameFieldsLabelThatSaysItChangesTheName()
   {
     Stored("Dee");
 
     var cut = Render<Home>();
 
     var greeting = cut.WaitForElement("[data-testid=greeting]");
-    greeting.TagName.Should().Be("BUTTON", "a button: Tab reaches it, Enter and Space press it");
-    greeting.GetAttribute("type").Should().Be("button");
+    greeting.TagName.Should().Be("LABEL", "a tap on a field's label focuses the field in the tap itself");
+    greeting.GetAttribute("for").Should().Be("name");
+    cut.FindAll("input#name").Should().ContainSingle("the field is already there to take the focus");
     greeting.GetAttribute("aria-label").Should().Be("Change name");
-    greeting.HasAttribute("tabindex").Should().BeFalse();
+    cut.FindAll("label[for=name]").Should().ContainSingle("the field is named once");
     greeting.QuerySelectorAll("svg.greeting-edit").Should().ContainSingle("a small pencil says it can be changed");
   }
 
   [Fact]
-  public void OpenTheNameFieldPrefilledAndFocusedWhenTapped()
+  public void GiveWayToThePrefilledFieldAsItTakesTheFocus()
   {
     Stored("Dee");
     var cut = Render<Home>();
-    var before = Focusings;
 
-    cut.WaitForElement("[data-testid=greeting]").Click();
+    var field = OpenTheField(cut);
 
-    cut.WaitForAssertion(() => cut.Find("input#name").GetAttribute("value").Should().Be("Dee"));
+    field.GetAttribute("value").Should().Be("Dee");
     cut.FindAll("[data-testid=greeting]").Should().BeEmpty();
-    cut.WaitForAssertion(() => Focusings.Should().BeGreaterThan(before, "the field takes the focus, ready to type"));
+    cut.Find("[data-testid=name-block]").ClassList.Should().NotContain("greeted");
+    cut.FindAll("label[for=name]").Should().ContainSingle();
+  }
+
+  [Fact]
+  public void KeepTheFieldOnceItIsLeft()
+  {
+    Stored("Dee");
+    var cut = Render<Home>();
+    OpenTheField(cut);
+
+    cut.Find("[data-testid=name-block]").FocusOut();
+
+    cut.FindAll("[data-testid=greeting]").Should().BeEmpty();
   }
 
   [Fact]
@@ -131,8 +152,7 @@ public sealed class GreetingShould : UiTest
   {
     Stored("Dee");
     var cut = Render<Home>();
-    cut.WaitForElement("[data-testid=greeting]").Click();
-    var field = cut.WaitForElement("input#name");
+    var field = OpenTheField(cut);
 
     field.Input("Deedee");
     field.Blur();
@@ -146,8 +166,7 @@ public sealed class GreetingShould : UiTest
   {
     Stored("Dee");
     var cut = Render<Home>();
-    cut.WaitForElement("[data-testid=greeting]").Click();
-    var field = cut.WaitForElement("input#name");
+    var field = OpenTheField(cut);
 
     field.Input("");
     field.Blur();

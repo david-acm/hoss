@@ -174,8 +174,8 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     a wrong code says so under the field and the page stays), so a code join is two taps. A name this device last played
     under (`hoss-name`, owner, landing 2 of 5) is greeted in the name field's place: one short line picked once a
     page (`Greeter`: some for the part of the day, never gendered; `Words.Landing.Greetings`), the name in full and a
-    small pencil. Tapping it (a button: "Change name") opens the field, prefilled and focused; a new name is
-    remembered when the field is left. A first visit shows the plain field.
+    small pencil. Tapping it (it is the field's label: "Change name") opens the field, prefilled and focused in the tap
+    itself, so a phone's keyboard opens; a new name is remembered when the field is left. A first visit shows the plain field.
   - Typing on a phone (owner's review): while GOT A CODE? has the focus the page keeps only the sign and the field (with
     its error) at the top, so the on-screen keyboard never hides them; while the name field has it, only the page's foot
     steps aside (the name sits high enough, and LEARN TO PLAY stays in reach). Everything comes back as the field lets go. Focus state plus the phone layout (width under
