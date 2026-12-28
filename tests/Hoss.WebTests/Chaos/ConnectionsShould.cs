@@ -1,8 +1,11 @@
 using System.Net;
 using Hoss.Features.GetGame;
 using Hoss.Domain;
+using Hoss.Features.LeaveGame;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
 using Wolverine.Tracking;
 using Xunit.Abstractions;
@@ -280,6 +283,30 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     ann.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.OK, "the rematch seat takes the same token");
     (await ann.Memory.TokenForAsync(rematch, 1)).Should().Be(tokens[0]);
     await AssertSteadyStateAsync(rematch, [ann]);
+  }
+
+  // --- A restart is nobody's leaving (docs/away.md) ---
+
+  [Fact]
+  public async Task Tell_the_new_host_of_the_open_page_so_only_closing_it_there_leaves_the_game()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    await ann.Hub.ShowPageAsync(Seeded, 1, tokens[0], shown: true);
+    var heard = ann.PushesReceived;
+
+    await Fixture.RestartAsync();                  // the old host ends Ann's connection; her page is still open
+    await ann.WaitForPushesAsync(heard + 1);       // the catch-up after the rejoin, which says so first
+    (await LedgerAsync(Seeded)).Count<V1.PlayerLeft>().Should().Be(0, "a stopping host takes nobody for away");
+
+    Host.Services.GetRequiredService<IConfiguration>()[AwayTime.Key] = "1";
+    await ann.Hub.DisconnectAsync();               // now she closes it
+    using var window = new CancellationTokenSource(ChaosHold.Patience);
+    while ((await LedgerAsync(Seeded)).Count<V1.PlayerLeft>() == 0)
+      await Task.Delay(100, window.Token);
+
+    (await ReadServerAsync(Seeded)).Players.Single(p => p.PlayerId == 1).Left.Should().BeTrue("the new host knew whose page it was");
   }
 
   // --- Arrange ---

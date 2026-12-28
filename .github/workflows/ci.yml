@@ -628,7 +628,7 @@ jobs:
           - shard: 1   # ~364 s
             e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould SecurityPolicyShould SharedLinkShould
           - shard: 2   # ~338 s
-            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould
+            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould AwayShould
           - shard: 3   # ~341 s
             e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould
           - shard: 4   # ~341 s

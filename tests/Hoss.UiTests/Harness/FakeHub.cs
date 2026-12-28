@@ -63,6 +63,15 @@ public sealed class FakeHub() : GameHubClient(null!, NullLogger<GameHubClient>.I
     return Task.FromResult<LessonHoldOutcome?>(hold ? LessonHoldOutcome.Held : LessonHoldOutcome.Released);
   }
 
+  /// <summary>What the page said of itself: (game, player, token, on screen or not).</summary>
+  public List<(int GameId, int PlayerId, string? Token, bool Shown)> PagesShown { get; } = [];
+
+  public override Task ShowPageAsync(int gameId, int playerId, string? seatToken, bool shown, CancellationToken ct = default)
+  {
+    PagesShown.Add((gameId, playerId, seatToken, shown));
+    return Task.CompletedTask;
+  }
+
   /// <summary>The hub relays a reaction to this page.</summary>
   public Task PushReactedAsync(ReactionSent sent) => RaiseReactedAsync(sent);
 

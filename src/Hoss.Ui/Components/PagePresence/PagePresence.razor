@@ -1,0 +1,15 @@
+@namespace Hoss.Ui.Components
+@* Stub: tells the server whether this player's page is on screen (docs/away.md). *@
+
+@code {
+  [Parameter, EditorRequired]
+  public int GameId { get; set; }
+
+  [Parameter, EditorRequired]
+  public int PlayerId { get; set; }
+
+  [Parameter]
+  public string? Token { get; set; }
+
+  public Task OnPageShown(bool shown) => Task.CompletedTask;
+}

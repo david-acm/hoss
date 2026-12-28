@@ -401,6 +401,15 @@
           "string?",
           "integer"
         ]
+      },
+      {
+        "method": "PageShown",
+        "args": [
+          "integer",
+          "integer",
+          "string?",
+          "boolean"
+        ]
       }
     ]
   },
@@ -746,6 +755,12 @@
     },
     {
       "from": "hub DismissHandSummary",
+      "fields": {
+        "$": "integer"
+      }
+    },
+    {
+      "from": "hub PageShown",
       "fields": {
         "$": "integer"
       }

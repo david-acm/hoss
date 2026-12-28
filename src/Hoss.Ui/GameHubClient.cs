@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Hoss.Features.GetGame;
+using Hoss.Features.LeaveGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Hoss.Features.RateLimits;
@@ -206,6 +207,13 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
       return null;
     }
   }
+
+  /// <summary>The hub method that says whether a seat's page is on screen (<c>GameHub.PageShown(gameId, playerId, seatToken, shown)</c>).</summary>
+  public const string PageShownMethod = PageShown.Method;
+
+  /// <summary>Stub: tells the server whether this seat's page is on screen (docs/away.md).</summary>
+  public virtual Task ShowPageAsync(int gameId, int playerId, string? seatToken, bool shown, CancellationToken ct = default) =>
+    throw new NotImplementedException();
 
   /// <summary>The hub method that holds or releases a lesson's bots (<c>GameHub.HoldForLesson(gameId, playerId, seatToken, hold)</c>).</summary>
   public const string HoldForLessonMethod = LessonHold.Method;

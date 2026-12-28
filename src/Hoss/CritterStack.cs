@@ -3,6 +3,7 @@ using Hoss.Features.Bots;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Features.LeaveGame;
 using Hoss.Keys;
 using Hoss.Tables;
 using Hoss.Telemetry;
@@ -10,6 +11,7 @@ using JasperFx.Events;
 using JasperFx.Events.Projections;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Polecat;
 using Wolverine;
@@ -62,6 +64,14 @@ public static class CritterStack
     // How long the others have to answer a Hoss (docs/hoss-answer-time.md), method-injected into the bid and the bot's turn.
     services.AddSingleton<Features.PlaceBid.HossAnswerTime>();
     services.AddHostedService(sp => sp.GetRequiredService<Features.PlaceBid.HossAnswerTime>());   // logs it when it changes
+
+    // A player who closed or minimized the game for too long counts as having left (docs/away.md): fed by the pages through the
+    // hub, and by the commits that can start a game someone went away from in its lobby.
+    services.AddSingleton<AwayTime>();
+    services.AddSingleton<AwayLeaver>();
+    services.AddSingleton(sp => new AwaySeats(sp.GetRequiredService<AwayTime>(), sp.GetRequiredService<TimeProvider>(),
+      sp.GetRequiredService<AwayLeaver>().LeaveAsync, sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default));
+    services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(sp.GetRequiredService<AwaySeats>()));
 
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.
     services.AddSignalR();

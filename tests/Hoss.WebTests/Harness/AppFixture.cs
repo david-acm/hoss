@@ -6,6 +6,7 @@ using Hoss.Features.GetAppVersion;
 using Hoss.Features.DealHand;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetFeatures;
+using Hoss.Features.LeaveGame;
 using Hoss.Features.PlaceBid;
 using Hoss.RateLimits;
 using Hoss.Realtime;
@@ -56,6 +57,9 @@ public sealed class AppFixture : IAsyncLifetime
   /// <summary>The tables' clock (<see cref="TablesInPlay"/>): it moves only when a test advances it, and between tests.</summary>
   public FakeClock TablesClock { get; } = new();
 
+  /// <summary>The clock of the seats whose player is away (<see cref="AwaySeats"/>): it moves only when a test advances it.</summary>
+  public FakeClock AwayClock { get; } = new();
+
   /// <summary>The rate limits' clock (<see cref="RequestBudget"/>): it moves only when a test advances it.</summary>
   public FakeClock LimitClock { get; } = new();
 
@@ -91,6 +95,7 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
       services.AddSingleton(new TablesInPlay(TablesClock));                     // last registration wins
       services.AddSingleton(new RequestBudget(LimitClock));                     // last registration wins
+      services.AddSingleton(sp => new AwaySeats(sp.GetRequiredService<AwayTime>(), AwayClock, sp.GetRequiredService<AwayLeaver>().LeaveAsync, default));   // the same
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;

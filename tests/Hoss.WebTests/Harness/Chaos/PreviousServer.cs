@@ -46,6 +46,7 @@ public sealed class PreviousServer(string connectionString, TimeSpan dealDelay) 
       ["ConnectionStrings__Hoss"] = connectionString,
       ["FeatureManagement__RateLimits"] = "false",   // every player of the test calls from one address
       ["Hoss__HossAnswerSeconds"] = "0",             // no limit, as on the test's own host
+      ["Hoss__AwaySeconds"] = "0",                   // nobody leaves by being away: the test makes the moves
       ["Bots__MoveDelay"] = "00:00:00",
       ["Bots__FirstBidDelay"] = "00:00:00",
       ["Bots__RevealDelay"] = "00:00:00",

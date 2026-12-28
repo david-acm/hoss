@@ -41,6 +41,17 @@ public class GameHubClientShould
   }
 
   [Fact]
+  public async Task Keep_the_pages_word_quietly_without_a_live_connection()
+  {
+    var log = new ListLog();
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), log);
+
+    await hub.ShowPageAsync(42, 1, "token", shown: false);
+
+    log.Entries.Should().BeEmpty("it is said once there is a connection");
+  }
+
+  [Fact]
   public async Task Dismiss_no_hand_summary_without_a_live_connection()
   {
     await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog());

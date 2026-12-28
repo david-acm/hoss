@@ -1,5 +1,6 @@
 using Hoss.Domain;
 using Hoss.Features.Bots;
+using Hoss.Features.LeaveGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.QuickReactions;
 using Hoss.Features.SummaryReady;
@@ -13,10 +14,11 @@ namespace Hoss.Realtime;
 /// Mapped at <c>/hubs/game</c>. After <c>JoinGame(gameId)</c> a client receives a <c>GameChanged</c> push with the
 /// public view whenever a command on that game commits, and fetches its own cards with
 /// <c>GET /api/games/{id}?playerId=N</c> (see <see cref="GameChangedHandler"/>). The one thing a client says here is a
-/// quick reaction (<see cref="React"/>): ephemeral, relayed to the group, never stored; and a learner alone with bots may
-/// hold them while they read the coach (<see cref="HoldForLesson"/>): in memory, never stored.
+/// quick reaction (<see cref="React"/>): ephemeral, relayed to the group, never stored; a learner alone with bots may
+/// hold them while they read the coach (<see cref="HoldForLesson"/>): in memory, never stored; and a seated player's page says
+/// whether it is on screen (<see cref="PageShown"/>): away too long counts as leaving the game.
 /// </summary>
-public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness, HubMetrics metrics) : Hub
+public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, LessonHolds holds, SummaryReadiness readiness, HubMetrics metrics, AwaySeats away) : Hub
 {
   public static string GroupFor(int gameId) => $"game-{gameId}";
 
@@ -31,6 +33,7 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
   public override Task OnDisconnectedAsync(Exception? exception)
   {
     metrics.Disconnected();
+    away.Closed(Context.ConnectionId);
     return base.OnDisconnectedAsync(exception);
   }
 
@@ -99,5 +102,15 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
     if (outcome == SummaryDismissOutcome.AllReady)
       await Clients.Group(GroupFor(gameId)).SendAsync(SummaryReady.ReadyMethod, new SummaryReadyNotice(gameId, handNumber), Context.ConnectionAborted);
     return outcome;
+  }
+
+  /// <summary>
+  /// A seated player's page is on screen, or no longer is (<see cref="Features.LeaveGame.PageShown"/>, docs/away.md). Only with the
+  /// seat's token, checked the first time a connection speaks for the seat. In memory (<see cref="AwaySeats"/>), never logged.
+  /// </summary>
+  public async Task<PageShownOutcome> PageShown(int gameId, int playerId, string? seatToken, bool shown)
+  {
+    await Task.CompletedTask;
+    throw new NotImplementedException();
   }
 }
