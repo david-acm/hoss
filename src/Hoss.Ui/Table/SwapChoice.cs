@@ -14,7 +14,7 @@ public sealed class SwapChoice
 {
   private Card? _card;
 
-  /// <summary>The ask the lone player chose, or null while it is the default one, the best trump (<see cref="SwapView.DefaultAsk"/>).</summary>
+  /// <summary>The ask the lone player chose, or null while it is the default one, the best trump (<see cref="SwapPrompt.DefaultAsk"/>).</summary>
   public PartnerAsk? ChosenAsk { get; private set; }
 
   private bool Skips => ChosenAsk is { Request: PartnerCardRequest.Skip };

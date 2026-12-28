@@ -373,7 +373,7 @@ public sealed class TableView
     && Game.PartnerAsk is not null && Game.CurrentSeat == MySeat;
 
   /// <summary>The Hoss swap's panel, and the card it suggests.</summary>
-  public SwapView Swap => new(this);
+  public SwapPrompt Swap => new(this);
 
   /// <summary>The lone player's name for headings: "ANA", or "YOU".</summary>
   public string LoneName => Upper(Game.LoneSeat);

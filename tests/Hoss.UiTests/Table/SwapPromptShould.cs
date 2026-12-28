@@ -9,7 +9,7 @@ namespace Hoss.UiTests.Table;
 /// What the Hoss swap asks for and which card it suggests: Ana (seat 0) went Hoss with spades trump, Cy (seat 2) sits out.
 /// The panel's words are ExchangeShould's.
 /// </summary>
-public sealed class SwapViewShould
+public sealed class SwapPromptShould
 {
   private const int Ana = 1, Cy = 3;
 

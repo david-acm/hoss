@@ -8,7 +8,7 @@ namespace Hoss.Ui.Table;
 /// ask, and the panel's words. Whose move the swap is stays with the table (<see cref="TableView.IsAskingPartner"/>,
 /// <see cref="TableView.IsGivingCard"/>), what the player chooses with <see cref="SwapChoice"/>.
 /// </summary>
-public sealed class SwapView(TableView view)
+public sealed class SwapPrompt(TableView view)
 {
   private GameResponse Game => view.Game;
 
