@@ -143,7 +143,7 @@ public sealed class TableView
   public bool IsTurn(int seat) => ToMove.Contains(seat) && Stage is not (GameStage.Lobby or GameStage.Finished);
 
   /// <summary>Whose move it is: one seat, or the other players while they answer a Hoss (<see cref="GameResponse.AskedSeats"/>).</summary>
-  private IReadOnlyList<int> ToMove => Game.AskedSeats.Count > 0 ? Game.AskedSeats : Game.CurrentSeat is { } seat ? [seat] : [];
+  public IReadOnlyList<int> ToMove => Game.AskedSeats.Count > 0 ? Game.AskedSeats : Game.CurrentSeat is { } seat ? [seat] : [];
 
   public bool IsMyTurn => Seated && Stage == GameStage.Playing && Game.CurrentSeat == MySeat;
 
@@ -292,66 +292,16 @@ public sealed class TableView
   /// <summary>True while the table shows the trick just taken (the new one has no card yet).</summary>
   public bool ShowingLastTrick => Stage == GameStage.Playing && Game.CurrentTrick is { Plays.Count: 0 } && Game.LastTrick is not null;
 
-  /// <summary>
-  /// The one line above the hand: on your move exactly what to do ("YOUR BID", "PICK A CARD TO PLAY"), otherwise
-  /// whom the table waits for ("Waiting for Dee to bid").
-  /// </summary>
-  public string Status => Stage switch
-  {
-    GameStage.Lobby => W.WaitingForPlayers,
-    GameStage.Finished => Game.Winner == Us ? W.WeWonTheGame : W.TheyWonTheGame,
-    _ when IsAway => At(MySeat) is { Bot: not null } standIn ? W.YouLeftBotPlays(standIn.Name.ToUpperInvariant()) : W.YouLeft,
-    _ when IsMyMove => YourMove,
-    _ when ToMove.Where(Waits).Cast<int?>().FirstOrDefault() is { } seat => W.SeatLeft(Upper(seat)),
-    GameStage.Playing when Seated && IsSittingOut(MySeat) => W.YouSitOut,
-    _ => WaitingFor,
-  };
-
-  private string YourMove => Stage switch
-  {
-    GameStage.Bidding => W.YourBid,
-    GameStage.SelectingTrump => W.NameTrump,
-    GameStage.Exchanging => IsAskingPartner ? W.PickToGiveUp : W.GiveACardTo(LoneName),
-    GameStage.Playing => W.PickToPlay,
-    _ => Game.LastHand is null ? W.Deal : W.NextHand,
-  };
-
-  private string WaitingFor => (Stage == GameStage.ReadyToDeal ? Game.Dealer : Game.CurrentSeat, Stage) switch
-  {
-    (_, GameStage.Bidding) when ToMove.Count > 2 => W.WaitingForEveryone,
-    (_, GameStage.Bidding) when ToMove is [var one, var other] => W.WaitingForBoth(NameOf(one), NameOf(other)),
-    ({ } seat, GameStage.Bidding or GameStage.SelectingTrump or GameStage.Exchanging or GameStage.Playing or GameStage.ReadyToDeal) =>
-      W.WaitingFor(NameOf(seat), Stage),
-    _ => "",
-  };
+  /// <summary>The words above the hand: what to do, or whom the table waits for.</summary>
+  public StatusText Status => new(this);
 
   /// <summary>The table waits on the viewer: their bid, naming trump, their side of the swap, their card, or their deal.</summary>
   public bool IsMyMove => IsMyTurn || IsMyBid || NamesTrump || IsAskingPartner || IsGivingCard || (Stage == GameStage.ReadyToDeal && IsDealer);
-
-  /// <summary>The second, smaller line: who is winning the trick in progress, else what the move needs ("Beat 3", "Follow ♠").</summary>
-  public string? StatusDetail => Stage switch
-  {
-    GameStage.Playing when WinningLine is { } winning => winning,
-    GameStage.Playing when IsMyTurn => FollowHint,
-    GameStage.Bidding when IsMyBid => HighBid switch
-    {
-      { Bid: Bid.Hoss or Bid.DoubleHoss } alone => IsUs(alone.Seat) ? W.TakeOverOrPass : W.OvercallOrPass,
-      { } high => W.Beat((int)high.Bid),
-      _ when IsDealer && Game.Bids.Count > 0 => W.EveryonePassed,
-      _ => null,
-    },
-    _ => null,
-  };
 
   /// <summary>The seat whose card wins the trick in progress so far (the server's <see cref="GameResponse.WinningSeat"/>), shown once two cards are down.</summary>
   public int? WinningSeat => Stage == GameStage.Playing && CurrentPlays.Count >= 2
     ? Game.WinningSeat
     : null;
-
-  /// <summary>"Your team is winning this trick" when you or your partner hold it, else "Dee is winning with A♠".</summary>
-  public string? WinningLine => WinningSeat is not { } seat ? null
-    : Seated && IsUs(seat) ? W.TeamWinning
-    : CurrentPlays.FirstOrDefault(p => p.Seat == seat) is { } play ? W.Winning(NameOf(seat), CardText.Short(play.Card)) : null;
 
   /// <summary>
   /// The server's advice for your move (Hard's judgment and a reason code, docs/decisions/0010-server-sends-results.md):

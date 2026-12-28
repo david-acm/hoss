@@ -34,7 +34,7 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(game, viewer);
 
     view.IsMyMove.Should().BeTrue(move);
-    view.Status.Should().Be(banner, move);
+    view.Status.Line.Should().Be(banner, move);
   }
 
   public static TheoryData<string, GameResponse, int, string> OtherMoves => new()
@@ -55,7 +55,47 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(game, viewer);
 
     view.IsMyMove.Should().BeFalse(move);
-    view.Status.Should().Be(waiting, move);
+    view.Status.Line.Should().Be(waiting, move);
+  }
+
+  public static TheoryData<string, GameResponse, int, string> NobodysMove => new()
+  {
+    { "the lobby", Dealt(GameStage.Lobby), Ana, "WAITING FOR PLAYERS" },
+    { "won, by the player who won it", Won(Team.NorthSouth), Ana, "WE WON THE GAME" },
+    { "won, by their partner", Won(Team.NorthSouth), Cy, "WE WON THE GAME" },
+    { "lost, on one side", Won(Team.NorthSouth), Ben, "THEY WON THE GAME" },
+    { "lost, on the other side", Won(Team.EastWest), Ana, "THEY WON THE GAME" },
+    { "won, on the other side", Won(Team.EastWest), Dee, "WE WON THE GAME" },
+  };
+
+  [Theory]
+  [MemberData(nameof(NobodysMove))]
+  public void SayWhereTheGameStandsWhenItIsNobodysMove(string moment, GameResponse game, int viewer, string line)
+  {
+    var view = TableView.For(game, viewer);
+
+    view.IsMyMove.Should().BeFalse(moment);
+    view.Status.Line.Should().Be(line, moment);
+    view.Status.Detail.Should().BeNull(moment);
+  }
+
+  [Fact]
+  public void TellAPlayerWhoLeftThatTheirSeatWaits()
+  {
+    var game = Bidding(dealer: 3, current: 0);
+
+    TableView.For(game with { Players = [.. Four.Select(p => p.PlayerId == Ana ? p with { Left = true } : p)] }, Ana)
+      .Status.Line.Should().Be("YOU LEFT THE GAME");
+  }
+
+  /// <summary>Only the dealer must bid once everyone has passed; a bidder before them may still pass.</summary>
+  [Fact]
+  public void TellNoOtherBidderThatTheyMustBid()
+  {
+    var view = TableView.For(Bidding(dealer: 2, current: 0, (3, Bid.Pass)), Ana);
+
+    view.Status.Line.Should().Be("YOUR BID");
+    view.Status.Detail.Should().BeNull();
   }
 
   [Fact]
@@ -64,7 +104,7 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(Bidding(dealer: 3, current: 0), playerId: null);
 
     view.IsMyMove.Should().BeFalse();
-    view.Status.Should().Be("Waiting for Ana to bid");
+    view.Status.Line.Should().Be("Waiting for Ana to bid");
   }
 
   [Fact]
@@ -74,7 +114,7 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(AnasTurnToFollowSpades(), Ana);
 
     view.WinningSeat.Should().Be(3);
-    view.StatusDetail.Should().Be("Dee is winning with A♠︎");
+    view.Status.Detail.Should().Be("Dee is winning with A♠︎");
     view.TrickSlots.Single(s => s.Seat == 3).Tag.Should().Be("WINNING");
     view.TrickSlots.Where(s => s.Seat != 3).Select(s => s.Tag).Should().AllBe(null);
   }
@@ -86,7 +126,7 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(Playing(["KC"], current: 0, leader: 1, plays: [(1, "AS"), (2, "KS"), (3, "9H")]), Ana);
 
     view.WinningSeat.Should().Be(3);
-    view.StatusDetail.Should().Be("Dee is winning with 9♥︎");
+    view.Status.Detail.Should().Be("Dee is winning with 9♥︎");
   }
 
   [Fact]
@@ -96,7 +136,7 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(Playing(["KC"], current: 3, leader: 1, plays: [(1, "AH"), (2, "JD")]), Ana);
 
     view.WinningSeat.Should().Be(2);
-    view.StatusDetail.Should().Be("Your team is winning this trick");
+    view.Status.Detail.Should().Be("Your team is winning this trick");
     view.TrickSlots.Single(s => s.Seat == 2).Should().Match<TrickSlot>(s => s.Tag == "WINNING" && s.Ours);
   }
 
@@ -107,7 +147,7 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(Playing(["KC"], current: 3, leader: 1, plays: [(1, "JD"), (2, "JH")]), Dee);
 
     view.WinningSeat.Should().Be(2);
-    view.StatusDetail.Should().Be("Cy is winning with J♥︎");
+    view.Status.Detail.Should().Be("Cy is winning with J♥︎");
     view.TrickSlots.Single(s => s.Seat == 2).Ours.Should().BeFalse("Cy is on Dee's other team");
   }
 
@@ -116,7 +156,7 @@ public sealed class TableViewTurnCuesShould
   {
     var view = TableView.For(Playing(["KC"], current: 2, leader: 0, plays: [(0, "AS"), (1, "9S")]), Ana);
 
-    view.StatusDetail.Should().Be("Your team is winning this trick");
+    view.Status.Detail.Should().Be("Your team is winning this trick");
   }
 
   [Fact]
@@ -131,16 +171,16 @@ public sealed class TableViewTurnCuesShould
   [Fact]
   public void TellTheBidderWhatToBeat()
   {
-    TableView.For(AnasBidToBeatThree(), Ana).StatusDetail.Should().Be("Beat 3");
-    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).StatusDetail.Should().Be("Overcall or pass");
-    TableView.For(Bidding(dealer: 3, current: 0), Ana).StatusDetail.Should().BeNull();
-    TableView.For(AnasBidToBeatThree(), Ben).StatusDetail.Should().BeNull();
+    TableView.For(AnasBidToBeatThree(), Ana).Status.Detail.Should().Be("Beat 3");
+    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).Status.Detail.Should().Be("Overcall or pass");
+    TableView.For(Bidding(dealer: 3, current: 0), Ana).Status.Detail.Should().BeNull();
+    TableView.For(AnasBidToBeatThree(), Ben).Status.Detail.Should().BeNull();
   }
 
   [Fact]
   public void SayWhichSuitToFollowWhileNoCardIsWinningYet()
   {
-    TableView.For(Playing(["KS", "AH"], current: 0, leader: 3, plays: [(3, "QS")]), Ana).StatusDetail.Should().Be("Follow ♠︎");
+    TableView.For(Playing(["KS", "AH"], current: 0, leader: 3, plays: [(3, "QS")]), Ana).Status.Detail.Should().Be("Follow ♠︎");
   }
 
   [Fact]
@@ -152,7 +192,7 @@ public sealed class TableViewTurnCuesShould
 
     var view = TableView.For(game, Ana);
 
-    view.StatusDetail.Should().Be("Your team is winning this trick");
+    view.Status.Detail.Should().Be("Your team is winning this trick");
     view.BeatsPartner.Should().BeEquivalentTo(Cards("AS"));
   }
 

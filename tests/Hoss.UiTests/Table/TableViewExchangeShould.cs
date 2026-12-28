@@ -40,7 +40,7 @@ public sealed class TableViewExchangeShould
   [InlineData(Ana, true, "Waiting for Cy to swap")]
   [InlineData(Ben, true, "Waiting for Cy to swap")]
   public void SayWhoseMoveTheSwapIs(int viewer, bool asked, string status) =>
-    TableView.For(HossSwap(["AH"], asked ? BestSpade : null), viewer).Status.Should().Be(status);
+    TableView.For(HossSwap(["AH"], asked ? BestSpade : null), viewer).Status.Line.Should().Be(status);
 
   [Fact]
   public void TagTheCardThePartnerGaveInTheLonePlayersHand()
