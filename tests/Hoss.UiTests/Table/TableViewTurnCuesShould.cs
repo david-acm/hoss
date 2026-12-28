@@ -75,7 +75,8 @@ public sealed class TableViewTurnCuesShould
     var view = TableView.For(game, viewer);
 
     view.IsMyMove.Should().BeFalse(moment);
-    (view.Status, view.StatusDetail).Should().Be((line, (string?)null), moment);
+    view.Status.Should().Be(line, moment);
+    view.StatusDetail.Should().BeNull(moment);
   }
 
   [Fact]
@@ -93,7 +94,8 @@ public sealed class TableViewTurnCuesShould
   {
     var view = TableView.For(Bidding(dealer: 2, current: 0, (3, Bid.Pass)), Ana);
 
-    (view.Status, view.StatusDetail).Should().Be(("YOUR BID", (string?)null));
+    view.Status.Should().Be("YOUR BID");
+    view.StatusDetail.Should().BeNull();
   }
 
   [Fact]
