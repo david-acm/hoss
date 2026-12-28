@@ -278,7 +278,8 @@ customEvents
 ```
 
 **The game funnel** (per game: created → a person joined → first deal → first hand scored → won → rematch, split by
-tables with bots and without; `game-funnel.kql`). Every deploy's smoke game (four people, dealt, never scored) counts in
+tables with bots and without; `game-funnel.kql`). `SomeoneLeft` also counts players who were only away too long
+([away.md](away.md)), not just the Leave game button. Every deploy's smoke game (four people, dealt, never scored) counts in
 "without bots" up to the first deal:
 
 ```kusto

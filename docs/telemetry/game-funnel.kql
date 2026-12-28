@@ -1,4 +1,3 @@
-// SomeoneLeft also counts players who were only away too long (docs/away.md), not just the Leave game button.
 customEvents
 | where timestamp > ago(30d)
 | where name startswith "Hoss." and isnotempty(customDimensions.Milestone)

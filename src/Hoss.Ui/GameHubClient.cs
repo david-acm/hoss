@@ -162,16 +162,18 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
     using var attempt = CancellationTokenSource.CreateLinkedTokenSource(live, hurry);
     var wait = RetryDelay(retry);
     attempt.CancelAfter(wait > ShortestTry ? wait : ShortestTry);
+    var failure = LogLevel.Information;   // no way through: a network that is out, a server restarting
     try
     {
       if (connection.State == HubConnectionState.Disconnected)
         await connection.StartAsync(attempt.Token);
+      failure = LogLevel.Warning;   // connected, and yet no updates
       await connection.InvokeAsync(JoinMethod, gameId, attempt.Token);
       return true;
     }
     catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException && !live.IsCancellationRequested)
     {
-      logger.LogWarning("Live updates for game {GameId} are down (attempt {Attempt}): {Reason}", gameId, retry + 1, ex.Message);
+      logger.Log(failure, "Live updates for game {GameId} are down (attempt {Attempt}): {Reason}", gameId, retry + 1, ex.Message);
       return false;
     }
   }
