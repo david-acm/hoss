@@ -11,6 +11,10 @@
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
 <LeaveGuard Active="@(Seated && _botTeam is null)" GameId="GameId" />
+@if (Seated && Session.Me is { } here)
+{
+  <PagePresence GameId="GameId" PlayerId="here.PlayerId" Token="@Session.Token" />
+}
 
 <Snowfall />
 

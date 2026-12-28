@@ -110,7 +110,21 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
   /// </summary>
   public async Task<PageShownOutcome> PageShown(int gameId, int playerId, string? seatToken, bool shown)
   {
-    await Task.CompletedTask;
-    throw new NotImplementedException();
+    var player = new PlayerId(playerId);
+    if (!away.Knows(Context.ConnectionId, gameId, player))
+    {
+      HossGame? game;
+      await using (var session = store.QuerySession())
+        game = await session.LoadAsync<HossGame>(GameId.StreamKeyFor(gameId), Context.ConnectionAborted);
+      if (game?.Player(player) is not { } seat || seat is { Bot: not null, Left: false })
+        return PageShownOutcome.NotSeated;
+      if (!seat.Proves(seatToken))
+        return PageShownOutcome.SeatTokenRequired;
+    }
+
+    away.Show(Context.ConnectionId, gameId, player, shown);
+    if (Context.ConnectionAborted.IsCancellationRequested)
+      away.Closed(Context.ConnectionId);   // it ended while the seat was looked up: OnDisconnectedAsync may have run already
+    return PageShownOutcome.Noted;
   }
 }

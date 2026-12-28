@@ -124,13 +124,25 @@ App Review tests on an IPv6-only network, so the app must work there.
 - [ ] **Do:** out of season (or with the flag off), open the app.
   **Expect:** the primary icon comes back, with the alert once.
 
-## 13. Reduced motion
+## 13. Closing and minimizing (with a second player, in the web version too)
+
+- [ ] **Do:** in a game, swipe up to the Home Screen and come back within 5 seconds; pull down the notifications and close them; open the
+  share sheet in a lobby and close it.
+  **Expect:** nothing changed at the other player's table.
+- [ ] **Do:** stay on the Home Screen for 15 seconds. Then again, locking the phone instead. Then swipe the app away, from the table and
+  from the Home Screen.
+  **Expect:** each time the other player sees LEFT on your seat about 10 seconds after you went (a minute at most); back in Hoss,
+  COME BACK TO YOUR SEAT returns it with its cards.
+- [ ] **Do:** in a lobby, send the invite from Messages and take 30 seconds over it.
+  **Expect:** your seat is still yours, and still ready if it was.
+
+## 14. Reduced motion
 
 - [ ] **Do:** turn on **Settings → Accessibility → Motion → Reduce Motion**, play a hand.
   **Expect:** cards fade in place of sliding, no celebrations bouncing, the snow (in season) still; the game is fully
   playable.
 
-## 14. Optional tips (with `TipJar` on)
+## 15. Optional tips (with `TipJar` on)
 
 - [ ] **Do:** with a Sandbox tester signed in, open **Settings → Support Hoss** and complete one tip of each size (Coffee, Pizza, Feast).
   **Expect:** localized prices from the store (never hard-coded), the thank-you message appears, face-down cards show the Supporter card back, and buying the same tip size a second time works (consumable).
@@ -141,7 +153,7 @@ App Review tests on an IPv6-only network, so the app must work there.
 - [ ] **Do:** turn on Airplane Mode and open **Settings → Support Hoss**.
   **Expect:** the unavailable message appears, no crash.
 
-## 15. iOS app version update prompts (#363)
+## 16. iOS app version update prompts (#363)
 
 > The server ignores a threshold above the newest App Store version (`AppVersionCeiling.Released`, #414,
 > [docs/ios-release.md](ios-release.md#update-prompts-363)), so a build that is already that version can't be prompted

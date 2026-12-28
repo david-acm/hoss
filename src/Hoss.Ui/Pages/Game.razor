@@ -18,6 +18,10 @@
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
 
 <LeaveGuard @ref="_guard" Active="InProgress" GameId="GameId" />
+@if (Session.GameId == GameId && Session.Me is { } here)
+{
+  <PagePresence GameId="GameId" PlayerId="here.PlayerId" Token="@Session.Token" />
+}
 
 <div class="game" data-testid="game" data-stage="@(_handEnd.GameWonWaits ? GameStage.ReadyToDeal : View?.Stage)" data-summary="@(_handEnd.Phase switch { SummaryPhase.Open => "open", SummaryPhase.Closing => "closing", _ => null })">
   @* The game-won screen takes the table's place, once the game's last trick has gone to its winner (issue 467). *@

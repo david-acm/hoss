@@ -74,6 +74,7 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
       await connection.StartAsync(ct);
       await connection.InvokeAsync(JoinMethod, gameId, ct);
       _connection = connection;
+      await SayPageAsync(connection, gameId, ct);
     }
     catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException)
     {
@@ -139,6 +140,7 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
       return;   // the page left: nothing to rejoin, nothing to re-read
     }
 
+    await SayPageAsync(connection, gameId, live);   // first: a new connection has said nothing of its page yet
     await RaiseGameChangedAsync();   // a catch-up carries no view: the page re-reads
   }
 
@@ -211,9 +213,35 @@ public class GameHubClient(ApiAddress api, ILogger<GameHubClient> logger, RelayK
   /// <summary>The hub method that says whether a seat's page is on screen (<c>GameHub.PageShown(gameId, playerId, seatToken, shown)</c>).</summary>
   public const string PageShownMethod = PageShown.Method;
 
-  /// <summary>Stub: tells the server whether this seat's page is on screen (docs/away.md).</summary>
-  public virtual Task ShowPageAsync(int gameId, int playerId, string? seatToken, bool shown, CancellationToken ct = default) =>
-    throw new NotImplementedException();
+  /// <summary>What this page last said of itself, said again on every new connection.</summary>
+  private SeatPage? _page;
+
+  private sealed record SeatPage(int GameId, int PlayerId, string? SeatToken, bool Shown);
+
+  /// <summary>
+  /// Tells the server whether this seat's page is on screen (docs/away.md): a player away for too long counts as having left.
+  /// Without a live connection it is kept, and said once there is one.
+  /// </summary>
+  public virtual Task ShowPageAsync(int gameId, int playerId, string? seatToken, bool shown, CancellationToken ct = default)
+  {
+    _page = new SeatPage(gameId, playerId, seatToken, shown);
+    return _connection is { State: HubConnectionState.Connected } connection ? SayPageAsync(connection, gameId, ct) : Task.CompletedTask;
+  }
+
+  private async Task SayPageAsync(HubConnection connection, int gameId, CancellationToken ct)
+  {
+    if (_page is not { } page || page.GameId != gameId)
+      return;
+    try
+    {
+      await connection.InvokeAsync<PageShownOutcome>(PageShownMethod, page.GameId, page.PlayerId, page.SeatToken, page.Shown, ct);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or HubException or InvalidOperationException or OperationCanceledException)
+    {
+      // A connection that drops says it again once it is back; an older server does not know the method.
+      logger.LogInformation("The page's state in game {GameId} was not sent: {Reason}", gameId, ex.Message);
+    }
+  }
 
   /// <summary>The hub method that holds or releases a lesson's bots (<c>GameHub.HoldForLesson(gameId, playerId, seatToken, hold)</c>).</summary>
   public const string HoldForLessonMethod = LessonHold.Method;
