@@ -99,7 +99,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               screen and the next one; NextCue: the sounds and taps that wait for a change to be drawn, clock-free; HandOrder; CardChoice: the card chosen for the trick, on your turn or before it, clock-free;
                               CardText; Reactions: the table's
                               shouts found by comparing the view before/after, ReactionWords of Shout records (words, words + an emoji, or an
-                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; FanPeek: the reaction fan's one-time peek; SwapChoice: the Hoss swap as the
+                              emoji alone with its spoken label), ReactionStage: a shout holds 1.8 s; FanPeek: the reaction fan's one-time peek; RatingMoments: when the App Store rating prompt may be due (ReviewAsk decides); SwapChoice: the Hoss swap as the
                               lone player or the partner is making it, until the page sends it),
                               Theme/ (HossPalette tokens → HossTheme → MudTheme + --hoss-* CSS vars;
                               HossMotion: durations/easings → --hoss-motion-*, per theme; HossThemes registry: wood (default) + neon, HossFonts, ThemeService,
