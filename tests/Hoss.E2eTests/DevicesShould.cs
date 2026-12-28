@@ -168,8 +168,7 @@ public sealed class DevicesShould(HossAppFixture app)
     await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"12-lobby-bots-{theme}", $"/games/{lobby}?playerId={seated}", async page =>
     {
       await Assertions.Expect(page.Locator("[data-testid^=change-level-]")).ToHaveCountAsync(3);
-      var seat = (await page.Locator("[data-testid=seat-1]").BoundingBoxAsync())!;
-      await page.Mouse.ClickAsync(seat.X + seat.Width - 8, seat.Y + 8);   // the seat's corner, away from the level: the whole seat takes the tap
+      await page.Locator("[data-testid=seat-1]").ClickAsync(new() { Position = new() { X = 8, Y = 8 } });   // by its corner, away from the level: the whole seat takes the tap
       await page.Locator("[data-testid=bot-level-close]").ClickAsync();
       await Assertions.Expect(page.Locator("[data-testid=change-level-1]")).ToBeFocusedAsync();
       await page.EvaluateAsync("document.activeElement?.blur()");

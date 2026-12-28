@@ -106,7 +106,7 @@
 }
 
 .change-level ::deep .bot-marker {
-  color: inherit;
+  color: var(--hoss-primary);
 }
 
 .change-level .caret {
