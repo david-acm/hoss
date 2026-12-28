@@ -184,6 +184,29 @@ public sealed class SupportSheetShould : UiTest
   }
 
   [Fact]
+  public void ShowNoOldPricesWhileTheNewOnesLoad()
+  {
+    var newPrices = new TaskCompletionSource<IReadOnlyList<TipOffer>>();
+    var loads = 0;
+    Services.AddSingleton(new Tips(
+      loadOffers: () => ++loads == 1 ? Task.FromResult<IReadOnlyList<TipOffer>>([new(TipSize.Coffee, "$1.99")]) : newPrices.Task,
+      purchase: _ => Task.FromResult(TipResult.Failed)));
+    var cut = Opened();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").TextContent.Should().Contain("$1.99"));
+    cut.Find("[data-testid=close-support]").Click();
+
+    cut.InvokeAsync(cut.Instance.OpenAndReport);
+
+    cut.WaitForAssertion(() => loads.Should().Be(2));
+    cut.Find("[data-testid=support-sheet]");
+    cut.FindAll("[data-testid=tip-offers]").Should().BeEmpty("the store has not answered yet");
+
+    cut.InvokeAsync(() => newPrices.SetResult([new(TipSize.Coffee, "$2.49")]));
+
+    cut.WaitForAssertion(() => cut.Find("[data-testid=tip-coffee]").TextContent.Should().Contain("$2.49"));
+  }
+
+  [Fact]
   public void CloseOnlyTheSupportSheetWhenEscapeIsPressedOverSettings()
   {
     Flags.Set(new Dictionary<string, bool> { ["TipJar"] = true });

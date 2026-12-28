@@ -108,7 +108,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
                               state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
-                              visit, device and seat headers), VisitUsage (the usage events a visit reports), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
+                              visit, device and seat headers), VisitUsage (the usage events a visit reports), JustStarted (the note that a game was just started, which the table takes once for the pairing reveal), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), CuePlayer (sends the table's sounds and taps to hoss-feedback.js), GameHubClient (SignalR),
@@ -121,7 +121,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               notes embedded from release-notes/*.md by Hoss.Ui.csproj, newest first, NewSince/SeenMark),
                               WhatsNewMemory (the notes this device has seen, localStorage hoss-whats-new),
                               Components/WhatsNewList + WhatsNewSheet (the landing page's What's new), WhatsNew/LandingNews (which of them the
-                              landing page's card offers, once, and whether the list is open) + Components/WhatsNewCard (the card),
+                              landing page's card offers, once, and whether the list is open) + Components/WhatsNewCard (the card), Components/AppStoreButton (the landing page's way to the iOS app, only on an iPhone or iPad),
                               HossUi.AddHossUi(apiAddress, openLink, share, haptic): ApiAddress (API, hub and connection check:
                               the host's own setting), ExternalLinks (the addresses players see or share,
                               at the page's origin on the web; Components/ExternalLink: a new tab on the web,

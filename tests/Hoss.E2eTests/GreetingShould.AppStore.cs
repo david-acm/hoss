@@ -67,6 +67,33 @@ public sealed partial class GreetingShould
       legalBox.Y.Should().BeGreaterThanOrEqualTo(btnBox.Y + btnBox.Height - 1, "App Store button should not overlap legal links on phones");
   }
 
+  /// <summary>While a field has the focus the on-screen keyboard takes half the screen, so the button steps aside.</summary>
+  [Fact]
+  public async Task HideAppStoreButtonWhileAFieldHasTheFocus()
+  {
+    await using var context = await app.Browser.NewContextAsync(new()
+    {
+      BaseURL = app.BaseUrl,
+      ViewportSize = new() { Width = 393, Height = 852 },
+      HasTouch = true,
+      IsMobile = true,
+      UserAgent = IphoneUa,
+    });
+    var page = await context.NewPageAsync();
+    await page.GotoAsync("/", new() { WaitUntil = WaitUntilState.NetworkIdle });
+    var button = page.Locator("[data-testid=app-store-button]");
+    await Assertions.Expect(button).ToBeVisibleAsync(new() { Timeout = 10_000 });
+
+    foreach (var field in new[] { "#code", "#name" })
+    {
+      await page.Locator(field).TapAsync();
+      await Assertions.Expect(button).ToBeHiddenAsync();
+
+      await page.Locator(field).BlurAsync();
+      await Assertions.Expect(button).ToBeVisibleAsync();
+    }
+  }
+
   [Fact]
   public async Task ShowAppStoreButtonOnIpadosDesktopClassSafari()
   {
