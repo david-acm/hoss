@@ -58,6 +58,44 @@ public sealed class TableViewTurnCuesShould
     view.Status.Should().Be(waiting, move);
   }
 
+  public static TheoryData<string, GameResponse, int, string> NobodysMove => new()
+  {
+    { "the lobby", Dealt(GameStage.Lobby), Ana, "WAITING FOR PLAYERS" },
+    { "won, by the player who won it", Won(Team.NorthSouth), Ana, "WE WON THE GAME" },
+    { "won, by their partner", Won(Team.NorthSouth), Cy, "WE WON THE GAME" },
+    { "lost, on one side", Won(Team.NorthSouth), Ben, "THEY WON THE GAME" },
+    { "lost, on the other side", Won(Team.EastWest), Ana, "THEY WON THE GAME" },
+    { "won, on the other side", Won(Team.EastWest), Dee, "WE WON THE GAME" },
+  };
+
+  [Theory]
+  [MemberData(nameof(NobodysMove))]
+  public void SayWhereTheGameStandsWhenItIsNobodysMove(string moment, GameResponse game, int viewer, string line)
+  {
+    var view = TableView.For(game, viewer);
+
+    view.IsMyMove.Should().BeFalse(moment);
+    (view.Status, view.StatusDetail).Should().Be((line, (string?)null), moment);
+  }
+
+  [Fact]
+  public void TellAPlayerWhoLeftThatTheirSeatWaits()
+  {
+    var game = Bidding(dealer: 3, current: 0);
+
+    TableView.For(game with { Players = [.. Four.Select(p => p.PlayerId == Ana ? p with { Left = true } : p)] }, Ana)
+      .Status.Should().Be("YOU LEFT THE GAME");
+  }
+
+  /// <summary>Only the dealer must bid once everyone has passed; a bidder before them may still pass.</summary>
+  [Fact]
+  public void TellNoOtherBidderThatTheyMustBid()
+  {
+    var view = TableView.For(Bidding(dealer: 2, current: 0, (3, Bid.Pass)), Ana);
+
+    (view.Status, view.StatusDetail).Should().Be(("YOUR BID", (string?)null));
+  }
+
   [Fact]
   public void GiveNoMoveToAWatcher()
   {
