@@ -129,7 +129,7 @@
 /* The name and its greeting are one size, so a name keeps its size as it slides from the one to the other (the owner:
    "a bit" bigger than the code), and one height, so the tiles below never move as they change places. */
 .form {
-  --name-h: 60px;
+  --name-h: 59px;
   --name-size: 21px;
 }
 
@@ -649,7 +649,7 @@
   }
 
   .form {
-    --name-h: 47px;
+    --name-h: 44px;
     --name-size: 18px;
   }
 
@@ -921,6 +921,10 @@
   .landing.full-sign .form ::deep .field .mud-input-outlined input {
     padding-top: max(10px, calc(12px - .03 * var(--inset)));
     padding-bottom: max(10px, calc(12px - .03 * var(--inset)));
+  }
+
+  .form {
+    --name-h: max(42px, calc(44px - .03 * var(--inset)));
   }
 
   /* GOT A CODE? on its field's edge gives back a little more: a shallower notch and a 44px field (less with insets). */
