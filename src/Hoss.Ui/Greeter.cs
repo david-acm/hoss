@@ -26,10 +26,26 @@ public enum DayPart
 public sealed record Greeting(DayPart Part, int Index)
 {
   /// <summary>The line, in <paramref name="words"/>, for <paramref name="name"/>.</summary>
-  public string For(GreetingWords words, string name)
+  public GreetingLine For(GreetingWords words, string name)
   {
     var lines = words.At(Part);
-    return lines[Index % lines.Count](name);
+    return GreetingLine.Of(lines[Index % lines.Count], name);
+  }
+}
+
+/// <summary>
+/// A greeting in its pieces, so the page can move the name by itself (a name just submitted slides from the field into the
+/// line): the words before the name, the name, and the mark after it.
+/// </summary>
+public sealed record GreetingLine(string Before, string Name, string After)
+{
+  /// <summary><paramref name="line"/> said to <paramref name="name"/>. Every line ends in the name (GreetingShould).</summary>
+  public static GreetingLine Of(Func<string, string> line, string name)
+  {
+    const string Place = "\n";   // no line has a line break of its own, so it marks the name's place
+    var said = line(Place);
+    var at = said.IndexOf(Place, StringComparison.Ordinal);
+    return new(said[..at].TrimEnd(), name, said[(at + Place.Length)..]);
   }
 }
 

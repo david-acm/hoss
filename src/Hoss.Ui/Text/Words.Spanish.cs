@@ -134,6 +134,7 @@ public sealed partial record Words
       CodeUnreachable = "No hay conexión con el servidor. Inténtalo otra vez.",
       Greetings = new()
       {
+        Welcome = n => $"Toma asiento, {n}.",
         Morning = [n => $"¿Una partida mañanera, {n}?", n => $"¿Café y cartas, {n}?"],
         Afternoon = [n => $"¿Una partida por la tarde, {n}?"],
         Evening = [n => $"¿Una partida esta noche, {n}?"],

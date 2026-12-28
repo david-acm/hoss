@@ -11,7 +11,8 @@ namespace Hoss.UiTests;
 /// the name field, picked once a page (the harness's <c>Pick</c> says which; its clock reads 20:00, an evening, in UTC).
 /// It is the name field's own label, so a tap puts the focus in the field, prefilled, in the browser itself: a phone opens
 /// its keyboard only for that, not for a focus the server asks for later (E2E: OpenTheNameFieldInTheTapItself). A new name
-/// is remembered. A first visit shows the plain field.
+/// is remembered. A first visit shows the plain field. As soon as a name is submitted (Done, or leaving the field) it is
+/// greeted there (owner): a new player by a line of their own, a known one by the page's.
 /// </summary>
 public sealed class GreetingShould : UiTest
 {
@@ -135,16 +136,112 @@ public sealed class GreetingShould : UiTest
     cut.FindAll("label[for=name]").Should().ContainSingle();
   }
 
+  /// <summary>Types <paramref name="name"/> in the name field and leaves it, as Done or a tap elsewhere does.</summary>
+  private static void Submit(IRenderedComponent<Home> cut, string name)
+  {
+    cut.Find("[data-testid=name-block]").FocusIn();
+    cut.Find("input#name").Input(name);
+    cut.Find("input#name").Blur();
+    cut.Find("[data-testid=name-block]").FocusOut();
+  }
+
   [Fact]
-  public void KeepTheFieldOnceItIsLeft()
+  public void WelcomeANewPlayerAsSoonAsTheNameIsSubmitted()
+  {
+    var cut = Render<Home>();
+
+    Submit(cut, "Dee");
+
+    TextOf(cut.Find("[data-testid=greeting]")).Should().Be("Pull up a chair, Dee.");
+    cut.Find("[data-testid=name-block]").ClassList.Should().Contain("greeted");
+    TextOf(cut.Find(".greeting-name")).Should().StartWith("Dee", "the name is a piece of its own, to slide from the field into the line");
+  }
+
+  [Fact]
+  public void WelcomeANewPlayerInSpanish()
+  {
+    var cut = Render<Home>(p => p.AddCascadingValue(Words.Spanish));
+
+    Submit(cut, "Dee");
+
+    TextOf(cut.Find("[data-testid=greeting]")).Should().Be("Toma asiento, Dee.");
+  }
+
+  [Theory]
+  [InlineData("")]
+  [InlineData("   ")]
+  public void KeepTheFieldWhenNoNameIsSubmitted(string typed)
+  {
+    var cut = Render<Home>();
+
+    Submit(cut, typed);
+
+    cut.FindAll("[data-testid=greeting]").Should().BeEmpty();
+    cut.Find("[data-testid=name-block]").ClassList.Should().NotContain("greeted");
+  }
+
+  [Fact]
+  public void KeepTheFieldForANameTheGameRefuses()
+  {
+    var cut = Render<Home>();
+
+    Submit(cut, new string('x', 31));
+
+    cut.FindAll("[data-testid=greeting]").Should().BeEmpty("the name has to be changed before it can play");
+  }
+
+  [Fact]
+  public void GreetAChangedNameWithThePagesOwnLine()
   {
     Stored("Dee");
     var cut = Render<Home>();
     OpenTheField(cut);
 
-    cut.Find("[data-testid=name-block]").FocusOut();
+    Submit(cut, "Deedee");
 
-    cut.FindAll("[data-testid=greeting]").Should().BeEmpty();
+    TextOf(cut.Find("[data-testid=greeting]")).Should().Be("An evening game, Deedee?");
+  }
+
+  [Fact]
+  public void WelcomeANewPlayerAgainAfterAChange()
+  {
+    var cut = Render<Home>();
+    Submit(cut, "Dee");
+
+    Submit(cut, "Ray");
+
+    TextOf(cut.Find("[data-testid=greeting]")).Should().Be("Pull up a chair, Ray.");
+  }
+
+  [Fact]
+  public void RememberANewPlayersNameOnlyOnceTheyPlay()
+  {
+    var cut = Render<Home>();
+
+    Submit(cut, "Dee");
+    Submit(cut, "Ray");
+
+    Written(PlayerMemory.NameKey).Should().BeEmpty("the device remembers a name once it has taken a seat (the privacy page says so)");
+  }
+
+  [Theory]
+  [InlineData("Maximiliana", false)]
+  [InlineData("Maximiliano Alejandro Guerrero", true)]
+  public void SayALongNameInSmallerLetters(string name, bool smaller)
+  {
+    var cut = Render<Home>();
+
+    Submit(cut, name);
+
+    cut.Find("[data-testid=greeting]").ClassList.Contains("long-name").Should().Be(smaller, "it keeps to two lines, so the tiles stay put");
+  }
+
+  [Fact]
+  public void OfferDoneOnThePhonesKeyboard()
+  {
+    var cut = Render<Home>();
+
+    cut.Find("input#name").GetAttribute("enterkeyhint").Should().Be("done");
   }
 
   [Fact]
@@ -195,6 +292,7 @@ public sealed class GreetingShould : UiTest
 
     foreach (var part in Enum.GetValues<DayPart>())
       for (var i = 0; i < words.At(part).Count; i++)
-        new Greeting(part, i).For(words, "Dee").Should().Contain("Dee");
+        words.At(part)[i]("Dee").Should().MatchRegex(@"^\S.* Dee[.?!]$", "the name ends the line, where it slides to");
+    words.Welcome("Dee").Should().MatchRegex(@"^\S.* Dee[.?!]$");
   }
 }

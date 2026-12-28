@@ -352,6 +352,9 @@ public sealed record PreviewWords
 /// </summary>
 public sealed record GreetingWords
 {
+  /// <summary>Said to a new player as soon as they submit their name: the other lines speak to someone who has played before.</summary>
+  public required Func<string, string> Welcome { get; init; }
+
   public required IReadOnlyList<Func<string, string>> Any { get; init; }
   public required IReadOnlyList<Func<string, string>> Morning { get; init; }
   public required IReadOnlyList<Func<string, string>> Afternoon { get; init; }
