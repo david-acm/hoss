@@ -210,8 +210,10 @@
   flex: none;
 }
 
-/* Under the hand summary the line has nothing to add, and on a short phone it would show between the summary's panels. */
-.game[data-summary] ::deep .status-line {
+/* Under the hand summary the line has nothing to add, and on a short phone it would show between the summary's panels.
+   So with the score along the felt's foot: the summary says it, and it would show around SEE THE HANDS. */
+.game[data-summary] ::deep .status-line,
+.game[data-summary] ::deep .score-strip {
   visibility: hidden;
 }
 
