@@ -176,6 +176,16 @@ test('the field taking the focus again ends the slide at once', async () => {
   assert.equal(page.block.dataset.nameMotion, undefined);
 });
 
+test('the server never hears a tap on the field: it would answer with a late focus that brings the keyboard back', async () => {
+  const page = nameField();
+  await watching(page);
+  let stopped = 0;
+
+  page.listeners.click({ target: page.field, stopPropagation() { stopped++; } });
+
+  assert.equal(stopped, 1);
+});
+
 test('nothing is left listening once the page is let go', async () => {
   const page = nameField();
   const letGo = await watching(page);

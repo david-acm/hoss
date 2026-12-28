@@ -209,6 +209,29 @@ public sealed partial class GreetingShould(HossAppFixture app)
     (await page.EvaluateAsync<bool>("() => window.hossSlides.some(a => a.name.startsWith('name-'))")).Should().BeFalse();
   }
 
+  /// <summary>
+  /// On a slow line the name is typed and Done tapped before the server hears of any of it: what it then answers never
+  /// puts the focus (and a phone's keyboard) back in the field.
+  /// </summary>
+  [Fact]
+  public async Task KeepTheKeyboardAwayOnceDoneOnASlowLine()
+  {
+    await using var context = await PhoneAsync();
+    var page = await OnAPhoneAsync(context);
+    await page.EvaluateAsync("window.holdTheServer = true");
+    var field = page.Locator("input#name");
+    await field.TapAsync();
+    await Assertions.Expect(field).ToBeFocusedAsync();
+    await page.Keyboard.TypeAsync("Dee");
+    await page.Keyboard.PressAsync("Enter");
+    await page.EvaluateAsync("() => { window.focusedAgain = 0; document.addEventListener('focusin', () => window.focusedAgain++); }");
+
+    await page.EvaluateAsync("window.letTheServerHear()");
+
+    await Assertions.Expect(page.Locator("[data-testid=greeting]")).ToHaveTextAsync("Pull up a chair, Dee.");
+    (await page.EvaluateAsync<int>("window.focusedAgain")).Should().Be(0);
+  }
+
   /// <summary>PLAY tapped with the name just typed goes straight in: the welcome never holds it up.</summary>
   [Fact]
   public async Task GoStraightInFromTheNameField()
