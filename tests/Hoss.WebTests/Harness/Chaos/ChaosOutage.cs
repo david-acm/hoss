@@ -14,6 +14,8 @@ public sealed class ChaosOutage
   private readonly ConcurrentQueue<string> _refused = new();
   private TaskCompletionSource _refusal = NewSignal();
   private volatile bool _on;
+  private int _break;   // 1: the next negotiate gets through; 2: it did, and the request after it does not
+  private int _broken;
 
   public bool IsOn => _on;
 
@@ -50,9 +52,32 @@ public sealed class ChaosOutage
     }
   }
 
+  /// <summary>
+  /// The network cuts out in the middle of a connect, once: the next SignalR negotiate is answered, and the request after
+  /// it, which would open the transport, is refused.
+  /// </summary>
+  public void BreakNextConnect() => Interlocked.Exchange(ref _break, 1);
+
+  /// <summary>How many connects <see cref="BreakNextConnect"/> broke.</summary>
+  public int BrokenConnects => Volatile.Read(ref _broken);
+
+  internal bool Breaks(HttpRequestMessage request)
+  {
+    var path = request.RequestUri!.AbsolutePath;
+    if (path.EndsWith("/hubs/game/negotiate", StringComparison.Ordinal))
+      Interlocked.CompareExchange(ref _break, 2, 1);
+    else if (request.Method == HttpMethod.Get && path.EndsWith("/hubs/game", StringComparison.Ordinal) && Interlocked.CompareExchange(ref _break, 0, 2) == 2)
+    {
+      Interlocked.Increment(ref _broken);
+      return true;
+    }
+    return false;
+  }
+
   public void Clear()
   {
     _on = false;
+    _break = _broken = 0;
     _refused.Clear();
   }
 

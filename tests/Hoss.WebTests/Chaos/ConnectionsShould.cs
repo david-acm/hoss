@@ -132,6 +132,36 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
   }
 
   [Fact]
+  public async Task Keep_reconnecting_when_the_network_cuts_out_in_the_middle_of_a_reconnect()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var heard = ann.PushesReceived;
+    Outage.BreakNextConnect();
+
+    await Fixture.RestartAsync();
+
+    await ann.WaitForPushesAsync(heard + 1);       // the catch-up after the rejoin
+    Outage.BrokenConnects.Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Get_live_updates_after_all_when_the_network_cuts_out_in_the_middle_of_the_first_connect()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var heard = ann.PushesReceived;
+    Outage.BreakNextConnect();
+
+    await ann.Hub.ConnectAsync(Seeded);
+
+    await ann.WaitForPushesAsync(heard + 1);
+    Outage.BrokenConnects.Should().Be(1);
+  }
+
+  [Fact]
   public async Task Rejoin_the_group_when_the_join_after_a_reconnect_fails()
   {
     var ann = Player("Ann");
