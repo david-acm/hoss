@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.UiTests.Harness;
@@ -22,6 +23,10 @@ public sealed class SupportOfferShould : UiTest
 
   private IEnumerable<string> AskedOfTheDevice() => JSInterop.Invocations
     .Where(i => Equals(i.Arguments.FirstOrDefault(), TipPromptMemory.StorageKey)).Select(i => i.Identifier);
+
+  private IEnumerable<int?> GamesCounted() => JSInterop.Invocations["localStorage.setItem"]
+    .Where(i => Equals(i.Arguments[0], TipPromptMemory.StorageKey))
+    .Select(i => JsonSerializer.Deserialize<TipPromptState>((string)i.Arguments[1]!, JsonSerializerOptions.Web)!.LastCountedGame);
 
   [Fact]
   public async Task ShowOnceTheDeviceSaysTheWinIsDue()
@@ -58,7 +63,7 @@ public sealed class SupportOfferShould : UiTest
     (await first).Should().BeTrue();
     await offer.AskAsync(GameId + 1, ourWin: true);
 
-    AskedOfTheDevice().Should().Equal("localStorage.getItem", "localStorage.setItem", "localStorage.getItem", "localStorage.setItem");
+    GamesCounted().Should().Equal(GameId, GameId + 1);
   }
 
   [Fact]
