@@ -23,8 +23,9 @@ the pushed public view, keeping its own `Hand` and `ReceivedCard` and clearing i
   that trick): one read a trick more, 2026-12-26;
 - the seat is seated and has not left;
 - not in the lobby (the push carries the rematch `Series` only once the game is finished, below);
-- not the lone player or their partner before the first trick of a lone hand is won (the partner's card changes the lone
-  hand without changing its count);
+- not the lone player or their partner until the view shown has the first trick of a lone hand won (the partner's card
+  changes the lone hand without changing its count, so a view from before that trick may be from before the swap): the
+  view shown, not the push, since 2026-12-28;
 - no read error is showing (only a read that gets through clears it).
 
 Anything else re-reads, as do the seat's own commands and a reconnect's catch-up (#97). The push carries every public

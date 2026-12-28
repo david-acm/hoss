@@ -60,6 +60,7 @@ public sealed partial class Rejection
     PlayerLeftTheGame => "You left this game. Come back to your seat first.",
     NotAPerson => "Only a person at the table can do that.",
     SeatNotLeft => "A bot already took that seat.",
+    SeatNotABot => "There's no bot in that seat.",
     PlayerNotLeft => "You're already in your seat.",
     FeedbackMessageRequired => "Write a few words first.",
     FeedbackMessageTooLong => $"That's too long. Keep it to {Hoss.Features.SubmitFeedback.SubmitFeedback.MaxMessageLength} characters.",

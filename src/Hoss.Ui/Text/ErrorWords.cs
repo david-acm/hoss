@@ -65,6 +65,7 @@ public sealed record ErrorWords
   public required string PlayerLeftTheGame { get; init; }
   public required string NotAPerson { get; init; }
   public required string SeatNotLeft { get; init; }
+  public required string SeatNotABot { get; init; }
   public required string PlayerNotLeft { get; init; }
   public required string BotsNeedAHuman { get; init; }
   public required string SeatTokenRequired { get; init; }
@@ -98,6 +99,7 @@ public sealed record ErrorWords
     nameof(Domain.PlayerLeftTheGame) => PlayerLeftTheGame,
     nameof(Domain.NotAPerson) => NotAPerson,
     nameof(Domain.SeatNotLeft) => SeatNotLeft,
+    nameof(Domain.SeatNotABot) => SeatNotABot,
     nameof(Domain.PlayerNotLeft) => PlayerNotLeft,
     "BotsNeedAHuman" => BotsNeedAHuman,
     ProblemTitles.SeatTokenRequired => SeatTokenRequired,

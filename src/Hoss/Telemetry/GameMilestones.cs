@@ -8,7 +8,7 @@ namespace Hoss.Telemetry;
 
 /// <summary>
 /// One structured log line per game milestone (created, a person joined, a bot seated, a hand dealt and scored, won, a
-/// rematch, a player left or returned, a stand-in bot) and per feedback sent, written after the
+/// rematch, a player left or returned, a stand-in bot or a lobby bot at a new level) and per feedback sent, written after the
 /// events commit. A Polecat session listener sees every append — a request's or a bot's — in one place, so no
 /// slice has to remember to log. Properties only (<c>GameId</c>, <c>Seat</c>, ...): never a player's name. The visit a line
 /// belongs to (<see cref="VisitScope"/>) is stamped on by the telemetry's log processor; feedback names its own.

@@ -157,7 +157,7 @@
   color: var(--hoss-text);
 }
 
-.last-time {
+.tag {
   position: absolute;
   top: -12px;
   right: 14px;

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Hoss.Domain;
 using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
+using Hoss.Features.ChangeBotLevel;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
 using Hoss.Features.GivePartnerCard;
@@ -31,6 +32,7 @@ public sealed class SessionMovesShould
   private static readonly Dictionary<string, Move> Moves = new()
   {
     ["add a bot"] = new(s => s.AddBotAsync(Team.EastWest, BotLevel.Hard), $"{Seat}/bots", new AddBotRequest(Team.EastWest, BotLevel.Hard)),
+    ["change a bot's level"] = new(s => s.ChangeBotLevelAsync(1, BotLevel.Medium), $"{Seat}/bot-level", new ChangeBotLevelRequest(1, BotLevel.Medium)),
     ["ready"] = new(s => s.ReadyAsync(), $"{Seat}/ready"),
     ["deal"] = new(s => s.DealAsync(), "/api/games/4242/hands", new DealHand(new PlayerId(Alice))),
     ["bid"] = new(s => s.PlaceBidAsync(Bid.Four), $"{Seat}/bids", new BidRequest(Bid.Four)),

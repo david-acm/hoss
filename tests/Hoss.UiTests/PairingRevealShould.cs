@@ -79,12 +79,12 @@ public sealed partial class PairingRevealShould : UiTest
   [Fact]
   public void ShowThePairingRevealWhenArrivingFromLobbyOrHomeEvenIfBotsAlreadyDealt()
   {
-    Session.MarkJustStarted(Code);
+    Started.Mark(Code);
 
     var cut = Open(Dealt(GameStage.Bidding, dealer: 1, current: 2, "JH", "JD", "AH", "KS", "10S", "9C"));
 
     cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
-    Session.ConsumeJustStarted(Code).Should().BeFalse("the just-started flag is consumed once");
+    Started.Take(Code).Should().BeFalse("the just-started flag is consumed once");
   }
 
   [Fact]
@@ -200,7 +200,7 @@ public sealed partial class PairingRevealShould : UiTest
   [Fact]
   public void HoldBackCardsAlreadyDealtUntilThePairingRevealIsOverThenDealThemIn()
   {
-    Session.MarkJustStarted(Code);
+    Started.Mark(Code);
     var cut = Open(BiddingDealt());
     cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
 
@@ -357,7 +357,7 @@ public sealed partial class PairingRevealShould : UiTest
     var module = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-pairing-reveal.js");
     module.Setup<string?>("play", _ => true).SetResult("dismissed");
     module.SetupVoid("stop").SetVoidResult();
-    Session.MarkJustStarted(Code);
+    Started.Mark(Code);
 
     var cut = Open(BiddingDealt());
 
@@ -369,7 +369,7 @@ public sealed partial class PairingRevealShould : UiTest
   public void HoldTheDealForAReturningPlayerToo()
   {
     SeenOnThisDevice();
-    Session.MarkJustStarted(Code);
+    Started.Mark(Code);
 
     var cut = Open(BiddingDealt());
 
@@ -442,7 +442,7 @@ public sealed partial class PairingRevealShould : UiTest
   [Fact]
   public async Task HideTheSwapHandWhileThePairingRevealIsUp()
   {
-    Session.MarkJustStarted(Code);
+    Started.Mark(Code);
     var cut = Open(Dealt(GameStage.Bidding, dealer: 3, current: 0, "JH", "JD", "AH", "KS", "10S", "9C"));
     cut.WaitForAssertion(() => cut.Find("[data-testid=pairing-reveal]"));
 

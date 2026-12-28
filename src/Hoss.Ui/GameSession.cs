@@ -4,6 +4,7 @@ using Hoss.Domain;
 using Hoss.Features;
 using Hoss.Features.AddBot;
 using Hoss.Features.AskPartnerCard;
+using Hoss.Features.ChangeBotLevel;
 using Hoss.Features.CreateGame;
 using Hoss.Features.DealHand;
 using Hoss.Features.GetGame;
@@ -48,20 +49,6 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// Every call sends it (<see cref="UseSeat"/>).
   /// </summary>
   public string? Token { get; private set; }
-
-  private int? _justStartedGameId;
-
-  /// <summary>Marks <paramref name="gameId"/> as just started from the lobby or landing page, for the pairing reveal at game start.</summary>
-  public void MarkJustStarted(int gameId) => _justStartedGameId = gameId;
-
-  /// <summary>Returns true once if <paramref name="gameId"/> was just started by this session.</summary>
-  public bool ConsumeJustStarted(int gameId)
-  {
-    if (_justStartedGameId != gameId)
-      return false;
-    _justStartedGameId = null;
-    return true;
-  }
 
   public GameResponse? Game { get; private set; }
 
@@ -353,6 +340,10 @@ public sealed class GameSession(VisitClient client, TimeProvider? clock = null)
   /// </summary>
   public Task<bool> AddBotAsync(Team team, BotLevel level, CancellationToken ct = default) =>
     MoveAsync("bots", new AddBotRequest(team, level), ct);
+
+  /// <summary>In the lobby: has the bot in <paramref name="seat"/> play at <paramref name="level"/>. Returns whether the server took it.</summary>
+  public Task<bool> ChangeBotLevelAsync(int seat, BotLevel level, CancellationToken ct = default) =>
+    MoveAsync("bot-level", new ChangeBotLevelRequest(seat, level), ct);
 
   public Task ReadyAsync(CancellationToken ct = default) => MoveAsync("ready", ct);
 

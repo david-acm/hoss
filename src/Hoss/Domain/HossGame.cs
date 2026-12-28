@@ -17,7 +17,10 @@ public sealed record SeatedPlayer(PlayerId Id, string Name, Seat Seat, bool Read
   /// </summary>
   public bool Left { get; init; }
 
-  /// <summary>The stand-in bot's name while one plays the seat of a player who left; null otherwise.</summary>
+  /// <summary>
+  /// The stand-in bot's name while one plays the seat of a player who left; also a bot's own name once its level was
+  /// changed in the lobby. Null otherwise.
+  /// </summary>
   public string? StandIn { get; init; }
 
   /// <summary>
@@ -368,7 +371,10 @@ public sealed record HossGame(string Id, GameId GameId, IReadOnlyList<SeatedPlay
   /// <summary>The seat keeps its cards and its place in the turn; it waits for a stand-in bot or its player.</summary>
   public HossGame Apply(V1.PlayerLeft e) => WithSeat(e.Seat, p => p with { Left = true });
 
-  /// <summary>The bot plays the seat under the seat's own id (so every bid and card stays the seat's), with its own name.</summary>
+  /// <summary>
+  /// The bot plays the seat under the seat's own id (so every bid and card stays the seat's), with its own name. In the
+  /// lobby it is the bot already there, at its new level.
+  /// </summary>
   public HossGame Apply(V1.BotTookSeat e) => WithSeat(e.Seat, p => p with { Bot = e.Level, StandIn = e.Name });
 
   /// <summary>The player has the seat back, with whatever cards it holds now.</summary>

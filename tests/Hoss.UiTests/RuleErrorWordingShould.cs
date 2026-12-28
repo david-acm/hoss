@@ -42,6 +42,7 @@ public sealed class RuleErrorWordingShould : UiTest
     { nameof(PlayerLeftTheGame), "You left this game. Come back to your seat first." },
     { nameof(NotAPerson), "Only a person at the table can do that." },
     { nameof(SeatNotLeft), "A bot already took that seat." },
+    { nameof(SeatNotABot), "There's no bot in that seat." },
     { nameof(PlayerNotLeft), "You're already in your seat." },
     { nameof(BotsNeedAHuman), "A person has to take the last seat." },
     { ProblemTitles.SeatTokenRequired, "That seat was taken on another browser." },

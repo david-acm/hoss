@@ -123,6 +123,9 @@ public sealed record BotWords
   public required string Close { get; init; }
   public required string LastTime { get; init; }
 
+  /// <summary>The tag on the level a bot plays at now, when the sheet changes it.</summary>
+  public required string Now { get; init; }
+
   /// <summary>The level as the sheet and the lobby's marker spell it: EASY.</summary>
   public required Func<BotLevel, string> Level { get; init; }
 
@@ -137,6 +140,12 @@ public sealed record BotWords
 
   /// <summary>Who the added bot sits with: true for the viewer's own team.</summary>
   public required Func<bool, string> AddLine { get; init; }
+
+  /// <summary>The lobby's sheet for a bot already seated.</summary>
+  public required string ChangeTitle { get; init; }
+
+  /// <summary>Which bot the level is for: its name.</summary>
+  public required Func<string, string> ChangeLine { get; init; }
 
   /// <summary>The landing page's PLAY WITH BOTS sheet.</summary>
   public required string PlayTitle { get; init; }
@@ -269,6 +278,9 @@ public sealed record LobbyWords
   public required string AddBotToYourTeam { get; init; }
 
   public required string AddBotToOtherTeam { get; init; }
+
+  /// <summary>A bot's level in its seat, a button, read out: the bot's name and how <see cref="BotWords.Bot"/> names it.</summary>
+  public required Func<string, string, string> ChangeLevel { get; init; }
 
   /// <summary>After the viewer's own name in a seat: " (you)".</summary>
   public required string You { get; init; }
