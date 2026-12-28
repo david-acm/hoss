@@ -1,6 +1,7 @@
 @* One partnership and its two seats. Once the viewer sits, the teams are US and THEM; before that each is named by
    its players ("TEAM ALICE & CAROL", or "OPEN TEAM"). The join button seats you at the team's lowest free seat;
-   + ADD BOT, offered on that seat to a seated player, asks the level (BotLevelSheet) and puts a bot there instead. A bot seat shows its marker and level.
+   + ADD BOT, offered on that seat to a seated player, asks the level (BotLevelSheet) and puts a bot there instead. A bot seat shows its marker and level;
+   to a seated player the level is a button, and a tap anywhere on the seat asks for another (the same sheet).
    The panel's children (name, two seats, join) sit on the lobby's shared grid rows, so seats line up across teams. *@
 
 <div class="team-panel @(Us ? "us" : "them")" data-testid="@($"team-{Team}")">
@@ -31,7 +32,23 @@
         <span class="seat-tags">
           @if (player.Bot is { } level)
           {
-            <BotMarker Level="level" ShowLevel="true" />
+            @if (CanChangeBots)
+            {
+              <button type="button"
+                      class="change-level"
+                      aria-haspopup="dialog"
+                      aria-label="@W.Lobby.ChangeLevel(player.Name, W.Bots.Bot(level))"
+                      data-testid="@($"change-level-{seat.Number}")"
+                      @ref="_levels[seat.Number]"
+                      @onclick="() => OnChangeBot.InvokeAsync(seat.Number)">
+                <BotMarker Level="level" ShowLevel="true" />
+                <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+            }
+            else
+            {
+              <BotMarker Level="level" ShowLevel="true" />
+            }
           }
           <span class="ready-chip @(player.Ready ? "ready" : "")" data-testid="ready-chip">@(player.Ready ? W.Lobby.Ready : W.Lobby.NotReady)</span>
         </span>
@@ -93,6 +110,19 @@
   /// <summary>Seat a bot on this team (the lobby asks which level).</summary>
   [Parameter]
   public EventCallback OnAddBot { get; set; }
+
+  /// <summary>The viewer is seated, so they may change a bot's level (any bot's, as they may add one to either team).</summary>
+  [Parameter]
+  public bool CanChangeBots { get; set; }
+
+  /// <summary>The bot in this seat was tapped (the lobby asks which level).</summary>
+  [Parameter]
+  public EventCallback<int> OnChangeBot { get; set; }
+
+  private readonly Dictionary<int, ElementReference> _levels = [];
+
+  /// <summary>Back to the bot's level once its sheet has closed, where the keyboard and a screen reader were.</summary>
+  public Task FocusLevelAsync(int seat) => _levels.TryGetValue(seat, out var level) ? Focusing.TryAsync(level) : Task.CompletedTask;
 
   /// <summary>Where a joiner or a bot would sit: the team's lowest free seat (the server picks the same one).</summary>
   private int? FirstFreeSeat => Seat.Of(Team).Select(s => (int?)s.Number).FirstOrDefault(n => Players.All(p => p.Seat != n));

@@ -153,6 +153,35 @@ public sealed class DevicesShould(HossAppFixture app)
       Assertions.Expect(page.Locator("[data-testid=ready]")).ToBeEnabledAsync(), [(device, width, height)], theme);
   }
 
+  /// <summary>A lobby with bots, each one's level a button (its widest word, MEDIUM), and the sheet that changes one.</summary>
+  [Theory]
+  [MemberData(nameof(ShortPhones))]
+  [InlineData("phone", 390, 844, "wood")]
+  [InlineData("phone", 390, 844, "neon")]
+  public async Task FitALobbyWithBotsOnAPhone(string device, int width, int height, string theme)
+  {
+    using var api = app.Api();
+    var (lobby, seated) = await LobbyWithOnePlayerAsync(api);
+    foreach (var team in new[] { "NorthSouth", "EastWest", "EastWest" })
+      (await api.PostAsJsonAsync($"/api/games/{lobby}/players/{seated}/bots", new { team, level = "Medium" })).EnsureSuccessStatusCode();
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"12-lobby-bots-{theme}", $"/games/{lobby}?playerId={seated}", async page =>
+    {
+      await Assertions.Expect(page.Locator("[data-testid^=change-level-]")).ToHaveCountAsync(3);
+      await page.Locator("[data-testid=seat-1]").ClickAsync(new() { Position = new() { X = 8, Y = 8 } });   // by its corner, away from the level: the whole seat takes the tap
+      await page.Locator("[data-testid=bot-level-close]").ClickAsync();
+      await Assertions.Expect(page.Locator("[data-testid=change-level-1]")).ToBeFocusedAsync();
+      await page.EvaluateAsync("document.activeElement?.blur()");
+    }, [(device, width, height)], theme);
+
+    await Screens.CaptureAtAsync(app.Browser, app.BaseUrl, $"12-lobby-bot-level-{theme}", $"/games/{lobby}?playerId={seated}", async page =>
+    {
+      await page.Locator("[data-testid=change-level-1]").ClickAsync();
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-Easy]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await Assertions.Expect(page.Locator("[data-testid=bot-level-Medium] [data-testid=level-now]")).ToBeInViewportAsync(new() { Ratio = 1 });
+    }, [(device, width, height)], theme);
+  }
+
   [Theory]
   [InlineData("ipad-mini", 744, 1133, "wood")]
   [InlineData("ipad-air", 820, 1180, "neon")]

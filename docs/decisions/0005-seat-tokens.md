@@ -22,7 +22,7 @@ way a game leaves the server.
 
 **Every seat move needs it, in the `X-Hoss-Seat` header.** `Features/SeatGuard` is Wolverine middleware, added in
 `Program.cs` to every chain whose route has `{playerId}` (ready, bids, trump, partner-card, given-card, cards,
-rematch, leave, replace-with-bot, return). It runs after `[WriteAggregate]` loads the game and answers a missing or
+rematch, leave, replace-with-bot, return, bots, bot-level). It runs after `[WriteAggregate]` loads the game and answers a missing or
 wrong token with a 403 ProblemDetails titled `SeatTokenRequired`, before the decider runs, so nothing is appended.
 `DealHand` names its seat in the body, so it has its own `Before` calling the same check. An unknown player passes
 through to the decider's 400 (`PlayerNotInGame`) and a missing game to the 404: there is no seat to protect.

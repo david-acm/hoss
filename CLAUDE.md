@@ -108,7 +108,7 @@ src/Hoss.Ui/                  Razor Class Library, references Hoss.Shared and ne
                               stock: WebP tiles rendered by tools/textures/render.py, addressed from the root, /_content/...;
                               TexturesShould: our own files, 150 KB at most), GameSession (scoped
                               state + HTTP calls), VisitClient (the visit's one HttpClient, which every class that calls the API sends through: it carries the
-                              visit, device and seat headers), VisitUsage (the usage events a visit reports), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
+                              visit, device and seat headers), VisitUsage (the usage events a visit reports), JustStarted (the note that a game was just started, which the table takes once for the pairing reveal), FeedbackClient (a player's note, the owner's inbox), GameSettings (sound, vibration, music, guided, reactions, switched in SettingsSheet; Sound, Vibration and Music remembered on the device by
                               SettingsMemory + Layout/SettingsKeeper, localStorage hoss-settings; Layout/MusicPlayer + wwwroot/hoss-music.js:
                               one pre-rendered tune per theme from wwwroot/music, rendered by tools/music; in the Christmas season the
                               theme's three carols in its style instead, shuffled, each played through), CuePlayer (sends the table's sounds and taps to hoss-feedback.js), GameHubClient (SignalR),
@@ -174,7 +174,8 @@ Slices today: `CreateGame` (`POST /api/games`), `JoinGame` (`POST /api/games/{id
 (`POST /api/games/{id}/hands` `{playerId}`; the dealer only, shuffled by the method-injected `Shuffler`),
 `AddBot` (`POST /api/games/{id}/players/{playerId}/bots` `{team, level}`; `BotSeated`, ready at once; only a person
 seated at the table adds one, with the seat's token; a bot may not take the last free seat unless a human is seated:
-`BotsNeedAHuman`), `PlayWithBots` (`POST /api/games/with-bots` `{name, level, team, learn?}`: a new game with the
+`BotsNeedAHuman`), `ChangeBotLevel` (`POST /api/games/{id}/players/{playerId}/bot-level` `{seat, level}`; the lobby only, any
+seated person, any bot, which keeps its seat and name: stored as `BotTookSeat`, ADR 0003), `PlayWithBots` (`POST /api/games/with-bots` `{name, level, team, learn?}`: a new game with the
 person seated, a partner bot and two opponents, everyone ready, in one stream append, all or nothing; answers what
 `JoinGame` does, seat token included; `learn: true` is LEARN TO PLAY's table: Easy bots, the learner on East-West, seat 1,
 the first dealer), `PlaceBid` (`POST /api/games/{id}/players/{playerId}/bids` `{bid}`; a Hoss / Double Hoss winner goes
@@ -268,7 +269,7 @@ level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; th
 `POST /api/games/with-bots` (the server creates the game, seats the person on North-South, adds a partner bot and two
 East-West bots and readies up, all or nothing), and opens the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
 then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
-`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet). The E2E host runs bots
+`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet); a tap on a seated bot asks its level again there (`Now`). The E2E host runs bots
 with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)

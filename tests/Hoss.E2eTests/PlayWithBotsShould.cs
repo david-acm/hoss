@@ -59,6 +59,48 @@ public sealed class PlayWithBotsShould(HossAppFixture app)
     await context.DisposeAsync();
   }
 
+  /// <summary>
+  /// Two people and two bots in the lobby: one changes a bot's level, the other sees it at once, and is taken to the table
+  /// although they are looking at the level sheet when the game starts.
+  /// </summary>
+  [Fact]
+  public async Task ChangeABotsLevelInTheLobbyInFrontOfAFriend()
+  {
+    await using var annsBrowser = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    await using var bobsBrowser = await app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl });
+    var ann = await annsBrowser.NewPageAsync();
+    var bob = await bobsBrowser.NewPageAsync();
+    await ann.GotoAsync("/");
+    await ann.Locator("input[placeholder='Your name']").FillAsync("Ann");
+    await ann.ClickAsync("[data-testid=play-friends]");
+    await ann.WaitForURLAsync(new Regex(@"/games/\d+\?playerId=\d+$"));
+    foreach (var team in new[] { "NorthSouth", "EastWest" })
+    {
+      await ann.ClickAsync($"[data-testid=add-bot-{team}]");
+      await ann.ClickAsync("[data-testid=bot-level-Easy]");
+    }
+
+    await bob.GotoAsync(new Uri(ann.Url).AbsolutePath);
+    await bob.Locator("input[placeholder='Your name']").FillAsync("Bob");
+    await bob.ClickAsync("[data-testid=join-EastWest]");
+    await Assertions.Expect(bob.Locator("[data-testid=change-level-1]")).ToHaveTextAsync(new Regex("EASY"));
+
+    await ann.ClickAsync("[data-testid=change-level-1]");
+    await ann.ClickAsync("[data-testid=bot-level-Medium]");
+
+    await Assertions.Expect(ann.Locator("[data-testid=change-level-1]")).ToHaveTextAsync(new Regex("MEDIUM"));
+    await Assertions.Expect(bob.Locator("[data-testid=change-level-1]")).ToHaveTextAsync(new Regex("MEDIUM"));
+    await Assertions.Expect(bob.Locator("[data-testid=change-level-2]")).ToHaveTextAsync(new Regex("EASY"));
+
+    await bob.ClickAsync("[data-testid=ready]");
+    await bob.ClickAsync("[data-testid=change-level-2]");
+    await Assertions.Expect(bob.Locator("[data-testid=bot-level-sheet]")).ToBeVisibleAsync();
+    await ann.ClickAsync("[data-testid=ready]");
+
+    await ann.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
+    await bob.WaitForURLAsync(new Regex(@"/games/\d+/play\?playerId=\d+$"));
+  }
+
   [Fact]
   public async Task RevealPartnershipsForEverySeatedPlayerAfterReady()
   {
