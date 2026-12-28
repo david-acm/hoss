@@ -2,6 +2,8 @@ using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests;
@@ -48,6 +50,34 @@ public sealed class PagePresenceShould : UiTest
   }
 
   [Fact]
+  public async Task GoOnWithoutAWordWhenTheScriptCannotRun()
+  {
+    var browser = new Browser(failsAt: "watch", new JSException("no script"));
+    Services.AddSingleton<IJSRuntime>(browser);
+
+    var cut = Render<PagePresence>(p => p.Add(c => c.GameId, Code).Add(c => c.PlayerId, 1));
+
+    cut.WaitForAssertion(() => browser.Asked.Should().Equal("import", "watch"));
+    Hub.PagesShown.Should().BeEmpty("a page nobody watches is never counted as gone");
+    await cut.Instance.DisposeAsync();
+    browser.Asked.Should().NotContain("stop", "nothing was started");
+  }
+
+  [Fact]
+  public async Task StopWatchingWithThePageAndNotMindABrowserThatIsGone()
+  {
+    var browser = new Browser(failsAt: "stop", new JSDisconnectedException("gone"));
+    Services.AddSingleton<IJSRuntime>(browser);
+    var cut = Render<PagePresence>(p => p.Add(c => c.GameId, Code).Add(c => c.PlayerId, 1));
+    cut.WaitForAssertion(() => browser.Asked.Should().Equal("import", "watch"));
+
+    var failed = await Record.ExceptionAsync(async () => await cut.Instance.DisposeAsync());
+
+    failed.Should().BeNull();
+    browser.Asked.Should().Equal("import", "watch", "stop");
+  }
+
+  [Fact]
   public void SayNothingForAWatcher() =>
     Table("").FindComponents<PagePresence>().Should().BeEmpty("a watcher has no seat to lose");
 
@@ -77,5 +107,23 @@ public sealed class PagePresenceShould : UiTest
     cut.Render(p => p.Add(c => c.GameId, Code + 1).Add(c => c.PlayerId, 2).Add(c => c.Token, "two"));
 
     Hub.PagesShown.Should().Equal((Code, 1, "one", true), (Code + 1, 2, "two", true));
+  }
+
+  /// <summary>A browser whose script does everything asked of it, up to one call that fails.</summary>
+  private sealed class Browser(string failsAt, Exception failure) : IJSRuntime, IJSObjectReference
+  {
+    public List<string> Asked { get; } = [];
+
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+    {
+      Asked.Add(identifier);
+      if (identifier == failsAt)
+        return ValueTask.FromException<TValue>(failure);
+      return ValueTask.FromResult(this is TValue script ? script : default!);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
   }
 }

@@ -107,6 +107,19 @@ public class GameHubShould
     away.Knows("conn-1", 4242, new PlayerId(1)).Should().BeFalse("its connection ended");
   }
 
+  [Fact]
+  public async Task Not_take_a_page_for_open_whose_connection_ended_while_its_seat_was_looked_up()
+  {
+    var game = Lobby.Given(Lobby.Created, Lobby.JoinedV2(1, "Ann", Team.NorthSouth, 0, SeatToken.Hash("anns-token")));
+    var away = NobodyAway();
+    var hub = new GameHub(StoreReturning(game), new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System),
+      new SummaryReadiness(TimeProvider.System), new HubMetrics(), away) { Context = new Caller("conn-1", aborted: new CancellationToken(canceled: true)) };
+
+    await hub.PageShown(4242, 1, "anns-token", true);
+
+    away.Knows("conn-1", 4242, new PlayerId(1)).Should().BeFalse("nothing would ever close it");
+  }
+
   private static AwaySeats NobodyAway() =>
     new(new AwayTime(new ConfigurationBuilder().AddInMemoryCollection().Build(), NullLogger<AwayTime>.Instance), TimeProvider.System,
       (_, _, _) => Task.FromResult(AwayEnd.Over), CancellationToken.None);
@@ -165,14 +178,14 @@ public class GameHubShould
       throw new NotSupportedException();
   }
 
-  private sealed class Caller(string connectionId) : HubCallerContext
+  private sealed class Caller(string connectionId, CancellationToken aborted = default) : HubCallerContext
   {
     public override string ConnectionId => connectionId;
     public override string? UserIdentifier => null;
     public override ClaimsPrincipal? User => null;
     public override IDictionary<object, object?> Items { get; } = new Dictionary<object, object?>();
     public override IFeatureCollection Features { get; } = new FeatureCollection();
-    public override CancellationToken ConnectionAborted => CancellationToken.None;
+    public override CancellationToken ConnectionAborted => aborted;
     public override void Abort() { }
   }
 }

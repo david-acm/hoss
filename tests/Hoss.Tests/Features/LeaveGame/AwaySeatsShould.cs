@@ -244,6 +244,26 @@ public class AwaySeatsShould
   }
 
   [Fact]
+  public void Forget_seats_that_went_away_in_a_lobby_long_ago_once_there_are_many()
+  {
+    _end = AwayEnd.InTheLobby;
+    for (var lobby = 1; lobby <= 1024; lobby++)
+    {
+      _seats.Show(Phone, lobby, Ann, shown: false);
+      _seats.Closed(Phone);
+    }
+    _clock.Advance(TimeSpan.FromHours(1));
+    _left.Clear();
+    _seats.Show(Laptop, Game, Bob, shown: true);   // one more: the old ones make room
+
+    _seats.Moved(GameId.StreamKeyFor(7));
+    _clock.Advance(Limit);
+
+    _left.Should().BeEmpty();
+    _seats.Knows(Laptop, Game, Bob).Should().BeTrue();
+  }
+
+  [Fact]
   public void Not_mind_a_connection_that_never_spoke_for_a_seat()
   {
     _seats.Closed("a watcher");

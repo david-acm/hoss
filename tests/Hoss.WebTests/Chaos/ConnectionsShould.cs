@@ -309,6 +309,32 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     (await ReadServerAsync(Seeded)).Players.Single(p => p.PlayerId == 1).Left.Should().BeTrue("the new host knew whose page it was");
   }
 
+  [Fact]
+  public async Task Leave_once_for_a_player_away_too_long_though_the_first_tries_to_store_it_fail()
+  {
+    await SeedAsync(Harness.Seeded.Dealt);
+    var leaver = Host.Services.GetRequiredService<AwayLeaver>();
+    Commits.FailWithConcurrencyConflict(Seeded, times: 2);   // two other moves came first
+
+    await leaver.LeaveAsync(Seeded, new PlayerId(1), CancellationToken.None);
+    await leaver.LeaveAsync(Seeded, new PlayerId(1), CancellationToken.None);   // they had left already
+
+    Commits.FailuresFor(Seeded).Should().Be(2);
+    (await LedgerAsync(Seeded)).Count<V1.PlayerLeft>().Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Carry_on_when_the_page_cannot_say_whether_it_is_on_screen()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+
+    var failed = await Record.ExceptionAsync(() =>
+      ann.Hub.ShowPageAsync(gameId, ann.PlayerId!.Value, ann.Session.Token, shown: true, new CancellationToken(canceled: true)));
+
+    failed.Should().BeNull("it is said again on the next connection");
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
   // --- Arrange ---
 
   /// <summary>A lobby with Ann (NS) on the fixture's ingress and Bob (EW) reaching the current host directly (no outage for him).</summary>
