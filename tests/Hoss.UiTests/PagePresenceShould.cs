@@ -1,6 +1,7 @@
 using Hoss.Ui.Components;
 using Hoss.Ui.Pages;
 using Hoss.UiTests.Harness;
+using Microsoft.AspNetCore.Components;
 using static Hoss.UiTests.Harness.Tables;
 
 namespace Hoss.UiTests;
@@ -13,7 +14,7 @@ public sealed class PagePresenceShould : UiTest
 {
   private const string Script = "./_content/Hoss.Ui/hoss-presence.js";
 
-  private static Task Say<TPage>(IRenderedComponent<TPage> cut, bool shown) where TPage : Microsoft.AspNetCore.Components.IComponent =>
+  private static Task Say(IRenderedComponent<IComponent> cut, bool shown) =>
     cut.InvokeAsync(() => cut.FindComponent<PagePresence>().Instance.OnPageShown(shown));
 
   private IRenderedComponent<Game> Table(string query)
