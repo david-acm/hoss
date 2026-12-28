@@ -73,21 +73,25 @@
   }
 
   <div class="form">
-    @if (_greeting is { } greeting && !_editingName)
-    {
-      @* A name this device remembers is greeted in the name field's place (owner): one line picked once a page, the
-         name in full. A tap (or Enter, Space: it is a button) opens the field again to change it. *@
-      <button type="button" class="greeting name-field" data-testid="greeting" aria-label="@W.Landing.ChangeName" @onclick="EditName">
-        <span class="greeting-text">@greeting.For(W.Landing.Greetings, Session.Name)</span>
-        <svg class="greeting-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
-      </button>
-    }
-    else
-    {
-      @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out.
-         A box of its own only for the focus (display: contents): while it is typed in, a phone keeps it above the keyboard. *@
-      <div class="name-block" data-testid="name-block" @onfocusin="() => _typing = Typing.Name" @onfocusout="StopTyping">
-      <label class="read-only-label" for="name">@W.Landing.YourName</label>
+    @* A name this device remembers is greeted in the name field's place (owner): one line picked once a page, the name in
+       full. It is the field's label, over the field, so a tap puts the focus in the field in the browser itself: a phone
+       opens its keyboard only for a focus within the tap, never for one that comes back from the server. The field then
+       takes its place (Home.razor.css at once, then OpenName).
+       The box is only there for the focus (display: contents once the field shows): while it is typed in, a phone keeps
+       it above the keyboard. *@
+    <div class="name-block @(Greeted ? "greeted" : "")" data-testid="name-block" @onfocusin="OpenName" @onfocusout="StopTyping">
+      @if (Greeted)
+      {
+        <label class="greeting name-field" for="name" data-testid="greeting" aria-label="@W.Landing.ChangeName">
+          <span class="greeting-text">@_greeting!.For(W.Landing.Greetings, Session.Name)</span>
+          <svg class="greeting-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+        </label>
+      }
+      else
+      {
+        @* The placeholder says what to type; a label over it said it twice (the owner), so this one is only read out. *@
+        <label class="read-only-label" for="name">@W.Landing.YourName</label>
+      }
       <MudTextField @bind-Value="Session.Name"
                     @ref="_nameField"
                     InputId="name"
@@ -97,8 +101,7 @@
                     MaxLength="@PlayerName.MaxLength"
                     OnBlur="NameLeftAsync"
                     Class="field name-field" />
-      </div>
-    }
+    </div>
     @if (_nameFirst && NoName)
     {
       <p class="name-first" role="alert" data-testid="name-first">@W.Landing.NameFirst</p>
@@ -263,7 +266,6 @@
   private MudTextField<string>? _nameField;
   private Greeting? _greeting;
   private bool _editingName;
-  private bool _focusName;
   private (RememberedSeat Seat, GameResponse Game)? _resume;
   private LandingNews _news = null!;
   private bool _records;
@@ -441,11 +443,14 @@
 
   private void StopTyping() => _typing = Typing.None;
 
-  /// <summary>The greeting's tap: the name field again, prefilled, with the focus (OnAfterRenderAsync).</summary>
-  private void EditName()
+  /// <summary>The greeting stands over the name field until the field is first given the focus.</summary>
+  private bool Greeted => _greeting is not null && !_editingName;
+
+  /// <summary>The name field has the focus (a tap on the greeting gives it): the greeting makes way for it.</summary>
+  private void OpenName()
   {
+    _typing = Typing.Name;
     _editingName = true;
-    _focusName = true;
   }
 
   /// <summary>
@@ -463,11 +468,6 @@
     {
       await WatchTheCodeFieldAsync();
       await DetectIosMobileAsync();
-    }
-    if (_focusName && _nameField is not null)
-    {
-      _focusName = false;
-      await _nameField.FocusAsync();
     }
   }
 
@@ -515,7 +515,10 @@
   /// </summary>
   private string TileLook => _resume is null ? "filled" : "outlined";
 
-  /// <summary>Every way in needs a name: without one, a tap points at the field instead of doing nothing.</summary>
+  /// <summary>
+  /// Every way in needs a name: without one, a tap points at the field instead of doing nothing. On a phone
+  /// wwwroot/hoss-code-field.js has already put the focus there, in the tap, so the keyboard opens.
+  /// </summary>
   private async Task<bool> NamedAsync()
   {
     if (!NoName)

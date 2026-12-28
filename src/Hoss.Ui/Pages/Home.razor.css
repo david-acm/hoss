@@ -166,6 +166,8 @@
   font-weight: 700;
   font-size: 18px;
   line-height: 1.2;
+  letter-spacing: normal;
+  text-align: center;
   color: var(--hoss-text);
   cursor: pointer;
 }
@@ -951,6 +953,24 @@
    A desktop (wide, with a mouse) keeps its landing as it is. The name field's box only carries the focus events. */
 .name-block {
   display: contents;
+}
+
+/* Greeted: the greeting is the page's line, and the name field lies unseen under it, there to take the focus a tap (or
+   Tab) gives it. As it does, the two change places at once, without waiting for the server (Home.razor's OpenName). */
+.name-block.greeted:not(:focus-within) {
+  display: block;
+  position: relative;
+}
+
+.name-block.greeted:not(:focus-within) ::deep .field {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.name-block.greeted:focus-within .greeting {
+  display: none;
 }
 
 @media (max-width: 1023px), (pointer: coarse) {
