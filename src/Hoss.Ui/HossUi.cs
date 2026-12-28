@@ -60,6 +60,7 @@ public static class HossUi
     services.AddScoped<SeatMemory>();
     services.AddScoped<BotLevelMemory>();
     services.AddScoped<PlayerMemory>();
+    services.AddScoped<NewTable>();
     services.AddScoped<SettingsMemory>();
     services.AddScoped<WhatsNewMemory>();
     services.AddScoped<ReactionHintMemory>();
