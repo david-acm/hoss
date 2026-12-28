@@ -162,6 +162,16 @@ public sealed class PushedViewShould
     View(shown, PushOf(shown, current: 3), player).Should().NotBeNull();
   }
 
+  /// <summary>
+  /// A second screen on the seat that missed every push since the ask: the hand it shows is from before the swap, with
+  /// as many cards as after it and the first trick.
+  /// </summary>
+  [Theory]
+  [InlineData(Ana)]
+  [InlineData(Cy)]
+  public void NotStandInForThemWhenTheViewShownIsFromBeforeTheFirstTrick(int player) =>
+    View(AnaAlone(), PushOf(AnaAlone(northSouth: 1), current: 3), player).Should().BeNull("the swap may have been missed");
+
   [Fact]
   public void StandInForTheOthersInALoneHand() =>
     View(AnaAlone(), PushOf(AnaAlone(), current: 1), player: 4).Should().NotBeNull("Dee's cards stay as dealt");
