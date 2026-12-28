@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hoss.Features.GetFeatures;
 using Hoss.Ui;
 using Hoss.UiTests.Harness;
@@ -23,6 +24,10 @@ public sealed class SupportOfferShould : UiTest
   private IEnumerable<string> AskedOfTheDevice() => JSInterop.Invocations
     .Where(i => Equals(i.Arguments.FirstOrDefault(), TipPromptMemory.StorageKey)).Select(i => i.Identifier);
 
+  private IEnumerable<int?> GamesCounted() => JSInterop.Invocations["localStorage.setItem"]
+    .Where(i => Equals(i.Arguments[0], TipPromptMemory.StorageKey))
+    .Select(i => JsonSerializer.Deserialize<TipPromptState>((string)i.Arguments[1]!, JsonSerializerOptions.Web)!.LastCountedGame);
+
   [Fact]
   public async Task ShowOnceTheDeviceSaysTheWinIsDue()
   {
@@ -44,6 +49,21 @@ public sealed class SupportOfferShould : UiTest
     (await offer.AskAsync(GameId, ourWin: true)).Should().BeFalse();
 
     AskedOfTheDevice().Should().Equal("localStorage.getItem", "localStorage.setItem");
+  }
+
+  [Fact]
+  public async Task CountTheNextGameTooWhenItComesWhileTheDeviceAnswers()
+  {
+    var offer = Offer();
+    var stored = JSInterop.Setup<string?>("localStorage.getItem", TipPromptMemory.StorageKey);   // the device takes its time
+    var first = offer.AskAsync(GameId, ourWin: true);
+
+    (await offer.AskAsync(GameId + 1, ourWin: true)).Should().BeFalse("the device is still answering for the first game");
+    stored.SetResult("""{"v":1,"winsSinceShown":2,"shownCount":0}""");
+    (await first).Should().BeTrue();
+    await offer.AskAsync(GameId + 1, ourWin: true);
+
+    GamesCounted().Should().Equal(GameId, GameId + 1);
   }
 
   [Fact]
