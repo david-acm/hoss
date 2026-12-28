@@ -959,41 +959,25 @@
     StateHasChanged();
   }
 
-  // The App Store rating prompt (ReviewAsk, issue 303), in the iOS app with RatingPrompt on: a finished game is counted once
-  // on this device, as a seated player saw it. Then the prompt may be asked for on the game-won screen of a won game,
-  // once its celebration is over, or while the summary of a hand this player's team made a Hoss bid on is open. Never
-  // mid-hand, never after a loss, and never for someone watching.
-  private int? _finishedCounted;
-  private (int Game, int Hand)? _madeHossAsked;
-  private bool _wonGameAsked;
+  /// <summary>The moments the App Store rating prompt goes by (ReviewAsk, issue 303), in the iOS app with RatingPrompt on.</summary>
+  private readonly RatingMoments _ratingMoments = new();
   private bool _ratingBusy;
 
   private async Task ConsiderRatingAsync()
   {
-    if (_ratingBusy || !Review.Available || View is not { Seated: true } view)
+    if (_ratingBusy || !Review.Available || View is not { } view)
       return;
     _ratingBusy = true;
     try
     {
-      if (view is { Stage: GameStage.Finished, Game.Winner: { } winner } && !_handEnd.GameWonWaits)
-      {
-        if (_finishedCounted != view.Game.GameId)
+      // The view stays the one it began with, while a celebration may end during a wait. A later view gets its own turn.
+      while (_ratingMoments.Next(view, _handEnd, _celebrations) is { } moment)
+        await (moment switch
         {
-          _finishedCounted = view.Game.GameId;
-          await Review.GameFinishedAsync(view.Game.GameId);
-        }
-        if (!_wonGameAsked && winner == view.Us && _celebrations.GameIsDone)
-        {
-          _wonGameAsked = true;
-          await Review.AfterWonGameAsync();
-        }
-      }
-      else if (_handEnd is { Phase: SummaryPhase.Open, Summary: { Ours: true, Made: true, Big: true } summary }
-               && view.Stage == GameStage.ReadyToDeal && _madeHossAsked != (view.Game.GameId, summary.HandNumber))
-      {
-        _madeHossAsked = (view.Game.GameId, summary.HandNumber);
-        await Review.AfterMadeHossAsync();
-      }
+          RatingMoment.GameFinished => Review.GameFinishedAsync(view.Game.GameId),
+          RatingMoment.GameWon => Review.AfterWonGameAsync(),
+          _ => Review.AfterMadeHossAsync(),
+        });
     }
     finally
     {
