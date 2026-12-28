@@ -25,7 +25,7 @@
   [CascadingParameter]
   public Words W { get; set; } = Words.English;
 
-  /// <summary>The button shows from now on: the page makes room for it, and draws both at once.</summary>
+  /// <summary>The button shows from now on: the page makes room for it.</summary>
   [Parameter, EditorRequired]
   public EventCallback OnShown { get; set; }
 
@@ -35,6 +35,7 @@
       return;
     _shown = true;
     await OnShown.InvokeAsync();
+    StateHasChanged();   // the page redrawing itself need not redraw this
   }
 
   private async Task<bool> OnIosMobileAsync()
