@@ -269,10 +269,10 @@ else if (Changing is { Bot: { } now } bot)
       return _toTable;
 
     _toTable = true;
-    if (_changing is not null)
+    if (_botTeam is not null || _changing is not null)
     {
       // An open sheet turns the first navigation into its own close (the back button), and this one comes only once.
-      _changing = null;
+      (_botTeam, _changing) = (null, null);
       StateHasChanged();
     }
 
