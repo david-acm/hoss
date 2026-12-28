@@ -169,8 +169,8 @@
     @* One place to look: the banner on your move, else whom the table waits for (whose seat carries the turn ring). *@
     <StatusLine Name="@(view.Seated ? view.Me!.Name : null)" Turn="view.IsMyMove && !BiddingHeld" Arrived="_staging.MoveArrived"
                 Out="view.Seated && view.IsSittingOut(view.MySeat)"
-                Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status))"
-                Detail="@(BiddingHeld ? null : view.StatusDetail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
+                Text="@(Session.ErrorIn(W) ?? _swap.StatusOf(view) ?? (BiddingHeld && view.Stage == GameStage.Bidding ? W.Table.DealingCards : view.Status.Line))"
+                Detail="@(BiddingHeld ? null : view.Status.Detail)" Hint="@(BiddingHeld ? null : BidHintOf(view))" Error="Session.Error is not null" Nudge="@(_nudge is { } n && n.Move == MoveOf(view) ? n.Count : 0)"
                 Fan="@(CanReact(view) ? QuickFan : null)" FanOpen="_fanOpen" OnBadge="ToggleFan" Peek="_fanPeek.State"
                 Arranged="@(view.Hand.Count > 0 && !DealHeld && !HandOrder.IsAutomatic(view.Hand, view.Trump, OrderOf(view)))" OnResetOrder="ResetOrder" />
     <IdleReminder @ref="_reminder" Move="@MoveOf(view)" OnNudge="NudgeAsync" />

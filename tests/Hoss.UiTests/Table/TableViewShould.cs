@@ -126,20 +126,20 @@ public sealed class TableViewShould
   [InlineData(2, 0, "Waiting for Ana to play")]
   public void SayWhoseTurnItIs(int viewer, int current, string status)
   {
-    TableView.For(AnasTurnToFollowSpades() with { CurrentSeat = current }, viewer).Status.Should().Be(status);
+    TableView.For(AnasTurnToFollowSpades() with { CurrentSeat = current }, viewer).Status.Line.Should().Be(status);
   }
 
   [Fact]
   public void SayYourTurnToLeadWhenTheTrickIsEmpty()
   {
-    TableView.For(Playing(["KS"], current: 0, leader: 0, plays: []), Ana).Status.Should().Be("PICK A CARD TO PLAY");
+    TableView.For(Playing(["KS"], current: 0, leader: 0, plays: []), Ana).Status.Line.Should().Be("PICK A CARD TO PLAY");
   }
 
   [Fact]
   public void SayWhoDeals()
   {
-    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 0), Ana).Status.Should().Be("DEAL");
-    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 3), Ana).Status.Should().Be("Waiting for Dee to deal");
+    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 0), Ana).Status.Line.Should().Be("DEAL");
+    TableView.For(Dealt(GameStage.ReadyToDeal, dealer: 3), Ana).Status.Line.Should().Be("Waiting for Dee to deal");
   }
 
   [Fact]
@@ -147,7 +147,7 @@ public sealed class TableViewShould
   {
     var game = Playing([], current: 1, leader: 1, plays: []) with { SittingOut = 0, LoneSeat = 2 };
 
-    TableView.For(game, Ana).Status.Should().Be("YOU SIT OUT THIS HAND");
+    TableView.For(game, Ana).Status.Line.Should().Be("YOU SIT OUT THIS HAND");
   }
 
   [Fact]

@@ -113,20 +113,20 @@ public sealed class TableViewBiddingShould
 
   [Fact]
   public void AskTheBidderToBeatTheHighBid() =>
-    TableView.For(AnasBidToBeatThree(), Ana).StatusDetail.Should().Be("Beat 3");
+    TableView.For(AnasBidToBeatThree(), Ana).Status.Detail.Should().Be("Beat 3");
 
   [Fact]
   public void AskTheFirstBidderForABid() =>
-    TableView.For(Bidding(dealer: 3, current: 0), Ana).Status.Should().Be("YOUR BID");
+    TableView.For(Bidding(dealer: 3, current: 0), Ana).Status.Line.Should().Be("YOUR BID");
 
   [Fact]
   public void TellTheStuckDealerToBid() =>
-    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)), Ana).StatusDetail
+    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Pass)), Ana).Status.Detail
       .Should().Be("Everyone passed. You must bid.");
 
   [Fact]
   public void AskTheDealerToOvercallTheOtherTeamsHoss() =>
-    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).StatusDetail.Should().Be("Overcall or pass");
+    TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Hoss)), Ana).Status.Detail.Should().Be("Overcall or pass");
 
   [Fact]
   public void AskEveryoneButTheCallerOfAHossAtTheSameTime()
@@ -135,7 +135,7 @@ public sealed class TableViewBiddingShould
     {
       var view = TableView.For(EveryoneAskedAboutDeesHoss(current: seat), player);
 
-      (view.IsMyBid, view.Status, view.StatusDetail).Should().Be((true, "YOUR BID", detail));
+      (view.IsMyBid, view.Status.Line, view.Status.Detail).Should().Be((true, "YOUR BID", detail));
       view.LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
       view.BidSlots.Where(s => s.Next is not null).Select(s => s.Seat).Should().BeEquivalentTo([0, 1, 2]);
     }
@@ -147,9 +147,9 @@ public sealed class TableViewBiddingShould
     var caller = TableView.For(EveryoneAskedAboutDeesHoss(current: 0), Dee);
     var answered = TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss), (1, Bid.Pass)) with { AskedSeats = [0, 2] }, Ben);
 
-    (caller.IsMyBid, caller.Status).Should().Be((false, "Waiting for everyone to bid"));
+    (caller.IsMyBid, caller.Status.Line).Should().Be((false, "Waiting for everyone to bid"));
     (caller.IsTurn(0), caller.IsTurn(1), caller.IsTurn(2), caller.IsTurn(3)).Should().Be((true, true, true, false));
-    (answered.IsMyBid, answered.Status).Should().Be((false, "Waiting for Ana and Cy to bid"));
+    (answered.IsMyBid, answered.Status.Line).Should().Be((false, "Waiting for Ana and Cy to bid"));
   }
 
   [Fact]
@@ -158,7 +158,7 @@ public sealed class TableViewBiddingShould
     var view = TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss), (2, Bid.DoubleHoss)) with { AskedSeats = [0] }, Ana);
 
     view.LegalBids.Should().Equal(Bid.Pass, Bid.DoubleHoss);
-    view.StatusDetail.Should().Be("Take it over or pass");
+    view.Status.Detail.Should().Be("Take it over or pass");
   }
 
   /// <summary>The last Double Hoss gets it, so it is the one crowned, whoever called one before.</summary>
@@ -168,10 +168,10 @@ public sealed class TableViewBiddingShould
     var view = TableView.For(Bidding(dealer: 0, current: 0, (1, Bid.Pass), (2, Bid.Pass), (3, Bid.Hoss), (2, Bid.DoubleHoss), (1, Bid.DoubleHoss)) with { AskedSeats = [0] }, Ana);
 
     view.BidSlots.Single(s => s.High).Seat.Should().Be(1);
-    view.StatusDetail.Should().Be("Overcall or pass", "Ben took it from Cy, Ana's partner");
+    view.Status.Detail.Should().Be("Overcall or pass", "Ben took it from Cy, Ana's partner");
   }
 
   [Fact]
   public void SayWhoIsBiddingToEveryoneElse() =>
-    TableView.For(AnasBidToBeatThree(), Ben).Status.Should().Be("Waiting for Ana to bid");
+    TableView.For(AnasBidToBeatThree(), Ben).Status.Line.Should().Be("Waiting for Ana to bid");
 }
