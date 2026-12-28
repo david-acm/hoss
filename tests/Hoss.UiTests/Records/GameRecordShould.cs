@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Hoss.Features.GetFeatures;
 using Hoss.Features.GetGame;
 using Hoss.Ui.Records;
@@ -46,6 +47,21 @@ public sealed class GameRecordShould : UiTest
     (await record.CountAsync(Finished, Ana)).Should().BeFalse();
 
     AskedOfTheDevice().Should().Equal("localStorage.getItem", "localStorage.setItem");
+  }
+
+  [Fact]
+  public async Task EarnNothingFromAGameThisDeviceHasAlreadyCounted()
+  {
+    var counted = RecordBook.Empty.After(Finished, Ana.PlayerId).Book;
+    JSInterop.Setup<string?>("localStorage.getItem", RecordMemory.StorageKey)
+      .SetResult(JsonSerializer.Serialize(counted, JsonSerializerOptions.Web));
+    var record = Record();
+
+    (await record.CountAsync(Finished, Ana)).Should().BeFalse("the screen has nothing new to draw");
+
+    record.NewBests.Should().BeEmpty();
+    record.NewFeats.Should().BeEmpty();
+    AskedOfTheDevice().Should().Equal("localStorage.getItem");
   }
 
   [Fact]
