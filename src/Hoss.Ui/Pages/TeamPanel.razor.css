@@ -94,6 +94,7 @@
 
 /* A bot's level as a button: no wider than the tag it replaces but for the caret, and the whole seat takes the tap. */
 .change-level {
+  position: static;   /* MudBlazor makes every button relative, and ::after must fill the seat */
   display: inline-flex;
   align-items: center;
   gap: 3px;
