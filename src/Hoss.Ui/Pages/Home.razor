@@ -5,10 +5,10 @@
 @inject VisitUsage Usage
 @inject NavigationManager Navigation
 @inject SeatMemory Memory
+@inject NewTable Tables
 @inject ReleaseNotes Notes
 @inject WhatsNewMemory SeenNotes
 @inject FeatureFlags Flags
-@inject GameSettings Settings
 @inject RecordMemory Records
 @inject PlayerMemory Player
 @inject Greeter Greeter
@@ -526,27 +526,10 @@
     return false;
   }
 
-  /// <summary>A new table with this person seated on US, then its lobby (where the code and the invite are).</summary>
   private async Task PlayWithFriendsAsync()
   {
-    if (!await NamedAsync())
-      return;
-    _busy = true;
-    try
-    {
-      if (await Session.PlayWithFriendsAsync() is { } gameId)
-      {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
-        await Player.RememberAsync(Session.Name, WayIn.Friends);
-        Navigation.NavigateTo($"/games/{gameId}?playerId={Session.PlayerId}");
-      }
-      else if (Session.Full != FullTables.None)
-        _turnedAway = PlayWithFriendsAsync;
-    }
-    finally
-    {
-      _busy = false;
-    }
+    if (await NamedAsync())
+      await OpenAsync(Tables.WithFriendsAsync, again: PlayWithFriendsAsync);
   }
 
   private async Task AskTheLevelAsync()
@@ -555,52 +538,31 @@
       _askingLevel = true;
   }
 
-  /// <summary>A table of three <paramref name="level"/> bots (partner and both opponents), straight to the cards.</summary>
-  private async Task PlayWithBotsAsync(BotLevel level)
+  private Task PlayWithBotsAsync(BotLevel level)
   {
     _askingLevel = false;
-    _busy = true;
-    try
-    {
-      if (await Session.PlayWithBotsAsync(level) is { } gameId)
-      {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
-        await Player.RememberAsync(Session.Name, WayIn.Bots);
-        Session.MarkJustStarted(gameId);
-        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}");
-      }
-      else if (Session.Full != FullTables.None)
-        _turnedAway = () => PlayWithBotsAsync(level);
-    }
-    finally
-    {
-      _busy = false;
-    }
+    return OpenAsync(() => Tables.WithBotsAsync(level), again: () => PlayWithBotsAsync(level));
   }
 
-  /// <summary>
-  /// LEARN TO PLAY: an Easy bot table (one call, the server seats the lesson) opened as a one-hand lesson, the coach's bubbles
-  /// on (<c>learn=true</c>) and Guided on, so the cards you can't play are faded. It is a real game: after the lesson it
-  /// plays on as one.
-  /// </summary>
+  /// <summary>LEARN TO PLAY.</summary>
   private async Task LearnAsync()
   {
     if (!await NamedAsync())
       return;
+    _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
+    await OpenAsync(Tables.ForALessonAsync, again: LearnAsync);
+  }
+
+  /// <summary>Goes to the new table; when the server's tables are full, holds <paramref name="again"/> for TRY AGAIN.</summary>
+  private async Task OpenAsync(Func<Task<string?>> open, Func<Task> again)
+  {
     _busy = true;
     try
     {
-      _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)
-      if (await Session.LearnToPlayAsync() is { } gameId)
-      {
-        await Memory.RememberAsync(gameId, Session.PlayerId!.Value, Session.Name, Session.Token);
-        await Player.RememberAsync(Session.Name, WayIn.Bots);   // a lesson is a bot table too
-        Settings.SetGuided(true);
-        Session.MarkJustStarted(gameId);
-        Navigation.NavigateTo($"/games/{gameId}/play?playerId={Session.PlayerId}&learn=true");
-      }
+      if (await open() is { } table)
+        Navigation.NavigateTo(table);
       else if (Session.Full != FullTables.None)
-        _turnedAway = LearnAsync;
+        _turnedAway = again;
     }
     finally
     {
