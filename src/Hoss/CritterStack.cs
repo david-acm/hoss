@@ -70,7 +70,7 @@ public static class CritterStack
     services.AddSingleton<AwayTime>();
     services.AddSingleton<AwayLeaver>();
     services.AddSingleton(sp => new AwaySeats(sp.GetRequiredService<AwayTime>(), sp.GetRequiredService<TimeProvider>(),
-      sp.GetRequiredService<AwayLeaver>().LeaveAsync, sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default));
+      sp.GetRequiredService<AwayLeaver>().LeaveAsync, sp.GetRequiredService<AwayLeaver>().ComeBackAsync, sp.GetService<IHostApplicationLifetime>()?.ApplicationStopping ?? default));
     services.ConfigurePolecat((sp, opts) => opts.Listeners.Add(sp.GetRequiredService<AwaySeats>()));
 
     // GameChangedHandler pushes through IHubContext<GameHub>; the host maps the hub at /hubs/game.

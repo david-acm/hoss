@@ -131,8 +131,11 @@ App Review tests on an IPv6-only network, so the app must work there.
   **Expect:** nothing changed at the other player's table.
 - [ ] **Do:** stay on the Home Screen for 15 seconds. Then again, locking the phone instead. Then swipe the app away, from the table and
   from the Home Screen.
-  **Expect:** each time the other player sees LEFT on your seat about 10 seconds after you went (a minute at most); back in Hoss,
-  COME BACK TO YOUR SEAT returns it with its cards.
+  **Expect:** each time the other player sees LEFT on your seat about 10 seconds after you went (a minute at most); back at
+  the table you have your seat and its cards again with no tap. If the other player gave it to a bot meanwhile, COME BACK TO YOUR SEAT returns it.
+- [ ] **Do:** set Auto-Lock to 30 seconds (Settings → Display & Brightness) and wait 2 minutes at the table without touching the phone. Then leave
+  the game and wait on the home page.
+  **Expect:** the screen stays on at the table, and locks by itself on the home page.
 - [ ] **Do:** in a lobby, send the invite from Messages and take 30 seconds over it.
   **Expect:** your seat is still yours, and still ready if it was.
 

@@ -70,7 +70,10 @@ clicking the leave game button." What that means in each case, and the setting: 
 - **Only seats whose page has spoken are counted.** App versions from before this never do, and keep the old behaviour.
 - **The lobby still has no leaving.** Sending the invite link means minimizing Hoss, and that must not cost a seat. A player
   still away as the game starts has the whole time again from there.
-- **Coming back takes the tap it takes after the button** (COME BACK TO YOUR SEAT): that is what "as if he left" says, and it tells
-  the player what happened.
+- **Coming back needs no tap** (the owner, asked: "Yes, automatically"), unless a bot has taken the seat: throwing it out stays the player's
+  own choice. The server does it as it hears that the page is on screen, through `ReturnToSeatDecider`, only for seats it left itself: whoever
+  tapped Leave game taps to come back. Which seats those are is in memory too, so after a restart it takes the tap.
+- **The screen stays on during a game** (the owner: "Yes, keep it on"), for up to 10 minutes without a touch, so that a phone doesn't count its
+  player out by locking itself.
 - **The leaving goes through Wolverine's outbox by hand**, not as a message of its own: the previous version would not know the message
   during a deploy ([deploy-overlap.md](../deploy-overlap.md)).

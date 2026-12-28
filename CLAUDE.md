@@ -52,7 +52,7 @@ src/Hoss/                     core: the rest of the domain + slices (references 
                               (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
                               Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
   Features/LeaveGame/         beside the slice: AwaySeats (the seats with no page on screen, counted in memory), AwayTime (Hoss:AwaySeconds,
-                              default 10, 0 = off, read live), AwayLeaver (leaves through LeaveGameDecider and the outbox); docs/away.md
+                              default 10, 0 = off, read live), AwayLeaver (leaves, and comes back, through the slices' deciders and the outbox); docs/away.md
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
@@ -321,6 +321,9 @@ check still drops it if the table moved); a restart forgets every hold (`LessonH
 tell `GameHub.PageShown(gameId, playerId, seatToken, shown)` whether the page is on screen, `GameHubClient` says it again on every new connection, and
 a connection that ends is a page gone. After `Hoss:AwaySeconds` (default 10, 0 = off) without a page on screen, `AwayLeaver` leaves for the player
 through `LeaveGameDecider`, by hand through `IPolecatOutbox`: a Wolverine message of its own would be one the previous version can't handle in a deploy.
+Back on screen, a seat left that way is its player's again with no tap (`ComeBackAsync`), unless a bot has it; one left by the button is not.
+`Components/ScreenAwake` + `wwwroot/hoss-awake.js` keep the screen on for a seated player's game in play (10 minutes from the last touch): the browser's wake
+lock on the web, `ScreenLock` → `DeviceDisplay.KeepScreenOn` in the app.
 A lobby seat is never left (counted again from the game's start); a stopping host counts nothing; a client that never calls `PageShown` (iPhone 1.0 and
 1.0.1, the chaos players) is never counted. The E2E host has it off (`HossAppFixture.WithAwaySeconds`); `AppFixture.AwayClock` drives it in the integration tests.
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows

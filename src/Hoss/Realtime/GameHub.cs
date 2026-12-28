@@ -122,7 +122,7 @@ public sealed class GameHub(IDocumentStore store, ReactionThrottle throttle, Les
         return PageShownOutcome.SeatTokenRequired;
     }
 
-    away.Show(Context.ConnectionId, gameId, player, shown);
+    await away.Show(Context.ConnectionId, gameId, player, shown);
     if (Context.ConnectionAborted.IsCancellationRequested)
       away.Closed(Context.ConnectionId);   // it ended while the seat was looked up: OnDisconnectedAsync may have run already
     return PageShownOutcome.Noted;

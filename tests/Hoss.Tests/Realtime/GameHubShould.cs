@@ -122,7 +122,7 @@ public class GameHubShould
 
   private static AwaySeats NobodyAway() =>
     new(new AwayTime(new ConfigurationBuilder().AddInMemoryCollection().Build(), NullLogger<AwayTime>.Instance), TimeProvider.System,
-      (_, _, _) => Task.FromResult(AwayEnd.Over), CancellationToken.None);
+      (_, _, _) => Task.FromResult(AwayEnd.Over), (_, _, _) => Task.CompletedTask, CancellationToken.None);
 
   private static IDocumentStore StoreReturning(HossGame? game)
   {

@@ -18,6 +18,7 @@ public class AwaySeatsShould
 
   private readonly SteppedClock _clock = new();
   private readonly List<(int Game, PlayerId Player)> _left = [];
+  private readonly List<(int Game, PlayerId Player)> _back = [];
   private readonly IConfigurationRoot _configuration = new ConfigurationBuilder().AddInMemoryCollection().Build();
   private readonly CancellationTokenSource _stopping = new();
   private AwayEnd _end = AwayEnd.Over;
@@ -30,6 +31,10 @@ public class AwaySeatsShould
       _left.Add((game, player));
       _meanwhile();
       return Task.FromResult(_end);
+    }, (game, player, _) =>
+    {
+      _back.Add((game, player));
+      return Task.CompletedTask;
     }, _stopping.Token);
 
   [Fact]
@@ -146,12 +151,68 @@ public class AwaySeatsShould
   {
     _seats.Show(Phone, Game, Ann, shown: false);
     _clock.Advance(Limit);
-    _seats.Show(Phone, Game, Ann, shown: true);   // and COME BACK TO YOUR SEAT
+    _seats.Show(Phone, Game, Ann, shown: true);
     _seats.Show(Phone, Game, Ann, shown: false);
 
     _clock.Advance(Limit);
 
     _left.Should().HaveCount(2);
+  }
+
+  [Fact]
+  public void Give_the_seat_back_once_its_player_is_back_on_the_same_page()
+  {
+    _end = AwayEnd.Left;
+    _seats.Show(Phone, Game, Ann, shown: false);
+    _clock.Advance(Limit);
+    _back.Should().BeEmpty("still away");
+
+    _seats.Show(Phone, Game, Ann, shown: true);
+    _seats.Show(Phone, Game, Ann, shown: true);
+
+    _back.Should().Equal((Game, Ann));
+  }
+
+  [Fact]
+  public void Give_the_seat_back_to_a_player_who_opens_the_game_again_long_after_closing_it()
+  {
+    _end = AwayEnd.Left;
+    _seats.Show(Phone, Game, Ann, shown: true);
+    _seats.Closed(Phone);
+    _clock.Advance(TimeSpan.FromHours(5));
+
+    _seats.Show(Laptop, Game, Bob, shown: true);
+    _back.Should().BeEmpty("Bob never left");
+    _seats.Show(Laptop, Game, Ann, shown: false);
+    _back.Should().BeEmpty("opened in a tab behind another");
+    _seats.Show(Laptop, Game, Ann, shown: true);
+
+    _back.Should().Equal((Game, Ann));
+  }
+
+  [Fact]
+  public void Leave_the_way_back_to_a_player_who_tapped_Leave_game()
+  {
+    _end = AwayEnd.Over;   // left already, by the button
+    _seats.Show(Phone, Game, Ann, shown: false);
+    _clock.Advance(Limit);
+
+    _seats.Show(Phone, Game, Ann, shown: true);
+
+    _back.Should().BeEmpty("they meant it: COME BACK TO YOUR SEAT is theirs to tap");
+  }
+
+  [Fact]
+  public void Give_the_seat_back_to_a_player_who_returns_while_the_leaving_is_being_stored()
+  {
+    _end = AwayEnd.Left;
+    _meanwhile = () => _seats.Show(Phone, Game, Ann, shown: true);
+    _seats.Show(Phone, Game, Ann, shown: false);
+
+    _clock.Advance(Limit);
+
+    _left.Should().Equal((Game, Ann));
+    _back.Should().Equal((Game, Ann));
   }
 
   [Fact]
@@ -261,6 +322,23 @@ public class AwaySeatsShould
 
     _left.Should().BeEmpty();
     _seats.Knows(Laptop, Game, Bob).Should().BeTrue();
+  }
+
+  [Fact]
+  public void Leave_the_tap_to_players_who_come_back_after_many_others_went_away()
+  {
+    _end = AwayEnd.Left;
+    for (var game = 1; game <= 1024; game++)
+    {
+      _seats.Show(Phone, game, Ann, shown: false);
+      _seats.Closed(Phone);
+    }
+    _clock.Advance(TimeSpan.FromHours(1));
+    _seats.Show(Laptop, Game, Bob, shown: true);   // one more: the old ones make room
+
+    _seats.Show(Phone, 7, Ann, shown: true);
+
+    _back.Should().BeEmpty();
   }
 
   [Fact]

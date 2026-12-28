@@ -8,8 +8,11 @@ namespace Hoss.Features.LeaveGame;
 /// <summary>What became of a seat whose player was away too long.</summary>
 public enum AwayEnd
 {
-  /// <summary>The seat was left, or there was nothing to leave (left already, the game won).</summary>
+  /// <summary>There was nothing to leave: left already (by the button), or the game is won.</summary>
   Over,
+
+  /// <summary>The seat was left. It is its player's again as soon as they are back, unless a bot has it.</summary>
+  Left,
 
   /// <summary>The game has not started: a lobby seat is never left. Counted again once it starts.</summary>
   InTheLobby,
@@ -19,20 +22,23 @@ public enum AwayEnd
 /// The seats whose player has no page on screen (docs/away.md): the app closed or minimized, the tab closed or hidden. Each seat's pages say
 /// whether they are on screen (<see cref="PageShown"/>), and a page's connection that ends is a page gone. Once no page of a
 /// seat has been on screen for <see cref="AwayTime.Limit"/>, <paramref name="leave"/> leaves the game for that player, as the
-/// Leave game button does. One page back on screen in time, any of them, and nothing happens.
+/// Leave game button does. One page back on screen in time, any of them, and nothing happens; back later, and
+/// <paramref name="comeBack"/> takes the seat back for them. Only a seat left here comes back by itself: whoever tapped Leave
+/// game meant it, and has COME BACK TO YOUR SEAT.
 /// </summary>
 /// <remarks>
 /// Counted here and not on the phone, which stops an app soon after it leaves the screen. In memory (one app copy, ADR 0006): a
-/// restart forgets every count, and the pages still open say so again as they reconnect. A stopping host ends every
+/// restart forgets every count (and which seats were left here: their players tap to come back), and the pages still open say so
+/// again as they reconnect. A stopping host ends every
 /// connection itself, so nobody is away because of that: from <paramref name="stopping"/> on, nothing is counted and nobody leaves.
 /// A seat no page ever spoke for (an app from before this, a test's plain client) is never counted.
 /// </remarks>
-public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, PlayerId, CancellationToken, Task<AwayEnd>> leave, CancellationToken stopping)
-  : IDocumentSessionListener
+public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, PlayerId, CancellationToken, Task<AwayEnd>> leave,
+  Func<int, PlayerId, CancellationToken, Task> comeBack, CancellationToken stopping) : IDocumentSessionListener
 {
-  // Past this many seats remembered, those that went away in a lobby long ago are dropped.
+  // Past this many seats remembered, those whose player went away long ago are dropped.
   private const int Prune = 1024;
-  private static readonly TimeSpan LobbyMemory = TimeSpan.FromHours(1);
+  private static readonly TimeSpan Memory = TimeSpan.FromHours(1);
 
   private readonly Lock _counting = new();
   private readonly Dictionary<string, SeatKey> _pages = [];
@@ -45,8 +51,11 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
       return _pages.TryGetValue(connection, out var seat) && seat == new SeatKey(gameId, player);
   }
 
-  /// <summary>The page on <paramref name="connection"/> is on screen, or is not.</summary>
-  public void Show(string connection, int gameId, PlayerId player, bool shown)
+  /// <summary>
+  /// The page on <paramref name="connection"/> is on screen, or is not. Done once a seat left meanwhile is its player's again, so
+  /// that what the page reads next has their cards.
+  /// </summary>
+  public Task Show(string connection, int gameId, PlayerId player, bool shown)
   {
     var key = new SeatKey(gameId, player);
     lock (_counting)
@@ -57,7 +66,7 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
       if (!_seats.TryGetValue(key, out var seat))
       {
         if (_seats.Count >= Prune)
-          DropOldLobbies();
+          DropLongGone();
         _seats[key] = seat = new SeatPages();
       }
 
@@ -66,6 +75,8 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
       {
         seat.OnScreen.Add(connection);
         seat.Back();
+        if (seat.TakeBack())
+          return comeBack(gameId, player, stopping);
       }
       else
       {
@@ -73,6 +84,7 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
         StartCounting(key, seat);
       }
     }
+    return Task.CompletedTask;
   }
 
   /// <summary>The connection ended: its page is closed, or can no longer be reached.</summary>
@@ -137,12 +149,18 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
     var end = await leave(key.GameId, key.Player, stopping).ConfigureAwait(false);
     lock (_counting)
     {
-      if (seat.Count != count)
+      seat.LeftHere |= end == AwayEnd.Left;
+      if (seat.Count == count)
+      {
+        seat.State = end == AwayEnd.InTheLobby ? Away.InTheLobby : Away.Over;
+        CountAgainIfMoved(key, seat);
+        ForgetIfDone(key, seat);
         return;
-      seat.State = end == AwayEnd.InTheLobby ? Away.InTheLobby : Away.Over;
-      CountAgainIfMoved(key, seat);
-      ForgetIfDone(key, seat);
+      }
+      if (seat.OnScreen.Count == 0 || !seat.TakeBack())
+        return;
     }
+    await comeBack(key.GameId, key.Player, stopping).ConfigureAwait(false);   // back on screen while the leaving was being stored
   }
 
   /// <summary>
@@ -157,18 +175,18 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
     StartCounting(key, seat);
   }
 
-  /// <summary>Forgets a seat with no page open and nothing left to count.</summary>
+  /// <summary>Forgets a seat with no page open, nothing left to count and nothing to give back.</summary>
   private void ForgetIfDone(SeatKey key, SeatPages seat)
   {
-    if (seat.Open.Count == 0 && seat.State is Away.No or Away.Over)
+    if (seat is { Open.Count: 0, LeftHere: false, State: Away.No or Away.Over })
       _seats.Remove(key);
   }
 
-  private void DropOldLobbies()
+  private void DropLongGone()
   {
     var now = clock.GetUtcNow();
     foreach (var (key, seat) in _seats)
-      if (seat.Open.Count == 0 && seat.State == Away.InTheLobby && now - seat.Since >= LobbyMemory)
+      if (seat is { Open.Count: 0, State: Away.InTheLobby or Away.Over } && now - seat.Since >= Memory)
         _seats.Remove(key);
   }
 
@@ -193,6 +211,9 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
     /// <summary>Someone got ready, or a bot sat down, since this count began: the game may have started.</summary>
     public bool Moved { get; set; }
 
+    /// <summary>The seat was left here, and its player has not been back since.</summary>
+    public bool LeftHere { get; set; }
+
     /// <summary>Which count this is: a count that finds a later number here is over.</summary>
     public int Count { get; set; }
 
@@ -200,6 +221,14 @@ public sealed class AwaySeats(AwayTime time, TimeProvider clock, Func<int, Playe
     {
       State = Away.No;
       Count++;
+    }
+
+    /// <summary>Whether there is a seat to give back; asked once.</summary>
+    public bool TakeBack()
+    {
+      var left = LeftHere;
+      LeftHere = false;
+      return left;
     }
   }
 }

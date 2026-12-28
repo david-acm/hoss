@@ -22,13 +22,14 @@ public static class HossUi
   /// web view lets the page read the device's tilt without a prompt passes <paramref name="motion"/>, which asks for the
   /// page (<see cref="MotionAccess"/>: the season's snow follows the tilt with no tap). A host that can show the system's
   /// own rating prompt (the iOS app) passes <paramref name="review"/>, which asks for it when <see cref="ReviewAsk"/>
-  /// decides (issue 303); the web passes nothing, so the UI never asks there.
+  /// decides (issue 303); the web passes nothing, so the UI never asks there. A host with a switch of its own for the
+  /// device's screen passes <paramref name="keepScreenOn"/> (<see cref="ScreenLock"/>); the web asks the browser.
   /// </summary>
   public static IServiceCollection AddHossUi(this IServiceCollection services, Uri? apiAddress = null, Func<Uri, Task>? openLink = null,
     Func<Uri, string, Task>? share = null, Func<string, Task>? haptic = null, bool featuresFromApi = false,
     Func<Task>? motion = null, Func<Task<IReadOnlyList<TipOffer>>>? loadTips = null,
     Func<TipSize, Task<TipResult>>? tip = null, Uri? tipsWebLink = null, Uri? appStoreUrl = null, Func<Task>? review = null,
-    string? appVersion = null)
+    string? appVersion = null, Action<bool>? keepScreenOn = null)
   {
     services.AddMudServices();
     if (apiAddress is not null)
@@ -37,6 +38,7 @@ public static class HossUi
     services.AddSingleton(new Sharing(share));
     services.AddSingleton(new Haptics(haptic));
     services.AddSingleton(new MotionAccess(motion));
+    services.AddSingleton(new ScreenLock(keepScreenOn));
     services.AddSingleton(new Tips(loadTips, tip, tipsWebLink));
     services.AddSingleton(new AppStoreListing(openLink is null ? appStoreUrl : null));
     services.TryAddSingleton(new FeatureFlags());   // the web host registers its own first and keeps it up to date

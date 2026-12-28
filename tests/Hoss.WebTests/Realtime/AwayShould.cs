@@ -1,6 +1,7 @@
 using Hoss.Domain;
 using Hoss.Features.JoinGame;
 using Hoss.Features.LeaveGame;
+using Hoss.Features.ReplaceWithBot;
 using Hoss.WebTests.Harness;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -35,20 +36,57 @@ public class AwayShould(AppFixture fixture) : IntegrationTest(fixture)
   }
 
   [Fact]
-  public async Task Leave_the_game_for_a_player_who_closed_it_and_give_the_seat_back()
+  public async Task Leave_the_game_for_a_player_who_closed_it_and_give_the_seat_back_when_they_open_it_again()
   {
     var (gameId, _, _, _, dee) = await DealtTableAsync();
     var page = await OpenAsync(gameId, dee);
-
     await page.DisposeAsync();
     await TimePassesUntilLeftAsync(gameId, dee.Seat);
 
+    await using var again = await OpenAsync(gameId, dee);
+
+    await EventuallyAsync(() => Logs.For<AwayLeaver>().Count(e => Equals(e.Properties.GetValueOrDefault("GameId"), gameId)) == 2, "left, and back");
+    (await SnapshotOf(gameId))!.Players.Should().OnlyContain(p => p.IsPerson && !p.Left);
+    (await EventsOf(gameId)).OfType<V1.PlayerReturned>().Should().Equal(new V1.PlayerReturned(new PlayerId(dee.PlayerId), new Seat(dee.Seat)));
+  }
+
+  [Fact]
+  public async Task Leave_the_seat_to_the_bot_that_took_it_until_its_player_asks_for_it()
+  {
+    var (gameId, ann, _, _, dee) = await DealtTableAsync();
+    await using var page = await OpenAsync(gameId, dee);
+    await SayAsync(page, gameId, dee, shown: false);
+    AwayClock.Advance(Limit);
+    await LeftAsync(gameId, dee.Seat);
     await Host.Scenario(s =>
     {
-      s.Post.Url($"/api/games/{gameId}/players/{dee.PlayerId}/return");
+      s.Post.Json(new ReplaceWithBotRequest(dee.Seat, BotLevel.Easy)).ToUrl($"/api/games/{gameId}/players/{ann.PlayerId}/replace-with-bot");
       s.StatusCodeShouldBeOk();
     });
-    (await SnapshotOf(gameId))!.Players.Should().OnlyContain(p => p.IsPerson);
+
+    await SayAsync(page, gameId, dee, shown: true);
+
+    (await EventsOf(gameId)).OfType<V1.PlayerReturned>().Should().BeEmpty();
+    (await SnapshotOf(gameId))!.Player(new PlayerId(dee.PlayerId))!.Bot.Should().NotBeNull();
+  }
+
+  [Fact]
+  public async Task Leave_a_player_who_tapped_Leave_game_out_of_it_until_they_ask_to_come_back()
+  {
+    var (gameId, _, _, _, dee) = await DealtTableAsync();
+    await using var page = await OpenAsync(gameId, dee);
+    await Host.Scenario(s =>
+    {
+      s.Post.Url($"/api/games/{gameId}/players/{dee.PlayerId}/leave");
+      s.StatusCodeShouldBeOk();
+    });
+
+    await SayAsync(page, gameId, dee, shown: false);
+    AwayClock.Advance(Limit);
+    await SayAsync(page, gameId, dee, shown: true);
+
+    (await SnapshotOf(gameId))!.Player(new PlayerId(dee.PlayerId))!.Left.Should().BeTrue();
+    (await EventsOf(gameId)).OfType<V1.PlayerLeft>().Should().ContainSingle();
   }
 
   [Fact]

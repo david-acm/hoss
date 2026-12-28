@@ -22,6 +22,7 @@
 {
   <PagePresence GameId="GameId" PlayerId="here.PlayerId" Token="@Session.Token" />
 }
+<ScreenAwake Active="InProgress && Session.Me is { Left: false }" />
 
 <div class="game" data-testid="game" data-stage="@(_handEnd.GameWonWaits ? GameStage.ReadyToDeal : View?.Stage)" data-summary="@(_handEnd.Phase switch { SummaryPhase.Open => "open", SummaryPhase.Closing => "closing", _ => null })">
   @* The game-won screen takes the table's place, once the game's last trick has gone to its winner (issue 467). *@

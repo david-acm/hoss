@@ -27,6 +27,16 @@ public class AwayLeaverShould
   }
 
   [Fact]
+  public async Task Leave_the_tap_to_a_returning_player_while_the_store_stays_down()
+  {
+    using var turns = new TurnMetrics(TimeProvider.System);
+
+    await new AwayLeaver(new Down(), turns, _log).ComeBackAsync(4242, new PlayerId(1), CancellationToken.None);
+
+    _log.Entries.Should().ContainSingle().Which.Properties["Outcome"].Should().Be("back");
+  }
+
+  [Fact]
   public async Task Stop_quietly_with_the_host()
   {
     using var turns = new TurnMetrics(TimeProvider.System);
