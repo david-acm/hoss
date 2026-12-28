@@ -10,6 +10,9 @@
 //
 // A known name wiped by mistake comes back as the field is left, before anything else hears of it: a tap on a way in then
 // goes in under that name. The field of a player with no name yet stays as it is.
+//
+// A tap on the field stays here: MudBlazor would hear it on the server and answer by giving the field the focus it already
+// has, and on a slow line that answer comes after Done and brings the keyboard back up.
 
 /** Minds the name field on `landing`; returns what lets go of it. */
 export function watchName(landing) {
@@ -61,6 +64,8 @@ export function watchName(landing) {
     if (e.key === 'Enter' && !e.isComposing) block.querySelector('#name').blur();
   };
 
+  const tapped = e => e.stopPropagation();
+
   const observer = new MutationObserver(() => {
     const now = greeted();
     if (now === was) return;
@@ -72,12 +77,14 @@ export function watchName(landing) {
   block.addEventListener('focusin', taken);
   block.addEventListener('focusout', left);
   block.addEventListener('keydown', pressed);
+  block.addEventListener('click', tapped);
 
   return () => {
     observer.disconnect();
     block.removeEventListener('focusin', taken);
     block.removeEventListener('focusout', left);
     block.removeEventListener('keydown', pressed);
+    block.removeEventListener('click', tapped);
     still();
   };
 }
