@@ -13,6 +13,7 @@
 @inject IJSRuntime JS
 @inject ReviewAsk Review
 @inject NewTable Tables
+@inject JustStarted Started
 @using Hoss.Features.SummaryReady
 
 <PageTitle>@W.Lobby.PageTitle(GameId)</PageTitle>
@@ -546,7 +547,7 @@
   private void DecidePairingReveal()
   {
     if (!_staging.RevealDecided && View is { } view)
-      _staging.DecideReveal(view, Session.ConsumeJustStarted(GameId));
+      _staging.DecideReveal(view, Started.Take(GameId));
   }
 
   /// <summary>The pairing reveal is over (finished, tapped or Escaped away): the held deal, if any, plays now.</summary>
