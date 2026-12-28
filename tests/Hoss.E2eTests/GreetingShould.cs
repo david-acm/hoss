@@ -164,6 +164,28 @@ public sealed partial class GreetingShould(HossAppFixture app)
     }
   }
 
+  /// <summary>The longest name the game takes keeps the line in the field's height too, so the tiles stay put.</summary>
+  [Fact]
+  public async Task KeepTheTilesInPlaceForTheLongestName()
+  {
+    foreach (var (name, width, height) in Screens.Phones)
+    {
+      await using var context = await app.Browser.NewContextAsync(new()
+      {
+        BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = true, IsMobile = true,
+      });
+      var page = await OnAPhoneAsync(context);
+      await page.EvaluateAsync("document.fonts.ready");
+      var tiles = await TilesTopAsync(page);
+      await page.Locator("input#name").FillAsync("Maximiliano Alejandro Guerrero");
+
+      await page.Keyboard.PressAsync("Enter");
+
+      await Assertions.Expect(page.Locator("[data-testid=greeting]")).ToContainTextAsync("Guerrero");
+      (await TilesTopAsync(page)).Should().BeApproximately(tiles, .75f, $"the tiles stay put on {name}");
+    }
+  }
+
   /// <summary>With reduced motion the line fades in where it stands: the name does not travel.</summary>
   [Fact]
   public async Task WelcomeWithoutTravelForAPlayerWhoAsksForLess()

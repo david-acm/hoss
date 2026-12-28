@@ -163,6 +163,19 @@ test('an empty field that was always empty stays empty', async () => {
   assert.deepEqual(page.heard, []);
 });
 
+test('the field taking the focus again before the server answers gets no slide over what is being typed', async () => {
+  const page = nameField();
+  await watching(page);
+  page.focus();
+  page.field.value = 'Dee';
+  page.leave();
+  page.focus();
+
+  page.greet();
+
+  assert.equal(page.block.dataset.nameMotion, undefined);
+});
+
 test('the field taking the focus again ends the slide at once', async () => {
   const page = nameField();
   await watching(page);

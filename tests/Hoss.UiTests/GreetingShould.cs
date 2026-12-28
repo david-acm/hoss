@@ -224,6 +224,18 @@ public sealed class GreetingShould : UiTest
     Written(PlayerMemory.NameKey).Should().BeEmpty("the device remembers a name once it has taken a seat (the privacy page says so)");
   }
 
+  [Theory]
+  [InlineData("Maximiliana", false)]
+  [InlineData("Maximiliano Alejandro Guerrero", true)]
+  public void SayALongNameInSmallerLetters(string name, bool smaller)
+  {
+    var cut = Render<Home>();
+
+    Submit(cut, name);
+
+    cut.Find("[data-testid=greeting]").ClassList.Contains("long-name").Should().Be(smaller, "it keeps to two lines, so the tiles stay put");
+  }
+
   [Fact]
   public void OfferDoneOnThePhonesKeyboard()
   {
