@@ -95,7 +95,8 @@ public sealed class AppFixture : IAsyncLifetime
       services.AddSingleton(new LessonHolds(LessonClock));                      // last registration wins
       services.AddSingleton(new TablesInPlay(TablesClock));                     // last registration wins
       services.AddSingleton(new RequestBudget(LimitClock));                     // last registration wins
-      services.AddSingleton(sp => new AwaySeats(sp.GetRequiredService<AwayTime>(), AwayClock, sp.GetRequiredService<AwayLeaver>().LeaveAsync, default));   // the same
+      services.AddSingleton(sp => new AwaySeats(sp.GetRequiredService<AwayTime>(), AwayClock,   // the same
+        sp.GetRequiredService<AwayLeaver>().LeaveAsync, sp.GetRequiredService<AwayLeaver>().ComeBackAsync, default));
       services.Configure<BotSettings>(bots =>                                  // bots move at once
       {
         bots.MoveDelay = TimeSpan.Zero;

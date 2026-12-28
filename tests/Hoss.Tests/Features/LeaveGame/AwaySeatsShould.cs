@@ -294,8 +294,8 @@ public class AwaySeatsShould
   [Fact]
   public async Task Take_nobody_for_away_because_the_host_stops()
   {
-    _seats.Show(Phone, Game, Ann, shown: true);
-    _seats.Show(Laptop, Game, Bob, shown: false);
+    await _seats.Show(Phone, Game, Ann, shown: true);
+    await _seats.Show(Laptop, Game, Bob, shown: false);
 
     await _stopping.CancelAsync();
     _seats.Closed(Phone);   // the stopping host closes every connection
