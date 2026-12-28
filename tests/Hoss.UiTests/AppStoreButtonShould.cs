@@ -53,6 +53,23 @@ public sealed class AppStoreButtonShould : UiTest
     });
   }
 
+  /// <summary>On a short phone the landing tightens to make room for the button (Home.razor.css), and only then.</summary>
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public void MakeRoomOnTheLandingOnlyForAButtonThatShows(bool isIosMobile)
+  {
+    EmulateIosMobile(isIosMobile);
+
+    var cut = Render<Home>();
+
+    cut.WaitForAssertion(() =>
+    {
+      cut.FindAll("[data-testid=app-store-button]").Should().HaveCount(isIosMobile ? 1 : 0);
+      cut.Find(".landing").ClassList.Contains("has-app-store").Should().Be(isIosMobile);
+    });
+  }
+
   [Fact]
   public void HideDownloadButtonOnDesktopAndAndroid()
   {
