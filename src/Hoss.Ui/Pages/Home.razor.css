@@ -188,6 +188,8 @@
   text-align: center;
   color: var(--hoss-text);
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;   /* a control, not text: a second quick tap selects a word of it otherwise, and opens nothing */
 }
 
 .greeting-text {
