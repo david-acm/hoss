@@ -36,7 +36,7 @@
 
 .mini {
   padding: 0 .22em;
-  border-radius: .24em;
+  border-radius: var(--hoss-radius-card);
   font-weight: 700;
 }
 
