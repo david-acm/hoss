@@ -21,16 +21,16 @@ The how-to-play page has the long timeline, behind WATCH.
 - **The player sets the pace.** Words never move on alone: with nothing else to tap there is NEXT, which comes a moment after the
   words so a double tap skips none. A won trick, and the last bid, stay on the table until then. Only cards, bids and marbles
   move by themselves. The timeline keeps the same rule.
-- **It points at what it says** (the owner's pick of Dec 29, 2026: finger and glow). Every line names one thing: that gets a white
-  glowing ring, the rest of the screen darkens, and a finger goes there from the underlined words. On a step with something to
-  tap the finger goes to that instead.
+- **An arrow means look, the finger means tap** (the owner's pick of Dec 29, 2026). Every line names one thing: that gets a white
+  glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way.
+  On a step with something to tap the finger goes to that, and another card that the words name gets an arrow.
 - **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card drawn as a small
   card, a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
 - **The words are short**, three rows on a small phone at most.
 - **Nobody is told off.** The only move on offer is a good one.
-- **Reduce Motion**: the glow stands still, the finger is there at once, and the timeline turns into still pictures.
+- **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures.
 - **Screen readers**: the words are a live region, a small card is read by its name, and the focus moves to each step's control.
-  The finger and the rings are hidden from them.
+  The arrows, the finger and the rings are hidden from them.
 
 ## Where it is
 
@@ -39,7 +39,7 @@ The how-to-play page has the long timeline, behind WATCH.
 | The four hands | `src/Hoss.Ui/FirstGame/FirstGameHand.cs` |
 | The table at any moment | `FirstGameTable.cs`: the reply the server would send |
 | The steps, and what each line points at | `FirstGameScript.cs` |
-| The finger and the rings | `wwwroot/hoss-first-game.js` (`point`), `Components/FirstGame/PointingHand.razor` |
+| The arrows, the finger and the rings | `wwwroot/hoss-first-game.js` (`point`), `Components/FirstGame/PointingHand.razor` |
 | The marks in the words (`{9C=}`, `{u:Ada}`, `[TRICK]`) | `Text/LessonText.cs`, `Components/FirstGame/LessonWords.razor` |
 | The timeline | `TimelineScript.cs`, `Components/FirstGame/GameTimeline.razor` |
 | The words | `Text/Words.English.FirstGame.cs`, `Text/Words.Spanish.FirstGame.cs` |

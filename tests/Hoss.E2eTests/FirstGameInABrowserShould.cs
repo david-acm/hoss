@@ -5,8 +5,8 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The first game (the TapAndSee flag, docs/first-game.md) in a real browser: a new player lands on a card to play; then each
 /// hand plays through by its one glowing control, on small phones, an iPad both ways, a laptop and in Spanish. At every step
-/// nothing scrolls, the control is whole on screen and on top, the words cover nothing and keep their box's size, and the finger
-/// and the rings are on what the words are about. The hands run side by side (<c>/learn?hand=N</c>).
+/// nothing scrolls, the control is whole on screen and on top, the words cover nothing and keep their box's size, the rings and
+/// the arrows are on what the words are about, and the finger is on the control. The hands run side by side (<c>/learn?hand=N</c>).
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -146,8 +146,8 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     await page.Locator(Tap).WaitForAsync(new() { Timeout = 60_000 });
     (await page.Locator(Tap).EvaluateAsync<int>("tap => tap.getAnimations().length")).Should().Be(0, "the glow stands still");
     (await page.Locator(Tap).EvaluateAsync<string>("tap => getComputedStyle(tap).outlineStyle")).Should().Be("solid", "and is still there");
-    (await page.Locator("[data-testid=learn-pointing]").EvaluateAsync<int>("p => p.getAnimations({ subtree: true }).length")).Should().Be(0, "the finger is there at once");
-    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .finger")).ToBeVisibleAsync();
+    (await page.Locator("[data-testid=learn-pointing]").EvaluateAsync<int>("p => p.getAnimations({ subtree: true }).length")).Should().Be(0, "the arrow is there at once");
+    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .arrows .head")).ToBeVisibleAsync();
   }
 
   [Fact]
@@ -204,17 +204,34 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         if (box(card).top < box(next).bottom - 1) { found.push('NEXT covers a card in the hand'); break; }
       const layer = document.querySelector('[data-testid=learn-pointing]');
       if (layer?.dataset.on) {
-        const [, rings, finger] = layer.children, own = box(layer), k = own.width / layer.offsetWidth;
+        const [, rings, arrows, finger] = layer.children, own = box(layer), k = own.width / layer.offsetWidth;
         for (const ring of rings.children) {
           const g = box(ring);
           if (ring.hidden || g.top < -1 || g.left < -1 || g.bottom > innerHeight + 1 || g.right > innerWidth + 1) found.push(`a ring is off the screen, or round nothing: ${layer.dataset.looks}`);
         }
-        const [x, y] = finger.style.translate.split(' ').map(n => own.left + parseFloat(n) * k);
-        const on = box(layer.dataset.on === 'tap' ? t : rings.children[0]);
-        if (x < on.left || x > on.right || y < on.top || y > on.bottom) found.push(`the finger points at ${Math.round(x)},${Math.round(y)}, not at ${JSON.stringify(on)}`);
-        if (y < 0 || y > innerHeight) found.push('the fingertip is off the screen');
-        const hand = finger.hasAttribute('data-down') ? [y - 50 * k, y] : [y, y + 50 * k];
-        if (said && layer.dataset.on === 'look' && hand[0] < box(said).bottom && hand[1] > box(said).top && x + 30 * k > box(said).left && x - 12 * k < box(said).right) found.push(`the hand covers the words: "${said.textContent.trim()}"`);
+        const looking = layer.dataset.on === 'look', shown = [...arrows.children].filter(a => !a.hasAttribute('hidden'));
+        if (looking && !shown.length) found.push(`no arrow goes to ${layer.dataset.looks}`);
+        for (const arrow of shown) {
+          const [x, y] = arrow.dataset.tip.split(' ').map(n => own.left + n * k);
+          const near = [...rings.children].map(box).some(r => x > r.left - 16 * k && x < r.right + 16 * k && y > r.top - 16 * k && y < r.bottom + 16 * k);
+          if (!near) found.push(`an arrow points at ${Math.round(x)},${Math.round(y)}, not at ${layer.dataset.looks}`);
+          const l = box(arrow);
+          if (l.left < -1 || l.top < -1 || l.right > innerWidth + 1 || l.bottom > innerHeight + 1) found.push(`an arrow leaves the screen: ${layer.dataset.looks}`);
+          if (said) for (const word of said.querySelectorAll('.big')) {
+            const w = box(word);
+            const line = arrow.children[2], length = line.getTotalLength();
+            for (let at = 0; at <= length; at += 4) {
+              const p = line.getPointAtLength(at), [px, py] = [own.left + p.x * k, own.top + p.y * k];
+              if (px > w.left && px < w.right && py > w.top + 2 && py < w.bottom - 2) { found.push(`an arrow crosses the words: "${said.textContent.trim()}"`); break; }
+            }
+          }
+        }
+        if (looking !== finger.hasAttribute('hidden')) found.push('the finger is for what to tap');
+        if (!looking) {
+          const [x, y] = finger.style.translate.split(' ').map(n => own.left + parseFloat(n) * k), on = box(t);
+          if (x < on.left || x > on.right || y < on.top || y > on.bottom) found.push(`the finger points at ${Math.round(x)},${Math.round(y)}, not at ${JSON.stringify(on)}`);
+          if (y < 0 || y > innerHeight) found.push('the fingertip is off the screen');
+        }
       }
       const corner = [...document.querySelectorAll('[data-testid=corner-bar] button')].map(box);
       const skip = document.querySelector('[data-testid=learn-skip]');
@@ -223,9 +240,9 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     }
     """;
 
-  /// <summary>Everything has landed. The glows' and the finger's own beat moves nothing that is measured, so it isn't waited for.</summary>
+  /// <summary>Everything has landed, the arrows too (drawn by the script). The glows' and the finger's own beat moves nothing that is measured, so it isn't waited for.</summary>
   private static Task SettledAsync(IPage page) =>
-    page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity && !/pulse|nods|presses/.test(a.animationName ?? '')).map(a => a.finished.catch(() => null)))");
+    page.EvaluateAsync("() => new Promise(done => setTimeout(done, 1100)).then(() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity && !/pulse|nods|presses/.test(a.animationName ?? '')).map(a => a.finished.catch(() => null))))");
 
   private static async Task SaveAndCheckAsync(IPage page, string step, string viewport)
   {

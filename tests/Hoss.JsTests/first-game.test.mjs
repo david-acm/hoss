@@ -1,9 +1,9 @@
-// The first game's script (wwwroot/hoss-first-game.js): where the focus and the finger go, and how the timeline comes into view.
+// The first game's script (wwwroot/hoss-first-game.js): where the focus, the finger and the arrows go, and how the timeline comes into view.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh } from './fresh.mjs';
 
-const { allBut, around, bringIntoView, focusTarget, point, tipOn } = await fresh('hoss-first-game.js');
+const { allBut, around, arrow, bringIntoView, focusTarget, point, route, tipOn } = await fresh('hoss-first-game.js');
 
 const askForLessMotion = less => { globalThis.window = { matchMedia: () => ({ matches: less }) }; };
 
@@ -47,8 +47,8 @@ test('the finger comes from below, and from above where it would cover the words
   const words = { x: 10, y: 600, w: 370, h: 110 };
   const on = box => tipOn(box, { words, height: 844 });
 
-  assert.equal(on({ x: 160, y: 80, w: 80, h: 40 }).down, false, 'a seat at the top');
-  assert.equal(on({ x: 160, y: 570, w: 40, h: 20 }).down, true, 'the score bar, just above the words');
+  assert.equal(on({ x: 60, y: 200, w: 120, h: 120 }).down, false, 'a suit on the felt');
+  assert.equal(on({ x: 160, y: 570, w: 40, h: 20 }).down, true, 'something just above the words');
   assert.equal(on({ x: 40, y: 740, w: 54, h: 76 }).down, false, 'a card in the hand: the hand may hang off it');
   assert.equal(on({ x: 40, y: 790, w: 90, h: 48 }).down, true, 'a button at the foot of the screen');
   const { x, y } = on({ x: 100, y: 200, w: 60, h: 84 });
@@ -60,72 +60,138 @@ test('the screen darkens, but not over what is pointed at', () => {
   assert.match(allBut([{ x: 10, y: 10, w: 40, h: 6 }], 100, 50), /^path\(evenodd, "M0 0h100v50h-100zM13 10h34a3 3 .*z"\)$/);
 });
 
+const PANEL = { x: 12, y: 620, w: 416, h: 108 };
+const ends = way => [way[0], way[3]];
+
+test('an arrow goes up from its word to the foot of the thing, and round the cards in its way', () => {
+  const card = { x: 190, y: 120, w: 60, h: 84 };
+
+  assert.deepEqual(ends(route(card, { panel: PANEL, from: 300 })), [[300, 618], [220, 213]]);
+  const [start, end] = ends(route(card, { panel: PANEL, from: 300, blocked: true }));
+  assert.deepEqual([start, end], [[300, 618], [259, 162]], 'in from the right, where its word is');
+  assert.equal(route(card, { panel: PANEL, from: 100, blocked: true })[3][0], 181, 'or from the left');
+});
+
+test('just above the words an arrow is short and straight', () => {
+  const way = route({ x: 100, y: 570, w: 50, h: 22 }, { panel: PANEL, from: 300 });
+
+  assert.ok(way.every(([x]) => x === 125));
+  assert.deepEqual(ends(way), [[125, 624], [125, 599]]);
+});
+
+test('below the words an arrow drops onto the thing, clear of NEXT', () => {
+  const next = { x: 148, y: 706, w: 144, h: 44 };
+
+  assert.deepEqual(ends(route({ x: 40, y: 760, w: 60, h: 84 }, { panel: PANEL, from: 90, next })), [[82, 716], [82, 751]]);
+  const hand = { x: 60, y: 760, w: 320, h: 84 };
+  assert.equal(route(hand, { panel: PANEL, from: 200, next })[0][0], 82);
+  assert.equal(route(hand, { panel: PANEL, from: 240, next })[0][0], 358);
+});
+
+test('an arrow grows along its way, its head at the front', () => {
+  const way = route({ x: 190, y: 120, w: 60, h: 84 }, { panel: PANEL, from: 300 });
+  const [half, whole] = [arrow(way, .5, 6), arrow(way, 1, 6)];
+
+  assert.deepEqual(whole.tip.map(Math.round), [220, 213]);
+  assert.ok(half.tip[1] > 300 && half.tip[1] < 560);
+  assert.match(whole.head, /^M220\.0 213\.0L.*z$/);
+  assert.match(whole.line, /^M300\.0 618\.0L/);
+});
+
 /** A page with the pieces point() looks for: each selector's boxes. */
-function page(boxes) {
+function page(boxes, { still = false } = {}) {
   const listeners = new Map(), frames = [];
   let now = 0;
-  const element = box => ({ hidden: null, style: {}, getBoundingClientRect: () => box, toggleAttribute(name, on) { this[name] = on; } });
-  const rings = element(at(0, 0, 0, 0));
-  rings.children = [];
-  rings.replaceChildren = (...now) => { rings.children = now; };
-  const [dim, finger] = [element(), element(at(0, 0, 60, 72))];
-  const layer = { ...element(at(0, 0, 390, 844)), offsetWidth: 390, dataset: {}, children: [dim, rings, finger] };
+  const element = box => ({
+    hidden: null, style: { setProperty() {} }, dataset: {}, children: [], attributes: {}, getBoundingClientRect: () => box,
+    toggleAttribute(name, on) { this[name] = on; }, setAttribute(name, value) { this.attributes[name] = value; },
+    append(...pieces) { this.children.push(...pieces); }, replaceChildren(...pieces) { this.children = pieces; },
+  });
+  const [dim, rings, arrows, finger] = [element(), element(), element(), element(at(0, 0, 60, 72))];
+  const layer = { ...element(at(0, 0, 390, 844)), offsetWidth: 390, children: [dim, rings, arrows, finger] };
   const find = selector => (boxes[selector] ?? []).map(element);
-  const words = { querySelectorAll: selector => find(selector) };
-  globalThis.document = { createElement: () => element() };
-  globalThis.window = { addEventListener: (type, f) => listeners.set(type, f), removeEventListener: type => listeners.delete(type) };
+  const words = { querySelectorAll: find };
+  globalThis.document = { createElement: () => element(), createElementNS: () => element() };
+  globalThis.window = { matchMedia: () => ({ matches: still }), addEventListener: (type, f) => listeners.set(type, f), removeEventListener: type => listeners.delete(type) };
   globalThis.requestAnimationFrame = f => frames.push(f);
   globalThis.cancelAnimationFrame = () => { frames.length = 0; };
-  Object.defineProperty(globalThis, 'performance', { value: { now: () => (now += 400) }, configurable: true });
+  Object.defineProperty(globalThis, 'performance', { value: { now: () => (now += 100) }, configurable: true });
   const root = {
     querySelector: selector => selector === '[data-words]' ? words : layer,
     querySelectorAll: find,
   };
-  return { root, layer, dim, rings, finger, listeners, frames, boxes };
+  const run = () => { while (frames.length) frames.shift()(); };
+  return { root, layer, dim, rings, arrows, finger, listeners, frames, boxes, run };
 }
 
-const WORDS = '[data-words], [data-words] > button';
+const WORDS = { '[data-words]': [at(10, 600, 370, 118)], '[data-words] > button': [at(121, 690, 148, 44)], '[data-from]': [at(150, 620, 40, 24)] };
+const tipOf = group => group.dataset.tip.split(' ').map(Number);
 
-test('what the words are about is ringed, the finger goes to the first, and follows a card that lands', () => {
-  const p = page({ '.a': [at(100, 200, 60, 84)], '.b': [at(200, 200, 60, 84)], '.gone': [], [WORDS]: [at(10, 600, 370, 118)], '[data-from]': [at(150, 620, 40, 24)] });
+test('what the words are about is ringed, an arrow grows to it, and follows a card that lands', () => {
+  const p = page({ ...WORDS, '.a': [at(100, 200, 60, 84)], '.b': [at(200, 200, 60, 84)], '.gone': [] });
 
   point(p.root, ['.a', '.b', '.gone'], false);
 
   assert.equal(p.layer.dataset.on, 'look');
   assert.deepEqual(p.rings.children.map(r => [r.hidden, r.style.left]), [[false, '98px'], [false, '198px'], [true, undefined]]);
   assert.match(p.dim.style.clipPath, /evenodd/);
-  const first = p.finger.style.translate;
+  assert.equal(p.finger.hidden, true, 'the finger means tap');
+  assert.equal(p.arrows.children.length, 1);
   p.boxes['.a'] = [at(120, 200, 60, 84)];
-  p.frames.shift()();
-  assert.notEqual(p.finger.style.translate, first);
-  assert.equal(p.finger.hidden, false);
-  while (p.frames.length) p.frames.shift()();
+  p.run();
+  assert.deepEqual(tipOf(p.arrows.children[0]), [150, 293], 'at the foot of where the card ended');
   assert.ok(p.listeners.has('resize'), 'it still follows a turned screen');
 
   point(p.root, [], false);
   assert.equal(p.layer.dataset.on, '');
   assert.equal(p.listeners.size, 0);
-  assert.equal(p.rings.children.length, 0);
+  assert.equal(p.rings.children.length + p.arrows.children.length, 0);
 });
 
-test('with something to tap the finger goes there, and nothing darkens', () => {
-  const p = page({ '.king': [at(100, 200, 60, 84)], 'button[data-coach="focus"]:not(:disabled)': [at(40, 720, 54, 76)], [WORDS]: [at(10, 600, 370, 118)] });
+test('two things each get an arrow, and with less motion they are there at once', () => {
+  const p = page({ ...WORDS, '.a': [at(20, 200, 50, 70)], '.b': [at(76, 200, 50, 70)] }, { still: true });
 
-  point(p.root, ['.king'], true);
+  point(p.root, ['.a', '.b'], false);
+
+  assert.deepEqual(p.arrows.children.map(a => tipOf(a)[0]), [45, 101]);
+  point(null, [], false);
+});
+
+test('an arrow goes round a card on its way', () => {
+  const p = page({ ...WORDS, '.top': [at(165, 80, 60, 84)], '.felt .playing-card': [at(165, 80, 60, 84), at(165, 300, 60, 84)] }, { still: true });
+
+  point(p.root, ['.top'], false);
+
+  assert.deepEqual(tipOf(p.arrows.children[0]), [156, 122], 'in from the side');
+  point(null, [], false);
+});
+
+test('the finger goes to the thing to tap, nothing darkens, and another card the words name gets an arrow', () => {
+  const [king, queen] = ['[data-testid=card-KS]', '[data-testid=card-QS]'];
+  const p = page({
+    ...WORDS, [king]: [at(100, 200, 60, 84)], [queen]: [at(200, 200, 60, 84)], '[data-card="KS"]:not([data-from])': [at(90, 650, 30, 24)],
+    'button[data-coach="focus"]:not(:disabled)': [at(40, 720, 54, 76)],
+  });
+
+  point(p.root, [king, queen], true);
+  p.run();
 
   assert.equal(p.layer.dataset.on, 'tap');
   assert.equal(p.dim.style.clipPath, undefined);
-  assert.equal(p.rings.children.length, 1);
+  assert.equal(p.rings.children.length, 2);
   assert.match(p.finger.style.translate, /^7\dpx 7\d\dpx$/);
+  assert.equal(p.finger.hidden, false);
+  assert.deepEqual(p.arrows.children.map(tipOf), [[130, 293]], 'the queen is not in the words');
   point(null, [], false);
   assert.equal(p.listeners.size, 0);
 });
 
-test('with nothing on the page to point at the finger stays away', () => {
-  const p = page({ [WORDS]: [at(10, 600, 370, 118)] });
+test('with nothing on the page to point at there is no arrow and no finger', () => {
+  const p = page(WORDS);
 
   point(p.root, ['.gone'], false);
-
+  assert.equal(p.arrows.children[0].hidden, true);
+  point(p.root, [], true);
   assert.equal(p.finger.hidden, true);
   point(null, [], false);
 });

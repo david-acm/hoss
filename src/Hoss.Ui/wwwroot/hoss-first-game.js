@@ -25,7 +25,7 @@ export function around(boxes) {
 }
 
 /**
- * Where the fingertip goes on a box: near its foot, so the box can still be read, coming from below; or, where the hand would
+ * Where the fingertip goes on the thing to tap: near its foot, so the box can still be read, coming from below; or, where the hand would
  * cover the words (or leave the screen), near its top, coming from above.
  */
 export function tipOn(box, { words, height }) {
@@ -45,11 +45,64 @@ export const allBut = (boxes, width, height) =>
 
 const wider = (b, by) => ({ x: b.x - by, y: b.y - by, w: b.w + 2 * by, h: b.h + 2 * by });
 
+// ---- The arrows ----
+
+const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
+
+/**
+ * An arrow's way from the words to a thing, as a curve's four points: out of the words' panel beside the word at `from`, to the
+ * thing's edge. `blocked`: other cards lie on the straight way, so it goes round them and comes in from the side. `next` is the
+ * button on the panel's lower edge, which it keeps clear of; `scale` the table's size against a phone's.
+ */
+export function route(box, { panel, from, next, blocked, scale = 1 }) {
+  const middle = box.x + box.w / 2, foot = box.y + box.h;
+  if (box.y > panel.y + panel.h - 20) {
+    // Below the words there is only a short drop, straight onto the thing.
+    let x = clamp(from, box.x + Math.min(18, box.w / 2), box.x + box.w - Math.min(18, box.w / 2));
+    if (next && x > next.x - 14 && x < next.x + next.w + 14 && box.w > next.w) x = from < next.x + next.w / 2 ? box.x + 22 : box.x + box.w - 22;
+    return [[x, box.y - 44], [x, box.y - 34], [x, box.y - 20], [x, box.y - 9]];
+  }
+  const top = panel.y - 2, gap = top - foot;
+  if (gap < 70 * scale) return [[middle, top + 6], [middle, top], [middle, foot + 14], [middle, foot + 7]];
+  if (!blocked) return [[from, top], [from, top - gap * .55], [middle, foot + gap * .5], [middle, foot + 9]];
+  const side = from < panel.x + panel.w / 2 ? -1 : 1, out = panel.x + panel.w / 2 + side * 150 * scale, y = box.y + box.h / 2;
+  return [[from, top], [out, top - 60 * scale], [out + side * 10, y], [middle + side * (box.w / 2 + 9), y]];
+}
+
+const along = (p, t) => [0, 1].map(i =>
+  (1 - t) ** 3 * p[0][i] + 3 * (1 - t) ** 2 * t * p[1][i] + 3 * (1 - t) * t * t * p[2][i] + t ** 3 * p[3][i]);
+
+/** The arrow drawn as far as `grown` (0 to 1) of its way: its line and its head as SVG paths, and where its tip is. */
+export function arrow(way, grown, width) {
+  const steps = 40, points = Array.from({ length: steps + 1 }, (_, i) => along(way, i / steps * grown));
+  const tip = points[steps], before = points[steps - 3], head = width * 2.9;
+  const angle = Math.atan2(tip[1] - before[1], tip[0] - before[0]);
+  const back = (turn, length) => `${(tip[0] - Math.cos(angle + turn) * length).toFixed(1)} ${(tip[1] - Math.sin(angle + turn) * length).toFixed(1)}`;
+  const line = points.filter(([x, y]) => Math.hypot(x - tip[0], y - tip[1]) > head * .8).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`);
+  return { line: `M${[...line, back(0, head * .8)].join('L')}`, head: `M${tip.map(v => v.toFixed(1)).join(' ')}L${back(-.5, head)}L${back(.5, head)}z`, tip };
+}
+
+/** One arrow's pieces: the line's dark edge, the head (with an edge of its own), the line. */
+function arrowPieces() {
+  const make = (name, kind) => {
+    const piece = document.createElementNS('http://www.w3.org/2000/svg', name);
+    if (kind) piece.setAttribute('class', kind);
+    return piece;
+  };
+  const group = make('g');
+  group.append(make('path', 'edge'), make('path', 'head'), make('path', 'line'));
+  return group;
+}
+
+/** Eased from 0 to 1 between two times. */
+const between = (now, from, to) => { const t = clamp((now - from) / (to - from), 0, 1); return t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2; };
+
 let letGo = () => {};
 
 /**
- * Points at what a step is about: `looks` are selectors, each ringed; with `tap` the finger goes to the thing to tap (which has a
- * glow of its own), otherwise to the first of them, and the rest of the screen darkens. Nothing to point at takes it all away.
+ * Points at what a step is about: `looks` are selectors, each ringed. An arrow means look: it grows from the underlined words to
+ * the first of them (to both, of two), and the rest of the screen darkens. The finger means tap: with `tap` it goes to the thing
+ * to tap, which has a glow of its own, and only another card that the words name gets an arrow. Nothing to point at takes it all away.
  * The cards may still be landing, so it all follows them for a moment, and again when the screen turns.
  */
 export function point(root, looks, tap) {
@@ -57,36 +110,64 @@ export function point(root, looks, tap) {
   letGo = () => {};
   const layer = root?.querySelector('[data-testid="learn-pointing"]');
   if (!layer) return;
-  const [dim, rings, finger] = layer.children;
+  const [dim, rings, arrows, finger] = layer.children;
   layer.dataset.on = tap ? 'tap' : looks.length ? 'look' : '';
   rings.replaceChildren(...looks.map(() => document.createElement('i')));
+  arrows.replaceChildren();
+  finger.toggleAttribute('hidden', !tap);
   if (!layer.dataset.on) return;
 
   const words = root.querySelector('[data-words]');
+  // Which look gets an arrow, and the words it comes from.
+  const chip = selector => { const card = /card-(\w+)/.exec(selector)?.[1]; return card && `[data-card="${card}"]:not([data-from])`; };
+  const pointed = tap
+    ? looks.map((look, i) => ({ i, start: chip(look) })).filter(a => a.start && words?.querySelectorAll(a.start).length)
+    : looks.slice(0, looks.length === 2 ? 2 : 1).map((_, i) => ({ i, start: '[data-from]' }));
+  arrows.replaceChildren(...pointed.map(arrowPieces));
+
+  const still = reducedMotion(), began = performance.now();
   let [frame, tip] = [0, ''];
   const place = () => {
     // The layer covers the screen; its own size says what a pixel is worth where the page is zoomed.
     const own = layer.getBoundingClientRect(), k = (layer.offsetWidth || own.width) / (own.width || 1);
-    const find = (where, selector) => {
-      const box = around([...where.querySelectorAll(selector)].map(e => e.getBoundingClientRect()));
-      return box && { x: (box.x - own.left) * k, y: (box.y - own.top) * k, w: box.w * k, h: box.h * k };
-    };
+    const here = box => box && { x: (box.x - own.left) * k, y: (box.y - own.top) * k, w: box.w * k, h: box.h * k };
+    const each = (where, selector) => [...where.querySelectorAll(selector)].map(e => e.getBoundingClientRect());
+    const find = (where, selector) => here(around(each(where, selector)));
     const [width, height] = [own.width * k, own.height * k];
     const boxes = looks.map(selector => find(root, selector));
-    const panel = find(root, '[data-words], [data-words] > button');
+    const panel = find(root, '[data-words]'), next = find(root, '[data-words] > button');
     boxes.forEach((box, i) => {
       const ring = rings.children[i];
       ring.hidden = !box;
       if (box) Object.assign(ring.style, { left: `${box.x - 2}px`, top: `${box.y - 2}px`, width: `${box.w + 4}px`, height: `${box.h + 4}px` });
     });
-    if (!tap) dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3)].filter(Boolean), width, height);
+    if (!tap) dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3), next && wider(next, 6)].filter(Boolean), width, height);
 
-    const target = tap ? find(root, TAP) : boxes[0];
+    const scale = panel ? clamp(panel.w / 416, .85, 1.6) : 1, cards = each(root, '.felt .playing-card').map(b => here(around([b]))).filter(Boolean);
+    pointed.forEach(({ i, start }, nth) => {
+      const group = arrows.children[nth], box = boxes[i], word = panel && find(words, start);
+      const grown = still ? 1 : between(performance.now(), began + 240 + (tap ? 300 : 0), began + 740 + (tap ? 300 : 0));
+      group.toggleAttribute('hidden', !box || !word || !grown);
+      if (!box || !word || !grown) return;
+      const middle = box.x + box.w / 2;
+      const blocked = cards.some(c => c.y > box.y + box.h - 4 && c.y < panel.y && c.x < middle + 6 && c.x + c.w > middle - 6);
+      const from = word.x + word.w / 2 + (pointed.length > 1 && !tap ? (nth ? 14 : -14) : 0);
+      const { line, head, tip } = arrow(route(box, { panel, from, next, blocked, scale }), grown, (tap ? 4.5 : 6) * Math.min(scale, 1.3));
+      const [edge, top, shaft] = group.children;
+      edge.setAttribute('d', line);
+      top.setAttribute('d', head);
+      shaft.setAttribute('d', line);
+      group.style.setProperty('--width', `${(tap ? 4.5 : 6) * Math.min(scale, 1.3)}px`);
+      group.dataset.tip = tip.map(Math.round).join(' ');
+    });
+
+    if (!tap) return;
+    const target = find(root, TAP);
     finger.toggleAttribute('hidden', !target);
     if (!target) return;
     const { x, y, down } = tipOn(target, { words: panel, height });
-    const next = `${Math.round(x)}px ${Math.round(y)}px`;
-    if (next === tip) return;
+    const at = `${Math.round(x)}px ${Math.round(y)}px`;
+    if (at === tip) return;
     if (!tip) {
       // It sets off from the underlined words.
       const start = words && (find(words, '[data-from]') ?? panel);
@@ -97,15 +178,14 @@ export function point(root, looks, tap) {
         finger.style.transition = '';
       }
     }
-    tip = next;
-    finger.style.translate = next;
+    tip = at;
+    finger.style.translate = at;
     finger.toggleAttribute('data-down', down);
   };
 
-  const until = performance.now() + 1500;
   const follow = () => {
     place();
-    if (performance.now() < until) frame = requestAnimationFrame(follow);
+    if (performance.now() < began + 1500) frame = requestAnimationFrame(follow);
   };
   follow();
   window.addEventListener('resize', place);

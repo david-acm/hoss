@@ -407,9 +407,37 @@
 .pointing ::deep .finger { transition: translate calc(var(--hoss-motion-move) * 1.7) var(--hoss-motion-ease-out); }
 .pointing ::deep .finger[data-down] { scale: 1 -1; }
 
-/* There, it nods towards what it points at; on the thing to tap, it presses. */
-.pointing ::deep .hand { animation: hand-nods calc(var(--hoss-motion-breathe) / 2) ease-in-out calc(var(--hoss-motion-move) * 1.7) 6; }
-.pointing[data-on="tap"] ::deep .hand { animation-name: hand-presses; }
+/* There, it presses. */
+.pointing ::deep .hand { animation: hand-presses calc(var(--hoss-motion-breathe) / 2) ease-in-out calc(var(--hoss-motion-move) * 1.7) 6; }
+
+/* An arrow from the words to what they mean, with a dark edge that shows on any card or felt. */
+.arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.arrows ::deep path {
+  fill: none;
+  stroke-width: var(--width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrows ::deep .line { stroke: var(--hoss-card-face); }
+
+.arrows ::deep .edge {
+  stroke: var(--hoss-surface);
+  stroke-width: calc(var(--width) + 6px);
+}
+
+.arrows ::deep .head {
+  fill: var(--hoss-card-face);
+  stroke: var(--hoss-surface);
+  stroke-width: 6px;
+  paint-order: stroke;
+}
 
 .hand-row {
   --card-w: var(--hand-card-w);
@@ -647,10 +675,6 @@
   50% { opacity: 0; }
 }
 
-@keyframes hand-nods {
-  50% { transform: translateY(5px); }
-}
-
 @keyframes hand-presses {
   50% { transform: scale(.88); }
 }
@@ -738,7 +762,6 @@
   .pointing ::deep i,
   .pointing ::deep i::after,
   .pointing ::deep .hand,
-  .pointing[data-on="tap"] ::deep .hand,
   .with-next > .main.next,
   .card-panel { animation: none; }
 

@@ -15,8 +15,8 @@
 @* The first game (the TapAndSee flag): the lesson a new player starts on. First one trick on a screen of its own ("Can you beat
    the queen?"), then the name, then the table, drawn by the game's own components from the scripted game (FirstGameTable).
    FirstGameScript says each step's words, what on the table they are about, and its one tap; this page runs the clock and takes
-   the tap. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white and a finger
-   goes there (hoss-first-game.js); the thing to tap glows gold; everything else steps back.
+   the tap. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white, with an
+   arrow from the words; the thing to tap glows gold, with a finger on it (hoss-first-game.js); everything else steps back.
    Nothing here talks to the server until PLAY A REAL ONE. *@
 
 <PageTitle>Hoss</PageTitle>
@@ -218,10 +218,12 @@
       </div>
     }
   }
-  @* What the words are about: hoss-first-game.js darkens the rest, draws a ring round each thing and takes the finger there. *@
+  @* What the words are about: hoss-first-game.js darkens the rest, rings each thing and draws an arrow to it from the words; the
+     finger only ever goes to the thing to tap. *@
   <div class="pointing" data-testid="learn-pointing" data-looks="@string.Join('|', Pointing.Looks)" aria-hidden="true">
     <span class="dim"></span>
     <span class="rings"></span>
+    <svg class="arrows"></svg>
     <PointingHand />
   </div>
 </div>
