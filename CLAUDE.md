@@ -51,6 +51,8 @@ src/Hoss/                     core: the rest of the domain + slices (references 
   Domain/Bots/                bot strategies, pure: BotView (one seat's legal knowledge), BotMove, BotBrain
                               (one strategy per BotLevel: EasyBot, MediumBot (bids by Hoss.Shared's HandStrength), HardBot + its
                               Guess (hidden cards dealt to fit what is known) and Playout (a hand played out on bitmasks))
+  Features/LeaveGame/         beside the slice: AwaySeats (the seats with no page on screen, counted in memory), AwayTime (Hoss:AwaySeconds,
+                              default 10, 0 = off, read live), AwayLeaver (leaves, and comes back, through the slices' deciders and the outbox); docs/away.md
   Features/Bots/              the bot driver: BotDriverHandler (GameChanged -> wait -> BotTurn), BotTurnHandler
                               (plays the move through the human slices' deciders, BotMoves), BotSettings + BotPace
   Realtime/                   GameHub (/hubs/game, group game-{id}) + GameChangedHandler (reload snapshot, push)
@@ -316,9 +318,19 @@ shows something on the felt, and lets go on NEXT, GOT IT or SKIP. Only the one p
 token (`LessonHolds.Check`); in memory (`Features/Bots/LessonHolds`), at most 60 s (`LessonHold.Longest`), never stored or
 logged. `BotDriverHandler` waits on it after the thinking time, so the held turn is sent when the hold ends (the version
 check still drops it if the table moved); a restart forgets every hold (`LessonHoldShould`).
+**Being away is leaving** ([docs/away.md](docs/away.md)): `Components/PagePresence` (table and lobby, a seated player only) + `wwwroot/hoss-presence.js`
+tell `GameHub.PageShown(gameId, playerId, seatToken, shown)` whether the page is on screen, `GameHubClient` says it again on every new connection, and
+a connection that ends is a page gone. After `Hoss:AwaySeconds` (default 10, 0 = off) without a page on screen, `AwayLeaver` leaves for the player
+through `LeaveGameDecider`, by hand through `IPolecatOutbox`: a Wolverine message of its own would be one the previous version can't handle in a deploy.
+Back on screen, a seat left that way is its player's again with no tap (`ComeBackAsync`), unless a bot has it; one left by the button is not.
+`Components/ScreenAwake` + `wwwroot/hoss-awake.js` keep the screen on for a seated player's game in play (10 minutes from the last touch): the browser's wake
+lock on the web, `ScreenLock` → `DeviceDisplay.KeepScreenOn` in the app.
+A lobby seat is never left (counted again from the game's start); a stopping host counts nothing; a client that never calls `PageShown` (iPhone 1.0 and
+1.0.1, the chaos players) is never counted. The E2E host has it off (`HossAppFixture.WithAwaySeconds`); `AppFixture.AwayClock` drives it in the integration tests.
 A dropped connection never escapes `GameSession` (#97): a command with no answer shows `AnswerLost` and the re-read shows
 whether it was applied; a read that can't get through keeps the table and shows `Unreachable` until one does.
-`GameHubClient` never gives up a connection while the page is open (SignalR's 0/2/10/30 s, then every 30 s) and after
+`GameHubClient` never gives up a connection while the page is open (its own loop, not SignalR's automatic reconnect: every 2 s
+for a minute, then every 30 s, and at once when the page is back on screen or the device online; a first connect that fails too) and after
 every reconnect rejoins `game-{id}` (retrying a failed join) and re-reads. Pushes are per instance (no backplane):
 `maxReplicas: 1` is what keeps every player of a game on one hub ([ADR 0006](docs/decisions/0006-one-app-copy.md):
 one app copy, no backplane; `ConnectionsShould` proves what a second instance misses until the player's next read). Tests: `tracked.Executed.SingleMessage<GameChanged>()` per slice;

@@ -1,0 +1,77 @@
+@namespace Hoss.Ui.Components
+@using Hoss.Features.LeaveGame
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject GameHubClient Hub
+@* Tells the server whether this player's page is on screen (hoss-presence.js, GameHubClient.ShowPageAsync): closed or minimized
+   for too long counts as leaving the game (docs/away.md). On the table and in the lobby, for a seated player only. Renders
+   nothing. *@
+
+@code {
+  private IJSObjectReference? _module;
+  private IJSObjectReference? _watch;
+  private DotNetObjectReference<PagePresence>? _self;
+  private bool? _shown;
+  private (int GameId, int PlayerId, string? Token)? _told;
+
+  [Parameter, EditorRequired]
+  public int GameId { get; set; }
+
+  /// <summary>The player seated on this page.</summary>
+  [Parameter, EditorRequired]
+  public int PlayerId { get; set; }
+
+  /// <summary>The seat's token: only its holder speaks for a seat.</summary>
+  [Parameter]
+  public string? Token { get; set; }
+
+  /// <summary>Another seat on the same page (a rematch): the server hears about that one too.</summary>
+  protected override Task OnParametersSetAsync() =>
+    _shown is { } shown && _told != (GameId, PlayerId, Token) ? TellAsync(shown) : Task.CompletedTask;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender)
+      return;
+    try
+    {
+      _self = DotNetObjectReference.Create(this);
+      _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-presence.js");
+      _watch = await _module.InvokeAsync<IJSObjectReference>("watch", _self);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to ask: the server never hears of this page, and never counts it as gone.
+    }
+  }
+
+  /// <summary>hoss-presence.js: the page is on screen, or no longer is.</summary>
+  [JSInvokable(PageShown.Method)]
+  public Task OnPageShown(bool shown) => TellAsync(shown);
+
+  private Task TellAsync(bool shown)
+  {
+    _shown = shown;
+    _told = (GameId, PlayerId, Token);
+    return Hub.ShowPageAsync(GameId, PlayerId, Token, shown);
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (_watch is not null)
+      {
+        await _watch.InvokeVoidAsync("stop");
+        await _watch.DisposeAsync();
+      }
+      if (_module is not null)
+        await _module.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is gone, and its listener with it.
+    }
+    _self?.Dispose();
+  }
+}

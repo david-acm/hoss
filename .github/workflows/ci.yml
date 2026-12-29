@@ -628,9 +628,9 @@ jobs:
           - shard: 1   # ~364 s
             e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould SecurityPolicyShould SharedLinkShould
           - shard: 2   # ~338 s
-            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould WordsFitShould
+            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould AwayShould
           - shard: 3   # ~341 s
-            e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould
+            e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould WordsFitShould
           - shard: 4   # ~341 s
             e2e_classes: LearnToPlayShould SpanishTableShould DevicesShould QuickReactionsShould
           - shard: 5   # ~346 s, + DealPacingShould (~18 s) when it isn't quarantined

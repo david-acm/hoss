@@ -259,10 +259,7 @@
     if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } known)
       Session.Name = known;
     _name = Session.Name;
-    if (FromHand is >= 1 and <= 4)
-      _ = SitDownAsync(FirstGameScript.StartOf(FromHand.Value));
-    else
-      _ = OpenAsync();
+    _ = FromHand is >= 1 and <= 4 ? SitDownAsync(FirstGameScript.StartOf(FromHand.Value)) : OpenAsync();
   }
 
   /// <summary>The first screen: the two cards before the learner's land, then the ace glows.</summary>

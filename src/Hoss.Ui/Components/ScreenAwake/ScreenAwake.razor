@@ -1,0 +1,93 @@
+@namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ScreenLock Screen
+@* Keeps the screen on while Active (docs/away.md): a seated player's game in play. hoss-awake.js says when (not after 10
+   minutes without a touch) and asks the browser; in the iOS app it asks this component, which asks the host. Renders nothing. *@
+
+@code {
+  private IJSObjectReference? _module;
+  private IJSObjectReference? _awake;
+  private DotNetObjectReference<ScreenAwake>? _self;
+  private bool _on;      // what the script was last told
+  private bool _held;    // the host's own switch, for this table
+  private bool _changing;
+  private bool _gone;
+
+  [Parameter, EditorRequired]
+  public bool Active { get; set; }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (_changing)
+      return;   // the change under way ends with the newest Active
+    _changing = true;
+    try
+    {
+      while (!_gone && Active != _on)
+      {
+        _on = Active;   // first: a browser that can't is not asked again at every render
+        await (_on ? StartAsync() : StopAsync());
+      }
+      if (_gone)
+        await StopAsync();   // the page left while the script started
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // No browser to ask: the screen turns off as the player has set it.
+    }
+    finally
+    {
+      _changing = false;
+    }
+  }
+
+  private async Task StartAsync()
+  {
+    if (Screen.Native)
+      _self ??= DotNetObjectReference.Create(this);
+    _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-awake.js");
+    _awake = await _module.InvokeAsync<IJSObjectReference>("keepOn", _self);
+  }
+
+  private async Task StopAsync()
+  {
+    Hold(false);
+    if (_awake is not { } awake)
+      return;
+    _awake = null;
+    await awake.InvokeVoidAsync("stop");
+    await awake.DisposeAsync();
+  }
+
+  /// <summary>hoss-awake.js, in a host that keeps the screen on itself: now, or no longer.</summary>
+  [JSInvokable]
+  public void HoldScreen(bool on) => Hold(on && Active && !_gone);
+
+  private void Hold(bool on)
+  {
+    if (on == _held)
+      return;
+    _held = on;
+    if (on)
+      Screen.Hold();
+    else
+      Screen.Release();
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    _gone = true;
+    try
+    {
+      await StopAsync();
+      if (_module is not null)
+        await _module.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // The page is gone, and its lock with it.
+    }
+    _self?.Dispose();
+  }
+}

@@ -4,6 +4,7 @@ using Hoss.Domain;
 using Hoss.Features.CreateGame;
 using Hoss.Features.FeedbackInbox;
 using Hoss.Features.GetGame;
+using Hoss.Features.LeaveGame;
 using Hoss.Features.Lessons;
 using Hoss.Features.PlayWithBots;
 using Hoss.Features.QuickReactions;
@@ -88,7 +89,7 @@ public static class AppApiRecorder
     await handler.As(nameof(GameSession.ReturnToSeatAsync), () => session.ReturnToSeatAsync());
     await handler.As(nameof(GameSession.RematchAsync), () => session.RematchAsync());
 
-    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"]), new HubCall(GameHubClient.HoldForLessonMethod, ["integer", "integer", "string?", "boolean"]), new HubCall(GameHubClient.DismissHandSummaryMethod, ["integer", "integer", "string?", "integer"])]),
+    return new AppApiContract(null, handler.Shapes(), new AppHub("/" + GameHubClient.HubPath, [new HubCall(GameHubClient.JoinMethod, ["integer"]), new HubCall(GameHubClient.ReactMethod, ["integer", "integer", "string?", "string"]), new HubCall(GameHubClient.HoldForLessonMethod, ["integer", "integer", "string?", "boolean"]), new HubCall(GameHubClient.DismissHandSummaryMethod, ["integer", "integer", "string?", "integer"]), new HubCall(GameHubClient.PageShownMethod, ["integer", "integer", "string?", "boolean"])]),
       [.. ReadTypes.Select(r => new AppRead(r.From, JsonShape.TreeOf(r.Type)))]);
   }
 
@@ -114,6 +115,7 @@ public static class AppApiRecorder
     ("hub " + GameHubClient.HoldForLessonMethod, typeof(LessonHoldOutcome)),
     ("push " + SummaryReady.ReadyMethod, typeof(SummaryReadyNotice)),
     ("hub " + GameHubClient.DismissHandSummaryMethod, typeof(SummaryDismissOutcome)),
+    ("hub " + GameHubClient.PageShownMethod, typeof(PageShownOutcome)),
   ];
 
   /// <summary>The record <see cref="GameSession"/> reads an error's ProblemDetails into (private to it).</summary>

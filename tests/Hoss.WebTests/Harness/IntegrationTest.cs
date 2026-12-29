@@ -24,6 +24,8 @@ public abstract class IntegrationTest(AppFixture fixture) : IAsyncLifetime
 
   protected FakeClock TablesClock => fixture.TablesClock;
 
+  protected FakeClock AwayClock => fixture.AwayClock;
+
   protected void LimitTables(int? bots, int? friends) => fixture.LimitTables(bots, friends);
 
   /// <summary>The time limit on answering a Hoss in seconds (docs/hoss-answer-time.md); each test starts with 0, no limit.</summary>

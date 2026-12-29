@@ -41,6 +41,17 @@ public class GameHubClientShould
   }
 
   [Fact]
+  public async Task Keep_the_pages_word_quietly_without_a_live_connection()
+  {
+    var log = new ListLog();
+    await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), log);
+
+    await hub.ShowPageAsync(42, 1, "token", shown: false);
+
+    log.Entries.Should().BeEmpty("it is said once there is a connection");
+  }
+
+  [Fact]
   public async Task Dismiss_no_hand_summary_without_a_live_connection()
   {
     await using var hub = new GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog());
@@ -49,13 +60,15 @@ public class GameHubClientShould
   }
 
   [Fact]
-  public void Retry_on_signalrs_schedule_and_then_every_30_seconds_without_giving_up()
+  public void Retry_every_2_seconds_for_a_minute_and_then_every_30_without_giving_up()
   {
     var hub = new Schedule();
 
-    Enumerable.Range(0, 6).Select(hub.Delay).Should().Equal(
-      TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
-    hub.Delay(int.MaxValue).Should().Be(TimeSpan.FromSeconds(30));
+    var second = TimeSpan.FromSeconds(1);   // up to one more at random, so that phones don't all come back in step
+    Enumerable.Range(0, 30).Select(hub.Delay).Should().OnlyContain(wait => wait >= 2 * second && wait < 3 * second,
+      "a network that is back must not cost the seat (docs/away.md)");
+    hub.Delay(30).Should().BeGreaterThanOrEqualTo(30 * second).And.BeLessThan(31 * second);
+    hub.Delay(int.MaxValue).Should().BeGreaterThanOrEqualTo(30 * second).And.BeLessThan(31 * second);
   }
 
   private sealed class Schedule() : GameHubClient(new ApiAddress(new Uri("http://127.0.0.1:9/")), new ListLog())
