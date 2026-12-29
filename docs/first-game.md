@@ -6,7 +6,7 @@ and one with every card face up.
 
 ## What the player sees
 
-1. **One trick**, before anything else: "Can you beat the queen?" The ace glows. "I know how to play" goes to the landing page.
+1. **One trick**, before anything else: can you beat the Q♦? The ace glows. "I know how to play" goes to the landing page.
 2. **Their name**, after that first win (left out when the device remembers one).
 3. **Four hands**: 1 is cards only (trick, trump), 2 is a promise of their own (bid), 3 breaks the other team's (set), 4 is a Hoss
    (bars). After hand 1 a short timeline replays it as marbles.
@@ -16,12 +16,21 @@ The how-to-play page has the long timeline, behind WATCH.
 
 ## Rules it keeps
 
-- **One tap per step.** The one control glows: its border pulses three times, then stays lit, with an arrow over it. Everything
-  else is grayed. A step that asks for a tap never moves on alone; a step that doesn't stays long enough to read.
-- **The words are short**, and say what to tap.
+- **One tap per step.** The one control glows gold: its border pulses three times, then stays lit, with an arrow over it.
+  Everything else is grayed.
+- **The player sets the pace.** Words never move on alone: with nothing else to tap there is NEXT, which comes a moment after the
+  words so a double tap skips none. A won trick, and the last bid, stay on the table until then. Only cards, bids and marbles
+  move by themselves. The timeline keeps the same rule.
+- **It points at what it says** (the owner's pick of Dec 29, 2026: finger and glow). Every line names one thing: that gets a white
+  glowing ring, the rest of the screen darkens, and a finger goes there from the underlined words. On a step with something to
+  tap the finger goes to that instead.
+- **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card drawn as a small
+  card, a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
+- **The words are short**, three rows on a small phone at most.
 - **Nobody is told off.** The only move on offer is a good one.
-- **Reduce Motion**: the glow stands still, and the timeline turns into still pictures with NEXT.
-- **Screen readers**: the words are a live region, and the focus moves to each step's control.
+- **Reduce Motion**: the glow stands still, the finger is there at once, and the timeline turns into still pictures.
+- **Screen readers**: the words are a live region, a small card is read by its name, and the focus moves to each step's control.
+  The finger and the rings are hidden from them.
 
 ## Where it is
 
@@ -29,7 +38,9 @@ The how-to-play page has the long timeline, behind WATCH.
 |---|---|
 | The four hands | `src/Hoss.Ui/FirstGame/FirstGameHand.cs` |
 | The table at any moment | `FirstGameTable.cs`: the reply the server would send |
-| The steps | `FirstGameScript.cs` |
+| The steps, and what each line points at | `FirstGameScript.cs` |
+| The finger and the rings | `wwwroot/hoss-first-game.js` (`point`), `Components/FirstGame/PointingHand.razor` |
+| The marks in the words (`{9C=}`, `{u:Ada}`, `[TRICK]`) | `Text/LessonText.cs`, `Components/FirstGame/LessonWords.razor` |
 | The timeline | `TimelineScript.cs`, `Components/FirstGame/GameTimeline.razor` |
 | The words | `Text/Words.English.FirstGame.cs`, `Text/Words.Spanish.FirstGame.cs` |
 | The page | `Pages/Learn.razor` |

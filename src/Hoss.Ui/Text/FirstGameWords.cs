@@ -2,8 +2,10 @@ namespace Hoss.Ui.Text;
 
 /// <summary>
 /// The words of the first game (<see cref="FirstGame.FirstGameScript"/>, the <c>TapAndSee</c> flag). A line is what the learner
-/// reads at one step: its last row is the big one, a row before it (after a line break) is said smaller. A game word is put in
-/// square brackets where it is first named ("that's a [TRICK]"), always after the learner has seen the thing itself.
+/// reads at one step, short enough for two or three rows on a phone. Its marks (<see cref="LessonText"/>) say what on the table
+/// each word means: a small card, a team's or a red suit's colour, and what the finger points from. A game word is put in square
+/// brackets where it is first named ("that's a [TRICK]"), always after the learner has seen the thing itself. In the timeline's
+/// words a row before the last (after a line break) is said smaller.
 /// </summary>
 public sealed record FirstGameWords
 {
@@ -25,20 +27,25 @@ public sealed record FirstGameWords
   public required string Lesson { get; init; }
   public required string Deal { get; init; }
   public required string NextHand { get; init; }
+  /// <summary>The button under words that ask for nothing else: "NEXT".</summary>
+  public required string Next { get; init; }
 
   // Hand 1: the cards.
   public required string MeetAda { get; init; }
+  public required string FourCards { get; init; }
+  public required string YourFirst { get; init; }
   public required string YouStart { get; init; }
   public required string AdaWinsIt { get; init; }
+  public required string CountsForYou { get; init; }
   public required string AdaStartsSpades { get; init; }
   public required string GotASpade { get; init; }
   public required string BixIsHigher { get; init; }
-  public required string BixStartsSpades { get; init; }
+  public required string NoSpadesLeft { get; init; }
   public required string CanANineWin { get; init; }
   public required string HeartsAreBoss { get; init; }
+  public required string CalledTrump { get; init; }
   public required string TryYourKing { get; init; }
   public required string TheyHaveHearts { get; init; }
-  public required string CleoStartsLast { get; init; }
   public required string OneCardLeft { get; init; }
   public required string AdaSavesIt { get; init; }
   public required string AdaPromised { get; init; }
@@ -47,8 +54,8 @@ public sealed record FirstGameWords
 
   // Hand 2: your promise.
   public required string YouDeal { get; init; }
+  public required string HowManyTricks { get; init; }
   public required string EveryonePromises { get; init; }
-  public required string CanYouDoBetter { get; init; }
   public required string SayThree { get; init; }
   public required string HighestPromise { get; init; }
   public required string PickSpades { get; init; }
@@ -60,11 +67,13 @@ public sealed record FirstGameWords
   public required string WhatBeatsAKing { get; init; }
   public required string ThatsThree { get; init; }
   public required string ExtraOnes { get; init; }
+  public required string LastCard { get; init; }
   public required string YouKept { get; init; }
 
   // Hand 3: stop them.
-  public required string BixDeals { get; init; }
+  public required string CleoPromises { get; init; }
   public required string LetThemTry { get; init; }
+  public required string CleoPicks { get; init; }
   public required string WinThreeToBreak { get; init; }
   public required string PlayYourClub { get; init; }
   public required string StopTheKing { get; init; }
@@ -78,15 +87,17 @@ public sealed record FirstGameWords
   public required string TheyBroke { get; init; }
 
   // Hand 4: a Hoss.
-  public required string LastHand { get; init; }
   public required string AllSix { get; init; }
   public required string TapHoss { get; init; }
   public required string PickHearts { get; init; }
+  public required string AdaSitsOut { get; init; }
   public required string WhoIsOnTop { get; init; }
+  public required string RedToo { get; init; }
   public required string RedJack { get; init; }
+  public required string ItBeatHearts { get; init; }
   public required string BothJacks { get; init; }
-  /// <summary>(how many tricks are left): "4 to go!", "Last one!" for 1.</summary>
-  public required Func<int, string> ToGo { get; init; }
+  /// <summary>(how many tricks are left, the card to tap): "4 to go!", "Last one!" for 1.</summary>
+  public required Func<int, string, string> ToGo { get; init; }
   public required string HossMade { get; init; }
   public required string OnYourOwn { get; init; }
   public required string SeeTheScore { get; init; }

@@ -50,7 +50,10 @@ public sealed record TimelineRing(int Laps, int Us, int Them, bool Full = false,
   public int Hand => Won ? Laps : Laps + 1;
 }
 
-/// <summary>One moment of the timeline: how many marbles are out, and the words (null: the ones on screen stay).</summary>
+/// <summary>
+/// One moment of the timeline: how many marbles are out, and the words. Words wait for the viewer's NEXT; a frame without its own
+/// follows by itself after the last one's <paramref name="Pause"/>, under the words on screen.
+/// </summary>
 public sealed record TimelineFrame(Func<TimelineWords, string>? Line, int Marbles, TimeSpan Pause)
 {
   public TimelineOperator? Operator { get; init; }
@@ -73,10 +76,6 @@ public static class TimelineScript
   public static IReadOnlyList<TimelineFrame> Short { get; } = Frames(whole: false);
 
   public static IReadOnlyList<TimelineFrame> Whole { get; } = Frames(whole: true);
-
-  /// <summary>A line's time on screen: these are glanced at beside the marbles, so quicker than the lesson's own words.</summary>
-  public static TimeSpan ReadingTime(string line) =>
-    TimeSpan.FromMilliseconds(Math.Max(1700, 700 + 230 * line.Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries).Length));
 
   private static TimelineLane LaneOf(int seat) => seat switch
   {
@@ -109,38 +108,37 @@ public static class TimelineScript
   private static List<TimelineFrame> Frames(bool whole)
   {
     int Out(int column) => Marbles.Count(m => m.Column <= column);
-    var read = TimeSpan.Zero;   // the words' own time (ReadingTime)
-    var glance = TimeSpan.FromMilliseconds(850);
+    var glance = TimeSpan.FromMilliseconds(1000);
     List<TimelineFrame> frames =
     [
-      new(whole ? w => w.OneHand : w => w.WatchItAgain, 0, read),
-      new(w => w.SixCards, Out(0), read),
-      new(w => w.Promises, Out(0) + 4, read) { Operator = TimelineOperator.HighestPromise },
-      new(w => w.AdaIsHighest, Out(1), read) { Operator = TimelineOperator.HighestPromise },
-      new(w => w.PicksTheBoss, Out(2), read),
+      new(whole ? w => w.OneHand : w => w.WatchItAgain, 0, glance),
+      new(w => w.SixCards, Out(0), glance),
+      new(w => w.Promises, Out(0) + 4, glance) { Operator = TimelineOperator.HighestPromise },
+      new(w => w.AdaIsHighest, Out(1), glance) { Operator = TimelineOperator.HighestPromise },
+      new(w => w.PicksTheBoss, Out(2), glance),
     ];
     Func<TimelineWords, string>?[] lines = whole
       ? [w => w.FourCards, null, w => w.SameSuit, w => w.BossBeatsAll, w => w.SixTimes, null]
       : [w => w.SixTricks, null, null, null, null, null];
-    frames.AddRange(lines.Select((line, i) => new TimelineFrame(line, Out(3 + i), line is null ? glance : read) { Operator = TimelineOperator.BestCard }));
-    frames.Add(new(w => w.FourPoints, Out(9), read));
+    frames.AddRange(lines.Select((line, i) => new TimelineFrame(line, Out(3 + i), glance) { Operator = TimelineOperator.BestCard }));
+    frames.Add(new(w => w.FourPoints, Out(9), glance));
     if (!whole)
     {
-      frames.Add(new(w => w.ThreeMore, Marbles.Count, read) { Ring = new(1, 4, 0) });
+      frames.Add(new(w => w.ThreeMore, Marbles.Count, glance) { Ring = new(1, 4, 0) });
       return frames;
     }
 
     var lap = TimeSpan.FromMilliseconds(1700);
-    frames.Add(new(w => w.TooFew, Marbles.Count, read) { Broken = true });
-    frames.Add(new(w => w.AgainNewDealer, Marbles.Count, read) { Ring = new(1, 4, 0) });
+    frames.Add(new(w => w.TooFew, Marbles.Count, glance) { Broken = true });
+    frames.Add(new(w => w.AgainNewDealer, Marbles.Count, glance) { Ring = new(1, 4, 0) });
     frames.Add(new(w => w.QuickGame, Marbles.Count, lap) { Ring = new(2, 9, 0) });
     frames.Add(new(null, Marbles.Count, lap) { Ring = new(3, 9, -4) });
     frames.Add(new(null, Marbles.Count, lap + lap) { Ring = new(4, 21, -4, Won: true) });
-    frames.Add(new(w => w.FullGame, Marbles.Count, read) { Ring = new(4, 21, -4, Full: true) });
+    frames.Add(new(w => w.FullGame, Marbles.Count, glance) { Ring = new(4, 21, -4, Full: true) });
     frames.Add(new(null, Marbles.Count, lap) { Ring = new(5, 24, -4, Full: true) });
     frames.Add(new(null, Marbles.Count, lap) { Ring = new(6, 24, 1, Full: true) });
     frames.Add(new(null, Marbles.Count, lap) { Ring = new(7, 28, 1, Full: true) });
-    frames.Add(new(w => w.ThirtyOne, Marbles.Count, read) { Ring = new(8, 31, 1, Full: true, Won: true) });
+    frames.Add(new(w => w.ThirtyOne, Marbles.Count, glance) { Ring = new(8, 31, 1, Full: true, Won: true) });
     return frames;
   }
 }

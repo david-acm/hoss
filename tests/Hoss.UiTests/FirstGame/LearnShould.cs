@@ -19,6 +19,7 @@ namespace Hoss.UiTests.FirstGame;
 public sealed class LearnShould : UiTest
 {
   private const string Tap = "button[data-coach=focus]:not([disabled])";
+  private const string GoOn = "[data-testid=learn-go-on]";
 
   public LearnShould() => Flags.Set(new Dictionary<string, bool> { [HossFeatures.TapAndSee] = true });
 
@@ -58,6 +59,8 @@ public sealed class LearnShould : UiTest
   private void WinTheFirstTrick(IRenderedComponent<Learn> cut)
   {
     TapNext(cut);
+    RunUntil(cut, () => cut.FindAll(GoOn).Count > 0);
+    cut.Find(GoOn).Click();
     RunUntil(cut, () => cut.FindAll("[data-testid=learn-name]").Count > 0 || cut.Find("[data-testid=learn]").GetAttribute("data-scene") == "Table");
   }
 
@@ -72,7 +75,7 @@ public sealed class LearnShould : UiTest
   /// <summary>Taps on until <paramref name="there"/>.</summary>
   private void PlayUntil(IRenderedComponent<Learn> cut, Func<bool> there)
   {
-    for (var i = 0; i < 80; i++)
+    for (var i = 0; i < 120; i++)
     {
       RunUntil(cut, () => there() || cut.FindAll(Tap).Count > 0);
       if (there())
@@ -112,7 +115,7 @@ public sealed class LearnShould : UiTest
     var ace = NextTap(cut);
 
     ace.GetAttribute("data-testid").Should().Be($"card-{FirstGameScript.FirstTrick.Cards[2]}");
-    TextOf(cut.Find(".question")).Should().Be("Can you beat the queen?");
+    TextOf(cut.Find(".question")).Should().Be("Can you beat the Q♦\ufe0e? Tap your A♦\ufe0e.");
     cut.FindAll("[data-testid=first-trick] .playing-card").Should().HaveCount(2, "the two before you have played");
     cut.FindAll("[data-testid=learn-name], [data-testid=table]").Should().BeEmpty();
     Api.Requests.Should().NotContain(r => r.PathAndQuery != "/api/usage", "nothing asks the server");
@@ -176,13 +179,14 @@ public sealed class LearnShould : UiTest
         var step = FirstGameScript.Steps[int.Parse(at, System.Globalization.CultureInfo.InvariantCulture)];
         asked.Add(step.Tap!.Value);
         OnlyTheTapIsOn(cut, step);
+        PointsAtWhatIsThere(cut, step);
       }
       if (cut.FindAll("[data-testid=learn-end]").Count == 0)
         TapNext(cut);
       RunUntil(cut, () => cut.FindAll(Tap).Count > 0);
     }
 
-    asked.Should().Equal(FirstGameScript.Steps.Where(s => s.Tap is not null and not FirstGameTap.End).Select(s => s.Tap!.Value));
+    asked.Where((tap, i) => tap != FirstGameTap.Timeline || asked[i - 1] != tap).Should().Equal(FirstGameScript.Steps.Where(s => s.Tap is not null and not FirstGameTap.End).Select(s => s.Tap!.Value));
     TextOf(cut.Find("[data-testid=learn-final]")).Should().Contain("21").And.Contain("−4");
     cut.FindAll("[data-testid=learned] .word").Should().HaveCount(6);
     Api.Usage.Select(u => u.Event).Should().Contain("LearnStarted").And.Contain("LearnFinished");
@@ -196,11 +200,89 @@ public sealed class LearnShould : UiTest
     on.Should().HaveCount(1, "one thing to tap at {0}: {1}", step.Tap, string.Join(", ", on));
   }
 
+  /// <summary>Each thing the words are about is on the page for the finger and the glow to find.</summary>
+  private static void PointsAtWhatIsThere(IRenderedComponent<Learn> cut, FirstGameStep step)
+  {
+    var looks = LooksOf(cut);
+    looks.Should().HaveCount(step.Look.Count);
+    foreach (var (look, on) in looks.Zip(step.Look))
+      cut.FindAll(look).Should().HaveCount(on.Spot switch
+      {
+        FirstGameSpot.Tricks => on.At,
+        FirstGameSpot.Hand => cut.FindAll("[data-testid=hand] .playing-card").Count,
+        _ => 1,
+      }, "{0} is what the words are about", look);
+  }
+
+  private static IReadOnlyList<string> LooksOf(IRenderedComponent<Learn> cut) =>
+    cut.Find("[data-testid=learn-pointing]").GetAttribute("data-looks")!.Split('|', StringSplitOptions.RemoveEmptyEntries);
+
+  private static string Said(IRenderedComponent<Learn> cut) => TextOf(cut.Find("[data-testid=learn-words] .line"));
+
+  [Fact]
+  public void WaitForNextUnderWords()
+  {
+    var cut = AtTheTable();
+    NextTap(cut).GetAttribute("data-testid").Should().Be("learn-go-on");
+    var said = Said(cut);
+
+    cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMinutes(5)));
+
+    Said(cut).Should().Be(said, "words never move on alone");
+    cut.Find(GoOn).Click();
+    Said(cut).Should().NotBe(said);
+    cut.FindAll(GoOn).Should().BeEmpty("a second tap on its way skips no line");
+  }
+
+  [Fact]
+  public void KeepTheTrickOnTheTableUntilNext()
+  {
+    var cut = AtTheTable();
+    PlayUntil(cut, () => cut.FindAll(GoOn).Count > 0 && LooksOf(cut) is ["[data-testid=card-AC]"]);
+
+    cut.FindAll(".felt [data-place] .playing-card").Should().HaveCount(4);
+    TextOf(cut.Find(".felt")).Should().Contain("WON").And.NotContain("WINNING");
+    cut.FindAll("[data-testid=trick-collect]").Should().BeEmpty();
+
+    cut.Find(GoOn).Click();
+
+    cut.WaitForElement("[data-testid=trick-collect]").GetAttribute("style").Should().Contain("--collect-delay: 0ms", "it was looked at already");
+  }
+
+  [Fact]
+  public void DrawTheWordsAsTheThingsTheyMean()
+  {
+    var cut = AtTheTable();
+    PlayUntil(cut, () => cut.FindAll("[data-testid=hand] [data-coach=focus][data-testid=card-QS]").Count > 0);
+
+    var words = cut.Find("[data-testid=learn-words]");
+    var card = words.QuerySelector("[data-testid=mini-card]")!;
+    (card.GetAttribute("data-card"), card.GetAttribute("aria-label"), card.HasAttribute("data-from")).Should().Be(("QS", "Queen of spades", true));
+    words.QuerySelector(".disc")!.GetAttribute("aria-hidden").Should().Be("true", "its name follows");
+
+    PlayUntil(cut, () => cut.FindAll("[data-testid=learn-words] .red-suit-words").Count > 0);
+    cut.Find("[data-testid=learn-words] .red-suit-words").TextContent.Should().Be("Hearts");
+  }
+
+  [Fact]
+  public void ShowBothRedJacksOnTopOfTheBossSuit()
+  {
+    Session.Name = "Ann";
+    Navigation.NavigateTo("/learn?hand=4");
+    var cut = Opened();
+
+    PlayUntil(cut, () => cut.FindAll("[data-testid=coach-ladder]").Count > 0);
+
+    cut.FindAll("[data-testid=coach-ladder] .rung .playing-card").Take(2).Select(c => c.GetAttribute("data-testid")).Should().Equal("card-JH", "card-JD");
+    TapNext(cut);
+    cut.FindAll("[data-testid=coach-ladder]").Should().BeEmpty();
+  }
+
   [Fact]
   public void NotAnswerATapOnAnotherCard()
   {
     var cut = AtTheTable();
-    RunUntil(cut, () => cut.FindAll(Tap).Count > 0);
+    PlayUntil(cut, () => cut.FindAll("[data-testid=hand] button[data-coach=focus]").Count > 0);
     var step = StepOf(cut);
 
     foreach (var card in cut.FindAll("[data-testid=hand] button.playing-card:not([data-coach])").Select(c => c.GetAttribute("data-testid")).ToList())

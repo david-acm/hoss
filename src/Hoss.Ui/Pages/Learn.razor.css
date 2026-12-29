@@ -42,9 +42,13 @@
 }
 
 .question {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  min-height: 62px;
+  justify-content: center;
+  align-self: stretch;
+  min-height: 86px;
 }
 
 .question ::deep .big { font-size: clamp(22px, 7vw, 30px); }
@@ -246,10 +250,8 @@
 
 .felt[data-hide-bid] ::deep .cell::before { opacity: 0; }
 
-/* A taken trick is held a little longer here (Learn.razor's Linger), and the bar waits with it. */
-.felt ::deep .trick-race {
-  --tick-delay: calc(var(--hoss-motion-card-play) + var(--hoss-motion-trick-hold) + 700ms + var(--hoss-motion-trick-collect) * .7);
-}
+/* A taken trick was held until NEXT (TrickArea's AlreadyHeld), so the bar fills as soon as its cards reach it. */
+.felt ::deep .trick-race { --tick-delay: calc(var(--hoss-motion-trick-collect) * .7); }
 
 .seats { display: contents; }
 
@@ -326,7 +328,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 92px;
+  position: relative;
+  z-index: 5;
+  min-height: 118px;
   padding: 6px 10px;
   box-sizing: border-box;
   border: 1.5px solid var(--hoss-lines);
@@ -334,7 +338,78 @@
   background: var(--hoss-surface);
 }
 
-.line { animation: words-in var(--hoss-motion-quick) var(--hoss-motion-ease-out); }
+.line {
+  animation: words-in var(--hoss-motion-quick) var(--hoss-motion-ease-out);
+  transition: opacity var(--hoss-motion-quick);
+}
+
+/* The others play: what was said last stays, quieter, until there is something new to read. */
+.line.past { opacity: .5; }
+
+/* NEXT stands on the box's lower edge, clear of the words above it and of the cards' raised tops below. */
+.with-next { padding-bottom: 32px; }
+
+.with-next > .main.next {
+  position: absolute;
+  left: 50%;
+  bottom: -15px;
+  width: auto;
+  min-width: 148px;
+  min-height: 44px;
+  margin-left: -74px;
+  font-size: max(var(--hoss-display-min), calc(16px * var(--hoss-display-scale)));
+  animation: words-in var(--hoss-motion-quick) var(--hoss-motion-ease-out), tap-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
+}
+
+/* ---- What the words are about (hoss-first-game.js) ---- */
+
+.pointing {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pointing:not([data-on="look"], [data-on="tap"]) { visibility: hidden; }
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--hoss-scrim);
+  opacity: 0;
+}
+
+.pointing[data-on="look"] .dim {
+  opacity: .8;
+  transition: opacity var(--hoss-motion-move) var(--hoss-motion-ease-out);
+}
+
+.pointing ::deep i {
+  position: absolute;
+  border-radius: var(--hoss-radius);
+  box-shadow: var(--hoss-ring-look);
+  animation: words-in var(--hoss-motion-move) var(--hoss-motion-ease-out) var(--hoss-motion-move) both;
+}
+
+/* The glow again over itself: it breathes three times, then stays. */
+.pointing ::deep i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--hoss-ring-look);
+  animation: look-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out calc(var(--hoss-motion-move) * 2) 3;
+}
+
+.pointing ::deep [hidden] { display: none; }
+
+.pointing ::deep .finger { transition: translate calc(var(--hoss-motion-move) * 1.7) var(--hoss-motion-ease-out); }
+.pointing ::deep .finger[data-down] { scale: 1 -1; }
+
+/* There, it nods towards what it points at; on the thing to tap, it presses. */
+.pointing ::deep .hand { animation: hand-nods calc(var(--hoss-motion-breathe) / 2) ease-in-out calc(var(--hoss-motion-move) * 1.7) 6; }
+.pointing[data-on="tap"] ::deep .hand { animation-name: hand-presses; }
 
 .hand-row {
   --card-w: var(--hand-card-w);
@@ -371,7 +446,7 @@
   animation: tap-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out 3;
 }
 
-/* A card also lifts, with an arrow over it: the cue is never the colour alone. */
+/* A card also lifts, with an arrow over it, and the finger goes there: the cue is never the colour alone. */
 .hand-row ::deep .playing-card[data-coach="focus"] { transform: translateY(-9px); }
 
 .hand-row ::deep button.playing-card[data-coach="focus"]::before,
@@ -568,6 +643,18 @@
   50% { outline-offset: 7px; }
 }
 
+@keyframes look-pulse {
+  50% { opacity: 0; }
+}
+
+@keyframes hand-nods {
+  50% { transform: translateY(5px); }
+}
+
+@keyframes hand-presses {
+  50% { transform: scale(.88); }
+}
+
 @keyframes land {
   from { transform: translateY(var(--land-from, -60px)); opacity: 0; }
 }
@@ -583,10 +670,12 @@
 /* Short phones (an iPhone SE, a phone in Safari): the words and the hand take less, so the felt keeps its cards. */
 @media (max-height: 700px) {
   .opening { padding-top: calc(8px + 44px + 4px); gap: 6px; }
-  .question { min-height: 48px; }
+  .question { min-height: 76px; }
   .strip { padding: 26px 8px 8px; }
   .top { min-height: 54px; }
-  .coach { min-height: 72px; padding: 4px 8px; }
+  .coach { min-height: 104px; padding: 4px 8px; }
+  .with-next { padding-bottom: 32px; }
+  .with-next > .main.next { bottom: -11px; }
   .hand-row { min-height: calc(var(--hand-card-w) * 1.4 + 30px); }
   .hand-row ::deep .hand { padding-top: 22px; }
   .actions { padding: 6px 2px 8px; }
@@ -638,14 +727,23 @@
   .who { font-size: 21px; }
   .question ::deep .big { font-size: 40px; }
   .logo { flex-basis: 250px; }
-  .coach { min-height: 128px; }
+  .coach { min-height: 140px; }
+  .with-next { padding-bottom: 38px; }
   .quiet-link { font-size: 23px; }
 }
 
 /* A glow that stands still, cards that fade in: nothing moves (docs/first-game.md). */
 @media (prefers-reduced-motion: reduce) {
   .learn ::deep [data-coach="focus"],
+  .pointing ::deep i,
+  .pointing ::deep i::after,
+  .pointing ::deep .hand,
+  .pointing[data-on="tap"] ::deep .hand,
+  .with-next > .main.next,
   .card-panel { animation: none; }
+
+  .pointing[data-on="look"] .dim,
+  .pointing ::deep .finger { transition: none; }
 
   .landed { animation: words-in var(--hoss-motion-quick) linear; }
 }

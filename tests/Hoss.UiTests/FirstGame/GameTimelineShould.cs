@@ -5,9 +5,13 @@ using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.FirstGame;
 
-/// <summary>The game as marbles: the recap inside the first game plays by itself, the long one on WATCH, and without motion NEXT steps it.</summary>
+/// <summary>The game as marbles: the recap inside the first game, and the long one on WATCH. The marbles play, the words wait for NEXT.</summary>
 public sealed class GameTimelineShould : UiTest
 {
+  private const string Next = "[data-testid=timeline-next]:not([disabled])";
+
+  private const string Done = "[data-testid=timeline-done]:not([disabled])";
+
   private int _done;
 
   private IRenderedComponent<GameTimeline> Shown(bool shorter, bool still = false, Words? words = null)
@@ -20,18 +24,21 @@ public sealed class GameTimelineShould : UiTest
 
   private void RunToTheEnd(IRenderedComponent<GameTimeline> cut)
   {
-    for (var i = 0; i < 60; i++)
+    for (var i = 0; i < 80; i++)
     {
-      cut.WaitForState(() => Clock.Waiting || cut.FindAll("[data-testid=timeline-done]").Count > 0, TimeSpan.FromSeconds(10));
-      if (cut.FindAll("[data-testid=timeline-done]").Count > 0)
+      cut.WaitForState(() => Clock.Waiting || cut.FindAll($"{Done}, {Next}").Count > 0, TimeSpan.FromSeconds(10));
+      if (cut.FindAll(Done).Count > 0)
         return;
-      cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
+      if (cut.FindAll(Next).Count > 0)
+        cut.Find(Next).Click();
+      else
+        cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
     }
     throw new InvalidOperationException("The timeline never ended.");
   }
 
   [Fact]
-  public void PlayTheRecapByItselfThenGoOnToHandTwo()
+  public void PlayTheRecapThenGoOnToHandTwo()
   {
     var cut = Shown(shorter: true);
 
@@ -91,6 +98,31 @@ public sealed class GameTimelineShould : UiTest
 
     said.Should().OnlyHaveUniqueItems("each NEXT brings new words").And.HaveCount(TimelineScript.Whole.Count(f => f.Line is not null) - 1);
   }
+
+  [Fact]
+  public void PlayTheMarblesButNeverTheWordsByThemselves()
+  {
+    var cut = Shown(shorter: true);
+    cut.WaitForState(() => Clock.Waiting);
+    cut.FindAll(Next).Should().BeEmpty("a second tap on the last NEXT skips no words");
+    var said = new HashSet<string>();
+    while (!said.Contains("Four cards make a TRICK Six tricks. The best card wins each one."))
+    {
+      cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
+      cut.WaitForElement(Next).Click();
+      said.Add(TextOf(cut.Find("[data-testid=timeline-words]"))).Should().BeTrue("each NEXT brings new words");
+    }
+
+    var from = FrameOf(cut);
+    for (var i = 0; i < 5; i++)
+      cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
+
+    FrameOf(cut).Should().Be(from + 5, "six tricks under the same words");
+    said.Add(TextOf(cut.Find("[data-testid=timeline-words]"))).Should().BeFalse();
+  }
+
+  private static int FrameOf(IRenderedComponent<GameTimeline> cut) =>
+    int.Parse(cut.Find("[data-testid=game-timeline]").GetAttribute("data-frame")!, System.Globalization.CultureInfo.InvariantCulture);
 
   [Fact]
   public void SkipTheRecap()

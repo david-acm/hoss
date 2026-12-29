@@ -82,6 +82,28 @@ public sealed class FirstGameShould
     moments.Should().Be(1 + 4 + 1 + 24 + 1 + 4 + 1 + 24 + 1 + 4 + 1 + 16 + 1 + 5 + 1 + 18);
   }
 
+  /// <summary>A held moment is the one before the server moves on, with the last bid or card already down.</summary>
+  [Fact]
+  public void Hold_the_last_bid_and_a_tricks_last_card_on_the_table()
+  {
+    foreach (var hand in FirstGameHand.All)
+    {
+      var bids = FirstGameTable.At(new(hand.Number, 1 + hand.Bids.Count, Held: true), Name);
+      bids.Should().Match<GameResponse>(g => g.Stage == GameStage.Bidding && g.WinningBid == null && g.CurrentSeat == null && g.LegalBids.Count == 0);
+      bids.Bids.Select(b => (b.Seat, b.Bid)).Should().Equal(hand.Bids);
+
+      foreach (var (trick, i) in hand.Tricks.Select((t, i) => (t, i)))
+      {
+        var moves = FirstGameTable.MovesTo(hand, i + 1);
+        var (before, held) = (FirstGameTable.At(new(hand.Number, moves - 1), Name), FirstGameTable.At(new(hand.Number, moves, Held: true), Name));
+        held.Should().Match<GameResponse>(g => g.Stage == GameStage.Playing && g.CurrentSeat == null && g.LegalPlays.Count == 0 && g.WinningSeat == trick.Winner);
+        held.CurrentTrick!.Plays.Select(p => p.Card).Should().Equal(trick.Cards);
+        held.TricksTaken.Should().Be(before.TricksTaken, "it counts once it is gathered");
+        held.LastTrick.Should().BeEquivalentTo(before.LastTrick);
+      }
+    }
+  }
+
   [Fact]
   public void Show_every_seat_its_cards_and_tricks_as_the_server_would()
   {

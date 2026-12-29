@@ -14,8 +14,10 @@
 @using Hoss.Ui.FirstGame
 @* The first game (the TapAndSee flag): the lesson a new player starts on. First one trick on a screen of its own ("Can you beat
    the queen?"), then the name, then the table, drawn by the game's own components from the scripted game (FirstGameTable).
-   FirstGameScript says each step's words and its one tap; this page runs the clock and takes the tap. Everything that is not
-   the tap is grayed out. Nothing here talks to the server until PLAY A REAL ONE. *@
+   FirstGameScript says each step's words, what on the table they are about, and its one tap; this page runs the clock and takes
+   the tap. Words wait for the learner: with nothing else to tap there is NEXT. What they are about glows white and a finger
+   goes there (hoss-first-game.js); the thing to tap glows gold; everything else steps back.
+   Nothing here talks to the server until PLAY A REAL ONE. *@
 
 <PageTitle>Hoss</PageTitle>
 
@@ -26,7 +28,13 @@
   {
     <div class="opening" aria-hidden="@(_scene == Scene.Name ? "true" : null)">
       <h1 class="logo"><Logo /></h1>
-      <div class="question" role="status" aria-live="polite"><LessonWords Text="@(_won ? W.FirstGame.HighestWins : W.FirstGame.BeatTheQueen)" /></div>
+      <div class="question @(_won ? "with-next" : "")" data-words>
+        <div role="status" aria-live="polite"><LessonWords Text="@(_won ? W.FirstGame.HighestWins : W.FirstGame.BeatTheQueen)" Tap="!_won" /></div>
+        @if (_won && _waiting && _scene == Scene.FirstTrick)
+        {
+          @NextButton(GoOnFromTheWinAsync)
+        }
+      </div>
       <div class="strip" data-testid="first-trick">
         @for (var i = 0; i < 4; i++)
         {
@@ -100,8 +108,12 @@
       <ScoreStrip View="view" Motion="_motion" AfterTrick="_afterTrick" />
       @if (view.Stage is GameStage.Playing or GameStage.ReadyToDeal)
       {
-        <TrickArea Slots="view.TrickSlots" Taken="view.LastTrickSlots" Hand="view.Game.HandNumber" Trump="@(step.HideTrump ? null : view.TrumpShown)"
-                   Dimmed="view.ShowingLastTrick" Moving="true" Overlay="view.Stage != GameStage.Playing" Linger="Linger" />
+        <TrickArea Slots="SlotsOf(view, step)" Taken="view.LastTrickSlots" AlreadyHeld="true" Hand="view.Game.HandNumber" Trump="@(step.HideTrump ? null : view.TrumpShown)"
+                   Dimmed="view.ShowingLastTrick" Moving="true" Overlay="view.Stage != GameStage.Playing" />
+      }
+      @if (step.Ladder && view.Trump is { } boss)
+      {
+        <TrumpLadder Trump="boss" />
       }
       @if (view.Stage is GameStage.Bidding or GameStage.SelectingTrump or GameStage.Playing)
       {
@@ -132,18 +144,26 @@
       }
     </div>
 
-    <div class="coach" data-testid="learn-words" role="status" aria-live="polite" aria-label="@W.FirstGame.Lesson">
-      @if (_words is { } words)
+    <div class="coach @(step.Tap == FirstGameTap.Next ? "with-next" : "")" data-testid="learn-words" data-words>
+      <div role="status" aria-live="polite" aria-label="@W.FirstGame.Lesson">
+        @if (_words is { } words)
+        {
+          @* While the others play the last words stay, quieter. *@
+          <div class="line @(step.Line is null ? "past" : "")" @key="words"><LessonWords Text="@words" Tap="@(step.Tap is not null and not FirstGameTap.Next)" /></div>
+        }
+      </div>
+      @if (step.Tap == FirstGameTap.Next && _waiting)
       {
-        <div class="line" @key="words"><LessonWords Text="@words" /></div>
+        @NextButton(() => TapAsync(FirstGameTap.Next))
       }
     </div>
 
-    <div class="hand-row @(step.Look.Count > 0 ? "look" : "")" style="@DealFrom(view)">
+    var raised = RaisedIn(view, step);
+    <div class="hand-row @(raised.Count > 0 ? "look" : "")" style="@DealFrom(view)">
       @if (view.Hand.Count > 0)
       {
-        <Hand Cards="view.Hand" Trump="@(step.HideTrump ? null : view.Trump)" Guided="true" Playable="@(step.Look.Count > 0 ? null : CardsOf(step))"
-              Glow="@(step.Look.Count > 0 ? step.Look.ToHashSet() : CardsOf(step))" SelectedChanged="PlayedAsync"
+        <Hand Cards="view.Hand" Trump="@(step.HideTrump ? null : view.Trump)" Guided="true" Playable="@(raised.Count > 0 || LooksAtTheHand(step) ? null : CardsOf(step))"
+              Glow="@(raised.Count > 0 ? raised : CardsOf(step))" SelectedChanged="PlayedAsync"
               Dealt="_motion.Dealt" DealOrder="TableMotion.DealStep(view, view.MySeat, 0)" />
       }
     </div>
@@ -198,12 +218,18 @@
       </div>
     }
   }
+  @* What the words are about: hoss-first-game.js darkens the rest, draws a ring round each thing and takes the finger there. *@
+  <div class="pointing" data-testid="learn-pointing" data-looks="@string.Join('|', Pointing.Looks)" aria-hidden="true">
+    <span class="dim"></span>
+    <span class="rings"></span>
+    <PointingHand />
+  </div>
 </div>
 }
 
 @code {
-  /// <summary>How much longer than at a real table a taken trick stays: a beginner is still reading who won it.</summary>
-  private static readonly TimeSpan Linger = TimeSpan.FromMilliseconds(700);
+  /// <summary>NEXT comes when the finger has got there: time to look, and a second tap on the last NEXT never skips a line.</summary>
+  private static readonly TimeSpan BeforeNext = TimeSpan.FromMilliseconds(650);
 
   private enum Scene { FirstTrick, Name, Table }
 
@@ -225,7 +251,7 @@
   private int _cards;              // of the first trick, on the first screen
   private bool _won;               // the first trick, once its last card is down
   private int _at;                 // the step on the table
-  private bool _waiting = true;    // for the step's tap: false from the tap until the next one
+  private bool _waiting;           // for the step's tap: false from the tap until the next one
   private bool _busy;
   private string _name = "";
   private string? _nameError;
@@ -238,6 +264,7 @@
   private ElementReference _nameField;
   private IJSObjectReference? _script;
   private object? _focused;
+  private object? _pointed;
   private CuePlayer? _cuePlayer;
 
   private CuePlayer Cues => _cuePlayer ??= new(JS, Settings, Themes, Flags);
@@ -285,8 +312,17 @@
     if (!await ShowForAsync(TimeSpan.FromMilliseconds(650)))   // the last card lands before the words
       return;
     _won = true;
-    if (!await ShowForAsync(FirstGameScript.ReadingTime(W.FirstGame.HighestWins)))
+    if (!await ShowForAsync(BeforeNext))
       return;
+    _waiting = true;
+    StateHasChanged();
+  }
+
+  private async Task GoOnFromTheWinAsync()
+  {
+    if (!_waiting)
+      return;
+    _waiting = false;
     if (string.IsNullOrWhiteSpace(Session.Name))
     {
       _scene = Scene.Name;
@@ -315,7 +351,7 @@
     return RunAsync(at);
   }
 
-  /// <summary>Shows the steps from <paramref name="at"/> on, one after another, until one asks for a tap.</summary>
+  /// <summary>Shows the steps from <paramref name="at"/> on, one after another, until one asks for a tap: a card, or NEXT under its words.</summary>
   private async Task RunAsync(int at)
   {
     for (_at = at; ; _at++)
@@ -325,25 +361,23 @@
         _ = Usage.SendUsageAsync(UsageEvent.LearnFinished);
       if (Step.Tap is not null)
       {
-        if (Step is { Known: true, Tap: FirstGameTap.Card } && !await ShowForAsync(TimeSpan.FromMilliseconds(700)))
+        if (Step is { Tap: FirstGameTap.Next } or { Known: true, Tap: FirstGameTap.Card } && !await ShowForAsync(BeforeNext))
           return;
         _waiting = true;
         StateHasChanged();
         return;
       }
-      if (!await ShowForAsync(PauseOf(Step)))
+      if (!await ShowForAsync(Step.Pause))
         return;
     }
   }
-
-  /// <summary>How long a step that asks for nothing stays: what the table needs, or the words if they are new and take longer.</summary>
-  private TimeSpan PauseOf(FirstGameStep step) =>
-    step.Line is { } line && FirstGameScript.ReadingTime(line(W.FirstGame)) is var reading && reading > step.Pause ? reading : step.Pause;
 
   private void Follow(FirstGameStep step)
   {
     if (step.Line is { } line)
       _words = line(W.FirstGame);
+    else if (_moment?.Hand != step.Moment.Hand)
+      _words = null;   // a new hand starts without the last one's words
     var game = FirstGameTable.At(step.Moment, Session.Name);
     // Hand 1 keeps Ada's promise, and what it earns, for its end; and trump for the 9 that beats a king.
     if (step.HideBid)
@@ -359,6 +393,47 @@
     _nextCue.Follow(before, after, CueTiming.For(Themes.Current), Clock.GetUtcNow(), held: false);
     _view = after;
   }
+
+  /// <summary>A trick held on the table is won already, though its cards have not been gathered: WON, not WINNING.</summary>
+  private IReadOnlyList<TrickSlot> SlotsOf(TableView view, FirstGameStep step) =>
+    step.Moment.Held ? [.. view.TrickSlots.Select(s => s.Tag is null ? s : s with { Tag = W.Table.Won })] : view.TrickSlots;
+
+  /// <summary>The cards of the learner's hand that the words are about: raised, and not for tapping.</summary>
+  private static IReadOnlySet<Card> RaisedIn(TableView view, FirstGameStep step) =>
+    step.Look.Select(l => l.Card).OfType<Card>().Where(view.Hand.Contains).ToHashSet();
+
+  private static bool LooksAtTheHand(FirstGameStep step) => step.Look.Any(l => l.Spot == FirstGameSpot.Hand);
+
+  /// <summary>What to point at now, once a step (<c>Key</c>), and whether the finger goes to the thing to tap.</summary>
+  private (object? Key, IReadOnlyList<string> Looks, bool Tap) Pointing => _scene switch
+  {
+    Scene.FirstTrick when _won => ("won", [CardIn(FirstGameScript.FirstTrick.Cards[2])], false),
+    Scene.FirstTrick when _cards == 2 => ("queen", [CardIn(FirstGameScript.FirstTrick.Cards[1])], true),
+    Scene.Table when Step.Tap == FirstGameTap.Next => (_at, [.. Step.Look.Select(SelectorOf)], false),
+    Scene.Table when _waiting && Step.Tap is FirstGameTap.Card or FirstGameTap.Bid or FirstGameTap.Suit or FirstGameTap.Deal => (_at, [.. Step.Look.Select(SelectorOf)], true),
+    _ => (null, [], false),
+  };
+
+  private static string CardIn(Card card) => $"[data-testid=card-{card}]";
+
+  /// <summary>Where a thing the words are about is on the page: with more than one match, they are ringed together.</summary>
+  private string SelectorOf(FirstGameLook look) => look.Spot switch
+  {
+    FirstGameSpot.Card => CardIn(look.Card!),
+    FirstGameSpot.Seat => $"[data-testid=table-seat-{Place(_view!.PositionOf(look.At))}] .seat-badge",
+    FirstGameSpot.Bid => $"[data-testid=bid-{Place(_view!.PositionOf(look.At))}] .bid-card",
+    FirstGameSpot.Trick => $"[data-testid=race-cell]:nth-child({look.At})",
+    FirstGameSpot.Tricks => $"[data-testid=race-cell]:nth-child(-n+{look.At})",
+    FirstGameSpot.Flag => "[data-testid=race-flag]",
+    FirstGameSpot.Trump => "[data-testid=trump-mark]",
+    FirstGameSpot.Hand => "[data-testid=hand] .playing-card",
+    _ => $"[data-testid=coach-ladder] .rung:nth-child({look.At})",
+  };
+
+  private RenderFragment NextButton(Func<Task> onNext) => __builder =>
+  {
+    <button type="button" class="main next" data-testid="learn-go-on" data-coach="focus" @onclick="onNext">@W.FirstGame.Next</button>
+  };
 
   private Task PlayedAsync(Card? card) =>
     card == Step.Card && card is not null ? TapAsync(FirstGameTap.Card) : Task.CompletedTask;
@@ -433,7 +508,32 @@
     await Cues.WantSoundAsync();
     if (_nextCue.Take() is { } cue)
       await Cues.PlayAsync(cue);
+    await PointAsync();
     await FocusTheTapAsync();
+  }
+
+  /// <summary>The finger and the glow follow the step; between steps, while the cards move, there are none.</summary>
+  private async Task PointAsync()
+  {
+    var (key, looks, tap) = Pointing;
+    if (!_open || Equals(key, _pointed))
+      return;
+    _pointed = key;
+    await CallAsync("point", _root, looks, tap);
+  }
+
+  /// <summary>Calls the page's script (hoss-first-game.js). Without a browser (a lost circuit) the control is on screen all the same.</summary>
+  private async Task CallAsync(string function, params object?[] with)
+  {
+    try
+    {
+      _script ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-first-game.js");
+      await _script.InvokeVoidAsync(function, with);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // Nothing to do: see above.
+    }
   }
 
   /// <summary>Each step's one control takes the focus as it comes (hoss-first-game.js), once; the name field too.</summary>
@@ -444,6 +544,7 @@
       Scene.Name => Scene.Name,
       Scene.Table when _waiting && Step.Tap is not null => _at,
       Scene.FirstTrick when _cards == 2 => Scene.FirstTrick,
+      Scene.FirstTrick when _won && _waiting => "won",
       _ => null,
     };
     if (now is null || Equals(now, _focused))
@@ -454,15 +555,7 @@
       await Focusing.TryAsync(_nameField);
       return;
     }
-    try
-    {
-      _script ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-first-game.js");
-      await _script.InvokeVoidAsync("focusTarget", _root);
-    }
-    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
-    {
-      // No browser (a lost circuit): the control is on screen all the same.
-    }
+    await CallAsync("focusTarget", _root);
   }
 
   public async ValueTask DisposeAsync()
@@ -475,6 +568,7 @@
       return;
     try
     {
+      await _script.InvokeVoidAsync("point", null, Array.Empty<string>(), false);   // lets go of the page
       await _script.DisposeAsync();
     }
     catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)

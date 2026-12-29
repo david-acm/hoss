@@ -5,8 +5,8 @@ namespace Hoss.E2eTests;
 /// <summary>
 /// The first game (the TapAndSee flag, docs/first-game.md) in a real browser: a new player lands on a card to play; then each
 /// hand plays through by its one glowing control, on small phones, an iPad both ways, a laptop and in Spanish. At every step
-/// that asks for a tap nothing scrolls, the control is whole on screen and on top, and the words cover nothing. The hands run
-/// side by side (<c>/learn?hand=N</c>), since the lesson keeps a reader's pace.
+/// nothing scrolls, the control is whole on screen and on top, the words cover nothing and keep their box's size, and the finger
+/// and the rings are on what the words are about. The hands run side by side (<c>/learn?hand=N</c>).
 /// </summary>
 [Collection(nameof(E2eCollection))]
 [Trait("Category", "E2E")]
@@ -44,10 +44,13 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       await Assertions.Expect(page).ToHaveURLAsync($"{app.BaseUrl.TrimEnd('/')}/learn", new() { Timeout = 15_000 });
       await SaveAndCheckAsync(page, "70-first-game-0-queen", size.Name);
       await page.Locator(Tap).ClickAsync();
+      await page.Locator("[data-testid=learn-go-on]").WaitForAsync(new() { Timeout = 15_000 });
+      await SaveAndCheckAsync(page, "70-first-game-1-won", size.Name);
+      await page.Locator("[data-testid=learn-go-on]").ClickAsync();
       await page.Locator("[data-testid=learn-name]").WaitForAsync(new() { Timeout = 15_000 });
       await page.Locator("[data-testid=learn-name-field]").FillAsync("Ann");
       await Assertions.Expect(page.Locator("[data-testid=learn-name-done]")).ToBeInViewportAsync(new() { Ratio = 1 });
-      await SaveAsync(page, "70-first-game-1-name", size.Name);
+      await SaveAsync(page, "70-first-game-2-name", size.Name);
       await page.Locator("[data-testid=learn-name-done]").ClickAsync();
       await page.Locator("[data-testid=table]").WaitForAsync();
 
@@ -90,13 +93,14 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     var what = language is null ? size.Name : $"{size.Name}-{language}";
     for (var taps = 1; ; taps++)
     {
-      taps.Should().BeLessThan(16, "a hand is at most ten taps or so");
+      taps.Should().BeLessThan(30, "a hand is twenty taps or so, NEXT's among them");
       await page.Locator($"{Tap}, [data-testid=timeline-skip]").First.WaitForAsync(new() { Timeout = 60_000 });
       if (await page.Locator("[data-testid=game-timeline]").IsVisibleAsync())
       {
         // The recap: its marbles, then the ring.
-        await page.Locator("[data-testid=game-timeline][data-frame='9']").WaitForAsync(new() { Timeout = 60_000 });
+        await GoOnToFrameAsync(page, 10);
         await SaveAsync(page, $"71-first-game-hand{hand}-{taps:00}-marbles", what);
+        await GoOnToFrameAsync(page, 12);
         await page.Locator("[data-testid=timeline-done]").WaitForAsync(new() { Timeout = 60_000 });
         await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}-ring", what);
         return;
@@ -109,6 +113,21 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
       var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
       await page.Locator(Tap).ClickAsync();
       await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
+    }
+  }
+
+  /// <summary>NEXT until the timeline is at <paramref name="frame"/>: its words wait, its marbles don't.</summary>
+  private static async Task GoOnToFrameAsync(IPage page, int frame)
+  {
+    var timeline = page.Locator("[data-testid=game-timeline]");
+    while (true)
+    {
+      await page.Locator("[data-testid=timeline-next]:not([disabled]), [data-testid=timeline-done]:not([disabled])").WaitForAsync(new() { Timeout = 60_000 });
+      var at = await timeline.GetAttributeAsync("data-frame");
+      if (int.Parse(at!, System.Globalization.CultureInfo.InvariantCulture) >= frame)
+        return;
+      await page.Locator("[data-testid=timeline-next]").ClickAsync();
+      await page.WaitForFunctionAsync("at => document.querySelector('[data-testid=game-timeline]')?.dataset.frame !== at", at);
     }
   }
 
@@ -127,6 +146,8 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     await page.Locator(Tap).WaitForAsync(new() { Timeout = 60_000 });
     (await page.Locator(Tap).EvaluateAsync<int>("tap => tap.getAnimations().length")).Should().Be(0, "the glow stands still");
     (await page.Locator(Tap).EvaluateAsync<string>("tap => getComputedStyle(tap).outlineStyle")).Should().Be("solid", "and is still there");
+    (await page.Locator("[data-testid=learn-pointing]").EvaluateAsync<int>("p => p.getAnimations({ subtree: true }).length")).Should().Be(0, "the finger is there at once");
+    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .finger")).ToBeVisibleAsync();
   }
 
   [Fact]
@@ -136,9 +157,9 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     await using var context = await ContextAsync(390, 844);
     var page = await OpenAsync(context, "/how-to-play");
     await page.Locator("[data-testid=timeline-watch]").ClickAsync();
-    foreach (var (frame, name) in new[] { (8, "tricks"), (13, "broken"), (17, "quick-game-won") })
+    foreach (var (frame, name) in new[] { (8, "tricks"), (12, "broken"), (16, "quick-game-won") })
     {
-      await page.Locator($"[data-testid=game-timeline][data-frame='{frame}']").WaitForAsync(new() { Timeout = 60_000 });
+      await GoOnToFrameAsync(page, frame);
       await SettledAsync(page);
       await SaveAsync(page.Locator("[data-testid=game-timeline]"), $"73-timeline-{name}", "mobile");
     }
@@ -166,10 +187,34 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
         }
       for (const words of document.querySelectorAll('.coach, .question')) {
         const w = box(words);
-        for (const line of words.querySelectorAll('*')) {
+        for (const line of words.querySelectorAll('.lesson-words, .lesson-words *')) {
           const l = box(line);
           if (l.width > 0 && (l.top < w.top - 1 || l.bottom > w.bottom + 1 || l.left < w.left - 1 || l.right > w.right + 1)) { found.push(`the words leave their box: "${words.textContent.trim()}"`); break; }
         }
+      }
+      const coach = document.querySelector('.coach'), next = document.querySelector('.coach > button');
+      if (coach) {
+        const height = Math.round(box(coach).height);
+        if (window.wordsBox && window.wordsBox !== height) found.push(`the words' box went from ${window.wordsBox}px to ${height}px: "${coach.textContent.trim()}"`);
+        window.wordsBox = height;
+      }
+      const said = document.querySelector('[data-words] .lesson-words');
+      if (next && said && box(said).bottom > box(next).top) found.push(`NEXT covers the words: "${said.textContent.trim()}"`);
+      if (next) for (const card of document.querySelectorAll('[data-testid=hand] .playing-card'))
+        if (box(card).top < box(next).bottom - 1) { found.push('NEXT covers a card in the hand'); break; }
+      const layer = document.querySelector('[data-testid=learn-pointing]');
+      if (layer?.dataset.on) {
+        const [, rings, finger] = layer.children, own = box(layer), k = own.width / layer.offsetWidth;
+        for (const ring of rings.children) {
+          const g = box(ring);
+          if (ring.hidden || g.top < -1 || g.left < -1 || g.bottom > innerHeight + 1 || g.right > innerWidth + 1) found.push(`a ring is off the screen, or round nothing: ${layer.dataset.looks}`);
+        }
+        const [x, y] = finger.style.translate.split(' ').map(n => own.left + parseFloat(n) * k);
+        const on = box(layer.dataset.on === 'tap' ? t : rings.children[0]);
+        if (x < on.left || x > on.right || y < on.top || y > on.bottom) found.push(`the finger points at ${Math.round(x)},${Math.round(y)}, not at ${JSON.stringify(on)}`);
+        if (y < 0 || y > innerHeight) found.push('the fingertip is off the screen');
+        const hand = finger.hasAttribute('data-down') ? [y - 50 * k, y] : [y, y + 50 * k];
+        if (said && layer.dataset.on === 'look' && hand[0] < box(said).bottom && hand[1] > box(said).top && x + 30 * k > box(said).left && x - 12 * k < box(said).right) found.push(`the hand covers the words: "${said.textContent.trim()}"`);
       }
       const corner = [...document.querySelectorAll('[data-testid=corner-bar] button')].map(box);
       const skip = document.querySelector('[data-testid=learn-skip]');

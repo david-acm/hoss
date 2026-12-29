@@ -295,6 +295,19 @@
   box-sizing: border-box;
 }
 
+/* NEXT, with SKIP beside it. */
+.goes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 420px);
+}
+
+.goes .main {
+  flex: 1;
+  width: auto;
+}
+
 .main {
   width: min(100%, 420px);
   min-height: 56px;

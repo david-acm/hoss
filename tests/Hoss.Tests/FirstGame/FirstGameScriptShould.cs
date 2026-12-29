@@ -5,7 +5,7 @@ using Hoss.Ui.Text;
 
 namespace Hoss.Tests.FirstGame;
 
-/// <summary>What makes the first game easy to follow: one thing to tap a step, a move the table allows, few words, enough time.</summary>
+/// <summary>What makes the first game easy to follow: one thing to tap a step, a move the table allows, few words, and no hurry.</summary>
 public sealed class FirstGameScriptShould
 {
   private static IReadOnlyList<FirstGameStep> Steps => FirstGameScript.Steps;
@@ -43,7 +43,7 @@ public sealed class FirstGameScriptShould
       if (sameHand)
         (next.Moment.Moves - step.Moment.Moves).Should().BeInRange(0, 1, "a card, a bid or a deal at a time, at {0}", step);
       if (step.Tap is FirstGameTap.Card or FirstGameTap.Bid or FirstGameTap.Suit or FirstGameTap.Deal)
-        next.Moment.Should().Be(step.Moment with { Moves = step.Moment.Moves + 1 });
+        (next.Moment with { Held = false }).Should().Be(step.Moment with { Moves = step.Moment.Moves + 1 });
     }
     Steps[^1].Tap.Should().Be(FirstGameTap.End);
   }
@@ -53,27 +53,79 @@ public sealed class FirstGameScriptShould
   public void Say_little_at_a_time(string language)
   {
     var words = In(language).FirstGame;
-    foreach (var line in Steps.Where(s => s.Line is not null).Select(s => s.Line!(words)))
+    foreach (var line in Steps.Where(s => s.Line is not null).Select(s => Plain(s.Line!(words))))
     {
-      line.Split('\n').Length.Should().BeLessThanOrEqualTo(2, line);
-      line.Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries).Length.Should().BeLessThanOrEqualTo(20, line);
+      line.Should().NotContain("\n");
+      line.Length.Should().BeLessThanOrEqualTo(76, "three rows on a small phone: {0}", line);
     }
   }
 
+  private static string Plain(string line) => string.Concat(LessonText.Parts(line).Select(p => p.Text));
+
+  /// <summary>Nothing to read goes by itself: words come with a tap, a card's or NEXT's.</summary>
+  [Fact]
+  public void Let_the_learner_go_on()
+  {
+    Steps.Where(s => s.Line is not null).Should().OnlyContain(s => s.Tap != null);
+    Steps.Where(s => s.Tap == FirstGameTap.Next).Should().OnlyContain(s => s.Line != null && s.Look.Count > 0, "NEXT is for words about something to see");
+    Steps.Where(s => s.Tap is not null).Should().OnlyContain(s => s.Pause == TimeSpan.Zero);
+  }
+
+  /// <summary>What the words name is what glows: every card pointed at is on the table, or in the learner's hand, and named in the words.</summary>
   [Theory]
   [MemberData(nameof(Languages))]
-  public void Leave_time_to_read(string language)
+  public void Point_at_what_the_words_say(string language)
   {
     var words = In(language).FirstGame;
-    foreach (var line in Steps.Where(s => s.Line is not null).Select(s => s.Line!(words)))
-      FirstGameScript.ReadingTime(line).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(2));
+    foreach (var step in Steps.Where(s => s.Line is not null))
+    {
+      var parts = LessonText.Parts(step.Line!(words));
+      parts.Count(p => p.From).Should().Be(1, "the finger starts from one place: {0}", step.Line!(words));
+      var game = FirstGameTable.At(step.Moment, "Ann");
+      var seen = game.Hand.Concat(game.CurrentTrick?.Plays.Select(p => p.Card) ?? []).ToList();
+      var looks = step.Look.Select(l => l.Card).OfType<Card>().ToList();
+      looks.Should().BeSubsetOf(seen, "at {0}", step);
+      var named = parts.Select(p => p.Card).OfType<Card>().ToList();
+      named.Should().BeSubsetOf(seen, "at {0}", step);
+      named.Should().BeSubsetOf([.. looks, .. step.Card is { } card ? [card] : Array.Empty<Card>()], "a card in the words glows: {0}", step.Line!(words));
+      if (step.Card is { } tapped)
+        parts.Single(p => p.From).Card.Should().Be(tapped, "the finger goes from the card's name to the card");
+    }
+  }
+
+  /// <summary>A suit's sign always stands before its name, so a screen reader may leave the sign out; a red suit's name is red.</summary>
+  [Theory]
+  [MemberData(nameof(Languages))]
+  public void Name_every_suit_beside_its_sign(string language)
+  {
+    var words = In(language);
+    foreach (var step in Steps.Where(s => s.Line is not null))
+    {
+      var parts = LessonText.Parts(step.Line!(words.FirstGame));
+      foreach (var (sign, i) in parts.Select((p, i) => (p, i)).Where(p => p.p.Run == LessonRun.Suit))
+      {
+        parts[i + 1].Text.Should().Be("\u00a0", step.Line!(words.FirstGame));
+        parts[i + 2].Run.Should().Be(sign.Text is "♥" or "♦" ? LessonRun.Red : LessonRun.Text, step.Line!(words.FirstGame));
+      }
+    }
+  }
+
+  [Fact]
+  public void Read_the_marks()
+  {
+    LessonText.Parts("{u:Ada} has a {10H=}, a ♥ {r:heart}: [TRUMP]!").Should().Equal(
+      new(LessonRun.Us, "Ada"), new(LessonRun.Text, " has a "), new(LessonRun.Card, "10H", Card.Parse("10H"), From: true), new(LessonRun.Text, ", a "),
+      new(LessonRun.Suit, "♥"), new(LessonRun.Text, "\u00a0"), new(LessonRun.Red, "heart"), new(LessonRun.Text, ": "),
+      new(LessonRun.Named, "TRUMP"), new(LessonRun.Text, "!"));
+    LessonText.Parts("{t=Bix} in {p=your hand}").Should().Equal(
+      new LessonPart(LessonRun.Them, "Bix", From: true), new LessonPart(LessonRun.Text, " in "), new LessonPart(LessonRun.Text, "your hand", From: true));
   }
 
   /// <summary>The others play one after another, and a card lands before the words say what it did.</summary>
   [Fact]
   public void Give_every_move_its_time()
   {
-    Steps.Where(s => s.Tap is null && s.Line is null).Should().OnlyContain(s => s.Pause > TimeSpan.FromMilliseconds(500));
+    Steps.Where(s => s.Tap is null).Should().OnlyContain(s => s.Pause > TimeSpan.FromMilliseconds(500));
     foreach (var (step, next) in Steps.Zip(Steps.Skip(1)).Where(s => s.First.Tap == FirstGameTap.Card))
       next.Line.Should().BeNull("your own card lands first, at {0}", step);
   }

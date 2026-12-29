@@ -291,6 +291,7 @@ public sealed partial class ThemeShould : UiTest
 
     Contrast(p.SuitBlack, p.CardFace).Should().BeGreaterThanOrEqualTo(Text, "black ranks");
     Contrast(p.SuitRed, p.CardFace).Should().BeGreaterThanOrEqualTo(Text, "red ranks");
+    Contrast(p.SuitRedText, p.Surface).Should().BeGreaterThanOrEqualTo(Text, "a red suit's name in the first game's words");
     Contrast(p.PrimaryContrast, p.Primary).Should().BeGreaterThanOrEqualTo(Text, "the R/L bar badge");
   }
 
