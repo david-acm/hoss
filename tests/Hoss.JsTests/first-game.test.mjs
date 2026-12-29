@@ -88,6 +88,22 @@ test('below the words an arrow drops onto the thing, clear of NEXT', () => {
   assert.equal(route(hand, { panel: PANEL, from: 240, next })[0][0], 358);
 });
 
+test('an arrow to a thing narrower than NEXT starts under the button, not on it', () => {
+  const next = { x: 120, y: 700, w: 148, h: 44 };
+  const start = (y, x = 190) => route({ x, y, w: 60, h: 84 }, { panel: PANEL, from: 200, next })[0][1];
+
+  assert.equal(start(770), 748, 'under NEXT');
+  assert.equal(start(850), 806, 'far enough below, the drop is as long as ever');
+  assert.equal(start(770, 300), 726, 'nor is it cut short beside NEXT');
+});
+
+test('with no room under NEXT the arrow comes round to the side of the thing', () => {
+  const next = { x: 120, y: 700, w: 148, h: 44 }, few = { x: 114, y: 756, w: 160, h: 70 };
+
+  assert.deepEqual(ends(route(few, { panel: PANEL, from: 240, next })), [[320, 730], [283, 791]]);
+  assert.deepEqual(ends(route(few, { panel: PANEL, from: 130, next })), [[68, 730], [105, 791]], 'the side its words are on');
+});
+
 test('an arrow grows along its way, its head at the front', () => {
   const way = route({ x: 190, y: 120, w: 60, h: 84 }, { panel: PANEL, from: 300 });
   const [half, whole] = [arrow(way, .5, 6), arrow(way, 1, 6)];
@@ -108,6 +124,7 @@ function page(boxes, { still = false } = {}) {
     append(...pieces) { this.children.push(...pieces); }, replaceChildren(...pieces) { this.children = pieces; },
   });
   const [dim, rings, arrows, finger] = [element(), element(), element(), element(at(0, 0, 60, 72))];
+  dim.children = [element()];
   const layer = { ...element(at(0, 0, 390, 844)), offsetWidth: 390, children: [dim, rings, arrows, finger] };
   const find = selector => (boxes[selector] ?? []).map(element);
   const words = { querySelectorAll: find };
@@ -146,6 +163,18 @@ test('what the words are about is ringed, an arrow grows to it, and follows a ca
   assert.equal(p.layer.dataset.on, '');
   assert.equal(p.listeners.size, 0);
   assert.equal(p.rings.children.length + p.arrows.children.length, 0);
+});
+
+test('NEXT stays bright where it stands on the edge of the words', () => {
+  const p = page({ ...WORDS, '.a': [at(100, 200, 60, 84)] }, { still: true });
+
+  point(p.root, ['.a'], false);
+
+  // In one path the two holes would cancel out where they meet, and darken the button.
+  const holes = shade => shade.style.clipPath.match(/M(?!0 0h)/g)?.length ?? 0;
+  assert.equal(holes(p.dim), 2, 'the thing and the words');
+  assert.equal(holes(p.dim.children[0]), 1, 'NEXT, in a shade of its own');
+  point(null, [], false);
 });
 
 test('two things each get an arrow, and with less motion they are there at once', () => {

@@ -115,7 +115,7 @@ public sealed class LearnShould : UiTest
     var ace = NextTap(cut);
 
     ace.GetAttribute("data-testid").Should().Be($"card-{FirstGameScript.FirstTrick.Cards[2]}");
-    TextOf(cut.Find(".question")).Should().Be("Can you beat the Q♦\ufe0e? Tap your A♦\ufe0e.");
+    TextOf(cut.Find(".question")).Should().Be("Can you beat the Queen of ♦\ufe0e? Tap your Ace of ♦\ufe0e.");
     cut.FindAll("[data-testid=first-trick] .playing-card").Should().HaveCount(2, "the two before you have played");
     cut.FindAll("[data-testid=learn-name], [data-testid=table]").Should().BeEmpty();
     Api.Requests.Should().NotContain(r => r.PathAndQuery != "/api/usage", "nothing asks the server");
@@ -258,11 +258,16 @@ public sealed class LearnShould : UiTest
     var words = cut.Find("[data-testid=learn-words]");
     var card = words.QuerySelector("[data-testid=mini-card]")!;
     (card.GetAttribute("data-card"), card.GetAttribute("aria-label"), card.HasAttribute("data-from")).Should().Be(("QS", "Queen of spades", true));
+    TextOf(card).Should().Be("Queen of ♠\ufe0e", "a new player may not know what Q♠ is");
     words.QuerySelector(".disc")!.GetAttribute("aria-hidden").Should().Be("true", "its name follows");
 
     PlayUntil(cut, () => cut.FindAll("[data-testid=learn-words] .red-suit-words").Count > 0);
     cut.Find("[data-testid=learn-words] .red-suit-words").TextContent.Should().Be("Hearts");
   }
+
+  [Fact]
+  public void NameACardWithItsSignInSpanishToo() =>
+    Hoss.Ui.Table.CardText.NameWithSign(Card.Parse("AD"), Words.Spanish.Table).Should().Be("As de ♦\ufe0e");
 
   [Fact]
   public void ShowBothRedJacksOnTopOfTheBossSuit()

@@ -217,6 +217,14 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
           if (!near) found.push(`an arrow points at ${Math.round(x)},${Math.round(y)}, not at ${layer.dataset.looks}`);
           const l = box(arrow);
           if (l.left < -1 || l.top < -1 || l.right > innerWidth + 1 || l.bottom > innerHeight + 1) found.push(`an arrow leaves the screen: ${layer.dataset.looks}`);
+          const button = document.querySelector('[data-words] > button'), b = button && box(button);
+          if (b && l.left < b.right && l.right > b.left && l.top < b.bottom && l.bottom > b.top) {
+            const line = arrow.children[2], length = line.getTotalLength();
+            for (let at = 0; at <= length; at += 2) {
+              const p = line.getPointAtLength(at), [px, py] = [own.left + p.x * k, own.top + p.y * k];
+              if (px > b.left && px < b.right && py > b.top && py < b.bottom) { found.push('an arrow lies on NEXT'); break; }
+            }
+          }
           if (said) for (const word of said.querySelectorAll('.big')) {
             const w = box(word);
             const line = arrow.children[2], length = line.getTotalLength();
