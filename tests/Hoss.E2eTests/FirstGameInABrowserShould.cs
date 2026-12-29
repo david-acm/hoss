@@ -58,6 +58,19 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     }));
   }
 
+  /// <summary>The way every deploy's smoke test takes on a site with the flag on.</summary>
+  [Fact]
+  public async Task LetSomeoneWhoKnowsHowThroughToTheLandingPage()
+  {
+    using var flag = app.WithFlags(HossFeatures.TapAndSee);
+    await using var context = await ContextAsync(390, 844);
+    var page = await OpenAsync(context, "/", name: null);
+
+    await page.ReachTheLandingAsync();
+
+    await Assertions.Expect(page.Locator("[data-testid=learn-to-play]")).ToBeVisibleAsync();
+  }
+
   /// <summary>Every hand on one screen, and the hand with the most kinds of step on another.</summary>
   [Theory]
   [InlineData("se-safari", null, "fold", null)]
