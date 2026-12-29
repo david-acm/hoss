@@ -147,6 +147,9 @@
 }
 
 .cooldown .note {
+  padding: 2px 12px;
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);   /* solid: the table behind never crosses the words */
   color: var(--hoss-text-muted);
   font-family: var(--hoss-font-label);
   font-size: calc(13px * var(--hoss-label-scale));
@@ -158,13 +161,15 @@
   to { transform: scaleX(0); }
 }
 
-/* SEE THE HANDS: a quiet text link under the button, nothing like a second action. */
+/* SEE THE HANDS: a quiet text link under the button, nothing like a second action, on a solid ground of its own (as the
+   note above it) so the table behind never crosses the words. */
 .quiet {
   align-self: center;
   min-height: 32px;
   padding: 4px 12px;
   border: none;
-  background: var(--hoss-clear);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-surface);
   color: var(--hoss-text-muted);
   font-family: var(--hoss-font-label);
   font-weight: 600;

@@ -56,7 +56,7 @@ public sealed class ChaosPlayer : IAsyncDisposable
 
   public GameSession Session { get; }
 
-  public GameHubClient Hub { get; }
+  public ChaosHubClient Hub { get; }
 
   public SeatMemory Memory { get; }
 
@@ -291,8 +291,10 @@ public sealed class ChaosHubClient(Func<IAlbaHost> server, ILogger<GameHubClient
     options.Transports = HttpTransportType.LongPolling;
   }
 
-  /// <summary>Reconnects (and retries a failed rejoin) at once, a short beat apart, so no experiment waits on SignalR's 2-30 s schedule.</summary>
-  protected override TimeSpan RetryDelay(int retry) => TimeSpan.FromMilliseconds(50);
+  /// <summary>Reconnects (and retries a failed rejoin) a short beat apart, so no experiment waits on the app's 2-30 s schedule.</summary>
+  public TimeSpan Beat { get; set; } = TimeSpan.FromMilliseconds(50);
+
+  protected override TimeSpan RetryDelay(int retry) => Beat;
 }
 
 /// <summary>

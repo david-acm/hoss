@@ -2,11 +2,14 @@ using System.Reflection;
 using System.Security.Claims;
 using Hoss.Domain;
 using Hoss.Features.Bots;
+using Hoss.Features.LeaveGame;
 using Hoss.Features.SummaryReady;
 using Hoss.Realtime;
 using Hoss.Telemetry;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Polecat;
 using static Hoss.Domain.HossEvents;
 
@@ -18,7 +21,7 @@ public class GameHubShould
   public async Task Add_the_connection_to_the_game_group()
   {
     var groups = new RecordingGroups();
-    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System), new HubMetrics()) { Context = new Caller("conn-1"), Groups = groups };
+    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System), new HubMetrics(), NobodyAway()) { Context = new Caller("conn-1"), Groups = groups };
 
     await hub.JoinGame(4242);
 
@@ -29,7 +32,7 @@ public class GameHubShould
   public async Task Count_a_connection_from_connect_until_disconnect()
   {
     using var metrics = new HubMetrics();
-    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System), metrics) { Context = new Caller("conn-1") };
+    var hub = new GameHub(null!, new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System), new SummaryReadiness(TimeProvider.System), metrics, NobodyAway()) { Context = new Caller("conn-1") };
 
     await hub.OnConnectedAsync();
     var open = metrics.Connections;
@@ -65,7 +68,7 @@ public class GameHubShould
       StoreReturning(game),
       new ReactionThrottle(TimeProvider.System),
       new LessonHolds(TimeProvider.System),
-      new SummaryReadiness(TimeProvider.System), new HubMetrics())
+      new SummaryReadiness(TimeProvider.System), new HubMetrics(), NobodyAway())
     {
       Context = new Caller("conn-1"),
       Clients = ClientsRecording(sent),
@@ -79,6 +82,47 @@ public class GameHubShould
       && s.Args.Length == 1
       && Equals(s.Args[0], new SummaryReadyNotice(game.GameId.Value, 1)));
   }
+
+  [Fact]
+  public async Task Take_a_seats_word_for_its_page_only_with_the_seats_token()
+  {
+    var game = Lobby.Given(
+      Lobby.Created,
+      Lobby.JoinedV2(1, "Ann", Team.NorthSouth, 0, SeatToken.Hash("anns-token")),
+      new V1.BotSeated(new PlayerId(2), "Ada", Team.EastWest, new Seat(1), BotLevel.Easy));
+    var away = NobodyAway();
+    var hub = new GameHub(StoreReturning(game), new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System),
+      new SummaryReadiness(TimeProvider.System), new HubMetrics(), away) { Context = new Caller("conn-1") };
+
+    (await hub.PageShown(4242, 1, null, true)).Should().Be(PageShownOutcome.SeatTokenRequired);
+    (await hub.PageShown(4242, 1, "someone-elses", true)).Should().Be(PageShownOutcome.SeatTokenRequired);
+    (await hub.PageShown(4242, 2, null, true)).Should().Be(PageShownOutcome.NotSeated, "a bot has no page");
+    (await hub.PageShown(4242, 9, "anns-token", true)).Should().Be(PageShownOutcome.NotSeated);
+    away.Knows("conn-1", 4242, new PlayerId(1)).Should().BeFalse("nobody spoke for Ann's seat yet");
+
+    (await hub.PageShown(4242, 1, "anns-token", true)).Should().Be(PageShownOutcome.Noted);
+    away.Knows("conn-1", 4242, new PlayerId(1)).Should().BeTrue();
+
+    await hub.OnDisconnectedAsync(null);
+    away.Knows("conn-1", 4242, new PlayerId(1)).Should().BeFalse("its connection ended");
+  }
+
+  [Fact]
+  public async Task Not_take_a_page_for_open_whose_connection_ended_while_its_seat_was_looked_up()
+  {
+    var game = Lobby.Given(Lobby.Created, Lobby.JoinedV2(1, "Ann", Team.NorthSouth, 0, SeatToken.Hash("anns-token")));
+    var away = NobodyAway();
+    var hub = new GameHub(StoreReturning(game), new ReactionThrottle(TimeProvider.System), new LessonHolds(TimeProvider.System),
+      new SummaryReadiness(TimeProvider.System), new HubMetrics(), away) { Context = new Caller("conn-1", aborted: new CancellationToken(canceled: true)) };
+
+    await hub.PageShown(4242, 1, "anns-token", true);
+
+    away.Knows("conn-1", 4242, new PlayerId(1)).Should().BeFalse("nothing would ever close it");
+  }
+
+  private static AwaySeats NobodyAway() =>
+    new(new AwayTime(new ConfigurationBuilder().AddInMemoryCollection().Build(), NullLogger<AwayTime>.Instance), TimeProvider.System,
+      (_, _, _) => Task.FromResult(AwayEnd.Over), (_, _, _) => Task.CompletedTask, CancellationToken.None);
 
   private static IDocumentStore StoreReturning(HossGame? game)
   {
@@ -134,14 +178,14 @@ public class GameHubShould
       throw new NotSupportedException();
   }
 
-  private sealed class Caller(string connectionId) : HubCallerContext
+  private sealed class Caller(string connectionId, CancellationToken aborted = default) : HubCallerContext
   {
     public override string ConnectionId => connectionId;
     public override string? UserIdentifier => null;
     public override ClaimsPrincipal? User => null;
     public override IDictionary<object, object?> Items { get; } = new Dictionary<object, object?>();
     public override IFeatureCollection Features { get; } = new FeatureCollection();
-    public override CancellationToken ConnectionAborted => CancellationToken.None;
+    public override CancellationToken ConnectionAborted => aborted;
     public override void Abort() { }
   }
 }

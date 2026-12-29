@@ -151,6 +151,18 @@ public sealed class HossAppFixture : IAsyncLifetime
     return new Restore(() => config[TableLimits.BotsKey] = config[TableLimits.FriendsKey] = null);
   }
 
+  /// <summary>
+  /// How long a player may be away (docs/away.md) until the result is disposed (the local host only), as the owner would set it in
+  /// App Configuration. Off otherwise.
+  /// </summary>
+  public IDisposable WithAwaySeconds(int seconds)
+  {
+    var config = _factory?.Services.GetRequiredService<IConfiguration>()
+      ?? throw new InvalidOperationException("The time a player may be away can only be set on the local host.");
+    config[Hoss.Features.LeaveGame.AwayTime.Key] = $"{seconds}";
+    return new Restore(() => config[Hoss.Features.LeaveGame.AwayTime.Key] = "0");
+  }
+
   private sealed class Restore(Action undo) : IDisposable
   {
     public void Dispose() => undo();
@@ -219,6 +231,7 @@ public sealed class HossAppFixture : IAsyncLifetime
         {
           ["FeatureManagement:RateLimits"] = "false",
           [Hoss.Features.PlaceBid.HossAnswerTime.Key] = "0",   // no limit: the captures of an answer take longer
+          [Hoss.Features.LeaveGame.AwayTime.Key] = "0",   // a test closes pages as it likes; AwayShould switches it on
         }));
       builder.ConfigureAppConfiguration((_, config) => config.Add(flags));   // last: a test's flags win (WithFlagsAsync)
       builder.ConfigureAppConfiguration(config => config.Add(Switches));   // WithFeature
