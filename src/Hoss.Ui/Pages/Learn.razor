@@ -19,7 +19,7 @@
 
 <PageTitle>Hoss</PageTitle>
 
-@if (Flags.IsOn(HossFeatures.TapAndSee))
+@if (_open)
 {
 <div class="learn @(_scene == Scene.Table ? "at-table" : "")" data-testid="learn" data-scene="@_scene" data-step="@(_scene == Scene.Table ? _at : null)" @ref="_root">
   @if (_scene is Scene.FirstTrick or Scene.Name)
@@ -220,6 +220,7 @@
   private readonly CancellationTokenSource _gone = new();
   private readonly NextCue _nextCue = new();
 
+  private bool _open;              // the flag as the page opened: switched off meanwhile, a lesson under way still ends
   private Scene _scene = Scene.FirstTrick;
   private int _cards;              // of the first trick, on the first screen
   private int _at;                 // the step on the table
@@ -254,6 +255,7 @@
       Navigation.NavigateTo("/", replace: true);
       return;
     }
+    _open = true;
     if (string.IsNullOrWhiteSpace(Session.Name) && await Player.RecallNameAsync() is { } known)
       Session.Name = known;
     _name = Session.Name;

@@ -94,6 +94,17 @@ public sealed class LearnShould : UiTest
   }
 
   [Fact]
+  public void FinishALessonUnderWayWhenTheFlagGoesOff()
+  {
+    var cut = Opened();
+
+    cut.InvokeAsync(() => Flags.Set(new Dictionary<string, bool>()));
+
+    WinTheFirstTrick(cut);
+    cut.FindAll("[data-testid=learn-name]").Should().HaveCount(1);
+  }
+
+  [Fact]
   public void OpenOnACardToPlayAndNothingElse()
   {
     var cut = Opened();

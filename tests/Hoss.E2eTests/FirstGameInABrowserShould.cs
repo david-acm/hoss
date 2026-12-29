@@ -35,7 +35,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   [Fact]
   public async Task StartANewPlayerOnACardAndAskTheNameAfterTheWin()
   {
-    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    using var flag = app.WithFlags(HossFeatures.TapAndSee);
     await Task.WhenAll(Sizes.Select(async size =>
     {
       await using var context = await ContextAsync(size.Width, size.Height);
@@ -102,7 +102,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   [Fact]
   public async Task StandStillWithReducedMotion()
   {
-    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    using var flag = app.WithFlags(HossFeatures.TapAndSee);
     await using var context = await ContextAsync(390, 844, motion: ReducedMotion.Reduce);
     var page = await OpenAsync(context, "/how-to-play");
     await page.Locator("[data-testid=timeline-watch]").ClickAsync();
@@ -119,7 +119,7 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
   [Fact]
   public async Task PlayTheWholeTimelineOnTheHowToPlayPage()
   {
-    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    using var flag = app.WithFlags(HossFeatures.TapAndSee);
     await using var context = await ContextAsync(390, 844);
     var page = await OpenAsync(context, "/how-to-play");
     await page.Locator("[data-testid=timeline-watch]").ClickAsync();

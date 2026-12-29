@@ -311,6 +311,13 @@
   cursor: pointer;
 }
 
+.main:disabled {
+  border-color: var(--hoss-action-disabled-background);
+  background: var(--hoss-action-disabled-background);
+  color: var(--hoss-action-disabled);
+  cursor: default;
+}
+
 .quiet-link {
   min-height: 56px;
   padding: 0 18px;

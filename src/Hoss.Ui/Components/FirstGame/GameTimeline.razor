@@ -12,7 +12,7 @@
 <div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title">
   @if (_at is not { } at)
   {
-    <button type="button" class="main" data-testid="timeline-watch" @onclick="StartAsync">@T.Watch</button>
+    <button type="button" class="main" data-testid="timeline-watch" disabled="@(!_live)" @onclick="StartAsync">@T.Watch</button>
   }
   else
   {
@@ -135,6 +135,7 @@
   private ElementReference _go;
   private int _shown;   // the marbles already out before this frame: the new ones pop in one after another
   private bool _still;
+  private bool _live;   // the how-to-play page is rendered ahead of its circuit: WATCH waits for it, so no tap is lost
   private string _words = "";
   private IJSObjectReference? _script;
 
@@ -158,9 +159,13 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (firstRender && Short)
+    if (firstRender)
     {
-      await StartAsync();
+      _live = true;
+      if (Short)
+        await StartAsync();
+      else
+        StateHasChanged();
       return;
     }
     // The button a keyboard or a screen reader goes on with, as it comes: NEXT, then the one at the end.
