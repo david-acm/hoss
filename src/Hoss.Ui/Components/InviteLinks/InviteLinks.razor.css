@@ -1,4 +1,5 @@
-/* INVITE (filled) and COPY LINK (outlined) side by side under the code; COPY LINK alone where there's no share sheet. */
+/* INVITE (filled) and COPY LINK (outlined) side by side under the code, equally wide; COPY LINK alone where there's no
+   share sheet. A label too long for its half (COPIAR ENLACE on a phone) takes two lines inside the button. */
 .invite-links {
   display: flex;
   gap: 10px;
@@ -20,7 +21,8 @@
   font-family: var(--hoss-font-display);
   font-size: max(var(--hoss-display-min), calc(15px * var(--hoss-display-scale)));
   letter-spacing: .07em;
-  white-space: nowrap;
+  line-height: 1.15;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -69,6 +71,14 @@
 
   .invite svg,
   .copy svg {
+    display: none;
+  }
+}
+
+/* The largest phones have room for the icons beside the English labels, not beside COPIAR ENLACE. */
+@media (max-width: 459px) {
+  .invite:lang(es) svg,
+  .copy:lang(es) svg {
     display: none;
   }
 }
