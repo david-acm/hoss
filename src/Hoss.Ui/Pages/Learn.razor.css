@@ -397,7 +397,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--hoss-radius);
   box-shadow: var(--hoss-ring-look);
   animation: look-pulse calc(var(--hoss-motion-breathe) / 2) ease-in-out calc(var(--hoss-motion-move) * 2) 3;
 }
