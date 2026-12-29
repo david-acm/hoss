@@ -1,6 +1,6 @@
 # ADR 0004: Leaving a game, stand-in bots and coming back
 
-**Status:** accepted · 2026-12-12
+**Status:** accepted · 2026-12-12 · amended 2026-12-28: being away counts as leaving (below)
 
 ## Context
 The owner asked for "a way to abandon a game and have the host replace [the player] with a bot", and decided:
@@ -49,10 +49,32 @@ sets `Bot` to its level on the *same* `SeatedPlayer`, so it plays under the seat
   as its player.
 
 ## Consequences
-- With no person left at the table the game simply stays paused; nothing times out.
+- With no person left at the table the game simply stays paused; nothing times out there.
 - There is no authentication (as before): a request carrying the id of a seat a bot holds acts for that seat.
   The UI never sends one: the player who left sees the table without a hand and COME BACK TO YOUR SEAT.
 - UI: the table's own round "Leave game" button, beside the ⓘ in the top bar (only for a seated player in a game in
   play), asks first (STAY / LEAVE in a centred dialog; it used to be a row in the info sheet); the seat badge shows LEFT; people at the table get
   "Replace with a bot" (Easy / Medium) under it; the status line reads "<NAME> LEFT · WAITING FOR A BOT" at the
   paused move. Reopening the game URL (or the home page's way back to a game) shows COME BACK TO YOUR SEAT.
+
+## Amendment: being away counts as leaving (2026-12-28)
+
+The owner: "When a player closes the app or minimizes it for more than a few seconds the app should have him as if he left the game
+clicking the leave game button." What that means in each case, and the setting: [away.md](../away.md).
+
+- **The same leaving, not a second kind.** `LeaveGameDecider` decides and `PlayerLeft` is stored, so everything after it (the pause, the
+  stand-in, the way back, old apps, stored games) is as above. No new event, and no field that says why: the reason is a log line.
+- **The time runs on the server**, from what the pages say of themselves (`GameHub.PageShown`, with the seat's token) and from
+  their connections ending. A phone stops an app soon after it leaves the screen, so an app can't be trusted to send its own goodbye.
+- **In memory** (`AwaySeats`), like the lesson holds and the reaction throttle: one app copy (ADR 0006), and a restart must not make
+  anyone leave. Its price is that someone who closed the app just before a restart is not counted.
+- **Only seats whose page has spoken are counted.** App versions from before this never do, and keep the old behaviour.
+- **The lobby still has no leaving.** Sending the invite link means minimizing Hoss, and that must not cost a seat. A player
+  still away as the game starts has the whole time again from there.
+- **Coming back needs no tap** (the owner, asked: "Yes, automatically"), unless a bot has taken the seat: throwing it out stays the player's
+  own choice. The server does it as it hears that the page is on screen, through `ReturnToSeatDecider`, only for seats it left itself: whoever
+  tapped Leave game taps to come back. Which seats those are is in memory too, so after a restart it takes the tap.
+- **The screen stays on during a game** (the owner: "Yes, keep it on"), for up to 10 minutes without a touch, so that a phone doesn't count its
+  player out by locking itself.
+- **The leaving goes through Wolverine's outbox by hand**, not as a message of its own: the previous version would not know the message
+  during a deploy ([deploy-overlap.md](../deploy-overlap.md)).

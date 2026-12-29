@@ -30,6 +30,9 @@ public sealed class ChaosIngress(Func<IAlbaHost> server, ChaosOutage? outage = n
       return Task.FromException<HttpResponseMessage>(outage?.Refuse(request) ?? new HttpRequestException("Injected: the app is unreachable"));
     }
 
+    if (outage?.Breaks(request) == true)
+      return Task.FromException<HttpResponseMessage>(outage.Refuse(request));
+
     return SendToAsync(host, request, cancellationToken);
   }
 

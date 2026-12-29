@@ -34,6 +34,7 @@ public abstract class UiTest : BunitContext, IAsyncLifetime
     Services.AddSingleton(new ExternalLinks());   // the web: pages outside the game open a new tab
     Services.AddSingleton(new Haptics());   // the web: the browser vibrates
     Services.AddSingleton(new MotionAccess());   // the web: the browser asks for the tilt itself
+    Services.AddSingleton(new ScreenLock());   // the web: the browser keeps the screen on
     Services.AddSingleton(new Tips(webLink: new Uri("https://example.test/support")));
     Services.AddSingleton(new AppStoreListing(AppStoreListing.DefaultUrl));   // the tip link in component tests
     Services.AddScoped(_ => new ThemeService(HossThemes.All));

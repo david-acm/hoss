@@ -1,8 +1,11 @@
 using System.Net;
 using Hoss.Features.GetGame;
 using Hoss.Domain;
+using Hoss.Features.LeaveGame;
 using Hoss.WebTests.Harness;
 using Hoss.WebTests.Harness.Chaos;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
 using Wolverine.Tracking;
 using Xunit.Abstractions;
@@ -83,7 +86,7 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     using (Outage.Begin())
     {
       await Fixture.RestartAsync();
-      await Outage.RefusedConnectsAsync(4, patience: 6);   // SignalR's default schedule (0, 2, 10, 30 s) has given up
+      await Outage.RefusedConnectsAsync(4, patience: 6);   // SignalR's own reconnect would have given up
       await TrackAsync(() => bob.ReadyAsync());
     }
 
@@ -91,6 +94,71 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     await ConvergeAsync(gameId, ann);
     await HearsTheNextPushAsync(ann, bob);
     await AssertSteadyStateAsync(gameId, [ann, bob]);
+  }
+
+  [Fact]
+  public async Task Reconnect_at_once_when_the_page_is_back_on_screen_however_long_the_wait_had_to_go()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    ann.Hub.Beat = TimeSpan.FromHours(1);          // on its own it would not be back within this test
+    var heard = ann.PushesReceived;
+    using (Outage.Begin())
+    {
+      await Fixture.RestartAsync();
+      await Outage.RefusedConnectsAsync(1);
+    }
+
+    await ann.Hub.ShowPageAsync(Seeded, 1, tokens[0], shown: true);
+
+    await ann.WaitForPushesAsync(heard + 1);       // the catch-up after the rejoin
+    Outage.RefusedConnects.Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Get_live_updates_after_all_when_the_first_connection_fails()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var heard = ann.PushesReceived;
+
+    using (Outage.Begin())
+      await ann.Hub.ConnectAsync(Seeded);          // the table's page opens while the network is out
+
+    await ann.WaitForPushesAsync(heard + 1);
+    ann.HubLog.Entries.Should().Contain(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Information, "the page went on without them meanwhile");
+  }
+
+  [Fact]
+  public async Task Keep_reconnecting_when_the_network_cuts_out_in_the_middle_of_a_reconnect()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var heard = ann.PushesReceived;
+    Outage.BreakNextConnect();
+
+    await Fixture.RestartAsync();
+
+    await ann.WaitForPushesAsync(heard + 1);       // the catch-up after the rejoin
+    Outage.BrokenConnects.Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Get_live_updates_after_all_when_the_network_cuts_out_in_the_middle_of_the_first_connect()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    var heard = ann.PushesReceived;
+    Outage.BreakNextConnect();
+
+    await ann.Hub.ConnectAsync(Seeded);
+
+    await ann.WaitForPushesAsync(heard + 1);
+    Outage.BrokenConnects.Should().Be(1);
   }
 
   [Fact]
@@ -280,6 +348,56 @@ public class ConnectionsShould(ChaosAppFixture fixture, ITestOutputHelper output
     ann.Http.Exchanges.Last(e => e.Request.EndsWith("/ready")).Status.Should().Be(HttpStatusCode.OK, "the rematch seat takes the same token");
     (await ann.Memory.TokenForAsync(rematch, 1)).Should().Be(tokens[0]);
     await AssertSteadyStateAsync(rematch, [ann]);
+  }
+
+  // --- A restart is nobody's leaving (docs/away.md) ---
+
+  [Fact]
+  public async Task Tell_the_new_host_of_the_open_page_so_only_closing_it_there_leaves_the_game()
+  {
+    var tokens = await SeedAsync(Harness.Seeded.Dealt);
+    var ann = Player("Ann");
+    await ann.TakeSeatAsync(Seeded, 1, tokens[0]);
+    await ann.Hub.ShowPageAsync(Seeded, 1, tokens[0], shown: true);
+    var heard = ann.PushesReceived;
+
+    await Fixture.RestartAsync();                  // the old host ends Ann's connection; her page is still open
+    await ann.WaitForPushesAsync(heard + 1);       // the catch-up after the rejoin, which says so first
+    (await LedgerAsync(Seeded)).Count<V1.PlayerLeft>().Should().Be(0, "a stopping host takes nobody for away");
+
+    Host.Services.GetRequiredService<IConfiguration>()[AwayTime.Key] = "1";
+    await ann.Hub.DisconnectAsync();               // now she closes it
+    using var window = new CancellationTokenSource(ChaosHold.Patience);
+    while ((await LedgerAsync(Seeded)).Count<V1.PlayerLeft>() == 0)
+      await Task.Delay(100, window.Token);
+
+    (await ReadServerAsync(Seeded)).Players.Single(p => p.PlayerId == 1).Left.Should().BeTrue("the new host knew whose page it was");
+  }
+
+  [Fact]
+  public async Task Leave_once_for_a_player_away_too_long_though_the_first_tries_to_store_it_fail()
+  {
+    await SeedAsync(Harness.Seeded.Dealt);
+    var leaver = Host.Services.GetRequiredService<AwayLeaver>();
+    Commits.FailWithConcurrencyConflict(Seeded, times: 2);   // two other moves came first
+
+    await leaver.LeaveAsync(Seeded, new PlayerId(1), CancellationToken.None);
+    await leaver.LeaveAsync(Seeded, new PlayerId(1), CancellationToken.None);   // they had left already
+
+    Commits.FailuresFor(Seeded).Should().Be(2);
+    (await LedgerAsync(Seeded)).Count<V1.PlayerLeft>().Should().Be(1);
+  }
+
+  [Fact]
+  public async Task Carry_on_when_the_page_cannot_say_whether_it_is_on_screen()
+  {
+    var (gameId, ann, bob) = await LobbyAsync();
+
+    var failed = await Record.ExceptionAsync(() =>
+      ann.Hub.ShowPageAsync(gameId, ann.PlayerId!.Value, ann.Session.Token, shown: true, new CancellationToken(canceled: true)));
+
+    failed.Should().BeNull("it is said again on the next connection");
+    await AssertSteadyStateAsync(gameId, [ann, bob]);
   }
 
   // --- Arrange ---
