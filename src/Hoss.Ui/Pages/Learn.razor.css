@@ -330,7 +330,7 @@
   justify-content: center;
   position: relative;
   z-index: 5;
-  min-height: 118px;
+  min-height: 122px;   /* three rows and NEXT */
   padding: 6px 10px;
   box-sizing: border-box;
   border: 1.5px solid var(--hoss-lines);

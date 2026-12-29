@@ -32,7 +32,7 @@ public sealed partial record Words
     NoSpadesLeft = "¿No hay ♠ {p:picas} en {p=tu mano}? Puedes jugar cualquier carta.",
     CanANineWin = "¿Tu {9H=} le gana a un {KS}? Toca y mira.",
     HeartsAreBoss = "¡Le ganó! ♥ {r=Corazones} es el palo que manda.",
-    CalledTrump = "El palo que manda se llama [TRUMP]. Lo muestra el ♥ {r:corazón} {p=grande}.",
+    CalledTrump = "El palo que manda se llama [TRUMP]. Mira el ♥ {r:corazón} {p=grande}.",
     TryYourKing = "Empiezas tú. Prueba tu {KD=}.",
     TheyHaveHearts = "Todos jugaron ♥ {r:corazones}. Gana el más alto: el {AH=} de {t:Cleo}.",
     OneCardLeft = "Te queda una carta. Toca tu {KC=}.",

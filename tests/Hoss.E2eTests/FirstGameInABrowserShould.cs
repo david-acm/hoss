@@ -223,8 +223,9 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     }
     """;
 
+  /// <summary>Everything has landed. The glows' and the finger's own beat moves nothing that is measured, so it isn't waited for.</summary>
   private static Task SettledAsync(IPage page) =>
-    page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
+    page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity && !/pulse|nods|presses/.test(a.animationName ?? '')).map(a => a.finished.catch(() => null)))");
 
   private static async Task SaveAndCheckAsync(IPage page, string step, string viewport)
   {
