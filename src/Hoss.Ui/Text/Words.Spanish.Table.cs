@@ -199,6 +199,7 @@ public sealed partial record Words
       _ => "As",
     },
     CardName = (rank, suit) => $"{rank} de {SpanishSuit(suit)}",
+    CardNameWithSign = (rank, sign) => $"{rank} de {sign}",
     RightBar = ", bar derecho",
     LeftBar = ", bar izquierdo",
     RightBarMark = "D",

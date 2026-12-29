@@ -379,6 +379,9 @@ public sealed record TableWords
   /// <summary>"King of spades" (the rank's name, the suit).</summary>
   public required Func<string, Suit, string> CardName { get; init; }
 
+  /// <summary>"King of ♠" (the rank's name, the suit's sign): a card in the first game's words.</summary>
+  public required Func<string, string, string> CardNameWithSign { get; init; }
+
   public required string RightBar { get; init; }
   public required string LeftBar { get; init; }
 

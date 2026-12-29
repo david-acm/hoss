@@ -187,6 +187,7 @@ public sealed partial record Words
       _ => rank.ToString(),
     },
     CardName = (rank, suit) => $"{rank} of {suit.ToString().ToLowerInvariant()}",
+    CardNameWithSign = (rank, sign) => $"{rank} of {sign}",
     RightBar = ", right bar",
     LeftBar = ", left bar",
     RightBarMark = "R",

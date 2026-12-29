@@ -1,6 +1,6 @@
 @namespace Hoss.Ui.Components
 @* A line of the first game (Text/LessonText says its marks): its last row big, a row before it small; red words for a red
-   suit, a team's words in its colour, a card drawn small, and underlined what the finger starts from (data-from,
+   suit, a team's words in its colour, a card by its name and sign on a small card, and underlined what the finger starts from (data-from,
    hoss-first-game.js). A screen reader hears a small card by its name, and no suit twice. *@
 
 <span class="lesson-words @(Tap ? "tap" : "")" data-testid="@TestId">
@@ -12,7 +12,7 @@
         switch (part.Run)
         {
           case LessonRun.Card:
-            <span class="mini @(CardText.IsRed(part.Card!.Suit) ? "red-suit" : "")" role="img" aria-label="@CardText.Name(part.Card, W.Table)" data-from="@from" data-testid="mini-card" data-card="@part.Card">@CardText.Short(part.Card)</span>
+            <span class="mini @(CardText.IsRed(part.Card!.Suit) ? "red-suit" : "")" role="img" aria-label="@CardText.Name(part.Card, W.Table)" data-from="@from" data-testid="mini-card" data-card="@part.Card">@CardText.NameWithSign(part.Card, W.Table)</span>
             break;
           case LessonRun.Suit:
             <span class="disc @(part.Text is "♥" or "♦" ? "red-suit" : "")" aria-hidden="true">@($"{part.Text}︎")</span>

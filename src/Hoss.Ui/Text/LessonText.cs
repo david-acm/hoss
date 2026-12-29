@@ -18,7 +18,7 @@ public enum LessonRun
   /// <summary>Words about the other team, in its colour.</summary>
   Them,
 
-  /// <summary>A card, drawn small: 9♣.</summary>
+  /// <summary>A card, named on a small one: Nine of ♣.</summary>
   Card,
 
   /// <summary>A suit's sign, always just before its name.</summary>

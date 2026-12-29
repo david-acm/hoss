@@ -60,7 +60,14 @@ export function route(box, { panel, from, next, blocked, scale = 1 }) {
     // Below the words there is only a short drop, straight onto the thing.
     let x = clamp(from, box.x + Math.min(18, box.w / 2), box.x + box.w - Math.min(18, box.w / 2));
     if (next && x > next.x - 14 && x < next.x + next.w + 14 && box.w > next.w) x = from < next.x + next.w / 2 ? box.x + 22 : box.x + box.w - 22;
-    return [[x, box.y - 44], [x, box.y - 34], [x, box.y - 20], [x, box.y - 9]];
+    // From under NEXT where that hangs over the thing; with no room there, round to its side.
+    const under = next && x > next.x - 14 && x < next.x + next.w + 14 ? next.y + next.h + 4 : 0;
+    if (under > box.y - 22) {
+      const side = from < middle ? -1 : 1, edge = middle + side * box.w / 2, y = box.y + box.h / 2, out = edge + side * 46;
+      return [[out, panel.y + panel.h + 2], [out, y - 10], [edge + side * 34, y], [edge + side * 9, y]];
+    }
+    const start = Math.max(box.y - 44, under), drop = box.y - 9 - start;
+    return [[x, start], [x, start + drop * .3], [x, start + drop * .7], [x, box.y - 9]];
   }
   const top = panel.y - 2, gap = top - foot;
   if (gap < 70 * scale) return [[middle, top + 6], [middle, top], [middle, foot + 14], [middle, foot + 7]];
@@ -141,7 +148,11 @@ export function point(root, looks, tap) {
       ring.hidden = !box;
       if (box) Object.assign(ring.style, { left: `${box.x - 2}px`, top: `${box.y - 2}px`, width: `${box.w + 4}px`, height: `${box.h + 4}px` });
     });
-    if (!tap) dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3), next && wider(next, 6)].filter(Boolean), width, height);
+    if (!tap) {
+      dim.style.clipPath = allBut([...boxes.filter(Boolean).map(b => wider(b, 2)), panel && wider(panel, 3)].filter(Boolean), width, height);
+      // NEXT stands across the words' edge: in the same path the two holes would cancel out where they meet, and darken it.
+      dim.children[0].style.clipPath = allBut(next ? [wider(next, 6)] : [], width, height);
+    }
 
     const scale = panel ? clamp(panel.w / 416, .85, 1.6) : 1, cards = each(root, '.felt .playing-card').map(b => here(around([b]))).filter(Boolean);
     pointed.forEach(({ i, start }, nth) => {

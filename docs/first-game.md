@@ -24,8 +24,8 @@ The how-to-play page has the long timeline, behind WATCH.
 - **An arrow means look, the finger means tap** (the owner's pick of Dec 29, 2026). Every line names one thing: that gets a white
   glowing ring, the rest of the screen darkens, and an arrow grows to it from the underlined words, round any cards in its way.
   On a step with something to tap the finger goes to that, and another card that the words name gets an arrow.
-- **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card drawn as a small
-  card, a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
+- **The words wear the colour of what they mean**: red suits red, our team and theirs in their colours, a card by its name and
+  sign on a small card ("Ace of ♦"), a suit's sign beside its name. A black suit's name keeps the panel's light ink, where black can't be read.
 - **The words are short**, three rows on a small phone at most.
 - **Nobody is told off.** The only move on offer is a good one.
 - **Reduce Motion**: the glow stands still, the arrow and the finger are there at once, and the timeline turns into still pictures.

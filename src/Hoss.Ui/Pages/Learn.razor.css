@@ -51,7 +51,8 @@
   min-height: 86px;
 }
 
-.question ::deep .big { font-size: clamp(22px, 7vw, 30px); }
+/* Two rows on a phone, the cards' names in full: a third would run into the arrow below. */
+.question ::deep .big { font-size: clamp(18px, 5.5vw, 30px); }
 
 .strip {
   --card-w: min(68px, calc((100vw - 84px) / 4), calc(100dvh * .1));
@@ -373,12 +374,15 @@
 
 .pointing:not([data-on="look"], [data-on="tap"]) { visibility: hidden; }
 
-.dim {
+/* Two layers, each with holes of its own: NEXT's lies across the edge of the words'. */
+.dim,
+.dim > span {
   position: absolute;
   inset: 0;
-  background: var(--hoss-scrim);
-  opacity: 0;
 }
+
+.dim { opacity: 0; }
+.dim > span { background: var(--hoss-scrim); }
 
 .pointing[data-on="look"] .dim {
   opacity: .8;
@@ -694,12 +698,17 @@
 /* Short phones (an iPhone SE, a phone in Safari): the words and the hand take less, so the felt keeps its cards. */
 @media (max-height: 700px) {
   .opening { padding-top: calc(8px + 44px + 4px); gap: 6px; }
-  .question { min-height: 76px; }
+  .question { min-height: 104px; }
   .strip { padding: 26px 8px 8px; }
   .top { min-height: 54px; }
   .coach { min-height: 104px; padding: 4px 8px; }
   .with-next { padding-bottom: 32px; }
   .with-next > .main.next { bottom: -11px; }
+
+  /* NEXT wholly in its place, so the arrow to the cards starts below it. */
+  .question.with-next { padding-bottom: 54px; }
+  .question.with-next > .main.next { bottom: 0; }
+
   .hand-row { min-height: calc(var(--hand-card-w) * 1.4 + 30px); }
   .hand-row ::deep .hand { padding-top: 22px; }
   .actions { padding: 6px 2px 8px; }
