@@ -718,7 +718,7 @@ fails when a report is missing, near-empty, or lacks an assembly from the Includ
 tests/scripts/coverage.sh` (`FAST=1` skips WebTests/Docker, `FAIL_UNDER=80` overrides; reports in `coverage-report/`).
 
 The separate **`e2e`** job in the same workflow runs `tests/Hoss.E2eTests` (`--filter Category=E2E`) in
-parallel with build/test, in five shards (each its own host, SQL Server container and Chromium), so it never
+parallel with build/test, in six shards (each its own host, SQL Server container and Chromium), so it never
 lengthens that loop. It installs Chromium with the Playwright
 package's own `playwright.ps1` (cached per Playwright version, alongside NuGet), leaves
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` unset so the fixture uses that download, and on every run uploads

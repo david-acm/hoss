@@ -609,7 +609,7 @@ jobs:
 
   e2e:
     name: E2E (Playwright, ${{ matrix.shard }})
-    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Five shards, each with
+    # Parallel to build-test (it needs only `changes` and the SQL Server image), so the browser tests never lengthen the main loop. Six shards, each with
     # its own host, SQL Server container and Chromium; the classes are balanced by their measured time on CI, and
     # tests/scripts/test-shards.sh (Build & test) fails when an E2E class is in no shard or in two.
     needs: [changes, sql-image]
@@ -627,14 +627,16 @@ jobs:
           # The heaviest: ButtonCornersShould 204, PhoneFitShould 186, LearnToPlayShould 153, ChristmasShould 105.
           - shard: 1   # ~364 s
             e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould SecurityPolicyShould SharedLinkShould
-          - shard: 2   # ~338 s + ~100 s for FirstGameInABrowserShould
-            e2e_classes: FirstGameInABrowserShould ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould WordsFitShould
+          - shard: 2   # ~338 s
+            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould WordsFitShould
           - shard: 3   # ~341 s
             e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould
           - shard: 4   # ~341 s
             e2e_classes: LearnToPlayShould SpanishTableShould DevicesShould QuickReactionsShould
           - shard: 5   # ~346 s, + DealPacingShould (~18 s) when it isn't quarantined
             e2e_classes: GreetingShould FamilyInviteShould CelebrationsShould TablesFullShould FeedbackShould WhatsNewShould SeriesAndHandsShould DesktopShould BiddingShould TrumpShould HossSwapShould MusicShould EarlyPickShould DealPacingShould
+          - shard: 6   # the first game keeps a reader's pace (a hand takes up to 95 s), which no other shard has room for
+            e2e_classes: FirstGameInABrowserShould
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true

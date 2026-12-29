@@ -58,22 +58,16 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     }));
   }
 
+  /// <summary>Every hand on one screen, and the hand with the most kinds of step on another.</summary>
   [Theory]
-  [InlineData("se-safari")]
-  [InlineData("mobile", "es")]
-  [InlineData("ipad")]
-  public async Task PlayEveryHandByItsOneGlowingControl(string screen, string? language = null)
+  [InlineData("se-safari", null, "fold", null)]
+  [InlineData("mobile", "es", "ipad-sideways", null)]
+  [InlineData("ipad", null, "fold", "es")]
+  public async Task PlayEveryHandByItsOneGlowingControl(string screen, string? language, string another, string? itsLanguage)
   {
     using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
-    var size = Sizes.Single(s => s.Name == screen);
-    await Task.WhenAll(Enumerable.Range(1, 4).Select(hand => PlayTheHandAsync(hand, size, language)));
-  }
-
-  [Fact]
-  public async Task FitTheOtherScreensToo()
-  {
-    using var flag = app.WithFeature(HossFeatures.TapAndSee);
-    await Task.WhenAll(new[] { "fold", "ipad-sideways" }.Select(name => PlayTheHandAsync(2, Sizes.Single(s => s.Name == name), null)));
+    await Task.WhenAll(Enumerable.Range(1, 4).Select(hand => PlayTheHandAsync(hand, Sizes.Single(s => s.Name == screen), language))
+      .Append(PlayTheHandAsync(2, Sizes.Single(s => s.Name == another), itsLanguage)));
   }
 
   private async Task PlayTheHandAsync(int hand, (string Name, int Width, int Height) size, string? language)
