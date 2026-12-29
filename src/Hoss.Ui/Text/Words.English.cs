@@ -125,6 +125,7 @@ public sealed partial record Words
       CodeUnreachable = "Can't reach the game server. Try again.",
       Greetings = new()
       {
+        Welcome = n => $"Pull up a chair, {n}.",
         Morning = [n => $"A morning game, {n}?", n => $"Coffee and cards, {n}?"],
         Afternoon = [n => $"An afternoon game, {n}?"],
         Evening = [n => $"An evening game, {n}?"],

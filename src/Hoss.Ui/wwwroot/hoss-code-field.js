@@ -13,6 +13,14 @@
 // the field starts where it was (--code-from, a translate) and settles into its new place by the CSS animation
 // (`data-code-motion` on the landing: `up`, or `back` as the field lets go and the rest of the landing fades back in).
 // With prefers-reduced-motion the CSS fades it in place instead. A desktop's landing never changes, so nothing moves.
+//
+// It also minds the name field: a way in tapped without a name points at it (Home.razor's NamedAsync), and a phone opens
+// its keyboard only for a focus given within the tap. The server's comes too late for that, so this gives it here first.
+// With a game to go back to (`resuming`) the page asks about that game first, so the field waits.
+
+// What becomes of a name once it is submitted is hoss-name-field.js's, watched along with the code field.
+
+import { watchName } from './hoss-name-field.js';
 
 const pages = new WeakMap();
 
@@ -58,8 +66,16 @@ export function watch(landing) {
     landing.dataset.codeMotion = now ? 'up' : 'back';
   };
 
+  const askForTheName = e => {
+    if (landing.classList.contains('resuming') || !e.target.closest('.tile, .learn-link')) return;
+    const name = landing.querySelector('#name');
+    if (name && !name.value.trim()) name.focus();
+  };
+
+  const letGoOfTheName = watchName(landing);
   const observer = new MutationObserver(changed);
   observer.observe(landing, { attributes: true, attributeFilter: ['class'] });
+  landing.addEventListener('click', askForTheName);
   field.addEventListener('focusin', note);
   field.addEventListener('focusout', note);
   field.addEventListener('animationend', done);
@@ -76,7 +92,9 @@ export function watch(landing) {
   landing.dataset.codeWatched = '';   // ready (the E2E tests wait for it before they tap)
 
   pages.set(landing, () => {
+    letGoOfTheName();
     observer.disconnect();
+    landing.removeEventListener('click', askForTheName);
     field.removeEventListener('focusin', note);
     field.removeEventListener('focusout', note);
     field.removeEventListener('animationend', done);

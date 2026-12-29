@@ -87,9 +87,9 @@ public sealed class TypingAboveTheKeyboardShould : UiTest
   {
     JSInterop.Setup<string?>("localStorage.getItem", PlayerMemory.NameKey).SetResult("Dee");
     var cut = Render<Home>();
-    cut.WaitForElement("[data-testid=greeting]").Click();
+    cut.WaitForElement("[data-testid=greeting]");
 
-    cut.WaitForElement("[data-testid=name-block]").FocusIn();
+    cut.Find("[data-testid=name-block]").FocusIn();
 
     LandingClass(cut).Should().Contain("typing-name");
     cut.Find("[data-testid=name-block]").FocusOut();
