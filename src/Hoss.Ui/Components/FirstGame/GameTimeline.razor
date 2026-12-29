@@ -1,0 +1,285 @@
+@namespace Hoss.Ui.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject TimeProvider Clock
+@using System.Globalization
+@using Hoss.Ui.FirstGame
+@* The game as marbles on a timeline: a lane a player, a marble a move, left to right; under the lanes, what comes of each
+   column; and at the end the line bends into a ring, a lap a hand (FirstGame/TimelineScript). Short: the recap after the first
+   game's first hand, which plays by itself and ends on HAND 2. Whole (the how-to-play page): it starts on WATCH.
+   With reduced motion nothing plays by itself: NEXT steps through the same moments as still pictures. *@
+
+<div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title">
+  @if (_at is not { } at)
+  {
+    <button type="button" class="main" data-testid="timeline-watch" @onclick="StartAsync">@T.Watch</button>
+  }
+  else
+  {
+    var frame = Frames[at];
+    <div class="board" aria-hidden="true">
+      @if (frame.Ring is { } ring)
+      {
+        <div class="ring-side" @key="@("ring")">
+          <svg class="ring" viewBox="0 0 240 240">
+            <circle class="track" cx="120" cy="120" r="96" />
+            @foreach (var (marble, i) in Results.Select((m, i) => (m, i)))
+            {
+              var angle = Math.Tau * (i + 1) / (Results.Count + 1) - Math.PI / 2;
+              <circle class="pip @(marble.Ours == true ? "us" : "them")" cx="@N(120 + 96 * Math.Cos(angle))" cy="@N(120 + 96 * Math.Sin(angle))" r="9" />
+            }
+            <g class="runner" style="@($"--laps: {ring.Laps - 1}")"><circle cx="120" cy="24" r="13" /></g>
+          </svg>
+          <span class="ring-words">
+            <span class="ring-small">@T.Hand</span>
+            <span class="ring-hand" data-testid="timeline-hand">@ring.Hand</span>
+            @if (!ring.Full)
+            {
+              <span class="ring-small">@T.OfFour</span>
+            }
+          </span>
+          <div class="scores">
+            @foreach (var (us, points) in new[] { (true, ring.Us), (false, ring.Them) })
+            {
+              <span class="score @(us ? "us" : "them")">
+                <span class="who"><TeamMarker Us="us" />@(us ? W.Table.UsShort : W.Table.ThemShort)</span>
+                <span class="bar @(ring.Full ? "to-31" : "")"><span class="fill" style="@($"--part: {N(Math.Clamp(points / (ring.Full ? 31d : 24d), 0, 1))}")"></span></span>
+                <span class="points">@(points < 0 ? $"−{-points}" : $"{points}")@if (us && ring.Won)
+                  {
+                    <Crown />
+                  }</span>
+              </span>
+            }
+          </div>
+        </div>
+      }
+      else
+      {
+        <div class="lanes" @key="@("lanes")">
+          @foreach (var lane in Lanes)
+          {
+            <span class="name" style="@($"--row: {(int)lane}")">@(lane == TimelineLane.Result ? T.Result : lane == TimelineLane.You ? T.You : lane.ToString())</span>
+          }
+          <div class="window">
+            <svg class="time" viewBox="0 0 640 330" style="@($"--pan: {Pan(frame)}")">
+              @foreach (var lane in Lanes)
+              {
+                <line class="@(lane == TimelineLane.Result ? "result" : "")" x1="0" x2="640" y1="@Y(lane)" y2="@Y(lane)" />
+              }
+              @foreach (var (marble, i) in TimelineScript.Marbles.Take(frame.Marbles).Select((m, i) => (m, i)))
+              {
+                <g transform="translate(@X(marble.Column) @Y(marble.Lane))" @key="i">
+                  <g class="marble @ClassOf(marble, frame)" style="@($"--i: {Math.Max(0, i - _shown)}")">
+                    <circle r="@(marble.Column == 9 ? 27 : 22)" />
+                    <ellipse class="shine" cx="-7" cy="-11" rx="8" ry="5" />
+                    @if (marble.Card is { } card)
+                    {
+                      @Label(CardText.Rank(card.Rank), "card", -1, 7, "end")
+                      <g transform="translate(-1 -8)"><SuitIcon Suit="card.Suit" Size="16" /></g>
+                    }
+                    else if (marble.Suit is { } suit)
+                    {
+                      <g transform="translate(-12 -12)"><SuitIcon Suit="suit" Size="24" /></g>
+                    }
+                    else if (marble.Text is { } text)
+                    {
+                      @Label(text, null, 0, 8)
+                    }
+                    else
+                    {
+                      <circle class="dot" r="6" />
+                    }
+                  </g>
+                  @if (marble.First)
+                  {
+                    @Label(T.First, "first", 0, -27)
+                  }
+                </g>
+              }
+              @if (frame.Broken)
+              {
+                <g transform="translate(@(X(9) + 62) @Y(TimelineLane.Result))"><g class="marble broken"><circle r="27" />@Label("−3", null, 0, 8)</g></g>
+              }
+            </svg>
+          </div>
+          @if (frame.Operator is { } by)
+          {
+            <span class="operator">@(by == TimelineOperator.HighestPromise ? T.HighestPromise : T.BestCardWins)</span>
+          }
+        </div>
+      }
+    </div>
+    <div class="says" role="status" aria-live="polite" data-testid="timeline-words"><LessonWords Text="@_words" /></div>
+    @if (Over)
+    {
+      <button type="button" class="main" data-testid="timeline-done" data-coach="focus" @ref="_go" @onclick="DoneAsync">@(Short ? T.SecondHand : T.Again)</button>
+    }
+    else if (_still)
+    {
+      <button type="button" class="main" data-testid="timeline-next" data-coach="focus" @ref="_go" @onclick="NextStill">@T.Next</button>
+    }
+    else if (Short)
+    {
+      <button type="button" class="quiet-link" data-testid="timeline-skip" @onclick="DoneAsync">@T.Skip</button>
+    }
+  }
+</div>
+
+@code {
+  private static readonly TimelineLane[] Lanes = Enum.GetValues<TimelineLane>();
+  private static readonly IReadOnlyList<TimelineMarble> Results = [.. TimelineScript.Marbles.Where(m => m is { Lane: TimelineLane.Result, Text: null })];
+
+  private readonly CancellationTokenSource _gone = new();
+  private int? _at;
+  private int? _focusedAt;
+  private ElementReference _go;
+  private int _shown;   // the marbles already out before this frame: the new ones pop in one after another
+  private bool _still;
+  private string _words = "";
+  private IJSObjectReference? _script;
+
+  /// <summary>The page's words.</summary>
+  [CascadingParameter]
+  public Words W { get; set; } = Words.English;
+
+  /// <summary>The recap inside the first game: one hand, then on to the next.</summary>
+  [Parameter]
+  public bool Short { get; set; }
+
+  /// <summary>The recap was watched, or skipped.</summary>
+  [Parameter]
+  public EventCallback OnDone { get; set; }
+
+  private TimelineWords T => W.FirstGame.Timeline;
+
+  private IReadOnlyList<TimelineFrame> Frames => Short ? TimelineScript.Short : TimelineScript.Whole;
+
+  private bool Over => _at == Frames.Count - 1;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender && Short)
+    {
+      await StartAsync();
+      return;
+    }
+    // The button a keyboard or a screen reader goes on with, as it comes: NEXT, then the one at the end.
+    if (_script is not null && _at is { } at && at != _focusedAt && (Over || _still))
+    {
+      _focusedAt = at;
+      await Focusing.TryAsync(_go);
+    }
+  }
+
+  private async Task StartAsync()
+  {
+    _still = await WantsStillAsync();
+    Show(0);
+    StateHasChanged();
+    if (!_still)
+      _ = PlayAsync();
+  }
+
+  private async Task PlayAsync()
+  {
+    while (!Over)
+    {
+      var frame = Frames[_at!.Value];
+      try
+      {
+        await Task.Delay(frame.Pause > TimeSpan.Zero ? frame.Pause : TimelineScript.ReadingTime(_words), Clock, _gone.Token);
+      }
+      catch (OperationCanceledException)
+      {
+        return;
+      }
+      Show(_at.Value + 1);
+      await InvokeAsync(StateHasChanged);
+    }
+  }
+
+  private void Show(int at)
+  {
+    _shown = _at is { } before && at > before ? Frames[before].Marbles : 0;
+    _at = at;
+    if (Frames[at].Line is { } line)
+      _words = line(T);
+  }
+
+  /// <summary>NEXT, without motion: on to the last picture under the next words.</summary>
+  private void NextStill()
+  {
+    var at = _at!.Value + 1;
+    if (Frames[at].Line is { } line)
+      _words = line(T);
+    while (at + 1 < Frames.Count && Frames[at + 1].Line is null)
+      at++;
+    (_shown, _at) = (Frames[at].Marbles, at);
+  }
+
+  private Task DoneAsync() => Short ? OnDone.InvokeAsync() : StartAsync();
+
+  private async Task<bool> WantsStillAsync()
+  {
+    try
+    {
+      _script ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Hoss.Ui/hoss-first-game.js");
+      return await _script.InvokeAsync<bool>("reducedMotion");
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      return false;
+    }
+  }
+
+  private static int X(int column) => 34 + column * 62;
+
+  private static int Y(TimelineLane lane) => lane == TimelineLane.Result ? 294 : 40 + (int)lane * 54;
+
+  /// <summary>How far the time has moved on, so the newest column is in the window with a few before it.</summary>
+  private static int Pan(TimelineFrame frame) =>
+    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 3);
+
+  private static string ClassOf(TimelineMarble marble, TimelineFrame frame)
+  {
+    // The best of a column is lit, and the other cards of its trick fade, once its result is out.
+    var settled = TimelineScript.Marbles.Take(frame.Marbles).Any(m => m.Lane == TimelineLane.Result && m.Column == marble.Column);
+    return string.Join(' ', new[]
+    {
+      marble.Lane == TimelineLane.Result ? (marble.Ours == true ? "us" : "them") : marble.Column == 0 ? "dealt" : null,
+      marble.Text == "–" ? "pass" : null,
+      (marble.Card?.Suit ?? marble.Suit) is { } suit ? (CardText.IsRed(suit) ? "suit-red" : "suit-black") : null,
+      settled && marble.Best ? "best" : settled && marble.Card is not null ? "beaten" : null,
+    }.Where(c => c is not null));
+  }
+
+  /// <summary>An SVG text element: in Razor code its tag would be read as Razor's own.</summary>
+  private static RenderFragment Label(string text, string? css, int x, int y, string anchor = "middle") => builder =>
+  {
+    builder.OpenElement(0, "text");
+    builder.AddAttribute(1, "class", css);
+    builder.AddAttribute(2, "x", x);
+    builder.AddAttribute(3, "y", y);
+    builder.AddAttribute(4, "text-anchor", anchor);
+    builder.AddContent(5, text);
+    builder.CloseElement();
+  };
+
+  private static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+  public async ValueTask DisposeAsync()
+  {
+    await _gone.CancelAsync();
+    _gone.Dispose();
+    if (_script is null)
+      return;
+    try
+    {
+      await _script.DisposeAsync();
+    }
+    catch (Exception e) when (e is JSDisconnectedException or JSException or TaskCanceledException)
+    {
+      // The page is gone, and the script with it.
+    }
+  }
+}

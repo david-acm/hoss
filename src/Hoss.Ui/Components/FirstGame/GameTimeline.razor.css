@@ -1,0 +1,353 @@
+/* The game as marbles on a timeline (GameTimeline.razor). The board keeps one height through every frame, so the words and
+   the button under it never move. */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  color: var(--hoss-text);
+}
+
+/* The recap inside the lesson takes the table's place: the whole screen under the corner bar. */
+.timeline.short {
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+
+.board {
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 400 / 372;
+  max-height: 58dvh;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-large);
+  background: var(--hoss-surface);
+  container-type: size;
+  overflow: hidden;
+}
+
+.lanes {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* The drawing is 330 units high: a lane is where its marbles are (GameTimeline.Y), in shares of the board. */
+.name {
+  position: absolute;
+  left: 0;
+  top: calc((40 + var(--row) * 54) / 330 * 88.7%);
+  width: 19%;
+  translate: 0 -50%;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: clamp(12px, 4.2cqw, 20px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name[style*="--row: 4"] {
+  top: calc(294 / 330 * 88.7%);
+  font-size: clamp(11px, 3.2cqw, 16px);
+  letter-spacing: .03em;
+  color: var(--hoss-text-muted);
+}
+
+.window {
+  position: absolute;
+  left: 20%;
+  right: 0;
+  top: 0;
+  height: 88.7%;
+  overflow: hidden;
+}
+
+/* 330 units over the window's height; one column is 62 of them. */
+.time {
+  display: block;
+  height: 100%;
+  width: auto;
+  overflow: visible;
+  transform: translateX(calc(var(--pan) * -62 / 640 * 100%));
+  transition: transform var(--hoss-motion-scene) var(--hoss-motion-ease-out);
+}
+
+.time line {
+  stroke: var(--hoss-lines);
+  stroke-width: 2;
+}
+
+.time line.result {
+  stroke: var(--hoss-primary);
+}
+
+.time ::deep text {
+  fill: currentcolor;
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 22px;
+}
+
+.time ::deep text.card {
+  font-size: 20px;
+  letter-spacing: -.04em;
+}
+
+.time ::deep text.first {
+  fill: var(--hoss-text-muted);
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+
+.marble {
+  color: var(--hoss-suit-black);
+  animation: marble-in var(--hoss-motion-pop) var(--hoss-motion-ease-spring) calc(var(--i) * var(--hoss-motion-deal-step) * 2) backwards;
+  transition: opacity var(--hoss-motion-scene) linear;
+}
+
+.marble > circle {
+  fill: var(--hoss-card-face);
+  stroke: var(--hoss-brass-edge);
+  stroke-width: 1.5;
+}
+
+.marble .shine {
+  fill: var(--hoss-text);
+  opacity: .35;
+}
+
+.marble.suit-red { color: var(--hoss-suit-red); }
+
+.marble.dealt > circle:first-child {
+  fill: var(--hoss-suit-red);
+}
+
+.marble.dealt { color: var(--hoss-text); }
+
+.marble.pass { opacity: .55; }
+
+.marble.beaten { opacity: .38; }
+
+.marble.best > circle:first-child {
+  stroke: var(--hoss-primary);
+  stroke-width: 5;
+}
+
+/* What comes of a column, in its team's colour and mark: a dot for us, a ring for them. */
+.marble.us,
+.marble.them { color: var(--hoss-surface); }
+
+.marble.us > circle:first-child { fill: var(--hoss-team-us); }
+.marble.them > circle:first-child { fill: var(--hoss-team-them); }
+.marble.us > .dot { fill: var(--hoss-surface); stroke: none; }
+.marble.them > .dot { fill: none; stroke: var(--hoss-surface); stroke-width: 4; }
+
+.marble.broken { color: var(--hoss-text); }
+.marble.broken > circle { fill: var(--hoss-error); }
+
+.operator {
+  position: absolute;
+  right: 0;
+  left: 20%;
+  top: calc(247 / 330 * 88.7%);
+  translate: 0 -50%;
+  padding: 1px 8px;
+  border: 1.5px solid var(--hoss-primary);
+  border-radius: var(--hoss-radius-pill);
+  background: var(--hoss-raised);
+  color: var(--hoss-primary);
+  font-family: var(--hoss-font-label);
+  font-weight: 700;
+  font-size: clamp(11px, 3.4cqw, 17px);
+  letter-spacing: .06em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The ring: a lap is a hand. */
+.ring-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  animation: ring-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
+}
+
+.ring {
+  height: 68cqh;
+  max-width: 100%;
+}
+
+.ring circle.track {
+  fill: none;
+  stroke: var(--hoss-brass-edge);
+  stroke-width: 5;
+}
+
+.ring .pip {
+  stroke: var(--hoss-surface);
+  stroke-width: 3;
+}
+
+.ring .pip.us { fill: var(--hoss-team-us); }
+.ring .pip.them { fill: var(--hoss-team-them); }
+
+.runner {
+  transform: rotate(calc(var(--laps) * 360deg));
+  transform-origin: 120px 120px;
+  transition: transform calc(var(--hoss-motion-scene) * 2) ease-in-out;
+}
+
+.runner circle {
+  fill: var(--hoss-primary);
+  stroke: var(--hoss-text);
+  stroke-width: 2;
+}
+
+.ring-words {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 34cqh;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ring-small {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .08em;
+  color: var(--hoss-text-muted);
+}
+
+.ring-hand {
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(46px * var(--hoss-display-scale)));
+  line-height: 1;
+}
+
+.scores {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: 72px 1fr 62px;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.score.us { color: var(--hoss-team-us); }
+.score.them { color: var(--hoss-team-them); }
+
+.who,
+.points {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.points { font-size: 19px; }
+
+.bar {
+  height: 13px;
+  overflow: hidden;
+  border: 1.5px solid var(--hoss-lines);
+  border-radius: var(--hoss-radius-pill);
+}
+
+/* A full game: the bar's far end is 31. */
+.bar.to-31 { border-right: 4px solid var(--hoss-text); }
+
+.fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--part));
+  transform-origin: left;
+  transition: transform var(--hoss-motion-count) var(--hoss-motion-ease-out);
+}
+
+.us .fill { background: var(--hoss-team-us); }
+.them .fill { background: var(--hoss-team-them); }
+
+.says {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 560px;
+  min-height: 92px;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+
+.main {
+  width: min(100%, 420px);
+  min-height: 56px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--hoss-brass-edge);
+  border-radius: var(--hoss-radius);
+  background: var(--hoss-brass-face);
+  box-shadow: var(--hoss-brass-bevel), var(--hoss-card-shadow);
+  color: var(--hoss-primary-contrast);
+  font-family: var(--hoss-font-display);
+  font-size: max(var(--hoss-display-min), calc(17px * var(--hoss-display-scale)));
+  letter-spacing: .07em;
+  cursor: pointer;
+}
+
+.quiet-link {
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  background: var(--hoss-clear);
+  color: var(--hoss-primary);
+  font-family: var(--hoss-font);
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.main:focus-visible,
+.quiet-link:focus-visible {
+  outline-width: 3px;
+  outline-style: solid;
+  outline-color: var(--hoss-text);
+  outline-offset: 2px;
+}
+
+@keyframes marble-in {
+  from { transform: scale(.1); opacity: 0; }
+}
+
+@keyframes ring-in {
+  from { transform: scale(.9); opacity: 0; }
+}
+
+/* Still pictures: NEXT steps through them (GameTimeline.razor). */
+@media (prefers-reduced-motion: reduce) {
+  .marble,
+  .ring-side { animation: none; }
+
+  .time,
+  .marble,
+  .runner,
+  .fill { transition: none; }
+}

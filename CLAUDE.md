@@ -542,6 +542,9 @@ anything legal still plays. `Components/Coach/CoachBubble` draws the step in its
 progress, reports each step once as a `Coach<Tip>` usage event and, while the ladder covers the felt, holds the bots
 (the lesson hold, below). SKIP is always on screen; SKIP or PLAY ON (after the hand is scored) drop `learn` and the
 game plays on as normal. Nothing is remembered: every LEARN TO PLAY starts the full lesson (owner decision).
+**The first game** (`TapAndSee` flag, [docs/first-game.md](docs/first-game.md)) takes its place when on: a new player starts at
+`/learn` on four scripted hands (`FirstGame/`, data on the device), one glowing thing to tap a step; a changed hand or step must
+still pass `FirstGameShould`, which plays it through the deciders.
 **Card motion** comes from comparing the previous view with the new one,
 never from new server events: `TrickArea` (with `Moving`) marks a card new on the felt `data-arrive-from`
 (its player's side) and keeps a trick just taken as a layer marked `data-collect-to` (the winner's side), held

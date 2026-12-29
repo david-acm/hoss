@@ -26,6 +26,13 @@ public static class HossFeatures
   // New: off until switched on (each wired by its own change).
 
   public const string LearnMode = nameof(LearnMode);
+
+  /// <summary>
+  /// The first game (Pages/Learn, docs/first-game.md): a new player's first screen is a card to play, then four scripted
+  /// hands with one thing to tap at a time. Off: new players land on the landing page as before, and LEARN TO PLAY is
+  /// <see cref="LearnMode"/>'s.
+  /// </summary>
+  public const string TapAndSee = nameof(TapAndSee);
   public const string BidHint = nameof(BidHint);
   public const string QuickReactions = nameof(QuickReactions);
   public const string Series = nameof(Series);
@@ -74,6 +81,7 @@ public static class HossFeatures
     [Music] = true,
     [Christmas] = true,
     [LearnMode] = false,
+    [TapAndSee] = false,
     [BidHint] = false,
     [QuickReactions] = false,
     [Series] = false,

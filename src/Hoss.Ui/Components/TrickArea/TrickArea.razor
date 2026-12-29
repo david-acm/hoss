@@ -121,6 +121,10 @@
   [Parameter]
   public bool Overlay { get; set; }
 
+  /// <summary>How much longer than usual a taken trick is held (the first game's beginner is still reading who won it).</summary>
+  [Parameter]
+  public TimeSpan Linger { get; set; }
+
   /// <summary>The trick on the table is shown, unless it is the taken trick already gathered to its winner.</summary>
   private bool ShowMain => !Overlay && !(Dimmed && _collectedKey is not null && _collectedKey == TakenKey);
 
@@ -178,7 +182,7 @@
     if (started)
     {
       // The hand's last trick (the table already on the hand's end) stays a second longer than the others.
-      _collectDelay = landed + motion.Hold + (Overlay ? CardMotion.LastTrickLinger : TimeSpan.Zero);
+      _collectDelay = landed + motion.Hold + Linger + (Overlay ? CardMotion.LastTrickLinger : TimeSpan.Zero);
       _collectEnds = now + _collectDelay + motion.Collect;
     }
 

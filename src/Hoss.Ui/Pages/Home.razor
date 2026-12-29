@@ -13,6 +13,7 @@
 @inject PlayerMemory Player
 @inject Greeter Greeter
 @inject Tips Tips
+@inject FirstVisit Visit
 
 <PageTitle>Hoss</PageTitle>
 
@@ -22,7 +23,7 @@
 
 @* full-sign: the sign keeps its full size, with or without a game to go back to (the owner's slim strip); the phone
    rules that size it carry the class, so they outweigh the page's other states (the new notes' card) as before. *@
-<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.New.Count > 0 ? "news-shown" : "") @(_showAppStore ? "has-app-store" : "") @TypingClass" @ref="_landing">
+<div class="landing full-sign @(_resume is null ? "" : "resuming") @(_news.New.Count > 0 ? "news-shown" : "") @(_showAppStore ? "has-app-store" : "") @TypingClass @(_settling ? "settling" : "")" @ref="_landing">
   <h1 class="logo"><Logo /></h1>
   <p class="tagline">@W.Landing.Tagline</p>
 
@@ -154,7 +155,7 @@
       }
     </div>
 
-    @if (Flags.IsOn(HossFeatures.LearnMode) && _codeError is null)
+    @if ((Flags.IsOn(HossFeatures.LearnMode) || Flags.IsOn(HossFeatures.TapAndSee)) && _codeError is null)
     {
       @* LEARN TO PLAY (owner decision 1): a quiet link, not a third tile. A code's error takes its line for the moment,
          so the page never grows past the screen; the link is back as the code changes. *@
@@ -269,6 +270,8 @@
   {
     _news = new LandingNews(Notes, Flags, SeenNotes);
     Flags.Changed += OnFlagsChanged;
+    if (await WentToTheFirstGameAsync())
+      return;
     await RecallTheGameAsync();
     if (await Player.RecallNameAsync() is { } name)
     {
@@ -282,9 +285,35 @@
       await _news.RecallAsync();
   }
 
-  /// <summary>A flag switched on can bring a note (and the card) in; switched off, take it away.</summary>
-  private void OnFlagsChanged() => _ = InvokeAsync(() =>
+  /// <summary>A new player is on the way to the first game, or may be: the landing stays blank, so it never flashes by.</summary>
+  private bool _settling;
+
+  /// <summary>
+  /// A new player starts on the first game (Pages/Learn, the TapAndSee flag): this device remembers no name and no seat, and they
+  /// haven't said this visit that they know how to play.
+  /// </summary>
+  private async Task<bool> WentToTheFirstGameAsync()
   {
+    if (!Flags.IsOn(HossFeatures.TapAndSee) || Visit.KnowsHow || !string.IsNullOrWhiteSpace(Session.Name) || _code.Length > 0)
+      return false;
+    _settling = true;
+    if (await Player.RecallNameAsync() is null && await Memory.RecallAsync() is null)
+    {
+      Navigation.NavigateTo("/learn", replace: true);
+      return true;
+    }
+    _settling = false;
+    return false;
+  }
+
+  /// <summary>
+  /// A flag switched on can bring a note (and the card) in; switched off, take it away. The iOS app reads its flags after the
+  /// first paint, so a new player's way to the first game can open here too.
+  /// </summary>
+  private void OnFlagsChanged() => _ = InvokeAsync(async () =>
+  {
+    if (_settling || await WentToTheFirstGameAsync())
+      return;
     _news.Find();
     StateHasChanged();
   });
@@ -529,9 +558,14 @@
     return OpenAsync(() => Tables.WithBotsAsync(level), again: () => PlayWithBotsAsync(level));
   }
 
-  /// <summary>LEARN TO PLAY.</summary>
+  /// <summary>LEARN TO PLAY: the first game, which needs no name and no table; or, without its flag, the coached hand.</summary>
   private async Task LearnAsync()
   {
+    if (Flags.IsOn(HossFeatures.TapAndSee))
+    {
+      Navigation.NavigateTo("/learn");
+      return;
+    }
     if (!await NamedAsync())
       return;
     _ = Usage.SendUsageAsync(UsageEvent.LearnStarted);   // the lesson funnel's first step (docs/telemetry.md)

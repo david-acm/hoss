@@ -1196,3 +1196,6 @@
     min-height: 34px;
   }
 }
+
+/* A new player on the way to the first game (Home.razor, the TapAndSee flag): nothing of the landing flashes by. */
+.landing.settling { visibility: hidden; }

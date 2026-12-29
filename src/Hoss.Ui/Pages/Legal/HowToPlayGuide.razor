@@ -1,3 +1,4 @@
+@inject FeatureFlags Flags
 @* The guide itself (HowToPlay, ComoJugar): the shared rules summary first, then only what it leaves out, with the
    coach's own ladder for the trump order. Every rule comes from docs/rules.md. It speaks its address's language; the
    corner bar around it keeps the player's. *@
@@ -23,6 +24,13 @@
 
       <h2>@W.HowToPlay.ShortTitle</h2>
       <HowHossWorks />
+
+      @if (Flags.IsOn(HossFeatures.TapAndSee))
+      {
+        <h2>@W.FirstGame.Timeline.Title</h2>
+        <p>@W.FirstGame.Timeline.Lead</p>
+        <GameTimeline />
+      }
 
       <h2>@W.HowToPlay.TrumpTitle</h2>
       <p>@W.HowToPlay.Trump</p>

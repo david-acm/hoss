@@ -1,0 +1,44 @@
+.lesson-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--hoss-text);
+}
+
+.big {
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.small {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--hoss-text-muted);
+}
+
+/* A game word, named right after the thing itself was seen. */
+.named {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: var(--hoss-radius-card);
+  background: var(--hoss-primary);
+  color: var(--hoss-primary-contrast);
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+/* A short phone: a size down, so the table keeps its height. */
+@media (max-height: 700px) {
+  .big { font-size: 18px; }
+  .small { font-size: 14px; }
+}
+
+@media (min-width: 700px) and (min-height: 900px) {
+  .big { font-size: 28px; }
+  .small { font-size: 21px; }
+}

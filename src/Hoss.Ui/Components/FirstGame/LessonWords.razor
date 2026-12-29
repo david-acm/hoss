@@ -1,0 +1,52 @@
+@namespace Hoss.Ui.Components
+@* A line of the first game (Text/FirstGameWords): its last row big, a row before it small, a game word named for the first
+   time ("[TRICK]") on a chip. Suit glyphs are drawn in the body face (SuitText). *@
+
+<span class="lesson-words" data-testid="@TestId">
+  @foreach (var (row, small) in Rows)
+  {
+    <span class="@(small ? "small" : "big")">@foreach (var (text, named) in Parts(row))
+      {
+        if (named)
+        {
+          <b class="named">@text</b>
+        }
+        else
+        {
+          <SuitText Text="@text" />
+        }
+      }</span>
+    @(" ")
+  }
+</span>
+
+@code {
+  [Parameter, EditorRequired]
+  public string Text { get; set; } = "";
+
+  [Parameter]
+  public string TestId { get; set; } = "lesson-words";
+
+  private IEnumerable<(string Row, bool Small)> Rows
+  {
+    get
+    {
+      var rows = Text.Split('\n');
+      return rows.Select((row, i) => (row, i < rows.Length - 1));
+    }
+  }
+
+  /// <summary>"that’s a [TRICK]." as its runs of text, the bracketed word marked.</summary>
+  private static IEnumerable<(string Text, bool Named)> Parts(string row)
+  {
+    while (row.IndexOf('[') is var open and >= 0 && row.IndexOf(']', open) is var close and > 0)
+    {
+      if (open > 0)
+        yield return (row[..open], false);
+      yield return (row[(open + 1)..close], true);
+      row = row[(close + 1)..];
+    }
+    if (row.Length > 0)
+      yield return (row, false);
+  }
+}

@@ -1,0 +1,198 @@
+using Hoss.Features.GetFeatures;
+
+namespace Hoss.E2eTests;
+
+/// <summary>
+/// The first game (the TapAndSee flag, docs/first-game.md) in a real browser: a new player lands on a card to play; then each
+/// hand plays through by its one glowing control, on small phones, an iPad both ways, a laptop and in Spanish. At every step
+/// that asks for a tap nothing scrolls, the control is whole on screen and on top, and the words cover nothing. The hands run
+/// side by side (<c>/learn?hand=N</c>), since the lesson keeps a reader's pace.
+/// </summary>
+[Collection(nameof(E2eCollection))]
+[Trait("Category", "E2E")]
+public sealed class FirstGameInABrowserShould(HossAppFixture app)
+{
+  private const string Tap = "button[data-coach=focus]:not([disabled])";
+
+  private static readonly (string Name, int Width, int Height)[] Sizes =
+  [
+    ("se-safari", 375, 553), ("mobile", 390, 844), ("fold", 344, 882), ("ipad", 820, 1180), ("ipad-sideways", 1180, 820),
+  ];
+
+  private async Task<IPage> OpenAsync(IBrowserContext context, string path, string? name = "Ann")
+  {
+    await SmokeDevice.HoldAsync(context);
+    if (name is not null)
+      await context.AddInitScriptAsync($"localStorage.setItem('hoss-name', '{name}');");
+    var page = await context.NewPageAsync();
+    await page.GotoAsync(path);
+    return page;
+  }
+
+  private Task<IBrowserContext> ContextAsync(int width, int height, string? locale = null, ReducedMotion motion = ReducedMotion.NoPreference) =>
+    app.Browser.NewContextAsync(new() { BaseURL = app.BaseUrl, ViewportSize = new() { Width = width, Height = height }, HasTouch = true, Locale = locale, ReducedMotion = motion });
+
+  [Fact]
+  public async Task StartANewPlayerOnACardAndAskTheNameAfterTheWin()
+  {
+    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    await Task.WhenAll(Sizes.Select(async size =>
+    {
+      await using var context = await ContextAsync(size.Width, size.Height);
+      var page = await OpenAsync(context, "/", name: null);
+
+      await Assertions.Expect(page).ToHaveURLAsync($"{app.BaseUrl.TrimEnd('/')}/learn", new() { Timeout = 15_000 });
+      await SaveAndCheckAsync(page, "70-first-game-0-queen", size.Name);
+      await page.Locator(Tap).ClickAsync();
+      await page.Locator("[data-testid=learn-name]").WaitForAsync(new() { Timeout = 15_000 });
+      await page.Locator("[data-testid=learn-name-field]").FillAsync("Ann");
+      await Assertions.Expect(page.Locator("[data-testid=learn-name-done]")).ToBeInViewportAsync(new() { Ratio = 1 });
+      await SaveAsync(page, "70-first-game-1-name", size.Name);
+      await page.Locator("[data-testid=learn-name-done]").ClickAsync();
+      await page.Locator("[data-testid=table]").WaitForAsync();
+
+      // The next visit is a player this device knows.
+      await page.GotoAsync("/");
+      await page.Locator("[data-testid=play-bots]").WaitForAsync();
+      page.Url.Should().NotContain("/learn");
+    }));
+  }
+
+  [Theory]
+  [InlineData("se-safari")]
+  [InlineData("mobile", "es")]
+  [InlineData("ipad")]
+  public async Task PlayEveryHandByItsOneGlowingControl(string screen, string? language = null)
+  {
+    using var flags = app.WithFlags(HossFeatures.TapAndSee, HossFeatures.Spanish);
+    var size = Sizes.Single(s => s.Name == screen);
+    await Task.WhenAll(Enumerable.Range(1, 4).Select(hand => PlayTheHandAsync(hand, size, language)));
+  }
+
+  [Fact]
+  public async Task FitTheOtherScreensToo()
+  {
+    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    await Task.WhenAll(new[] { "fold", "ipad-sideways" }.Select(name => PlayTheHandAsync(2, Sizes.Single(s => s.Name == name), null)));
+  }
+
+  private async Task PlayTheHandAsync(int hand, (string Name, int Width, int Height) size, string? language)
+  {
+    await using var context = await ContextAsync(size.Width, size.Height, language);
+    var page = await OpenAsync(context, $"/learn?hand={hand}");
+    var what = language is null ? size.Name : $"{size.Name}-{language}";
+    for (var taps = 1; ; taps++)
+    {
+      taps.Should().BeLessThan(16, "a hand is at most ten taps or so");
+      await page.Locator($"{Tap}, [data-testid=timeline-skip]").First.WaitForAsync(new() { Timeout = 60_000 });
+      if (await page.Locator("[data-testid=game-timeline]").IsVisibleAsync())
+      {
+        // The recap: its marbles, then the ring.
+        await page.Locator("[data-testid=game-timeline][data-frame='9']").WaitForAsync(new() { Timeout = 60_000 });
+        await SaveAsync(page, $"71-first-game-hand{hand}-{taps:00}-marbles", what);
+        await page.Locator("[data-testid=timeline-done]").WaitForAsync(new() { Timeout = 60_000 });
+        await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}-ring", what);
+        return;
+      }
+      await SaveAndCheckAsync(page, $"71-first-game-hand{hand}-{taps:00}", what);
+      if (await page.Locator("[data-testid=learn-end]").IsVisibleAsync())
+        return;
+      if (hand is 2 or 3 && await page.Locator("[data-testid=learn-score]").IsVisibleAsync())
+        return;   // on to the next hand, which its own page plays
+      var step = await page.Locator("[data-testid=learn]").GetAttributeAsync("data-step");
+      await page.Locator(Tap).ClickAsync();
+      await page.WaitForFunctionAsync("step => document.querySelector('[data-testid=learn]')?.dataset.step !== step", step);
+    }
+  }
+
+  [Fact]
+  public async Task StandStillWithReducedMotion()
+  {
+    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    await using var context = await ContextAsync(390, 844, motion: ReducedMotion.Reduce);
+    var page = await OpenAsync(context, "/how-to-play");
+    await page.Locator("[data-testid=timeline-watch]").ClickAsync();
+    for (var i = 0; i < 3; i++)
+      await page.Locator("[data-testid=timeline-next]").ClickAsync();
+    await SaveAsync(page.Locator("[data-testid=game-timeline]"), "72-timeline-still", "mobile");
+
+    await page.GotoAsync("/learn?hand=4");
+    await page.Locator(Tap).WaitForAsync(new() { Timeout = 60_000 });
+    (await page.Locator(Tap).EvaluateAsync<int>("tap => tap.getAnimations().length")).Should().Be(0, "the glow stands still");
+    (await page.Locator(Tap).EvaluateAsync<string>("tap => getComputedStyle(tap).outlineStyle")).Should().Be("solid", "and is still there");
+  }
+
+  [Fact]
+  public async Task PlayTheWholeTimelineOnTheHowToPlayPage()
+  {
+    using var flag = app.WithFeature(HossFeatures.TapAndSee);
+    await using var context = await ContextAsync(390, 844);
+    var page = await OpenAsync(context, "/how-to-play");
+    await page.Locator("[data-testid=timeline-watch]").ClickAsync();
+    foreach (var (frame, name) in new[] { (8, "tricks"), (13, "broken"), (17, "quick-game-won") })
+    {
+      await page.Locator($"[data-testid=game-timeline][data-frame='{frame}']").WaitForAsync(new() { Timeout = 60_000 });
+      await SettledAsync(page);
+      await SaveAsync(page.Locator("[data-testid=game-timeline]"), $"73-timeline-{name}", "mobile");
+    }
+  }
+
+  /// <summary>What a step must be, as laid out once everything has landed.</summary>
+  private const string Problems = """
+    tap => {
+      const found = [], box = e => e.getBoundingClientRect();
+      const page = document.scrollingElement;
+      if (page.scrollHeight > innerHeight + 1 || page.scrollWidth > innerWidth + 1) found.push(`the page scrolls: ${page.scrollWidth}x${page.scrollHeight}`);
+      const t = document.querySelector(tap);
+      if (!t) return [...found, 'nothing to tap'];
+      const r = box(t);
+      if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + .5 || r.right > innerWidth + .5) found.push(`the control is off the screen: ${JSON.stringify(r)}`);
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!top || !t.contains(top)) found.push(`the control is covered by ${top?.className}`);
+      if (r.width < 36 || r.height < 44) found.push(`the control is small: ${Math.round(r.width)}x${Math.round(r.height)}`);
+      if (document.querySelector('.scrim')) return found;
+      const parts = ['.top', '.felt', '.coach', '[data-testid=hand]', '.bid-pad, .actions .main'].map(s => [s, document.querySelector(s)]).filter(p => p[1]);
+      for (let i = 0; i < parts.length; i++)
+        for (let j = i + 1; j < parts.length; j++) {
+          const [a, b] = [box(parts[i][1]), box(parts[j][1])];
+          if (a.bottom > b.top + 1) found.push(`${parts[i][0]} runs ${Math.round(a.bottom - b.top)}px into ${parts[j][0]}`);
+        }
+      for (const words of document.querySelectorAll('.coach, .question')) {
+        const w = box(words);
+        for (const line of words.querySelectorAll('*')) {
+          const l = box(line);
+          if (l.width > 0 && (l.top < w.top - 1 || l.bottom > w.bottom + 1 || l.left < w.left - 1 || l.right > w.right + 1)) { found.push(`the words leave their box: "${words.textContent.trim()}"`); break; }
+        }
+      }
+      const corner = [...document.querySelectorAll('[data-testid=corner-bar] button')].map(box);
+      const skip = document.querySelector('[data-testid=learn-skip]');
+      if (skip && corner.some(c => c.left < box(skip).right && c.bottom > box(skip).top && c.right > box(skip).left)) found.push('SKIP is under the corner buttons');
+      return found;
+    }
+    """;
+
+  private static Task SettledAsync(IPage page) =>
+    page.EvaluateAsync("() => Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))");
+
+  private static async Task SaveAndCheckAsync(IPage page, string step, string viewport)
+  {
+    await page.Locator(Tap).WaitForAsync(new() { Timeout = 30_000 });
+    await page.EvaluateAsync("document.fonts.ready");
+    await SettledAsync(page);
+    await SaveAsync(page, step, viewport);
+    var found = await page.EvaluateAsync<string[]>(Problems, Tap);
+    found.Should().BeEmpty($"{step} at {viewport}");
+  }
+
+  private static async Task SaveAsync(IPage page, string step, string viewport)
+  {
+    Directory.CreateDirectory(Screens.Directory);
+    await page.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"{step}-{viewport}.png") });
+  }
+
+  private static async Task SaveAsync(ILocator part, string step, string viewport)
+  {
+    Directory.CreateDirectory(Screens.Directory);
+    await part.ScreenshotAsync(new() { Path = Path.Join(Screens.Directory, $"{step}-{viewport}.png") });
+  }
+}

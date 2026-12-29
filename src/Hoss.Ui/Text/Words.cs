@@ -41,6 +41,7 @@ public sealed partial record Words
   public required ErrorWords Errors { get; init; }
   public required RulesWords Rules { get; init; }
   public required HowToPlayWords HowToPlay { get; init; }
+  public required FirstGameWords FirstGame { get; init; }
 
   public static Words For(Language language) => language == Language.Spanish ? Spanish : English;
 }

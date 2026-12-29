@@ -627,8 +627,8 @@ jobs:
           # The heaviest: ButtonCornersShould 204, PhoneFitShould 186, LearnToPlayShould 153, ChristmasShould 105.
           - shard: 1   # ~364 s
             e2e_classes: ButtonCornersShould LogoShould RecordCardShould LeaveGameShould SettingsCornerShould SmokeShould SecurityPolicyShould SharedLinkShould
-          - shard: 2   # ~338 s
-            e2e_classes: ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould WordsFitShould
+          - shard: 2   # ~338 s + ~100 s for FirstGameInABrowserShould
+            e2e_classes: FirstGameInABrowserShould ChristmasShould ReactionsShould TurnCuesShould ReconnectShould BlizzardShould SpanishShould JoinByCodeShould LegalPagesShould FeedbackInboxShould RecoverShould ArrangeCardsShould WordsFitShould
           - shard: 3   # ~341 s
             e2e_classes: PhoneFitShould BubbleSeatsShould SummaryShould PlayWithBotsShould TableSeatsShould ResumeGameShould MotionSequenceShould ThemeSoundsShould
           - shard: 4   # ~341 s

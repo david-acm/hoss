@@ -17,6 +17,7 @@ public class FeatureFlagsShould
       ["Music"] = true,
       ["Christmas"] = true,
       ["LearnMode"] = false,
+      ["TapAndSee"] = false,
       ["BidHint"] = false,
       ["QuickReactions"] = false,
       ["Series"] = false,

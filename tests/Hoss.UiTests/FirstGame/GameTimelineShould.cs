@@ -1,0 +1,112 @@
+using Hoss.Ui.Components;
+using Hoss.Ui.FirstGame;
+using Hoss.Ui.Text;
+using Hoss.UiTests.Harness;
+
+namespace Hoss.UiTests.FirstGame;
+
+/// <summary>The game as marbles: the recap inside the first game plays by itself, the long one on WATCH, and without motion NEXT steps it.</summary>
+public sealed class GameTimelineShould : UiTest
+{
+  private int _done;
+
+  private IRenderedComponent<GameTimeline> Shown(bool shorter, bool still = false, Words? words = null)
+  {
+    var script = JSInterop.SetupModule("./_content/Hoss.Ui/hoss-first-game.js");
+    script.Mode = JSRuntimeMode.Loose;
+    script.Setup<bool>("reducedMotion").SetResult(still);
+    return Render<GameTimeline>(p => p.Add(c => c.Short, shorter).Add(c => c.OnDone, () => _done++).AddCascadingValue(words ?? Words.English));
+  }
+
+  private void RunToTheEnd(IRenderedComponent<GameTimeline> cut)
+  {
+    for (var i = 0; i < 60; i++)
+    {
+      cut.WaitForState(() => Clock.Waiting || cut.FindAll("[data-testid=timeline-done]").Count > 0, TimeSpan.FromSeconds(10));
+      if (cut.FindAll("[data-testid=timeline-done]").Count > 0)
+        return;
+      cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(10)));
+    }
+    throw new InvalidOperationException("The timeline never ended.");
+  }
+
+  [Fact]
+  public void PlayTheRecapByItselfThenGoOnToHandTwo()
+  {
+    var cut = Shown(shorter: true);
+
+    RunToTheEnd(cut);
+
+    TextOf(cut.Find("[data-testid=timeline-words]")).Should().Be("Three more hands. Most points wins.");
+    TextOf(cut.Find("[data-testid=timeline-hand]")).Should().Be("2");
+    TextOf(cut.Find("[data-testid=timeline-done]")).Should().Be("HAND 2");
+    cut.Find("[data-testid=timeline-done]").Click();
+    _done.Should().Be(1);
+  }
+
+  [Fact]
+  public void WaitForWatchOnTheHowToPlayPageThenPlayTo31()
+  {
+    var cut = Shown(shorter: false);
+    cut.FindAll(".board").Should().BeEmpty();
+
+    cut.Find("[data-testid=timeline-watch]").Click();
+    cut.WaitForElement(".board");
+    RunToTheEnd(cut);
+
+    TextOf(cut.Find("[data-testid=timeline-words]")).Should().Be("31! That’s the whole game.");
+    cut.Find(".score.us .points").TextContent.Should().Contain("31");
+    cut.Find("[data-testid=timeline-done]").Click();
+    cut.WaitForAssertion(() => cut.Find("[data-testid=game-timeline]").GetAttribute("data-frame").Should().Be("0", "WATCH AGAIN"));
+  }
+
+  [Fact]
+  public void DrawAMarbleForEveryMove()
+  {
+    var cut = Shown(shorter: true, still: true);
+    cut.WaitForElement("[data-testid=timeline-next]");
+
+    while (cut.FindAll(".ring").Count == 0)
+    {
+      var at = int.Parse(cut.Find("[data-testid=game-timeline]").GetAttribute("data-frame")!, System.Globalization.CultureInfo.InvariantCulture);
+      cut.FindAll(".marble").Should().HaveCount(TimelineScript.Short[at].Marbles);
+      cut.Find("[data-testid=timeline-next]").Click();
+    }
+  }
+
+  [Fact]
+  public void StandStillWithReducedMotionUntilNext()
+  {
+    var cut = Shown(shorter: false, still: true);
+    cut.Find("[data-testid=timeline-watch]").Click();
+    cut.WaitForElement("[data-testid=timeline-next]");
+    Clock.Waiting.Should().BeFalse("nothing moves on by itself");
+
+    var said = new List<string>();
+    while (cut.FindAll("[data-testid=timeline-next]").Count > 0)
+    {
+      said.Add(TextOf(cut.Find("[data-testid=timeline-words]")));
+      cut.Find("[data-testid=timeline-next]").Click();
+    }
+
+    said.Should().OnlyHaveUniqueItems("each NEXT brings new words").And.HaveCount(TimelineScript.Whole.Count(f => f.Line is not null) - 1);
+  }
+
+  [Fact]
+  public void SkipTheRecap()
+  {
+    var cut = Shown(shorter: true);
+
+    cut.WaitForElement("[data-testid=timeline-skip]").Click();
+
+    _done.Should().Be(1);
+  }
+
+  [Fact]
+  public void SpeakSpanish()
+  {
+    var cut = Shown(shorter: false, words: Words.Spanish);
+
+    TextOf(cut.Find("[data-testid=timeline-watch]")).Should().Be(Words.Spanish.FirstGame.Timeline.Watch);
+  }
+}
