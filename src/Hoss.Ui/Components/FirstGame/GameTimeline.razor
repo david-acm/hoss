@@ -262,8 +262,9 @@
   private static int Y(TimelineLane lane) => lane == TimelineLane.Result ? 318 : 42 + (int)lane * 63;
 
   /// <summary>How far the time has moved on, so the newest column is in the window with a few before it.</summary>
-  private static int Pan(TimelineFrame frame) =>
-    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 4);
+  private static string Pan(TimelineFrame frame) =>
+    (frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 3.7))
+      .ToString(System.Globalization.CultureInfo.InvariantCulture);   // CSS: a point in every language
 
   private static string ClassOf(TimelineMarble marble, TimelineFrame frame)
   {
