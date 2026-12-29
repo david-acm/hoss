@@ -69,6 +69,15 @@ public sealed class FirstGameScriptShould
       FirstGameScript.ReadingTime(line).Should().BeGreaterThanOrEqualTo(TimeSpan.FromSeconds(2));
   }
 
+  /// <summary>The others play one after another, and a card lands before the words say what it did.</summary>
+  [Fact]
+  public void Give_every_move_its_time()
+  {
+    Steps.Where(s => s.Tap is null && s.Line is null).Should().OnlyContain(s => s.Pause > TimeSpan.FromMilliseconds(500));
+    foreach (var (step, next) in Steps.Zip(Steps.Skip(1)).Where(s => s.First.Tap == FirstGameTap.Card))
+      next.Line.Should().BeNull("your own card lands first, at {0}", step);
+  }
+
   [Fact]
   public void Keep_the_first_hands_promise_and_trump_for_later()
   {

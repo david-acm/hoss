@@ -26,17 +26,17 @@
   {
     <div class="opening" aria-hidden="@(_scene == Scene.Name ? "true" : null)">
       <h1 class="logo"><Logo /></h1>
-      <div class="question" role="status" aria-live="polite"><LessonWords Text="@(_cards == 4 ? W.FirstGame.HighestWins : W.FirstGame.BeatTheQueen)" /></div>
+      <div class="question" role="status" aria-live="polite"><LessonWords Text="@(_won ? W.FirstGame.HighestWins : W.FirstGame.BeatTheQueen)" /></div>
       <div class="strip" data-testid="first-trick">
         @for (var i = 0; i < 4; i++)
         {
           var card = FirstGameScript.FirstTrick.Cards[i];
           var mine = i == 2;
-          <span class="spot @(mine ? "mine" : "")">
+          <span class="spot @(mine ? "mine" : "") @(i < _cards ? "played" : "")">
             <span class="place">
               @if (i < _cards)
               {
-                <span class="landed"><PlayingCard Card="card" Winning="@(_cards == 4 && mine)" Ours="mine" Tag="@(_cards == 4 && mine ? W.Table.Won : null)" /></span>
+                <span class="landed"><PlayingCard Card="card" Winning="@(_won && mine)" Ours="mine" Tag="@(_won && mine ? W.Table.Won : null)" /></span>
               }
             </span>
             <span class="who">@(mine ? W.FirstGame.Timeline.You : NameOf(i))</span>
@@ -223,6 +223,7 @@
   private bool _open;              // the flag as the page opened: switched off meanwhile, a lesson under way still ends
   private Scene _scene = Scene.FirstTrick;
   private int _cards;              // of the first trick, on the first screen
+  private bool _won;               // the first trick, once its last card is down
   private int _at;                 // the step on the table
   private bool _waiting = true;    // for the step's tap: false from the tap until the next one
   private bool _busy;
@@ -232,6 +233,7 @@
   private TableView? _view;
   private TableMotion _motion = TableMotion.None;
   private bool _afterTrick;
+  private FirstGameMoment? _moment;
   private ElementReference _root;
   private ElementReference _nameField;
   private IJSObjectReference? _script;
@@ -280,6 +282,9 @@
     if (!await ShowForAsync(TimeSpan.FromMilliseconds(900)))
       return;
     _cards = 4;
+    if (!await ShowForAsync(TimeSpan.FromMilliseconds(650)))   // the last card lands before the words
+      return;
+    _won = true;
     if (!await ShowForAsync(FirstGameScript.ReadingTime(W.FirstGame.HighestWins)))
       return;
     if (string.IsNullOrWhiteSpace(Session.Name))
@@ -348,7 +353,9 @@
     var before = _view;
     var after = TableView.For(game, FirstGameTable.Me, W);
     _motion = before is null ? TableMotion.None : TableMotion.Next(_motion, before, after);
-    _afterTrick = before?.Stage == GameStage.Playing && after.Stage == GameStage.ReadyToDeal;
+    if (_moment != step.Moment)   // new words over the same table leave its last trick to be collected
+      _afterTrick = before?.Stage == GameStage.Playing && after.Stage == GameStage.ReadyToDeal;
+    _moment = step.Moment;
     _nextCue.Follow(before, after, CueTiming.For(Themes.Current), Clock.GetUtcNow(), held: false);
     _view = after;
   }

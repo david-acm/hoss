@@ -20,7 +20,7 @@ public sealed partial record Words
     NextHand = "NEXT HAND",
 
     MeetAda = "This is Ada. You two are a team.",
-    YouStart = "Four cards, one winner: that’s a [TRICK].\nYou won, so you start. Tap your 9.",
+    YouStart = "Four cards, one winner: that’s a [TRICK].\nYou won, so you start. Tap your 9 ♣.",
     AdaWinsIt = "Ada wins it. That counts for you too!",
     AdaStartsSpades = "Ada starts with a spade ♠.",
     GotASpade = "Ada started with spades ♠.\nGot a spade? Then you must play it.",
@@ -28,7 +28,7 @@ public sealed partial record Words
     BixStartsSpades = "Bix starts with spades again.",
     CanANineWin = "No spades left? Then play any card.\nCan a 9 beat a king? Tap it and see.",
     HeartsAreBoss = "It did! Hearts are the boss suit.\nThey beat all the others.",
-    TryYourKing = "The boss suit is called [TRUMP].\nYou start. Try your king.",
+    TryYourKing = "The boss suit is called [TRUMP].\nYou start. Try your king ♦.",
     TheyHaveHearts = "They have hearts too. The highest heart wins.",
     CleoStartsLast = "Cleo starts the last one.",
     OneCardLeft = "One card left. Tap it.",

@@ -9,10 +9,13 @@
    game's first hand, which plays by itself and ends on HAND 2. Whole (the how-to-play page): it starts on WATCH.
    With reduced motion nothing plays by itself: NEXT steps through the same moments as still pictures. *@
 
-<div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title">
+<div class="timeline @(Short ? "short" : "")" data-testid="game-timeline" data-frame="@_at" role="group" aria-label="@T.Title" @ref="_board">
   @if (_at is not { } at)
   {
+    @if (!Short)
+    {
     <button type="button" class="main" data-testid="timeline-watch" disabled="@(!_live)" @onclick="StartAsync">@T.Watch</button>
+    }
   }
   else
   {
@@ -61,7 +64,7 @@
             <span class="name" style="@($"--row: {(int)lane}")">@(lane == TimelineLane.Result ? T.Result : lane == TimelineLane.You ? T.You : lane.ToString())</span>
           }
           <div class="window">
-            <svg class="time" viewBox="0 0 640 330" style="@($"--pan: {Pan(frame)}")">
+            <svg class="time" viewBox="0 0 640 356" style="@($"--pan: {Pan(frame)}")">
               @foreach (var lane in Lanes)
               {
                 <line class="@(lane == TimelineLane.Result ? "result" : "")" x1="0" x2="640" y1="@Y(lane)" y2="@Y(lane)" />
@@ -92,7 +95,7 @@
                   </g>
                   @if (marble.First)
                   {
-                    @Label(T.First, "first", 0, -27)
+                    @Label(T.First, "first", 0, -28)
                   }
                 </g>
               }
@@ -133,6 +136,7 @@
   private int? _at;
   private int? _focusedAt;
   private ElementReference _go;
+  private ElementReference _board;
   private int _shown;   // the marbles already out before this frame: the new ones pop in one after another
   private bool _still;
   private bool _live;   // the how-to-play page is rendered ahead of its circuit: WATCH waits for it, so no tap is lost
@@ -181,6 +185,8 @@
     _still = await WantsStillAsync();
     Show(0);
     StateHasChanged();
+    if (!Short)
+      await BringIntoViewAsync();
     if (!_still)
       _ = PlayAsync();
   }
@@ -224,6 +230,20 @@
 
   private Task DoneAsync() => Short ? OnDone.InvokeAsync() : StartAsync();
 
+  /// <summary>The board opens under WATCH, which may stand at the screen's foot: the page scrolls to show all of it.</summary>
+  private async Task BringIntoViewAsync()
+  {
+    try
+    {
+      if (_script is not null)
+        await _script.InvokeVoidAsync("bringIntoView", _board);
+    }
+    catch (Exception e) when (e is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+    {
+      // It is on the page all the same.
+    }
+  }
+
   private async Task<bool> WantsStillAsync()
   {
     try
@@ -239,11 +259,11 @@
 
   private static int X(int column) => 34 + column * 62;
 
-  private static int Y(TimelineLane lane) => lane == TimelineLane.Result ? 294 : 40 + (int)lane * 54;
+  private static int Y(TimelineLane lane) => lane == TimelineLane.Result ? 318 : 42 + (int)lane * 63;
 
   /// <summary>How far the time has moved on, so the newest column is in the window with a few before it.</summary>
   private static int Pan(TimelineFrame frame) =>
-    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 3);
+    frame.Marbles == 0 ? 0 : Math.Max(0, (frame.Broken ? 1 : 0) + TimelineScript.Marbles.Take(frame.Marbles).Max(m => m.Column) - 4);
 
   private static string ClassOf(TimelineMarble marble, TimelineFrame frame)
   {

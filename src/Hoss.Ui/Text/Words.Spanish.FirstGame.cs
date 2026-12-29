@@ -20,7 +20,7 @@ public sealed partial record Words
     NextHand = "SIGUIENTE RONDA",
 
     MeetAda = "Esta es Ada. Ustedes dos son un equipo.",
-    YouStart = "Cuatro cartas, una gana: eso es una [MANO].\nGanaste, así que empiezas tú. Toca tu 9.",
+    YouStart = "Cuatro cartas, una gana: eso es una [MANO].\nGanaste, así que empiezas tú. Toca tu 9 ♣.",
     AdaWinsIt = "La gana Ada. ¡También cuenta para ti!",
     AdaStartsSpades = "Ada empieza con una pica ♠.",
     GotASpade = "Ada empezó con picas ♠.\n¿Tienes una pica? Entonces tienes que jugarla.",
@@ -28,7 +28,7 @@ public sealed partial record Words
     BixStartsSpades = "Bix empieza con picas otra vez.",
     CanANineWin = "¿No te quedan picas? Juega cualquier carta.\n¿Un 9 le gana a un rey? Toca y mira.",
     HeartsAreBoss = "¡Le ganó! Corazones es el palo que manda.\nLe gana a todos los demás.",
-    TryYourKing = "El palo que manda se llama [TRUMP].\nEmpiezas tú. Prueba tu rey.",
+    TryYourKing = "El palo que manda se llama [TRUMP].\nEmpiezas tú. Prueba tu rey ♦.",
     TheyHaveHearts = "Ellos también tienen corazones. Gana el más alto.",
     CleoStartsLast = "Cleo empieza la última.",
     OneCardLeft = "Te queda una carta. Tócala.",

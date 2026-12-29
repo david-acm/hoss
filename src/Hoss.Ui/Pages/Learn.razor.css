@@ -73,7 +73,7 @@
   height: calc(var(--card-w) * 1.4);
 }
 
-.spot.mine .place {
+.spot.mine:not(.played) .place {
   border-radius: var(--hoss-radius-card);
   outline-width: 2px;
   outline-style: dashed;
@@ -402,8 +402,9 @@
 
 /* ---- The cards over the table: the name, a hand's score, the end ---- */
 
+/* Over the whole screen, not only the column, which a tablet on its side shows wood on both sides of. */
 .scrim {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 30;
   display: flex;
@@ -411,16 +412,19 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  padding: 60px 14px 14px;
+  padding: calc(60px + var(--hoss-safe-top)) 14px calc(14px + var(--hoss-safe-bottom));
   box-sizing: border-box;
   background: var(--hoss-scrim);
   animation: words-in var(--hoss-motion-enter) var(--hoss-motion-ease-out);
 }
 
+/* The last words would show through under the buttons. */
+.learn:has(.scrim) .line { visibility: hidden; }
+
 .scrim > * { zoom: var(--hoss-screen-zoom); }
 
 /* The name goes high, above the keyboard. */
-.opening + .scrim { justify-content: flex-start; padding-top: 84px; }
+.opening + .scrim { justify-content: flex-start; padding-top: calc(84px + var(--hoss-safe-top)); }
 
 .card-panel {
   position: relative;
@@ -439,6 +443,13 @@
   color: var(--hoss-banner-text);
   text-align: center;
   animation: panel-in var(--hoss-motion-enter) var(--hoss-motion-ease-spring);
+}
+
+.card-panel ::deep .crown {
+  width: 44px;
+  height: 36px;
+  margin: 0;
+  color: var(--hoss-brass-edge);
 }
 
 .kicker {
@@ -597,6 +608,7 @@
 @media (min-width: 900px) {
   .learn { --hand-card-w: min(76px, calc(100dvh * .1)); }
   .felt, .seat { --side-seat-w: 104px; }
+  .top { padding-right: 0; }
 }
 
 /* Tablets held upright: the phone's table scaled up, as the real one is. */

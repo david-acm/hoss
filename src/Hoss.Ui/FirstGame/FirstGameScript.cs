@@ -67,6 +67,13 @@ public sealed record FirstGameStep(FirstGameMoment Moment, Func<FirstGameWords, 
 /// </summary>
 public static class FirstGameScript
 {
+  // Before Steps, which is written with them: statics are set in the order they stand here.
+  private static readonly TimeSpan BetweenCards = TimeSpan.FromMilliseconds(650);
+  private static readonly TimeSpan BetweenBids = TimeSpan.FromMilliseconds(900);
+  private static readonly TimeSpan TrickGathered = TimeSpan.FromMilliseconds(3000);
+  private static readonly TimeSpan DealLanded = TimeSpan.FromMilliseconds(2600);
+  private static readonly TimeSpan BidsGathered = TimeSpan.FromMilliseconds(2300);
+
   /// <summary>The first screen's step is the first trick; the table opens on the second one.</summary>
   public static IReadOnlyList<FirstGameStep> Steps { get; } = Write();
 
@@ -79,12 +86,6 @@ public static class FirstGameScript
   /// <summary>How long a line stays when nobody has to tap: time to read it at an easy pace, never under two seconds.</summary>
   public static TimeSpan ReadingTime(string line) =>
     TimeSpan.FromMilliseconds(Math.Max(2000, 900 + 300 * line.Split([' ', '\n'], StringSplitOptions.RemoveEmptyEntries).Length));
-
-  private static readonly TimeSpan BetweenCards = TimeSpan.FromMilliseconds(650);
-  private static readonly TimeSpan BetweenBids = TimeSpan.FromMilliseconds(900);
-  private static readonly TimeSpan TrickGathered = TimeSpan.FromMilliseconds(3000);
-  private static readonly TimeSpan DealLanded = TimeSpan.FromMilliseconds(2600);
-  private static readonly TimeSpan BidsGathered = TimeSpan.FromMilliseconds(1900);
 
   private static List<FirstGameStep> Write()
   {
@@ -201,7 +202,8 @@ public static class FirstGameScript
       while (_moves - 1 < _hand.Bids.Count && _hand.Bids[_moves - 1].Seat != You)
       {
         _moves++;
-        Steps.Add(At(null) with { Pause = BetweenBids });
+        // The last bid stays until all of them are gathered to the winner.
+        Steps.Add(At(null) with { Pause = _moves - 1 < _hand.Bids.Count ? BetweenBids : BidsGathered });
       }
     }
 
@@ -244,7 +246,14 @@ public static class FirstGameScript
         _moves++;
       }
       _trick++;
-      Steps.Add(At(result) with { Pause = TrickGathered });
+      if (result is null)
+      {
+        Steps.Add(At(null) with { Pause = TrickGathered });
+        return;
+      }
+      // The last card lands before the words say what came of it.
+      Steps.Add(At(null) with { Pause = BetweenCards });
+      Steps.Add(At(result) with { Pause = TrickGathered - BetweenCards });
     }
 
     private static IReadOnlyList<Card> Cards(string? cards) => cards is null ? [] : [.. cards.Split(' ').Select(Card.Parse)];

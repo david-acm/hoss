@@ -7,3 +7,6 @@ export function focusTarget(root) {
 
 /** Whether the device asks for less motion: the timeline is then stepped by hand (Components/GameTimeline). */
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The timeline's board opens under its WATCH button: the page scrolls so all of it shows. */
+export const bringIntoView = root => root?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
