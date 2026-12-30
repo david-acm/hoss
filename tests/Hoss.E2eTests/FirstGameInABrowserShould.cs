@@ -147,7 +147,9 @@ public sealed class FirstGameInABrowserShould(HossAppFixture app)
     (await page.Locator(Tap).EvaluateAsync<int>("tap => tap.getAnimations().length")).Should().Be(0, "the glow stands still");
     (await page.Locator(Tap).EvaluateAsync<string>("tap => getComputedStyle(tap).outlineStyle")).Should().Be("solid", "and is still there");
     (await page.Locator("[data-testid=learn-pointing]").EvaluateAsync<int>("p => p.getAnimations({ subtree: true }).length")).Should().Be(0, "the arrow is there at once");
-    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .arrows .head")).ToBeVisibleAsync();
+    // "These 6 cards": an arrow on each end of the hand.
+    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .arrows .head").First).ToBeVisibleAsync();
+    await Assertions.Expect(page.Locator("[data-testid=learn-pointing] .arrows .head").Last).ToBeVisibleAsync();
   }
 
   [Fact]
