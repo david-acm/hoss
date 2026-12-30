@@ -110,12 +110,11 @@
   align-self: stretch;
 }
 
-.hoss-reconnect.components-reconnect-show:not(.components-reconnect-retrying)[data-waiting] .waiting {
+.hoss-reconnect:is(.components-reconnect-show, .components-reconnect-retrying)[data-waiting] .waiting {
   display: block;
 }
 
-.hoss-reconnect.components-reconnect-show:not(.components-reconnect-retrying)[data-waiting] .reconnect-pulse,
-.hoss-reconnect.components-reconnect-show:not(.components-reconnect-retrying)[data-waiting] .plain {
+.hoss-reconnect:is(.components-reconnect-show, .components-reconnect-retrying)[data-waiting] :is(.reconnect-pulse, .detail) {
   display: none;
 }
 

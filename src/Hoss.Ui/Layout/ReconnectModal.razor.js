@@ -1,18 +1,19 @@
 // The themed reconnect UI (ReconnectModal.razor), after the .NET 10 template: open while Blazor reconnects,
 // keep trying while the server is unreachable (a deploy rolling, a phone back from sleep), and reload when the
 // server answers but no longer knows this circuit, so the page comes back with a fresh one.
-import { start as startWaiting, stop as stopWaiting } from "../hoss-waiting.js";
 
+// The waiting lines are decoration: should their script not load, reconnecting goes on without them.
+const lines = import("../hoss-waiting.js").catch(() => null);
 const modal = document.getElementById("components-reconnect-modal");
 const retryEvery = 5000;
 let retryTimer = 0;
 
 modal.addEventListener("components-reconnect-state-changed", event => {
-  // Blazor's first try (said right after "show") is held for as long as the server takes to wake. A second one means the
-  // first failed: there is no server to wait for, and the card's own words say that better.
-  const { state, currentAttempt } = event.detail;
-  if (state === "show" || (state === "retrying" && currentAttempt === 1)) startWaiting(modal);
-  else stopWaiting();
+  // A try is on its way (no seconds left to wait for it): a server that is waking up holds it for as long as that takes.
+  // Between two tries there is no server to wait for, and the card's own words say that better.
+  const { state, secondsToNextAttempt } = event.detail;
+  const trying = state === "show" || (state === "retrying" && !(secondsToNextAttempt > 0));
+  lines.then(waiting => trying ? waiting?.start(modal) : waiting?.stop());
   switch (event.detail.state) {
     case "show":
     case "retrying":

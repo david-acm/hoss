@@ -4,6 +4,7 @@
 @inject FeatureFlags Flags
 @inject Tips Tips
 @inject SupporterMemory Supporter
+@inject NavigationManager Navigation
 @* What a player sees while the server wakes or is slow to answer (Layout/ConnectionBanner; owner, docs/waiting.md): the
    table being set, one line and one little scene at a time, and under it a word on what keeps Hoss fast, with the way to
    Support Hoss. It says plainly that a tip doesn't shorten this wait. With the tip jar off, no way to tip, or a player
@@ -46,7 +47,8 @@
 
   private bool AsksForSupport => !Compact && !_hasTipped && CanTip;
 
-  private bool CanTip => Flags.IsOn(HossFeatures.TipJar) && Tips.Available;
+  // The website's outside link, never on a page the iOS app opened in Safari (issue 305, as on the support page).
+  private bool CanTip => Flags.IsOn(HossFeatures.TipJar) && (Tips.Native || (Tips.OutsideLink is not null && !ExternalLinks.OpenedByApp(Navigation.Uri)));
 
   protected override void OnInitialized() => _next = Clock.CreateTimer(_ => _ = InvokeAsync(ShowNext), null, LineFor, Timeout.InfiniteTimeSpan);
 

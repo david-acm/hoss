@@ -47,6 +47,10 @@
   to { transform: translate(-50%, 0); opacity: 1; }
 }
 
+@keyframes connection-rise {
+  from { transform: translateY(16px); opacity: 0; }
+}
+
 @keyframes connection-blink {
   50% { opacity: .25; }
 }
@@ -61,7 +65,24 @@
 /* While the server wakes the waiting card is the notice, and the plain words are for a screen reader. The state decides,
    not the class: offline, the page's script shows the plain notice in the same element (hoss-connection.js). */
 .connection-banner[data-state="trying"] {
-  padding: 14px 16px;
+  bottom: calc(8px + var(--hoss-safe-bottom));
+  padding: 9px 14px;
+}
+
+/* A card this size would lie on the feedback dialog, which is the corner bar's (40). */
+.connection-banner[data-state="trying"]:not(.on-table) {
+  z-index: 38;
+}
+
+/* A wide screen has room beside the page: the card keeps to the corner, clear of everything in the middle. */
+@media (min-width: 1000px) {
+  .connection-banner[data-state="trying"]:not(.on-table) {
+    left: auto;
+    right: calc(20px + var(--hoss-safe-right));
+    bottom: calc(20px + var(--hoss-safe-bottom));
+    transform: none;
+    animation-name: connection-rise;
+  }
 }
 
 .connection-banner[data-state="trying"].on-table {

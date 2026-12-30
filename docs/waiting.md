@@ -8,7 +8,7 @@ animation, and a word on what keeps Hoss fast (December 29, 2026).
 
 | Where | What shows |
 |---|---|
-| The iPhone app | The app's own screens are on the phone, so they open at once. After 2.5 seconds without an answer the **waiting card** comes in at the bottom of the landing page or the lobby, over none of the ways in. It goes the moment the server answers |
+| The iPhone app | The app's own screens are on the phone, so they open at once. After 2.5 seconds without an answer the **waiting card** comes in at the bottom of the landing page or the lobby (in the corner on a wide screen), over none of the ways in, the code field included. It goes the moment the server answers |
 | At the table, in the app | The line alone, in the small pill the connection notices use |
 | A website page that was open already | The RECONNECTING card tells the same lines, then the page loads again |
 | **The first visit to the website** | **A blank tab until the server answers.** The page itself comes from the sleeping server, so none of our words can be there yet |
@@ -35,17 +35,18 @@ seen by the owner yet.
 
 The words are in `Text/Words.*.cs` (`WaitingWords`), the scenes in `Components/WaitingArt`: the theme's own cards, felt and
 colours, at the theme's pace. With reduced motion they stand still. A screen reader hears "Getting Hoss ready. One moment."
-once, not a new line every three seconds.
+once, not a new line every three seconds, and then the support line where there is one.
 
 ## Support Hoss
 
 Under the lines: "This wait's on us. Your support helps keep Hoss fast.", and the Support Hoss button.
 
 - **Never say that a tip shortens this wait.** It doesn't, and the line opens by saying so.
-- In the app the button opens Apple's in-app tips; the website's reconnect card links to Ko-fi, and never on a page the app
-  opened (issue 305).
-- Not with the `TipJar` flag off, not without a way to tip, not to a player who has tipped, not at the table, and not on a
-  phone too short for it.
+- In the app the button opens Apple's in-app tips; the website's cards lead to Ko-fi, and never on a page the app opened
+  (issue 305).
+- Not with the `TipJar` flag off, not without a way to tip, and in the app's card not to a player who has tipped, not
+  at the table, and not on a phone too short for it. The website's reconnect card can't ask the server who has tipped or
+  which page is a table, so it shows the link on every page.
 
 ## Where it lives
 
@@ -53,4 +54,5 @@ Under the lines: "This wait's on us. Your support helps keep Hoss fast.", and th
   (`WaitingCalls`).
 - `Layout/ConnectionBanner` shows `Components/WaitingCard`. It lets taps through to the page, all but the button.
 - `Layout/ReconnectModal` carries every line in both languages from the first HTML; `wwwroot/hoss-waiting.js` shows them one
-  by one, because the page is cut off from the server that would render them.
+  by one, because the page is cut off from the server that would render them. It tells them while a try is on its way, whichever
+  try that is; without that script the card keeps its plain words and still reconnects.

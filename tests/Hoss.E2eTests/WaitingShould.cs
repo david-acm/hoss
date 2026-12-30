@@ -25,7 +25,7 @@ public sealed class WaitingShould(HossAppFixture app)
   private const string Covered = """
     () => ['name-block', 'play-friends', 'play-bots', 'code-join'].filter(id => {
       const e = document.querySelector(`[data-testid=${id}]`), r = e.getBoundingClientRect(), c = document.querySelector('.connection-banner').getBoundingClientRect();
-      return r.bottom > c.top + 1 && r.top < c.bottom - 1;
+      return r.bottom > c.top + 1 && r.top < c.bottom - 1 && r.right > c.left + 1 && r.left < c.right - 1;
     })
     """;
 

@@ -435,7 +435,7 @@
   .art,
   .art *,
   .tally::after {
-    animation: none;
+    animation: none !important;   /* a scene's own rules (.riffle.left, .bots .robot) say more than .art * */
   }
 
   .shine {
