@@ -783,7 +783,10 @@ serverless one; prod's is **S0**, always on, where they only cover a failover: k
 replicas, scale to zero after an hour without traffic (`scaleToZeroAfterSeconds`, the app's scale `cooldownPeriod`;
 dev keeps 300 s). Never pair a serverless database with a long cooldown or a warm app: a running app keeps it online.
 A database leaving the free offer does so in its own update first (`infra/scripts/leave-free-tier.sh`, run by the
-deploy; tested by `tests/scripts/leave-free-tier.test.sh`). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
+deploy; tested by `tests/scripts/leave-free-tier.test.sh`). **While the server wakes** ([`docs/waiting.md`](docs/waiting.md)): a check or a call
+unanswered for 2.5 s (`ConnectionStatus`, `WaitingCalls`) brings in `Components/WaitingCard`, the table being set line by line, each with its
+scene (`Components/WaitingArt`) and Support Hoss under it (never saying that a tip shortens the wait); the web's reconnect card tells the same
+lines (`hoss-waiting.js`). **Reconnect:** `Hoss.Ui/Layout/ReconnectModal` (rendered statically by
 `App.razor`) is Blazor's `#components-reconnect-modal`, themed with `--hoss-*`: RECONNECTING while the circuit
 retries, keeps retrying while the server is gone, and reloads the page when the server no longer knows the circuit
 (a deploy, a restart); the table URL brings the player back to their seat (`ReconnectShould`).

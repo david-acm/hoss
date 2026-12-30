@@ -80,6 +80,21 @@
   font-size: 15px;
 }
 
+/* A short phone (an iPhone SE in Safari): the line alone, so the card lies over none of the ways in. */
+@media (max-height: 600px) {
+  .waiting-scene {
+    min-height: 0;
+  }
+
+  .waiting-scene ::deep .art {
+    zoom: .55;
+  }
+
+  .waiting-support {
+    display: none;
+  }
+}
+
 @keyframes waiting-line-in {
   from { transform: translateY(8px); opacity: 0; }
 }

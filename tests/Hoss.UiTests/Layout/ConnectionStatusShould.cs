@@ -59,7 +59,7 @@ public sealed class ConnectionStatusShould : UiTest
     cut.WaitForAssertion(() => NoticeOf(cut).Should().Be("You're offline — Hoss will be ready to play once you're back online"));
   }
 
-  /// <summary>The server is asleep, most likely (docs/deploy.md): the wait is told as the table being set.</summary>
+  /// <summary>The server is asleep, most likely (docs/waiting.md): the wait is told as the table being set.</summary>
   [Fact]
   public void SayTheTableIsBeingSetWhileTheServerIsSlowToAnswer()
   {

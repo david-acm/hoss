@@ -3,6 +3,7 @@
    start away from it, and reduced motion simply takes them off. */
 .art {
   --turn: calc(var(--hoss-motion-breathe) * 1.15);
+  --mini-corner: calc(var(--hoss-radius-card) / 2);
   position: relative;
   display: block;
   flex: none;
@@ -19,7 +20,7 @@
   width: 24px;
   height: 34px;
   border: 1.5px solid var(--hoss-card-edge);
-  border-radius: calc(var(--hoss-radius-card) / 2);
+  border-radius: var(--mini-corner);
   background: var(--hoss-card-stock);
 }
 
@@ -144,9 +145,9 @@
 }
 
 .jack.behind {
-  left: 12px;
+  left: 7px;
   top: 8px;
-  transform: rotate(-12deg);
+  transform: rotate(-14deg);
 }
 
 .jack.front {
@@ -181,7 +182,8 @@
   top: 25px;
   width: 30px;
   height: 9px;
-  border-radius: 0 var(--hoss-radius-pill) var(--hoss-radius-pill) 0;
+  border-top-right-radius: var(--hoss-radius-pill);
+  border-bottom-right-radius: var(--hoss-radius-pill);
   background: var(--hoss-table-rim);
 }
 
@@ -206,8 +208,8 @@
 
 .saved {
   position: absolute;
-  left: 39px;
-  top: 14px;
+  left: 37px;
+  top: 19px;
   animation: art-pop-late var(--turn) var(--hoss-motion-ease-spring) infinite;
 }
 

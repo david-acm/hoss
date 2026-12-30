@@ -65,6 +65,7 @@
 }
 
 .connection-banner[data-state="trying"].on-table {
+  width: max-content;   /* on one line wherever it fits: left: 50% alone would hold it to half the screen */
   padding: 6px 14px;
 }
 

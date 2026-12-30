@@ -163,6 +163,17 @@ public sealed class HossAppFixture : IAsyncLifetime
     return new Restore(() => config[Hoss.Features.LeaveGame.AwayTime.Key] = "0");
   }
 
+  /// <summary>
+  /// The server is asleep until the result is disposed (the local host only): what a page asks of it from here on gets no
+  /// answer, as Azure holds the requests that wake it (docs/waiting.md).
+  /// </summary>
+  public IDisposable WithTheServerAsleep()
+  {
+    var server = _factory?.Sleeper ?? throw new InvalidOperationException("Only the local host can be put to sleep.");
+    server.FallAsleep();
+    return new Restore(server.WakeUp);
+  }
+
   private sealed class Restore(Action undo) : IDisposable
   {
     public void Dispose() => undo();
@@ -221,6 +232,8 @@ public sealed class HossAppFixture : IAsyncLifetime
   {
     public FlagSwitches Switches { get; } = new();
 
+    public SleepingServer Sleeper { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
       builder.UseEnvironment("Development");
@@ -243,6 +256,7 @@ public sealed class HossAppFixture : IAsyncLifetime
         services.Configure<FeedbackInboxSettings>(inbox => inbox.InboxKey = InboxKey);
         services.AddSingleton(new SeasonCalendar(TimeProvider.System) { Forced = DefaultSeason });   // InSeason forces one
         services.AddSingleton(new Hoss.Ui.Tips(webLink: new Uri("https://ko-fi.com/hoss")));   // TipJar web link in E2E (flag stays off by default)
+        services.AddSingleton<HttpMessageHandler>(Sleeper);   // the pages' own calls (WithTheServerAsleep)
         services.AddSingleton(new Shuffler(new SeededDeck()));                   // one deck for every deal (#122)
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(2));   // not 30 s at the end
         services.Configure<BotSettings>(bots =>                                  // bots move quickly, still visibly
@@ -254,6 +268,29 @@ public sealed class HossAppFixture : IAsyncLifetime
         });
       });
     }
+  }
+}
+
+/// <summary>The way from the pages to their server: open, or held while it is asleep (<see cref="HossAppFixture.WithTheServerAsleep"/>).</summary>
+public sealed class SleepingServer() : DelegatingHandler(new HttpClientHandler())
+{
+  private volatile TaskCompletionSource _awake = Awake();
+
+  public void FallAsleep() => _awake = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+  public void WakeUp() => _awake.TrySetResult();
+
+  protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+  {
+    await _awake.Task.WaitAsync(ct);
+    return await base.SendAsync(request, ct);
+  }
+
+  private static TaskCompletionSource Awake()
+  {
+    var awake = new TaskCompletionSource();
+    awake.SetResult();
+    return awake;
   }
 }
 

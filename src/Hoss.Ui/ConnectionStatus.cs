@@ -25,7 +25,7 @@ public enum ConnectionNotice
 /// part of the app's API contract) when the page opens, and again while the server is unreachable, every
 /// <see cref="RetryEvery"/>, and the moment the network comes back, so the notice clears by itself. A healthy
 /// connection is never polled. A check, or any call of the page's (<see cref="Calling"/>), still waiting after
-/// <see cref="SlowAfter"/> is a slow connection: most often a server that was asleep (docs/deploy.md).
+/// <see cref="SlowAfter"/> is a slow connection: most often a server that was asleep (docs/waiting.md).
 /// </summary>
 public sealed class ConnectionStatus : IDisposable
 {
@@ -103,7 +103,7 @@ public sealed class ConnectionStatus : IDisposable
   /// <summary>
   /// One of the page's calls is on its way to the server (<see cref="WaitingCalls"/>); disposed once it is answered or
   /// failed. Still waiting after <see cref="SlowAfter"/>, it counts as a slow connection like a check does: the server may
-  /// have gone to sleep since the page opened (docs/deploy.md), and the player has tapped something.
+  /// have gone to sleep since the page opened (docs/waiting.md), and the player has tapped something.
   /// </summary>
   public IDisposable Calling() => new Call(this);
 
