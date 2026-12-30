@@ -32,6 +32,7 @@ public enum WinReason
 /// </summary>
 public static class WhyItWon
 {
+  /// <summary>What made <paramref name="winner"/> win, the server's or the script's winner of these cards.</summary>
   /// <param name="cards">The trick in the order it was played.</param>
   public static WinReason Of(IReadOnlyList<Card> cards, Card winner, Suit trump)
   {
