@@ -12,6 +12,7 @@ game may look like it. The players, seat tokens and feedback are invented, and n
 | `2026-12-15` | af5c8ca | the snapshot does not keep the deal (`dealt`, `lastDeal`); feedback without a visit |
 | `app-store-1.0` | 7d9668b | the server when App Store 1.0 went live: only the dealer answers a Hoss. The last server before that changed (64e9ccf) writes the same files, byte for byte |
 | `2026-12-26` | c96f572 | everyone answers a Hoss, and the Hoss keeps its time to answer |
+| `app-store-1.0.2` | 96948e5 | the server when App Store 1.0.2 went live. Stored as `2026-12-26` |
 
 In a file, each event has the save (move) it was stored in, its type, its data and the snapshot fields it changed (`null`:
 no longer there).
@@ -22,10 +23,10 @@ At an App Store release, and in any pull request that adds a stored event, a sto
 (`SampleCoverageShould` fails until a sample has it), from a clean commit:
 
 ```bash
-HOSS_RECORD_GAMES=app-store-1.0.1 HOSS_RECORD_COMMIT=$(git rev-parse --short HEAD) dotnet test tests/Hoss.Tests --filter FullyQualifiedName~RecordSamplesShould
+HOSS_RECORD_GAMES=app-store-1.0.3 HOSS_RECORD_COMMIT=$(git rev-parse --short HEAD) dotnet test tests/Hoss.Tests --filter FullyQualifiedName~RecordSamplesShould
 ```
 
-It takes about 15 seconds and writes `Samples/app-store-1.0.1`. Commit the folder and add a row above.
+It takes about 15 seconds and writes `Samples/app-store-1.0.3`. Commit the folder and add a row above.
 
 The folders before `2026-12-26` are older than the recorder. They were recorded by copying `tests/Hoss.Tests/Replay/*.cs`
 onto that commit and fitting `SampleMoves.cs` to its deciders.
