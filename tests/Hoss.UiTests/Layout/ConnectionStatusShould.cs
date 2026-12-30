@@ -81,7 +81,7 @@ public sealed class ConnectionStatusShould : UiTest
     var cut = Banner();
     cut.WaitForAssertion(() => Checks().Should().Be(1));
 
-    var call = Status.Calling();
+    using var call = Status.Calling();
     Clock.Advance(TimeSpan.FromSeconds(2));
     cut.FindAll("[data-testid=waiting-card]").Should().BeEmpty("most calls are answered at once");
     Clock.Advance(TimeSpan.FromSeconds(1));
@@ -96,8 +96,8 @@ public sealed class ConnectionStatusShould : UiTest
   {
     var cut = Banner();
     cut.WaitForAssertion(() => Checks().Should().Be(1));
-    var first = Status.Calling();
-    var second = Status.Calling();
+    using var first = Status.Calling();
+    using var second = Status.Calling();
     Clock.Advance(TimeSpan.FromSeconds(3));
 
     first.Dispose();

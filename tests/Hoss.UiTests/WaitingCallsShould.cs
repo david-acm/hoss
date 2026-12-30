@@ -32,7 +32,8 @@ public sealed class WaitingCallsShould : IDisposable
     _clock.Advance(ConnectionStatus.SlowAfter);
     _status.Notice.Should().Be(ConnectionNotice.Trying);
 
-    _answer.SetResult(new HttpResponseMessage(HttpStatusCode.OK));
+    using var ok = new HttpResponseMessage(HttpStatusCode.OK);
+    _answer.SetResult(ok);
     await call;
 
     _status.Notice.Should().Be(ConnectionNotice.None);
