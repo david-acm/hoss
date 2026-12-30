@@ -5,8 +5,8 @@ namespace Hoss.Realtime;
 /// <summary>
 /// The pages open at a game, in a lobby or at a table, by their connection to the game hub (<see cref="GameHub"/>), and
 /// whether each is on screen: what <c>Hoss.Web</c>'s <c>StayAwake</c> keeps the server up for. In memory, like the
-/// connections themselves. A page that never says (iPhone up to 1.0.2, someone not seated yet) counts as on screen: a
-/// phone cuts the connection of an app that isn't.
+/// connections themselves. A page that never says (iPhone up to 1.0.2, someone not seated yet) counts as on screen while it
+/// is connected: a phone cuts the connection of an app that isn't, a computer's hidden tab keeps its own.
 /// </summary>
 public sealed class OpenPages
 {

@@ -105,7 +105,13 @@ So while anyone has a lobby or a table on screen, the server asks its own public
 `/health/live` every 2 minutes (`src/Hoss.Web/StayAwake.cs`): the request comes in through the ingress, which counts it,
 and wakes no database. It knows who is there from their connections to the game hub (`Realtime/OpenPages`).
 
-- A page closed, minimized or behind another tab keeps nothing up; nor do bots, the landing page or the guide.
+- A page closed keeps nothing up, nor does a seated player's behind another tab; nor do bots, the landing page or the
+  guide.
+- Two things on a computer still cost running hours: a lobby opened by someone who never sat down counts while its tab is
+  open, hidden or not; and any Hoss tab left open reconnects as soon as the server stops, which wakes it again.
+- One log line says when it starts keeping the server up and one when it stops ("Keeping the server awake"); the requests
+  themselves are in no telemetry.
+- Coming back to a hidden tab after about 10 minutes can still meet the wake-up: the next request may be 2 minutes off.
 - The iPhone versions that don't say whether they are on screen (up to 1.0.2) count while they are connected: the phone
   cuts the connection of an app that isn't on screen.
 - **Don't set the cooldown below 5 minutes** (dev's): two of these requests have to fit in it.
@@ -315,7 +321,8 @@ steps when nothing changed. `skip_ci_wait` rolls without waiting for CI: emergen
 
 **Rolling back:** Run workflow → `image_tag = <older sha>` (the full 40-character SHA of a `main` commit).
 This skips the build and rolls to that tag, once CI on that commit is confirmed green (it was, if it ever
-deployed); `skip_ci_wait` skips that check.
+deployed); `skip_ci_wait` skips that check. An image from before `StayAwake` (above, "A quiet table") doesn't keep the
+server up for a quiet table: with one, set `scaleToZeroAfterSeconds` back to 3600 in `infra/env/prod.bicepparam` too.
 
 ## Bicep security scan
 
