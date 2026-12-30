@@ -1,4 +1,6 @@
+using Hoss.Features.GetFeatures;
 using Hoss.Ui.Layout;
+using Hoss.Ui.Text;
 using Hoss.UiTests.Harness;
 
 namespace Hoss.UiTests.Text;
@@ -39,6 +41,43 @@ public sealed class SpanishReconnectShould : UiTest
     var cut = Render<ReconnectModal>();
 
     cut.FindAll("#components-seconds-to-next-attempt").Should().ContainSingle("Blazor fills the one element with this id");
+  }
+
+  /// <summary>The server was asleep: the card tells what the app's waiting card does, from the first HTML.</summary>
+  [Fact]
+  public void Carry_every_waiting_line_in_both_languages_hidden_until_the_wait_is_long()
+  {
+    var cut = Render<ReconnectModal>();
+
+    var lines = cut.FindAll("[data-testid=reconnect-waiting] [data-waiting-line]");
+    lines.Should().HaveCount(Enum.GetValues<WaitingScene>().Length).And.OnlyContain(l => l.HasAttribute("hidden"));
+    lines[0].QuerySelector("[lang=en]")!.TextContent.Should().Be("We're setting up the table...");
+    lines[0].QuerySelector("[lang=es]")!.TextContent.Should().Be("Estamos poniendo la mesa...");
+    lines.Select(l => l.QuerySelector("[data-scene]")!.GetAttribute("data-scene")).Should().OnlyHaveUniqueItems();
+  }
+
+  [Fact]
+  public void Offer_the_websites_way_to_support_hoss_with_the_tip_jar_on()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+
+    var cut = Render<ReconnectModal>();
+
+    cut.Find("[data-testid=reconnect-support]").GetAttribute("href").Should().Be("https://example.test/support");
+    cut.Find("[data-testid=reconnect-waiting] .support-line [lang=en]").TextContent.Should().StartWith("This wait's on us.");
+  }
+
+  [Fact]
+  public void Offer_no_way_to_tip_with_the_tip_jar_off() => Render<ReconnectModal>().FindAll("[data-testid=reconnect-support]").Should().BeEmpty();
+
+  /// <summary>The app must not lead to an outside payment link (issue 305), nor a page it opened in Safari.</summary>
+  [Fact]
+  public void Offer_no_way_to_tip_on_a_page_the_app_opened()
+  {
+    Flags.Set(new Dictionary<string, bool> { [HossFeatures.TipJar] = true });
+    Navigation.NavigateTo("/privacy?from=ios");
+
+    Render<ReconnectModal>().FindAll("[data-testid=reconnect-support]").Should().BeEmpty();
   }
 
   [Fact]
