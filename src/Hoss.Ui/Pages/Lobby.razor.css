@@ -85,6 +85,17 @@ h1 {
   color: var(--hoss-primary);
 }
 
+/* The suggestion to start a call first, under INVITE and COPY LINK: one quiet line, two on a narrow phone. */
+.call-first {
+  font-family: var(--hoss-font-label);
+  font-weight: 500;
+  font-size: calc(15px * var(--hoss-label-scale));
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--hoss-text-muted);
+}
+
 /* The name field, labelled like the landing page's (the placeholder goes once you type). */
 .name {
   display: flex;

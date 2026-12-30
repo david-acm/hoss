@@ -200,7 +200,9 @@ theme, but the owner chose the wooden table as the default and Neon as the secon
     MEDIUM is highlighted.
   - PLAY WITH FRIENDS opens the table with the host already seated on US, then the lobby.
   - Lobby: INVITE (the system share sheet with the table's link; hidden where the browser has none, the
-    host's share sheet in the iOS app) and COPY LINK under the code. One "+ ADD BOT" per team's free seat,
+    host's share sheet in the iOS app) and COPY LINK under the code. While a seat is free, a seated player reads
+    "Want to talk? Start a call first, then invite." below them (owner, 2026-12-29: no chat in Hoss, and SharePlay waits,
+    since a call and the link already work on any phone). One "+ ADD BOT" per team's free seat,
     shown only to a seated player, opens the same level sheet. A bot's level is a button there (the level in the accent
     colour with a small caret; the whole seat takes the tap): the sheet again, CHANGE LEVEL, with the level it has tagged NOW
     (owner, 2026-12-28).

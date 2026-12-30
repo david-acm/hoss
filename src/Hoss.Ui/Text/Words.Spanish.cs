@@ -223,6 +223,7 @@ public sealed partial record Words
       Invite = "INVITAR",
       Copy = "COPIAR ENLACE",
       Copied = "¡COPIADO!",
+      CallFirst = "¿Quieres charlar? Llama primero y luego invita.",
       ShareTitle = code => $"Únete a mi mesa de Hoss · código {code}",
     },
     Leave = new()

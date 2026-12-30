@@ -297,6 +297,9 @@ public sealed record InviteWords
   public required string Copy { get; init; }
   public required string Copied { get; init; }
 
+  /// <summary>Under the buttons while a seat is free: Hoss has no chat, and a call started first leaves nobody away mid-game.</summary>
+  public required string CallFirst { get; init; }
+
   /// <summary>The share sheet's title: "Join my Hoss table · code 1234".</summary>
   public required Func<int, string> ShareTitle { get; init; }
 }

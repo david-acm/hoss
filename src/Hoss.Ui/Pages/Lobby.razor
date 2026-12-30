@@ -37,6 +37,12 @@
     <span class="caption">@W.Lobby.CodeCaption</span>
     <span class="code" data-testid="game-code">@GameId</span>
     <InviteLinks GameId="GameId" />
+    @* Hoss has no chat: whoever invites hears that a call goes well with it. Not for someone still choosing a team, nor
+       once the table is full. *@
+    @if (Session.Me is not null && !Full)
+    {
+      <span class="call-first" data-testid="call-first">@W.Invite.CallFirst</span>
+    }
   </div>
 
   @if (Session.Game is { } game)

@@ -271,7 +271,7 @@ level in `Components/BotLevelSheet` (EASY / MEDIUM, and HARD with `ShowHard`; th
 `POST /api/games/with-bots` (the server creates the game, seats the person on North-South, adds a partner bot and two
 East-West bots and readies up, all or nothing), and opens the table; the opposing bot on seat 1 deals. **PLAY WITH FRIENDS** is `GameSession.PlayWithFriendsAsync` (create,
 then join the host on North-South) and opens the lobby, whose INVITE / COPY LINK (`Components/InviteLinks`) share
-`/games/{id}`. Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet); a tap on a seated bot asks its level again there (`Now`). The E2E host runs bots
+`/games/{id}`; under them a seated player with a seat still free reads the suggestion to start a call first (`W.Invite.CallFirst`: Hoss has no chat). Mixed tables use the lobby's + ADD BOT (one per team, seated players only; the same level sheet); a tap on a seated bot asks its level again there (`Now`). The E2E host runs bots
 with short delays (`HossAppFixture`).
 
 ### Realtime (SignalR through the outbox)

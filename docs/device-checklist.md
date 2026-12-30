@@ -41,6 +41,9 @@ Copy the list into the release's issue or PR, tick each box, and note the device
   **Expect:** the iOS share sheet opens with the game's link (`/games/{id}`); sending it by Messages works.
 - [ ] **Do:** COPY LINK, paste it in Notes.
   **Expect:** the same link.
+- [ ] **Do:** start a FaceTime call, return to Hoss with the call still on, then INVITE a friend and play a hand.
+  **Expect:** "Want to talk? Start a call first, then invite." under the buttons until the table is full; both of you hear
+  each other during the hand, and nobody is shown as left.
 
 ## 4. Join by code
 
